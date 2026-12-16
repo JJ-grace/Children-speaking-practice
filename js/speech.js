@@ -7,8 +7,16 @@
   let active = null;
   let failHandler = null;
   let voiceHandler = null;
+  let missingHandler = null;
   let voicesReady = false;
   let voiceTimer = null;
+  let manifest = null;
+  let manifestState = "loading";
+  let audioEl = null;
+  let playToken = 0;
+  let audioUnlocked = false;
+
+  const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
 
   function synth() {
     return typeof window !== "undefined" ? window.speechSynthesis : null;
@@ -87,6 +95,8 @@
   }
 
   function voiceStatus() {
+    if (manifestState === "loading") return "pending";
+    if (manifestState === "ready") return "ready";
     if (!ttsAvailable()) return "missing";
     if (pickTaiwanVoice()) return "ready";
     if (!voicesReady && !currentVoices().length) return "pending";
@@ -134,33 +144,142 @@
     return attempts;
   }
 
-  function prepareUtterance(text, rate, voice) {
-    const chosen = voice || pickTaiwanVoice();
-    if (!chosen || typeof SpeechSynthesisUtterance === "undefined") return null;
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = "zh-TW";
-    utter.voice = chosen;
-    utter.rate = rate;
-    utter.pitch = 1.06;
-    return utter;
+  function hasBundled() {
+    return manifestState === "ready" && manifest && manifest.byText;
   }
 
-  function speak(text) {
+  function loadManifest(url) {
+    if (typeof fetch !== "function") {
+      manifestState = "failed";
+      reportVoice();
+      return Promise.resolve(false);
+    }
+    manifestState = "loading";
+    return fetch(url).then((response) => (response.ok ? response.json() : null)).then((json) => {
+      if (json && json.byText) {
+        manifest = json;
+        manifestState = "ready";
+      } else {
+        manifestState = "failed";
+      }
+      reportVoice();
+      return manifestState === "ready";
+    }).catch(() => {
+      manifestState = "failed";
+      reportVoice();
+      return false;
+    });
+  }
+
+  function planUtterance(input, table) {
+    const map = table || (manifest && manifest.byText) || {};
+    const keys = Object.keys(map).sort((a, b) => b.length - a.length);
+    const parts = Array.isArray(input) ? input : [input];
+    const clips = [];
+    const missing = [];
+    parts.forEach((part) => {
+      let rest = String(part || "");
+      let guard = 0;
+      while (rest && guard < 80) {
+        guard += 1;
+        if (map[rest]) {
+          clips.push({ text: rest, src: map[rest] });
+          rest = "";
+          break;
+        }
+        const hit = keys.find((key) => key && rest.startsWith(key));
+        if (hit) {
+          clips.push({ text: hit, src: map[hit] });
+          rest = rest.slice(hit.length);
+          continue;
+        }
+        const nextAt = keys
+          .map((key) => rest.indexOf(key))
+          .filter((index) => index > 0)
+          .sort((a, b) => a - b)[0];
+        const chunk = rest.slice(0, nextAt || rest.length);
+        if (!chunk) break;
+        if (/^[，。！？、：；\s]+$/.test(chunk)) {
+          rest = rest.slice(chunk.length);
+          continue;
+        }
+        missing.push(chunk);
+        clips.push({ text: chunk, src: null });
+        rest = rest.slice(chunk.length);
+      }
+    });
+    return { clips, missing };
+  }
+
+  function player() {
+    if (audioEl || typeof Audio === "undefined") return audioEl;
+    audioEl = new Audio();
+    audioEl.preload = "auto";
+    return audioEl;
+  }
+
+  function unlock() {
+    const el = player();
+    if (el && !audioUnlocked) {
+      try {
+        el.src = SILENCE;
+        const pending = el.play();
+        audioUnlocked = true;
+        if (pending && typeof pending.then === "function") {
+          pending.then(() => {
+            el.pause();
+          }).catch(() => { audioUnlocked = false; });
+        }
+      } catch (err) { audioUnlocked = false; }
+    }
     const engine = synth();
-    if (!text) return Promise.resolve(false);
-    if (!engine) {
-      voicesReady = true;
-      reportVoice();
-      return Promise.resolve(false);
-    }
     const voice = pickTaiwanVoice();
-    if (!voice) {
-      reportVoice();
-      return Promise.resolve(false);
-    }
+    if (!engine || !voice || typeof SpeechSynthesisUtterance === "undefined") return;
     try { engine.resume(); } catch (err) { /* ignore */ }
-    if (engine.speaking || engine.pending) engine.cancel();
-    const utter = prepareUtterance(text, 0.88, voice);
+    if (engine.speaking || engine.pending) return;
+    try {
+      const utter = new SpeechSynthesisUtterance(" ");
+      utter.volume = 0;
+      utter.lang = "zh-TW";
+      utter.voice = voice;
+      utter.rate = 2;
+      engine.speak(utter);
+    } catch (err) { /* ignore */ }
+  }
+
+  function playClip(src, token) {
+    const el = player();
+    if (!el) return Promise.resolve(false);
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = (ok) => {
+        if (settled) return;
+        settled = true;
+        el.onended = null;
+        el.onerror = null;
+        resolve(ok && token === playToken);
+      };
+      el.onended = () => finish(true);
+      el.onerror = () => finish(false);
+      el.src = src;
+      try {
+        const pending = el.play();
+        if (pending && typeof pending.catch === "function") {
+          pending.catch(() => finish(false));
+        }
+      } catch (err) {
+        finish(false);
+      }
+      setTimeout(() => finish(false), 20000);
+    });
+  }
+
+  function speakTaiwan(text, rate) {
+    const engine = synth();
+    const voice = pickTaiwanVoice();
+    if (!text || !engine || !voice) return Promise.resolve(false);
+    try { engine.resume(); } catch (err) { /* ignore */ }
+    const utter = prepareUtterance(text, rate || 0.88, voice);
     if (!utter) return Promise.resolve(false);
     return new Promise((resolve) => {
       let done = false;
@@ -182,42 +301,58 @@
     });
   }
 
-  function speakSeq(lines) {
+  function noteMissing(chunks) {
+    if (chunks.length && missingHandler) missingHandler(chunks);
+  }
+
+  function speak(text) {
+    if (!text || (Array.isArray(text) && !text.length)) return Promise.resolve(false);
+    const token = ++playToken;
     const engine = synth();
-    const voice = pickTaiwanVoice();
-    if (!engine || !voice) {
-      if (!engine) voicesReady = true;
-      reportVoice();
-      return;
+    if (engine && (engine.speaking || engine.pending)) {
+      try { engine.cancel(); } catch (err) { /* ignore */ }
     }
-    try { engine.resume(); } catch (err) { /* ignore */ }
-    if (engine.speaking || engine.pending) engine.cancel();
-    lines.filter(Boolean).forEach((text) => {
-      const utter = prepareUtterance(text, 0.8, voice);
-      if (utter) engine.speak(utter);
-    });
+    if (player()) {
+      try { player().pause(); } catch (err) { /* ignore */ }
+    }
+    const plan = planUtterance(text);
+    if (!plan.clips.length) return Promise.resolve(false);
+    noteMissing(plan.missing);
+    const playFrom = (index) => {
+      if (token !== playToken || index >= plan.clips.length) return Promise.resolve(true);
+      const clip = plan.clips[index];
+      const rest = () => playFrom(index + 1);
+      if (clip.src) return playClip(clip.src, token).then((ok) => (ok ? rest() : false));
+      if (!pickTaiwanVoice()) return rest();
+      return speakTaiwan(clip.text, 0.88).then(() => rest());
+    };
+    return playFrom(0);
+  }
+
+  function speakSeq(lines) {
+    return speak(lines);
   }
 
   function cancel() {
+    playToken += 1;
+    const el = player();
+    if (el) {
+      try { el.pause(); } catch (err) { /* ignore */ }
+    }
     const engine = synth();
     if (!engine) return;
-    engine.cancel();
+    try { engine.cancel(); } catch (err) { /* ignore */ }
   }
 
-  function unlock() {
-    const engine = synth();
-    const voice = pickTaiwanVoice();
-    if (!engine || !voice || typeof SpeechSynthesisUtterance === "undefined") return;
-    try { engine.resume(); } catch (err) { /* ignore */ }
-    if (engine.speaking || engine.pending) return;
-    try {
-      const utter = new SpeechSynthesisUtterance(" ");
-      utter.volume = 0;
-      utter.lang = "zh-TW";
-      utter.voice = voice;
-      utter.rate = 2;
-      engine.speak(utter);
-    } catch (err) { /* ignore */ }
+  function prepareUtterance(text, rate, voice) {
+    const chosen = voice || pickTaiwanVoice();
+    if (!chosen || typeof SpeechSynthesisUtterance === "undefined") return null;
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = "zh-TW";
+    utter.voice = chosen;
+    utter.rate = rate;
+    utter.pitch = 1.06;
+    return utter;
   }
 
   function stopListen() {
@@ -358,6 +493,7 @@
 
   function onTtsFail(fn) { failHandler = fn; }
   function onVoiceStatus(fn) { voiceHandler = fn; }
+  function onMissingClip(fn) { missingHandler = fn; }
 
   return {
     ttsAvailable,
@@ -370,6 +506,7 @@
     stopListen,
     onTtsFail,
     onVoiceStatus,
+    onMissingClip,
     watchVoices,
     refreshVoices,
     voiceStatus,
@@ -377,5 +514,8 @@
     pickTaiwanVoice,
     pickVoice: pickTaiwanVoice,
     recognitionAttempts,
+    loadManifest,
+    hasBundled,
+    planUtterance,
   };
 });

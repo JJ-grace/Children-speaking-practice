@@ -79,7 +79,65 @@
   }
 
   function unlockedStoryIds(xp) {
-    return data.levels.filter((level) => level.storyId && xp >= level.xp).map((level) => level.storyId);
+    const fromLevels = data.levels.filter((level) => level.storyId && xp >= level.xp).map((level) => level.storyId);
+    const extra = data.stories.filter((story) => story.unlockXp && xp >= story.unlockXp).map((story) => story.id);
+    return Array.from(new Set(fromLevels.concat(extra)));
+  }
+
+  function pet(mood, level) {
+    const grown = level || levelFor(S.rewards.xp).level;
+    return mascot.boboSvg(grown, mood, S.rewards && S.rewards.outfit);
+  }
+
+  function focusOptions() {
+    if (!S.meta || S.meta.focusMode !== "pick") {
+      const picked = daily.focusFromHistory(store.loadHistory(), data);
+      return picked.length ? { focus: picked } : {};
+    }
+    return { focus: S.meta.focusSounds || [] };
+  }
+
+  function yesterdayOf(dateStr) {
+    const bits = dateStr.split("-").map(Number);
+    const dt = new Date(Date.UTC(bits[0], bits[1] - 1, bits[2]));
+    dt.setUTCDate(dt.getUTCDate() - 1);
+    return dt.toISOString().slice(0, 10);
+  }
+
+  function weekDates(dateStr) {
+    const bits = dateStr.split("-").map(Number);
+    const dt = new Date(Date.UTC(bits[0], bits[1] - 1, bits[2]));
+    const day = dt.getUTCDay() || 7;
+    dt.setUTCDate(dt.getUTCDate() - (day - 1));
+    const out = [];
+    for (let i = 0; i < 7; i += 1) {
+      const next = new Date(dt);
+      next.setUTCDate(dt.getUTCDate() + i);
+      out.push(next.toISOString().slice(0, 10));
+    }
+    return out;
+  }
+
+  function ownOutfit(id) {
+    if (!id || S.rewards.ownedOutfits.includes(id)) return;
+    S.rewards.ownedOutfits.push(id);
+  }
+
+  function unlockGrownOutfits() {
+    const level = levelFor(S.rewards.xp).level;
+    if (level >= 3) ownOutfit("bow");
+    if (level >= 4) ownOutfit("hat");
+    if (level >= 5 || S.rewards.streak >= 3) ownOutfit("cape");
+    store.saveRewards(S.rewards);
+  }
+
+  function stampToday() {
+    const date = S.plan.date;
+    if (S.rewards.stamps.includes(date)) return;
+    S.rewards.stamps.push(date);
+    S.rewards.streak = S.rewards.lastStamp === yesterdayOf(date) ? S.rewards.streak + 1 : 1;
+    S.rewards.lastStamp = date;
+    unlockGrownOutfits();
   }
 
   function ensureAudio() {
@@ -189,6 +247,7 @@
     const after = levelFor(rewards.xp);
     store.saveRewards(rewards);
     if (after.level > before.level && S.session) S.session.pendingLevel = after;
+    unlockGrownOutfits();
     return after;
   }
 
@@ -265,9 +324,9 @@
   }
 
   const VOICE_NOTE = {
-    "no-taiwan": "這支手機還沒有台灣中文的聲音，波波先不念。點這裡看怎麼下載。",
-    missing: "這個瀏覽器不能朗讀。請把大字念給孩子聽。",
-    failed: "台灣中文的聲音這次沒有念出來。請把大字念給孩子聽。",
+    "no-taiwan": "這一句還沒有內建錄音，手機也沒有台灣中文的聲音。請把大字念給孩子聽。",
+    missing: "這個瀏覽器這次沒有播出聲音。請把大字念給孩子聽。",
+    failed: "這次沒有念出來。請把大字念給孩子聽。",
   };
 
   function banner() {
@@ -276,20 +335,22 @@
   }
 
   function voiceHelp() {
-    const rule = "朗讀只用中文（台灣）的聲音，例如 iPhone 的 Meijia（美佳）。不會改用中國大陸的聲音。";
-    if (S.voiceStatus === "ready") return `<p>${rule}</p>`;
-    if (S.voiceStatus === "failed") {
-      return `<p>${rule}</p><p>這次沒有念出來。請把畫面上的大字念給孩子聽。</p>`;
-    }
-    if (S.voiceStatus === "missing") {
-      return `<p>這個瀏覽器不能朗讀。${rule}</p><p>請把畫面上的大字念給孩子聽。若改用 iPhone 的 Safari，請先下載中文（台灣）的聲音：設定 → 輔助使用 → 朗讀內容 → 聲音 → 中文，選 Meijia（美佳）。</p>`;
-    }
     return `
-      <p>${rule}這支手機現在還沒有台灣中文的聲音，所以波波先不念。</p>
-      <p>iPhone：設定 → 輔助使用 → 朗讀內容 → 聲音 → 中文，下載「中文（台灣）」或 Meijia（美佳）。</p>
-      <p>Android 手機：到設定裡的「文字轉語音」或「語言和輸入」，把語言選成「中文（台灣）」。</p>
-      <p>下載好之後，重新打開這個頁面。在那之前，請把畫面上的大字念給孩子聽。</p>
+      <p>波波用事先錄好的台灣中文說話，不用另外下載美佳，也不會改用中國大陸的口音。</p>
+      <p>如果聽不到，請把 iPhone 側邊的靜音開關關掉，再按「再聽一次」。</p>
+      <details>
+        <summary>某一句沒有錄音時</summary>
+        <p>只有那一句會改看手機裡有沒有中文（台灣）的聲音，例如 Meijia（美佳）。沒有的話，請把畫面上的大字念給孩子聽。不會改用中國大陸的聲音。</p>
+      </details>
     `;
+  }
+
+  function focusNames(ids) {
+    const list = (window.BOBO.patterns && window.BOBO.patterns.focuses) || [];
+    return (ids || []).map((id) => {
+      const row = list.find((item) => item.id === id);
+      return row ? row.name : id;
+    });
   }
 
   function topbar() {
@@ -306,14 +367,31 @@
     `;
   }
 
-  function stage(emoji, tint) {
-    return `<div class="stage" style="--tint:${esc(tint || "#F8D3C4")}"><span aria-hidden="true">${emoji}</span></div>`;
+  function stage(emoji, tint, extraClass) {
+    return `<div class="stage${extraClass || ""}" style="--tint:${esc(tint || "#F8D3C4")}"><span aria-hidden="true">${emoji}</span></div>`;
+  }
+
+  function renderStamps() {
+    const labels = ["一", "二", "三", "四", "五", "六", "日"];
+    const days = weekDates(S.plan.date);
+    const stamped = new Set(S.rewards.stamps || []);
+    return `
+      <div class="stamp-row" aria-label="這週的練習印章">
+        ${days.map((date, index) => `
+          <div class="stamp ${stamped.has(date) ? "on" : ""} ${date === S.plan.date ? "today" : ""}">
+            <b>${stamped.has(date) ? "★" : ""}</b>
+            <span>${labels[index]}</span>
+          </div>
+        `).join("")}
+      </div>
+      <p class="whisper">${S.rewards.streak > 1 ? `連續 ${S.rewards.streak} 天都有玩，波波好開心。` : "玩過的日子會蓋一枚星星。沒玩的日子不會扣掉。"}</p>
+    `;
   }
 
   function renderHello() {
     return `
       <div data-screen="hello" class="view hello">
-        <div class="bobo-wrap float">${mascot.boboSvg(1, "cheer")}</div>
+        <div class="bobo-wrap float grow-${levelFor(S.rewards.xp).level}">${pet("cheer", 1)}</div>
         <h1>嗨，我是波波</h1>
         <p class="lead">我們一起玩說話。</p>
         <button type="button" class="btn btn-primary" data-act="hello">一起玩</button>
@@ -332,7 +410,7 @@
     return `
       <div data-screen="home" class="view">
         <section class="hero">
-          <div class="bobo-wrap ${allDone ? "" : "float"}">${mascot.boboSvg(level.level, allDone ? "rest" : "happy")}</div>
+          <div class="bobo-wrap grow-${level.level} ${allDone ? "" : "float"}">${pet(allDone ? "rest" : "happy", level.level)}</div>
           <h1>${allDone ? "今天玩完了" : "今天一起玩？"}</h1>
           <p class="lead">${allDone ? "波波好開心。明天再一起玩。" : "我是波波。我們來玩說話。"}</p>
           ${allDone ? `
@@ -352,6 +430,9 @@
             `).join("")}
           </div>
           ${allDone ? "" : `<button type="button" class="btn btn-tiny" data-act="hear-plan">聽今天要做什麼</button>`}
+          ${S.plan.focus && S.plan.focus.length ? `<p class="whisper">今天多練：${esc(focusNames(S.plan.focus).join("、"))}</p>` : ""}
+          ${renderStamps()}
+          <p class="whisper">波波用錄好的台灣中文說話。聽不到時，請關掉靜音開關。</p>
         </section>
         <section class="areas">
           <h2>${allDone ? "想再多玩一會兒" : "練習區"}</h2>
@@ -421,7 +502,8 @@
     const item = currentItem();
     const kind = S.session.kind;
     const phase = S.session.phase;
-    const picture = kind === "comprehension" ? "" : stage(item.emoji, item.tint);
+    const celebrate = phase === "feedback" && S.session.judge ? (S.session.judge.level === "got-it" ? " dance" : " effort") : "";
+    const picture = kind === "comprehension" ? "" : stage(item.emoji, item.tint, celebrate);
     const heading = kind === "articulation"
       ? `<h1 class="word" data-target="${esc(item.text)}">${esc(item.text)}</h1>`
       : `<p class="prompt">${esc(item.speak)}</p>`;
@@ -547,10 +629,10 @@
     return `
       <div data-screen="reward" class="view">
         <section class="hero">
-          <div class="bobo-wrap">${mascot.boboSvg(levelFor(S.rewards.xp).level, "cheer")}</div>
+          <div class="bobo-wrap grow-${levelFor(S.rewards.xp).level}">${pet("cheer")}</div>
           <h1>你好棒</h1>
-          <p class="prompt">完成一個小任務了。</p>
-          ${sticker ? `<div class="sticker"><b>${sticker.emoji}</b><span>${esc(sticker.name)}</span></div>` : `<p class="lead">波波好開心。</p>`}
+          <p class="prompt">完成一個小任務了。願意玩，就很棒。</p>
+          ${sticker ? `<div class="sticker pop"><b>${sticker.emoji}</b><span>${esc(sticker.name)}</span></div>` : `<p class="lead">波波好開心。</p>`}
           ${level ? `<p class="prompt">波波升級了！現在是${esc(level.name)}。</p>` : ""}
           ${level && level.storyId ? `<p class="whisper">新故事打開了。今天的小任務做完就可以聽。</p>` : ""}
           <button type="button" class="btn btn-primary" data-act="continue-reward">${more ? "繼續下一個" : "今天先到這裡"}</button>
@@ -564,7 +646,7 @@
     return `
       <div data-screen="round-end" class="view">
         <section class="hero">
-          <div class="bobo-wrap">${mascot.boboSvg(levelFor(S.rewards.xp).level, "happy")}</div>
+          <div class="bobo-wrap grow-${levelFor(S.rewards.xp).level}">${pet("happy")}</div>
           <h1>這一組玩完了</h1>
           <p class="lead">${S.session.pendingLevel ? `波波升級了！現在是${esc(S.session.pendingLevel.name)}。` : "你願意說，就很棒。"}</p>
           <button type="button" class="btn btn-primary" data-act="home">回首頁</button>
@@ -579,10 +661,11 @@
     return `
       <div data-screen="day-done" class="view">
         <section class="hero">
-          <div class="bobo-wrap">${mascot.boboSvg(level.level, "rest")}</div>
+          <div class="bobo-wrap grow-${level.level}">${pet(S.rewards.openedTreasure === S.plan.date ? "cheer" : "happy", level.level)}</div>
           <h1>今天的練習做完了</h1>
           <p class="lead">波波好開心。明天再一起玩。</p>
-          <button type="button" class="btn btn-primary" data-act="stickers">看今天的貼紙</button>
+          ${renderTreasure()}
+          <button type="button" class="btn btn-primary" data-act="stickers">看貼紙本</button>
           <button type="button" class="btn btn-ghost" data-act="stories">聽故事</button>
           <button type="button" class="btn btn-tiny" data-act="replay-done">再聽一次</button>
         </section>
@@ -643,22 +726,50 @@
     `;
   }
 
+  function renderTreasure() {
+    if (S.rewards.openedTreasure === S.plan.date) {
+      const prize = S.treasurePrize;
+      if (!prize) return `<p class="whisper">今天的寶盒已經打開了。</p>`;
+      const item = prize.item;
+      return `<div class="treasure open"><b>${item ? item.emoji : "✨"}</b><span>${item ? esc(item.name) : "波波的禮物"}</span></div>`;
+    }
+    return `<button type="button" class="treasure" data-act="open-treasure" aria-label="打開今天的寶盒"><b>🥚</b><span>打開今天的寶盒</span></button>`;
+  }
+
   function renderStickers() {
     const owned = new Set(S.rewards.stickers);
     const level = levelFor(S.rewards.xp);
+    const outfit = S.rewards.outfit;
     return `
       <div data-screen="stickers" class="view">
-        <h1>貼紙</h1>
+        <h1>貼紙本</h1>
+        <div class="bobo-wrap grow-${level.level}">${pet("happy", level.level)}</div>
         <p class="lead">${esc(level.name)}</p>
         <div class="level-track">
           ${data.levels.map((item) => `<div class="level-pip ${S.rewards.xp >= item.xp ? "on" : ""}">${esc(item.name)}</div>`).join("")}
         </div>
-        <div class="sticker-grid">
-          ${data.stickers.map((sticker) => owned.has(sticker.id)
-            ? `<div class="sticker"><b>${sticker.emoji}</b><span>${esc(sticker.name)}</span></div>`
-            : `<div class="sticker locked"><b>·</b><span>還沒有</span></div>`).join("")}
+        <h2>波波的衣服</h2>
+        <div class="outfit-row">
+          ${data.outfits.map((item) => {
+            const have = S.rewards.ownedOutfits.includes(item.id);
+            return `<button type="button" class="outfit ${have ? "" : "locked"} ${outfit === item.id ? "on" : ""}" data-act="wear" data-id="${esc(item.id)}" ${have ? "" : "disabled"}><b>${item.emoji}</b><span>${esc(item.name)}</span></button>`;
+          }).join("")}
         </div>
-        <p class="whisper">做完小任務就會得到貼紙。說得還沒有很像，也一樣稱讚。</p>
+        <p class="whisper">做完小任務會拿到貼紙。衣服是玩完一天或波波長大時得到的。沒有的不會消失。</p>
+        ${data.albums.map((album) => `
+          <section class="album">
+            <h2>${esc(album.name)}</h2>
+            <div class="sticker-grid">
+              ${album.ids.map((id) => {
+                const sticker = data.stickersById[id];
+                if (!sticker) return "";
+                return owned.has(id)
+                  ? `<div class="sticker"><b>${sticker.emoji}</b><span>${esc(sticker.name)}</span></div>`
+                  : `<div class="sticker locked"><b>·</b><span>還沒有</span></div>`;
+              }).join("")}
+            </div>
+          </section>
+        `).join("")}
       </div>
     `;
   }
@@ -719,6 +830,21 @@
         <section class="card" style="padding:14px">
           <h2>台灣中文的聲音</h2>
           ${voiceHelp()}
+        </section>
+        <section class="card" style="padding:14px">
+          <h2>這陣子想多練的聲音</h2>
+          <p>一天還是四個小任務。選了聲音之後，跟波波說的詞會從那裡挑。沒有選的話，波波會看孩子比較常沒說到的音；還沒有紀錄時，就用原來的每週一組。</p>
+          ${S.plan.tasks.some((task) => task.done || task.cursor) ? `<p>今天已經開始了，新選的聲音從明天開始。</p>` : ""}
+          <p class="whisper">這是家裡的練習，不是評估，也不能代替語言治療師。</p>
+          <button type="button" class="chip ${S.meta.focusMode !== "pick" ? "on" : ""}" data-act="focus-auto">跟著孩子需要的音</button>
+          <div class="focus-grid">
+            ${((window.BOBO.patterns && window.BOBO.patterns.focuses) || []).map((item) => `
+              <button type="button" class="chip ${S.meta.focusMode === "pick" && S.meta.focusSounds.includes(item.id) ? "on" : ""}" data-act="focus-toggle" data-id="${esc(item.id)}">
+                ${esc(item.name)}
+                <small>${esc(item.hint)}</small>
+              </button>
+            `).join("")}
+          </div>
         </section>
         <section class="card" style="padding:14px">
           <h2>怎麼陪</h2>
@@ -1103,6 +1229,7 @@
       if (!S.plan.celebrated) {
         S.plan.celebrated = true;
         store.saveDaily(S.plan);
+        stampToday();
         render();
         speech.speak("今天的練習做完了。波波好開心。明天再一起玩。");
         return;
@@ -1142,6 +1269,7 @@
     const el = event.target.closest("[data-act]");
     if (!el || !document.getElementById("app").contains(el)) return;
     ensureAudio();
+    if (speech.unlock) speech.unlock();
     if (speech.refreshVoices) speech.refreshVoices();
     const act = el.dataset.act;
     if (act === "listen") {
@@ -1208,6 +1336,30 @@
       return;
     }
     if (act === "continue-reward") { continueAfterReward(); return; }
+    if (act === "open-treasure") { openTreasure(); return; }
+    if (act === "wear") {
+      if (!S.rewards.ownedOutfits.includes(el.dataset.id)) return;
+      S.rewards.outfit = S.rewards.outfit === el.dataset.id ? "" : el.dataset.id;
+      store.saveRewards(S.rewards);
+      render();
+      return;
+    }
+    if (act === "focus-auto") {
+      S.meta.focusMode = "auto";
+      store.saveMeta(S.meta);
+      refreshPlan();
+      return;
+    }
+    if (act === "focus-toggle") {
+      const id = el.dataset.id;
+      S.meta.focusMode = "pick";
+      const sounds = S.meta.focusSounds.filter((item) => item !== id);
+      if (!S.meta.focusSounds.includes(id) && sounds.length < 3) sounds.push(id);
+      S.meta.focusSounds = sounds;
+      store.saveMeta(S.meta);
+      refreshPlan();
+      return;
+    }
     if (act === "groups") { S.route = "groups"; render(); return; }
     if (act === "language") { S.route = "language"; render(); return; }
     if (act === "group") { startGroup(el.dataset.id, 0); return; }
@@ -1272,7 +1424,7 @@
   function boot() {
     S.rewards = store.loadRewards();
     S.meta = store.loadMeta();
-    S.plan = daily.loadToday(data, store);
+    S.plan = daily.loadToday(data, store, null, focusOptions());
     S.memory = store.isMemory();
     S.route = S.meta.helloSeen ? "home" : "hello";
     let painted = false;
@@ -1296,8 +1448,40 @@
       render();
     });
     document.addEventListener("click", onClick);
+    if (speech.loadManifest) speech.loadManifest("audio/manifest.json");
     if (speech.watchVoices) speech.watchVoices();
     else render();
+  }
+
+  function refreshPlan() {
+    const started = S.plan && S.plan.tasks.some((task) => task.done || task.cursor);
+    if (!started) {
+      S.plan = daily.makePractice(S.plan.date, data, focusOptions());
+      store.saveDaily(S.plan);
+    }
+    S.route = "parent";
+    render();
+  }
+
+  function openTreasure() {
+    if (!S.plan || S.rewards.openedTreasure === S.plan.date) return;
+    const locked = data.outfits.filter((item) => !S.rewards.ownedOutfits.includes(item.id));
+    if (locked.length) {
+      let index = 0;
+      for (let i = 0; i < S.plan.date.length; i += 1) index = (index + S.plan.date.charCodeAt(i)) % locked.length;
+      const prize = locked[index];
+      ownOutfit(prize.id);
+      if (!S.rewards.outfit) S.rewards.outfit = prize.id;
+      S.treasurePrize = { kind: "outfit", item: prize };
+    } else {
+      const sticker = grantSticker(`treasure-${S.plan.date}`);
+      S.treasurePrize = { kind: "sticker", item: sticker };
+    }
+    S.rewards.openedTreasure = S.plan.date;
+    store.saveRewards(S.rewards);
+    render();
+    speech.speak(S.treasurePrize && S.treasurePrize.kind === "outfit" ? "哇，新衣服！波波好開心。" : "哇，又一張貼紙！");
+    chime("task");
   }
 
   boot();

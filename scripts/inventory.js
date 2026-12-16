@@ -1,0 +1,105 @@
+const data = require("../js/data.js");
+const patterns = globalThis.BOBO.patterns;
+
+const say = {
+  垃: "勒",
+  圾: "色",
+};
+
+const lines = new Map();
+
+function add(text, spoken) {
+  const value = String(text || "").trim();
+  if (!value || lines.has(value)) return;
+  lines.set(value, spoken || value);
+}
+
+data.words.forEach((word) => {
+  add(word.text);
+  add(`跟我說：${word.text}`);
+  Array.from(word.text).forEach((ch) => add(ch, say[ch] || ch));
+});
+
+Object.values(patterns.cues).forEach((cue) => add(cue.child));
+
+[
+  "你好棒！波波升級了！",
+  "你好棒，完成一個小任務了。",
+  "這一組玩完了。",
+  "再看一看。",
+  "今天的練習做完了。波波好開心。明天再一起玩。",
+  "我是波波。今天有四個小任務。準備好就開始。",
+  "今天有四個小任務。第一個，跟波波說。第二個，找出來。第三個，說一說。最後一個，再玩兩個音。",
+  "對了！就是這個。",
+  "波波告訴你，是這個。",
+  "好棒！你做到了！",
+  "波波現在聽不到麥克風。請爸爸媽媽幫忙聽一聽。",
+  "波波這次沒聽清楚。可以再試，或請爸爸媽媽聽。",
+  "波波還沒有聽到。再按一次，說給我聽。",
+  "找不到麥克風。請爸爸媽媽幫忙聽一聽。",
+  "這支手機還不能聽台灣中文。請爸爸媽媽幫忙聽一聽。",
+  "好棒！波波聽到了！",
+  "波波聽到你說的話了。",
+  "好棒！你說到了！",
+  "哇，說得真好！",
+  "波波聽到了，一樣一樣！",
+  "第一個小任務。跟波波說兩個詞。",
+  "第二個小任務。聽一聽，找出圖片。",
+  "第三個小任務。看圖片，說給波波聽。",
+  "最後一個小任務。再跟波波說兩個詞。",
+  "聽一聽，找出圖片。一共四題。",
+  "看圖片，說給波波聽。一共四題。",
+  "這個聲音平平的。",
+  "聲音往上揚，像在問問題。",
+  "聲音彎彎的，先下來再上去。",
+  "聲音往下降。",
+  "最後輕一點、短一點。",
+  "再聽一次聲調。",
+  "再吐一點氣。",
+  "氣少一點點。",
+  "再聽一次。",
+  "再聽完整一次。",
+  "後面的聲音再聽一次。",
+  "我們再聽一次。",
+  "嘴巴先閉上，再打開。",
+  "嘴巴閉上，吐一點氣。",
+  "嘴唇閉起來。",
+  "上牙輕輕咬下唇。",
+  "舌頭頂一下牙齒後面。",
+  "舌頭頂牙齒後面，吐一點氣。",
+  "舌頭頂一下，用鼻子出氣。",
+  "舌頭輕輕彈一下。",
+  "嘴巴打開，聲音在後面。",
+  "聲音在後面，再吐一點氣。",
+  "嘴巴打開，像在哈氣。",
+  "嘴巴扁扁的。",
+  "嘴巴扁扁的，吐一點氣。",
+  "嘴巴扁扁的，像在笑。",
+  "舌頭捲起來一點。",
+  "舌頭捲起來，吐一點氣。",
+  "舌頭捲起來。",
+  "舌頭捲起來，軟軟的。",
+  "牙齒輕輕碰上。",
+  "牙齒碰上，吐一點氣。",
+  "牙齒合上，讓氣出來。",
+  "好接近！",
+  "聽一次：",
+  "你說的好像是",
+  "。我們再聽一次：",
+  "你有說，好勇敢！我們再聽一次：",
+  "哇，新衣服！波波好開心。",
+  "哇，又一張貼紙！",
+].forEach((text) => add(text));
+
+data.comprehension.forEach((item) => add(item.speak));
+data.expression.forEach((item) => add(item.speak));
+data.stories.forEach((story) => story.pages.forEach((page) => add(page.text)));
+["一個", "兩個", "三個", "四個", "幾個"].forEach((count) => {
+  data.groups.forEach((group) => add(`${group.hint}。我們來玩${count}詞。`));
+});
+
+const list = Array.from(lines, ([text, spoken]) => ({ text, spoken }));
+if (require.main === module) {
+  process.stdout.write(JSON.stringify(list, null, 2));
+}
+module.exports = { list };

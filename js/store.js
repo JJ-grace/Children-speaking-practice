@@ -53,16 +53,34 @@
   }
 
   function defaultRewards() {
-    return { xp: 0, stickers: [], granted: {}, levelCelebrated: 1 };
+    return {
+      xp: 0,
+      stickers: [],
+      granted: {},
+      levelCelebrated: 1,
+      outfit: "",
+      ownedOutfits: [],
+      stamps: [],
+      streak: 0,
+      lastStamp: "",
+      openedTreasure: "",
+    };
   }
 
   function loadRewards() {
     const saved = read(KEY.rewards, null) || {};
+    const base = defaultRewards();
     return {
       xp: Number(saved.xp) || 0,
       stickers: Array.isArray(saved.stickers) ? saved.stickers : [],
       granted: saved.granted && typeof saved.granted === "object" ? saved.granted : {},
       levelCelebrated: Number(saved.levelCelebrated) || 1,
+      outfit: typeof saved.outfit === "string" ? saved.outfit : base.outfit,
+      ownedOutfits: Array.isArray(saved.ownedOutfits) ? saved.ownedOutfits : [],
+      stamps: Array.isArray(saved.stamps) ? saved.stamps : [],
+      streak: Number(saved.streak) || 0,
+      lastStamp: typeof saved.lastStamp === "string" ? saved.lastStamp : "",
+      openedTreasure: typeof saved.openedTreasure === "string" ? saved.openedTreasure : "",
     };
   }
 
@@ -99,7 +117,11 @@
 
   function loadMeta() {
     const saved = read(KEY.meta, null) || {};
-    return { helloSeen: Boolean(saved.helloSeen) };
+    return {
+      helloSeen: Boolean(saved.helloSeen),
+      focusMode: saved.focusMode === "pick" ? "pick" : "auto",
+      focusSounds: Array.isArray(saved.focusSounds) ? saved.focusSounds.filter(Boolean) : [],
+    };
   }
 
   function saveMeta(meta) { write(KEY.meta, meta); }

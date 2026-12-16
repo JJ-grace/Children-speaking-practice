@@ -86,18 +86,60 @@
     return `${dt.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
   }
 
-  function makePractice(dateStr, data) {
-    const rng = mulberry32(hashString(`${weekKey(dateStr)}:bobo-v1`));
-    const featured = data.words.filter((word) => word.taiwan);
+  function focusKey(options) {
+    const focus = options && Array.isArray(options.focus) ? options.focus.filter(Boolean) : [];
+    return focus.slice().sort().join(",");
+  }
+
+  function focusFromHistory(history, data) {
+    const counts = {};
+    (history || []).forEach((row) => {
+      if (!row || row.area !== "articulation") return;
+      if (row.level !== "try" && row.level !== "close") return;
+      const word = data.wordsById[row.itemId];
+      if (!word || !word.focus) return;
+      counts[word.focus] = (counts[word.focus] || 0) + 1;
+    });
+    return Object.keys(counts).sort((a, b) => counts[b] - counts[a]).slice(0, 3);
+  }
+
+  function makePractice(dateStr, data, options) {
+    const focus = options && Array.isArray(options.focus) ? options.focus.filter(Boolean) : [];
+    const seed = focus.length
+      ? `${weekKey(dateStr)}:bobo-v2:${focus.slice().sort().join(",")}`
+      : `${weekKey(dateStr)}:bobo-v1`;
+    const rng = mulberry32(hashString(seed));
+    let featured = data.words.filter((word) => word.taiwan);
+    let pool = data.words.filter((word) => !word.taiwan);
+    if (focus.length) {
+      const chosen = data.words.filter((word) => focus.includes(word.focus));
+      if (chosen.length >= 4) {
+        featured = chosen.filter((word) => word.taiwan);
+        pool = chosen.filter((word) => !word.taiwan);
+        if (!pool.length) pool = chosen.slice();
+      }
+    }
     const feature = featured.length ? featured[Math.floor(rng() * featured.length)] : null;
-    const pool = data.words.filter((word) => !word.taiwan);
-    const art = pickSpread(pool, feature ? 3 : 4, rng);
+    const rest = pool.filter((word) => !feature || word.id !== feature.id);
+    const art = pickSpread(rest, feature ? 3 : 4, rng);
     if (feature) art.unshift(feature);
+    if (art.length < 4) {
+      const used = new Set(art.map((word) => word.id));
+      data.words.forEach((word) => {
+        if (art.length < 4 && !used.has(word.id)) {
+          art.push(word);
+          used.add(word.id);
+        }
+      });
+    }
+    art.splice(4);
     const comp = shuffle(data.comprehension, rng).slice(0, 2);
     const expr = shuffle(data.expression, rng).slice(0, 2);
     return {
       date: dateStr,
       celebrated: false,
+      focus: focus.slice(),
+      focusKey: focusKey(options),
       tasks: [
         {
           id: "say1",
@@ -143,11 +185,16 @@
     };
   }
 
-  function loadToday(data, store, now) {
+  function loadToday(data, store, now, options) {
     const date = taipeiToday(now);
     const saved = store.loadDaily();
-    if (saved && saved.date === date && Array.isArray(saved.tasks) && saved.tasks.length === 4) return saved;
-    const plan = makePractice(date, data);
+    const started = saved && Array.isArray(saved.tasks) && saved.tasks.some((task) => task.done || task.cursor);
+    const key = focusKey(options);
+    if (
+      saved && saved.date === date && Array.isArray(saved.tasks) && saved.tasks.length === 4
+      && (started || (saved.focusKey || "") === key)
+    ) return saved;
+    const plan = makePractice(date, data, options);
     store.saveDaily(plan);
     return plan;
   }
@@ -158,5 +205,7 @@
     weekKey,
     makePractice,
     loadToday,
+    focusFromHistory,
+    focusKey,
   };
 });
