@@ -1,0 +1,1304 @@
+(function () {
+  if (typeof document === "undefined") return;
+
+  const data = window.BOBO.data;
+  const judgeApi = window.BOBO.judge;
+  const store = window.BOBO.store;
+  const daily = window.BOBO.daily;
+  const speech = window.BOBO.speech;
+  const mascot = window.BOBO.mascot;
+
+  const XP_EFFORT = 4;
+  const XP_BONUS = 2;
+  const XP_TASK = 15;
+
+  const AREA = {
+    articulation: "發音／構音",
+    comprehension: "語言理解",
+    expression: "語言表達",
+  };
+  const PATH_LABEL = {
+    "on-device": "這次在手機上辨識",
+    "vendor-service": "這次由瀏覽器的語音服務轉成文字",
+    unavailable: "沒有用到語音辨識",
+  };
+  const FAIL_CHILD = {
+    "not-allowed": "波波現在聽不到麥克風。請爸爸媽媽幫忙聽一聽。",
+    unsupported: "波波現在聽不到麥克風。請爸爸媽媽幫忙聽一聽。",
+    "service-not-allowed": "波波現在聽不到麥克風。請爸爸媽媽幫忙聽一聽。",
+    network: "波波這次沒聽清楚。可以再試，或請爸爸媽媽聽。",
+    "no-speech": "波波還沒有聽到。再按一次，說給我聽。",
+    timeout: "波波還沒有聽到。再按一次，說給我聽。",
+    "audio-capture": "找不到麥克風。請爸爸媽媽幫忙聽一聽。",
+    "language-not-supported": "這支手機還不能聽台灣中文。請爸爸媽媽幫忙聽一聽。",
+    "start-failed": "波波現在聽不到麥克風。請爸爸媽媽幫忙聽一聽。",
+  };
+  const OPEN_PARENT = new Set([
+    "not-allowed",
+    "unsupported",
+    "service-not-allowed",
+    "audio-capture",
+    "language-not-supported",
+    "start-failed",
+  ]);
+
+  const S = {
+    route: "home",
+    plan: null,
+    rewards: null,
+    meta: null,
+    session: null,
+    storyId: null,
+    storyPage: 0,
+    groupId: null,
+    historyFilter: "all",
+    restAsk: false,
+    voiceStatus: "pending",
+    voiceNote: "",
+    memory: false,
+  };
+
+  let audioCtx = null;
+
+  function esc(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, (ch) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    }[ch]));
+  }
+
+  function levelFor(xp) {
+    let current = data.levels[0];
+    data.levels.forEach((level) => {
+      if (xp >= level.xp) current = level;
+    });
+    return current;
+  }
+
+  function unlockedStoryIds(xp) {
+    return data.levels.filter((level) => level.storyId && xp >= level.xp).map((level) => level.storyId);
+  }
+
+  function ensureAudio() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+  }
+
+  function chime(kind) {
+    if (!audioCtx) return;
+    const notes = {
+      got: [523.25, 659.25, 783.99],
+      try: [392, 523.25],
+      task: [523.25, 659.25, 783.99, 1046.5],
+    }[kind] || [392, 523.25];
+    const now = audioCtx.currentTime;
+    notes.forEach((freq, index) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      const start = now + index * 0.11;
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.06, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.28);
+      osc.start(start);
+      osc.stop(start + 0.3);
+    });
+  }
+
+  function currentTask() {
+    if (!S.session || S.session.mode !== "daily") return null;
+    return S.plan.tasks.find((task) => task.id === S.session.taskId) || null;
+  }
+
+  function currentItem() {
+    if (!S.session) return null;
+    return S.session.items[S.session.index] || null;
+  }
+
+  function resolveItem(kind, id) {
+    if (kind === "articulation") return data.wordsById[id] || null;
+    if (kind === "comprehension") return data.comprehensionById[id] || null;
+    return data.expressionById[id] || null;
+  }
+
+  function groupById(id) {
+    return data.groups.find((group) => group.id === id) || null;
+  }
+
+  function promptLine() {
+    const item = currentItem();
+    if (!item || !S.session) return "";
+    if (S.session.kind === "articulation") return `跟我說：${item.text}`;
+    return item.speak;
+  }
+
+  function targetLabel() {
+    const item = currentItem();
+    if (!item || !S.session) return "";
+    if (S.session.kind === "articulation") return item.text;
+    if (S.session.kind === "comprehension") return item.parent;
+    return item.keyword;
+  }
+
+  function baseSession(fields) {
+    return Object.assign({
+      mode: "daily",
+      taskId: null,
+      kind: "articulation",
+      title: "",
+      intro: "",
+      items: [],
+      index: 0,
+      phase: "intro",
+      heard: "",
+      judge: null,
+      parentOpen: false,
+      recordId: null,
+      saved: false,
+      misses: 0,
+      revealed: false,
+      recognitionPath: null,
+      pendingLevel: null,
+      sticker: null,
+      freeOffset: 0,
+    }, fields);
+  }
+
+  function persistCursor() {
+    const task = currentTask();
+    if (!task || task.done) return;
+    task.cursor = S.session.index;
+    store.saveDaily(S.plan);
+  }
+
+  function grant(key, amount) {
+    const rewards = S.rewards;
+    rewards.granted = rewards.granted || {};
+    if (rewards.granted[key]) return null;
+    rewards.granted[key] = true;
+    const before = levelFor(rewards.xp);
+    rewards.xp += amount;
+    const after = levelFor(rewards.xp);
+    store.saveRewards(rewards);
+    if (after.level > before.level && S.session) S.session.pendingLevel = after;
+    return after;
+  }
+
+  function markEffort(bonus) {
+    const item = currentItem();
+    if (!item || !S.session) return;
+    const key = `${S.plan.date}|${S.session.mode}|${S.session.kind}|${item.id}`;
+    grant(`effort|${key}`, XP_EFFORT);
+    if (bonus) grant(`bonus|${key}`, XP_BONUS);
+  }
+
+  function grantSticker(taskId) {
+    const key = `sticker|${S.plan.date}|${taskId}`;
+    if (S.rewards.granted[key]) return null;
+    S.rewards.granted[key] = true;
+    const owned = new Set(S.rewards.stickers);
+    const next = data.stickers.find((sticker) => !owned.has(sticker.id)) || null;
+    if (next) S.rewards.stickers.push(next.id);
+    store.saveRewards(S.rewards);
+    return next;
+  }
+
+  function upsertRecord(fields) {
+    const item = currentItem();
+    const payload = Object.assign({
+      at: new Date().toISOString(),
+      date: S.plan.date,
+      mode: S.session.mode,
+      area: S.session.kind,
+      taskId: S.session.taskId,
+      itemId: item ? item.id : "",
+      target: targetLabel(),
+      prompt: promptLine(),
+      recognized: S.session.heard || "",
+      level: S.session.judge ? S.session.judge.level : null,
+      childFeedback: S.session.judge ? S.session.judge.child : "",
+      parentHint: S.session.judge ? S.session.judge.parentHint : "",
+      parentMark: null,
+      recognitionPath: S.session.recognitionPath,
+      skipped: false,
+    }, fields);
+    if (S.session.recordId) {
+      store.updateHistory(S.session.recordId, payload);
+    } else {
+      const record = store.addHistory(payload);
+      S.session.recordId = record.id;
+    }
+    S.session.saved = true;
+  }
+
+  function render() {
+    const app = document.getElementById("app");
+    const views = {
+      hello: renderHello,
+      home: renderHome,
+      session: renderSession,
+      "day-done": renderDayDone,
+      groups: renderGroups,
+      language: renderLanguage,
+      parent: renderParent,
+      stickers: renderStickers,
+      stories: renderStories,
+      story: renderStory,
+      "confirm-clear": renderConfirmClear,
+    };
+    const view = views[S.route] || renderHome;
+    try {
+      app.dataset.voice = S.voiceStatus || "pending";
+      app.innerHTML = `${S.route === "hello" ? "" : topbar()}${banner()}${view()}`;
+    } catch (err) {
+      app.textContent = "畫面沒有順利打開。請重新整理一次。";
+      console.error(err);
+    }
+  }
+
+  const VOICE_NOTE = {
+    "no-taiwan": "這支手機還沒有台灣中文的聲音，波波先不念。點這裡看怎麼下載。",
+    missing: "這個瀏覽器不能朗讀。請把大字念給孩子聽。",
+    failed: "台灣中文的聲音這次沒有念出來。請把大字念給孩子聽。",
+  };
+
+  function banner() {
+    if (!S.voiceNote || S.route === "parent" || S.route === "confirm-clear") return "";
+    return `<button type="button" class="banner" data-act="parent">${esc(S.voiceNote)}</button>`;
+  }
+
+  function voiceHelp() {
+    const rule = "朗讀只用中文（台灣）的聲音，例如 iPhone 的 Meijia（美佳）。不會改用中國大陸的聲音。";
+    if (S.voiceStatus === "ready") return `<p>${rule}</p>`;
+    if (S.voiceStatus === "failed") {
+      return `<p>${rule}</p><p>這次沒有念出來。請把畫面上的大字念給孩子聽。</p>`;
+    }
+    if (S.voiceStatus === "missing") {
+      return `<p>這個瀏覽器不能朗讀。${rule}</p><p>請把畫面上的大字念給孩子聽。若改用 iPhone 的 Safari，請先下載中文（台灣）的聲音：設定 → 輔助使用 → 朗讀內容 → 聲音 → 中文，選 Meijia（美佳）。</p>`;
+    }
+    return `
+      <p>${rule}這支手機現在還沒有台灣中文的聲音，所以波波先不念。</p>
+      <p>iPhone：設定 → 輔助使用 → 朗讀內容 → 聲音 → 中文，下載「中文（台灣）」或 Meijia（美佳）。</p>
+      <p>Android 手機：到設定裡的「文字轉語音」或「語言和輸入」，把語言選成「中文（台灣）」。</p>
+      <p>下載好之後，重新打開這個頁面。在那之前，請把畫面上的大字念給孩子聽。</p>
+    `;
+  }
+
+  function topbar() {
+    const level = levelFor(S.rewards.xp);
+    return `
+      <header class="top">
+        <button type="button" class="icon-btn" data-act="home" aria-label="回首頁">回家</button>
+        <div class="brand">
+          <strong>波波</strong>
+          <span>${esc(level.name)}</span>
+        </div>
+        <button type="button" class="text-btn" data-act="parent">家長</button>
+      </header>
+    `;
+  }
+
+  function stage(emoji, tint) {
+    return `<div class="stage" style="--tint:${esc(tint || "#F8D3C4")}"><span aria-hidden="true">${emoji}</span></div>`;
+  }
+
+  function renderHello() {
+    return `
+      <div data-screen="hello" class="view hello">
+        <div class="bobo-wrap float">${mascot.boboSvg(1, "cheer")}</div>
+        <h1>嗨，我是波波</h1>
+        <p class="lead">我們一起玩說話。</p>
+        <button type="button" class="btn btn-primary" data-act="hello">一起玩</button>
+        <p class="disclaimer">${esc(data.disclaimer)}</p>
+      </div>
+    `;
+  }
+
+  function renderHome() {
+    const done = S.plan.tasks.filter((task) => task.done).length;
+    const allDone = done === S.plan.tasks.length;
+    const started = done > 0 || S.plan.tasks.some((task) => task.cursor > 0);
+    const level = levelFor(S.rewards.xp);
+    const owned = S.rewards.stickers.slice(-4).map((id) => data.stickersById[id]).filter(Boolean);
+    const stories = unlockedStoryIds(S.rewards.xp).length;
+    return `
+      <div data-screen="home" class="view">
+        <section class="hero">
+          <div class="bobo-wrap ${allDone ? "" : "float"}">${mascot.boboSvg(level.level, allDone ? "rest" : "happy")}</div>
+          <h1>${allDone ? "今天玩完了" : "今天一起玩？"}</h1>
+          <p class="lead">${allDone ? "波波好開心。明天再一起玩。" : "我是波波。我們來玩說話。"}</p>
+          ${allDone ? `
+            <button type="button" class="btn btn-primary" data-act="stickers">看貼紙</button>
+            <button type="button" class="btn btn-ghost" data-act="stories">聽故事</button>
+          ` : `
+            <button type="button" class="btn btn-primary" data-act="start-day">${started ? "繼續今天的練習" : "開始今天的練習"}</button>
+            <p class="time-note">四個小任務，大約 5–10 分鐘</p>
+          `}
+          <div class="task-grid" aria-label="今天的小任務">
+            ${S.plan.tasks.map((task) => `
+              <div class="task-chip ${task.done ? "done" : ""}">
+                <span aria-hidden="true">${task.icon}</span>
+                <span>${esc(task.title)}</span>
+                <span class="chip-state">${task.done ? "✓" : ""}</span>
+              </div>
+            `).join("")}
+          </div>
+          ${allDone ? "" : `<button type="button" class="btn btn-tiny" data-act="hear-plan">聽今天要做什麼</button>`}
+        </section>
+        <section class="areas">
+          <h2>${allDone ? "想再多玩一會兒" : "練習區"}</h2>
+          <p class="whisper">${allDone
+            ? "今天的小任務已經做完了。下面是想多玩的時候，給家長陪著用的。"
+            : "也可以直接選一個練習。"}</p>
+          <button type="button" class="area-card" data-act="groups">
+            <span class="area-emoji" aria-hidden="true">👄</span>
+            <span><strong>發音／構音</strong><small>看圖，跟波波說詞</small></span>
+          </button>
+          <button type="button" class="area-card" data-act="language">
+            <span class="area-emoji" aria-hidden="true">👀</span>
+            <span><strong>語言理解與表達</strong><small>聽一聽，再說一說</small></span>
+          </button>
+        </section>
+        <div class="reward-row">
+          <button type="button" class="mini-card" data-act="stickers">
+            <span>貼紙</span>
+            <strong>${owned.length ? owned.map((sticker) => sticker.emoji).join(" ") : "玩完就有"}</strong>
+          </button>
+          <button type="button" class="mini-card" data-act="stories">
+            <span>故事</span>
+            <strong>${stories ? `${stories} 個可以聽` : "等你來打開"}</strong>
+          </button>
+        </div>
+        <p class="disclaimer">${esc(data.disclaimer)}</p>
+      </div>
+    `;
+  }
+
+  function renderSession() {
+    if (!S.session) return renderHome();
+    if (S.session.phase === "reward") return renderReward();
+    if (S.session.phase === "round-end") return renderRoundEnd();
+    const body = S.session.phase === "intro" ? renderIntro() : renderItem();
+    return `${body}${S.restAsk ? renderRest() : ""}`;
+  }
+
+  function progressBits() {
+    if (!S.session || S.session.mode !== "daily") return "";
+    const taskIndex = S.plan.tasks.findIndex((task) => task.id === S.session.taskId);
+    const dots = S.session.items.map((_, index) => {
+      const cls = index < S.session.index ? "on" : index === S.session.index ? "now" : "";
+      return `<i class="${cls}"></i>`;
+    }).join("");
+    return `<div class="progress"><span>小任務 ${taskIndex + 1} / 4</span><span class="dots">${dots}</span></div>`;
+  }
+
+  function renderIntro() {
+    const icon = S.session.mode === "daily"
+      ? (currentTask() && currentTask().icon) || "✨"
+      : "✨";
+    return `
+      <div data-screen="intro" class="view">
+        ${progressBits()}
+        <section class="hero">
+          <div class="stage" style="--tint:#F8E3B0"><span aria-hidden="true">${icon}</span></div>
+          <h1>${esc(S.session.title)}</h1>
+          <p class="prompt">${esc(S.session.intro)}</p>
+          <button type="button" class="btn btn-primary" data-act="begin">開始</button>
+        </section>
+      </div>
+    `;
+  }
+
+  function renderItem() {
+    const item = currentItem();
+    const kind = S.session.kind;
+    const phase = S.session.phase;
+    const picture = kind === "comprehension" ? "" : stage(item.emoji, item.tint);
+    const heading = kind === "articulation"
+      ? `<h1 class="word" data-target="${esc(item.text)}">${esc(item.text)}</h1>`
+      : `<p class="prompt">${esc(item.speak)}</p>`;
+    return `
+      <div data-screen="item" data-kind="${esc(kind)}" class="view" data-phase="${esc(phase)}">
+        ${progressBits()}
+        ${picture}
+        ${heading}
+        ${phase === "listening" ? renderListening(item) : ""}
+        ${phase === "feedback" ? renderFeedback() : ""}
+        ${phase === "prompt" && kind === "comprehension" ? `<div class="dock"><button type="button" class="btn btn-ghost" data-act="replay">再聽一次</button></div>` : ""}
+        ${kind === "comprehension" ? renderChoices(item) : ""}
+        ${phase === "prompt" && kind === "comprehension" ? `<button type="button" class="btn btn-tiny" data-act="next">先到下一個</button>` : ""}
+        ${phase === "prompt" && kind !== "comprehension" ? renderPromptDock(item) : ""}
+        ${phase === "feedback" ? renderFeedbackDock() : ""}
+        ${phase === "listening" ? "" : parentBox()}
+      </div>
+    `;
+  }
+
+  function renderListening(item) {
+    const target = S.session.kind === "articulation" ? item.text : item.keyword;
+    return `
+      <p class="caption" data-caption>波波在聽…</p>
+      <div class="dock">
+        <button type="button" class="btn btn-gold mic-live" data-act="stop-listen" data-listen-target="${esc(target)}">我說完了</button>
+      </div>
+    `;
+  }
+
+  function renderPromptDock(item) {
+    const target = S.session.kind === "articulation" ? item.text : (item.keyword || "");
+    const listenTools = S.session.kind === "articulation"
+      ? `<div class="btn-row"><button type="button" class="btn btn-ghost" data-act="replay">再聽一次</button><button type="button" class="btn btn-ghost" data-act="slow">慢慢說</button></div>`
+      : `<button type="button" class="btn btn-ghost" data-act="replay">再聽一次</button>`;
+    if (!speech.recognitionSupported()) {
+      return `
+        <p class="caption">說給旁邊的人聽，然後按下一個。</p>
+        <div class="dock">
+          ${listenTools}
+          <button type="button" class="btn btn-primary" data-act="next">下一個</button>
+        </div>
+      `;
+    }
+    return `
+      <div class="dock">
+        <button type="button" class="btn btn-primary" data-act="listen" data-listen-target="${esc(target)}">我來說</button>
+        ${listenTools}
+        <button type="button" class="btn btn-ghost" data-act="next">下一個</button>
+      </div>
+    `;
+  }
+
+  function renderFeedback() {
+    const result = S.session.judge;
+    if (!result) return "";
+    const stars = result.level === "got-it";
+    const heardClass = S.session.kind === "expression" ? "heard heard-big" : "heard";
+    return `
+      <button type="button" class="feedback" data-act="replay-feedback" data-level="${esc(result.level)}">
+        ${stars ? confetti() : ""}
+        <span class="feedback-say">${esc(result.child)}</span>
+        <span class="replay-hint">按這裡再聽一次</span>
+      </button>
+      ${result.heard ? `<p class="${heardClass}">波波聽到：${esc(result.heard)}</p>` : ""}
+    `;
+  }
+
+  function renderFeedbackDock() {
+    return `
+      <div class="dock">
+        <button type="button" class="btn btn-primary" data-act="next">下一個</button>
+        <button type="button" class="btn btn-ghost" data-act="retry">再玩一次</button>
+      </div>
+    `;
+  }
+
+  function renderChoices(item) {
+    const revealed = S.session.revealed;
+    const done = S.session.phase === "feedback";
+    return `
+      <div class="choices">
+        ${item.choices.map((choice) => {
+          const cls = [
+            "choice",
+            done && choice.ok ? "ok" : "",
+            revealed && choice.ok ? "hinted" : "",
+          ].filter(Boolean).join(" ");
+          return `<button type="button" class="${cls}" data-act="choose" data-ok="${choice.ok ? "1" : "0"}" data-name="${esc(choice.name)}" ${done ? "disabled" : ""} aria-label="圖片">${choice.emoji}</button>`;
+        }).join("")}
+      </div>
+    `;
+  }
+
+  function parentBox() {
+    const item = currentItem();
+    const open = S.session.parentOpen;
+    const result = S.session.judge;
+    const hint = S.session.kind === "articulation"
+      ? `<p class="zhuyin">${esc(judgeApi.wordZhuyin(item))}</p><p>${esc(groupById(item.group).note)}</p>${item.note ? `<p>${esc(item.note)}</p>` : ""}`
+      : `<p>${esc(item.parent)}</p>`;
+    const path = S.session.recognitionPath ? `<p class="whisper">${esc(PATH_LABEL[S.session.recognitionPath] || "")}</p>` : "";
+    return `
+      <section class="parent-box">
+        <button type="button" class="parent-toggle" data-act="parent-toggle">${open ? "收起家長幫忙" : "家長幫忙"}</button>
+        ${open ? `
+          <div class="parent-inner">
+            ${hint}
+            ${result ? `<p>${esc(result.parentHint)}</p>` : `<p class="whisper">孩子說完，你可以按下面的按鈕。這不是分數。</p>`}
+            ${path}
+            <button type="button" class="btn btn-primary" data-act="mark" data-mark="done">做到了</button>
+            <button type="button" class="btn btn-ghost" data-act="mark" data-mark="again">再試一次</button>
+          </div>
+        ` : ""}
+      </section>
+    `;
+  }
+
+  function renderReward() {
+    const sticker = S.session.sticker;
+    const level = S.session.pendingLevel;
+    const more = S.plan.tasks.some((task) => !task.done);
+    return `
+      <div data-screen="reward" class="view">
+        <section class="hero">
+          <div class="bobo-wrap">${mascot.boboSvg(levelFor(S.rewards.xp).level, "cheer")}</div>
+          <h1>你好棒</h1>
+          <p class="prompt">完成一個小任務了。</p>
+          ${sticker ? `<div class="sticker"><b>${sticker.emoji}</b><span>${esc(sticker.name)}</span></div>` : `<p class="lead">波波好開心。</p>`}
+          ${level ? `<p class="prompt">波波升級了！現在是${esc(level.name)}。</p>` : ""}
+          ${level && level.storyId ? `<p class="whisper">新故事打開了。今天的小任務做完就可以聽。</p>` : ""}
+          <button type="button" class="btn btn-primary" data-act="continue-reward">${more ? "繼續下一個" : "今天先到這裡"}</button>
+        </section>
+      </div>
+    `;
+  }
+
+  function renderRoundEnd() {
+    const more = S.session.kind === "articulation" && S.groupId && hasMoreWords();
+    return `
+      <div data-screen="round-end" class="view">
+        <section class="hero">
+          <div class="bobo-wrap">${mascot.boboSvg(levelFor(S.rewards.xp).level, "happy")}</div>
+          <h1>這一組玩完了</h1>
+          <p class="lead">${S.session.pendingLevel ? `波波升級了！現在是${esc(S.session.pendingLevel.name)}。` : "你願意說，就很棒。"}</p>
+          <button type="button" class="btn btn-primary" data-act="home">回首頁</button>
+          ${more ? `<button type="button" class="btn btn-ghost" data-act="more-words">再玩幾個</button>` : ""}
+        </section>
+      </div>
+    `;
+  }
+
+  function renderDayDone() {
+    const level = levelFor(S.rewards.xp);
+    return `
+      <div data-screen="day-done" class="view">
+        <section class="hero">
+          <div class="bobo-wrap">${mascot.boboSvg(level.level, "rest")}</div>
+          <h1>今天的練習做完了</h1>
+          <p class="lead">波波好開心。明天再一起玩。</p>
+          <button type="button" class="btn btn-primary" data-act="stickers">看今天的貼紙</button>
+          <button type="button" class="btn btn-ghost" data-act="stories">聽故事</button>
+          <button type="button" class="btn btn-tiny" data-act="replay-done">再聽一次</button>
+        </section>
+        <p class="disclaimer">${esc(data.disclaimer)}</p>
+      </div>
+    `;
+  }
+
+  function renderRest() {
+    return `
+      <div class="overlay">
+        <div class="sheet" role="dialog" aria-label="要休息嗎">
+          <h2>要休息嗎？</h2>
+          <p class="whisper">休息一下也很好。下次可以從這裡繼續。</p>
+          <button type="button" class="btn btn-primary" data-act="rest-no">繼續玩</button>
+          <button type="button" class="btn btn-ghost" data-act="rest-yes">先回家</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderGroups() {
+    return `
+      <div data-screen="groups" class="view">
+        <h1>發音／構音</h1>
+        <p class="whisper">選一組聲音。一輪大約四個詞。先聽，再說。</p>
+        ${data.groups.map((group) => `
+          <button type="button" class="group-card" data-act="group" data-id="${esc(group.id)}">
+            <span>
+              <strong>${esc(group.name)}</strong>
+              <small>${esc(group.hint)}。${esc(group.note)}</small>
+            </span>
+          </button>
+        `).join("")}
+        <p class="disclaimer">${esc(data.disclaimer)}</p>
+      </div>
+    `;
+  }
+
+  function renderLanguage() {
+    return `
+      <div data-screen="language" class="view">
+        <h1>語言理解與表達</h1>
+        <p class="whisper">兩種小活動。先聽題目。孩子可以自己點，也可以自己說。</p>
+        <button type="button" class="area-card" data-act="free-comp">
+          <span class="area-emoji" aria-hidden="true">👀</span>
+          <span><strong>聽一聽，找出來</strong><small>聽題目，點對的圖片</small></span>
+        </button>
+        <button type="button" class="area-card" data-act="free-expr">
+          <span class="area-emoji" aria-hidden="true">💬</span>
+          <span><strong>看圖說一說</strong><small>看圖片，說給波波聽</small></span>
+        </button>
+        <section class="card" style="padding:14px">
+          <h2>怎麼陪</h2>
+          ${data.tips.map((tip) => `<p class="whisper">${esc(tip)}</p>`).join("")}
+        </section>
+      </div>
+    `;
+  }
+
+  function renderStickers() {
+    const owned = new Set(S.rewards.stickers);
+    const level = levelFor(S.rewards.xp);
+    return `
+      <div data-screen="stickers" class="view">
+        <h1>貼紙</h1>
+        <p class="lead">${esc(level.name)}</p>
+        <div class="level-track">
+          ${data.levels.map((item) => `<div class="level-pip ${S.rewards.xp >= item.xp ? "on" : ""}">${esc(item.name)}</div>`).join("")}
+        </div>
+        <div class="sticker-grid">
+          ${data.stickers.map((sticker) => owned.has(sticker.id)
+            ? `<div class="sticker"><b>${sticker.emoji}</b><span>${esc(sticker.name)}</span></div>`
+            : `<div class="sticker locked"><b>·</b><span>還沒有</span></div>`).join("")}
+        </div>
+        <p class="whisper">做完小任務就會得到貼紙。說得還沒有很像，也一樣稱讚。</p>
+      </div>
+    `;
+  }
+
+  function renderStories() {
+    const openIds = new Set(unlockedStoryIds(S.rewards.xp));
+    return `
+      <div data-screen="stories" class="view">
+        <h1>小故事</h1>
+        <p class="whisper">故事是玩完之後的獎勵。點開來，波波會念。</p>
+        ${data.stories.map((story) => {
+          const open = openIds.has(story.id);
+          return `
+            <button type="button" class="story-card ${open ? "" : "locked"}" data-act="open-story" data-id="${esc(story.id)}" ${open ? "" : "disabled"}>
+              <span class="area-emoji" aria-hidden="true">${story.emoji}</span>
+              <span>
+                <strong>${esc(story.title)}</strong>
+                <small>${open ? "可以聽" : esc(storyLockText(story.id))}</small>
+              </span>
+            </button>
+          `;
+        }).join("")}
+      </div>
+    `;
+  }
+
+  function storyLockText(storyId) {
+    const level = data.levels.find((item) => item.storyId === storyId);
+    if (!level || level.level <= 2) return "完成一個小任務就會打開。";
+    return "波波再長大一點就會打開。";
+  }
+
+  function renderStory() {
+    const story = data.storiesById[S.storyId];
+    if (!story) return renderStories();
+    const page = story.pages[S.storyPage];
+    const last = S.storyPage >= story.pages.length - 1;
+    return `
+      <div data-screen="story" class="view">
+        <p class="whisper">${esc(story.title)}　${S.storyPage + 1} / ${story.pages.length}</p>
+        <section class="story-page">
+          ${stage(page.emoji, "#F8E3B0")}
+          <p class="story-line">${esc(page.text)}</p>
+          <button type="button" class="btn btn-ghost" data-act="replay-story">再聽一次</button>
+          <button type="button" class="btn btn-primary" data-act="${last ? "stories" : "story-next"}">${last ? "聽完了" : "下一頁"}</button>
+        </section>
+      </div>
+    `;
+  }
+
+  function renderParent() {
+    const rows = store.loadHistory().filter((row) => S.historyFilter === "all" || row.area === S.historyFilter).slice(0, 30);
+    const level = levelFor(S.rewards.xp);
+    return `
+      <div data-screen="parent" class="view">
+        <h1>家長角落</h1>
+        <p class="disclaimer">${esc(data.disclaimer)}</p>
+        <section class="card" style="padding:14px">
+          <h2>台灣中文的聲音</h2>
+          ${voiceHelp()}
+        </section>
+        <section class="card" style="padding:14px">
+          <h2>怎麼陪</h2>
+          ${data.tips.map((tip) => `<p>${esc(tip)}</p>`).join("")}
+          <p>每天四個小任務，大約五到十分鐘。同一個星期會重複同一組，讓孩子熟悉；隔天完成紀錄會重新開始。</p>
+        </section>
+        <section class="card" style="padding:14px">
+          <h2>波波怎麼聽</h2>
+          <p>孩子按「我來說」時，手機會用中文（台灣）聽一句話，不會改用中國大陸的聲音。轉成文字後，在這支手機裡和目標詞比對，包含聲母、韻母和聲調（聲調是從辨識出的字來看的）。</p>
+          <p>如果手機可以在裝置上辨識中文，聲音不會離開這支手機。如果不行，瀏覽器可能把這一句送到系統的語音服務（例如 Apple 或 Google），只為了轉成文字。</p>
+          <p>這個小程式沒有帳號，也沒有自己的伺服器，不會保存錄音。辨識出的文字只留在這支手機。</p>
+          <p>麥克風不能用的時候，請在旁邊聽，再按「做到了」或「再試一次」。</p>
+          ${S.memory ? `<p class="banner">這個瀏覽器沒有把資料存下來。關掉頁面後，紀錄會不見。</p>` : ""}
+        </section>
+        <section class="card" style="padding:14px">
+          <h2>今天</h2>
+          <p>${esc(level.name)}。貼紙 ${S.rewards.stickers.length} 張。</p>
+          <p>${S.plan.tasks.map((task) => `${task.title}${task.done ? " ✓" : ""}`).join("、")}</p>
+        </section>
+        <div class="filters" role="tablist">
+          ${[["all", "全部"], ["articulation", "發音"], ["comprehension", "理解"], ["expression", "表達"]].map(([id, label]) => `
+            <button type="button" class="chip ${S.historyFilter === id ? "on" : ""}" data-act="filter" data-id="${id}">${label}</button>
+          `).join("")}
+        </div>
+        ${rows.length ? rows.map(renderHistoryCard).join("") : `<p class="whisper">還沒有練習紀錄。玩完一個小活動，這裡就會看到。</p>`}
+        <button type="button" class="btn btn-ghost" data-act="confirm-clear">清除這台手機上的資料</button>
+      </div>
+    `;
+  }
+
+  function renderHistoryCard(row) {
+    const mark = row.parentMark === "done" ? "做到了" : row.parentMark === "again" ? "再試一次" : "尚未標記";
+    const when = formatWhen(row.at);
+    return `
+      <article class="history-card">
+        <div class="history-top"><span>${esc(when)}</span><span>${esc(AREA[row.area] || "")}</span></div>
+        <p><strong>${esc(row.target || row.prompt || "")}</strong></p>
+        ${row.recognized ? `<p>波波聽到：${esc(row.recognized)}</p>` : ""}
+        ${row.childFeedback ? `<p>波波：${esc(row.childFeedback)}</p>` : ""}
+        ${row.parentHint ? `<p class="whisper">${esc(row.parentHint)}</p>` : ""}
+        <p>家長：${mark}</p>
+        ${row.recognitionPath ? `<p class="whisper">${esc(PATH_LABEL[row.recognitionPath] || "")}</p>` : ""}
+        <div class="mark-row">
+          <button type="button" class="btn btn-ghost" data-act="history-mark" data-id="${esc(row.id)}" data-mark="done">做到了</button>
+          <button type="button" class="btn btn-ghost" data-act="history-mark" data-id="${esc(row.id)}" data-mark="again">再試一次</button>
+        </div>
+      </article>
+    `;
+  }
+
+  function formatWhen(iso) {
+    try {
+      return new Intl.DateTimeFormat("zh-TW", {
+        timeZone: "Asia/Taipei",
+        month: "numeric",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        hourCycle: "h23",
+      }).format(new Date(iso));
+    } catch (err) {
+      return "";
+    }
+  }
+
+  function renderConfirmClear() {
+    return `
+      <div data-screen="confirm-clear" class="view">
+        <h1>清除資料？</h1>
+        <p class="lead">會清掉這支手機上的練習紀錄、貼紙和等級。清掉就不能回復。</p>
+        <button type="button" class="btn btn-ghost" data-act="parent">先保留</button>
+        <button type="button" class="btn btn-primary" data-act="clear-yes">清除</button>
+      </div>
+    `;
+  }
+
+  function confetti() {
+    return `<span class="confetti" aria-hidden="true">${["⭐", "🌟", "✨", "🎉", "💛", "🍃"].map((bit, index) => `<i style="--i:${index}">${bit}</i>`).join("")}</span>`;
+  }
+
+  function showFeedback(result, path) {
+    S.session.judge = result;
+    S.session.heard = result.heard || S.session.heard || "";
+    S.session.phase = "feedback";
+    if (path) S.session.recognitionPath = path;
+    markEffort(result.level === "got-it");
+    upsertRecord({
+      recognized: S.session.heard,
+      level: result.level,
+      childFeedback: result.child,
+      parentHint: result.parentHint,
+      parentMark: null,
+      recognitionPath: S.session.recognitionPath,
+      skipped: false,
+    });
+    if (result.level === "none") S.session.parentOpen = true;
+    render();
+    speech.speak(result.child);
+    chime(result.level === "got-it" ? "got" : "try");
+  }
+
+  function showListenFailure(result) {
+    const reason = result.reason || "error";
+    const child = FAIL_CHILD[reason] || "波波這次沒聽清楚。可以再試，或請爸爸媽媽聽。";
+    const judged = {
+      level: "none",
+      child,
+      parentHint: reason === "language-not-supported"
+        ? "語音辨識只用中文（台灣），不會改用中國大陸的聲音來聽。請在旁邊聽，再按「做到了」或「再試一次」。"
+        : reason === "network"
+        ? "語音轉文字需要網路。沒有網路時，請在旁邊聽，再按「做到了」或「再試一次」。"
+        : "請確認麥克風權限。不方便用麥克風時，由你聽完再按「做到了」或「再試一次」。",
+      heard: "",
+      score: 0,
+    };
+    S.session.parentOpen = OPEN_PARENT.has(reason) || reason === "network";
+    S.session.recognitionPath = "unavailable";
+    showFeedback(judged, "unavailable");
+  }
+
+  function enterPrompt(speakNow) {
+    const sess = S.session;
+    sess.phase = "prompt";
+    sess.judge = null;
+    sess.heard = "";
+    sess.misses = 0;
+    sess.revealed = false;
+    sess.recordId = null;
+    sess.saved = false;
+    sess.recognitionPath = null;
+    sess.parentOpen = !speech.recognitionSupported() || sess.kind === "comprehension";
+    if (sess.kind === "comprehension") sess.parentOpen = false;
+    if (!speech.recognitionSupported()) sess.parentOpen = true;
+    persistCursor();
+    render();
+    if (speakNow) speech.speak(promptLine());
+  }
+
+  function startTask(index, speakNow) {
+    const task = S.plan.tasks[index];
+    if (!task) {
+      S.route = "day-done";
+      render();
+      return;
+    }
+    const items = task.itemIds.map((id) => resolveItem(task.kind, id)).filter(Boolean);
+    const cursor = Math.min(task.cursor || 0, items.length);
+    if (cursor >= items.length) {
+      task.done = true;
+      store.saveDaily(S.plan);
+      const next = S.plan.tasks.findIndex((item) => !item.done);
+      if (next === -1) {
+        S.route = "day-done";
+        S.session = null;
+        render();
+        return;
+      }
+      startTask(next, speakNow);
+      return;
+    }
+    S.session = baseSession({
+      mode: "daily",
+      taskId: task.id,
+      kind: task.kind,
+      title: task.title,
+      intro: task.speak,
+      items,
+      index: cursor,
+      phase: cursor > 0 ? "prompt" : "intro",
+    });
+    S.route = "session";
+    S.restAsk = false;
+    if (S.session.phase === "prompt") enterPrompt(speakNow);
+    else {
+      render();
+      if (speakNow) speech.speak(task.speak);
+    }
+  }
+
+  function onStartDay() {
+    const index = S.plan.tasks.findIndex((task) => !task.done);
+    if (index === -1) {
+      S.route = "day-done";
+      S.session = null;
+      render();
+      return;
+    }
+    startTask(index, true);
+  }
+
+  function startFree(kind, items, title, intro, offset) {
+    S.session = baseSession({
+      mode: "free",
+      kind,
+      title,
+      intro,
+      items,
+      index: 0,
+      phase: "intro",
+      freeOffset: offset || 0,
+    });
+    S.route = "session";
+    S.restAsk = false;
+    render();
+    speech.speak(intro);
+  }
+
+  function startGroup(groupId, offset) {
+    const group = groupById(groupId);
+    const words = data.words.filter((item) => item.group === groupId);
+    const slice = words.slice(offset, offset + 4);
+    if (!group || !slice.length) {
+      S.route = "groups";
+      render();
+      return;
+    }
+    S.groupId = groupId;
+    const countWord = ["", "一個", "兩個", "三個", "四個"][slice.length] || "幾個";
+    startFree("articulation", slice, group.name, `${group.hint}。我們來玩${countWord}詞。`, offset);
+  }
+
+  function hasMoreWords() {
+    if (!S.groupId || !S.session) return false;
+    const total = data.words.filter((item) => item.group === S.groupId).length;
+    return S.session.freeOffset + S.session.items.length < total;
+  }
+
+  function advance() {
+    const sess = S.session;
+    if (!sess.saved) {
+      upsertRecord({
+        level: null,
+        childFeedback: "",
+        parentHint: "這次沒有留下口語紀錄。",
+        parentMark: null,
+        skipped: true,
+        recognized: "",
+      });
+    }
+    const nextIndex = sess.index + 1;
+    const task = currentTask();
+    if (task) {
+      task.cursor = nextIndex;
+      store.saveDaily(S.plan);
+    }
+    if (nextIndex >= sess.items.length) {
+      if (sess.mode === "daily" && task) {
+        task.done = true;
+        task.cursor = task.itemIds.length;
+        store.saveDaily(S.plan);
+        sess.sticker = grantSticker(task.id);
+        grant(`task|${S.plan.date}|${task.id}`, XP_TASK);
+        sess.phase = "reward";
+        S.restAsk = false;
+        render();
+        speech.speak(sess.pendingLevel ? "你好棒！波波升級了！" : "你好棒，完成一個小任務了。");
+        chime("task");
+        return;
+      }
+      sess.phase = "round-end";
+      S.restAsk = false;
+      render();
+      speech.speak("這一組玩完了。");
+      chime("task");
+      return;
+    }
+    sess.index = nextIndex;
+    enterPrompt(true);
+  }
+
+  function onListen(el) {
+    if (!S.session) return;
+    speech.cancel();
+    speech.unlock();
+    S.session.phase = "listening";
+    S.session.heard = "";
+    render();
+    speech.listen({
+      onPartial(text) {
+        const node = document.querySelector("[data-caption]");
+        if (node && text) node.textContent = text;
+      },
+    }).then((result) => {
+      if (!S.session || S.session.phase !== "listening") return;
+      const override = typeof window.__BOBO_HEARD === "string" ? window.__BOBO_HEARD : "";
+      if (override) {
+        judgeTranscript(override, (result && result.path) || "vendor-service");
+        return;
+      }
+      if (!result || !result.ok) {
+        showListenFailure(result || { reason: "unsupported" });
+        return;
+      }
+      judgeTranscript(result.transcript, result.path);
+    });
+    if (el) el.dataset.pressed = "1";
+  }
+
+  function judgeTranscript(transcript, path) {
+    const item = currentItem();
+    const result = S.session.kind === "expression"
+      ? judgeApi.judgeExpression(item, transcript)
+      : judgeApi.judgeWord(item, transcript, { lexicon: data.lexicon });
+    showFeedback(result, path || "vendor-service");
+  }
+
+  function onChoose(el) {
+    if (!S.session || S.session.phase === "feedback") return;
+    const ok = el.dataset.ok === "1";
+    const name = el.dataset.name || "";
+    const item = currentItem();
+    if (ok) {
+      const answer = item.choices.find((choice) => choice.ok);
+      showFeedback({
+        level: "got-it",
+        child: "對了！就是這個。",
+        parentHint: "孩子找出了對的圖片。",
+        heard: answer ? answer.name : name,
+      }, null);
+      return;
+    }
+    S.session.misses += 1;
+    markEffort(false);
+    if (S.session.misses >= 2) {
+      const answer = item.choices.find((choice) => choice.ok);
+      S.session.revealed = true;
+      showFeedback({
+        level: "try",
+        child: "波波告訴你，是這個。",
+        parentHint: "找了兩次，最後一起看了圖片。可以再稱讚孩子有在看。",
+        heard: answer ? answer.name : name,
+      }, null);
+      return;
+    }
+    upsertRecord({
+      level: "try",
+      childFeedback: "再看一看。",
+      parentHint: "第一次點了別的圖片，還可以再找。",
+      recognized: name,
+      parentMark: null,
+      skipped: false,
+    });
+    el.classList.add("shake");
+    speech.speak("再看一看。");
+  }
+
+  function onParentMark(mark) {
+    if (!S.session) return;
+    if (mark === "done") {
+      markEffort(true);
+      const child = "好棒！你做到了！";
+      if (!S.session.judge) {
+        S.session.judge = {
+          level: "got-it",
+          child,
+          parentHint: "家長標記為做到了。",
+          heard: S.session.heard || "",
+        };
+      }
+      S.session.phase = "feedback";
+      upsertRecord({
+        parentMark: "done",
+        level: S.session.judge.level,
+        childFeedback: S.session.judge.child,
+        parentHint: S.session.judge.parentHint,
+        skipped: false,
+      });
+      render();
+      speech.speak(child);
+      chime("got");
+      return;
+    }
+    upsertRecord({ parentMark: "again" });
+    enterPrompt(true);
+  }
+
+  function continueAfterReward() {
+    S.session = null;
+    const index = S.plan.tasks.findIndex((task) => !task.done);
+    if (index === -1) {
+      S.route = "day-done";
+      if (!S.plan.celebrated) {
+        S.plan.celebrated = true;
+        store.saveDaily(S.plan);
+        render();
+        speech.speak("今天的練習做完了。波波好開心。明天再一起玩。");
+        return;
+      }
+      render();
+      return;
+    }
+    startTask(index, true);
+  }
+
+  function goHome() {
+    speech.stopListen();
+    speech.cancel();
+    if (S.session && S.session.mode === "daily" && S.session.phase !== "reward") persistCursor();
+    S.session = null;
+    S.restAsk = false;
+    S.route = "home";
+    render();
+  }
+
+  function onHomeTap() {
+    if (S.route === "session" && S.session && S.session.phase !== "reward" && S.session.phase !== "round-end" && S.session.phase !== "intro") {
+      speech.stopListen();
+      S.restAsk = true;
+      render();
+      return;
+    }
+    if (S.route === "session" && S.session && S.session.phase === "intro") {
+      S.restAsk = true;
+      render();
+      return;
+    }
+    goHome();
+  }
+
+  function onClick(event) {
+    const el = event.target.closest("[data-act]");
+    if (!el || !document.getElementById("app").contains(el)) return;
+    ensureAudio();
+    if (speech.refreshVoices) speech.refreshVoices();
+    const act = el.dataset.act;
+    if (act === "listen") {
+      onListen(el);
+      return;
+    }
+    if (act === "stop-listen") {
+      speech.stopListen();
+      return;
+    }
+    if (act === "hello") {
+      S.meta.helloSeen = true;
+      store.saveMeta(S.meta);
+      S.route = "home";
+      render();
+      speech.speak("我是波波。今天有四個小任務。準備好就開始。");
+      return;
+    }
+    if (act === "home" || act === "rest-yes") {
+      if (act === "home") onHomeTap();
+      else goHome();
+      return;
+    }
+    if (act === "rest-no") {
+      S.restAsk = false;
+      render();
+      return;
+    }
+    if (act === "start-day") { onStartDay(); return; }
+    if (act === "hear-plan") {
+      const line = S.plan.tasks.map((task, index) => `${["第一個", "第二個", "第三個", "最後一個"][index]}，${task.title}。`).join("");
+      speech.speak(`今天有四個小任務。${line}`);
+      return;
+    }
+    if (act === "begin") { enterPrompt(true); return; }
+    if (act === "replay") { speech.speak(promptLine()); return; }
+    if (act === "replay-feedback") {
+      if (S.session && S.session.judge) speech.speak(S.session.judge.child);
+      return;
+    }
+    if (act === "replay-done") {
+      speech.speak("今天的練習做完了。波波好開心。明天再一起玩。");
+      return;
+    }
+    if (act === "replay-story") {
+      const story = data.storiesById[S.storyId];
+      if (story) speech.speak(story.pages[S.storyPage].text);
+      return;
+    }
+    if (act === "slow") {
+      const item = currentItem();
+      if (item && S.session && S.session.kind === "articulation") {
+        speech.speakSeq(Array.from(item.text).concat(item.text));
+      }
+      return;
+    }
+    if (act === "next") { advance(); return; }
+    if (act === "retry") { enterPrompt(true); return; }
+    if (act === "choose") { onChoose(el); return; }
+    if (act === "mark") { onParentMark(el.dataset.mark); return; }
+    if (act === "parent-toggle") {
+      S.session.parentOpen = !S.session.parentOpen;
+      render();
+      return;
+    }
+    if (act === "continue-reward") { continueAfterReward(); return; }
+    if (act === "groups") { S.route = "groups"; render(); return; }
+    if (act === "language") { S.route = "language"; render(); return; }
+    if (act === "group") { startGroup(el.dataset.id, 0); return; }
+    if (act === "more-words") {
+      if (S.session && S.groupId) startGroup(S.groupId, S.session.freeOffset + S.session.items.length);
+      return;
+    }
+    if (act === "free-comp") {
+      S.groupId = null;
+      startFree("comprehension", data.comprehension.slice(0, 4), "找出來", "聽一聽，找出圖片。一共四題。", 0);
+      return;
+    }
+    if (act === "free-expr") {
+      S.groupId = null;
+      startFree("expression", data.expression.slice(0, 4), "說一說", "看圖片，說給波波聽。一共四題。", 0);
+      return;
+    }
+    if (act === "parent") { S.route = "parent"; render(); return; }
+    if (act === "stickers") { S.route = "stickers"; render(); return; }
+    if (act === "stories") { S.route = "stories"; render(); return; }
+    if (act === "open-story") {
+      const id = el.dataset.id;
+      if (!unlockedStoryIds(S.rewards.xp).includes(id)) return;
+      S.storyId = id;
+      S.storyPage = 0;
+      S.route = "story";
+      render();
+      speech.speak(data.storiesById[id].pages[0].text);
+      return;
+    }
+    if (act === "story-next") {
+      const story = data.storiesById[S.storyId];
+      if (!story) return;
+      S.storyPage += 1;
+      render();
+      speech.speak(story.pages[S.storyPage].text);
+      return;
+    }
+    if (act === "filter") {
+      S.historyFilter = el.dataset.id || "all";
+      render();
+      return;
+    }
+    if (act === "history-mark") {
+      store.updateHistory(el.dataset.id, { parentMark: el.dataset.mark });
+      render();
+      return;
+    }
+    if (act === "confirm-clear") { S.route = "confirm-clear"; render(); return; }
+    if (act === "clear-yes") {
+      store.clearAll();
+      store.saveMeta({ helloSeen: true });
+      S.meta = store.loadMeta();
+      S.rewards = store.loadRewards();
+      S.plan = daily.loadToday(data, store);
+      S.session = null;
+      S.route = "home";
+      render();
+    }
+  }
+
+  function boot() {
+    S.rewards = store.loadRewards();
+    S.meta = store.loadMeta();
+    S.plan = daily.loadToday(data, store);
+    S.memory = store.isMemory();
+    S.route = S.meta.helloSeen ? "home" : "hello";
+    let painted = false;
+    speech.onVoiceStatus((status) => {
+      const note = VOICE_NOTE[status] || "";
+      const changed = S.voiceStatus !== status || S.voiceNote !== note;
+      S.voiceStatus = status;
+      S.voiceNote = note;
+      if (changed || !painted) {
+        painted = true;
+        render();
+      }
+    });
+    speech.onTtsFail((reason) => {
+      if (reason === "interrupted" || reason === "canceled" || reason === "cancelled") return;
+      if (S.voiceStatus === "no-taiwan" || S.voiceStatus === "missing") return;
+      const note = VOICE_NOTE.failed;
+      if (S.voiceStatus === "failed" && S.voiceNote === note) return;
+      S.voiceStatus = "failed";
+      S.voiceNote = note;
+      render();
+    });
+    document.addEventListener("click", onClick);
+    if (speech.watchVoices) speech.watchVoices();
+    else render();
+  }
+
+  boot();
+}());
