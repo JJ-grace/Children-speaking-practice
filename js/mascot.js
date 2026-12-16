@@ -61,11 +61,36 @@
     return "";
   }
 
-  function boboSvg(level, mood) {
+  function worn(outfit) {
+    if (outfit === "scarf") {
+      return `<path d="M70 118 q30 18 60 0 q-8 16 -30 16 q-22 0 -30 -16 z" fill="#E07A7A"/>`;
+    }
+    if (outfit === "hat") {
+      return `
+        <ellipse cx="100" cy="42" rx="26" ry="16" fill="#3E6B4F"/>
+        <rect x="60" y="50" width="80" height="12" rx="4" fill="#2F5440"/>
+      `;
+    }
+    if (outfit === "bow") {
+      return `
+        <path d="M78 56 l16 8 -16 8 z" fill="#E07A7A"/>
+        <path d="M122 56 l-16 8 16 8 z" fill="#E07A7A"/>
+        <circle cx="100" cy="64" r="5" fill="#F2B533"/>
+      `;
+    }
+    if (outfit === "cape") {
+      return `<path d="M46 96 q-16 48 22 64 q22 -30 32 -8 q10 -22 32 8 q36 -16 18 -64 z" fill="#F0B429"/>`;
+    }
+    return "";
+  }
+
+  function boboSvg(level, mood, outfit) {
     const safeLevel = level || 1;
     const safeMood = mood || "happy";
+    const extra = worn(outfit) || accessory(safeLevel);
+    const dancing = safeMood === "cheer" || safeMood === "dance";
     return `
-      <svg class="bobo-svg" viewBox="0 0 200 180" aria-hidden="true">
+      <svg class="bobo-svg${dancing ? " dance" : ""}" viewBox="0 0 200 180" aria-hidden="true">
         <ellipse cx="100" cy="166" rx="42" ry="7" fill="#E4D5C6"/>
         <ellipse cx="46" cy="118" rx="16" ry="11" fill="#F0713E" transform="${safeMood === "cheer" ? "rotate(-30 46 118)" : ""}"/>
         <ellipse cx="154" cy="118" rx="16" ry="11" fill="#F0713E" transform="${safeMood === "cheer" ? "rotate(30 154 118)" : ""}"/>
@@ -77,7 +102,7 @@
         ${beak(safeMood)}
         <ellipse cx="84" cy="152" rx="12" ry="6" fill="#F2B533"/>
         <ellipse cx="116" cy="152" rx="12" ry="6" fill="#F2B533"/>
-        ${accessory(safeLevel)}
+        ${extra}
       </svg>
     `;
   }

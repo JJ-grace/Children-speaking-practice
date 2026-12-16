@@ -171,8 +171,8 @@ async function main() {
       throw new Error(`history missing feedback: ${parentText.slice(0, 400)}`);
     }
     if (!parentText.includes("不會保存錄音")) throw new Error("missing privacy note");
-    if (!parentText.includes("Meijia") && !parentText.includes("美佳")) {
-      throw new Error("missing Taiwan voice instructions");
+    if (!parentText.includes("靜音") && !parentText.includes("美佳")) {
+      throw new Error("missing sound instructions");
     }
     await shot(page, "parent.png");
     await page.evaluate(() => document.querySelector(".history-card")?.scrollIntoView({ block: "start" }));

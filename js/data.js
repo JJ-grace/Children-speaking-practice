@@ -4,6 +4,14 @@
   root.BOBO = root.BOBO || {};
   root.BOBO.data = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  try {
+    if (typeof require === "function") {
+      require("./bank.js");
+      require("./patterns.js");
+    }
+  } catch (err) { /* already loaded in the browser */ }
+
+  const side = typeof globalThis !== "undefined" && globalThis.BOBO ? globalThis.BOBO : {};
   const groups = [
     { id: "bpm", name: "ㄅㄆㄇ", hint: "嘴唇的聲音", note: "嘴巴輕輕碰上，再打開。" },
     { id: "dtnl", name: "ㄉㄊㄋㄌ", hint: "舌尖的聲音", note: "舌頭頂一頂牙齒後面。" },
@@ -129,6 +137,12 @@
       { ch: "圾", i: "ㄙ", f: "ㄜ", t: 4 },
     ], { note: "台灣國語念 ㄌㄜˋ ㄙㄜˋ。" }),
   ];
+
+  const bankAssign = side.bankAssign || {};
+  words.forEach((word) => {
+    if (bankAssign[word.id]) Object.assign(word, bankAssign[word.id]);
+  });
+  (side.bank || []).forEach((word) => words.push(word));
 
   const comprehension = [
     {
@@ -391,21 +405,68 @@
         { emoji: "👋", text: "玩完了，波波說：再見！" },
       ],
     },
+    {
+      id: "fruit",
+      title: "波波的水果園",
+      emoji: "🍍",
+      unlockXp: 30,
+      pages: [
+        { emoji: "🍍", text: "波波走進水果園。" },
+        { emoji: "🍓", text: "紅紅的草莓，甜甜的。" },
+        { emoji: "🍊", text: "橘子圓圓的，波波好喜歡。" },
+        { emoji: "😊", text: "波波說：水果，謝謝你。" },
+      ],
+    },
+    {
+      id: "kite",
+      title: "風箏飛起來",
+      emoji: "🪁",
+      unlockXp: 90,
+      pages: [
+        { emoji: "🌬️", text: "公園裡有風。" },
+        { emoji: "🪁", text: "波波的風箏飛高高。" },
+        { emoji: "🐝", text: "蜜蜂也在旁邊飛。" },
+        { emoji: "😄", text: "波波笑著說：我們一起飛。" },
+      ],
+    },
   ];
 
   const stickers = [
-    { id: "star", emoji: "⭐", name: "星星" },
-    { id: "rainbow", emoji: "🌈", name: "彩虹" },
     { id: "apple", emoji: "🍎", name: "蘋果" },
+    { id: "pineapple", emoji: "🍍", name: "鳳梨" },
+    { id: "banana", emoji: "🍌", name: "香蕉" },
+    { id: "melon", emoji: "🍉", name: "西瓜" },
     { id: "cat", emoji: "🐱", name: "小貓" },
-    { id: "balloon", emoji: "🎈", name: "氣球" },
-    { id: "music", emoji: "🎵", name: "音符" },
-    { id: "flower", emoji: "🌸", name: "花朵" },
+    { id: "fish", emoji: "🐟", name: "小魚" },
+    { id: "tiger", emoji: "🐯", name: "老虎" },
+    { id: "bird", emoji: "🐦", name: "小鳥" },
+    { id: "star", emoji: "⭐", name: "星星" },
     { id: "moon", emoji: "🌙", name: "月亮" },
+    { id: "sun", emoji: "☀️", name: "太陽" },
+    { id: "rainbow", emoji: "🌈", name: "彩虹" },
+    { id: "balloon", emoji: "🎈", name: "氣球" },
+    { id: "bike", emoji: "🚲", name: "腳踏車" },
+    { id: "taxi", emoji: "🚕", name: "計程車" },
+    { id: "bus", emoji: "🚌", name: "公車" },
+    { id: "flower", emoji: "🌸", name: "花朵" },
     { id: "leaf", emoji: "🍀", name: "葉子" },
     { id: "cookie", emoji: "🍪", name: "餅乾" },
-    { id: "fish", emoji: "🐟", name: "小魚" },
-    { id: "sun", emoji: "☀️", name: "太陽" },
+    { id: "music", emoji: "🎵", name: "音符" },
+  ];
+
+  const albums = [
+    { id: "fruit", name: "水果園", ids: ["apple", "pineapple", "banana", "melon"] },
+    { id: "animals", name: "小動物", ids: ["cat", "fish", "tiger", "bird"] },
+    { id: "sky", name: "天空", ids: ["star", "moon", "sun", "rainbow"] },
+    { id: "trip", name: "出門去", ids: ["balloon", "bike", "taxi", "bus"] },
+    { id: "garden", name: "小花園", ids: ["flower", "leaf", "cookie", "music"] },
+  ];
+
+  const outfits = [
+    { id: "scarf", name: "紅圍巾", emoji: "🧣" },
+    { id: "hat", name: "小帽子", emoji: "🎩" },
+    { id: "bow", name: "蝴蝶結", emoji: "🎀" },
+    { id: "cape", name: "星星披風", emoji: "✨" },
   ];
 
   const levels = [
@@ -440,6 +501,8 @@
     storiesById,
     stickers,
     stickersById,
+    albums,
+    outfits,
     levels,
     lexicon: words.map((item) => item.text),
   };

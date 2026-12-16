@@ -4,6 +4,11 @@
   root.BOBO = root.BOBO || {};
   root.BOBO.judge = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  try {
+    if (typeof require === "function") require("./patterns.js");
+  } catch (err) { /* browser script already loaded patterns.js */ }
+  const patternApi = (typeof globalThis !== "undefined" && globalThis.BOBO && globalThis.BOBO.patterns) || { patternCue() { return ""; } };
+
   const S2T = {
     苹: "蘋", 面: "麵", 猫: "貓", 鸟: "鳥", 伞: "傘", 锁: "鎖", 裤: "褲",
     车: "車", 书: "書", 红: "紅", 鸡: "雞", 气: "氣", 猪: "豬", 虫: "蟲",
@@ -256,6 +261,18 @@
 圾 ㄙ ㄜ 4
 拉 ㄌ ㄚ 1
 基 ㄐ ㄧ 1
+租 ㄗ ㄨ 1
+蘇 ㄙ ㄨ 1
+此 ㄘ 3
+分 ㄈ ㄣ 1
+登 ㄉ ㄥ 1
+等 ㄉ ㄥ 3
+冷 ㄌ ㄥ 3
+門 ㄇ ㄣ 2
+本 ㄅ ㄣ 3
+林 ㄌ ㄧㄣ 2
+路 ㄌ ㄨ 4
+怒 ㄋ ㄨ 4
 `;
 
   const PHONES = {};
@@ -492,9 +509,14 @@
       const where = whereLabel(weak.index, parts.length);
       let cue = "再聽一次。";
       let parent = `和「${targetText}」有一點像。可以再慢速聽一次：${wordZhuyin(word)}。`;
+      const patterned = patternApi.patternCue(word, weak);
       if (weak.score >= 72 && weak.reading) {
         cue = TONE_CUE[weak.target.t] || "再聽一次聲調。";
         parent = `「${targetText}」的${where}是${TONE_NAME[weak.target.t]}（${formatZhuyin(weak.target)}）。這次比較像${TONE_NAME[weak.reading.t] || "另一個聲調"}。可以把手跟著聲音比一下，再說一次。`;
+      } else if (patterned) {
+        cue = patterned;
+        const spec = patternApi.cues[word.pattern] || {};
+        parent = `「${targetText}」這裡想聽的是${spec.target || ""}。剛剛比較像${spec.heard || "另一個音"}。可以再聽一次，讓孩子跟著做。`;
       } else if (weak.score >= 32 && weak.reading && weak.target.i !== weak.reading.i) {
         const pair = PAIR[weak.target.i] === weak.reading.i;
         if (pair && ASPIRATED.has(weak.target.i)) cue = "再吐一點氣。";
