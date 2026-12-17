@@ -6,9 +6,16 @@ const mascot = require("../js/mascot.js");
 test("every animal has art and a default name clip", () => {
   assert.ok(pets.pets.length >= 6);
   pets.pets.forEach((pet) => {
-    const svg = mascot.petSvg(pet.id, 3, "happy", "hat");
-    assert.match(svg, /<svg/);
-    assert.match(svg, /3E6B4F|hat|ellipse cx="100" cy="42"/);
+    const html = mascot.petHtml(pet.id, "happy", "hat");
+    assert.match(html, new RegExp(`img/pets/${pet.id}-happy\\.webp`));
+    assert.match(html, /pet-hat/);
+    assert.equal(mascot.artMood("cheer"), "happy");
+    assert.equal(mascot.artMood("eat"), "eat");
+    assert.equal(mascot.artMood("rest"), "sleepy");
+    assert.equal(mascot.artMood("jump"), "jump");
+    ["happy", "eat", "sleepy", "jump"].forEach((mood) => {
+      assert.equal(require("node:fs").existsSync(require("node:path").join(__dirname, "../img/pets", `${pet.id}-${mood}.webp`)), true);
+    });
     assert.equal(pets.helloLine(pet.name, false).startsWith(`我是${pet.name}`), true);
   });
   assert.equal(pets.helloLine("小花", true), pets.lines.helloGeneric);

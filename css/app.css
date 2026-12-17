@@ -92,6 +92,37 @@ h2 { margin: 0 0 8px; font-size: 1.15rem; }
 
 .bobo-wrap { width: 168px; margin: 0 auto; }
 .bobo-wrap.float { animation: float 3.2s ease-in-out infinite; }
+.pet-art { position: relative; display: block; }
+.pet-art img { width: 100%; height: auto; display: block; transform-origin: 50% 80%; animation: pet-breathe 2.8s ease-in-out infinite; }
+.pet-art[data-mood="jump"] img { animation: pet-hop 0.8s ease-in-out infinite; }
+.pet-stage:active .pet-art img,
+.pet-card:active .pet-pick { transform: scale(0.96, 0.9); }
+.pet-hat {
+  position: absolute;
+  left: 50%;
+  top: 8%;
+  transform: translateX(-50%);
+  font-size: 1.7rem;
+  line-height: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 0 rgba(138, 116, 104, 0.25));
+}
+.pet-art[data-pet="rabbit"] .pet-hat { top: 1%; }
+.pet-art[data-pet="dino"] .pet-hat { top: 4%; }
+.pet-art[data-pet="panda"] .pet-hat { top: 12%; }
+.pet-art[data-pet="dog"] .pet-hat { top: 10%; }
+.pet-art[data-pet="cat"] .pet-hat { top: 6%; }
+.pet-art[data-pet="leopard"] .pet-hat { top: 7%; }
+.pet-zzz {
+  position: absolute;
+  right: 14%;
+  top: 10%;
+  font-weight: 800;
+  color: #8A7468;
+  animation: float 2.2s ease-in-out infinite;
+  pointer-events: none;
+}
+.pet-pick { width: 96px; height: 96px; object-fit: contain; display: block; margin: 0 auto; }
 .bobo-svg { width: 100%; height: auto; display: block; }
 .bobo-svg .pet-bob { transform-origin: 100px 150px; animation: pet-breathe 2.8s ease-in-out infinite; }
 .bobo-svg .blink { transform-origin: 100px 98px; animation: pet-blink 4.6s infinite; }
