@@ -116,10 +116,9 @@
     };
   }
 
-  function petArt(mood, level) {
+  function petArt(mood) {
     const who = currentPet();
-    const grown = level || levelFor(S.rewards.xp).level;
-    return mascot.petSvg(who.id, grown, mood, S.rewards && S.rewards.outfit);
+    return mascot.petHtml(who.id, mood, S.rewards && S.rewards.outfit);
   }
 
   function speakPet(key) {
@@ -745,7 +744,7 @@
     return `
       <div data-screen="reward" class="view">
         <section class="hero">
-          <div class="bobo-wrap grow-${levelFor(S.rewards.xp).level}">${petArt("cheer")}</div>
+          <div class="bobo-wrap grow-${levelFor(S.rewards.xp).level}">${petArt("jump")}</div>
           <h1>你好棒</h1>
           <p class="prompt">完成一個小任務了。願意玩，就很棒。</p>
           ${sticker ? `<div class="sticker pop"><b>${sticker.emoji}</b><span>${esc(sticker.name)}</span></div>` : `<p class="lead">波波好開心。</p>`}
@@ -777,7 +776,7 @@
     return `
       <div data-screen="day-done" class="view">
         <section class="hero">
-          <div class="bobo-wrap grow-${level.level}">${petArt(S.rewards.openedTreasure === S.plan.date ? "cheer" : "happy", level.level)}</div>
+          <div class="bobo-wrap grow-${level.level}">${petArt(S.rewards.openedTreasure === S.plan.date ? "jump" : "happy")}</div>
           <h1>${(S.plan.round || 0) > 0 ? "這一輪也做完了" : "今天的練習做完了"}</h1>
           <p class="lead">${(S.plan.round || 0) > 0 ? "你真的很認真。想再玩，還可以再練一輪。" : "波波好開心。想再玩，就再練一輪。"}</p>
           ${renderTreasure()}
@@ -2271,7 +2270,7 @@
         <div class="pet-grid">
           ${petsApi.pets.map((item) => `
             <button type="button" class="pet-card ${chosen === item.id ? "on" : ""}" data-act="choose-pet" data-id="${esc(item.id)}">
-              <span class="pet-emoji" aria-hidden="true">${item.emoji}</span>
+              <img class="pet-pick" src="${esc(mascot.petSrc(item.id, "happy"))}" alt="" width="256" height="256">
               <strong>${esc(item.blurb)}</strong>
               <small>${esc(item.name)}</small>
             </button>
@@ -2289,6 +2288,7 @@
     return `
       <div data-screen="shop" class="view">
         <h1>商店</h1>
+        <div class="bobo-wrap">${petArt("happy")}</div>
         <p class="lead">現在有 ${S.rewards.coins || 0} 枚金幣。</p>
         ${capsuleApi.shop.map((item) => `
           <button type="button" class="shop-row" data-act="buy" data-id="${esc(item.id)}">
@@ -2326,6 +2326,7 @@
     return `
       <div data-screen="collection" class="view">
         <h1>收藏冊</h1>
+        <div class="bobo-wrap">${petArt("happy")}</div>
         <div class="collect-grid">
           ${capsuleApi.items.map((item) => {
             const have = owned.has(item.id);
@@ -2389,7 +2390,7 @@
     setTimeout(() => {
       if (!S.capsule || S.capsule.item !== result.item) return;
       S.capsule.phase = "open";
-      S.petMood = "cheer";
+      S.petMood = "jump";
       render();
       speech.speak(result.duplicate ? petsApi.lines.dup : `開出了${result.item.name}。`);
       chime("got");
@@ -2477,7 +2478,7 @@
         <div data-screen="game" data-game="jump" class="view">
           <p class="whisper">跳 ${game.step} / 3</p>
           <h1 class="word">${esc(game.word)}</h1>
-          <div class="path"><i class="jumper" style="--step:${game.step}">${petArt("cheer", 2)}</i></div>
+          <div class="path"><i class="jumper" style="--step:${game.step}">${petArt("jump")}</i></div>
           <button type="button" class="btn ${game.retry ? "btn-primary" : "btn-primary"}" data-act="jump-say">${ico("🎤", game.retry ? "再試一次" : "我來說")}</button>
           <button type="button" class="btn ${game.retry ? "btn-tiny" : "btn-ghost"}" data-act="jump-help">${ico("➡️", "幫牠跳過去")}</button>
           <p class="whisper">不用說也可以跳。說對了，牠會念這個詞。</p>
