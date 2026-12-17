@@ -1104,82 +1104,105 @@
   }
 
   function renderParent() {
+    const tab = flowApi.parentTab(S.meta.parentTab);
+    return `
+      <div data-screen="parent" data-parent-tab="${tab}" class="view">
+        <h1>家長角落</h1>
+        <div class="seg" role="tablist" aria-label="家長角落">
+          <button type="button" class="seg-btn ${tab === "report" ? "on" : ""}" data-act="parent-tab" data-id="report" role="tab" aria-selected="${tab === "report" ? "true" : "false"}">📊 孩子的表現</button>
+          <button type="button" class="seg-btn ${tab === "settings" ? "on" : ""}" data-act="parent-tab" data-id="settings" role="tab" aria-selected="${tab === "settings" ? "true" : "false"}">⚙️ 設定</button>
+        </div>
+        ${tab === "settings" ? renderParentSettings() : renderParentReport()}
+      </div>
+    `;
+  }
+
+  function renderParentReport() {
     const rows = store.loadHistory().filter((row) => S.historyFilter === "all" || row.area === S.historyFilter).slice(0, 30);
+    const time = reportApi.practiceTime(store.loadHistory(), S.plan.date);
     const level = levelFor(S.rewards.xp);
     return `
-      <div data-screen="parent" class="view">
-        <h1>家長角落</h1>
-        <p class="disclaimer">${esc(data.disclaimer)}</p>
-        ${renderConsent()}
-        ${renderReport()}
-        <section class="card" style="padding:14px">
-          <h2>好朋友</h2>
-          <p>現在是${esc(currentPet().blurb)}，名字叫${esc(currentPet().name)}。衣服每一隻都可以穿。</p>
-          <button type="button" class="btn btn-ghost" data-act="rechoose-pet">換一隻好朋友</button>
-        </section>
-        <section class="card" style="padding:14px">
-          <h2>台灣中文的聲音</h2>
-          ${voiceHelp()}
-        </section>
-        <section class="card" style="padding:14px">
-          <h2>這陣子想多練的聲音</h2>
-          <p>一天還是四個小任務。選了聲音之後，跟波波說的詞會從那裡挑。沒有選的話，波波會看孩子比較常沒說到的音。每天換一組，做完還可以再練。</p>
-          ${S.plan.tasks.some((task) => task.done || task.cursor) ? `<p>今天已經開始了，新選的聲音從明天開始。</p>` : ""}
-          <p class="whisper">這是家裡的練習，不是評估，也不能代替語言治療師。</p>
-          <button type="button" class="chip ${S.meta.focusMode !== "pick" ? "on" : ""}" data-act="focus-auto">跟著孩子需要的音</button>
-          <div class="focus-grid">
-            ${((window.BOBO.patterns && window.BOBO.patterns.focuses) || []).map((item) => `
-              <button type="button" class="chip ${S.meta.focusMode === "pick" && S.meta.focusSounds.includes(item.id) ? "on" : ""}" data-act="focus-toggle" data-id="${esc(item.id)}">
-                ${esc(item.name)}
-                <small>${esc(item.hint)}</small>
-              </button>
-            `).join("")}
+      <section class="card" style="padding:14px">
+        <h2>這個星期</h2>
+        <p class="report-num">${time.days} <small>天</small>　${time.minutes} <small>分鐘</small></p>
+        <p>${esc(level.name)}。貼紙 ${S.rewards.stickers.length} 張。金幣 ${S.rewards.coins || 0}。</p>
+        <p>${S.plan.tasks.map((task) => `${task.title}${task.done ? " ✓" : ""}`).join("、")}</p>
+      </section>
+      ${renderReport()}
+      <h2>練習紀錄</h2>
+      <div class="filters" role="tablist">
+        ${[["all", "全部"], ["articulation", "發音"], ["comprehension", "理解"], ["expression", "表達"]].map(([id, label]) => `
+          <button type="button" class="chip ${S.historyFilter === id ? "on" : ""}" data-act="filter" data-id="${id}">${label}</button>
+        `).join("")}
+      </div>
+      ${rows.length ? rows.map(renderHistoryCard).join("") : `<p class="whisper">還沒有練習紀錄。玩完一個小活動，這裡就會看到。</p>`}
+    `;
+  }
+
+  function renderParentSettings() {
+    return `
+      <section class="card" style="padding:14px">
+        <h2>孩子</h2>
+        ${store.listProfiles().map((profile) => `
+          <div class="profile-row">
+            <span class="avatar" style="background:${esc(profile.color)}">${profile.avatar}</span>
+            <input data-rename="${esc(profile.id)}" maxlength="6" value="${esc(profile.name)}" aria-label="小朋友的名字">
+            <button type="button" class="btn btn-tiny" data-act="rename-profile" data-id="${esc(profile.id)}">改名字</button>
+            <button type="button" class="btn btn-tiny" data-act="ask-delete" data-id="${esc(profile.id)}">刪除</button>
           </div>
-        </section>
-        <section class="card" style="padding:14px">
-          <h2>怎麼陪</h2>
-          ${data.tips.map((tip) => `<p>${esc(tip)}</p>`).join("")}
-          <p>每天四個小任務，大約五到十分鐘。每一天、每個小朋友的題目都不一樣。做完還可以再練一輪，不限次數。再練的貼紙和食物會少一點，已經拿到的不會少。</p>
-        </section>
-        <section class="card" style="padding:14px">
-          <h2>波波怎麼聽</h2>
-          <p>孩子按「我來說」時，手機會用中文（台灣）聽一句話，不會改用中國大陸的聲音。轉成文字後，在這支手機裡和目標詞比對，包含聲母、韻母和聲調（聲調是從辨識出的字來看的）。</p>
-          <p>如果手機可以在裝置上辨識中文，聲音不會離開這支手機。如果不行，瀏覽器可能把這一句送到系統的語音服務（例如 Apple 或 Google），只為了轉成文字。</p>
-          <p>這個小程式沒有帳號，也沒有自己的伺服器，不會保存錄音。辨識出的文字只留在這支手機。</p>
-          <p>麥克風不能用的時候，請在旁邊聽，再按「做到了」或「再試一次」。</p>
-          ${S.memory ? `<p class="banner">這個瀏覽器沒有把資料存下來。關掉頁面後，紀錄會不見。</p>` : ""}
-        </section>
-        <section class="card" style="padding:14px">
-          <h2>今天</h2>
-          <p>${esc(level.name)}。貼紙 ${S.rewards.stickers.length} 張。金幣得到 ${S.rewards.coinsEarned || 0}，用掉 ${S.rewards.coinsSpent || 0}，現在 ${S.rewards.coins || 0}。</p>
-          <p>小遊戲和扭蛋今天一共可以玩 ${playLimit() === 0 ? "不限次數" : `${playLimit()} 次`}。先做過一個小任務才可以玩。</p>
-          <div class="filters">
-            ${[[3, "3 次"], [5, "5 次"], [10, "10 次"], [0, "不限"]].map(([id, label]) => `
-              <button type="button" class="chip ${playLimit() === id ? "on" : ""}" data-act="play-limit" data-id="${id}">${label}</button>
-            `).join("")}
-          </div>
-          <p>${S.plan.tasks.map((task) => `${task.title}${task.done ? " ✓" : ""}`).join("、")}</p>
-        </section>
-        <div class="filters" role="tablist">
-          ${[["all", "全部"], ["articulation", "發音"], ["comprehension", "理解"], ["expression", "表達"]].map(([id, label]) => `
-            <button type="button" class="chip ${S.historyFilter === id ? "on" : ""}" data-act="filter" data-id="${id}">${label}</button>
+        `).join("")}
+        ${store.listProfiles().length < store.MAX_PROFILES ? `<button type="button" class="btn btn-ghost" data-act="add-profile" data-back="parent">加一個小朋友</button>` : `<p class="whisper">最多四個小朋友。</p>`}
+        <button type="button" class="btn btn-ghost" data-act="confirm-clear">清除這個小朋友的資料</button>
+      </section>
+      <section class="card" style="padding:14px">
+        <h2>好朋友</h2>
+        <p>現在是${esc(currentPet().blurb)}，名字叫${esc(currentPet().name)}。衣服每一隻都可以穿。</p>
+        <label class="name-field">名字
+          <input data-pet-rename maxlength="6" value="${esc(S.meta.petName || "")}" placeholder="${esc(currentPet().defaultName)}" aria-label="好朋友的名字">
+        </label>
+        <button type="button" class="btn btn-ghost" data-act="rename-pet">改名字</button>
+        <button type="button" class="btn btn-ghost" data-act="rechoose-pet">換一隻好朋友</button>
+      </section>
+      <section class="card" style="padding:14px">
+        <h2>遊戲與扭蛋每日次數</h2>
+        <p>小遊戲和扭蛋今天一共可以玩 ${playLimit() === 0 ? "不限次數" : `${playLimit()} 次`}。先做過一個小任務才可以玩。</p>
+        <div class="filters">
+          ${[[3, "3 次"], [5, "5 次"], [10, "10 次"], [0, "不限"]].map(([id, label]) => `
+            <button type="button" class="chip ${playLimit() === id ? "on" : ""}" data-act="play-limit" data-id="${id}">${label}</button>
           `).join("")}
         </div>
-        ${rows.length ? rows.map(renderHistoryCard).join("") : `<p class="whisper">還沒有練習紀錄。玩完一個小活動，這裡就會看到。</p>`}
-        <section class="card" style="padding:14px">
-          <h2>這支手機上的小朋友</h2>
-          ${store.listProfiles().map((profile) => `
-            <div class="profile-row">
-              <span class="avatar" style="background:${esc(profile.color)}">${profile.avatar}</span>
-              <input data-rename="${esc(profile.id)}" maxlength="6" value="${esc(profile.name)}">
-              <button type="button" class="btn btn-tiny" data-act="rename-profile" data-id="${esc(profile.id)}">改名字</button>
-              <button type="button" class="btn btn-tiny" data-act="ask-delete" data-id="${esc(profile.id)}">刪除</button>
-            </div>
+      </section>
+      <section class="card" style="padding:14px">
+        <h2>這陣子想多練的聲音</h2>
+        <p>一天還是四個小任務。選了聲音之後，跟波波說的詞會從那裡挑。沒有選的話，波波會看孩子比較常沒說到的音。每天換一組，做完還可以再練。</p>
+        ${S.plan.tasks.some((task) => task.done || task.cursor) ? `<p>今天已經開始了，新選的聲音從明天開始。</p>` : ""}
+        <p class="whisper">這是家裡的練習，不是評估，也不能代替語言治療師。</p>
+        <button type="button" class="chip ${S.meta.focusMode !== "pick" ? "on" : ""}" data-act="focus-auto">跟著孩子需要的音</button>
+        <div class="focus-grid">
+          ${((window.BOBO.patterns && window.BOBO.patterns.focuses) || []).map((item) => `
+            <button type="button" class="chip ${S.meta.focusMode === "pick" && S.meta.focusSounds.includes(item.id) ? "on" : ""}" data-act="focus-toggle" data-id="${esc(item.id)}">
+              ${esc(item.name)}
+              <small>${esc(item.hint)}</small>
+            </button>
           `).join("")}
-          ${store.listProfiles().length < store.MAX_PROFILES ? `<button type="button" class="btn btn-ghost" data-act="add-profile" data-back="parent">加一個小朋友</button>` : `<p class="whisper">最多四個小朋友。</p>`}
-        </section>
-        <button type="button" class="btn btn-ghost" data-act="confirm-clear">清除這個小朋友的資料</button>
-      </div>
+        </div>
+      </section>
+      <section class="card" style="padding:14px">
+        <h2>聲音</h2>
+        ${voiceHelp()}
+        <p>孩子按「我來說」時，手機會用中文（台灣）聽一句話，不會改用中國大陸的聲音。轉成文字後，在這支手機裡和目標詞比對，包含聲母、韻母和聲調（聲調是從辨識出的字來看的）。</p>
+        <p>如果手機可以在裝置上辨識中文，聲音不會離開這支手機。如果不行，瀏覽器可能把這一句送到系統的語音服務（例如 Apple 或 Google），只為了轉成文字。</p>
+        <p>這個小程式沒有帳號，也沒有自己的伺服器，不會保存錄音。辨識出的文字只留在這支手機。</p>
+        <p>麥克風不能用的時候，請在旁邊聽，再按「做到了」或「再試一次」。</p>
+        ${S.memory ? `<p class="banner">這個瀏覽器沒有把資料存下來。關掉頁面後，紀錄會不見。</p>` : ""}
+      </section>
+      ${renderConsent()}
+      <section class="card" style="padding:14px">
+        <h2>關於</h2>
+        <p class="disclaimer">${esc(data.disclaimer)}</p>
+        ${data.tips.map((tip) => `<p>${esc(tip)}</p>`).join("")}
+        <p>每天四個小任務，大約五到十分鐘。每一天、每個小朋友的題目都不一樣。做完還可以再練一輪，不限次數。再練的貼紙和食物會少一點，已經拿到的不會少。</p>
+      </section>
     `;
   }
 
@@ -1768,6 +1791,19 @@
       return;
     }
     if (act === "parent-close") { S.parentCheck = false; render(); return; }
+    if (act === "parent-tab") {
+      S.meta.parentTab = flowApi.parentTab(el.dataset.id);
+      store.saveMeta(S.meta);
+      render();
+      return;
+    }
+    if (act === "rename-pet") {
+      const input = document.querySelector("[data-pet-rename]");
+      S.meta.petName = input && input.value.trim() ? input.value.trim().slice(0, 6) : "";
+      store.saveMeta(S.meta);
+      render();
+      return;
+    }
     if (act === "play-limit") {
       const next = Number(el.dataset.id);
       if ([3, 5, 10, 0].includes(next)) {
