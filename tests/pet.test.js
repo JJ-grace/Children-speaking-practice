@@ -28,12 +28,13 @@ test("feeding stays positive and never empties the pet's mood into a loss", () =
   assert.equal(pets.takeFood({}, "bun").ok, false);
 });
 
-test("games wait for a daily task and stop after two plays", () => {
+test("games and capsules share a parent cap and wait for a practice task", () => {
   const date = "2026-12-17";
-  assert.equal(pets.gameState({ gameDate: "", gamePlays: 0 }, date, false).reason, "task");
-  assert.equal(pets.gameState({ gameDate: date, gamePlays: 1 }, date, true).ok, true);
-  assert.equal(pets.gameState({ gameDate: date, gamePlays: 2 }, date, true).reason, "limit");
-  assert.equal(pets.GAME_LIMIT, 2);
+  assert.equal(pets.gameState({ gameDate: "", gamePlays: 0 }, date, false, 5).reason, "task");
+  assert.equal(pets.gameState({ gameDate: date, gamePlays: 4 }, date, true, 5).ok, true);
+  assert.equal(pets.gameState({ gameDate: date, gamePlays: 5 }, date, true, 5).reason, "limit");
+  assert.equal(pets.gameState({ gameDate: date, gamePlays: 9 }, date, true, 0).ok, true);
+  assert.equal(pets.GAME_LIMIT, 5);
 });
 
 test("listen game uses a minimal pair", () => {

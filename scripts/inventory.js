@@ -1,5 +1,6 @@
 const data = require("../js/data.js");
 const pets = require("../js/pets.js");
+const capsule = require("../js/capsule.js");
 const patterns = globalThis.BOBO.patterns;
 
 const say = {
@@ -28,7 +29,19 @@ Object.values(patterns.cues).forEach((cue) => add(cue.child));
   "你好棒，完成一個小任務了。",
   "這一組玩完了。",
   "再看一看。",
-  "今天的練習做完了。波波好開心。明天再一起玩。",
+  "今天的練習做完了。想再玩，就按再練一輪。",
+  "我們再練一輪。這次換新的題目。",
+  "又練完一輪了。你真的很認真。",
+  "扭蛋轉一轉。",
+  "你已經有這個了，換成金幣，也好開心。",
+  "金幣還不夠，再練習一下就夠囉。",
+  "先做一個小任務，再來玩。",
+  "今天的練習，點星星開始。",
+  "打開今天的寶盒吧。",
+  "拍拍我。",
+  "買到了，好開心。",
+  "第一個小任務。跟波波說兩句。",
+  "最後一個小任務。再跟波波說兩句。",
   "我是波波。今天有四個小任務。準備好就開始。",
   "今天有四個小任務。第一個，跟波波說。第二個，找出來。第三個，說一說。最後一個，再玩兩個音。",
   "對了！就是這個。",
@@ -104,6 +117,7 @@ Object.values(patterns.cues).forEach((cue) => add(cue.child));
 
 pets.pets.forEach((pet) => add(pets.helloLine(pet.name, false)));
 Object.values(pets.lines).forEach((text) => add(text));
+capsule.items.forEach((item) => add(`開出了${item.name}。`));
 pets.foods.forEach((food) => add(food.text));
 pets.listenRounds.forEach((round) => {
   add(round.say);

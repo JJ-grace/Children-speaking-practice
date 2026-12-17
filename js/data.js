@@ -477,6 +477,44 @@
     { level: 5, xp: 210, name: "閃亮亮", storyId: "park" },
   ];
 
+  function contentBatches() {
+    if (typeof require === "function") {
+      try {
+        const fs = require("fs");
+        const path = require("path");
+        const dir = path.join(__dirname, "..", "content");
+        if (fs.existsSync(dir)) {
+          return fs.readdirSync(dir).filter((name) => name.endsWith(".json")).sort().map((name) => {
+            return JSON.parse(fs.readFileSync(path.join(dir, name), "utf8"));
+          });
+        }
+      } catch (err) { /* browser bundle is used instead */ }
+    }
+    const host = typeof globalThis !== "undefined" ? globalThis : {};
+    return (host.BOBO && host.BOBO.contentBatches) || [];
+  }
+
+  contentBatches().forEach((batch) => {
+    (batch.words || []).forEach((word) => {
+      if (!word || !word.id || words.some((item) => item.id === word.id || item.text === word.text)) return;
+      word.tint = word.tint || tint[word.group] || "#F8E3B0";
+      words.push(word);
+    });
+    (batch.comprehension || []).forEach((item) => {
+      if (item && item.id && !comprehension.some((have) => have.id === item.id)) comprehension.push(item);
+    });
+    (batch.expression || []).forEach((item) => {
+      if (item && item.id && !expression.some((have) => have.id === item.id)) expression.push(item);
+    });
+  });
+
+  words.forEach((word) => {
+    if (!word.difficulty) word.difficulty = 1;
+    if (!word.tint) word.tint = tint[word.group] || "#F8E3B0";
+  });
+  comprehension.forEach((item) => { if (!item.difficulty) item.difficulty = 1; });
+  expression.forEach((item) => { if (!item.difficulty) item.difficulty = 1; });
+
   const wordsById = Object.fromEntries(words.map((item) => [item.id, item]));
   const comprehensionById = Object.fromEntries(comprehension.map((item) => [item.id, item]));
   const expressionById = Object.fromEntries(expression.map((item) => [item.id, item]));

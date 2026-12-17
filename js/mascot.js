@@ -4,206 +4,154 @@
   root.BOBO = root.BOBO || {};
   root.BOBO.mascot = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
-  function eyes(mood) {
-    if (mood === "rest") {
-      return `
-        <path d="M72 86 q10 10 20 0" fill="none" stroke="#2C241C" stroke-width="4" stroke-linecap="round"/>
-        <path d="M108 86 q10 10 20 0" fill="none" stroke="#2C241C" stroke-width="4" stroke-linecap="round"/>
-      `;
-    }
-    if (mood === "listen") {
-      return `
-        <ellipse cx="82" cy="88" rx="11" ry="13" fill="#fff"/>
-        <ellipse cx="118" cy="88" rx="11" ry="13" fill="#fff"/>
-        <circle cx="84" cy="90" r="5" fill="#2C241C"/>
-        <circle cx="120" cy="90" r="5" fill="#2C241C"/>
-        <circle cx="86" cy="88" r="2" fill="#fff"/>
-        <circle cx="122" cy="88" r="2" fill="#fff"/>
-      `;
-    }
+  const INK = "#8A7468";
+
+  function face(mood, y) {
+    const eye = y || 98;
+    const sleepy = mood === "sleepy" || mood === "rest";
+    const eyes = sleepy
+      ? `<path d="M78 ${eye} q8 5 14 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>
+         <path d="M108 ${eye} q8 5 14 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`
+      : `<g class="blink">
+           <ellipse cx="86" cy="${eye}" rx="3.4" ry="4.2" fill="${INK}"/>
+           <ellipse cx="114" cy="${eye}" rx="3.4" ry="4.2" fill="${INK}"/>
+         </g>`;
+    const mouth = mood === "eat"
+      ? `<ellipse cx="100" cy="${eye + 16}" rx="7" ry="5" fill="#E7A0A8"/>`
+      : `<path d="M94 ${eye + 14} q6 5 12 0" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>`;
     return `
-      <ellipse cx="82" cy="90" rx="11" ry="12" fill="#fff"/>
-      <ellipse cx="118" cy="90" rx="11" ry="12" fill="#fff"/>
-      <circle cx="84" cy="92" r="5" fill="#2C241C"/>
-      <circle cx="120" cy="92" r="5" fill="#2C241C"/>
-      <circle cx="86" cy="90" r="2" fill="#fff"/>
-      <circle cx="122" cy="90" r="2" fill="#fff"/>
+      ${eyes}
+      <circle cx="70" cy="${eye + 8}" r="7" fill="#F6C3CE" opacity="0.9"/>
+      <circle cx="130" cy="${eye + 8}" r="7" fill="#F6C3CE" opacity="0.9"/>
+      ${mouth}
     `;
   }
 
-  function beak(mood) {
-    if (mood === "listen") {
-      return `<ellipse cx="100" cy="112" rx="8" ry="7" fill="#F2B533"/>`;
-    }
-    if (mood === "cheer") {
-      return `<path d="M86 108 h28 l-14 16 z" fill="#F2B533"/>`;
-    }
-    return `<path d="M88 108 h24 l-12 14 z" fill="#F2B533"/>`;
-  }
-
-  function accessory(level) {
-    if (level >= 5) {
-      return `
-        <path d="M100 34 l4 9 h9 l-7 6 3 9 -9 -5 -9 5 3 -9 -7 -6 h9 z" fill="#F0B429"/>
-        <circle cx="62" cy="58" r="6" fill="#F0B429"/>
-        <circle cx="138" cy="56" r="5" fill="#F0B429"/>
-      `;
-    }
-    if (level >= 4) {
-      return `<ellipse cx="108" cy="52" rx="28" ry="14" fill="#3E8F78"/><ellipse cx="128" cy="56" rx="10" ry="6" fill="#3E8F78"/>`;
-    }
-    if (level >= 3) {
-      return `<path d="M70 118 q30 18 60 0 q-8 16 -30 16 q-22 0 -30 -16 z" fill="#E07A7A"/>`;
-    }
-    if (level >= 2) {
-      return `<path d="M92 124 l8 6 8 -6 -8 10 z" fill="#E07A7A"/><circle cx="100" cy="128" r="3" fill="#F2B533"/>`;
-    }
-    return "";
+  function nubs(color, mood) {
+    const up = mood === "cheer" || mood === "dance";
+    return `
+      <ellipse cx="46" cy="124" rx="16" ry="11" fill="${color}" stroke="${INK}" stroke-width="2.5" transform="${up ? "rotate(-36 46 124)" : ""}"/>
+      <ellipse cx="154" cy="124" rx="16" ry="11" fill="${color}" stroke="${INK}" stroke-width="2.5" transform="${up ? "rotate(36 154 124)" : ""}"/>
+      <ellipse cx="78" cy="156" rx="16" ry="9" fill="${color}" stroke="${INK}" stroke-width="2.5"/>
+      <ellipse cx="122" cy="156" rx="16" ry="9" fill="${color}" stroke="${INK}" stroke-width="2.5"/>
+    `;
   }
 
   function worn(outfit) {
     if (outfit === "scarf") {
-      return `<path d="M70 118 q30 18 60 0 q-8 16 -30 16 q-22 0 -30 -16 z" fill="#E07A7A"/>`;
+      return `<path d="M68 126 q32 16 64 0 q-10 14 -32 14 q-22 0 -32 -14 z" fill="#F0A3A8" stroke="${INK}" stroke-width="2"/>`;
     }
-    if (outfit === "hat") {
+    if (outfit === "hat" || outfit === "cap-beret") {
       return `
-        <ellipse cx="100" cy="42" rx="26" ry="16" fill="#3E6B4F"/>
-        <rect x="60" y="50" width="80" height="12" rx="4" fill="#2F5440"/>
+        <ellipse cx="100" cy="48" rx="34" ry="16" fill="#3E6B4F" stroke="${INK}" stroke-width="2"/>
+        <rect x="64" y="54" width="72" height="10" rx="5" fill="#2F5440"/>
       `;
     }
-    if (outfit === "bow") {
+    if (outfit === "bow" || outfit === "cap-ribbon") {
       return `
-        <path d="M78 56 l16 8 -16 8 z" fill="#E07A7A"/>
-        <path d="M122 56 l-16 8 16 8 z" fill="#E07A7A"/>
-        <circle cx="100" cy="64" r="5" fill="#F2B533"/>
+        <path d="M78 58 l18 8 -18 8 z" fill="#F3A7C2" stroke="${INK}" stroke-width="2"/>
+        <path d="M122 58 l-18 8 18 8 z" fill="#F3A7C2" stroke="${INK}" stroke-width="2"/>
+        <circle cx="100" cy="66" r="5" fill="#F7D38A" stroke="${INK}" stroke-width="2"/>
       `;
     }
     if (outfit === "cape") {
-      return `<path d="M46 96 q-16 48 22 64 q22 -30 32 -8 q10 -22 32 8 q36 -16 18 -64 z" fill="#F0B429"/>`;
+      return `<path d="M52 100 q-8 46 24 52 q18 -24 24 -6 q8 -18 24 6 q32 -6 24 -52 z" fill="#F6D98A" stroke="${INK}" stroke-width="2" opacity="0.95"/>`;
+    }
+    if (outfit === "cap-sprout") {
+      return `
+        <path d="M100 58 q-16 -18 -8 -28 q10 8 8 28 z" fill="#A9D7A4" stroke="${INK}" stroke-width="2"/>
+        <path d="M100 58 q16 -16 10 -28 q-12 8 -10 28 z" fill="#C6E6B4" stroke="${INK}" stroke-width="2"/>
+      `;
+    }
+    if (outfit === "cap-cloud") {
+      return `<ellipse cx="86" cy="50" rx="16" ry="12" fill="#fff" stroke="${INK}" stroke-width="2"/><ellipse cx="108" cy="48" rx="18" ry="13" fill="#fff" stroke="${INK}" stroke-width="2"/><ellipse cx="124" cy="54" rx="12" ry="9" fill="#fff" stroke="${INK}" stroke-width="2"/>`;
+    }
+    if (outfit === "cap-star") {
+      return `<path d="M100 34 l4 10 h10 l-8 6 3 10 -9 -6 -9 6 3 -10 -8 -6 h10 z" fill="#F7D38A" stroke="${INK}" stroke-width="2"/>`;
+    }
+    if (outfit === "cap-hood") {
+      return `<path d="M62 78 q0 -46 38 -46 q38 0 38 46 q-18 -16 -38 -8 q-20 -8 -38 8 z" fill="#C9D7F2" stroke="${INK}" stroke-width="2" opacity="0.95"/>`;
     }
     return "";
   }
 
-  function boboSvg(level, mood, outfit) {
-    const safeLevel = level || 1;
-    const safeMood = mood || "happy";
-    const extra = worn(outfit) || accessory(safeLevel);
-    const dancing = safeMood === "cheer" || safeMood === "dance";
+  function shell(mood, outfit, body) {
+    const jumping = mood === "cheer" || mood === "dance";
+    const eating = mood === "eat";
     return `
-      <svg class="bobo-svg${dancing ? " dance" : ""}" viewBox="0 0 200 180" aria-hidden="true">
-        <ellipse cx="100" cy="166" rx="42" ry="7" fill="#E4D5C6"/>
-        <ellipse cx="46" cy="118" rx="16" ry="11" fill="#F0713E" transform="${safeMood === "cheer" ? "rotate(-30 46 118)" : ""}"/>
-        <ellipse cx="154" cy="118" rx="16" ry="11" fill="#F0713E" transform="${safeMood === "cheer" ? "rotate(30 154 118)" : ""}"/>
-        <ellipse cx="100" cy="104" rx="56" ry="50" fill="#FF8B5A"/>
-        <ellipse cx="100" cy="116" rx="34" ry="28" fill="#FFE3C4"/>
-        <circle cx="74" cy="104" r="7" fill="#FFB7A3"/>
-        <circle cx="126" cy="104" r="7" fill="#FFB7A3"/>
-        ${eyes(safeMood)}
-        ${beak(safeMood)}
-        <ellipse cx="84" cy="152" rx="12" ry="6" fill="#F2B533"/>
-        <ellipse cx="116" cy="152" rx="12" ry="6" fill="#F2B533"/>
-        ${extra}
+      <svg class="bobo-svg${jumping ? " jump" : ""}${eating ? " eat" : ""}" viewBox="0 0 200 180" aria-hidden="true">
+        <ellipse cx="100" cy="168" rx="46" ry="7" fill="#E7D9CC"/>
+        <g class="pet-bob">
+          ${body}
+          ${worn(outfit)}
+        </g>
       </svg>
     `;
   }
 
-  function faceBits(mood, eyeY) {
-    const y = eyeY || 90;
-    if (mood === "sleepy" || mood === "rest") {
-      return `
-        <path d="M72 ${y} q10 8 20 0" fill="none" stroke="#2C241C" stroke-width="4" stroke-linecap="round"/>
-        <path d="M108 ${y} q10 8 20 0" fill="none" stroke="#2C241C" stroke-width="4" stroke-linecap="round"/>
-      `;
-    }
-    return `
-      <ellipse cx="82" cy="${y}" rx="10" ry="12" fill="#fff"/>
-      <ellipse cx="118" cy="${y}" rx="10" ry="12" fill="#fff"/>
-      <circle cx="84" cy="${y + 2}" r="5" fill="#2C241C"/>
-      <circle cx="120" cy="${y + 2}" r="5" fill="#2C241C"/>
-    `;
-  }
-
-  function wrapPet(mood, outfit, level, inner) {
-    const extra = worn(outfit) || accessory(level || 1);
-    const dancing = mood === "cheer" || mood === "dance" || mood === "eat";
-    return `
-      <svg class="bobo-svg${dancing ? " dance" : ""}${mood === "eat" ? " eat" : ""}" viewBox="0 0 200 180" aria-hidden="true">
-        <ellipse cx="100" cy="166" rx="42" ry="7" fill="#E4D5C6"/>
-        ${inner}
-        ${extra}
-      </svg>
-    `;
-  }
-
-  function petSvg(kind, level, mood, outfit) {
-    const safeMood = mood || "happy";
-    if (!kind || kind === "bobo") return boboSvg(level, safeMood === "sleepy" ? "rest" : safeMood, outfit);
-    if (kind === "dog") {
-      return wrapPet(safeMood, outfit, level, `
-        <ellipse cx="58" cy="78" rx="18" ry="22" fill="#C4844A"/>
-        <ellipse cx="142" cy="78" rx="18" ry="22" fill="#C4844A"/>
-        <ellipse cx="100" cy="108" rx="52" ry="46" fill="#E0A15A"/>
-        <ellipse cx="100" cy="122" rx="28" ry="20" fill="#F6D7B0"/>
-        ${faceBits(safeMood, 96)}
-        <ellipse cx="100" cy="118" rx="8" ry="6" fill="#5C3A24"/>
-        ${safeMood === "eat" ? `<ellipse cx="100" cy="128" rx="12" ry="8" fill="#5C3A24"/>` : `<path d="M92 126 q8 8 16 0" fill="none" stroke="#5C3A24" stroke-width="3"/>`}
-      `);
-    }
-    if (kind === "cat") {
-      return wrapPet(safeMood, outfit, level, `
-        <path d="M62 78 L78 40 L96 78 Z" fill="#F2A35A"/>
-        <path d="M138 78 L122 40 L104 78 Z" fill="#F2A35A"/>
-        <ellipse cx="100" cy="108" rx="50" ry="44" fill="#F6C48A"/>
-        ${faceBits(safeMood, 100)}
-        <path d="M70 112 h18" stroke="#5C3A24" stroke-width="2"/>
-        <path d="M112 112 h18" stroke="#5C3A24" stroke-width="2"/>
-        <path d="M96 116 l4 6 4 -6" fill="#E07A7A"/>
-      `);
-    }
-    if (kind === "rabbit") {
-      return wrapPet(safeMood, outfit, level, `
-        <ellipse cx="78" cy="48" rx="12" ry="28" fill="#F7F1EA"/>
-        <ellipse cx="122" cy="48" rx="12" ry="28" fill="#F7F1EA"/>
-        <ellipse cx="78" cy="48" rx="6" ry="18" fill="#F3C2C2"/>
-        <ellipse cx="122" cy="48" rx="6" ry="18" fill="#F3C2C2"/>
-        <ellipse cx="100" cy="112" rx="48" ry="42" fill="#F7F1EA"/>
-        ${faceBits(safeMood, 104)}
-        <ellipse cx="100" cy="118" rx="6" ry="4" fill="#E07A7A"/>
-      `);
-    }
-    if (kind === "panda") {
-      return wrapPet(safeMood, outfit, level, `
-        <circle cx="62" cy="70" r="16" fill="#2C241C"/>
-        <circle cx="138" cy="70" r="16" fill="#2C241C"/>
-        <ellipse cx="100" cy="108" rx="52" ry="46" fill="#F7F4EF"/>
-        <ellipse cx="78" cy="100" rx="16" ry="18" fill="#2C241C"/>
-        <ellipse cx="122" cy="100" rx="16" ry="18" fill="#2C241C"/>
-        <circle cx="80" cy="102" r="5" fill="#fff"/>
-        <circle cx="124" cy="102" r="5" fill="#fff"/>
-        <ellipse cx="100" cy="118" rx="8" ry="6" fill="#2C241C"/>
-      `);
-    }
-    if (kind === "dino") {
-      return wrapPet(safeMood, outfit, level, `
-        <path d="M70 70 l8 -16 8 16 8 -14 8 14 8 -16 8 16" fill="#7DCEA0"/>
-        <ellipse cx="100" cy="112" rx="54" ry="42" fill="#58B07A"/>
-        <ellipse cx="146" cy="96" rx="18" ry="14" fill="#58B07A"/>
-        ${faceBits(safeMood, 104)}
-        ${safeMood === "eat" ? `<ellipse cx="150" cy="104" rx="8" ry="6" fill="#2C241C"/>` : `<path d="M140 104 h16" stroke="#2C241C" stroke-width="3"/>`}
-      `);
-    }
-    return wrapPet(safeMood, outfit, level, `
-      <ellipse cx="64" cy="72" rx="14" ry="16" fill="#E09A45"/>
-      <ellipse cx="136" cy="72" rx="14" ry="16" fill="#E09A45"/>
-      <ellipse cx="100" cy="110" rx="52" ry="44" fill="#F0B15A"/>
-      <circle cx="78" cy="100" r="6" fill="#5C3A24"/>
-      <circle cx="118" cy="96" r="5" fill="#5C3A24"/>
-      <circle cx="130" cy="112" r="4" fill="#5C3A24"/>
-      <circle cx="70" cy="118" r="4" fill="#5C3A24"/>
-      ${faceBits(safeMood, 102)}
-      <path d="M150 130 q20 10 8 22" fill="none" stroke="#E09A45" stroke-width="8" stroke-linecap="round"/>
+  function blob(mood, outfit, fill, belly, extra) {
+    return shell(mood, outfit, `
+      ${nubs(fill, mood)}
+      <ellipse cx="100" cy="108" rx="58" ry="48" fill="${fill}" stroke="${INK}" stroke-width="2.5"/>
+      <ellipse cx="100" cy="120" rx="34" ry="26" fill="${belly}"/>
+      ${extra || ""}
+      ${face(mood)}
     `);
   }
 
-  return { boboSvg, petSvg };
+  function petSvg(kind, level, mood, outfit) {
+    const safe = mood || "happy";
+    const who = kind || "bobo";
+    if (who === "dog") {
+      return blob(safe, outfit, "#F3C98E", "#FBE6C8", `
+        <ellipse cx="58" cy="78" rx="16" ry="18" fill="#E7B56E" stroke="${INK}" stroke-width="2.5"/>
+        <ellipse cx="142" cy="78" rx="16" ry="18" fill="#E7B56E" stroke="${INK}" stroke-width="2.5"/>
+        <ellipse cx="100" cy="112" rx="8" ry="5" fill="#8C6A58"/>
+      `);
+    }
+    if (who === "cat") {
+      return blob(safe, outfit, "#F6C9A6", "#FFE6D4", `
+        <path d="M66 78 L80 50 L96 80 Z" fill="#F3B48A" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M134 78 L120 50 L104 80 Z" fill="#F3B48A" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
+        <circle cx="100" cy="112" r="3.5" fill="#E7A0A8"/>
+      `);
+    }
+    if (who === "rabbit") {
+      return blob(safe, outfit, "#FFF8F3", "#FFF8F3", `
+        <ellipse cx="78" cy="52" rx="12" ry="26" fill="#FFF8F3" stroke="${INK}" stroke-width="2.5"/>
+        <ellipse cx="122" cy="52" rx="12" ry="26" fill="#FFF8F3" stroke="${INK}" stroke-width="2.5"/>
+        <ellipse cx="78" cy="56" rx="6" ry="16" fill="#F6C9D2"/>
+        <ellipse cx="122" cy="56" rx="6" ry="16" fill="#F6C9D2"/>
+      `);
+    }
+    if (who === "panda") {
+      return blob(safe, outfit, "#FFFDFC", "#FFFDFC", `
+        <circle cx="62" cy="74" r="14" fill="#6E645C" stroke="${INK}" stroke-width="2"/>
+        <circle cx="138" cy="74" r="14" fill="#6E645C" stroke="${INK}" stroke-width="2"/>
+        <ellipse cx="84" cy="100" rx="12" ry="10" fill="#6E645C"/>
+        <ellipse cx="116" cy="100" rx="12" ry="10" fill="#6E645C"/>
+      `);
+    }
+    if (who === "dino") {
+      return blob(safe, outfit, "#B7E2C8", "#E5F6EA", `
+        <path d="M78 70 l6 -14 8 12 8 -16 8 16 8 -12 6 14" fill="#8FCFB0" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
+        <ellipse cx="150" cy="128" rx="14" ry="10" fill="#B7E2C8" stroke="${INK}" stroke-width="2.5"/>
+      `);
+    }
+    if (who === "leopard") {
+      return blob(safe, outfit, "#F6D7A8", "#FFF0D8", `
+        <ellipse cx="64" cy="76" rx="14" ry="12" fill="#E7C08A" stroke="${INK}" stroke-width="2.5"/>
+        <ellipse cx="136" cy="76" rx="14" ry="12" fill="#E7C08A" stroke="${INK}" stroke-width="2.5"/>
+        <circle cx="78" cy="118" r="4" fill="#E0B07A"/>
+        <circle cx="118" cy="112" r="3.5" fill="#E0B07A"/>
+        <circle cx="108" cy="128" r="3" fill="#E0B07A"/>
+        <circle cx="90" cy="126" r="2.5" fill="#E0B07A"/>
+      `);
+    }
+    return blob(safe === "sleepy" ? "rest" : safe, outfit, "#F7B58A", "#FFE7D2", `
+      <ellipse cx="100" cy="114" rx="8" ry="6" fill="#F2C14D" stroke="${INK}" stroke-width="2"/>
+    `);
+  }
+
+  return { petSvg, boboSvg: (level, mood, outfit) => petSvg("bobo", level, mood, outfit) };
 });

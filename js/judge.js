@@ -610,12 +610,47 @@
     };
   }
 
+  function missPattern(word, heard) {
+    const targetZhuyin = word ? wordZhuyin(word) : "";
+    const text = normalizeHeard(heard);
+    if (!word || !word.syllables || !word.syllables.length || !text) {
+      return { targetZhuyin, heardZhuyin: "", pattern: "" };
+    }
+    const parts = align(word.syllables, Array.from(text));
+    const heardZhuyin = parts.map((part) => (part.reading ? formatZhuyin(part.reading) : "")).filter(Boolean).join("　");
+    const weak = parts.find((part) => part.score < 90 && part.target && part.reading) || null;
+    let pattern = "";
+    if (weak && weak.target.i && weak.reading.i && weak.target.i !== weak.reading.i) {
+      pattern = `${weak.target.i}→${weak.reading.i}`;
+    } else if (weak && weak.reading && weak.target.t !== weak.reading.t) {
+      pattern = `${formatZhuyin(weak.target)}→${formatZhuyin(weak.reading)}`;
+    }
+    return { targetZhuyin, heardZhuyin, pattern };
+  }
+
+  function absorbWords(list) {
+    (list || []).forEach((word) => {
+      (word.syllables || []).forEach((syl) => {
+        if (!syl || !syl.ch) return;
+        const reading = { i: syl.i || "", f: syl.f || "", t: Number(syl.t) || 1 };
+        const have = PHONES[syl.ch] || [];
+        const exists = have.some((item) => item.i === reading.i && item.f === reading.f && item.t === reading.t);
+        if (!exists) {
+          if (!PHONES[syl.ch]) PHONES[syl.ch] = [];
+          PHONES[syl.ch].push(reading);
+        }
+      });
+    });
+  }
+
   return {
     normalizeHeard,
     judgeWord,
     judgeExpression,
     formatZhuyin,
     wordZhuyin,
+    missPattern,
+    absorbWords,
     PHONES,
   };
 });

@@ -91,6 +91,48 @@
     return focus.slice().sort().join(",");
   }
 
+  function itemDifficulty(data, row) {
+    if (!row) return 1;
+    if (row.difficulty) return Number(row.difficulty) || 1;
+    const id = row.itemId;
+    const item = data && (data.wordsById[id] || data.comprehensionById[id] || data.expressionById[id]);
+    return item && item.difficulty ? Number(item.difficulty) || 1 : 1;
+  }
+
+  // Raise the ceiling only after several recent successes at the current level.
+  function practiceLevel(history, data) {
+    let ceiling = 1;
+    [1, 2].forEach((level) => {
+      const sample = [];
+      (history || []).forEach((row) => {
+        if (sample.length >= 8) return;
+        if (!row || row.skipped) return;
+        if (row.level !== "got-it" && row.level !== "close" && row.level !== "try") return;
+        if (itemDifficulty(data, row) !== level) return;
+        sample.push(row);
+      });
+      if (sample.length < 6) return;
+      const got = sample.filter((row) => row.level === "got-it").length;
+      if (got / sample.length >= 0.75) ceiling = level + 1;
+    });
+    return ceiling;
+  }
+
+  function asSet(list) {
+    return new Set((list || []).filter(Boolean));
+  }
+
+  function narrowPool(list, count, level, recent, avoid) {
+    let pool = list.slice();
+    const leveled = pool.filter((item) => (item.difficulty || 1) <= level);
+    if (leveled.length >= count) pool = leveled;
+    const fresh = pool.filter((item) => !avoid.has(item.id) && !recent.has(item.id));
+    if (fresh.length >= count) return fresh;
+    const notToday = pool.filter((item) => !avoid.has(item.id));
+    if (notToday.length >= count) return notToday;
+    return pool;
+  }
+
   function focusFromHistory(history, data) {
     const counts = {};
     (history || []).forEach((row) => {
@@ -104,28 +146,39 @@
   }
 
   function makePractice(dateStr, data, options) {
-    const focus = options && Array.isArray(options.focus) ? options.focus.filter(Boolean) : [];
-    const seed = focus.length
-      ? `${weekKey(dateStr)}:bobo-v2:${focus.slice().sort().join(",")}`
-      : `${weekKey(dateStr)}:bobo-v1`;
+    const opts = options || {};
+    const focus = Array.isArray(opts.focus) ? opts.focus.filter(Boolean) : [];
+    const round = Math.max(0, Number(opts.round) || 0);
+    const level = Math.max(1, Math.min(3, Number(opts.level) || 1));
+    const profileId = opts.profileId || "";
+    const recent = asSet(opts.recentIds);
+    const avoid = asSet(opts.avoidIds);
+    const seed = `${profileId}|${dateStr}|r${round}|lv${level}|${focus.slice().sort().join(",")}|bobo-daily-v3`;
     const rng = mulberry32(hashString(seed));
-    let featured = data.words.filter((word) => word.taiwan);
-    let pool = data.words.filter((word) => !word.taiwan);
+    let words = data.words.slice();
     if (focus.length) {
-      const chosen = data.words.filter((word) => focus.includes(word.focus));
-      if (chosen.length >= 4) {
-        featured = chosen.filter((word) => word.taiwan);
-        pool = chosen.filter((word) => !word.taiwan);
-        if (!pool.length) pool = chosen.slice();
-      }
+      const chosen = words.filter((word) => focus.includes(word.focus));
+      if (chosen.length >= 4) words = chosen;
     }
+    const pool = narrowPool(words, 4, level, recent, avoid);
+    const featured = pool.filter((word) => word.taiwan);
     const feature = featured.length ? featured[Math.floor(rng() * featured.length)] : null;
-    const rest = pool.filter((word) => !feature || word.id !== feature.id);
-    const art = pickSpread(rest, feature ? 3 : 4, rng);
-    if (feature) art.unshift(feature);
+    let rest = pool.filter((word) => !word.taiwan && (!feature || word.id !== feature.id));
+    if (rest.length < 3) rest = pool.filter((word) => !feature || word.id !== feature.id);
+    const art = [];
+    if (feature) art.push(feature);
+    if (level >= 2) {
+      const hard = rest.filter((word) => (word.difficulty || 1) >= 2);
+      const want = Math.min(level >= 3 ? 2 : 1, 4 - art.length, hard.length);
+      pickSpread(hard, want, rng).forEach((word) => {
+        art.push(word);
+        rest = rest.filter((item) => item.id !== word.id);
+      });
+    }
+    pickSpread(rest, 4 - art.length, rng).forEach((word) => art.push(word));
     if (art.length < 4) {
       const used = new Set(art.map((word) => word.id));
-      data.words.forEach((word) => {
+      pool.concat(words).forEach((word) => {
         if (art.length < 4 && !used.has(word.id)) {
           art.push(word);
           used.add(word.id);
@@ -133,19 +186,24 @@
       });
     }
     art.splice(4);
-    const comp = shuffle(data.comprehension, rng).slice(0, 2);
-    const expr = shuffle(data.expression, rng).slice(0, 2);
+    const comp = pickKind(data.comprehension, 2, rng, level, recent, avoid);
+    const expr = pickKind(data.expression, 2, rng, level, recent, avoid);
+    const hardArt = art.some((word) => (word.difficulty || 1) >= 3);
     return {
       date: dateStr,
       celebrated: false,
       focus: focus.slice(),
-      focusKey: focusKey(options),
+      focusKey: focusKey(opts),
+      profileId,
+      round,
+      level,
+      extra: round > 0,
       tasks: [
         {
           id: "say1",
           kind: "articulation",
           title: "跟波波說",
-          speak: "第一個小任務。跟波波說兩個詞。",
+          speak: hardArt ? "第一個小任務。跟波波說兩句。" : "第一個小任務。跟波波說兩個詞。",
           icon: "👄",
           itemIds: art.slice(0, 2).map((item) => item.id),
           done: false,
@@ -175,7 +233,7 @@
           id: "say2",
           kind: "articulation",
           title: "再玩兩個音",
-          speak: "最後一個小任務。再跟波波說兩個詞。",
+          speak: hardArt ? "最後一個小任務。再跟波波說兩句。" : "最後一個小任務。再跟波波說兩個詞。",
           icon: "✨",
           itemIds: art.slice(2, 4).map((item) => item.id),
           done: false,
@@ -185,16 +243,72 @@
     };
   }
 
+  function pickKind(list, count, rng, level, recent, avoid) {
+    const pool = narrowPool(list, count, level, recent, avoid);
+    const picked = [];
+    const seen = new Set();
+    const push = (item) => {
+      if (!item || seen.has(item.id) || picked.length >= count) return;
+      seen.add(item.id);
+      picked.push(item);
+    };
+    if (level > 1) {
+      const hard = shuffle(pool.filter((item) => (item.difficulty || 1) >= 2), rng);
+      if (hard.length) push(hard[0]);
+    }
+    shuffle(pool, rng).forEach(push);
+    if (picked.length < count) shuffle(list, rng).forEach(push);
+    return picked;
+  }
+
+  function recentIds(history, limit) {
+    const ids = [];
+    (history || []).forEach((row) => {
+      if (!row || !row.itemId || row.skipped) return;
+      if (!ids.includes(row.itemId)) ids.push(row.itemId);
+    });
+    return ids.slice(0, limit || 48);
+  }
+
+  function nextRound(plan, data, options) {
+    const opts = options || {};
+    const used = [];
+    (plan.usedIds || []).concat(plan.tasks.flatMap((task) => task.itemIds || [])).forEach((id) => {
+      if (id && !used.includes(id)) used.push(id);
+    });
+    const next = makePractice(plan.date, data, {
+      focus: opts.focus || plan.focus || [],
+      profileId: opts.profileId || plan.profileId || "",
+      level: opts.level || plan.level || 1,
+      recentIds: opts.recentIds || [],
+      avoidIds: used,
+      round: (Number(plan.round) || 0) + 1,
+    });
+    next.usedIds = used.concat(next.tasks.flatMap((task) => task.itemIds));
+    next.celebrated = true;
+    next.extra = true;
+    return next;
+  }
+
   function loadToday(data, store, now, options) {
     const date = taipeiToday(now);
+    const opts = Object.assign({}, options || {});
+    if (!opts.profileId && store.activeProfile) {
+      const profile = store.activeProfile();
+      if (profile) opts.profileId = profile.id;
+    }
+    const history = store.loadHistory ? store.loadHistory() : [];
+    if (!opts.recentIds) opts.recentIds = recentIds(history);
+    if (!opts.level) opts.level = practiceLevel(history, data);
     const saved = store.loadDaily();
     const started = saved && Array.isArray(saved.tasks) && saved.tasks.some((task) => task.done || task.cursor);
-    const key = focusKey(options);
+    const key = focusKey(opts);
     if (
       saved && saved.date === date && Array.isArray(saved.tasks) && saved.tasks.length === 4
-      && (started || (saved.focusKey || "") === key)
+      && (started || (saved.round || 0) > 0 || (saved.focusKey || "") === key)
     ) return saved;
-    const plan = makePractice(date, data, options);
+    const plan = makePractice(date, data, opts);
+    plan.usedIds = plan.tasks.flatMap((task) => task.itemIds);
     store.saveDaily(plan);
     return plan;
   }
@@ -207,5 +321,8 @@
     loadToday,
     focusFromHistory,
     focusKey,
+    practiceLevel,
+    recentIds,
+    nextRound,
   };
 });
