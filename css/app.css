@@ -575,6 +575,37 @@ details summary { font-weight: 800; cursor: pointer; }
 .coin-chip { margin-left: auto; font-size: 1.35rem; }
 .coin-pop { position: absolute; top: -6px; right: 0; color: var(--teal-dark, #24584e); animation: float 0.9s ease-out; }
 .gear { font-size: 1.2rem; opacity: 0.72; }
+.pet-stage-wrap { position: relative; width: 100%; }
+.feed-badge {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 72px;
+  height: 72px;
+  border: 0;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+}
+.feed-ico { font-size: 2.2rem; line-height: 1; }
+.feed-count {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--teal);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 800;
+  line-height: 22px;
+}
 .pet-stage {
   width: 100%;
   min-height: 188px;
