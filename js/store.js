@@ -64,6 +64,11 @@
       streak: 0,
       lastStamp: "",
       openedTreasure: "",
+      basket: {},
+      fullness: 1,
+      care: 0,
+      gameDate: "",
+      gamePlays: 0,
     };
   }
 
@@ -81,6 +86,11 @@
       streak: Number(saved.streak) || 0,
       lastStamp: typeof saved.lastStamp === "string" ? saved.lastStamp : "",
       openedTreasure: typeof saved.openedTreasure === "string" ? saved.openedTreasure : "",
+      basket: saved.basket && typeof saved.basket === "object" ? saved.basket : {},
+      fullness: saved.fullness == null ? 1 : Math.max(0, Math.min(3, Number(saved.fullness) || 0)),
+      care: Number(saved.care) || 0,
+      gameDate: typeof saved.gameDate === "string" ? saved.gameDate : "",
+      gamePlays: Number(saved.gamePlays) || 0,
     };
   }
 
@@ -121,6 +131,9 @@
       helloSeen: Boolean(saved.helloSeen),
       focusMode: saved.focusMode === "pick" ? "pick" : "auto",
       focusSounds: Array.isArray(saved.focusSounds) ? saved.focusSounds.filter(Boolean) : [],
+      petId: typeof saved.petId === "string" ? saved.petId : "",
+      petName: typeof saved.petName === "string" ? saved.petName : "",
+      petChosen: Boolean(saved.petChosen),
     };
   }
 

@@ -84,9 +84,46 @@
     return Array.from(new Set(fromLevels.concat(extra)));
   }
 
-  function pet(mood, level) {
+  const petsApi = window.BOBO.pets;
+
+  function currentPet() {
+    const list = petsApi.pets;
+    const spec = list.find((item) => item.id === (S.meta.petId || "bobo")) || list[0];
+    const typed = (S.meta.petName || "").trim();
+    return {
+      id: spec.id,
+      emoji: spec.emoji,
+      blurb: spec.blurb,
+      defaultName: spec.name,
+      name: typed || spec.name,
+      custom: Boolean(typed) && typed !== spec.name,
+    };
+  }
+
+  function petArt(mood, level) {
+    const who = currentPet();
     const grown = level || levelFor(S.rewards.xp).level;
-    return mascot.boboSvg(grown, mood, S.rewards && S.rewards.outfit);
+    return mascot.petSvg(who.id, grown, mood, S.rewards && S.rewards.outfit);
+  }
+
+  function speakPet(key) {
+    if (key === "hello") return petsApi.helloLine(currentPet().name, currentPet().custom);
+    return petsApi.lines[key];
+  }
+
+  function grantFood(reason) {
+    const foods = petsApi.foods;
+    let index = 0;
+    const seed = `${S.plan ? S.plan.date : "day"}|${reason}|${S.rewards.care || 0}`;
+    for (let i = 0; i < seed.length; i += 1) index = (index + seed.charCodeAt(i)) % foods.length;
+    const food = foods[index];
+    S.rewards.basket = petsApi.addFood(S.rewards.basket, food.id, 1);
+    store.saveRewards(S.rewards);
+    return food;
+  }
+
+  function taskStarted() {
+    return S.plan && S.plan.tasks.some((task) => task.done || task.cursor);
   }
 
   function focusOptions() {
@@ -301,6 +338,7 @@
   function render() {
     const app = document.getElementById("app");
     const views = {
+      "pick-pet": renderPickPet,
       hello: renderHello,
       home: renderHome,
       session: renderSession,
@@ -312,6 +350,9 @@
       stories: renderStories,
       story: renderStory,
       "confirm-clear": renderConfirmClear,
+      nest: renderNest,
+      games: renderGames,
+      game: renderGame,
     };
     const view = views[S.route] || renderHome;
     try {
@@ -359,7 +400,7 @@
       <header class="top">
         <button type="button" class="icon-btn" data-act="home" aria-label="回首頁">回家</button>
         <div class="brand">
-          <strong>波波</strong>
+          <strong>${esc(currentPet().name)}</strong>
           <span>${esc(level.name)}</span>
         </div>
         <button type="button" class="text-btn" data-act="parent">家長</button>
@@ -384,15 +425,15 @@
           </div>
         `).join("")}
       </div>
-      <p class="whisper">${S.rewards.streak > 1 ? `連續 ${S.rewards.streak} 天都有玩，波波好開心。` : "玩過的日子會蓋一枚星星。沒玩的日子不會扣掉。"}</p>
+      <p class="whisper">${S.rewards.streak > 1 ? `連續 ${S.rewards.streak} 天都有玩，${esc(currentPet().name)}好開心。` : "玩過的日子會蓋一枚星星。沒玩的日子不會扣掉。"}</p>
     `;
   }
 
   function renderHello() {
     return `
       <div data-screen="hello" class="view hello">
-        <div class="bobo-wrap float grow-${levelFor(S.rewards.xp).level}">${pet("cheer", 1)}</div>
-        <h1>嗨，我是波波</h1>
+        <div class="bobo-wrap float grow-${levelFor(S.rewards.xp).level}">${petArt("cheer", 1)}</div>
+        <h1>嗨，我是${esc(currentPet().name)}</h1>
         <p class="lead">我們一起玩說話。</p>
         <button type="button" class="btn btn-primary" data-act="hello">一起玩</button>
         <p class="disclaimer">${esc(data.disclaimer)}</p>
@@ -410,9 +451,9 @@
     return `
       <div data-screen="home" class="view">
         <section class="hero">
-          <div class="bobo-wrap grow-${level.level} ${allDone ? "" : "float"}">${pet(allDone ? "rest" : "happy", level.level)}</div>
+          <div class="bobo-wrap grow-${level.level} ${allDone ? "" : "float"}">${petArt(allDone ? "rest" : "happy", level.level)}</div>
           <h1>${allDone ? "今天玩完了" : "今天一起玩？"}</h1>
-          <p class="lead">${allDone ? "波波好開心。明天再一起玩。" : "我是波波。我們來玩說話。"}</p>
+          <p class="lead">${allDone ? `${esc(currentPet().name)}好開心。明天再一起玩。` : `我是${esc(currentPet().name)}。我們來玩說話。`}</p>
           ${allDone ? `
             <button type="button" class="btn btn-primary" data-act="stickers">看貼紙</button>
             <button type="button" class="btn btn-ghost" data-act="stories">聽故事</button>
@@ -428,6 +469,10 @@
                 <span class="chip-state">${task.done ? "✓" : ""}</span>
               </div>
             `).join("")}
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-ghost" data-act="nest">餵${esc(currentPet().name)}</button>
+            <button type="button" class="btn btn-ghost" data-act="games">小遊戲</button>
           </div>
           ${allDone ? "" : `<button type="button" class="btn btn-tiny" data-act="hear-plan">聽今天要做什麼</button>`}
           ${S.plan.focus && S.plan.focus.length ? `<p class="whisper">今天多練：${esc(focusNames(S.plan.focus).join("、"))}</p>` : ""}
@@ -527,7 +572,7 @@
   function renderListening(item) {
     const target = S.session.kind === "articulation" ? item.text : item.keyword;
     return `
-      <p class="caption" data-caption>波波在聽…</p>
+      <p class="caption" data-caption>${esc(currentPet().name)}在聽…</p>
       <div class="dock">
         <button type="button" class="btn btn-gold mic-live" data-act="stop-listen" data-listen-target="${esc(target)}">我說完了</button>
       </div>
@@ -568,7 +613,7 @@
         <span class="feedback-say">${esc(result.child)}</span>
         <span class="replay-hint">按這裡再聽一次</span>
       </button>
-      ${result.heard ? `<p class="${heardClass}">波波聽到：${esc(result.heard)}</p>` : ""}
+      ${result.heard ? `<p class="${heardClass}">${esc(currentPet().name)}聽到：${esc(result.heard)}</p>` : ""}
     `;
   }
 
@@ -629,7 +674,7 @@
     return `
       <div data-screen="reward" class="view">
         <section class="hero">
-          <div class="bobo-wrap grow-${levelFor(S.rewards.xp).level}">${pet("cheer")}</div>
+          <div class="bobo-wrap grow-${levelFor(S.rewards.xp).level}">${petArt("cheer")}</div>
           <h1>你好棒</h1>
           <p class="prompt">完成一個小任務了。願意玩，就很棒。</p>
           ${sticker ? `<div class="sticker pop"><b>${sticker.emoji}</b><span>${esc(sticker.name)}</span></div>` : `<p class="lead">波波好開心。</p>`}
@@ -646,7 +691,7 @@
     return `
       <div data-screen="round-end" class="view">
         <section class="hero">
-          <div class="bobo-wrap grow-${levelFor(S.rewards.xp).level}">${pet("happy")}</div>
+          <div class="bobo-wrap grow-${levelFor(S.rewards.xp).level}">${petArt("happy")}</div>
           <h1>這一組玩完了</h1>
           <p class="lead">${S.session.pendingLevel ? `波波升級了！現在是${esc(S.session.pendingLevel.name)}。` : "你願意說，就很棒。"}</p>
           <button type="button" class="btn btn-primary" data-act="home">回首頁</button>
@@ -661,7 +706,7 @@
     return `
       <div data-screen="day-done" class="view">
         <section class="hero">
-          <div class="bobo-wrap grow-${level.level}">${pet(S.rewards.openedTreasure === S.plan.date ? "cheer" : "happy", level.level)}</div>
+          <div class="bobo-wrap grow-${level.level}">${petArt(S.rewards.openedTreasure === S.plan.date ? "cheer" : "happy", level.level)}</div>
           <h1>今天的練習做完了</h1>
           <p class="lead">波波好開心。明天再一起玩。</p>
           ${renderTreasure()}
@@ -743,7 +788,7 @@
     return `
       <div data-screen="stickers" class="view">
         <h1>貼紙本</h1>
-        <div class="bobo-wrap grow-${level.level}">${pet("happy", level.level)}</div>
+        <div class="bobo-wrap grow-${level.level}">${petArt("happy", level.level)}</div>
         <p class="lead">${esc(level.name)}</p>
         <div class="level-track">
           ${data.levels.map((item) => `<div class="level-pip ${S.rewards.xp >= item.xp ? "on" : ""}">${esc(item.name)}</div>`).join("")}
@@ -799,7 +844,7 @@
   function storyLockText(storyId) {
     const level = data.levels.find((item) => item.storyId === storyId);
     if (!level || level.level <= 2) return "完成一個小任務就會打開。";
-    return "波波再長大一點就會打開。";
+    return "再長大一點就會打開。";
   }
 
   function renderStory() {
@@ -827,6 +872,11 @@
       <div data-screen="parent" class="view">
         <h1>家長角落</h1>
         <p class="disclaimer">${esc(data.disclaimer)}</p>
+        <section class="card" style="padding:14px">
+          <h2>好朋友</h2>
+          <p>現在是${esc(currentPet().blurb)}，名字叫${esc(currentPet().name)}。衣服每一隻都可以穿。</p>
+          <button type="button" class="btn btn-ghost" data-act="rechoose-pet">換一隻好朋友</button>
+        </section>
         <section class="card" style="padding:14px">
           <h2>台灣中文的聲音</h2>
           ${voiceHelp()}
@@ -883,7 +933,7 @@
         <div class="history-top"><span>${esc(when)}</span><span>${esc(AREA[row.area] || "")}</span></div>
         <p><strong>${esc(row.target || row.prompt || "")}</strong></p>
         ${row.recognized ? `<p>波波聽到：${esc(row.recognized)}</p>` : ""}
-        ${row.childFeedback ? `<p>波波：${esc(row.childFeedback)}</p>` : ""}
+        ${row.childFeedback ? `<p>${esc(currentPet().name)}：${esc(row.childFeedback)}</p>` : ""}
         ${row.parentHint ? `<p class="whisper">${esc(row.parentHint)}</p>` : ""}
         <p>家長：${mark}</p>
         ${row.recognitionPath ? `<p class="whisper">${esc(PATH_LABEL[row.recognitionPath] || "")}</p>` : ""}
@@ -940,6 +990,14 @@
       recognitionPath: S.session.recognitionPath,
       skipped: false,
     });
+    if (result.level === "got-it") {
+      const spoken = currentItem() && currentItem().text;
+      const food = petsApi.foods.find((item) => item.text === spoken);
+      if (food) {
+        S.rewards.basket = petsApi.addFood(S.rewards.basket, food.id, 1);
+        store.saveRewards(S.rewards);
+      }
+    }
     if (result.level === "none") S.session.parentOpen = true;
     render();
     speech.speak(result.child);
@@ -1100,6 +1158,7 @@
         sess.phase = "reward";
         S.restAsk = false;
         render();
+        grantFood(`task-${task.id}`);
         speech.speak(sess.pendingLevel ? "你好棒！波波升級了！" : "你好棒，完成一個小任務了。");
         chime("task");
         return;
@@ -1280,6 +1339,51 @@
       speech.stopListen();
       return;
     }
+    if (act === "choose-pet") {
+      const input = document.querySelector("[data-pet-name]");
+      if (input) S.meta.petName = input.value;
+      S.meta.petId = el.dataset.id;
+      render();
+      return;
+    }
+    if (act === "save-pet") {
+      const input = document.querySelector("[data-pet-name]");
+      const spec = petsApi.pets.find((item) => item.id === (S.meta.petId || "bobo")) || petsApi.pets[0];
+      S.meta.petId = spec.id;
+      S.meta.petName = input && input.value.trim() ? input.value.trim().slice(0, 6) : "";
+      S.meta.petChosen = true;
+      store.saveMeta(S.meta);
+      S.route = S.meta.helloSeen ? "home" : "hello";
+      render();
+      return;
+    }
+    if (act === "nest") { S.route = "nest"; S.nestBite = ""; render(); return; }
+    if (act === "feed") {
+      const taken = petsApi.takeFood(S.rewards.basket, el.dataset.id);
+      if (!taken.ok) return;
+      const food = petsApi.foodById(el.dataset.id);
+      S.rewards.basket = taken.basket;
+      S.rewards.fullness = petsApi.feed(S.rewards.fullness);
+      S.rewards.care = (S.rewards.care || 0) + 1;
+      store.saveRewards(S.rewards);
+      S.nestBite = food ? food.text : "";
+      render();
+      speech.speak(food ? food.text : petsApi.lines.yummy);
+      setTimeout(() => speech.speak(S.rewards.fullness >= petsApi.FULL_MAX ? petsApi.lines.full : petsApi.lines.yummy), 700);
+      chime("got");
+      return;
+    }
+    if (act === "games") { S.route = "games"; render(); return; }
+    if (act === "play") { startGame(el.dataset.id); return; }
+    if (act === "hear-again") {
+      const round = petsApi.listenRounds[S.game.step];
+      speech.speak(round.say);
+      return;
+    }
+    if (act === "hear-pick") { pickHeard(el.dataset.say); return; }
+    if (act === "jump-say") { jumpListen(); return; }
+    if (act === "jump-help") { jumpStep(false); return; }
+    if (act === "flip") { flipCard(Number(el.dataset.i)); return; }
     if (act === "hello") {
       S.meta.helloSeen = true;
       store.saveMeta(S.meta);
@@ -1377,6 +1481,7 @@
       startFree("expression", data.expression.slice(0, 4), "說一說", "看圖片，說給波波聽。一共四題。", 0);
       return;
     }
+    if (act === "rechoose-pet") { S.route = "pick-pet"; render(); return; }
     if (act === "parent") { S.route = "parent"; render(); return; }
     if (act === "stickers") { S.route = "stickers"; render(); return; }
     if (act === "stories") { S.route = "stories"; render(); return; }
@@ -1421,12 +1526,274 @@
     }
   }
 
+  function shuffleCards(list) {
+    const copy = list.slice();
+    for (let i = copy.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy;
+  }
+
+  function listenOrder(round) {
+    return shuffleCards([{ say: round.say, emoji: round.emoji }].concat(round.wrong));
+  }
+
+  function finishGame() {
+    const food = grantFood(`game-${S.plan.date}-${S.rewards.gamePlays}`);
+    S.game = null;
+    S.route = "nest";
+    S.nestBite = food.text;
+    render();
+    speech.speak(food.text);
+    chime("task");
+  }
+
+  function startGame(kind) {
+    const gate = petsApi.gameState(S.rewards, S.plan.date, taskStarted());
+    if (!gate.ok) {
+      S.route = "games";
+      render();
+      if (gate.reason === "limit") speech.speak(petsApi.lines.enough);
+      return;
+    }
+    if (S.rewards.gameDate !== S.plan.date) {
+      S.rewards.gameDate = S.plan.date;
+      S.rewards.gamePlays = 0;
+    }
+    S.rewards.gamePlays += 1;
+    store.saveRewards(S.rewards);
+    if (kind === "listen") {
+      S.game = { kind, step: 0, order: listenOrder(petsApi.listenRounds[0]), note: "" };
+      S.route = "game";
+      render();
+      speech.speak(petsApi.listenRounds[0].say);
+      return;
+    }
+    if (kind === "jump") {
+      const word = data.words[Math.floor(Math.random() * data.words.length)];
+      S.game = { kind, step: 0, word: word.text };
+      S.route = "game";
+      render();
+      speech.speak(petsApi.lines.sayThis);
+      speech.speak(word.text);
+      return;
+    }
+    const pair = petsApi.foods.slice(0, 2);
+    const cards = shuffleCards(pair.concat(pair)).map((food) => ({
+      text: food.text, emoji: food.emoji, up: false, done: false,
+    }));
+    S.game = { kind: "match", cards, lock: false };
+    S.route = "game";
+    render();
+  }
+
+  function pickHeard(say) {
+    const round = petsApi.listenRounds[S.game.step];
+    if (say !== round.say) {
+      S.game.note = "再聽一次。";
+      render();
+      speech.speak(round.say);
+      return;
+    }
+    speech.speak(petsApi.lines.found);
+    S.game.step += 1;
+    if (S.game.step >= petsApi.listenRounds.length) { finishGame(); return; }
+    S.game.order = listenOrder(petsApi.listenRounds[S.game.step]);
+    S.game.note = "";
+    render();
+    speech.speak(petsApi.listenRounds[S.game.step].say);
+  }
+
+  function jumpStep(said) {
+    S.game.step += 1;
+    speech.speak(said ? S.game.word : petsApi.lines.jump);
+    if (S.game.step >= 3) { finishGame(); return; }
+    render();
+  }
+
+  function jumpListen() {
+    speech.listen({}).then((result) => {
+      const heard = result && result.ok ? result.transcript : "";
+      if (!S.game || S.game.kind !== "jump") return;
+      jumpStep(Boolean(heard && heard.includes(S.game.word)));
+    });
+  }
+
+  function flipCard(index) {
+    const game = S.game;
+    if (!game || game.lock) return;
+    const card = game.cards[index];
+    if (!card || card.up || card.done) return;
+    card.up = true;
+    speech.speak(card.text);
+    const open = game.cards.filter((item) => item.up && !item.done);
+    if (open.length < 2) { render(); return; }
+    game.lock = true;
+    render();
+    if (open[0].text === open[1].text) {
+      open.forEach((item) => { item.done = true; item.up = false; });
+      speech.speak(petsApi.lines.match);
+      game.lock = false;
+      if (game.cards.every((item) => item.done)) { finishGame(); return; }
+      render();
+      return;
+    }
+    setTimeout(() => {
+      open.forEach((item) => { item.up = false; });
+      game.lock = false;
+      if (S.route === "game") render();
+    }, 700);
+  }
+
+  function renderPickPet() {
+    const chosen = S.meta.petId || "bobo";
+    return `
+      <div data-screen="pick-pet" class="view">
+        <h1>選一隻好朋友</h1>
+        <p class="lead">牠會陪你說話、吃水果。沒有來的日子，牠只是睡一睡，不會生氣。</p>
+        <div class="pet-grid">
+          ${petsApi.pets.map((item) => `
+            <button type="button" class="pet-card ${chosen === item.id ? "on" : ""}" data-act="choose-pet" data-id="${esc(item.id)}">
+              <span class="pet-emoji" aria-hidden="true">${item.emoji}</span>
+              <strong>${esc(item.blurb)}</strong>
+              <small>${esc(item.name)}</small>
+            </button>
+          `).join("")}
+        </div>
+        <label class="name-field">名字
+          <input data-pet-name maxlength="6" value="${esc(S.meta.petName || "")}" placeholder="${esc((petsApi.pets.find((item) => item.id === chosen) || petsApi.pets[0]).name)}">
+        </label>
+        <button type="button" class="btn btn-primary" data-act="save-pet">就選牠</button>
+      </div>
+    `;
+  }
+
+  function renderNest() {
+    const who = currentPet();
+    const eating = S.nestBite || "";
+    const mood = eating ? "eat" : petsApi.moodFor(S.rewards.fullness);
+    const foods = petsApi.foods.filter((food) => (S.rewards.basket[food.id] || 0) > 0);
+    return `
+      <div data-screen="nest" class="view">
+        <h1>${esc(who.name)}的家</h1>
+        <p class="whisper">照顧了 ${S.rewards.care || 0} 次。吃飽了也不會生病，沒來玩只是想睡一下。</p>
+        <div class="bobo-wrap grow-${levelFor(S.rewards.xp).level} ${eating ? "eating" : ""}">${petArt(mood)}</div>
+        <p class="fullness" aria-label="開心">${"●".repeat(S.rewards.fullness)}${"○".repeat(Math.max(0, petsApi.FULL_MAX - S.rewards.fullness))}</p>
+        <p class="lead">${eating ? `${esc(who.name)}在吃${esc(eating)}。` : (S.rewards.fullness <= 0 ? "想吃水果。看到你就開心。" : "點下面的食物餵牠。")}</p>
+        <div class="food-row">
+          ${foods.length ? foods.map((food) => `
+            <button type="button" class="food" data-act="feed" data-id="${esc(food.id)}">
+              <b>${food.emoji}</b><span>${esc(food.text)}</span><small>${S.rewards.basket[food.id]}</small>
+            </button>
+          `).join("") : `<p class="whisper">點心籃還是空的。做完小任務或小遊戲，就會有水果。</p>`}
+        </div>
+        <button type="button" class="btn btn-ghost" data-act="home">回首頁</button>
+      </div>
+    `;
+  }
+
+  function renderGames() {
+    const started = taskStarted();
+    const gate = petsApi.gameState(S.rewards, S.plan.date, started);
+    return `
+      <div data-screen="games" class="view">
+        <h1>小遊戲</h1>
+        <p class="whisper">一天可以玩 ${petsApi.GAME_LIMIT} 次。玩完小任務再來，獎勵是給${esc(currentPet().name)}的食物。</p>
+        ${gate.reason === "task" ? `<p class="lead">先做完一個小任務，再來玩。</p>` : ""}
+        ${gate.reason === "limit" ? `<p class="lead">今天玩夠囉，明天見。</p>` : ""}
+        <button type="button" class="area-card" data-act="play" data-id="listen" ${gate.ok ? "" : "disabled"}>
+          <span class="area-emoji">👂</span><span><strong>聽聽看找圖</strong><small>聽一個詞，點對的圖</small></span>
+        </button>
+        <button type="button" class="area-card" data-act="play" data-id="jump" ${gate.ok ? "" : "disabled"}>
+          <span class="area-emoji">🦘</span><span><strong>說對就跳</strong><small>說出詞，牠就往前跳</small></span>
+        </button>
+        <button type="button" class="area-card" data-act="play" data-id="match" ${gate.ok ? "" : "disabled"}>
+          <span class="area-emoji">🃏</span><span><strong>翻牌配對</strong><small>翻開會念，找出一樣的</small></span>
+        </button>
+        <button type="button" class="btn btn-ghost" data-act="home">回首頁</button>
+      </div>
+    `;
+  }
+
+  function renderGame() {
+    const game = S.game;
+    if (!game) return renderGames();
+    if (game.kind === "listen") {
+      const round = petsApi.listenRounds[game.step];
+      const cards = game.order.map((item) => `
+        <button type="button" class="choice" data-act="hear-pick" data-say="${esc(item.say)}">
+          <b>${item.emoji}</b><span>${esc(item.say)}</span>
+        </button>`);
+      return `
+        <div data-screen="game" data-game="listen" class="view">
+          <p class="whisper">第 ${game.step + 1} / ${petsApi.listenRounds.length} 題</p>
+          <h1>哪一個？</h1>
+          <button type="button" class="btn btn-ghost" data-act="hear-again">再聽一次</button>
+          <div class="choice-grid">${cards.join("")}</div>
+          ${game.note ? `<p class="lead">${esc(game.note)}</p>` : ""}
+        </div>
+      `;
+    }
+    if (game.kind === "jump") {
+      return `
+        <div data-screen="game" data-game="jump" class="view">
+          <p class="whisper">跳 ${game.step} / 3</p>
+          <h1 class="word">${esc(game.word)}</h1>
+          <div class="path"><i class="jumper" style="--step:${game.step}">${petArt("cheer", 2)}</i></div>
+          <button type="button" class="btn btn-primary" data-act="jump-say">我來說</button>
+          <button type="button" class="btn btn-ghost" data-act="jump-help">幫牠跳過去</button>
+          <p class="whisper">不用說也可以跳。說對了，牠會念這個詞。</p>
+        </div>
+      `;
+    }
+    const cards = game.cards.map((card, index) => {
+      const open = card.up || card.done;
+      return `<button type="button" class="flip ${open ? "up" : ""}" data-act="flip" data-i="${index}" ${card.done ? "disabled" : ""}>${open ? `${card.emoji}<small>${esc(card.text)}</small>` : "？"}</button>`;
+    }).join("");
+    return `
+      <div data-screen="game" data-game="match" class="view">
+        <h1>翻牌配對</h1>
+        <div class="flip-grid">${cards}</div>
+        <p class="whisper">翻開的時候會念出來。</p>
+      </div>
+    `;
+  }
+
   function boot() {
     S.rewards = store.loadRewards();
     S.meta = store.loadMeta();
     S.plan = daily.loadToday(data, store, null, focusOptions());
     S.memory = store.isMemory();
-    S.route = S.meta.helloSeen ? "home" : "hello";
+    S.route = !S.meta.petChosen ? "pick-pet" : (S.meta.helloSeen ? "home" : "hello");
+    const rawSpeak = speech.speak.bind(speech);
+    speech.speak = function speakWrapped(text) {
+      const who = currentPet();
+      const generic = {
+        "我是波波。今天有四個小任務。準備好就開始。": speakPet("hello"),
+        "今天的練習做完了。波波好開心。明天再一起玩。": petsApi.lines.dayDone,
+        "你好棒！波波升級了！": petsApi.lines.levelUp,
+        "哇，新衣服！波波好開心。": petsApi.lines.outfit,
+        "波波告訴你，是這個。": petsApi.lines.tell,
+        "波波還沒有聽到。再按一次，說給我聽。": petsApi.lines.noHear,
+        "波波現在聽不到麥克風。請爸爸媽媽幫忙聽一聽。": petsApi.lines.noMic,
+        "波波這次沒聽清楚。可以再試，或請爸爸媽媽聽。": petsApi.lines.unclear,
+        "這支手機還不能聽台灣中文。請爸爸媽媽幫忙聽一聽。": petsApi.lines.noTaiwan,
+        "好棒！波波聽到了！": "好棒！聽到了！",
+        "波波聽到了，一樣一樣！": petsApi.lines.heardSame,
+        "波波聽到你說的話了。": "聽到你說的話了。",
+        "第一個小任務。跟波波說兩個詞。": "第一個小任務。跟我說兩個詞。",
+        "第三個小任務。看圖片，說給波波聽。": "第三個小任務。看圖片，說給我聽。",
+        "最後一個小任務。再跟波波說兩個詞。": "最後一個小任務。再跟我說兩個詞。",
+        "看圖片，說給波波聽。一共四題。": "看圖片，說給我聽。一共四題。",
+        "今天有四個小任務。第一個，跟波波說。第二個，找出來。第三個，說一說。最後一個，再玩兩個音。": "今天有四個小任務。第一個，跟我說。第二個，找出來。第三個，說一說。最後一個，再玩兩個音。",
+      };
+      let next = text;
+      if (!(who.id === "bobo" && !who.custom) && generic[text]) next = generic[text];
+      return rawSpeak(next);
+    };
     let painted = false;
     speech.onVoiceStatus((status) => {
       const note = VOICE_NOTE[status] || "";
