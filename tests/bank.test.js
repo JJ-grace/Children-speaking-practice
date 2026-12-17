@@ -36,7 +36,9 @@ test("a chosen focus draws the four spoken words from those sounds", () => {
     assert.ok(["zh", "r"].includes(data.wordsById[id].focus), id);
   });
   const again = makePractice("2026-12-17", data, { focus: ["zh", "r"] });
-  assert.deepEqual(ids, again.tasks.filter((task) => task.kind === "articulation").flatMap((task) => task.itemIds));
+  const next = again.tasks.filter((task) => task.kind === "articulation").flatMap((task) => task.itemIds);
+  next.forEach((id) => assert.ok(["zh", "r"].includes(data.wordsById[id].focus), id));
+  assert.notDeepEqual(ids, next);
 });
 
 test("history misses suggest the sounds to practice next", () => {

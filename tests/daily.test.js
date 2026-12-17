@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const data = require("../js/data.js");
-const { makePractice, weekKey, formatTaipei } = require("../js/daily.js");
+const { makePractice, weekKey, formatTaipei, practiceLevel, nextRound } = require("../js/daily.js");
 
 test("a day is four short tasks and eight items", () => {
   const plan = makePractice("2026-12-16", data);
@@ -19,20 +19,21 @@ test("a day is four short tasks and eight items", () => {
   assert.equal(new Set(ids).size, ids.length);
 });
 
-test("the same week repeats the same practice set", () => {
-  const wednesday = makePractice("2026-12-16", data);
-  const thursday = makePractice("2026-12-17", data);
+test("each day and each child gets a different set", () => {
+  const wednesday = makePractice("2026-12-16", data, { profileId: "an" });
+  const thursday = makePractice("2026-12-17", data, { profileId: "an" });
+  const other = makePractice("2026-12-16", data, { profileId: "bo" });
   assert.equal(weekKey("2026-12-16"), weekKey("2026-12-17"));
-  assert.deepEqual(
+  assert.notDeepEqual(
     wednesday.tasks.map((task) => task.itemIds),
     thursday.tasks.map((task) => task.itemIds),
   );
-  assert.notEqual(weekKey("2026-12-16"), weekKey("2026-12-21"));
-  const nextWeek = makePractice("2026-12-21", data);
   assert.notDeepEqual(
     wednesday.tasks.map((task) => task.itemIds),
-    nextWeek.tasks.map((task) => task.itemIds),
+    other.tasks.map((task) => task.itemIds),
   );
+  const again = makePractice("2026-12-16", data, { profileId: "an" });
+  assert.deepEqual(wednesday, again);
 });
 
 test("each week includes one Taiwan vocabulary word", () => {
@@ -42,6 +43,38 @@ test("each week includes one Taiwan vocabulary word", () => {
     const taiwan = ids.filter((id) => data.wordsById[id].taiwan);
     assert.equal(taiwan.length, 1);
   });
+});
+
+test("recent words are left out and another round uses different items", () => {
+  const recent = data.words.map((word) => word.id).slice(0, -8);
+  const keep = new Set(data.words.map((word) => word.id).slice(-8));
+  const plan = makePractice("2026-12-16", data, { profileId: "an", recentIds: recent, level: 1 });
+  plan.tasks.filter((task) => task.kind === "articulation").flatMap((task) => task.itemIds).forEach((id) => {
+    assert.ok(keep.has(id), id);
+  });
+  const extra = nextRound(plan, data, { profileId: "an", level: 1, recentIds: recent });
+  assert.equal(extra.round, 1);
+  assert.equal(extra.extra, true);
+  assert.notDeepEqual(
+    plan.tasks.map((task) => task.itemIds),
+    extra.tasks.map((task) => task.itemIds),
+  );
+  const used = new Set(plan.tasks.flatMap((task) => task.itemIds));
+  extra.tasks.flatMap((task) => task.itemIds).forEach((id) => assert.equal(used.has(id), false, id));
+});
+
+test("enough successes raise the difficulty for the next set", () => {
+  const easy = data.words.find((word) => (word.difficulty || 1) === 1);
+  const history = Array.from({ length: 6 }, () => ({
+    area: "articulation",
+    level: "got-it",
+    itemId: easy.id,
+    difficulty: 1,
+  }));
+  assert.equal(practiceLevel(history.slice(0, 5), data), 1);
+  assert.equal(practiceLevel(history, data), 2);
+  const harder = makePractice("2026-12-16", data, { profileId: "lv", level: practiceLevel(history, data) });
+  assert.equal(harder.level, 2);
 });
 
 test("the same date is stable and Taipei dates format as YYYY-MM-DD", () => {

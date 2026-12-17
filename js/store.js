@@ -98,6 +98,11 @@
         care: 0,
         gameDate: "",
         gamePlays: 0,
+        coins: 0,
+        coinsEarned: 0,
+        coinsSpent: 0,
+        capsules: [],
+        decor: "",
       };
     }
 
@@ -120,6 +125,11 @@
         care: Number(raw.care) || 0,
         gameDate: typeof raw.gameDate === "string" ? raw.gameDate : "",
         gamePlays: Number(raw.gamePlays) || 0,
+        coins: Math.max(0, Number(raw.coins) || 0),
+        coinsEarned: Math.max(0, Number(raw.coinsEarned) || 0),
+        coinsSpent: Math.max(0, Number(raw.coinsSpent) || 0),
+        capsules: Array.isArray(raw.capsules) ? raw.capsules.filter((id) => typeof id === "string") : [],
+        decor: typeof raw.decor === "string" ? raw.decor : "",
       };
     }
 
@@ -285,6 +295,7 @@
         petId: typeof saved.petId === "string" ? saved.petId : "",
         petName: typeof saved.petName === "string" ? saved.petName : "",
         petChosen: Boolean(saved.petChosen),
+        gameLimit: [3, 5, 10, 0].includes(saved.gameLimit) ? saved.gameLimit : 5,
       };
     }
 

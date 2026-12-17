@@ -27,7 +27,9 @@
 
   const lines = {
     helloGeneric: "我是你的好朋友。今天有四個小任務。準備好就開始。",
-    dayDone: "今天的練習做完了。好開心。明天再一起玩。",
+    dayDone: "今天的練習做完了。想再玩，就按再練一輪。",
+    extraStart: "我們再練一輪。這次換新的題目。",
+    extraDone: "又練完一輪了。你真的很認真。",
     levelUp: "你好棒！升級了！",
     taskDone: "你好棒，完成一個小任務了。",
     outfit: "哇，新衣服！好開心。",
@@ -45,6 +47,12 @@
     found: "找到了！",
     match: "配對成功！",
     enough: "今天玩夠囉，明天見。",
+    spin: "扭蛋轉一轉。",
+    dup: "你已經有這個了，換成金幣，也好開心。",
+    needCoins: "金幣還不夠，再練習一下就夠囉。",
+    needTask: "先做一個小任務，再來玩。",
+    homePractice: "今天的練習，點星星開始。",
+    homeTreasure: "打開今天的寶盒吧。",
     who: "是誰要玩呢？",
     effort: "你很努力囉，我們下次再試。",
     sayThis: "跟我說這個。",
@@ -64,7 +72,7 @@
   ];
 
   const FULL_MAX = 3;
-  const GAME_LIMIT = 2;
+  const GAME_LIMIT = 5;
 
   function foodById(id) {
     return foods.find((item) => item.id === id) || null;
@@ -95,11 +103,12 @@
     return "happy";
   }
 
-  function gameState(rewards, date, taskStarted) {
+  function gameState(rewards, date, taskStarted, limit) {
+    const cap = limit == null ? GAME_LIMIT : Number(limit);
     const plays = rewards && rewards.gameDate === date ? (Number(rewards.gamePlays) || 0) : 0;
-    if (!taskStarted) return { ok: false, reason: "task", plays };
-    if (plays >= GAME_LIMIT) return { ok: false, reason: "limit", plays };
-    return { ok: true, plays };
+    if (!taskStarted) return { ok: false, reason: "task", plays, limit: cap };
+    if (cap > 0 && plays >= cap) return { ok: false, reason: "limit", plays, limit: cap };
+    return { ok: true, plays, limit: cap };
   }
 
   return {
