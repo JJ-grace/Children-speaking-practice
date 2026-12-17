@@ -338,6 +338,9 @@
   function render() {
     const app = document.getElementById("app");
     const views = {
+      who: renderWho,
+      "add-profile": renderAddProfile,
+      "confirm-delete": renderConfirmDelete,
       "pick-pet": renderPickPet,
       hello: renderHello,
       home: renderHome,
@@ -357,7 +360,8 @@
     const view = views[S.route] || renderHome;
     try {
       app.dataset.voice = S.voiceStatus || "pending";
-      app.innerHTML = `${S.route === "hello" ? "" : topbar()}${banner()}${view()}`;
+      const bare = S.route === "hello" || S.route === "who" || S.route === "add-profile";
+      app.innerHTML = `${bare ? "" : topbar()}${banner()}${view()}`;
     } catch (err) {
       app.textContent = "畫面沒有順利打開。請重新整理一次。";
       console.error(err);
@@ -398,7 +402,7 @@
     const level = levelFor(S.rewards.xp);
     return `
       <header class="top">
-        <button type="button" class="icon-btn" data-act="home" aria-label="回首頁">回家</button>
+        <button type="button" class="icon-btn" data-act="who" aria-label="換人">換人</button>
         <div class="brand">
           <strong>${esc(currentPet().name)}</strong>
           <span>${esc(level.name)}</span>
@@ -920,7 +924,19 @@
           `).join("")}
         </div>
         ${rows.length ? rows.map(renderHistoryCard).join("") : `<p class="whisper">還沒有練習紀錄。玩完一個小活動，這裡就會看到。</p>`}
-        <button type="button" class="btn btn-ghost" data-act="confirm-clear">清除這台手機上的資料</button>
+        <section class="card" style="padding:14px">
+          <h2>這支手機上的小朋友</h2>
+          ${store.listProfiles().map((profile) => `
+            <div class="profile-row">
+              <span class="avatar" style="background:${esc(profile.color)}">${profile.avatar}</span>
+              <input data-rename="${esc(profile.id)}" maxlength="6" value="${esc(profile.name)}">
+              <button type="button" class="btn btn-tiny" data-act="rename-profile" data-id="${esc(profile.id)}">改名字</button>
+              <button type="button" class="btn btn-tiny" data-act="ask-delete" data-id="${esc(profile.id)}">刪除</button>
+            </div>
+          `).join("")}
+          ${store.listProfiles().length < store.MAX_PROFILES ? `<button type="button" class="btn btn-ghost" data-act="add-profile" data-back="parent">加一個小朋友</button>` : `<p class="whisper">最多四個小朋友。</p>`}
+        </section>
+        <button type="button" class="btn btn-ghost" data-act="confirm-clear">清除這個小朋友的資料</button>
       </div>
     `;
   }
@@ -964,7 +980,7 @@
     return `
       <div data-screen="confirm-clear" class="view">
         <h1>清除資料？</h1>
-        <p class="lead">會清掉這支手機上的練習紀錄、貼紙和等級。清掉就不能回復。</p>
+        <p class="lead">會清掉這個小朋友的練習紀錄、貼紙和好朋友。其他小朋友還在。清掉就不能回復。</p>
         <button type="button" class="btn btn-ghost" data-act="parent">先保留</button>
         <button type="button" class="btn btn-primary" data-act="clear-yes">清除</button>
       </div>
@@ -1339,6 +1355,78 @@
       speech.stopListen();
       return;
     }
+    if (act === "who") {
+      speech.stopListen();
+      speech.cancel();
+      S.route = "who";
+      render();
+      speech.speak(petsApi.lines.who);
+      return;
+    }
+    if (act === "use-profile") {
+      if (!store.setActive(el.dataset.id)) return;
+      loadActiveChild();
+      render();
+      return;
+    }
+    if (act === "add-profile") {
+      S.profileReturn = el.dataset.back || "who";
+      S.draftAvatar = store.AVATARS[store.listProfiles().length % store.AVATARS.length];
+      S.route = "add-profile";
+      render();
+      return;
+    }
+    if (act === "pick-avatar") {
+      const input = document.querySelector("[data-child-name]");
+      if (input) S.draftName = input.value;
+      S.draftAvatar = el.dataset.avatar;
+      render();
+      return;
+    }
+    if (act === "save-profile") {
+      const input = document.querySelector("[data-child-name]");
+      const name = input && input.value.trim();
+      if (!name) return;
+      const profile = store.addProfile(name, S.draftAvatar);
+      if (!profile) return;
+      if (S.profileReturn === "parent") {
+        S.route = "parent";
+        render();
+        return;
+      }
+      store.setActive(profile.id);
+      loadActiveChild();
+      render();
+      return;
+    }
+    if (act === "rename-profile") {
+      const input = document.querySelector(`[data-rename="${el.dataset.id}"]`);
+      store.renameProfile(el.dataset.id, input ? input.value : "");
+      render();
+      return;
+    }
+    if (act === "ask-delete") {
+      S.deleteId = el.dataset.id;
+      S.route = "confirm-delete";
+      render();
+      return;
+    }
+    if (act === "delete-yes") {
+      const removing = S.deleteId;
+      const wasActive = store.activeProfile() && store.activeProfile().id === removing;
+      store.deleteProfile(removing);
+      S.deleteId = "";
+      if (!store.listProfiles().length || wasActive) {
+        S.route = "who";
+        S.rewards = store.defaultRewards();
+        S.meta = { helloSeen: false, focusMode: "auto", focusSounds: [], petId: "", petName: "", petChosen: false };
+        S.plan = null;
+      } else {
+        S.route = "parent";
+      }
+      render();
+      return;
+    }
     if (act === "choose-pet") {
       const input = document.querySelector("[data-pet-name]");
       if (input) S.meta.petName = input.value;
@@ -1516,12 +1604,8 @@
     if (act === "confirm-clear") { S.route = "confirm-clear"; render(); return; }
     if (act === "clear-yes") {
       store.clearAll();
-      store.saveMeta({ helloSeen: true });
-      S.meta = store.loadMeta();
-      S.rewards = store.loadRewards();
-      S.plan = daily.loadToday(data, store);
-      S.session = null;
-      S.route = "home";
+      loadActiveChild();
+      S.route = "hello";
       render();
     }
   }
@@ -1648,6 +1732,66 @@
     }, 700);
   }
 
+  function loadActiveChild() {
+    S.rewards = store.loadRewards();
+    S.meta = store.loadMeta();
+    S.plan = daily.loadToday(data, store, null, focusOptions());
+    S.memory = store.isMemory();
+    S.session = null;
+    S.route = !S.meta.petChosen ? "pick-pet" : (S.meta.helloSeen ? "home" : "hello");
+  }
+
+  function renderWho() {
+    const profiles = store.listProfiles();
+    return `
+      <div data-screen="who" class="view">
+        <h1>是誰要玩呢？</h1>
+        <p class="lead">每個人有自己的練習、貼紙和好朋友。</p>
+        <div class="who-list">
+          ${profiles.map((profile) => `
+            <button type="button" class="who-card" data-act="use-profile" data-id="${esc(profile.id)}">
+              <span class="avatar big" style="background:${esc(profile.color)}">${profile.avatar}</span>
+              <strong>${esc(profile.name)}</strong>
+            </button>
+          `).join("")}
+        </div>
+        ${profiles.length < store.MAX_PROFILES ? `<button type="button" class="btn btn-primary" data-act="add-profile" data-back="who">加一個小朋友</button>` : `<p class="whisper">最多四個小朋友。想換人，請爸爸媽媽在家長角落刪掉一個。</p>`}
+      </div>
+    `;
+  }
+
+  function renderAddProfile() {
+    const avatars = store.AVATARS;
+    const picked = S.draftAvatar || avatars[store.listProfiles().length % avatars.length];
+    return `
+      <div data-screen="add-profile" class="view">
+        <h1>新的小朋友</h1>
+        <label class="name-field">名字
+          <input data-child-name maxlength="6" value="${esc(S.draftName || "")}" placeholder="例如：安安">
+        </label>
+        <div class="avatar-row">
+          ${avatars.map((avatar) => `
+            <button type="button" class="avatar pick ${picked === avatar ? "on" : ""}" data-act="pick-avatar" data-avatar="${avatar}">${avatar}</button>
+          `).join("")}
+        </div>
+        <button type="button" class="btn btn-primary" data-act="save-profile">好了</button>
+        <button type="button" class="btn btn-ghost" data-act="${S.profileReturn === "parent" ? "parent" : "who"}">先不要</button>
+      </div>
+    `;
+  }
+
+  function renderConfirmDelete() {
+    const profile = store.listProfiles().find((item) => item.id === S.deleteId);
+    return `
+      <div data-screen="confirm-delete" class="view">
+        <h1>清掉這個小朋友？</h1>
+        <p class="lead">${profile ? `${profile.avatar} ${esc(profile.name)}` : ""}的練習、貼紙和好朋友會不見。其他小朋友還在。</p>
+        <button type="button" class="btn btn-ghost" data-act="parent">先保留</button>
+        <button type="button" class="btn btn-primary" data-act="delete-yes">清掉</button>
+      </div>
+    `;
+  }
+
   function renderPickPet() {
     const chosen = S.meta.petId || "bobo";
     return `
@@ -1763,11 +1907,12 @@
   }
 
   function boot() {
-    S.rewards = store.loadRewards();
+    store.ensureProfiles();
+    S.rewards = store.defaultRewards();
     S.meta = store.loadMeta();
-    S.plan = daily.loadToday(data, store, null, focusOptions());
+    S.plan = null;
     S.memory = store.isMemory();
-    S.route = !S.meta.petChosen ? "pick-pet" : (S.meta.helloSeen ? "home" : "hello");
+    S.route = "who";
     const rawSpeak = speech.speak.bind(speech);
     speech.speak = function speakWrapped(text) {
       const who = currentPet();
@@ -1815,7 +1960,11 @@
       render();
     });
     document.addEventListener("click", onClick);
-    if (speech.loadManifest) speech.loadManifest("audio/manifest.json");
+    if (speech.loadManifest) {
+      speech.loadManifest("audio/manifest.json").then(() => {
+        if (S.route === "who") speech.speak(petsApi.lines.who);
+      });
+    }
     if (speech.watchVoices) speech.watchVoices();
     else render();
   }

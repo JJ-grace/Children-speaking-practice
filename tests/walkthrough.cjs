@@ -64,6 +64,11 @@ async function main() {
       const status = document.getElementById("app").dataset.voice;
       return status && status !== "pending";
     }, { timeout: 3000 });
+    await page.waitForSelector("[data-screen=who]");
+    await click(page, "[data-act=add-profile]");
+    await page.waitForSelector("[data-child-name]");
+    await page.type("[data-child-name]", "安安");
+    await click(page, "[data-act=save-profile]");
     await page.waitForSelector("[data-act=save-pet]");
     await click(page, "[data-act=choose-pet][data-id=bobo]");
     await click(page, "[data-act=save-pet]");
