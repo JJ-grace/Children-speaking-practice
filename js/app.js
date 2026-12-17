@@ -85,6 +85,11 @@
   }
 
   const petsApi = window.BOBO.pets;
+  const flowApi = window.BOBO.flow;
+
+  function ico(icon, label) {
+    return `<span class="btn-ico" aria-hidden="true">${icon}</span><span class="btn-label">${esc(label)}</span>`;
+  }
 
   function currentPet() {
     const list = petsApi.pets;
@@ -324,6 +329,7 @@
       parentHint: S.session.judge ? S.session.judge.parentHint : "",
       parentMark: null,
       recognitionPath: S.session.recognitionPath,
+      attempts: S.session.attempts || 0,
       skipped: false,
     }, fields);
     if (S.session.recordId) {
@@ -360,7 +366,7 @@
     const view = views[S.route] || renderHome;
     try {
       app.dataset.voice = S.voiceStatus || "pending";
-      const bare = S.route === "hello" || S.route === "who" || S.route === "add-profile";
+      const bare = S.route === "who" || S.route === "add-profile";
       app.innerHTML = `${bare ? "" : topbar()}${banner()}${view()}`;
     } catch (err) {
       app.textContent = "畫面沒有順利打開。請重新整理一次。";
@@ -400,9 +406,13 @@
 
   function topbar() {
     const level = levelFor(S.rewards.xp);
+    const bar = flowApi.barFor(S.route);
+    const left = bar.left === "who"
+      ? `<button type="button" class="icon-btn" data-act="who" aria-label="換人"><span class="btn-ico">🔄</span><span>換人</span></button>`
+      : `<button type="button" class="icon-btn home-back" data-act="home" aria-label="回家"><span class="btn-ico">🏠</span><span>回家</span></button>`;
     return `
       <header class="top">
-        <button type="button" class="icon-btn" data-act="who" aria-label="換人">換人</button>
+        ${left}
         <div class="brand">
           <strong>${esc(currentPet().name)}</strong>
           <span>${esc(level.name)}</span>
@@ -439,7 +449,7 @@
         <div class="bobo-wrap float grow-${levelFor(S.rewards.xp).level}">${petArt("cheer", 1)}</div>
         <h1>嗨，我是${esc(currentPet().name)}</h1>
         <p class="lead">我們一起玩說話。</p>
-        <button type="button" class="btn btn-primary" data-act="hello">一起玩</button>
+        <button type="button" class="btn btn-primary" data-act="hello">${ico("👋", "一起玩")}</button>
         <p class="disclaimer">${esc(data.disclaimer)}</p>
       </div>
     `;
@@ -459,10 +469,10 @@
           <h1>${allDone ? "今天玩完了" : "今天一起玩？"}</h1>
           <p class="lead">${allDone ? `${esc(currentPet().name)}好開心。明天再一起玩。` : `我是${esc(currentPet().name)}。我們來玩說話。`}</p>
           ${allDone ? `
-            <button type="button" class="btn btn-primary" data-act="stickers">看貼紙</button>
-            <button type="button" class="btn btn-ghost" data-act="stories">聽故事</button>
+            <button type="button" class="btn btn-primary" data-act="stickers">${ico("📒", "看貼紙")}</button>
+            <button type="button" class="btn btn-ghost" data-act="stories">${ico("📖", "聽故事")}</button>
           ` : `
-            <button type="button" class="btn btn-primary" data-act="start-day">${started ? "繼續今天的練習" : "開始今天的練習"}</button>
+            <button type="button" class="btn btn-primary" data-act="start-day">${ico("▶️", started ? "繼續今天的練習" : "開始今天的練習")}</button>
             <p class="time-note">四個小任務，大約 5–10 分鐘</p>
           `}
           <div class="task-grid" aria-label="今天的小任務">
@@ -475,8 +485,8 @@
             `).join("")}
           </div>
           <div class="btn-row">
-            <button type="button" class="btn btn-ghost" data-act="nest">餵${esc(currentPet().name)}</button>
-            <button type="button" class="btn btn-ghost" data-act="games">小遊戲</button>
+            <button type="button" class="btn btn-ghost" data-act="nest">${ico("🍎", "餵" + currentPet().name)}</button>
+            <button type="button" class="btn btn-ghost" data-act="games">${ico("🎮", "小遊戲")}</button>
           </div>
           ${allDone ? "" : `<button type="button" class="btn btn-tiny" data-act="hear-plan">聽今天要做什麼</button>`}
           ${S.plan.focus && S.plan.focus.length ? `<p class="whisper">今天多練：${esc(focusNames(S.plan.focus).join("、"))}</p>` : ""}
@@ -541,7 +551,7 @@
           <div class="stage" style="--tint:#F8E3B0"><span aria-hidden="true">${icon}</span></div>
           <h1>${esc(S.session.title)}</h1>
           <p class="prompt">${esc(S.session.intro)}</p>
-          <button type="button" class="btn btn-primary" data-act="begin">開始</button>
+          <button type="button" class="btn btn-primary" data-act="begin">${ico("▶️", "開始")}</button>
         </section>
       </div>
     `;
@@ -563,9 +573,9 @@
         ${heading}
         ${phase === "listening" ? renderListening(item) : ""}
         ${phase === "feedback" ? renderFeedback() : ""}
-        ${phase === "prompt" && kind === "comprehension" ? `<div class="dock"><button type="button" class="btn btn-ghost" data-act="replay">再聽一次</button></div>` : ""}
+        ${phase === "prompt" && kind === "comprehension" ? `<div class="dock"><button type="button" class="btn btn-ghost" data-act="replay">${ico("🔊", "再聽一次")}</button></div>` : ""}
         ${kind === "comprehension" ? renderChoices(item) : ""}
-        ${phase === "prompt" && kind === "comprehension" ? `<button type="button" class="btn btn-tiny" data-act="next">先到下一個</button>` : ""}
+        ${phase === "prompt" && kind === "comprehension" ? `<button type="button" class="btn btn-tiny" data-act="next">${ico("➡️", "先到下一個")}</button>` : ""}
         ${phase === "prompt" && kind !== "comprehension" ? renderPromptDock(item) : ""}
         ${phase === "feedback" ? renderFeedbackDock() : ""}
         ${phase === "listening" ? "" : parentBox()}
@@ -578,7 +588,7 @@
     return `
       <p class="caption" data-caption>${esc(currentPet().name)}在聽…</p>
       <div class="dock">
-        <button type="button" class="btn btn-gold mic-live" data-act="stop-listen" data-listen-target="${esc(target)}">我說完了</button>
+        <button type="button" class="btn btn-gold mic-live" data-act="stop-listen" data-listen-target="${esc(target)}">${ico("🎤", "我說完了")}</button>
       </div>
     `;
   }
@@ -586,22 +596,22 @@
   function renderPromptDock(item) {
     const target = S.session.kind === "articulation" ? item.text : (item.keyword || "");
     const listenTools = S.session.kind === "articulation"
-      ? `<div class="btn-row"><button type="button" class="btn btn-ghost" data-act="replay">再聽一次</button><button type="button" class="btn btn-ghost" data-act="slow">慢慢說</button></div>`
-      : `<button type="button" class="btn btn-ghost" data-act="replay">再聽一次</button>`;
+      ? `<div class="btn-row"><button type="button" class="btn btn-ghost" data-act="replay">${ico("🔊", "再聽一次")}</button><button type="button" class="btn btn-ghost" data-act="slow">${ico("🐢", "慢慢說")}</button></div>`
+      : `<button type="button" class="btn btn-ghost" data-act="replay">${ico("🔊", "再聽一次")}</button>`;
     if (!speech.recognitionSupported()) {
       return `
         <p class="caption">說給旁邊的人聽，然後按下一個。</p>
         <div class="dock">
           ${listenTools}
-          <button type="button" class="btn btn-primary" data-act="next">下一個</button>
+          <button type="button" class="btn btn-primary" data-act="next">${ico("➡️", "下一個")}</button>
         </div>
       `;
     }
     return `
       <div class="dock">
-        <button type="button" class="btn btn-primary" data-act="listen" data-listen-target="${esc(target)}">我來說</button>
+        <button type="button" class="btn btn-primary" data-act="listen" data-listen-target="${esc(target)}">${ico("🎤", "我來說")}</button>
         ${listenTools}
-        <button type="button" class="btn btn-ghost" data-act="next">下一個</button>
+        <button type="button" class="btn btn-tiny" data-act="next">${ico("➡️", "下一個")}</button>
       </div>
     `;
   }
@@ -622,12 +632,11 @@
   }
 
   function renderFeedbackDock() {
-    return `
-      <div class="dock">
-        <button type="button" class="btn btn-primary" data-act="next">下一個</button>
-        <button type="button" class="btn btn-ghost" data-act="retry">再玩一次</button>
-      </div>
-    `;
+    const result = S.session.judge;
+    const plan = flowApi.retryPlan(result && result.level, S.session.attempts);
+    const retry = `<button type="button" class="btn ${plan.primary === "retry" ? "btn-primary" : "btn-tiny"}" data-act="retry">${ico("🎤", "再試一次")}</button>`;
+    const next = `<button type="button" class="btn ${plan.primary === "next" ? "btn-primary" : "btn-tiny"}" data-act="next">${ico("➡️", "下一個")}</button>`;
+    return `<div class="dock">${plan.primary === "retry" ? retry + next : next + retry}</div>`;
   }
 
   function renderChoices(item) {
@@ -641,7 +650,7 @@
             done && choice.ok ? "ok" : "",
             revealed && choice.ok ? "hinted" : "",
           ].filter(Boolean).join(" ");
-          return `<button type="button" class="${cls}" data-act="choose" data-ok="${choice.ok ? "1" : "0"}" data-name="${esc(choice.name)}" ${done ? "disabled" : ""} aria-label="圖片">${choice.emoji}</button>`;
+          return `<button type="button" class="${cls}" data-act="choose" data-ok="${choice.ok ? "1" : "0"}" data-name="${esc(choice.name)}" ${done ? "disabled" : ""} aria-label="${esc(choice.name)}"><span class="pic">${choice.emoji}</span></button>`;
         }).join("")}
       </div>
     `;
@@ -950,6 +959,7 @@
         <p><strong>${esc(row.target || row.prompt || "")}</strong></p>
         ${row.recognized ? `<p>波波聽到：${esc(row.recognized)}</p>` : ""}
         ${row.childFeedback ? `<p>${esc(currentPet().name)}：${esc(row.childFeedback)}</p>` : ""}
+        ${row.attempts > 1 ? `<p class="whisper">試了 ${row.attempts} 次</p>` : ""}
         ${row.parentHint ? `<p class="whisper">${esc(row.parentHint)}</p>` : ""}
         <p>家長：${mark}</p>
         ${row.recognitionPath ? `<p class="whisper">${esc(PATH_LABEL[row.recognitionPath] || "")}</p>` : ""}
@@ -1014,9 +1024,21 @@
         store.saveRewards(S.rewards);
       }
     }
+    if (result.level !== "got-it" && !result.keepAttempt) {
+      S.session.attempts = (S.session.attempts || 0) + 1;
+    }
     if (result.level === "none") S.session.parentOpen = true;
+    const plan = flowApi.retryPlan(result.level, S.session.attempts);
     render();
-    speech.speak(result.child);
+    if (plan.effort) {
+      speech.speak(flowApi.EFFORT);
+    } else {
+      speech.speak(result.child);
+      if (result.level !== "got-it") {
+        const model = promptLine();
+        if (model && model !== result.child) setTimeout(() => speech.speak(model), 1100);
+      }
+    }
     chime(result.level === "got-it" ? "got" : "try");
   }
 
@@ -1039,15 +1061,18 @@
     showFeedback(judged, "unavailable");
   }
 
-  function enterPrompt(speakNow) {
+  function enterPrompt(speakNow, keepAttempts) {
     const sess = S.session;
     sess.phase = "prompt";
     sess.judge = null;
     sess.heard = "";
     sess.misses = 0;
     sess.revealed = false;
-    sess.recordId = null;
-    sess.saved = false;
+    if (!keepAttempts) {
+      sess.attempts = 0;
+      sess.recordId = null;
+      sess.saved = false;
+    }
     sess.recognitionPath = null;
     sess.parentOpen = !speech.recognitionSupported() || sess.kind === "comprehension";
     if (sess.kind === "comprehension") sess.parentOpen = false;
@@ -1241,29 +1266,32 @@
       }, null);
       return;
     }
-    S.session.misses += 1;
+    S.session.attempts = (S.session.attempts || 0) + 1;
+    S.session.misses = S.session.attempts;
     markEffort(false);
-    if (S.session.misses >= 2) {
+    upsertRecord({
+      level: "try",
+      childFeedback: "再看一看。",
+      parentHint: "點了別的圖，還可以再聽再找。",
+      recognized: name,
+      attempts: S.session.attempts,
+      parentMark: null,
+      skipped: false,
+    });
+    if (S.session.attempts >= flowApi.RETRY_AFTER) {
       const answer = item.choices.find((choice) => choice.ok);
       S.session.revealed = true;
       showFeedback({
         level: "try",
-        child: "波波告訴你，是這個。",
-        parentHint: "找了兩次，最後一起看了圖片。可以再稱讚孩子有在看。",
+        keepAttempt: true,
+        child: flowApi.EFFORT,
+        parentHint: "找了三次，一起看了圖片。願意找就很棒。",
         heard: answer ? answer.name : name,
       }, null);
       return;
     }
-    upsertRecord({
-      level: "try",
-      childFeedback: "再看一看。",
-      parentHint: "第一次點了別的圖片，還可以再找。",
-      recognized: name,
-      parentMark: null,
-      skipped: false,
-    });
     el.classList.add("shake");
-    speech.speak("再看一看。");
+    speech.speak(item.speak || "再看一看。");
   }
 
   function onParentMark(mark) {
@@ -1481,8 +1509,7 @@
       return;
     }
     if (act === "home" || act === "rest-yes") {
-      if (act === "home") onHomeTap();
-      else goHome();
+      goHome();
       return;
     }
     if (act === "rest-no") {
@@ -1519,7 +1546,7 @@
       return;
     }
     if (act === "next") { advance(); return; }
-    if (act === "retry") { enterPrompt(true); return; }
+    if (act === "retry") { enterPrompt(true, true); return; }
     if (act === "choose") { onChoose(el); return; }
     if (act === "mark") { onParentMark(el.dataset.mark); return; }
     if (act === "parent-toggle") {
@@ -1698,11 +1725,31 @@
     render();
   }
 
+  function jumpMiss() {
+    S.game.misses = (S.game.misses || 0) + 1;
+    if (S.game.misses >= flowApi.RETRY_AFTER) {
+      speech.speak(flowApi.EFFORT);
+      S.game.misses = 0;
+      S.game.retry = false;
+      jumpStep(false);
+      return;
+    }
+    S.game.retry = true;
+    render();
+    speech.speak(S.game.word);
+  }
+
   function jumpListen() {
     speech.listen({}).then((result) => {
       const heard = result && result.ok ? result.transcript : "";
       if (!S.game || S.game.kind !== "jump") return;
-      jumpStep(Boolean(heard && heard.includes(S.game.word)));
+      if (heard && heard.includes(S.game.word)) {
+        S.game.misses = 0;
+        S.game.retry = false;
+        jumpStep(true);
+        return;
+      }
+      jumpMiss();
     });
   }
 
@@ -1875,7 +1922,7 @@
         <div data-screen="game" data-game="listen" class="view">
           <p class="whisper">第 ${game.step + 1} / ${petsApi.listenRounds.length} 題</p>
           <h1>哪一個？</h1>
-          <button type="button" class="btn btn-ghost" data-act="hear-again">再聽一次</button>
+          <button type="button" class="btn btn-ghost" data-act="hear-again">${ico("🔊", "再聽一次")}</button>
           <div class="choice-grid">${cards.join("")}</div>
           ${game.note ? `<p class="lead">${esc(game.note)}</p>` : ""}
         </div>
@@ -1887,8 +1934,8 @@
           <p class="whisper">跳 ${game.step} / 3</p>
           <h1 class="word">${esc(game.word)}</h1>
           <div class="path"><i class="jumper" style="--step:${game.step}">${petArt("cheer", 2)}</i></div>
-          <button type="button" class="btn btn-primary" data-act="jump-say">我來說</button>
-          <button type="button" class="btn btn-ghost" data-act="jump-help">幫牠跳過去</button>
+          <button type="button" class="btn ${game.retry ? "btn-primary" : "btn-primary"}" data-act="jump-say">${ico("🎤", game.retry ? "再試一次" : "我來說")}</button>
+          <button type="button" class="btn ${game.retry ? "btn-tiny" : "btn-ghost"}" data-act="jump-help">${ico("➡️", "幫牠跳過去")}</button>
           <p class="whisper">不用說也可以跳。說對了，牠會念這個詞。</p>
         </div>
       `;
