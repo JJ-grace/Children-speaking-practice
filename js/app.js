@@ -523,6 +523,11 @@
     `;
   }
 
+  function fruitCount() {
+    const basket = (S.rewards && S.rewards.basket) || {};
+    return Object.keys(basket).reduce((sum, id) => sum + (Number(basket[id]) || 0), 0);
+  }
+
   function homeAction() {
     const done = S.plan.tasks.filter((task) => task.done).length;
     const allDone = done === S.plan.tasks.length;
@@ -549,9 +554,15 @@
     ];
     return `
       <div data-screen="home" class="view home-screen">
-        <button type="button" class="pet-stage${room}" data-act="pet-tap" aria-label="拍拍${esc(currentPet().name)}">
-          <div class="bobo-wrap float">${petArt(S.petMood || "happy")}</div>
-        </button>
+        <div class="pet-stage-wrap">
+          <button type="button" class="pet-stage${room}" data-act="pet-tap" aria-label="拍拍${esc(currentPet().name)}，去牠的家">
+            <div class="bobo-wrap float">${petArt(S.petMood || "happy")}</div>
+          </button>
+          <button type="button" class="feed-badge" data-act="nest" aria-label="餵${esc(currentPet().name)}">
+            <span class="feed-ico" aria-hidden="true">🍎</span>
+            ${fruitCount() ? `<span class="feed-count">${fruitCount()}</span>` : ""}
+          </button>
+        </div>
         <button type="button" class="btn btn-primary home-cta" data-act="${action.act}">${ico(action.icon, action.label)}</button>
         <div class="star-row" aria-label="今天四個小任務">${S.plan.tasks.map((task) => `<i class="${task.done ? "on" : ""}" aria-hidden="true">${task.done ? "⭐" : "☆"}</i>`).join("")}</div>
         <div class="home-tiles">
@@ -1756,9 +1767,25 @@
     if (act === "spin") { spinCapsule(); return; }
     if (act === "equip") { equipCapsule(el.dataset.id); return; }
     if (act === "pet-tap") {
-      S.petMood = S.petMood === "cheer" ? "happy" : "cheer";
+      S.petMood = "cheer";
       render();
       speech.speak("拍拍我。");
+      clearTimeout(S.petTimer);
+      S.petTimer = setTimeout(() => {
+        S.petTimer = null;
+        if (S.route !== "home") return;
+        S.petMood = "happy";
+        S.nestBite = "";
+        S.route = "nest";
+        render();
+      }, 450);
+      return;
+    }
+    if (act === "nest") {
+      clearTimeout(S.petTimer);
+      S.petMood = "happy";
+      S.route = "nest";
+      render();
       return;
     }
     if (act === "parent-hold") {
