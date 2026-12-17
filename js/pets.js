@@ -1,0 +1,119 @@
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  root.BOBO = root.BOBO || {};
+  root.BOBO.pets = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  const pets = [
+    { id: "bobo", name: "波波", emoji: "🐦", blurb: "橘色小鳥" },
+    { id: "dog", name: "旺旺", emoji: "🐶", blurb: "小狗" },
+    { id: "cat", name: "咪咪", emoji: "🐱", blurb: "小貓" },
+    { id: "rabbit", name: "跳跳", emoji: "🐰", blurb: "兔子" },
+    { id: "panda", name: "圓圓", emoji: "🐼", blurb: "熊貓" },
+    { id: "dino", name: "奇奇", emoji: "🦕", blurb: "小恐龍" },
+    { id: "leopard", name: "小虎", emoji: "🐆", blurb: "石虎" },
+  ];
+
+  const foods = [
+    { id: "pineapple", text: "鳳梨", emoji: "🍍" },
+    { id: "melon", text: "西瓜", emoji: "🍉" },
+    { id: "banana", text: "香蕉", emoji: "🍌" },
+    { id: "apple", text: "蘋果", emoji: "🍎" },
+    { id: "berry", text: "草莓", emoji: "🍓" },
+    { id: "meatball", text: "肉圓", emoji: "🧆" },
+    { id: "mango", text: "芒果", emoji: "🥭" },
+    { id: "bun", text: "包子", emoji: "🥟" },
+  ];
+
+  const lines = {
+    helloGeneric: "我是你的好朋友。今天有四個小任務。準備好就開始。",
+    dayDone: "今天的練習做完了。好開心。明天再一起玩。",
+    levelUp: "你好棒！升級了！",
+    taskDone: "你好棒，完成一個小任務了。",
+    outfit: "哇，新衣服！好開心。",
+    sticker: "哇，又一張貼紙！",
+    noMic: "現在聽不到麥克風。請爸爸媽媽幫忙聽一聽。",
+    unclear: "這次沒聽清楚。可以再試，或請爸爸媽媽聽。",
+    noHear: "還沒有聽到。再按一次，說給我聽。",
+    noTaiwan: "這支手機還不能聽台灣中文。請爸爸媽媽幫忙聽一聽。",
+    tell: "告訴你，是這個。",
+    heardSame: "聽到了，一樣一樣！",
+    yummy: "好好吃。",
+    full: "吃飽了，好開心。",
+    hungry: "想吃水果。",
+    jump: "跳過去了！",
+    found: "找到了！",
+    match: "配對成功！",
+    enough: "今天玩夠囉，明天見。",
+    who: "是誰要玩呢？",
+    sayThis: "跟我說這個。",
+    look: "再看一看。",
+    round: "這一組玩完了。",
+  };
+
+  function helloLine(name, custom) {
+    if (!custom && name) return `我是${name}。今天有四個小任務。準備好就開始。`;
+    return lines.helloGeneric;
+  }
+
+  const listenRounds = [
+    { say: "兔子", emoji: "🐰", wrong: [{ say: "肚子", emoji: "⭕" }, { say: "帽子", emoji: "🎩" }] },
+    { say: "包子", emoji: "🥟", wrong: [{ say: "豹子", emoji: "🐆" }, { say: "杯子", emoji: "🥤" }] },
+    { say: "湯", emoji: "🍲", wrong: [{ say: "糖", emoji: "🍬" }, { say: "書", emoji: "📖" }] },
+  ];
+
+  const FULL_MAX = 3;
+  const GAME_LIMIT = 2;
+
+  function foodById(id) {
+    return foods.find((item) => item.id === id) || null;
+  }
+
+  function addFood(basket, id, count) {
+    const next = Object.assign({}, basket || {});
+    next[id] = (next[id] || 0) + (count || 1);
+    return next;
+  }
+
+  function takeFood(basket, id) {
+    const next = Object.assign({}, basket || {});
+    if (!next[id]) return { basket: next, ok: false };
+    next[id] -= 1;
+    if (next[id] <= 0) delete next[id];
+    return { basket: next, ok: true };
+  }
+
+  function feed(fullness) {
+    const now = Math.max(0, Number(fullness) || 0);
+    return Math.min(FULL_MAX, now + 1);
+  }
+
+  function moodFor(fullness) {
+    if ((Number(fullness) || 0) <= 0) return "sleepy";
+    if (fullness >= FULL_MAX) return "cheer";
+    return "happy";
+  }
+
+  function gameState(rewards, date, taskStarted) {
+    const plays = rewards && rewards.gameDate === date ? (Number(rewards.gamePlays) || 0) : 0;
+    if (!taskStarted) return { ok: false, reason: "task", plays };
+    if (plays >= GAME_LIMIT) return { ok: false, reason: "limit", plays };
+    return { ok: true, plays };
+  }
+
+  return {
+    pets,
+    foods,
+    lines,
+    helloLine,
+    listenRounds,
+    FULL_MAX,
+    GAME_LIMIT,
+    foodById,
+    addFood,
+    takeFood,
+    feed,
+    moodFor,
+    gameState,
+  };
+});

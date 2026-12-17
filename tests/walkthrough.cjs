@@ -64,6 +64,14 @@ async function main() {
       const status = document.getElementById("app").dataset.voice;
       return status && status !== "pending";
     }, { timeout: 3000 });
+    await page.waitForSelector("[data-screen=who]");
+    await click(page, "[data-act=add-profile]");
+    await page.waitForSelector("[data-child-name]");
+    await page.type("[data-child-name]", "安安");
+    await click(page, "[data-act=save-profile]");
+    await page.waitForSelector("[data-act=save-pet]");
+    await click(page, "[data-act=choose-pet][data-id=bobo]");
+    await click(page, "[data-act=save-pet]");
     await click(page, "[data-act=hello]");
     await page.waitForSelector("[data-screen=home]");
     const homeText = await page.$eval("[data-screen=home]", (el) => el.innerText);
@@ -130,7 +138,7 @@ async function main() {
     await click(page, "[data-act=listen]");
     await page.waitForSelector("[data-level=got-it]");
     const heard = await page.$eval(".heard", (el) => el.textContent);
-    if (!heard.includes("波波聽到")) throw new Error(heard);
+    if (!heard.includes("聽到")) throw new Error(heard);
     await shot(page, "expression-feedback.png");
     await click(page, "[data-act=next]");
     await page.waitForSelector("[data-kind=expression] [data-act=listen]");
@@ -167,7 +175,7 @@ async function main() {
     await click(page, "[data-act=parent]");
     await page.waitForSelector("[data-screen=parent]");
     const parentText = await page.$eval("[data-screen=parent]", (el) => el.innerText);
-    if (!parentText.includes("波波聽到") && !parentText.includes("波波：")) {
+    if (!parentText.includes("聽到") && !parentText.includes("：")) {
       throw new Error(`history missing feedback: ${parentText.slice(0, 400)}`);
     }
     if (!parentText.includes("不會保存錄音")) throw new Error("missing privacy note");

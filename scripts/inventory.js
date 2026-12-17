@@ -1,4 +1,5 @@
 const data = require("../js/data.js");
+const pets = require("../js/pets.js");
 const patterns = globalThis.BOBO.patterns;
 
 const say = {
@@ -89,7 +90,25 @@ Object.values(patterns.cues).forEach((cue) => add(cue.child));
   "你有說，好勇敢！我們再聽一次：",
   "哇，新衣服！波波好開心。",
   "哇，又一張貼紙！",
+  "第一個小任務。跟我說兩個詞。",
+  "第三個小任務。看圖片，說給我聽。",
+  "最後一個小任務。再跟我說兩個詞。",
+  "看圖片，說給我聽。一共四題。",
+  "今天有四個小任務。第一個，跟我說。第二個，找出來。第三個，說一說。最後一個，再玩兩個音。",
+  "好棒！聽到了！",
+  "聽到你說的話了。",
+  "肚子",
+  "豹子",
+  "杯子",
 ].forEach((text) => add(text));
+
+pets.pets.forEach((pet) => add(pets.helloLine(pet.name, false)));
+Object.values(pets.lines).forEach((text) => add(text));
+pets.foods.forEach((food) => add(food.text));
+pets.listenRounds.forEach((round) => {
+  add(round.say);
+  round.wrong.forEach((item) => add(item.say));
+});
 
 data.comprehension.forEach((item) => add(item.speak));
 data.expression.forEach((item) => add(item.speak));

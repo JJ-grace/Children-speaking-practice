@@ -4,147 +4,329 @@
   root.BOBO = root.BOBO || {};
   root.BOBO.store = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
-  const KEY = {
+  const LEGACY = {
     rewards: "bobo.rewards.v1",
     daily: "bobo.daily.v1",
     history: "bobo.history.v1",
     meta: "bobo.meta.v1",
   };
+  const BOOK = "bobo.profiles.v1";
+  const AVATARS = ["🍊", "🌸", "⭐", "🐸", "🌙", "🍎", "🌈", "🐯"];
+  const COLORS = ["#F4A261", "#E07A7A", "#3E8F78", "#5B8DEF", "#F0B429", "#C084FC", "#F28B82", "#7DCEA0"];
+  const MAX_PROFILES = 4;
 
-  let memoryMode = false;
-  let db = null;
+  function createStore(preferred) {
+    let memoryMode = false;
+    let db = null;
+    let activeId = "";
 
-  function backend() {
-    if (db) return db;
-    try {
-      if (typeof localStorage === "undefined") throw new Error("no storage");
-      localStorage.setItem("bobo.probe", "1");
-      localStorage.removeItem("bobo.probe");
-      db = localStorage;
-    } catch (err) {
-      memoryMode = true;
-      const bag = {};
-      db = {
-        getItem(key) { return Object.prototype.hasOwnProperty.call(bag, key) ? bag[key] : null; },
-        setItem(key, value) { bag[key] = String(value); },
-        removeItem(key) { delete bag[key]; },
+    function backend() {
+      if (db) return db;
+      const tryUse = (box) => {
+        box.setItem("bobo.probe", "1");
+        box.removeItem("bobo.probe");
+        return box;
+      };
+      if (preferred) {
+        try {
+          db = tryUse(preferred);
+          return db;
+        } catch (err) {
+          memoryMode = true;
+        }
+      }
+      try {
+        if (typeof localStorage === "undefined") throw new Error("no storage");
+        db = tryUse(localStorage);
+      } catch (err) {
+        memoryMode = true;
+        const bag = {};
+        db = {
+          getItem(key) { return Object.prototype.hasOwnProperty.call(bag, key) ? bag[key] : null; },
+          setItem(key, value) { bag[key] = String(value); },
+          removeItem(key) { delete bag[key]; },
+        };
+      }
+      return db;
+    }
+
+    function read(key, fallback) {
+      try {
+        const raw = backend().getItem(key);
+        if (!raw) return fallback;
+        return JSON.parse(raw);
+      } catch (err) {
+        memoryMode = true;
+        return fallback;
+      }
+    }
+
+    function write(key, value) {
+      try {
+        backend().setItem(key, JSON.stringify(value));
+      } catch (err) {
+        memoryMode = true;
+      }
+    }
+
+    function remove(key) {
+      try { backend().removeItem(key); } catch (err) { memoryMode = true; }
+    }
+
+    function slot(kind, id) {
+      return `bobo.${kind}.v1.${id || activeId}`;
+    }
+
+    function makeId() {
+      return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    function defaultRewards() {
+      return {
+        xp: 0,
+        stickers: [],
+        granted: {},
+        levelCelebrated: 1,
+        outfit: "",
+        ownedOutfits: [],
+        stamps: [],
+        streak: 0,
+        lastStamp: "",
+        openedTreasure: "",
+        basket: {},
+        fullness: 1,
+        care: 0,
+        gameDate: "",
+        gamePlays: 0,
       };
     }
-    return db;
-  }
 
-  function read(key, fallback) {
-    try {
-      const raw = backend().getItem(key);
-      if (!raw) return fallback;
-      return JSON.parse(raw);
-    } catch (err) {
-      memoryMode = true;
-      return fallback;
+    function normalizeRewards(saved) {
+      const base = defaultRewards();
+      const raw = saved || {};
+      return {
+        xp: Number(raw.xp) || 0,
+        stickers: Array.isArray(raw.stickers) ? raw.stickers : [],
+        granted: raw.granted && typeof raw.granted === "object" ? raw.granted : {},
+        levelCelebrated: Number(raw.levelCelebrated) || 1,
+        outfit: typeof raw.outfit === "string" ? raw.outfit : base.outfit,
+        ownedOutfits: Array.isArray(raw.ownedOutfits) ? raw.ownedOutfits : [],
+        stamps: Array.isArray(raw.stamps) ? raw.stamps : [],
+        streak: Number(raw.streak) || 0,
+        lastStamp: typeof raw.lastStamp === "string" ? raw.lastStamp : "",
+        openedTreasure: typeof raw.openedTreasure === "string" ? raw.openedTreasure : "",
+        basket: raw.basket && typeof raw.basket === "object" ? raw.basket : {},
+        fullness: raw.fullness == null ? 1 : Math.max(0, Math.min(3, Number(raw.fullness) || 0)),
+        care: Number(raw.care) || 0,
+        gameDate: typeof raw.gameDate === "string" ? raw.gameDate : "",
+        gamePlays: Number(raw.gamePlays) || 0,
+      };
     }
-  }
 
-  function write(key, value) {
-    try {
-      backend().setItem(key, JSON.stringify(value));
-    } catch (err) {
-      memoryMode = true;
+    function book() {
+      const saved = read(BOOK, null);
+      if (!saved || !Array.isArray(saved.profiles)) return { activeId: "", profiles: [] };
+      return { activeId: saved.activeId || "", profiles: saved.profiles };
     }
-  }
 
-  function defaultRewards() {
+    function saveBook(next) {
+      write(BOOK, next);
+      activeId = next.activeId && next.profiles.some((item) => item.id === next.activeId) ? next.activeId : "";
+    }
+
+    function ensureProfiles() {
+      const existing = read(BOOK, null);
+      if (existing && Array.isArray(existing.profiles)) {
+        saveBook({
+          activeId: existing.activeId || "",
+          profiles: existing.profiles.filter((item) => item && item.id),
+        });
+        return book();
+      }
+      const legacy = {
+        rewards: read(LEGACY.rewards, null),
+        daily: read(LEGACY.daily, null),
+        history: read(LEGACY.history, null),
+        meta: read(LEGACY.meta, null),
+      };
+      const hasLegacy = legacy.rewards || legacy.daily || (Array.isArray(legacy.history) && legacy.history.length) || legacy.meta;
+      if (!hasLegacy) {
+        saveBook({ activeId: "", profiles: [] });
+        return book();
+      }
+      const profile = {
+        id: makeId(),
+        name: "小朋友",
+        avatar: AVATARS[0],
+        color: COLORS[0],
+      };
+      if (legacy.rewards) write(slot("rewards", profile.id), legacy.rewards);
+      if (legacy.daily) write(slot("daily", profile.id), legacy.daily);
+      if (Array.isArray(legacy.history)) write(slot("history", profile.id), legacy.history);
+      if (legacy.meta) write(slot("meta", profile.id), legacy.meta);
+      Object.keys(LEGACY).forEach((kind) => remove(LEGACY[kind]));
+      saveBook({ activeId: profile.id, profiles: [profile] });
+      return book();
+    }
+
+    function listProfiles() {
+      return book().profiles.slice();
+    }
+
+    function addProfile(name, avatar) {
+      const current = book();
+      if (current.profiles.length >= MAX_PROFILES) return null;
+      const index = current.profiles.length;
+      const profile = {
+        id: makeId(),
+        name: String(name || "").trim().slice(0, 6) || "小朋友",
+        avatar: avatar || AVATARS[index % AVATARS.length],
+        color: COLORS[index % COLORS.length],
+      };
+      current.profiles.push(profile);
+      saveBook(current);
+      return profile;
+    }
+
+    function renameProfile(id, name) {
+      const current = book();
+      const profile = current.profiles.find((item) => item.id === id);
+      if (!profile) return null;
+      const next = String(name || "").trim().slice(0, 6);
+      if (next) profile.name = next;
+      saveBook(current);
+      return profile;
+    }
+
+    function setAvatar(id, avatar) {
+      const current = book();
+      const profile = current.profiles.find((item) => item.id === id);
+      if (!profile || !avatar) return null;
+      profile.avatar = avatar;
+      const index = AVATARS.indexOf(avatar);
+      if (index >= 0) profile.color = COLORS[index];
+      saveBook(current);
+      return profile;
+    }
+
+    function deleteProfile(id) {
+      ["rewards", "daily", "history", "meta"].forEach((kind) => remove(slot(kind, id)));
+      const current = book();
+      current.profiles = current.profiles.filter((item) => item.id !== id);
+      if (current.activeId === id) current.activeId = current.profiles[0] ? current.profiles[0].id : "";
+      saveBook(current);
+      return book();
+    }
+
+    function setActive(id) {
+      const current = book();
+      if (!current.profiles.some((item) => item.id === id)) return false;
+      current.activeId = id;
+      saveBook(current);
+      return true;
+    }
+
+    function activeProfile() {
+      return book().profiles.find((item) => item.id === activeId) || null;
+    }
+
+    function loadRewards() {
+      if (!activeId) return defaultRewards();
+      return normalizeRewards(read(slot("rewards"), null));
+    }
+
+    function saveRewards(rewards) {
+      if (!activeId) return;
+      write(slot("rewards"), rewards);
+    }
+
+    function loadDaily() {
+      if (!activeId) return null;
+      return read(slot("daily"), null);
+    }
+
+    function saveDaily(plan) {
+      if (!activeId) return;
+      write(slot("daily"), plan);
+    }
+
+    function loadHistory() {
+      if (!activeId) return [];
+      const rows = read(slot("history"), []);
+      return Array.isArray(rows) ? rows : [];
+    }
+
+    function saveHistory(rows) {
+      if (!activeId) return;
+      write(slot("history"), rows.slice(0, 200));
+    }
+
+    function addHistory(entry) {
+      const rows = loadHistory();
+      const record = Object.assign({ id: makeId() }, entry);
+      rows.unshift(record);
+      saveHistory(rows);
+      return record;
+    }
+
+    function updateHistory(id, patch) {
+      const rows = loadHistory();
+      const next = rows.map((row) => (row.id === id ? Object.assign({}, row, patch) : row));
+      saveHistory(next);
+      return next.find((row) => row.id === id) || null;
+    }
+
+    function loadMeta() {
+      const saved = (!activeId ? null : read(slot("meta"), null)) || {};
+      return {
+        helloSeen: Boolean(saved.helloSeen),
+        focusMode: saved.focusMode === "pick" ? "pick" : "auto",
+        focusSounds: Array.isArray(saved.focusSounds) ? saved.focusSounds.filter(Boolean) : [],
+        petId: typeof saved.petId === "string" ? saved.petId : "",
+        petName: typeof saved.petName === "string" ? saved.petName : "",
+        petChosen: Boolean(saved.petChosen),
+      };
+    }
+
+    function saveMeta(meta) {
+      if (!activeId) return;
+      write(slot("meta"), meta);
+    }
+
+    function clearAll() {
+      if (!activeId) return;
+      ["rewards", "daily", "history", "meta"].forEach((kind) => remove(slot(kind)));
+    }
+
+    function isMemory() { return memoryMode; }
+
     return {
-      xp: 0,
-      stickers: [],
-      granted: {},
-      levelCelebrated: 1,
-      outfit: "",
-      ownedOutfits: [],
-      stamps: [],
-      streak: 0,
-      lastStamp: "",
-      openedTreasure: "",
+      loadRewards,
+      saveRewards,
+      loadDaily,
+      saveDaily,
+      loadHistory,
+      addHistory,
+      updateHistory,
+      loadMeta,
+      saveMeta,
+      clearAll,
+      isMemory,
+      defaultRewards,
+      ensureProfiles,
+      listProfiles,
+      addProfile,
+      renameProfile,
+      setAvatar,
+      deleteProfile,
+      setActive,
+      activeProfile,
+      MAX_PROFILES,
+      AVATARS,
     };
   }
 
-  function loadRewards() {
-    const saved = read(KEY.rewards, null) || {};
-    const base = defaultRewards();
-    return {
-      xp: Number(saved.xp) || 0,
-      stickers: Array.isArray(saved.stickers) ? saved.stickers : [],
-      granted: saved.granted && typeof saved.granted === "object" ? saved.granted : {},
-      levelCelebrated: Number(saved.levelCelebrated) || 1,
-      outfit: typeof saved.outfit === "string" ? saved.outfit : base.outfit,
-      ownedOutfits: Array.isArray(saved.ownedOutfits) ? saved.ownedOutfits : [],
-      stamps: Array.isArray(saved.stamps) ? saved.stamps : [],
-      streak: Number(saved.streak) || 0,
-      lastStamp: typeof saved.lastStamp === "string" ? saved.lastStamp : "",
-      openedTreasure: typeof saved.openedTreasure === "string" ? saved.openedTreasure : "",
-    };
-  }
-
-  function saveRewards(rewards) { write(KEY.rewards, rewards); }
-
-  function loadDaily() { return read(KEY.daily, null); }
-  function saveDaily(plan) { write(KEY.daily, plan); }
-
-  function loadHistory() {
-    const rows = read(KEY.history, []);
-    return Array.isArray(rows) ? rows : [];
-  }
-
-  function saveHistory(rows) { write(KEY.history, rows.slice(0, 200)); }
-
-  function makeId() {
-    return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-  }
-
-  function addHistory(entry) {
-    const rows = loadHistory();
-    const record = Object.assign({ id: makeId() }, entry);
-    rows.unshift(record);
-    saveHistory(rows);
-    return record;
-  }
-
-  function updateHistory(id, patch) {
-    const rows = loadHistory();
-    const next = rows.map((row) => (row.id === id ? Object.assign({}, row, patch) : row));
-    saveHistory(next);
-    return next.find((row) => row.id === id) || null;
-  }
-
-  function loadMeta() {
-    const saved = read(KEY.meta, null) || {};
-    return {
-      helloSeen: Boolean(saved.helloSeen),
-      focusMode: saved.focusMode === "pick" ? "pick" : "auto",
-      focusSounds: Array.isArray(saved.focusSounds) ? saved.focusSounds.filter(Boolean) : [],
-    };
-  }
-
-  function saveMeta(meta) { write(KEY.meta, meta); }
-
-  function clearAll() {
-    const box = backend();
-    Object.keys(KEY).forEach((name) => box.removeItem(KEY[name]));
-  }
-
-  function isMemory() { return memoryMode; }
-
-  return {
-    loadRewards,
-    saveRewards,
-    loadDaily,
-    saveDaily,
-    loadHistory,
-    addHistory,
-    updateHistory,
-    loadMeta,
-    saveMeta,
-    clearAll,
-    isMemory,
-    defaultRewards,
-  };
+  const api = createStore(null);
+  api.createStore = createStore;
+  return api;
 });

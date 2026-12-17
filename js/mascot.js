@@ -107,5 +107,103 @@
     `;
   }
 
-  return { boboSvg };
+  function faceBits(mood, eyeY) {
+    const y = eyeY || 90;
+    if (mood === "sleepy" || mood === "rest") {
+      return `
+        <path d="M72 ${y} q10 8 20 0" fill="none" stroke="#2C241C" stroke-width="4" stroke-linecap="round"/>
+        <path d="M108 ${y} q10 8 20 0" fill="none" stroke="#2C241C" stroke-width="4" stroke-linecap="round"/>
+      `;
+    }
+    return `
+      <ellipse cx="82" cy="${y}" rx="10" ry="12" fill="#fff"/>
+      <ellipse cx="118" cy="${y}" rx="10" ry="12" fill="#fff"/>
+      <circle cx="84" cy="${y + 2}" r="5" fill="#2C241C"/>
+      <circle cx="120" cy="${y + 2}" r="5" fill="#2C241C"/>
+    `;
+  }
+
+  function wrapPet(mood, outfit, level, inner) {
+    const extra = worn(outfit) || accessory(level || 1);
+    const dancing = mood === "cheer" || mood === "dance" || mood === "eat";
+    return `
+      <svg class="bobo-svg${dancing ? " dance" : ""}${mood === "eat" ? " eat" : ""}" viewBox="0 0 200 180" aria-hidden="true">
+        <ellipse cx="100" cy="166" rx="42" ry="7" fill="#E4D5C6"/>
+        ${inner}
+        ${extra}
+      </svg>
+    `;
+  }
+
+  function petSvg(kind, level, mood, outfit) {
+    const safeMood = mood || "happy";
+    if (!kind || kind === "bobo") return boboSvg(level, safeMood === "sleepy" ? "rest" : safeMood, outfit);
+    if (kind === "dog") {
+      return wrapPet(safeMood, outfit, level, `
+        <ellipse cx="58" cy="78" rx="18" ry="22" fill="#C4844A"/>
+        <ellipse cx="142" cy="78" rx="18" ry="22" fill="#C4844A"/>
+        <ellipse cx="100" cy="108" rx="52" ry="46" fill="#E0A15A"/>
+        <ellipse cx="100" cy="122" rx="28" ry="20" fill="#F6D7B0"/>
+        ${faceBits(safeMood, 96)}
+        <ellipse cx="100" cy="118" rx="8" ry="6" fill="#5C3A24"/>
+        ${safeMood === "eat" ? `<ellipse cx="100" cy="128" rx="12" ry="8" fill="#5C3A24"/>` : `<path d="M92 126 q8 8 16 0" fill="none" stroke="#5C3A24" stroke-width="3"/>`}
+      `);
+    }
+    if (kind === "cat") {
+      return wrapPet(safeMood, outfit, level, `
+        <path d="M62 78 L78 40 L96 78 Z" fill="#F2A35A"/>
+        <path d="M138 78 L122 40 L104 78 Z" fill="#F2A35A"/>
+        <ellipse cx="100" cy="108" rx="50" ry="44" fill="#F6C48A"/>
+        ${faceBits(safeMood, 100)}
+        <path d="M70 112 h18" stroke="#5C3A24" stroke-width="2"/>
+        <path d="M112 112 h18" stroke="#5C3A24" stroke-width="2"/>
+        <path d="M96 116 l4 6 4 -6" fill="#E07A7A"/>
+      `);
+    }
+    if (kind === "rabbit") {
+      return wrapPet(safeMood, outfit, level, `
+        <ellipse cx="78" cy="48" rx="12" ry="28" fill="#F7F1EA"/>
+        <ellipse cx="122" cy="48" rx="12" ry="28" fill="#F7F1EA"/>
+        <ellipse cx="78" cy="48" rx="6" ry="18" fill="#F3C2C2"/>
+        <ellipse cx="122" cy="48" rx="6" ry="18" fill="#F3C2C2"/>
+        <ellipse cx="100" cy="112" rx="48" ry="42" fill="#F7F1EA"/>
+        ${faceBits(safeMood, 104)}
+        <ellipse cx="100" cy="118" rx="6" ry="4" fill="#E07A7A"/>
+      `);
+    }
+    if (kind === "panda") {
+      return wrapPet(safeMood, outfit, level, `
+        <circle cx="62" cy="70" r="16" fill="#2C241C"/>
+        <circle cx="138" cy="70" r="16" fill="#2C241C"/>
+        <ellipse cx="100" cy="108" rx="52" ry="46" fill="#F7F4EF"/>
+        <ellipse cx="78" cy="100" rx="16" ry="18" fill="#2C241C"/>
+        <ellipse cx="122" cy="100" rx="16" ry="18" fill="#2C241C"/>
+        <circle cx="80" cy="102" r="5" fill="#fff"/>
+        <circle cx="124" cy="102" r="5" fill="#fff"/>
+        <ellipse cx="100" cy="118" rx="8" ry="6" fill="#2C241C"/>
+      `);
+    }
+    if (kind === "dino") {
+      return wrapPet(safeMood, outfit, level, `
+        <path d="M70 70 l8 -16 8 16 8 -14 8 14 8 -16 8 16" fill="#7DCEA0"/>
+        <ellipse cx="100" cy="112" rx="54" ry="42" fill="#58B07A"/>
+        <ellipse cx="146" cy="96" rx="18" ry="14" fill="#58B07A"/>
+        ${faceBits(safeMood, 104)}
+        ${safeMood === "eat" ? `<ellipse cx="150" cy="104" rx="8" ry="6" fill="#2C241C"/>` : `<path d="M140 104 h16" stroke="#2C241C" stroke-width="3"/>`}
+      `);
+    }
+    return wrapPet(safeMood, outfit, level, `
+      <ellipse cx="64" cy="72" rx="14" ry="16" fill="#E09A45"/>
+      <ellipse cx="136" cy="72" rx="14" ry="16" fill="#E09A45"/>
+      <ellipse cx="100" cy="110" rx="52" ry="44" fill="#F0B15A"/>
+      <circle cx="78" cy="100" r="6" fill="#5C3A24"/>
+      <circle cx="118" cy="96" r="5" fill="#5C3A24"/>
+      <circle cx="130" cy="112" r="4" fill="#5C3A24"/>
+      <circle cx="70" cy="118" r="4" fill="#5C3A24"/>
+      ${faceBits(safeMood, 102)}
+      <path d="M150 130 q20 10 8 22" fill="none" stroke="#E09A45" stroke-width="8" stroke-linecap="round"/>
+    `);
+  }
+
+  return { boboSvg, petSvg };
 });

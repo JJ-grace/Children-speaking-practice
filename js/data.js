@@ -470,11 +470,11 @@
   ];
 
   const levels = [
-    { level: 1, xp: 0, name: "小波波" },
-    { level: 2, xp: 15, name: "會打招呼的波波", storyId: "apple" },
-    { level: 3, xp: 60, name: "愛說話的波波", storyId: "rain" },
-    { level: 4, xp: 130, name: "故事波波", storyId: "moon" },
-    { level: 5, xp: 210, name: "閃亮波波", storyId: "park" },
+    { level: 1, xp: 0, name: "小不點" },
+    { level: 2, xp: 15, name: "會打招呼", storyId: "apple" },
+    { level: 3, xp: 60, name: "愛說話", storyId: "rain" },
+    { level: 4, xp: 130, name: "會講故事", storyId: "moon" },
+    { level: 5, xp: 210, name: "閃亮亮", storyId: "park" },
   ];
 
   const wordsById = Object.fromEntries(words.map((item) => [item.id, item]));
