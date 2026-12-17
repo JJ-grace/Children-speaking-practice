@@ -155,5 +155,24 @@
     return Array.from(map.values()).sort((a, b) => b.count - a.count || a.target.localeCompare(b.target, "zh-Hant"));
   }
 
-  return { summarize, rates, weekKey, inPeriod };
+  function practiceTime(history, today) {
+    const rows = (history || []).filter((row) => inPeriod(row, "week", today) && row && !row.skipped && row.level);
+    const byDate = {};
+    rows.forEach((row) => {
+      const date = rowDate(row);
+      if (!date) return;
+      if (!byDate[date]) byDate[date] = [];
+      const at = Date.parse(row.at || "");
+      if (!Number.isNaN(at)) byDate[date].push(at);
+    });
+    let minutes = 0;
+    Object.keys(byDate).forEach((date) => {
+      const times = byDate[date];
+      if (times.length < 2) minutes += 1;
+      else minutes += Math.max(1, Math.round((Math.max.apply(null, times) - Math.min.apply(null, times)) / 60000));
+    });
+    return { days: Object.keys(byDate).length, minutes };
+  }
+
+  return { summarize, rates, weekKey, inPeriod, practiceTime };
 });

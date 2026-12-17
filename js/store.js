@@ -296,6 +296,7 @@
         petName: typeof saved.petName === "string" ? saved.petName : "",
         petChosen: Boolean(saved.petChosen),
         gameLimit: [3, 5, 10, 0].includes(saved.gameLimit) ? saved.gameLimit : 5,
+        parentTab: saved.parentTab === "settings" ? "settings" : "report",
       };
     }
 
