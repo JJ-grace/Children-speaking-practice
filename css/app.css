@@ -590,8 +590,6 @@ details summary { font-weight: 800; cursor: pointer; }
 .pet-stage.room-night { background: linear-gradient(#d9e4f8, #f4efe6); }
 .pet-stage.room-shop { background: linear-gradient(#fff1d6, #f6d7c4); }
 .home-cta { min-height: 76px; }
-.star-row { display: flex; justify-content: center; gap: 10px; font-size: 1.6rem; }
-.star-row i.on { filter: none; }
 .home-tiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
 .tile {
   grid-column: span 2;

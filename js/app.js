@@ -519,12 +519,13 @@
   function homeAction() {
     const done = S.plan.tasks.filter((task) => task.done).length;
     const allDone = done === S.plan.tasks.length;
-    const started = done > 0 || S.plan.tasks.some((task) => task.cursor);
     if (!allDone) {
-      return { act: "start-day", icon: "⭐", label: started ? "繼續練習" : "今天的練習", speak: petsApi.lines.homePractice };
-    }
-    if (S.rewards.openedTreasure !== S.plan.date) {
-      return { act: "open-treasure", icon: "🎁", label: "打開寶盒", speak: petsApi.lines.homeTreasure };
+      return {
+        act: "start-day",
+        icon: "⭐",
+        label: `今天的練習 ${done}/${S.plan.tasks.length}`,
+        speak: petsApi.lines.homePractice,
+      };
     }
     return { act: "extra-round", icon: "🔁", label: "再練一輪", speak: petsApi.lines.extraStart };
   }
@@ -545,8 +546,7 @@
         <button type="button" class="pet-stage${room}" data-act="pet-tap" aria-label="拍拍${esc(currentPet().name)}">
           <div class="bobo-wrap float">${petArt(S.petMood || "happy")}</div>
         </button>
-        <button type="button" class="btn btn-primary home-cta" data-act="${action.act}">${ico(action.icon, action.label)}</button>
-        <div class="star-row" aria-label="今天四個小任務">${S.plan.tasks.map((task) => `<i class="${task.done ? "on" : ""}" aria-hidden="true">${task.done ? "⭐" : "☆"}</i>`).join("")}</div>
+        <button type="button" class="btn btn-primary home-cta" data-act="${action.act}" aria-label="${esc(action.label)}">${ico(action.icon, action.label)}</button>
         <div class="home-tiles">
           ${tiles.map(([act, icon, label, locked]) => `
             <button type="button" class="tile${locked ? " locked" : ""}" data-act="${act}" aria-label="${label}${locked ? "，先做完一個小任務" : ""}">
@@ -557,7 +557,6 @@
           `).join("")}
         </div>
         ${S.parentCheck ? `<div class="overlay"><div class="sheet" role="dialog" aria-label="家長"><p>這是給爸爸媽媽的。</p><button type="button" class="btn btn-primary" data-act="parent">我是家長</button><button type="button" class="btn btn-ghost" data-act="parent-close">回去玩</button></div></div>` : ""}
-        ${S.voiceNote ? `<p class="whisper">${esc(S.voiceNote)}</p>` : ""}
       </div>
     `;
   }
