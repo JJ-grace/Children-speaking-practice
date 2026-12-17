@@ -412,9 +412,13 @@
         let interim = "";
         const alts = [];
         let attemptOpen = true;
+        const listenMs = Math.min(30000, Math.max(4000, Number(options && options.ms) || 8000));
+        if (options && options.long) {
+          try { rec.continuous = true; } catch (err) { /* some browsers only hear one phrase */ }
+        }
         const timer = setTimeout(() => {
           try { rec.stop(); } catch (err) { /* ignore */ }
-        }, 8000);
+        }, listenMs);
 
         rec.onresult = (event) => {
           interim = "";

@@ -1,0 +1,4223 @@
+[
+  {
+    "item_id": "dad",
+    "category": "articulation",
+    "target_sound": "ㄅ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "ice",
+    "category": "articulation",
+    "target_sound": "ㄣ／ㄥ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "apple",
+    "category": "articulation",
+    "target_sound": "ㄆ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "cat",
+    "category": "articulation",
+    "target_sound": "ㄇ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "bread",
+    "category": "articulation",
+    "target_sound": "ㄇ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "hat",
+    "category": "articulation",
+    "target_sound": "ㄇ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "egg",
+    "category": "articulation",
+    "target_sound": "ㄉ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "candy",
+    "category": "articulation",
+    "target_sound": "聲調",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "rabbit",
+    "category": "articulation",
+    "target_sound": "ㄊ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "bird",
+    "category": "articulation",
+    "target_sound": "ㄋ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "milk",
+    "category": "articulation",
+    "target_sound": "ㄋ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "tiger",
+    "category": "articulation",
+    "target_sound": "ㄌ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "dog",
+    "category": "articulation",
+    "target_sound": "ㄍ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "drum",
+    "category": "articulation",
+    "target_sound": "ㄍ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "flower",
+    "category": "articulation",
+    "target_sound": "ㄏ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "fire",
+    "category": "articulation",
+    "target_sound": "ㄏ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "pants",
+    "category": "articulation",
+    "target_sound": "ㄎ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "monkey",
+    "category": "articulation",
+    "target_sound": "ㄏ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "chicken",
+    "category": "articulation",
+    "target_sound": "ㄐ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "ball",
+    "category": "articulation",
+    "target_sound": "ㄑ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "balloon",
+    "category": "articulation",
+    "target_sound": "ㄑ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "banana",
+    "category": "articulation",
+    "target_sound": "ㄒ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "melon",
+    "category": "articulation",
+    "target_sound": "ㄒ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "stars",
+    "category": "articulation",
+    "target_sound": "ㄒ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "pig",
+    "category": "articulation",
+    "target_sound": "ㄓ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "car",
+    "category": "articulation",
+    "target_sound": "ㄔ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "book",
+    "category": "articulation",
+    "target_sound": "ㄕ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "water",
+    "category": "articulation",
+    "target_sound": "ㄕ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "bug",
+    "category": "articulation",
+    "target_sound": "ㄔ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "person",
+    "category": "articulation",
+    "target_sound": "ㄖ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "morning",
+    "category": "articulation",
+    "target_sound": "ㄗ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "grass",
+    "category": "articulation",
+    "target_sound": "ㄘ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "veg",
+    "category": "articulation",
+    "target_sound": "ㄘ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "three",
+    "category": "articulation",
+    "target_sound": "ㄙ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "umbrella",
+    "category": "articulation",
+    "target_sound": "ㄙ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "four",
+    "category": "articulation",
+    "target_sound": "ㄙ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "potato",
+    "category": "articulation",
+    "target_sound": "ㄇ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "pineapple",
+    "category": "articulation",
+    "target_sound": "ㄈ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "bike",
+    "category": "articulation",
+    "target_sound": "ㄐ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "taxi",
+    "category": "articulation",
+    "target_sound": "ㄔ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "trash",
+    "category": "articulation",
+    "target_sound": "ㄙ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "zh-desk",
+    "category": "articulation",
+    "target_sound": "ㄓ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "zh-bamboo",
+    "category": "articulation",
+    "target_sound": "ㄓ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "zh-paper",
+    "category": "articulation",
+    "target_sound": "ㄓ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "zh-spider",
+    "category": "articulation",
+    "target_sound": "ㄓ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "zh-porridge",
+    "category": "articulation",
+    "target_sound": "ㄓ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "zh-needle",
+    "category": "articulation",
+    "target_sound": "ㄓ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "zh-noon",
+    "category": "articulation",
+    "target_sound": "ㄓ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "ch-tea",
+    "category": "articulation",
+    "target_sound": "ㄔ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "ch-bed",
+    "category": "articulation",
+    "target_sound": "ㄔ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "ch-eat",
+    "category": "articulation",
+    "target_sound": "ㄔ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "ch-window",
+    "category": "articulation",
+    "target_sound": "ㄔ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "ch-kitchen",
+    "category": "articulation",
+    "target_sound": "ㄔ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "ch-ruler",
+    "category": "articulation",
+    "target_sound": "ㄔ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "ch-blow",
+    "category": "articulation",
+    "target_sound": "ㄔ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "sh-hand",
+    "category": "articulation",
+    "target_sound": "ㄕ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "sh-tree",
+    "category": "articulation",
+    "target_sound": "ㄕ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "sh-lion",
+    "category": "articulation",
+    "target_sound": "ㄕ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "sh-mouse",
+    "category": "articulation",
+    "target_sound": "ㄕ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "sh-rock",
+    "category": "articulation",
+    "target_sound": "ㄕ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "sh-brush",
+    "category": "articulation",
+    "target_sound": "ㄕ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "sh-ten",
+    "category": "articulation",
+    "target_sound": "ㄕ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "r-meat",
+    "category": "articulation",
+    "target_sound": "ㄖ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "r-hot",
+    "category": "articulation",
+    "target_sound": "ㄖ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "r-diary",
+    "category": "articulation",
+    "target_sound": "ㄖ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "r-soft",
+    "category": "articulation",
+    "target_sound": "ㄖ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "r-birthday",
+    "category": "articulation",
+    "target_sound": "ㄖ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "r-ball",
+    "category": "articulation",
+    "target_sound": "ㄖ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "r-water",
+    "category": "articulation",
+    "target_sound": "ㄖ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "z-mouth",
+    "category": "articulation",
+    "target_sound": "ㄗ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "z-walk",
+    "category": "articulation",
+    "target_sound": "ㄗ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "z-purple",
+    "category": "articulation",
+    "target_sound": "ㄗ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "z-ball",
+    "category": "articulation",
+    "target_sound": "ㄗ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "z-left",
+    "category": "articulation",
+    "target_sound": "ㄗ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "z-sit",
+    "category": "articulation",
+    "target_sound": "ㄗ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "z-char",
+    "category": "articulation",
+    "target_sound": "ㄗ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "c-wipe",
+    "category": "articulation",
+    "target_sound": "ㄘ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "c-vinegar",
+    "category": "articulation",
+    "target_sound": "ㄘ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "c-onion",
+    "category": "articulation",
+    "target_sound": "ㄘ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "c-berry",
+    "category": "articulation",
+    "target_sound": "ㄘ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "c-restroom",
+    "category": "articulation",
+    "target_sound": "ㄘ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "c-thorn",
+    "category": "articulation",
+    "target_sound": "ㄘ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "s-lock",
+    "category": "articulation",
+    "target_sound": "ㄙ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "s-sweep",
+    "category": "articulation",
+    "target_sound": "ㄙ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "s-squirrel",
+    "category": "articulation",
+    "target_sound": "ㄙ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "s-silk",
+    "category": "articulation",
+    "target_sound": "ㄙ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "j-sister",
+    "category": "articulation",
+    "target_sound": "ㄐ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "j-scissors",
+    "category": "articulation",
+    "target_sound": "ㄐ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "j-orange",
+    "category": "articulation",
+    "target_sound": "ㄐ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "j-foot",
+    "category": "articulation",
+    "target_sound": "ㄐ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "j-family",
+    "category": "articulation",
+    "target_sound": "ㄐ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "j-today",
+    "category": "articulation",
+    "target_sound": "ㄐ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "j-juice",
+    "category": "articulation",
+    "target_sound": "ㄍ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "q-frog",
+    "category": "articulation",
+    "target_sound": "ㄑ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "q-pencil",
+    "category": "articulation",
+    "target_sound": "ㄑ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "q-flag",
+    "category": "articulation",
+    "target_sound": "ㄑ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "q-autumn",
+    "category": "articulation",
+    "target_sound": "ㄑ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "q-up",
+    "category": "articulation",
+    "target_sound": "ㄑ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "q-money",
+    "category": "articulation",
+    "target_sound": "ㄑ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "x-rain",
+    "category": "articulation",
+    "target_sound": "ㄒ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "x-wash",
+    "category": "articulation",
+    "target_sound": "ㄒ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "x-shoe",
+    "category": "articulation",
+    "target_sound": "ㄒ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "x-bear",
+    "category": "articulation",
+    "target_sound": "ㄒ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "x-snow",
+    "category": "articulation",
+    "target_sound": "ㄒ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "x-rest",
+    "category": "articulation",
+    "target_sound": "ㄒ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "g-brother",
+    "category": "articulation",
+    "target_sound": "ㄍ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "g-mountain",
+    "category": "articulation",
+    "target_sound": "ㄍ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "g-park",
+    "category": "articulation",
+    "target_sound": "ㄍ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "g-cake",
+    "category": "articulation",
+    "target_sound": "ㄍ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "g-close",
+    "category": "articulation",
+    "target_sound": "ㄍ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "g-sing",
+    "category": "articulation",
+    "target_sound": "ㄍ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "k-open",
+    "category": "articulation",
+    "target_sound": "ㄎ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "k-cry",
+    "category": "articulation",
+    "target_sound": "ㄎ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "k-pocket",
+    "category": "articulation",
+    "target_sound": "ㄎ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "k-card",
+    "category": "articulation",
+    "target_sound": "ㄎ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "k-tadpole",
+    "category": "articulation",
+    "target_sound": "ㄎ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "k-air",
+    "category": "articulation",
+    "target_sound": "ㄎ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "k-look",
+    "category": "articulation",
+    "target_sound": "ㄎ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "f-plane",
+    "category": "articulation",
+    "target_sound": "ㄈ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "f-kite",
+    "category": "articulation",
+    "target_sound": "ㄈ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "f-rice",
+    "category": "articulation",
+    "target_sound": "ㄈ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "f-honey",
+    "category": "articulation",
+    "target_sound": "ㄈ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "f-hair",
+    "category": "articulation",
+    "target_sound": "ㄈ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "f-fly",
+    "category": "articulation",
+    "target_sound": "ㄈ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "f-letter",
+    "category": "articulation",
+    "target_sound": "ㄈ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "h-red",
+    "category": "articulation",
+    "target_sound": "ㄏ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "h-drink",
+    "category": "articulation",
+    "target_sound": "ㄏ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "h-sea",
+    "category": "articulation",
+    "target_sound": "ㄏ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "h-butterfly",
+    "category": "articulation",
+    "target_sound": "ㄏ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "h-river",
+    "category": "articulation",
+    "target_sound": "ㄏ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "l-blue",
+    "category": "articulation",
+    "target_sound": "ㄌ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "l-green",
+    "category": "articulation",
+    "target_sound": "ㄌ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "l-six",
+    "category": "articulation",
+    "target_sound": "ㄌ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "l-road",
+    "category": "articulation",
+    "target_sound": "ㄌ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "l-horn",
+    "category": "articulation",
+    "target_sound": "ㄌ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "l-pear",
+    "category": "articulation",
+    "target_sound": "ㄌ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "l-two",
+    "category": "articulation",
+    "target_sound": "ㄌ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "n-grandma",
+    "category": "articulation",
+    "target_sound": "ㄋ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "n-cow",
+    "category": "articulation",
+    "target_sound": "ㄋ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "n-girl",
+    "category": "articulation",
+    "target_sound": "ㄋ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "n-pumpkin",
+    "category": "articulation",
+    "target_sound": "ㄋ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "n-mud",
+    "category": "articulation",
+    "target_sound": "ㄋ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "n-you",
+    "category": "articulation",
+    "target_sound": "ㄋ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "na-light",
+    "category": "articulation",
+    "target_sound": "ㄣ／ㄥ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "na-wind",
+    "category": "articulation",
+    "target_sound": "ㄣ／ㄥ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "na-bee",
+    "category": "articulation",
+    "target_sound": "ㄣ／ㄥ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "na-friend",
+    "category": "articulation",
+    "target_sound": "ㄣ／ㄥ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "na-cold",
+    "category": "articulation",
+    "target_sound": "ㄣ／ㄥ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "na-cloud",
+    "category": "articulation",
+    "target_sound": "ㄣ／ㄥ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "na-door",
+    "category": "articulation",
+    "target_sound": "ㄣ／ㄥ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "na-book",
+    "category": "articulation",
+    "target_sound": "ㄣ／ㄥ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "tn-soup",
+    "category": "articulation",
+    "target_sound": "聲調",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "tn-fish",
+    "category": "articulation",
+    "target_sound": "聲調",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "tn-rain",
+    "category": "articulation",
+    "target_sound": "聲調",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "tn-moon",
+    "category": "articulation",
+    "target_sound": "聲調",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "tn-sheep",
+    "category": "articulation",
+    "target_sound": "聲調",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "tn-buy",
+    "category": "articulation",
+    "target_sound": "聲調",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "tn-sell",
+    "category": "articulation",
+    "target_sound": "聲調",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-zh-001",
+    "category": "articulation",
+    "target_sound": "ㄓ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-zh-002",
+    "category": "articulation",
+    "target_sound": "ㄓ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-zh-003",
+    "category": "articulation",
+    "target_sound": "ㄓ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-zh-004",
+    "category": "articulation",
+    "target_sound": "ㄓ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-zh-005",
+    "category": "articulation",
+    "target_sound": "ㄓ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-zh-006",
+    "category": "articulation",
+    "target_sound": "ㄓ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-zh-007",
+    "category": "articulation",
+    "target_sound": "ㄓ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-zh-008",
+    "category": "articulation",
+    "target_sound": "ㄓ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-zh-009",
+    "category": "articulation",
+    "target_sound": "ㄓ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-zh-010",
+    "category": "articulation",
+    "target_sound": "ㄓ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-zh-011",
+    "category": "articulation",
+    "target_sound": "ㄓ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-zh-012",
+    "category": "articulation",
+    "target_sound": "ㄓ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-zh-013",
+    "category": "articulation",
+    "target_sound": "ㄓ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-zh-014",
+    "category": "articulation",
+    "target_sound": "ㄓ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-zh-015",
+    "category": "articulation",
+    "target_sound": "ㄓ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-zh-016",
+    "category": "articulation",
+    "target_sound": "ㄓ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-zh-017",
+    "category": "articulation",
+    "target_sound": "ㄓ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-zh-018",
+    "category": "articulation",
+    "target_sound": "ㄓ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-zh-019",
+    "category": "articulation",
+    "target_sound": "ㄓ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-ch-020",
+    "category": "articulation",
+    "target_sound": "ㄔ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-ch-021",
+    "category": "articulation",
+    "target_sound": "ㄔ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-ch-022",
+    "category": "articulation",
+    "target_sound": "ㄔ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-ch-023",
+    "category": "articulation",
+    "target_sound": "ㄔ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-ch-024",
+    "category": "articulation",
+    "target_sound": "ㄔ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-ch-025",
+    "category": "articulation",
+    "target_sound": "ㄔ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-ch-026",
+    "category": "articulation",
+    "target_sound": "ㄔ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-ch-027",
+    "category": "articulation",
+    "target_sound": "ㄔ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-ch-028",
+    "category": "articulation",
+    "target_sound": "ㄔ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-ch-029",
+    "category": "articulation",
+    "target_sound": "ㄔ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-ch-030",
+    "category": "articulation",
+    "target_sound": "ㄔ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-ch-031",
+    "category": "articulation",
+    "target_sound": "ㄔ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-ch-032",
+    "category": "articulation",
+    "target_sound": "ㄔ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-ch-033",
+    "category": "articulation",
+    "target_sound": "ㄔ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-ch-034",
+    "category": "articulation",
+    "target_sound": "ㄔ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-ch-035",
+    "category": "articulation",
+    "target_sound": "ㄔ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-ch-036",
+    "category": "articulation",
+    "target_sound": "ㄔ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-ch-037",
+    "category": "articulation",
+    "target_sound": "ㄔ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-ch-038",
+    "category": "articulation",
+    "target_sound": "ㄔ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-sh-039",
+    "category": "articulation",
+    "target_sound": "ㄕ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-sh-040",
+    "category": "articulation",
+    "target_sound": "ㄕ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-sh-041",
+    "category": "articulation",
+    "target_sound": "ㄕ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-sh-042",
+    "category": "articulation",
+    "target_sound": "ㄕ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-sh-043",
+    "category": "articulation",
+    "target_sound": "ㄕ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-sh-044",
+    "category": "articulation",
+    "target_sound": "ㄕ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-sh-045",
+    "category": "articulation",
+    "target_sound": "ㄕ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-sh-046",
+    "category": "articulation",
+    "target_sound": "ㄕ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-sh-047",
+    "category": "articulation",
+    "target_sound": "ㄕ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-sh-048",
+    "category": "articulation",
+    "target_sound": "ㄕ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-sh-049",
+    "category": "articulation",
+    "target_sound": "ㄕ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-sh-050",
+    "category": "articulation",
+    "target_sound": "ㄕ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-sh-051",
+    "category": "articulation",
+    "target_sound": "ㄕ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-sh-052",
+    "category": "articulation",
+    "target_sound": "ㄕ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-sh-053",
+    "category": "articulation",
+    "target_sound": "ㄕ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-sh-054",
+    "category": "articulation",
+    "target_sound": "ㄕ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-sh-055",
+    "category": "articulation",
+    "target_sound": "ㄕ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-r-056",
+    "category": "articulation",
+    "target_sound": "ㄖ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-r-057",
+    "category": "articulation",
+    "target_sound": "ㄖ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-r-058",
+    "category": "articulation",
+    "target_sound": "ㄖ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-r-059",
+    "category": "articulation",
+    "target_sound": "ㄖ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-r-060",
+    "category": "articulation",
+    "target_sound": "ㄖ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-r-061",
+    "category": "articulation",
+    "target_sound": "ㄖ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-r-062",
+    "category": "articulation",
+    "target_sound": "ㄖ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-r-063",
+    "category": "articulation",
+    "target_sound": "ㄖ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-r-064",
+    "category": "articulation",
+    "target_sound": "ㄖ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-r-065",
+    "category": "articulation",
+    "target_sound": "ㄖ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-r-066",
+    "category": "articulation",
+    "target_sound": "ㄖ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-r-067",
+    "category": "articulation",
+    "target_sound": "ㄖ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-r-068",
+    "category": "articulation",
+    "target_sound": "ㄖ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-r-069",
+    "category": "articulation",
+    "target_sound": "ㄖ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-z-070",
+    "category": "articulation",
+    "target_sound": "ㄗ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-z-071",
+    "category": "articulation",
+    "target_sound": "ㄗ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-z-072",
+    "category": "articulation",
+    "target_sound": "ㄗ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-z-073",
+    "category": "articulation",
+    "target_sound": "ㄗ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-z-074",
+    "category": "articulation",
+    "target_sound": "ㄗ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-z-075",
+    "category": "articulation",
+    "target_sound": "ㄗ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-z-076",
+    "category": "articulation",
+    "target_sound": "ㄗ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-z-077",
+    "category": "articulation",
+    "target_sound": "ㄗ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-z-078",
+    "category": "articulation",
+    "target_sound": "ㄗ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-z-079",
+    "category": "articulation",
+    "target_sound": "ㄗ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-z-080",
+    "category": "articulation",
+    "target_sound": "ㄗ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-z-081",
+    "category": "articulation",
+    "target_sound": "ㄗ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-z-082",
+    "category": "articulation",
+    "target_sound": "ㄗ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-z-083",
+    "category": "articulation",
+    "target_sound": "ㄗ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-z-084",
+    "category": "articulation",
+    "target_sound": "ㄗ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-z-085",
+    "category": "articulation",
+    "target_sound": "ㄗ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-z-086",
+    "category": "articulation",
+    "target_sound": "ㄗ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-z-087",
+    "category": "articulation",
+    "target_sound": "ㄗ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-c-088",
+    "category": "articulation",
+    "target_sound": "ㄘ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-c-089",
+    "category": "articulation",
+    "target_sound": "ㄘ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-c-090",
+    "category": "articulation",
+    "target_sound": "ㄘ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-c-091",
+    "category": "articulation",
+    "target_sound": "ㄘ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-c-092",
+    "category": "articulation",
+    "target_sound": "ㄘ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-c-093",
+    "category": "articulation",
+    "target_sound": "ㄘ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-c-094",
+    "category": "articulation",
+    "target_sound": "ㄘ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-c-095",
+    "category": "articulation",
+    "target_sound": "ㄘ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-c-096",
+    "category": "articulation",
+    "target_sound": "ㄘ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-c-097",
+    "category": "articulation",
+    "target_sound": "ㄘ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-c-098",
+    "category": "articulation",
+    "target_sound": "ㄘ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-c-099",
+    "category": "articulation",
+    "target_sound": "ㄘ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-c-100",
+    "category": "articulation",
+    "target_sound": "ㄘ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-c-101",
+    "category": "articulation",
+    "target_sound": "ㄘ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-c-102",
+    "category": "articulation",
+    "target_sound": "ㄘ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-s-103",
+    "category": "articulation",
+    "target_sound": "ㄙ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-s-104",
+    "category": "articulation",
+    "target_sound": "ㄙ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-s-105",
+    "category": "articulation",
+    "target_sound": "ㄙ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-s-106",
+    "category": "articulation",
+    "target_sound": "ㄙ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-s-107",
+    "category": "articulation",
+    "target_sound": "ㄙ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-s-108",
+    "category": "articulation",
+    "target_sound": "ㄙ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-s-109",
+    "category": "articulation",
+    "target_sound": "ㄙ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-s-110",
+    "category": "articulation",
+    "target_sound": "ㄙ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-s-111",
+    "category": "articulation",
+    "target_sound": "ㄙ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-s-112",
+    "category": "articulation",
+    "target_sound": "ㄙ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-s-113",
+    "category": "articulation",
+    "target_sound": "ㄙ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-s-114",
+    "category": "articulation",
+    "target_sound": "ㄙ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-s-115",
+    "category": "articulation",
+    "target_sound": "ㄙ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-s-116",
+    "category": "articulation",
+    "target_sound": "ㄙ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-s-117",
+    "category": "articulation",
+    "target_sound": "ㄙ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-j-118",
+    "category": "articulation",
+    "target_sound": "ㄐ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-j-119",
+    "category": "articulation",
+    "target_sound": "ㄐ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-j-120",
+    "category": "articulation",
+    "target_sound": "ㄐ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-j-121",
+    "category": "articulation",
+    "target_sound": "ㄐ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-j-122",
+    "category": "articulation",
+    "target_sound": "ㄐ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-j-123",
+    "category": "articulation",
+    "target_sound": "ㄐ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-j-124",
+    "category": "articulation",
+    "target_sound": "ㄐ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-j-125",
+    "category": "articulation",
+    "target_sound": "ㄐ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-j-126",
+    "category": "articulation",
+    "target_sound": "ㄐ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-j-127",
+    "category": "articulation",
+    "target_sound": "ㄐ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-j-128",
+    "category": "articulation",
+    "target_sound": "ㄐ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-j-129",
+    "category": "articulation",
+    "target_sound": "ㄐ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-j-130",
+    "category": "articulation",
+    "target_sound": "ㄐ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-j-131",
+    "category": "articulation",
+    "target_sound": "ㄐ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-j-132",
+    "category": "articulation",
+    "target_sound": "ㄐ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-q-133",
+    "category": "articulation",
+    "target_sound": "ㄑ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-q-134",
+    "category": "articulation",
+    "target_sound": "ㄑ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-q-135",
+    "category": "articulation",
+    "target_sound": "ㄑ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-q-136",
+    "category": "articulation",
+    "target_sound": "ㄑ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-q-137",
+    "category": "articulation",
+    "target_sound": "ㄑ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-q-138",
+    "category": "articulation",
+    "target_sound": "ㄑ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-q-139",
+    "category": "articulation",
+    "target_sound": "ㄑ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-q-140",
+    "category": "articulation",
+    "target_sound": "ㄑ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-q-141",
+    "category": "articulation",
+    "target_sound": "ㄑ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-q-142",
+    "category": "articulation",
+    "target_sound": "ㄑ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-q-143",
+    "category": "articulation",
+    "target_sound": "ㄑ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-q-144",
+    "category": "articulation",
+    "target_sound": "ㄑ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-q-145",
+    "category": "articulation",
+    "target_sound": "ㄑ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-q-146",
+    "category": "articulation",
+    "target_sound": "ㄑ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-q-147",
+    "category": "articulation",
+    "target_sound": "ㄑ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-x-148",
+    "category": "articulation",
+    "target_sound": "ㄒ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-x-149",
+    "category": "articulation",
+    "target_sound": "ㄒ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-x-150",
+    "category": "articulation",
+    "target_sound": "ㄒ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-x-151",
+    "category": "articulation",
+    "target_sound": "ㄒ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-x-152",
+    "category": "articulation",
+    "target_sound": "ㄒ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-x-153",
+    "category": "articulation",
+    "target_sound": "ㄒ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-x-154",
+    "category": "articulation",
+    "target_sound": "ㄒ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-x-155",
+    "category": "articulation",
+    "target_sound": "ㄒ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-x-156",
+    "category": "articulation",
+    "target_sound": "ㄒ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-x-157",
+    "category": "articulation",
+    "target_sound": "ㄒ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-x-158",
+    "category": "articulation",
+    "target_sound": "ㄒ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-x-159",
+    "category": "articulation",
+    "target_sound": "ㄒ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-x-160",
+    "category": "articulation",
+    "target_sound": "ㄒ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-x-161",
+    "category": "articulation",
+    "target_sound": "ㄒ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-x-162",
+    "category": "articulation",
+    "target_sound": "ㄒ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-x-163",
+    "category": "articulation",
+    "target_sound": "ㄒ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-g-164",
+    "category": "articulation",
+    "target_sound": "ㄍ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-g-165",
+    "category": "articulation",
+    "target_sound": "ㄍ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-g-166",
+    "category": "articulation",
+    "target_sound": "ㄍ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-g-167",
+    "category": "articulation",
+    "target_sound": "ㄍ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-g-168",
+    "category": "articulation",
+    "target_sound": "ㄍ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-g-169",
+    "category": "articulation",
+    "target_sound": "ㄍ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-g-170",
+    "category": "articulation",
+    "target_sound": "ㄍ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-g-171",
+    "category": "articulation",
+    "target_sound": "ㄍ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-g-172",
+    "category": "articulation",
+    "target_sound": "ㄍ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-g-173",
+    "category": "articulation",
+    "target_sound": "ㄍ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-g-174",
+    "category": "articulation",
+    "target_sound": "ㄍ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-g-175",
+    "category": "articulation",
+    "target_sound": "ㄍ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-g-176",
+    "category": "articulation",
+    "target_sound": "ㄍ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-k-177",
+    "category": "articulation",
+    "target_sound": "ㄎ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-k-178",
+    "category": "articulation",
+    "target_sound": "ㄎ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-k-179",
+    "category": "articulation",
+    "target_sound": "ㄎ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-k-180",
+    "category": "articulation",
+    "target_sound": "ㄎ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-k-181",
+    "category": "articulation",
+    "target_sound": "ㄎ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-k-182",
+    "category": "articulation",
+    "target_sound": "ㄎ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-k-183",
+    "category": "articulation",
+    "target_sound": "ㄎ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-k-184",
+    "category": "articulation",
+    "target_sound": "ㄎ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-k-185",
+    "category": "articulation",
+    "target_sound": "ㄎ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-k-186",
+    "category": "articulation",
+    "target_sound": "ㄎ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-k-187",
+    "category": "articulation",
+    "target_sound": "ㄎ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-k-188",
+    "category": "articulation",
+    "target_sound": "ㄎ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-f-189",
+    "category": "articulation",
+    "target_sound": "ㄈ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-f-190",
+    "category": "articulation",
+    "target_sound": "ㄈ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-f-191",
+    "category": "articulation",
+    "target_sound": "ㄈ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-f-192",
+    "category": "articulation",
+    "target_sound": "ㄈ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-f-193",
+    "category": "articulation",
+    "target_sound": "ㄈ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-f-194",
+    "category": "articulation",
+    "target_sound": "ㄈ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-f-195",
+    "category": "articulation",
+    "target_sound": "ㄈ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-f-196",
+    "category": "articulation",
+    "target_sound": "ㄈ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-f-197",
+    "category": "articulation",
+    "target_sound": "ㄈ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-f-198",
+    "category": "articulation",
+    "target_sound": "ㄈ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-f-199",
+    "category": "articulation",
+    "target_sound": "ㄈ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-f-200",
+    "category": "articulation",
+    "target_sound": "ㄈ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-f-201",
+    "category": "articulation",
+    "target_sound": "ㄈ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-h-202",
+    "category": "articulation",
+    "target_sound": "ㄏ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-h-203",
+    "category": "articulation",
+    "target_sound": "ㄏ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-h-204",
+    "category": "articulation",
+    "target_sound": "ㄏ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-h-205",
+    "category": "articulation",
+    "target_sound": "ㄏ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-h-206",
+    "category": "articulation",
+    "target_sound": "ㄏ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-h-207",
+    "category": "articulation",
+    "target_sound": "ㄏ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-h-208",
+    "category": "articulation",
+    "target_sound": "ㄏ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-h-209",
+    "category": "articulation",
+    "target_sound": "ㄏ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-h-210",
+    "category": "articulation",
+    "target_sound": "ㄏ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-h-211",
+    "category": "articulation",
+    "target_sound": "ㄏ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-h-212",
+    "category": "articulation",
+    "target_sound": "ㄏ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-h-213",
+    "category": "articulation",
+    "target_sound": "ㄏ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-h-214",
+    "category": "articulation",
+    "target_sound": "ㄏ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-l-215",
+    "category": "articulation",
+    "target_sound": "ㄌ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-l-216",
+    "category": "articulation",
+    "target_sound": "ㄌ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-l-217",
+    "category": "articulation",
+    "target_sound": "ㄌ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-l-218",
+    "category": "articulation",
+    "target_sound": "ㄌ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-l-219",
+    "category": "articulation",
+    "target_sound": "ㄌ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-l-220",
+    "category": "articulation",
+    "target_sound": "ㄌ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-l-221",
+    "category": "articulation",
+    "target_sound": "ㄌ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-l-222",
+    "category": "articulation",
+    "target_sound": "ㄌ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-l-223",
+    "category": "articulation",
+    "target_sound": "ㄌ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-l-224",
+    "category": "articulation",
+    "target_sound": "ㄌ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-l-225",
+    "category": "articulation",
+    "target_sound": "ㄌ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-l-226",
+    "category": "articulation",
+    "target_sound": "ㄌ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-l-227",
+    "category": "articulation",
+    "target_sound": "ㄌ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-l-228",
+    "category": "articulation",
+    "target_sound": "ㄌ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-l-229",
+    "category": "articulation",
+    "target_sound": "ㄌ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-n-230",
+    "category": "articulation",
+    "target_sound": "ㄋ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-n-231",
+    "category": "articulation",
+    "target_sound": "ㄋ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-n-232",
+    "category": "articulation",
+    "target_sound": "ㄋ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-n-233",
+    "category": "articulation",
+    "target_sound": "ㄋ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-n-234",
+    "category": "articulation",
+    "target_sound": "ㄋ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-n-235",
+    "category": "articulation",
+    "target_sound": "ㄋ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-n-236",
+    "category": "articulation",
+    "target_sound": "ㄋ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-n-237",
+    "category": "articulation",
+    "target_sound": "ㄋ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-n-238",
+    "category": "articulation",
+    "target_sound": "ㄋ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-n-239",
+    "category": "articulation",
+    "target_sound": "ㄋ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-n-240",
+    "category": "articulation",
+    "target_sound": "ㄋ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-n-241",
+    "category": "articulation",
+    "target_sound": "ㄋ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-n-242",
+    "category": "articulation",
+    "target_sound": "ㄋ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-nasal-243",
+    "category": "articulation",
+    "target_sound": "ㄣ／ㄥ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-nasal-244",
+    "category": "articulation",
+    "target_sound": "ㄣ／ㄥ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-nasal-245",
+    "category": "articulation",
+    "target_sound": "ㄣ／ㄥ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-nasal-246",
+    "category": "articulation",
+    "target_sound": "ㄣ／ㄥ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-nasal-247",
+    "category": "articulation",
+    "target_sound": "ㄣ／ㄥ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-nasal-248",
+    "category": "articulation",
+    "target_sound": "ㄣ／ㄥ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-nasal-249",
+    "category": "articulation",
+    "target_sound": "ㄣ／ㄥ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-nasal-250",
+    "category": "articulation",
+    "target_sound": "ㄣ／ㄥ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-nasal-251",
+    "category": "articulation",
+    "target_sound": "ㄣ／ㄥ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-nasal-252",
+    "category": "articulation",
+    "target_sound": "ㄣ／ㄥ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-nasal-253",
+    "category": "articulation",
+    "target_sound": "ㄣ／ㄥ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-nasal-254",
+    "category": "articulation",
+    "target_sound": "ㄣ／ㄥ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-tone-255",
+    "category": "articulation",
+    "target_sound": "聲調",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-tone-256",
+    "category": "articulation",
+    "target_sound": "聲調",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-tone-257",
+    "category": "articulation",
+    "target_sound": "聲調",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-tone-258",
+    "category": "articulation",
+    "target_sound": "聲調",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-tone-259",
+    "category": "articulation",
+    "target_sound": "聲調",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-tone-260",
+    "category": "articulation",
+    "target_sound": "聲調",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-tone-261",
+    "category": "articulation",
+    "target_sound": "聲調",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-tone-262",
+    "category": "articulation",
+    "target_sound": "聲調",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-tone-263",
+    "category": "articulation",
+    "target_sound": "聲調",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-tone-264",
+    "category": "articulation",
+    "target_sound": "聲調",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-tone-265",
+    "category": "articulation",
+    "target_sound": "聲調",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-tone-266",
+    "category": "articulation",
+    "target_sound": "聲調",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-tone-267",
+    "category": "articulation",
+    "target_sound": "聲調",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-tone-268",
+    "category": "articulation",
+    "target_sound": "聲調",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-tone-269",
+    "category": "articulation",
+    "target_sound": "聲調",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-tone-270",
+    "category": "articulation",
+    "target_sound": "聲調",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-tone-271",
+    "category": "articulation",
+    "target_sound": "聲調",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-tone-272",
+    "category": "articulation",
+    "target_sound": "聲調",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "find-cat",
+    "category": "comprehension",
+    "target_sound": null,
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "find-eat",
+    "category": "comprehension",
+    "target_sound": null,
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "find-fly",
+    "category": "comprehension",
+    "target_sound": null,
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "find-drink",
+    "category": "comprehension",
+    "target_sound": null,
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "find-night",
+    "category": "comprehension",
+    "target_sound": null,
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "find-shoe",
+    "category": "comprehension",
+    "target_sound": null,
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "find-big",
+    "category": "comprehension",
+    "target_sound": null,
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "find-red",
+    "category": "comprehension",
+    "target_sound": null,
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "find-rain",
+    "category": "comprehension",
+    "target_sound": null,
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "find-fruit",
+    "category": "comprehension",
+    "target_sound": null,
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "find-bike",
+    "category": "comprehension",
+    "target_sound": null,
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "find-potato",
+    "category": "comprehension",
+    "target_sound": null,
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-dir-cup",
+    "category": "comprehension",
+    "target_sound": "ㄅ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-dir-book",
+    "category": "comprehension",
+    "target_sound": "ㄕ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-dir-shoe",
+    "category": "comprehension",
+    "target_sound": "ㄒ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-dir-umbrella",
+    "category": "comprehension",
+    "target_sound": "ㄙ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-dir-wash",
+    "category": "comprehension",
+    "target_sound": "ㄒ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-dir-sit",
+    "category": "comprehension",
+    "target_sound": "ㄗ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-dir-light",
+    "category": "comprehension",
+    "target_sound": "ㄣ／ㄥ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-dir-bus",
+    "category": "comprehension",
+    "target_sound": "ㄍ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-what-rain",
+    "category": "comprehension",
+    "target_sound": "ㄙ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-what-eat",
+    "category": "comprehension",
+    "target_sound": "ㄈ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-what-drink",
+    "category": "comprehension",
+    "target_sound": "ㄕ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-what-write",
+    "category": "comprehension",
+    "target_sound": "ㄑ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-what-cut",
+    "category": "comprehension",
+    "target_sound": "ㄐ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-what-sleep",
+    "category": "comprehension",
+    "target_sound": "ㄅ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-what-head",
+    "category": "comprehension",
+    "target_sound": "ㄇ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-what-foot",
+    "category": "comprehension",
+    "target_sound": "ㄒ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-who-bark",
+    "category": "comprehension",
+    "target_sound": "ㄍ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-who-meow",
+    "category": "comprehension",
+    "target_sound": "ㄇ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-who-fly",
+    "category": "comprehension",
+    "target_sound": "ㄋ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-who-water",
+    "category": "comprehension",
+    "target_sound": "ㄋ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-who-mom",
+    "category": "comprehension",
+    "target_sound": "聲調",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-who-teacher",
+    "category": "comprehension",
+    "target_sound": "ㄕ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-who-doctor",
+    "category": "comprehension",
+    "target_sound": "ㄕ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-where-fish",
+    "category": "comprehension",
+    "target_sound": "ㄏ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-where-bird",
+    "category": "comprehension",
+    "target_sound": "ㄕ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-where-sleep",
+    "category": "comprehension",
+    "target_sound": "ㄔ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-where-cook",
+    "category": "comprehension",
+    "target_sound": "ㄔ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-where-book",
+    "category": "comprehension",
+    "target_sound": "ㄓ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-where-sun",
+    "category": "comprehension",
+    "target_sound": "ㄖ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-where-park",
+    "category": "comprehension",
+    "target_sound": "ㄍ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-why-umbrella",
+    "category": "comprehension",
+    "target_sound": "ㄙ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-why-wash",
+    "category": "comprehension",
+    "target_sound": "ㄗ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-why-coat",
+    "category": "comprehension",
+    "target_sound": "ㄌ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-why-light",
+    "category": "comprehension",
+    "target_sound": "ㄣ／ㄥ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-why-quiet",
+    "category": "comprehension",
+    "target_sound": "ㄕ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-why-hungry",
+    "category": "comprehension",
+    "target_sound": "ㄈ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-cat-fruit",
+    "category": "comprehension",
+    "target_sound": "ㄐ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-cat-animal",
+    "category": "comprehension",
+    "target_sound": "ㄍ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-cat-ride",
+    "category": "comprehension",
+    "target_sound": "ㄔ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-cat-clothes",
+    "category": "comprehension",
+    "target_sound": "ㄎ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-cat-food",
+    "category": "comprehension",
+    "target_sound": "ㄈ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-cat-drink",
+    "category": "comprehension",
+    "target_sound": "ㄋ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-cat-sky",
+    "category": "comprehension",
+    "target_sound": "ㄒ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-cat-home",
+    "category": "comprehension",
+    "target_sound": "ㄔ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-opp-hot",
+    "category": "comprehension",
+    "target_sound": "ㄌ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-opp-big",
+    "category": "comprehension",
+    "target_sound": "ㄒ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-opp-day",
+    "category": "comprehension",
+    "target_sound": "聲調",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-opp-up",
+    "category": "comprehension",
+    "target_sound": "ㄒ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-opp-open",
+    "category": "comprehension",
+    "target_sound": "ㄍ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-opp-fast",
+    "category": "comprehension",
+    "target_sound": "ㄇ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-opp-clean",
+    "category": "comprehension",
+    "target_sound": "ㄗ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-opp-full",
+    "category": "comprehension",
+    "target_sound": "ㄈ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-pos-on",
+    "category": "comprehension",
+    "target_sound": "ㄓ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-pos-under",
+    "category": "comprehension",
+    "target_sound": "ㄒ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-pos-in",
+    "category": "comprehension",
+    "target_sound": "ㄏ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-pos-out",
+    "category": "comprehension",
+    "target_sound": "ㄍ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-pos-beside",
+    "category": "comprehension",
+    "target_sound": "ㄔ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-pos-front",
+    "category": "comprehension",
+    "target_sound": "ㄑ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-pos-back",
+    "category": "comprehension",
+    "target_sound": "ㄏ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-pair-tu",
+    "category": "comprehension",
+    "target_sound": "ㄊ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-pair-bao",
+    "category": "comprehension",
+    "target_sound": "ㄅ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-pair-tang",
+    "category": "comprehension",
+    "target_sound": "聲調",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-pair-shu",
+    "category": "comprehension",
+    "target_sound": "ㄕ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-pair-yu",
+    "category": "comprehension",
+    "target_sound": "聲調",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-pair-hua",
+    "category": "comprehension",
+    "target_sound": "ㄏ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-pair-deng",
+    "category": "comprehension",
+    "target_sound": "ㄣ／ㄥ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-pair-chi",
+    "category": "comprehension",
+    "target_sound": "ㄔ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-dir-hand",
+    "category": "comprehension",
+    "target_sound": "ㄕ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-what-clock",
+    "category": "comprehension",
+    "target_sound": "ㄓ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "say-dog",
+    "category": "expression",
+    "target_sound": null,
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "say-apple",
+    "category": "expression",
+    "target_sound": null,
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "say-cat",
+    "category": "expression",
+    "target_sound": null,
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "say-fly",
+    "category": "expression",
+    "target_sound": null,
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "say-red",
+    "category": "expression",
+    "target_sound": null,
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "say-banana",
+    "category": "expression",
+    "target_sound": null,
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "say-rain",
+    "category": "expression",
+    "target_sound": null,
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "say-shoe",
+    "category": "expression",
+    "target_sound": null,
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "say-taxi",
+    "category": "expression",
+    "target_sound": null,
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "say-pineapple",
+    "category": "expression",
+    "target_sound": null,
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-ex-dog",
+    "category": "expression",
+    "target_sound": "ㄍ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-ex-bus",
+    "category": "expression",
+    "target_sound": "ㄍ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-ex-rain",
+    "category": "expression",
+    "target_sound": "聲調",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-ex-mom",
+    "category": "expression",
+    "target_sound": "聲調",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-ex-park",
+    "category": "expression",
+    "target_sound": "ㄍ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-ex-bed",
+    "category": "expression",
+    "target_sound": "ㄔ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-ex-wash",
+    "category": "expression",
+    "target_sound": "ㄒ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-ex-umbrella",
+    "category": "expression",
+    "target_sound": "ㄙ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-ex-fruit",
+    "category": "expression",
+    "target_sound": "ㄆ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-ex-shoe",
+    "category": "expression",
+    "target_sound": "ㄒ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-ex-cat-act",
+    "category": "expression",
+    "target_sound": "ㄇ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-ex-bird",
+    "category": "expression",
+    "target_sound": "ㄈ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-ex-eat",
+    "category": "expression",
+    "target_sound": "ㄈ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-ex-milk",
+    "category": "expression",
+    "target_sound": "ㄋ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-ex-book",
+    "category": "expression",
+    "target_sound": "ㄕ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-ex-clock",
+    "category": "expression",
+    "target_sound": "ㄓ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-ex-table",
+    "category": "expression",
+    "target_sound": "ㄓ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-ex-fish",
+    "category": "expression",
+    "target_sound": "ㄏ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-ex-star",
+    "category": "expression",
+    "target_sound": "ㄒ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-ex-flower",
+    "category": "expression",
+    "target_sound": "ㄏ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-ex-dog2",
+    "category": "expression",
+    "target_sound": "ㄍ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-ex-family",
+    "category": "expression",
+    "target_sound": "聲調",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-finish-fruit",
+    "category": "expression",
+    "target_sound": "ㄐ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-finish-rain",
+    "category": "expression",
+    "target_sound": "ㄙ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-finish-bed",
+    "category": "expression",
+    "target_sound": "ㄕ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-finish-wash",
+    "category": "expression",
+    "target_sound": "ㄒ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-finish-park",
+    "category": "expression",
+    "target_sound": "ㄍ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-finish-bus",
+    "category": "expression",
+    "target_sound": "ㄍ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-finish-water",
+    "category": "expression",
+    "target_sound": "ㄕ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-finish-shoe",
+    "category": "expression",
+    "target_sound": "ㄒ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-finish-mom",
+    "category": "expression",
+    "target_sound": "聲調",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-finish-bird",
+    "category": "expression",
+    "target_sound": "ㄈ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-retell-park",
+    "category": "expression",
+    "target_sound": "ㄍ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-retell-rain",
+    "category": "expression",
+    "target_sound": "聲調",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-retell-dog",
+    "category": "expression",
+    "target_sound": "ㄍ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-retell-eat",
+    "category": "expression",
+    "target_sound": "ㄈ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-retell-sleep",
+    "category": "expression",
+    "target_sound": "ㄕ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-retell-shop",
+    "category": "expression",
+    "target_sound": "ㄆ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-retell-school",
+    "category": "expression",
+    "target_sound": "ㄒ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-retell-zoo",
+    "category": "expression",
+    "target_sound": "ㄏ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-why-umbrella",
+    "category": "expression",
+    "target_sound": "聲調",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-why-wash",
+    "category": "expression",
+    "target_sound": "ㄒ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-why-coat",
+    "category": "expression",
+    "target_sound": "ㄌ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-why-run",
+    "category": "expression",
+    "target_sound": "ㄆ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-why-cry",
+    "category": "expression",
+    "target_sound": "ㄎ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-why-light",
+    "category": "expression",
+    "target_sound": "ㄣ／ㄥ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-why-share",
+    "category": "expression",
+    "target_sound": "聲調",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-why-quiet",
+    "category": "expression",
+    "target_sound": "ㄕ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-why-water",
+    "category": "expression",
+    "target_sound": "ㄏ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-why-bus",
+    "category": "expression",
+    "target_sound": "ㄒ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-desc-room",
+    "category": "expression",
+    "target_sound": "ㄔ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-desc-kitchen",
+    "category": "expression",
+    "target_sound": "ㄈ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-desc-face",
+    "category": "expression",
+    "target_sound": "聲調",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-desc-weather",
+    "category": "expression",
+    "target_sound": "ㄊ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-desc-color",
+    "category": "expression",
+    "target_sound": "ㄙ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-desc-animal",
+    "category": "expression",
+    "target_sound": "ㄏ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-desc-food",
+    "category": "expression",
+    "target_sound": "ㄇ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-desc-play",
+    "category": "expression",
+    "target_sound": "ㄑ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-desc-morning",
+    "category": "expression",
+    "target_sound": "ㄗ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-desc-night",
+    "category": "expression",
+    "target_sound": "ㄕ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-desc-help",
+    "category": "expression",
+    "target_sound": "ㄙ",
+    "difficulty": 3,
+    "active": true
+  },
+  {
+    "item_id": "b1-desc-feel",
+    "category": "expression",
+    "target_sound": "ㄒ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-desc-bike",
+    "category": "expression",
+    "target_sound": "ㄐ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-desc-taxi",
+    "category": "expression",
+    "target_sound": "ㄔ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-desc-pineapple",
+    "category": "expression",
+    "target_sound": "ㄈ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-desc-potato",
+    "category": "expression",
+    "target_sound": "ㄇ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-desc-trash",
+    "category": "expression",
+    "target_sound": "ㄙ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-desc-bao",
+    "category": "expression",
+    "target_sound": "ㄅ",
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "b1-desc-meat",
+    "category": "expression",
+    "target_sound": "ㄖ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-ex-hello",
+    "category": "expression",
+    "target_sound": "ㄗ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "b1-ex-thanks",
+    "category": "expression",
+    "target_sound": "ㄒ",
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "pic-market",
+    "category": "expression",
+    "target_sound": null,
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "pic-store",
+    "category": "expression",
+    "target_sound": null,
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "pic-park",
+    "category": "expression",
+    "target_sound": null,
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "pic-scooter",
+    "category": "expression",
+    "target_sound": null,
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "pic-snack",
+    "category": "expression",
+    "target_sound": null,
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "pic-rain",
+    "category": "expression",
+    "target_sound": null,
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "pic-bike",
+    "category": "expression",
+    "target_sound": null,
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "pic-breakfast",
+    "category": "expression",
+    "target_sound": null,
+    "difficulty": 2,
+    "active": true
+  },
+  {
+    "item_id": "game-listen",
+    "category": "game",
+    "target_sound": null,
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "game-jump",
+    "category": "game",
+    "target_sound": null,
+    "difficulty": 1,
+    "active": true
+  },
+  {
+    "item_id": "game-match",
+    "category": "game",
+    "target_sound": null,
+    "difficulty": 1,
+    "active": true
+  }
+]

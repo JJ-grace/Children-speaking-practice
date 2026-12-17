@@ -91,6 +91,12 @@
   const eventsApi = window.BOBO.events;
   const reportApi = window.BOBO.report;
   const capsuleApi = window.BOBO.capsule;
+  const narrativeApi = window.BOBO.narrative;
+  const analyticsApi = window.BOBO.analytics.createAnalytics({
+    storage: window.localStorage,
+    fetch: (url, options) => window.fetch(url, options),
+  });
+  analyticsApi.install(eventsApi);
 
   function ico(icon, label) {
     return `<span class="btn-ico" aria-hidden="true">${icon}</span><span class="btn-label">${esc(label)}</span>`;
@@ -380,6 +386,7 @@
       stickers: renderStickers,
       stories: renderStories,
       story: renderStory,
+      picture: renderPicture,
       "confirm-clear": renderConfirmClear,
       nest: renderNest,
       games: renderGames,
@@ -878,6 +885,20 @@
     return `
       <div data-screen="stories" class="view">
         <h1>小故事</h1>
+        <h2>看圖說故事</h2>
+        <p class="whisper">先看圖，自己說。也可以把圖排成順序。</p>
+        ${(data.pictureStories || []).map((story) => `
+          <article class="story-card">
+            <span class="area-emoji" aria-hidden="true">${story.emoji}</span>
+            <span>
+              <strong>${esc(story.title)}</strong>
+              <small>${story.panels.length} 格</small>
+            </span>
+            <button type="button" class="btn btn-tiny" data-act="picture-tell" data-id="${esc(story.id)}">說故事</button>
+            <button type="button" class="btn btn-tiny" data-act="picture-order" data-id="${esc(story.id)}">排排看</button>
+          </article>
+        `).join("")}
+        <h2>聽故事</h2>
         <p class="whisper">故事是玩完之後的獎勵。點開來，波波會念。</p>
         ${data.stories.map((story) => {
           const open = openIds.has(story.id);
@@ -893,6 +914,93 @@
         }).join("")}
       </div>
     `;
+  }
+
+  function currentTale() {
+    return (data.pictureStories || []).find((story) => S.tale && story.id === S.tale.id) || null;
+  }
+
+  function renderPicture() {
+    const story = currentTale();
+    if (!story || !S.tale) return renderStories();
+    const orderMode = S.tale.mode === "order";
+    const shown = orderMode ? S.tale.order.map((index) => story.panels[index]) : story.panels;
+    const highlight = S.tale.result && S.tale.result.missingIndex;
+    return `
+      <div data-screen="picture" class="view" data-mode="${orderMode ? "order" : "tell"}">
+        <p class="whisper">${esc(story.title)}</p>
+        <div class="panel-row">
+          ${(orderMode ? S.tale.placed : shown).map((panel, index) => {
+            const source = orderMode ? story.panels[panel] : panel;
+            const on = !orderMode && highlight === index;
+            return `<div class="panel-card${on ? " on" : ""}"><span>${source.emoji}</span></div>`;
+          }).join("")}
+        </div>
+        ${orderMode ? `
+          <p class="lead">${S.tale.result && S.tale.result.correct ? "順序對了，你好棒。" : "點圖片，排成故事。"}</p>
+          <div class="panel-row">
+            ${S.tale.order.map((index) => `
+              <button type="button" class="panel-card" data-act="place-panel" data-index="${index}" aria-label="第${index + 1}格">${story.panels[index].emoji}</button>
+            `).join("")}
+          </div>
+          <button type="button" class="btn btn-ghost" data-act="picture-order" data-id="${esc(story.id)}">再排一次</button>
+        ` : `
+          <p class="lead">${S.tale.result ? esc(S.tale.result.praise) : "看圖片，說一個小故事。"}</p>
+          ${S.tale.result && S.tale.result.level !== "got-it" ? `<p class="prompt">${esc(S.tale.result.prompt)}</p>` : ""}
+          <button type="button" class="btn btn-primary" data-act="tell-listen">${ico("🎤", "我來說")}</button>
+          <button type="button" class="btn btn-ghost" data-act="tell-stop">我說完了</button>
+        `}
+      </div>
+    `;
+  }
+
+  function renderConsent() {
+    const on = analyticsApi.consented();
+    return `
+      <section class="card" style="padding:14px" data-screen="consent">
+        <h2>匿名練習紀錄</h2>
+        <p>預設是關掉的。打開之後，這支手機會送出：做了哪一題、哪一個音、有沒有說對、日期，還有兩組看不出是誰的編號。</p>
+        <p>不會送出名字，不會送出孩子說的話，也不會送出錄音。</p>
+        <p>這是為了以後知道哪些題目比較需要多練。可以隨時關掉。紀錄留在這支手機，沒有網路時會等一下再送。</p>
+        <button type="button" class="chip ${on ? "on" : ""}" data-act="analytics-toggle">${on ? "已打開，點一下關掉" : "願意匿名分享"}</button>
+      </section>
+    `;
+  }
+
+  function openPicture(id, mode) {
+    const story = (data.pictureStories || []).find((item) => item.id === id);
+    if (!story) return;
+    const indexes = story.panels.map((_, index) => index);
+    S.tale = {
+      id,
+      mode,
+      order: mode === "order" ? narrativeApi.shuffle(indexes) : indexes,
+      placed: [],
+      result: null,
+    };
+    S.route = "picture";
+    render();
+    speech.speak(mode === "order" ? "把圖片排成故事的順序。" : "看圖片，說一個小故事。");
+  }
+
+  function finishTell(transcript) {
+    const story = currentTale();
+    if (!story) return;
+    const result = narrativeApi.scoreTell(story, transcript || "");
+    S.tale.result = result;
+    if (result.level === "got-it") giveCoins(3);
+    eventsApi.record({
+      itemId: story.id,
+      category: "expression",
+      focus: "",
+      attempt: 1,
+      level: result.level,
+      date: S.plan ? S.plan.date : "",
+      round: S.plan && S.plan.round ? S.plan.round : 0,
+    });
+    analyticsApi.flush();
+    render();
+    speech.speak(result.level === "got-it" ? "你把看到的都說到了。" : `${result.praise}${result.prompt}`);
   }
 
   function storyLockText(storyId) {
@@ -1002,6 +1110,7 @@
       <div data-screen="parent" class="view">
         <h1>家長角落</h1>
         <p class="disclaimer">${esc(data.disclaimer)}</p>
+        ${renderConsent()}
         ${renderReport()}
         <section class="card" style="padding:14px">
           <h2>好朋友</h2>
@@ -1796,6 +1905,60 @@
     if (act === "parent") { S.route = "parent"; render(); return; }
     if (act === "stickers") { S.route = "stickers"; render(); return; }
     if (act === "stories") { S.route = "stories"; render(); return; }
+    if (act === "picture-tell" || act === "picture-order") {
+      openPicture(el.dataset.id, act === "picture-order" ? "order" : "tell");
+      return;
+    }
+    if (act === "tell-listen") {
+      speech.unlock();
+      S.tale.listening = true;
+      render();
+      speech.listen({ ms: 20000, long: true, onPartial(text) {
+        const node = document.querySelector("[data-caption]");
+        if (node && text) node.textContent = text;
+      } }).then((result) => {
+        if (!S.tale) return;
+        S.tale.listening = false;
+        finishTell(result && result.ok ? result.transcript : "");
+      });
+      return;
+    }
+    if (act === "tell-stop") { speech.stopListen(); return; }
+    if (act === "place-panel") {
+      const index = Number(el.dataset.index);
+      if (!S.tale || S.tale.placed.includes(index)) return;
+      S.tale.placed.push(index);
+      S.tale.order = S.tale.order.filter((item) => item !== index);
+      if (S.tale.placed.length === currentTale().panels.length) {
+        const scored = narrativeApi.scoreOrder(S.tale.placed);
+        S.tale.result = scored;
+        if (scored.correct) {
+          giveCoins(3);
+          speech.speak("順序對了，你好棒。");
+        } else {
+          speech.speak("這一格再看看。");
+          S.tale.placed = [];
+          S.tale.order = narrativeApi.shuffle(currentTale().panels.map((_, i) => i));
+        }
+        eventsApi.record({
+          itemId: S.tale.id,
+          category: "expression",
+          focus: "",
+          attempt: 1,
+          level: scored.correct ? "got-it" : "try",
+          date: S.plan ? S.plan.date : "",
+          round: 0,
+        });
+        analyticsApi.flush();
+      }
+      render();
+      return;
+    }
+    if (act === "analytics-toggle") {
+      analyticsApi.setConsent(!analyticsApi.consented());
+      render();
+      return;
+    }
     if (act === "open-story") {
       const id = el.dataset.id;
       if (!unlockedStoryIds(S.rewards.xp).includes(id)) return;
@@ -1981,6 +2144,7 @@
     S.plan = daily.loadToday(data, store, null, focusOptions());
     S.memory = store.isMemory();
     S.session = null;
+    if (store.activeProfile()) analyticsApi.noteProfile(store.activeProfile().id);
     S.route = !S.meta.petChosen ? "pick-pet" : (S.meta.helloSeen ? "home" : "hello");
   }
 
@@ -2341,6 +2505,9 @@
     document.addEventListener("pointerup", () => { clearTimeout(holdTimer); });
     document.addEventListener("pointercancel", () => { clearTimeout(holdTimer); });
     document.addEventListener("click", onClick);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") analyticsApi.flush();
+    });
     if (judgeApi.absorbWords) judgeApi.absorbWords(data.words);
     document.addEventListener("input", (event) => {
       const box = event.target.closest("[data-report-q]");

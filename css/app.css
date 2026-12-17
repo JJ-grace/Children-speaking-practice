@@ -647,6 +647,20 @@ details summary { font-weight: 800; cursor: pointer; }
 .collect.locked { background: #efe6da; }
 .collect.locked .glyph { filter: grayscale(1) brightness(0.45); opacity: 0.45; }
 .collect.on { outline: 3px solid var(--teal); }
+.panel-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.panel-card {
+  width: 76px;
+  min-height: 76px;
+  border: 0;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: var(--shadow);
+  font-size: 2.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.panel-card.on { outline: 4px solid var(--gold, #e2b657); }
 .report-num { margin: 8px 0 4px; font-size: 2rem; font-weight: 900; }
 .report-num small { font-size: 1rem; font-weight: 700; }
 .meter { display: block; height: 14px; margin: 4px 0 10px; border-radius: 999px; background: #efe6d8; overflow: hidden; }

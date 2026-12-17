@@ -518,6 +518,20 @@
   const wordsById = Object.fromEntries(words.map((item) => [item.id, item]));
   const comprehensionById = Object.fromEntries(comprehension.map((item) => [item.id, item]));
   const expressionById = Object.fromEntries(expression.map((item) => [item.id, item]));
+  function pictureStories() {
+    if (typeof require === "function") {
+      try {
+        const fs = require("fs");
+        const path = require("path");
+        const file = path.join(__dirname, "..", "content", "picture-stories.json");
+        if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, "utf8"));
+      } catch (err) { /* browser uses the bundled list */ }
+    }
+    const host = typeof globalThis !== "undefined" ? globalThis : {};
+    return (host.BOBO && host.BOBO.pictureStories) || [];
+  }
+
+  const pictureList = pictureStories();
   const storiesById = Object.fromEntries(stories.map((item) => [item.id, item]));
   const stickersById = Object.fromEntries(stickers.map((item) => [item.id, item]));
 
@@ -537,6 +551,7 @@
     expressionById,
     stories,
     storiesById,
+    pictureStories: pictureList,
     stickers,
     stickersById,
     albums,
