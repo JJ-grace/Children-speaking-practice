@@ -61,6 +61,15 @@
   };
 
   let audioCtx = null;
+  // Auto-listen: a ticket that any tap or newer prompt invalidates, and the timers around it.
+  let promptTicket = 0;
+  let autoTimer = null;
+  let listenStartTimer = null;
+  let modelTimer = null;
+  const AUTO_LISTEN_DELAY = 350;
+  const LISTEN_CHIME_MS = 450;
+  const SELF_ADVANCE_DELAY = 1400;
+  const SELF_RETRY_DELAY = 500;
 
   function esc(value) {
     return String(value == null ? "" : value).replace(/[&<>"']/g, (ch) => ({
@@ -195,7 +204,8 @@
   function ensureAudio() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    if (!audioCtx) audioCtx = new AC();
+    // Share the speech player's context, so the chime and the prompts use one audio path.
+    if (!audioCtx) audioCtx = (speech.audioContext && speech.audioContext()) || new AC();
     if (audioCtx.state === "suspended") audioCtx.resume();
   }
 
@@ -205,6 +215,7 @@
       got: [523.25, 659.25, 783.99],
       try: [392, 523.25],
       task: [523.25, 659.25, 783.99, 1046.5],
+      listen: [783.99, 1046.5],
     }[kind] || [392, 523.25];
     const now = audioCtx.currentTime;
     notes.forEach((freq, index) => {
@@ -635,15 +646,27 @@
         ${phase === "prompt" && kind === "comprehension" ? `<button type="button" class="btn btn-tiny" data-act="next">${ico("➡️", "先到下一個")}</button>` : ""}
         ${phase === "prompt" && kind !== "comprehension" ? renderPromptDock(item) : ""}
         ${phase === "feedback" ? renderFeedbackDock() : ""}
+        ${phase !== "listening" && S.micStuck ? micStuckBox() : ""}
         ${phase === "listening" ? "" : parentBox()}
       </div>
     `;
   }
 
+  function micStuckBox() {
+    return `
+      <section class="mic-stuck" role="note">
+        <p>麥克風好像停住了：孩子有說話，可是${esc(currentPet().name)}一直沒聽到。新的 iPhone Safari 有時會這樣，重新整理頁面就會好。做到哪一題會保留。</p>
+        <button type="button" class="btn btn-ghost" data-act="reload-mic">${ico("🔄", "重新開始麥克風")}</button>
+      </section>
+    `;
+  }
+
   function renderListening(item) {
     const target = S.session.kind === "articulation" ? item.text : item.keyword;
+    const line = S.session.autoListening ? "換你說了！" : `${currentPet().name}在聽…`;
     return `
-      <p class="caption" data-caption>${esc(currentPet().name)}在聽…</p>
+      <div class="listen-cue" aria-hidden="true"><span>🎤</span></div>
+      <p class="caption" data-caption role="status">${esc(line)}</p>
       <div class="dock">
         <button type="button" class="btn btn-gold mic-live" data-act="stop-listen" data-listen-target="${esc(target)}">${ico("🎤", "我說完了")}</button>
       </div>
@@ -664,7 +687,13 @@
         </div>
       `;
     }
+    const note = S.session.listenNote === "nohear"
+      ? `<p class="caption">想說的時候，按「我來說」。</p>`
+      : S.session.listenNote === "tap"
+      ? `<p class="caption">按「我來說」，再說給${esc(currentPet().name)}聽。</p>`
+      : "";
     return `
+      ${note}
       <div class="dock">
         <button type="button" class="btn btn-primary" data-act="listen" data-listen-target="${esc(target)}">${ico("🎤", "我來說")}</button>
         ${listenTools}
@@ -727,10 +756,8 @@
         ${open ? `
           <div class="parent-inner">
             ${hint}
-            ${result ? `<p>${esc(result.parentHint)}</p>` : `<p class="whisper">孩子說完，你可以按下面的按鈕。這不是分數。</p>`}
+            ${result ? `<p>${esc(result.parentHint)}</p>` : `<p class="whisper">孩子可以自己練：說完波波會回應，沒說到會再示範，試幾次就到下一題。這不是分數。</p>`}
             ${path}
-            <button type="button" class="btn btn-primary" data-act="mark" data-mark="done">做到了</button>
-            <button type="button" class="btn btn-ghost" data-act="mark" data-mark="again">再試一次</button>
           </div>
         ` : ""}
       </section>
@@ -1200,10 +1227,16 @@
       <section class="card" style="padding:14px">
         <h2>聲音</h2>
         ${voiceHelp()}
-        <p>孩子按「我來說」時，手機會用中文（台灣）聽一句話，不會改用中國大陸的聲音。轉成文字後，在這支手機裡和目標詞比對，包含聲母、韻母和聲調（聲調是從辨識出的字來看的）。</p>
+        <p>題目念完，${esc(currentPet().name)}要不要自己開始聽：</p>
+        <div class="filters">
+          <button type="button" class="chip ${S.meta.autoListen !== false ? "on" : ""}" data-act="auto-listen" data-id="on">念完自動聽</button>
+          <button type="button" class="chip ${S.meta.autoListen === false ? "on" : ""}" data-act="auto-listen" data-id="off">按「我來說」才聽</button>
+        </div>
+        <p class="whisper">自動聽的時候會先「叮咚」一聲，畫面出現大麥克風。孩子沒說話也沒關係，按「我來說」可以再說。</p>
+        <p>開始聽的時候，手機會用中文（台灣）聽一句話，不會改用中國大陸的聲音。轉成文字後，在這支手機裡和目標詞比對，包含聲母、韻母和聲調（聲調是從辨識出的字來看的）。</p>
         <p>如果手機可以在裝置上辨識中文，聲音不會離開這支手機。如果不行，瀏覽器可能把這一句送到系統的語音服務（例如 Apple 或 Google），只為了轉成文字。</p>
         <p>這個小程式沒有帳號，也沒有自己的伺服器，不會保存錄音。辨識出的文字只留在這支手機。</p>
-        <p>麥克風不能用的時候，請在旁邊聽，再按「做到了」或「再試一次」。</p>
+        <p>孩子可以自己練：說對了波波會稱讚，再自己到下一題；沒說到，波波會再示範一次讓孩子再試，試三次就鼓勵一下、到下一題。麥克風不能用的時候，孩子聽示範、自己說，再按「下一個」。辨識聽錯的題目，可以在紀錄裡改成「做到了」。</p>
         ${S.memory ? `<p class="banner">這個瀏覽器沒有把資料存下來。關掉頁面後，紀錄會不見。</p>` : ""}
       </section>
       ${renderConsent()}
@@ -1296,19 +1329,67 @@
     if (result.level !== "got-it" && !result.keepAttempt) {
       S.session.attempts = (S.session.attempts || 0) + 1;
     }
-    if (result.level === "none") S.session.parentOpen = true;
-    const plan = flowApi.retryPlan(result.level, S.session.attempts);
+    const step = flowApi.selfPacedStep(result.level, S.session.attempts, {
+      reason: result.reason,
+      canListen: canListenAgain(),
+    });
+    S.session.selfStep = step;
     render();
-    if (plan.effort) {
-      speech.speak(flowApi.EFFORT);
-    } else {
-      speech.speak(result.child);
-      if (result.level !== "got-it") {
-        const model = promptLine();
-        if (model && model !== result.child) setTimeout(() => speech.speak(model), 1100);
-      }
-    }
+    runSelfStep(step.effort ? flowApi.EFFORT : result.child);
     chime(result.level === "got-it" ? "got" : "try");
+  }
+
+  // The child can be listened to again without anyone tapping.
+  function canListenAgain() {
+    return Boolean(S.session)
+      && S.session.kind !== "comprehension"
+      && speech.recognitionSupported()
+      && !S.autoBlocked
+      && !(S.meta && S.meta.autoListen === false);
+  }
+
+  // Say the feedback line, then carry the child on by themselves: next item after a success
+  // or after the last try, or the model line and another listen after a miss. Any tap cancels.
+  function runSelfStep(line) {
+    const sess = S.session;
+    if (!sess) return;
+    const step = sess.selfStep || { then: "wait" };
+    cancelAutoListen();
+    const ticket = promptTicket;
+    const index = sess.index;
+    const played = speech.speak(line);
+    const still = () => ticket === promptTicket
+      && S.route === "session"
+      && S.session === sess
+      && sess.index === index
+      && sess.phase === "feedback"
+      && !S.restAsk
+      && document.visibilityState !== "hidden";
+    if (step.then === "wait") {
+      const model = promptLine();
+      if (sess.judge && sess.judge.level !== "got-it" && model && model !== line) {
+        clearTimeout(modelTimer);
+        modelTimer = setTimeout(() => {
+          modelTimer = null;
+          if (still()) speech.speak(model);
+        }, 1100);
+      }
+      return;
+    }
+    const go = () => {
+      if (!still()) return;
+      if (step.then === "advance") advance();
+      else enterPrompt(true, true);
+    };
+    const delay = step.then === "advance" ? SELF_ADVANCE_DELAY : SELF_RETRY_DELAY;
+    // Wait for the line to end (finished or not), so a missing clip never leaves the child stuck.
+    Promise.resolve(played).then(() => {
+      if (!still()) return;
+      autoTimer = setTimeout(() => {
+        autoTimer = null;
+        go();
+      }, delay);
+    });
   }
 
   function showListenFailure(result) {
@@ -1316,12 +1397,15 @@
     const child = FAIL_CHILD[reason] || "波波這次沒聽清楚。可以再試，或請爸爸媽媽聽。";
     const judged = {
       level: "none",
+      reason,
       child,
       parentHint: reason === "language-not-supported"
-        ? "語音辨識只用中文（台灣），不會改用中國大陸的聲音來聽。請在旁邊聽，再按「做到了」或「再試一次」。"
+        ? "語音辨識只用中文（台灣），不會改用中國大陸的聲音來聽。孩子可以聽波波示範、自己說，再按「下一個」。"
         : reason === "network"
-        ? "語音轉文字需要網路。沒有網路時，請在旁邊聽，再按「做到了」或「再試一次」。"
-        : "請確認麥克風權限。不方便用麥克風時，由你聽完再按「做到了」或「再試一次」。",
+        ? "語音轉文字需要網路。沒有網路時，波波會再說一次讓孩子再試，試幾次後會自己到下一題。"
+        : reason === "no-speech" || reason === "timeout"
+        ? "這次沒有收到聲音。波波會再說一次，讓孩子再試。"
+        : "請確認麥克風權限。麥克風不能用時，孩子可以聽波波示範、自己說，再按「下一個」。",
       heard: "",
       score: 0,
     };
@@ -1330,8 +1414,52 @@
     showFeedback(judged, "unavailable");
   }
 
+  function cancelAutoListen() {
+    promptTicket += 1;
+    clearTimeout(autoTimer);
+    autoTimer = null;
+  }
+
+  function autoListenReady(sess, index) {
+    return flowApi.autoListenOk({
+      enabled: S.meta && S.meta.autoListen,
+      blocked: S.autoBlocked,
+      supported: speech.recognitionSupported(),
+      route: S.route,
+      phase: S.session && S.session.phase,
+      sameItem: S.session === sess && sess.index === index,
+      restAsk: S.restAsk,
+      visible: document.visibilityState !== "hidden",
+      kind: sess.kind,
+    });
+  }
+
+  // Play a line for the current item; when it has played to the end, start listening.
+  function speakThenListen(text) {
+    cancelAutoListen();
+    const ticket = promptTicket;
+    const sess = S.session;
+    const index = sess ? sess.index : -1;
+    const played = Array.isArray(text) ? speech.speakSeq(text) : speech.speak(text);
+    if (!sess || !played || typeof played.then !== "function") return;
+    // Listen even when the clip could not play (the word is on screen), unless something
+    // newer took over: a tap or another prompt changes the ticket.
+    played.then(() => {
+      if (ticket !== promptTicket || !autoListenReady(sess, index)) return;
+      autoTimer = setTimeout(() => {
+        autoTimer = null;
+        if (ticket !== promptTicket || !autoListenReady(sess, index)) return;
+        onListen(null, { auto: true });
+      }, AUTO_LISTEN_DELAY);
+    });
+  }
+
   function enterPrompt(speakNow, keepAttempts) {
     const sess = S.session;
+    clearTimeout(modelTimer);
+    modelTimer = null;
+    cancelAutoListen();
+    sess.listenNote = "";
     sess.phase = "prompt";
     sess.judge = null;
     sess.heard = "";
@@ -1348,7 +1476,7 @@
     if (!speech.recognitionSupported()) sess.parentOpen = true;
     persistCursor();
     render();
-    if (speakNow) speech.speak(promptLine());
+    if (speakNow) speakThenListen(promptLine());
   }
 
   function startTask(index, speakNow) {
@@ -1491,32 +1619,95 @@
     enterPrompt(true);
   }
 
-  function onListen(el) {
+  function onListen(el, opts) {
     if (!S.session) return;
+    const auto = Boolean(opts && opts.auto);
+    const sess = S.session;
+    cancelAutoListen();
+    clearTimeout(modelTimer);
+    modelTimer = null;
+    clearTimeout(listenStartTimer);
     speech.cancel();
-    speech.unlock();
-    S.session.phase = "listening";
-    S.session.heard = "";
+    if (!auto) speech.unlock();
+    sess.phase = "listening";
+    sess.heard = "";
+    sess.listenNote = "";
+    sess.autoListening = auto;
     render();
-    speech.listen({
-      onPartial(text) {
-        const node = document.querySelector("[data-caption]");
-        if (node && text) node.textContent = text;
-      },
-    }).then((result) => {
-      if (!S.session || S.session.phase !== "listening") return;
-      const override = typeof window.__BOBO_HEARD === "string" ? window.__BOBO_HEARD : "";
-      if (override) {
-        judgeTranscript(override, (result && result.path) || "vendor-service");
+    const run = () => {
+      listenStartTimer = null;
+      if (S.session !== sess || sess.phase !== "listening") return;
+      if (S.restAsk) {
+        backToPrompt(sess, "");
         return;
       }
-      if (!result || !result.ok) {
-        showListenFailure(result || { reason: "unsupported" });
-        return;
-      }
-      judgeTranscript(result.transcript, result.path);
-    });
+      speech.listen({
+        onPartial(text) {
+          const node = document.querySelector("[data-caption]");
+          if (node && text) node.textContent = text;
+        },
+      }).then((result) => onListenResult(sess, result, auto));
+    };
+    if (auto) {
+      // A short 「叮咚」 tells the child it is their turn. The microphone opens after it ends.
+      chime("listen");
+      listenStartTimer = setTimeout(run, LISTEN_CHIME_MS);
+    } else {
+      run();
+    }
     if (el) el.dataset.pressed = "1";
+  }
+
+  function noteMicMiss(result) {
+    const apple = speech.isAppleTouch && speech.isAppleTouch();
+    if (result && result.ok) {
+      S.micMisses = 0;
+      return;
+    }
+    const silent = result && result.reason === "no-speech" && !result.sound && (result.nth || 0) > 1;
+    S.micMisses = silent ? (S.micMisses || 0) + 1 : 0;
+    if (flowApi.micLooksStuck(S.micMisses, apple)) S.micStuck = true;
+  }
+
+  function backToPrompt(sess, note) {
+    sess.phase = "prompt";
+    sess.listenNote = note;
+    render();
+  }
+
+  function onListenResult(sess, result, auto) {
+    if (!S.session || S.session !== sess || sess.phase !== "listening") return;
+    const override = typeof window.__BOBO_HEARD === "string" ? window.__BOBO_HEARD : "";
+    if (override) {
+      noteMicMiss({ ok: true });
+      judgeTranscript(override, (result && result.path) || "vendor-service");
+      return;
+    }
+    noteMicMiss(result);
+    if (!result || !result.ok) {
+      const failure = result || { reason: "unsupported" };
+      if (auto && S.restAsk) {
+        backToPrompt(sess, "");
+        return;
+      }
+      if (auto) {
+        const plan = flowApi.autoListenMiss(failure.reason);
+        if (plan === "tap-first") {
+          // This browser may want a tap before the microphone. Keep the button, stop auto.
+          S.autoBlocked = true;
+          backToPrompt(sess, "tap");
+          return;
+        }
+        if (plan === "nudge") {
+          backToPrompt(sess, "nohear");
+          speech.speak("波波還沒有聽到。再按一次，說給我聽。");
+          return;
+        }
+      }
+      showListenFailure(failure);
+      return;
+    }
+    judgeTranscript(result.transcript, result.path);
   }
 
   function judgeTranscript(transcript, path) {
@@ -1570,36 +1761,6 @@
     speech.speak(item.speak || "再看一看。");
   }
 
-  function onParentMark(mark) {
-    if (!S.session) return;
-    if (mark === "done") {
-      markEffort(true);
-      const child = "好棒！你做到了！";
-      if (!S.session.judge) {
-        S.session.judge = {
-          level: "got-it",
-          child,
-          parentHint: "家長標記為做到了。",
-          heard: S.session.heard || "",
-        };
-      }
-      S.session.phase = "feedback";
-      upsertRecord({
-        parentMark: "done",
-        level: S.session.judge.level,
-        childFeedback: S.session.judge.child,
-        parentHint: S.session.judge.parentHint,
-        skipped: false,
-      });
-      render();
-      speech.speak(child);
-      chime("got");
-      return;
-    }
-    upsertRecord({ parentMark: "again" });
-    enterPrompt(true);
-  }
-
   function continueAfterReward() {
     S.session = null;
     const index = S.plan.tasks.findIndex((task) => !task.done);
@@ -1626,6 +1787,9 @@
   }
 
   function goHome() {
+    cancelAutoListen();
+    clearTimeout(listenStartTimer);
+    listenStartTimer = null;
     speech.stopListen();
     speech.cancel();
     if (S.session && S.session.mode === "daily" && S.session.phase !== "reward") persistCursor();
@@ -1657,12 +1821,34 @@
     if (speech.unlock) speech.unlock();
     if (speech.refreshVoices) speech.refreshVoices();
     const act = el.dataset.act;
+    // Any tap wins over a listen that was about to start by itself, except opening the
+    // parent help box, which a parent may do while the child listens to the prompt.
+    if (act !== "parent-toggle") cancelAutoListen();
     if (act === "listen") {
       onListen(el);
       return;
     }
     if (act === "stop-listen") {
+      if (listenStartTimer && S.session && S.session.phase === "listening") {
+        clearTimeout(listenStartTimer);
+        listenStartTimer = null;
+        backToPrompt(S.session, "");
+        return;
+      }
       speech.stopListen();
+      return;
+    }
+    if (act === "reload-mic") {
+      if (S.session && S.session.mode === "daily") persistCursor();
+      speech.stopListen();
+      speech.cancel();
+      window.location.reload();
+      return;
+    }
+    if (act === "auto-listen") {
+      S.meta.autoListen = el.dataset.id === "on";
+      store.saveMeta(S.meta);
+      render();
       return;
     }
     if (act === "who") {
@@ -1873,9 +2059,16 @@
       return;
     }
     if (act === "begin") { enterPrompt(true); return; }
-    if (act === "replay") { speech.speak(promptLine()); return; }
+    if (act === "replay") {
+      if (S.session && S.session.phase === "prompt") speakThenListen(promptLine());
+      else speech.speak(promptLine());
+      return;
+    }
     if (act === "replay-feedback") {
-      if (S.session && S.session.judge) speech.speak(S.session.judge.child);
+      if (S.session && S.session.judge) {
+        const step = S.session.selfStep;
+        runSelfStep(step && step.effort ? flowApi.EFFORT : S.session.judge.child);
+      }
       return;
     }
     if (act === "replay-done") {
@@ -1890,14 +2083,15 @@
     if (act === "slow") {
       const item = currentItem();
       if (item && S.session && S.session.kind === "articulation") {
-        speech.speakSeq(Array.from(item.text).concat(item.text));
+        const line = Array.from(item.text).concat(item.text);
+        if (S.session.phase === "prompt") speakThenListen(line);
+        else speech.speakSeq(line);
       }
       return;
     }
     if (act === "next") { advance(); return; }
     if (act === "retry") { enterPrompt(true, true); return; }
     if (act === "choose") { onChoose(el); return; }
-    if (act === "mark") { onParentMark(el.dataset.mark); return; }
     if (act === "parent-toggle") {
       S.session.parentOpen = !S.session.parentOpen;
       render();
@@ -2570,7 +2764,10 @@
     document.addEventListener("pointercancel", () => { clearTimeout(holdTimer); });
     document.addEventListener("click", onClick);
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "hidden") analyticsApi.flush();
+      if (document.visibilityState === "hidden") {
+        cancelAutoListen();
+        analyticsApi.flush();
+      }
     });
     if (judgeApi.absorbWords) judgeApi.absorbWords(data.words);
     document.addEventListener("input", (event) => {
