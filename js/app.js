@@ -555,7 +555,7 @@
     return `
       <header class="top home-top">
         <button type="button" class="who-mini" data-act="who" aria-label="換人，現在是${esc(name)}">
-          <span class="avatar" style="background:${esc(color)}">${avatar}</span>
+          <span class="avatar avatar-initial" style="background:${esc(color)}">${esc(Array.from(name)[0] || avatar)}</span>
           <span>${esc(name)}</span>
         </button>
         <button type="button" class="coin-chip" data-act="shop" aria-label="金幣 ${S.rewards.coins || 0}">

@@ -974,3 +974,4 @@ details summary { font-weight: 800; cursor: pointer; }
 .home-tiles .tile.locked > .ico { filter: grayscale(0.8); opacity: 0.55; }
 .tile-lock { position: absolute; top: 6px; right: 8px; }
 .tile-lock .ico { width: 24px !important; height: 24px !important; }
+.avatar-initial { color: #fff; font-weight: 900; font-size: 1.1rem !important; }
