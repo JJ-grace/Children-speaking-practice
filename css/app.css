@@ -700,8 +700,6 @@ details summary { font-weight: 800; cursor: pointer; }
   font-size: 1.05rem;
 }
 .seg-btn.on { background: var(--teal); color: #fff; }
-.star-row { display: flex; justify-content: center; gap: 10px; font-size: 1.6rem; }
-.star-row i.on { filter: none; }
 .home-tiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
 .tile {
   grid-column: span 2;
@@ -719,8 +717,6 @@ details summary { font-weight: 800; cursor: pointer; }
   gap: 2px;
   position: relative;
 }
-.tile:nth-child(4) { grid-column: 2 / span 2; }
-.tile:nth-child(5) { grid-column: 4 / span 2; }
 .tile-ico { font-size: 1.8rem; line-height: 1; }
 .tile.locked { opacity: 0.72; }
 .tile .lock { position: absolute; top: 6px; right: 8px; font-size: 0.95rem; }
@@ -836,3 +832,200 @@ details summary { font-weight: 800; cursor: pointer; }
   padding: 10px 0 calc(6px + env(safe-area-inset-bottom));
   background: linear-gradient(to bottom, rgba(243, 236, 223, 0), var(--bg) 35%);
 }
+
+/* ---------- Icons ---------- */
+.ico { display: block; width: 1em; height: 1em; flex: none; overflow: visible; }
+.top .home-back .ico { width: 34px; height: 34px; }
+.coin-chip .ico { width: 30px; height: 30px; }
+
+/* ---------- Home: 繪本風 ----------
+   Same look as the story pictures: cream paper, pastel fills, a thin warm-brown line.
+   The friend lives in a small room that takes the space left on the screen. */
+.home-screen {
+  --line: #7b5a45;
+  --paper: #fffdf8;
+  --edge: #eadbc6;
+  gap: 12px;
+  min-height: calc(100dvh - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+.home-top { gap: 8px; }
+.home-top .who-mini,
+.home-top .coin-chip {
+  min-height: 46px;
+  padding: 3px 14px 3px 3px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1.5px solid var(--edge, #eadbc6);
+  font-size: 1.05rem;
+  color: #4a3a2e;
+}
+.home-top .who-mini .avatar { width: 38px; height: 38px; font-size: 1.3rem; }
+.home-top .coin-chip { padding: 3px 16px 3px 6px; font-size: 1.15rem; gap: 6px; }
+.home-top .gear {
+  width: 46px; min-width: 46px; min-height: 46px;
+  border-radius: 50%;
+  background: #fff;
+  border: 1.5px solid #eadbc6;
+  opacity: 1;
+}
+.home-top .gear .ico { width: 30px; height: 30px; }
+
+.home-screen .pet-stage-wrap { flex: 1; display: flex; }
+.home-screen .pet-stage {
+  position: relative;
+  flex: 1;
+  min-height: 240px;
+  overflow: hidden;
+  border-radius: 30px;
+  background: linear-gradient(#fff4e2, #fde6cc);
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0 0 12%;
+  box-shadow: 0 4px 0 rgba(78, 46, 18, 0.05);
+}
+.home-screen .pet-stage.room-sunny { background: linear-gradient(#fff3c4, #fde4b6); }
+.home-screen .pet-stage.room-flower { background: linear-gradient(#fdebf1, #fbe1e6); }
+.home-screen .pet-stage.room-night { background: linear-gradient(#dfe7f8, #eee6f4); }
+.home-screen .pet-stage.room-shop { background: linear-gradient(#fff1d6, #fbdccb); }
+.room-floor {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 27%;
+  background: #f2d2ad;
+  border-top: 3px solid #e2bb92;
+}
+.room-rug {
+  position: absolute; left: 50%; bottom: 9%;
+  width: 62%; height: 16%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: #f7c4bd;
+  box-shadow: inset 0 0 0 9px #f7c4bd, inset 0 0 0 11px rgba(255, 255, 255, 0.7);
+}
+.room-window { position: absolute; top: 9%; right: 7%; width: 25%; max-width: 92px; height: auto; }
+.room-plant { position: absolute; left: 7%; bottom: 21%; width: 9%; max-width: 34px; height: auto; }
+.home-screen .pet-stage .bobo-wrap { position: relative; z-index: 1; width: min(184px, 27dvh, 50vw); }
+.pet-tag {
+  position: absolute; top: 14px; left: 14px; z-index: 2;
+  display: inline-flex; align-items: baseline; gap: 6px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1.5px solid #eadbc6;
+  font-size: 0.85rem; color: #8a7564; font-weight: 700;
+}
+.pet-tag b { color: #4a3a2e; font-size: 1rem; }
+.home-screen .feed-badge {
+  right: 14px; bottom: 14px;
+  width: auto; height: 48px;
+  padding: 0 14px 0 8px;
+  gap: 4px;
+  border-radius: 999px;
+  border: 1.5px solid #eadbc6;
+  box-shadow: none;
+}
+.home-screen .feed-badge .ico { width: 34px; height: 34px; }
+.home-screen .feed-badge .feed-count {
+  position: static; min-width: 0; height: auto; padding: 0;
+  background: none; color: #4a3a2e; font-size: 1.15rem; line-height: 1; font-weight: 800;
+}
+
+.home-cta {
+  appearance: none;
+  border: 0;
+  width: 100%;
+  min-height: 88px;
+  border-radius: 26px;
+  background: #f4845f;
+  color: #fff;
+  box-shadow: 0 6px 0 #e06d4a;
+  margin-bottom: 6px;
+  display: flex; align-items: center; justify-content: center; gap: 14px;
+  font: inherit;
+  touch-action: manipulation;
+}
+.home-cta:active { transform: translateY(4px); box-shadow: 0 2px 0 #e06d4a; }
+.home-cta > .ico { width: 58px; height: 58px; }
+.cta-text { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.cta-text b { font-size: 1.55rem; font-weight: 900; letter-spacing: 0.04em; line-height: 1.15; }
+.cta-stars { display: flex; gap: 8px; }
+.cta-stars i {
+  width: 20px; height: 20px;
+  background: rgba(255, 255, 255, 0.45);
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+.cta-stars i.on { background: #ffe08a; }
+
+.home-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.home-tiles .tile {
+  grid-column: span 2;
+  min-height: 92px;
+  border-radius: 24px;
+  background: #fffdf8;
+  border: 1.5px solid #eadbc6;
+  box-shadow: 0 4px 0 rgba(78, 46, 18, 0.05);
+  gap: 4px;
+  color: #4a3a2e;
+}
+.home-tiles .tile .ico { width: 50px; height: 50px; }
+.home-tiles .tile.wide { grid-column: span 3; min-height: 80px; flex-direction: row; gap: 12px; }
+.home-tiles .tile.wide .ico { width: 54px; height: 54px; }
+.home-tiles .tile-label { font-size: 1.05rem; font-weight: 800; }
+.home-tiles .tile.wide .tile-label { font-size: 1.2rem; }
+.home-tiles .tile.locked { opacity: 1; background: #f4ece1; color: #8a7564; }
+.home-tiles .tile.locked > .ico { filter: grayscale(0.8); opacity: 0.55; }
+.tile-lock { position: absolute; top: 6px; right: 8px; }
+.tile-lock .ico { width: 24px !important; height: 24px !important; }
+.avatar-initial { color: #fff; font-weight: 900; font-size: 1.1rem !important; }
+
+/* ---------- 繪本風 across the app ----------
+   One palette with the story pictures: cream paper, warm-brown line, coral action buttons
+   with a little thickness, and the hand-drawn icons in place of emoji on buttons and titles. */
+:root {
+  --bg: #f7efe3;
+  --ink: #4a3a2e;
+  --soft: #7d6a5b;
+  --card: #fffdf8;
+  --line: #eadbc6;
+  --teal: #ec7650;
+  --teal-dark: #7b5a45;
+  --edge: #cf5f3c;
+  --shadow: 0 4px 0 rgba(78, 46, 18, 0.06);
+}
+body {
+  background:
+    radial-gradient(circle at 8% -12%, #fffaf0 0, transparent 42%),
+    radial-gradient(circle at 110% 0%, #fde9da 0, transparent 34%),
+    var(--bg);
+}
+.btn-primary { background: var(--teal); color: #fff; box-shadow: 0 5px 0 var(--edge); margin-bottom: 5px; }
+.btn-primary:active { background: var(--teal); transform: translateY(3px); box-shadow: 0 2px 0 var(--edge); }
+.btn-ghost { background: var(--card); color: var(--teal-dark); border: 1.5px solid var(--line); box-shadow: 0 4px 0 #efe2cf; margin-bottom: 4px; }
+.btn-ghost:active { transform: translateY(2px); box-shadow: 0 2px 0 #efe2cf; }
+.btn-gold { box-shadow: 0 5px 0 #d99a1a; margin-bottom: 5px; }
+.btn-tiny { box-shadow: none; margin-bottom: 0; color: var(--teal-dark); }
+.btn-tiny:active { transform: none; }
+.hero, .card, .area-card, .mini-card, .parent-box, .history-card, .story-card, .group-card,
+.shop-row, .collect, .feedback, .choices .choice, .seg-btn, .pet-card, .who-card {
+  border: 1.5px solid var(--line);
+  box-shadow: var(--shadow);
+}
+.choice.ok { border-color: #8cc47a; background: #eef8e8; }
+.choice.hinted { border-color: var(--gold); }
+.chip.on, .seg-btn.on { background: var(--teal); border-color: var(--teal); color: #fff; }
+.seg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.seg-btn .ico { width: 26px; height: 26px; }
+.area-emoji .ico { width: 44px; height: 44px; }
+.shop-row small { display: inline-flex; align-items: center; gap: 4px; }
+.shop-row small .ico { width: 22px; height: 22px; }
+.btn-ico .ico { width: 1.15em; height: 1.15em; }
+.btn-tiny .btn-ico .ico { width: 1.4em; height: 1.4em; }
+.listen-cue .ico { width: 54px; height: 54px; }
+.stage-ico .ico { width: 0.9em; height: 0.9em; }
+.home-back { color: var(--teal-dark); }
+/* Story stars drawn like the practice-button stars. */
+.ls-stars { display: flex; justify-content: center; gap: 8px; font-size: 0; }
+.ls-stars i {
+  width: 34px; height: 34px;
+  background: #eadbc6;
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+.ls-stars i.on { background: var(--gold); }
