@@ -57,7 +57,7 @@ node scripts/inventory.js > /tmp/bobo-lines.json
 python3 scripts/generate_audio.py /tmp/bobo-lines.json
 ```
 
-需要 Python 套件 `edge-tts`，以及 `ffmpeg`。聲音是 `zh-TW-HsiaoChenNeural`，語速 `-12%`。
+需要 Python 套件 `edge-tts`，以及 `ffmpeg`。聲音是 `zh-TW-HsiaoChenNeural`，語速 `-12%`。每一句都會調到同樣的音量（-19.5 LUFS），單字和長句一樣大聲。想把舊的錄音也重新對齊音量，在第二行指令後面加 `--renormalize`。
 
 ## 發音是怎麼判斷的
 
