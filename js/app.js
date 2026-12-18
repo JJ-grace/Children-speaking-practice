@@ -70,6 +70,8 @@
   const AUTO_LISTEN_DELAY = 350;
   const LISTEN_CHIME_MS = 450;
   const SELF_ADVANCE_DELAY = 1400;
+  const INTRO_DELAY = 700;
+  const REWARD_DELAY = 2200;
   const SELF_RETRY_DELAY = 500;
 
   function esc(value) {
@@ -130,6 +132,45 @@
   function petArt(mood) {
     const who = currentPet();
     return mascot.petHtml(who.id, mood, S.rewards && S.rewards.outfit);
+  }
+
+  // Lines written for 波波, said by the pet the child chose. The spoken versions are already
+  // recorded; screens show the same words so what a child hears matches what a parent reads.
+  function petLine(text) {
+    const who = currentPet();
+    if (who.id === "bobo" && !who.custom) return text;
+    const generic = {
+      "我是波波。今天有四個小任務。準備好就開始。": speakPet("hello"),
+      "今天的練習做完了。想再玩，就按再練一輪。": petsApi.lines.dayDone,
+      "又練完一輪了。你真的很認真。": petsApi.lines.extraDone,
+      "我們再練一輪。這次換新的題目。": petsApi.lines.extraStart,
+      "你好棒！波波升級了！": petsApi.lines.levelUp,
+      "哇，新衣服！波波好開心。": petsApi.lines.outfit,
+      "波波告訴你，是這個。": petsApi.lines.tell,
+      "波波還沒有聽到。再按一次，說給我聽。": petsApi.lines.noHear,
+      "波波現在聽不到麥克風。請爸爸媽媽幫忙聽一聽。": petsApi.lines.noMic,
+      "波波這次沒聽清楚。可以再試，或請爸爸媽媽聽。": petsApi.lines.unclear,
+      "這支手機還不能聽台灣中文。請爸爸媽媽幫忙聽一聽。": petsApi.lines.noTaiwan,
+      "好棒！波波聽到了！": "好棒！聽到了！",
+      "波波聽到了，一樣一樣！": petsApi.lines.heardSame,
+      "波波聽到你說的話了。": "聽到你說的話了。",
+      "第一個小任務。跟波波說兩個詞。": "第一個小任務。跟我說兩個詞。",
+      "第三個小任務。看圖片，說給波波聽。": "第三個小任務。看圖片，說給我聽。",
+      "最後一個小任務。再跟波波說兩個詞。": "最後一個小任務。再跟我說兩個詞。",
+      "看圖片，說給波波聽。一共四題。": "看圖片，說給我聽。一共四題。",
+      "今天有四個小任務。第一個，跟波波說。第二個，找出來。第三個，說一說。最後一個，再玩兩個音。": "今天有四個小任務。第一個，跟我說。第二個，找出來。第三個，說一說。最後一個，再玩兩個音。",
+    };
+    return generic[text] || text;
+  }
+
+  // Words on screen that name the friend. Item prompts that say 「說給波波聽」 keep their
+  // recorded wording, and the 波波 in stories is a character, so neither goes through here.
+  function petText(text) {
+    const line = petLine(text);
+    if (line !== text) return line;
+    const who = currentPet();
+    if ((who.id === "bobo" && !who.custom) || String(text).includes("說給波波聽")) return text;
+    return String(text).replace(/波波/g, who.name);
   }
 
   function speakPet(key) {
@@ -439,7 +480,10 @@
     try {
       app.dataset.voice = S.voiceStatus || "pending";
       const bare = S.route === "who" || S.route === "add-profile";
-      app.innerHTML = `${bare ? "" : topbar()}${banner()}${view()}`;
+      const gate = S.parentCheck && S.route !== "parent"
+        ? `<div class="overlay"><div class="sheet" role="dialog" aria-label="家長"><p>這是給爸爸媽媽的。請按住「家長」或⚙️。</p><button type="button" class="btn btn-primary" data-act="parent">我是家長</button><button type="button" class="btn btn-ghost" data-act="parent-close">回去玩</button></div></div>`
+        : "";
+      app.innerHTML = `${bare ? "" : topbar()}${banner()}${view()}${gate}`;
     } catch (err) {
       app.textContent = "畫面沒有順利打開。請重新整理一次。";
       console.error(err);
@@ -479,9 +523,11 @@
   function topbar() {
     if (S.route === "home") return homeBar();
     const level = levelFor(S.rewards.xp);
-    const bar = flowApi.barFor(S.route);
+    const bar = S.route === "pick-pet" && !S.meta.petChosen ? { left: "" } : flowApi.barFor(S.route);
     const left = bar.left === "who"
       ? `<button type="button" class="icon-btn" data-act="who" aria-label="換人"><span class="btn-ico">🔄</span><span>換人</span></button>`
+      : !bar.left
+      ? `<span class="icon-btn" aria-hidden="true"></span>`
       : `<button type="button" class="icon-btn home-back" data-act="home" aria-label="回家"><span class="btn-ico">🏠</span><span>回家</span></button>`;
     return `
       <header class="top">
@@ -491,7 +537,7 @@
           <span>${esc(level.name)}</span>
         </div>
         <button type="button" class="coin-chip" data-act="shop" aria-label="金幣 ${S.rewards.coins || 0}"><span aria-hidden="true">🪙</span><strong>${S.rewards.coins || 0}</strong></button>
-        <button type="button" class="text-btn" data-act="parent">家長</button>
+        <button type="button" class="text-btn gear-hold" data-act="parent-hold" aria-label="家長，請按住">家長</button>
       </header>
     `;
   }
@@ -614,7 +660,6 @@
             </button>
           `).join("")}
         </div>
-        ${S.parentCheck ? `<div class="overlay"><div class="sheet" role="dialog" aria-label="家長"><p>這是給爸爸媽媽的。</p><button type="button" class="btn btn-primary" data-act="parent">我是家長</button><button type="button" class="btn btn-ghost" data-act="parent-close">回去玩</button></div></div>` : ""}
         ${S.voiceNote ? `<p class="whisper">${esc(S.voiceNote)}</p>` : ""}
       </div>
     `;
@@ -647,8 +692,8 @@
         ${progressBits()}
         <section class="hero">
           <div class="stage" style="--tint:#F8E3B0"><span aria-hidden="true">${icon}</span></div>
-          <h1>${esc(S.session.title)}</h1>
-          <p class="prompt">${esc(S.session.intro)}</p>
+          <h1>${esc(petText(S.session.title))}</h1>
+          <p class="prompt">${esc(petText(S.session.intro))}</p>
           <button type="button" class="btn btn-primary" data-act="begin">${ico("▶️", "開始")}</button>
         </section>
       </div>
@@ -673,7 +718,7 @@
         ${phase === "feedback" ? renderFeedback() : ""}
         ${phase === "prompt" && kind === "comprehension" ? `<div class="dock"><button type="button" class="btn btn-ghost" data-act="replay">${ico("🔊", "再聽一次")}</button></div>` : ""}
         ${kind === "comprehension" ? renderChoices(item) : ""}
-        ${phase === "prompt" && kind === "comprehension" ? `<button type="button" class="btn btn-tiny" data-act="next">${ico("➡️", "先到下一個")}</button>` : ""}
+        ${phase === "prompt" && kind === "comprehension" && skipAllowed() ? `<button type="button" class="btn btn-tiny" data-act="next">${ico("➡️", "先到下一個")}</button>` : ""}
         ${phase === "prompt" && kind !== "comprehension" ? renderPromptDock(item) : ""}
         ${phase === "feedback" ? renderFeedbackDock() : ""}
         ${phase !== "listening" && S.micStuck ? micStuckBox() : ""}
@@ -718,18 +763,30 @@
       `;
     }
     const note = S.session.listenNote === "nohear"
-      ? `<p class="caption">想說的時候，按「我來說」。</p>`
+      ? "想說的時候，按「我來說」。"
       : S.session.listenNote === "tap"
-      ? `<p class="caption">按「我來說」，再說給${esc(currentPet().name)}聽。</p>`
+      ? `按「我來說」，再說給${currentPet().name}聽。`
       : "";
+    // The caption line keeps its height even when empty, so the buttons do not move just
+    // as the child reaches for 「我來說」.
     return `
-      ${note}
+      <p class="caption caption-slot">${note ? esc(note) : "&nbsp;"}</p>
       <div class="dock">
         <button type="button" class="btn btn-primary" data-act="listen" data-listen-target="${esc(target)}">${ico("🎤", "我來說")}</button>
         ${listenTools}
-        <button type="button" class="btn btn-tiny" data-act="next">${ico("➡️", "下一個")}</button>
+        ${skipAllowed() ? `<button type="button" class="btn btn-tiny" data-act="next">${ico("➡️", "下一個")}</button>` : ""}
       </div>
     `;
+  }
+
+  function skipAllowed() {
+    const sess = S.session;
+    if (!sess) return true;
+    return flowApi.canSkip({
+      attempts: sess.attempts,
+      supported: sess.kind === "comprehension" ? true : speech.recognitionSupported(),
+      stuck: Boolean(S.micStuck),
+    });
   }
 
   function renderFeedback() {
@@ -740,16 +797,20 @@
     return `
       <button type="button" class="feedback" data-act="replay-feedback" data-level="${esc(result.level)}">
         ${stars ? confetti() : ""}
-        <span class="feedback-say">${esc(result.child)}</span>
+        <span class="feedback-say">${esc(petText(result.child))}</span>
         <span class="replay-hint">按這裡再聽一次</span>
       </button>
-      ${result.heard ? `<p class="${heardClass}">${esc(currentPet().name)}聽到：${esc(result.heard)}</p>` : ""}
+      ${result.heard && S.session.kind !== "comprehension" ? `<p class="${heardClass}">${esc(currentPet().name)}聽到：${esc(result.heard)}</p>` : ""}
     `;
   }
 
   function renderFeedbackDock() {
     const result = S.session.judge;
     const plan = flowApi.retryPlan(result && result.level, S.session.attempts);
+    // Picture questions are answered by tapping, so there is no microphone to try again with.
+    if (S.session.kind === "comprehension") {
+      return `<div class="dock"><button type="button" class="btn btn-primary" data-act="next">${ico("➡️", "下一個")}</button></div>`;
+    }
     const retry = `<button type="button" class="btn ${plan.primary === "retry" ? "btn-primary" : "btn-tiny"}" data-act="retry">${ico("🎤", "再試一次")}</button>`;
     const next = `<button type="button" class="btn ${plan.primary === "next" ? "btn-primary" : "btn-tiny"}" data-act="next">${ico("➡️", "下一個")}</button>`;
     return `<div class="dock">${plan.primary === "retry" ? retry + next : next + retry}</div>`;
@@ -763,15 +824,19 @@
   function renderChoices(item) {
     const revealed = S.session.revealed;
     const done = S.session.phase === "feedback";
+    const picked = S.session.wrongPicks || [];
+    const choices = daily.choiceOrder(item, choiceSeed());
     return `
-      <div class="choices">
-        ${daily.choiceOrder(item, choiceSeed()).map((choice) => {
+      <div class="choices n${choices.length}">
+        ${choices.map((choice) => {
+          const tried = !choice.ok && picked.includes(choice.name);
           const cls = [
             "choice",
             done && choice.ok ? "ok" : "",
             revealed && choice.ok ? "hinted" : "",
+            tried ? "tried" : "",
           ].filter(Boolean).join(" ");
-          return `<button type="button" class="${cls}" data-act="choose" data-ok="${choice.ok ? "1" : "0"}" data-name="${esc(choice.name)}" ${done ? "disabled" : ""} aria-label="${esc(choice.name)}"><span class="pic">${choice.emoji}</span></button>`;
+          return `<button type="button" class="${cls}" data-act="choose" data-ok="${choice.ok ? "1" : "0"}" data-name="${esc(choice.name)}" ${done || tried ? "disabled" : ""} aria-label="${esc(choice.name)}"><span class="pic">${choice.emoji}</span></button>`;
         }).join("")}
       </div>
     `;
@@ -791,7 +856,7 @@
         ${open ? `
           <div class="parent-inner">
             ${hint}
-            ${result ? `<p>${esc(result.parentHint)}</p>` : `<p class="whisper">孩子可以自己練：說完波波會回應，沒說到會再示範，試幾次就到下一題。這不是分數。</p>`}
+            ${result ? `<p>${esc(result.parentHint)}</p>` : `<p class="whisper">孩子可以自己練：說完${esc(currentPet().name)}會回應，沒說到會再示範，試幾次就到下一題。這不是分數。</p>`}
             ${path}
           </div>
         ` : ""}
@@ -809,8 +874,8 @@
           <div class="bobo-wrap grow-${levelFor(S.rewards.xp).level}">${petArt("jump")}</div>
           <h1>你好棒</h1>
           <p class="prompt">完成一個小任務了。願意玩，就很棒。</p>
-          ${sticker ? `<div class="sticker pop"><b>${sticker.emoji}</b><span>${esc(sticker.name)}</span></div>` : `<p class="lead">波波好開心。</p>`}
-          ${level ? `<p class="prompt">波波升級了！現在是${esc(level.name)}。</p>` : ""}
+          ${sticker ? `<div class="sticker pop"><b>${sticker.emoji}</b><span>${esc(sticker.name)}</span></div>` : `<p class="lead">${esc(currentPet().name)}好開心。</p>`}
+          ${level ? `<p class="prompt">${esc(currentPet().name)}升級了！現在是${esc(level.name)}。</p>` : ""}
           ${level && level.storyId ? `<p class="whisper">新故事打開了。今天的小任務做完就可以聽。</p>` : ""}
           <button type="button" class="btn btn-primary" data-act="continue-reward">${more ? "繼續下一個" : "今天先到這裡"}</button>
         </section>
@@ -825,7 +890,7 @@
         <section class="hero">
           <div class="bobo-wrap grow-${levelFor(S.rewards.xp).level}">${petArt("happy")}</div>
           <h1>這一組玩完了</h1>
-          <p class="lead">${S.session.pendingLevel ? `波波升級了！現在是${esc(S.session.pendingLevel.name)}。` : "你願意說，就很棒。"}</p>
+          <p class="lead">${S.session.pendingLevel ? `${esc(currentPet().name)}升級了！現在是${esc(S.session.pendingLevel.name)}。` : "你願意說，就很棒。"}</p>
           <button type="button" class="btn btn-primary" data-act="home">回首頁</button>
           ${more ? `<button type="button" class="btn btn-ghost" data-act="more-words">再玩幾個</button>` : ""}
         </section>
@@ -840,7 +905,7 @@
         <section class="hero">
           <div class="bobo-wrap grow-${level.level}">${petArt(S.rewards.openedTreasure === S.plan.date ? "jump" : "happy")}</div>
           <h1>${(S.plan.round || 0) > 0 ? "這一輪也做完了" : "今天的練習做完了"}</h1>
-          <p class="lead">${(S.plan.round || 0) > 0 ? "你真的很認真。想再玩，還可以再練一輪。" : "波波好開心。想再玩，就再練一輪。"}</p>
+          <p class="lead">${(S.plan.round || 0) > 0 ? "你真的很認真。想再玩，還可以再練一輪。" : `${esc(currentPet().name)}好開心。想再玩，就再練一輪。`}</p>
           ${renderTreasure()}
           <button type="button" class="btn btn-primary" data-act="extra-round">${ico("🔁", "再練一輪")}</button>
           <button type="button" class="btn btn-ghost" data-act="stickers">${ico("📒", "看貼紙")}</button>
@@ -909,7 +974,7 @@
       const prize = S.treasurePrize;
       if (!prize) return `<p class="whisper">今天的寶盒已經打開了。</p>`;
       const item = prize.item;
-      return `<div class="treasure open"><b>${item ? item.emoji : "✨"}</b><span>${item ? esc(item.name) : "波波的禮物"}</span></div>`;
+      return `<div class="treasure open"><b>${item ? item.emoji : "✨"}</b><span>${item ? esc(item.name) : `${esc(currentPet().name)}的禮物`}</span></div>`;
     }
     return `<button type="button" class="treasure" data-act="open-treasure" aria-label="打開今天的寶盒"><b>🥚</b><span>打開今天的寶盒</span></button>`;
   }
@@ -926,14 +991,14 @@
         <div class="level-track">
           ${data.levels.map((item) => `<div class="level-pip ${S.rewards.xp >= item.xp ? "on" : ""}">${esc(item.name)}</div>`).join("")}
         </div>
-        <h2>波波的衣服</h2>
+        <h2>${esc(currentPet().name)}的衣服</h2>
         <div class="outfit-row">
           ${data.outfits.map((item) => {
             const have = S.rewards.ownedOutfits.includes(item.id);
             return `<button type="button" class="outfit ${have ? "" : "locked"} ${outfit === item.id ? "on" : ""}" data-act="wear" data-id="${esc(item.id)}" ${have ? "" : "disabled"}><b>${item.emoji}</b><span>${esc(item.name)}</span></button>`;
           }).join("")}
         </div>
-        <p class="whisper">做完小任務會拿到貼紙。衣服是玩完一天或波波長大時得到的。沒有的不會消失。</p>
+        <p class="whisper">做完小任務會拿到貼紙。衣服是玩完一天或${esc(currentPet().name)}長大時得到的。沒有的不會消失。</p>
         ${data.albums.map((album) => `
           <section class="album">
             <h2>${esc(album.name)}</h2>
@@ -958,7 +1023,7 @@
       <div data-screen="stories" class="view">
         <h1>小故事</h1>
         <h2>聽故事再說</h2>
-        <p class="whisper">先聽波波說故事，回答問題，再一張一張說回來。</p>
+        <p class="whisper">先聽${esc(currentPet().name)}說故事，回答問題，再一張一張說回來。</p>
         ${(data.listenStories || []).map((story) => `
           <button type="button" class="story-card ls-card" data-act="ls-open" data-id="${esc(story.id)}">
             <img class="ls-thumb" src="${esc(story.panels[0].img)}" alt="" loading="lazy">
@@ -969,7 +1034,7 @@
           </button>
         `).join("")}
         <h2>聽故事</h2>
-        <p class="whisper">故事是玩完之後的獎勵。點開來，波波會念。</p>
+        <p class="whisper">故事是玩完之後的獎勵。點開來，${esc(currentPet().name)}會念。</p>
         ${data.stories.map((story) => {
           const open = openIds.has(story.id);
           return `
@@ -1116,6 +1181,7 @@
     const ticket = ls.ticket;
     ls.attempts = 0;
     ls.heard = "";
+    ls.micNote = "";
     if (!step) {
       finishLs();
       return;
@@ -1171,7 +1237,9 @@
     speech.cancel();
     if (!auto) speech.unlock();
     ls.phase = "listening";
+    ls.autoListening = !!auto;
     ls.heard = "";
+    ls.micNote = "";
     render();
     const run = () => {
       if (!lsAlive(ls, ticket)) return;
@@ -1239,6 +1307,7 @@
     });
     const reply = storyTalk.respond(story, step, judged, ls.attempts, self);
     ls.heard = judged.heard;
+    ls.micNote = reason && OPEN_PARENT.has(reason) ? (FAIL_CHILD[reason] || "") : "";
     ls.say = reply.line;
     ls.phase = reply.then === "wait" ? "wait" : "feedback";
     ls.level = judged.level;
@@ -1366,6 +1435,7 @@
     const panel = story.panels[panelIndex];
     const stage = step.type === "listen" ? "聽故事" : step.type === "ask" ? `問題 ${step.index + 1}／${story.questions.length}` : "換你說";
     const listening = ls.phase === "listening";
+    const answered = ls.phase === "feedback" || ls.phase === "wait";
     return `
       <div data-screen="listen-story" class="view ls" data-phase="${esc(ls.phase)}" data-step="${esc(step.type)}">
         <p class="whisper">${esc(story.title)}・${esc(stage)}</p>
@@ -1373,20 +1443,29 @@
         <div class="ls-strip" aria-hidden="true">
           ${story.panels.map((item, index) => `<img class="${index === panelIndex ? "on" : ""}" src="${esc(item.img)}" alt="">`).join("")}
         </div>
-        <p class="lead ls-say">${esc(ls.say)}</p>
-        ${ls.heard ? `<p class="ls-heard">波波聽到：「${esc(ls.heard)}」</p>` : ""}
-        ${listening ? `<p class="ls-heard" data-caption>波波在聽…</p>` : ""}
+        ${answered ? `
+          <div class="feedback ls-feedback" data-level="${esc(ls.level || "")}">
+            ${ls.level === "got-it" ? confetti() : ""}
+            <span class="feedback-say">${esc(ls.say)}</span>
+          </div>
+        ` : `<p class="lead ls-say">${esc(ls.say)}</p>`}
+        ${answered && ls.micNote ? `<p class="caption">${esc(petText(ls.micNote))}</p>` : ""}
+        ${ls.heard ? `<p class="heard">${esc(currentPet().name)}聽到：「${esc(ls.heard)}」</p>` : ""}
+        ${listening ? `
+          <div class="listen-cue" aria-hidden="true"><span>🎤</span></div>
+          <p class="caption" data-caption role="status">${esc(ls.autoListening ? "換你說了！" : `${currentPet().name}在聽…`)}</p>
+        ` : ""}
         ${step.type === "listen" ? `
           <button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔁", "再聽一次")}</button>
-          <button type="button" class="btn btn-ghost" data-act="ls-next">下一張</button>
+          <button type="button" class="btn btn-ghost" data-act="ls-next">${ico("➡️", "下一張")}</button>
         ` : ls.phase === "wait" ? `
-          <button type="button" class="btn btn-primary ls-big" data-act="ls-next">${ico("▶️", "下一個")}</button>
-          <button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔁", "再聽一次")}</button>
+          <button type="button" class="btn btn-primary ls-big" data-act="ls-next">${ico("➡️", "下一個")}</button>
+          <button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔊", "再聽一次")}</button>
         ` : listening ? `
-          <button type="button" class="btn btn-primary ls-big" data-act="ls-stop">${ico("✋", "我說完了")}</button>
+          <button type="button" class="btn btn-gold mic-live ls-big" data-act="ls-stop">${ico("🎤", "我說完了")}</button>
         ` : `
           <button type="button" class="btn btn-primary ls-big" data-act="ls-mic">${ico("🎤", "我來說")}</button>
-          <button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔁", "再聽一次")}</button>
+          <button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔊", "再聽一次")}</button>
         `}
       </div>
     `;
@@ -1481,7 +1560,7 @@
         ${report.accuracy.bySound.map((row) => `
           <p>${esc(focusLabel(row.id))}　最後 ${pct(row.eventualRate)}　第一次 ${pct(row.firstRate)}（${row.n}）${bar(row.eventualRate)}</p>
         `).join("")}
-        <h2>答錯的字</h2>
+        <h2>沒答對的題目</h2>
         <input class="report-search" data-report-q value="${esc(S.reportQuery || "")}" placeholder="找詞" maxlength="12">
         <div data-miss-list>${missCards(report.misses)}</div>
         <h2>題庫練過了</h2>
@@ -1819,6 +1898,7 @@
     sess.heard = "";
     sess.misses = 0;
     sess.revealed = false;
+    if (!keepAttempts) sess.wrongPicks = [];
     if (!keepAttempts) {
       sess.attempts = 0;
       sess.recordId = null;
@@ -1870,8 +1950,21 @@
     if (S.session.phase === "prompt") enterPrompt(speakNow);
     else {
       render();
-      if (speakNow) speech.speak(task.speak);
+      if (speakNow) carryOn(S.session, "intro", speech.speak(task.speak), INTRO_DELAY, () => enterPrompt(true));
     }
+  }
+
+  // After the intro line or the reward cheer has played, go on by themselves, so a child
+  // playing alone does not have to tap 「開始」 and 「繼續下一個」 for every small task.
+  // The buttons stay for anyone who taps first; leaving the screen cancels.
+  function carryOn(sess, phase, played, delay, go) {
+    Promise.resolve(played).then(() => {
+      setTimeout(() => {
+        if (S.session !== sess || sess.phase !== phase || S.route !== "session") return;
+        if (S.restAsk || S.parentCheck || document.visibilityState === "hidden") return;
+        go();
+      }, delay);
+    });
   }
 
   function onStartDay() {
@@ -1958,8 +2051,9 @@
         S.restAsk = false;
         render();
         if (round > 0 && round <= 2 && task.id === "say2") grantFood(`extra-${round}`);
-        speech.speak(sess.pendingLevel ? "你好棒！波波升級了！" : "你好棒，完成一個小任務了。");
+        const cheer = speech.speak(sess.pendingLevel ? "你好棒！波波升級了！" : "你好棒，完成一個小任務了。");
         chime("task");
+        carryOn(sess, "reward", cheer, REWARD_DELAY, continueAfterReward);
         return;
       }
       sess.phase = "round-end";
@@ -2111,7 +2205,10 @@
       }, null);
       return;
     }
-    el.classList.add("shake");
+    S.session.wrongPicks = (S.session.wrongPicks || []).concat(name);
+    render();
+    const again = Array.from(document.querySelectorAll(".choice")).find((node) => node.dataset.name === name);
+    if (again) again.classList.add("shake");
     speech.speak(item.speak || "再看一看。");
   }
 
@@ -2521,7 +2618,7 @@
       refreshPlan();
       return;
     }
-    if (act === "parent") { S.route = "parent"; render(); return; }
+    if (act === "parent") { S.parentCheck = false; S.route = "parent"; render(); return; }
     if (act === "stickers") { S.route = "stickers"; render(); return; }
     if (act === "stories") {
       if (S.route === "listen-story") {
@@ -2850,7 +2947,7 @@
         <label class="name-field">名字
           <input data-pet-name maxlength="6" value="${esc(S.meta.petName || "")}" placeholder="${esc((petsApi.pets.find((item) => item.id === chosen) || petsApi.pets[0]).name)}">
         </label>
-        <button type="button" class="btn btn-primary" data-act="save-pet">就選牠</button>
+        <div class="sticky-cta"><button type="button" class="btn btn-primary" data-act="save-pet">就選牠</button></div>
       </div>
     `;
   }
@@ -3078,31 +3175,7 @@
     S.route = "who";
     const rawSpeak = speech.speak.bind(speech);
     speech.speak = function speakWrapped(text) {
-      const who = currentPet();
-      const generic = {
-        "我是波波。今天有四個小任務。準備好就開始。": speakPet("hello"),
-        "今天的練習做完了。想再玩，就按再練一輪。": petsApi.lines.dayDone,
-        "又練完一輪了。你真的很認真。": petsApi.lines.extraDone,
-        "我們再練一輪。這次換新的題目。": petsApi.lines.extraStart,
-        "你好棒！波波升級了！": petsApi.lines.levelUp,
-        "哇，新衣服！波波好開心。": petsApi.lines.outfit,
-        "波波告訴你，是這個。": petsApi.lines.tell,
-        "波波還沒有聽到。再按一次，說給我聽。": petsApi.lines.noHear,
-        "波波現在聽不到麥克風。請爸爸媽媽幫忙聽一聽。": petsApi.lines.noMic,
-        "波波這次沒聽清楚。可以再試，或請爸爸媽媽聽。": petsApi.lines.unclear,
-        "這支手機還不能聽台灣中文。請爸爸媽媽幫忙聽一聽。": petsApi.lines.noTaiwan,
-        "好棒！波波聽到了！": "好棒！聽到了！",
-        "波波聽到了，一樣一樣！": petsApi.lines.heardSame,
-        "波波聽到你說的話了。": "聽到你說的話了。",
-        "第一個小任務。跟波波說兩個詞。": "第一個小任務。跟我說兩個詞。",
-        "第三個小任務。看圖片，說給波波聽。": "第三個小任務。看圖片，說給我聽。",
-        "最後一個小任務。再跟波波說兩個詞。": "最後一個小任務。再跟我說兩個詞。",
-        "看圖片，說給波波聽。一共四題。": "看圖片，說給我聽。一共四題。",
-        "今天有四個小任務。第一個，跟波波說。第二個，找出來。第三個，說一說。最後一個，再玩兩個音。": "今天有四個小任務。第一個，跟我說。第二個，找出來。第三個，說一說。最後一個，再玩兩個音。",
-      };
-      let next = text;
-      if (!(who.id === "bobo" && !who.custom) && generic[text]) next = generic[text];
-      return rawSpeak(next);
+      return rawSpeak(petLine(text));
     };
     let painted = false;
     speech.onVoiceStatus((status) => {
@@ -3126,7 +3199,7 @@
     });
     let holdTimer = null;
     document.addEventListener("pointerdown", (event) => {
-      const gear = event.target.closest(".gear");
+      const gear = event.target.closest(".gear, .gear-hold");
       if (!gear) return;
       clearTimeout(holdTimer);
       holdTimer = setTimeout(() => {

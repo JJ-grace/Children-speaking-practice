@@ -813,6 +813,26 @@ details summary { font-weight: 800; cursor: pointer; }
 .ls-strip img.on { opacity: 1; outline: 4px solid var(--gold, #e2b657); }
 .ls[data-phase="done"] .ls-strip img { opacity: 1; }
 .ls-say { font-size: 1.35rem; text-align: center; min-height: 2.6em; }
-.ls-heard { text-align: center; color: var(--soft); font-size: 1rem; }
 .ls-big { font-size: 1.3rem; min-height: 64px; }
 .ls-stars { text-align: center; font-size: 2rem; letter-spacing: 4px; }
+
+/* Three picture answers sit in one row instead of 2 + 1. */
+.choices.n3 { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.choices.n3 .choice { min-height: 112px; }
+.choices.n3 .choice .pic { font-size: 56px; }
+/* A picture the child already tried fades, so the same wrong one is not tapped again. */
+.choice.tried { opacity: 0.35; filter: grayscale(0.7); box-shadow: none; }
+
+/* One reserved line above the buttons, so they do not jump when a hint appears. */
+.caption-slot { min-height: 1.6em; }
+
+/* Parent settings: the name box gets the room, the two buttons only what they need. */
+.profile-row .btn { width: auto; flex: none; min-height: 44px; padding: 8px 12px; }
+
+/* Keep 「就選牠」 in reach while the pets scroll. */
+.sticky-cta {
+  position: sticky;
+  bottom: 0;
+  padding: 10px 0 calc(6px + env(safe-area-inset-bottom));
+  background: linear-gradient(to bottom, rgba(243, 236, 223, 0), var(--bg) 35%);
+}

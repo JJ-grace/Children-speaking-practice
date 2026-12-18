@@ -70,3 +70,15 @@ test("practice events stay on the device unless a sender is attached", () => {
   assert.equal(clean({ round: 0, source: "extra" }).source, "plan");
   setDeliver(null);
 });
+
+test("nothing heard (microphone could not be used) is not counted as a wrong answer", () => {
+  const today = "2026-12-18";
+  const history = [
+    { date: today, area: "articulation", itemId: "b1-ch-022", target: "長頸鹿", level: "none", attempts: 1, focus: "ch" },
+    { date: today, area: "articulation", itemId: "b1-sh-039", target: "書本", level: "got-it", attempts: 0, focus: "sh" },
+  ];
+  const report = summarize(history, data, "today", today, judge);
+  assert.equal(report.accuracy.overall.n, 1);
+  assert.equal(report.accuracy.overall.eventualRate, 1);
+  assert.equal(report.misses.length, 0);
+});

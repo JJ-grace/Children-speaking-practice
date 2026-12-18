@@ -30,8 +30,11 @@
     return weekKey(date) && weekKey(date) === weekKey(today);
   }
 
+  // A row counts toward 「對了」 only when the child actually answered. Level "none" means
+  // nothing was heard (the microphone could not be used, or no sound came), which says
+  // nothing about the child's speech.
   function counted(row) {
-    return Boolean(row) && !row.skipped && row.level;
+    return Boolean(row) && !row.skipped && Boolean(row.level) && row.level !== "none";
   }
 
   function rates(rows) {
@@ -112,7 +115,7 @@
   function collectMisses(rows, data, judge) {
     const map = new Map();
     (rows || []).forEach((row) => {
-      if (!row || row.skipped || !row.level) return;
+      if (!counted(row)) return;
       const retries = Number(row.attempts) > 0;
       const wrong = row.level !== "got-it";
       if (!wrong && !retries) return;
