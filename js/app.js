@@ -238,6 +238,10 @@
     if (audioCtx.state === "suspended") audioCtx.resume();
   }
 
+  // Peak gain of each chime note. 0.3 keeps the chime about 4 to 7 dB below the recorded
+  // speech (which is normalized to -19.5 LUFS), so it is clearly heard without startling.
+  const CHIME_GAIN = 0.3;
+
   function chime(kind) {
     if (!audioCtx) return;
     const notes = {
@@ -256,7 +260,7 @@
       gain.connect(audioCtx.destination);
       const start = now + index * 0.11;
       gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(0.06, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(CHIME_GAIN, start + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.28);
       osc.start(start);
       osc.stop(start + 0.3);
