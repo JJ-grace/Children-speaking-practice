@@ -1,6 +1,7 @@
 const data = require("../js/data.js");
 const pets = require("../js/pets.js");
 const capsule = require("../js/capsule.js");
+const storyTalk = require("../js/story-talk.js");
 const patterns = globalThis.BOBO.patterns;
 
 const say = {
@@ -137,6 +138,7 @@ pets.listenRounds.forEach((round) => {
 data.comprehension.forEach((item) => add(item.speak));
 data.expression.forEach((item) => add(item.speak));
 data.stories.forEach((story) => story.pages.forEach((page) => add(page.text)));
+storyTalk.lines(data.listenStories).forEach((line) => add(line));
 ["一個", "兩個", "三個", "四個", "幾個"].forEach((count) => {
   data.groups.forEach((group) => add(`${group.hint}。我們來玩${count}詞。`));
 });
