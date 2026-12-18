@@ -813,6 +813,5 @@ details summary { font-weight: 800; cursor: pointer; }
 .ls-strip img.on { opacity: 1; outline: 4px solid var(--gold, #e2b657); }
 .ls[data-phase="done"] .ls-strip img { opacity: 1; }
 .ls-say { font-size: 1.35rem; text-align: center; min-height: 2.6em; }
-.ls-heard { text-align: center; color: var(--soft); font-size: 1rem; }
 .ls-big { font-size: 1.3rem; min-height: 64px; }
 .ls-stars { text-align: center; font-size: 2rem; letter-spacing: 4px; }

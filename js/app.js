@@ -1116,6 +1116,7 @@
     const ticket = ls.ticket;
     ls.attempts = 0;
     ls.heard = "";
+    ls.micNote = "";
     if (!step) {
       finishLs();
       return;
@@ -1171,7 +1172,9 @@
     speech.cancel();
     if (!auto) speech.unlock();
     ls.phase = "listening";
+    ls.autoListening = !!auto;
     ls.heard = "";
+    ls.micNote = "";
     render();
     const run = () => {
       if (!lsAlive(ls, ticket)) return;
@@ -1239,6 +1242,7 @@
     });
     const reply = storyTalk.respond(story, step, judged, ls.attempts, self);
     ls.heard = judged.heard;
+    ls.micNote = reason && OPEN_PARENT.has(reason) ? (FAIL_CHILD[reason] || "") : "";
     ls.say = reply.line;
     ls.phase = reply.then === "wait" ? "wait" : "feedback";
     ls.level = judged.level;
@@ -1366,6 +1370,7 @@
     const panel = story.panels[panelIndex];
     const stage = step.type === "listen" ? "聽故事" : step.type === "ask" ? `問題 ${step.index + 1}／${story.questions.length}` : "換你說";
     const listening = ls.phase === "listening";
+    const answered = ls.phase === "feedback" || ls.phase === "wait";
     return `
       <div data-screen="listen-story" class="view ls" data-phase="${esc(ls.phase)}" data-step="${esc(step.type)}">
         <p class="whisper">${esc(story.title)}・${esc(stage)}</p>
@@ -1373,20 +1378,29 @@
         <div class="ls-strip" aria-hidden="true">
           ${story.panels.map((item, index) => `<img class="${index === panelIndex ? "on" : ""}" src="${esc(item.img)}" alt="">`).join("")}
         </div>
-        <p class="lead ls-say">${esc(ls.say)}</p>
-        ${ls.heard ? `<p class="ls-heard">波波聽到：「${esc(ls.heard)}」</p>` : ""}
-        ${listening ? `<p class="ls-heard" data-caption>波波在聽…</p>` : ""}
+        ${answered ? `
+          <div class="feedback ls-feedback" data-level="${esc(ls.level || "")}">
+            ${ls.level === "got-it" ? confetti() : ""}
+            <span class="feedback-say">${esc(ls.say)}</span>
+          </div>
+        ` : `<p class="lead ls-say">${esc(ls.say)}</p>`}
+        ${answered && ls.micNote ? `<p class="caption">${esc(ls.micNote)}</p>` : ""}
+        ${ls.heard ? `<p class="heard">${esc(currentPet().name)}聽到：「${esc(ls.heard)}」</p>` : ""}
+        ${listening ? `
+          <div class="listen-cue" aria-hidden="true"><span>🎤</span></div>
+          <p class="caption" data-caption role="status">${esc(ls.autoListening ? "換你說了！" : `${currentPet().name}在聽…`)}</p>
+        ` : ""}
         ${step.type === "listen" ? `
           <button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔁", "再聽一次")}</button>
-          <button type="button" class="btn btn-ghost" data-act="ls-next">下一張</button>
+          <button type="button" class="btn btn-ghost" data-act="ls-next">${ico("➡️", "下一張")}</button>
         ` : ls.phase === "wait" ? `
-          <button type="button" class="btn btn-primary ls-big" data-act="ls-next">${ico("▶️", "下一個")}</button>
-          <button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔁", "再聽一次")}</button>
+          <button type="button" class="btn btn-primary ls-big" data-act="ls-next">${ico("➡️", "下一個")}</button>
+          <button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔊", "再聽一次")}</button>
         ` : listening ? `
-          <button type="button" class="btn btn-primary ls-big" data-act="ls-stop">${ico("✋", "我說完了")}</button>
+          <button type="button" class="btn btn-gold mic-live ls-big" data-act="ls-stop">${ico("🎤", "我說完了")}</button>
         ` : `
           <button type="button" class="btn btn-primary ls-big" data-act="ls-mic">${ico("🎤", "我來說")}</button>
-          <button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔁", "再聽一次")}</button>
+          <button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔊", "再聽一次")}</button>
         `}
       </div>
     `;
