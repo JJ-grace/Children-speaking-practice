@@ -7,6 +7,7 @@
   const daily = window.BOBO.daily;
   const speech = window.BOBO.speech;
   const mascot = window.BOBO.mascot;
+  const icons = window.BOBO.icons;
 
   const XP_EFFORT = 4;
   const XP_BONUS = 2;
@@ -532,7 +533,7 @@
       ? `<button type="button" class="icon-btn" data-act="who" aria-label="換人"><span class="btn-ico">🔄</span><span>換人</span></button>`
       : !bar.left
       ? `<span class="icon-btn" aria-hidden="true"></span>`
-      : `<button type="button" class="icon-btn home-back" data-act="home" aria-label="回家"><span class="btn-ico">🏠</span><span>回家</span></button>`;
+      : `<button type="button" class="icon-btn home-back" data-act="home" aria-label="回家">${icons.svg("home")}<span>回家</span></button>`;
     return `
       <header class="top">
         ${left}
@@ -540,7 +541,7 @@
           <strong>${esc(currentPet().name)}</strong>
           <span>${esc(level.name)}</span>
         </div>
-        <button type="button" class="coin-chip" data-act="shop" aria-label="金幣 ${S.rewards.coins || 0}"><span aria-hidden="true">🪙</span><strong>${S.rewards.coins || 0}</strong></button>
+        <button type="button" class="coin-chip" data-act="shop" aria-label="金幣 ${S.rewards.coins || 0}">${icons.svg("coin")}<strong>${S.rewards.coins || 0}</strong></button>
         <button type="button" class="text-btn gear-hold" data-act="parent-hold" aria-label="家長，請按住">家長</button>
       </header>
     `;
@@ -558,10 +559,10 @@
           <span>${esc(name)}</span>
         </button>
         <button type="button" class="coin-chip" data-act="shop" aria-label="金幣 ${S.rewards.coins || 0}">
-          <span aria-hidden="true">🪙</span><strong>${S.rewards.coins || 0}</strong>
+          ${icons.svg("coin")}<strong>${S.rewards.coins || 0}</strong>
           ${S.coinPop ? `<i class="coin-pop">+${S.coinPop}</i>` : ""}
         </button>
-        <button type="button" class="gear" data-act="parent-hold" aria-label="家長，請按住">⚙️</button>
+        <button type="button" class="gear" data-act="parent-hold" aria-label="家長，請按住">${icons.svg("gear")}</button>
       </header>
     `;
   }
@@ -631,36 +632,53 @@
     return { act: "extra-round", icon: "🔁", label: "再練一輪", speak: petsApi.lines.extraStart };
   }
 
+  // A small room for the friend, drawn in the same thin-line style as the story pictures.
+  const ROOM_WINDOW = `<svg class="room-window" viewBox="0 0 90 76" aria-hidden="true" focusable="false"><defs><linearGradient id="home-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe8fb"/><stop offset="1" stop-color="#eaf6ff"/></linearGradient></defs><rect x="2" y="2" width="86" height="72" rx="12" fill="url(#home-sky)" stroke="#c9a888" stroke-width="2.5"/><path d="M45 2 V74 M2 38 H88" stroke="#c9a888" stroke-width="2.5"/><path d="M12 26 a8 8 0 0 1 14 -4 a7 7 0 0 1 12 4 z" fill="#fff"/></svg>`;
+  const ROOM_PLANT = `<svg class="room-plant" viewBox="0 0 32 66" aria-hidden="true" focusable="false"><path d="M16 46 q-8 -34 2 -44 q10 20 -2 44z" fill="#a8d59a" stroke="#7fae73" stroke-width="2"/><rect x="3" y="44" width="26" height="20" rx="5" fill="#f29f8c" stroke="#c97b6b" stroke-width="2"/></svg>`;
+
   function renderHome() {
     const action = homeAction();
     const gate = capsuleApi.playGate(S.rewards, S.plan.date, taskStarted(), playLimit());
     const room = S.rewards.decor ? ` room-${esc(S.rewards.decor)}` : "";
+    const pet = currentPet();
+    const level = levelFor(S.rewards.xp);
+    const done = S.plan.tasks.filter((task) => task.done).length;
+    const fruit = fruitCount();
     const tiles = [
-      ["stories", "📖", "故事", false],
-      ["games", "🎮", "小遊戲", !gate.ok],
-      ["shop", "🏪", "商店", false],
-      ["gacha", "🥚", "扭蛋", !gate.ok],
-      ["collection", "📒", "收藏", false],
+      ["stories", "book", "故事", false, " wide"],
+      ["games", "game", "小遊戲", !gate.ok, " wide"],
+      ["shop", "shop", "商店", false, ""],
+      ["gacha", "gacha", "扭蛋", !gate.ok, ""],
+      ["collection", "album", "收藏", false, ""],
     ];
     return `
       <div data-screen="home" class="view home-screen">
         <div class="pet-stage-wrap">
-          <button type="button" class="pet-stage${room}" data-act="pet-tap" aria-label="拍拍${esc(currentPet().name)}，去牠的家">
+          <button type="button" class="pet-stage${room}" data-act="pet-tap" aria-label="拍拍${esc(pet.name)}，去牠的家">
+            <span class="room-floor" aria-hidden="true"></span>
+            <span class="room-rug" aria-hidden="true"></span>
+            ${ROOM_WINDOW}
+            ${ROOM_PLANT}
+            <span class="pet-tag"><b>${esc(pet.name)}</b><span>${esc(level.name)}</span></span>
             <div class="bobo-wrap float">${petArt(S.petMood || "happy")}</div>
           </button>
-          <button type="button" class="feed-badge" data-act="nest" aria-label="餵${esc(currentPet().name)}">
-            <span class="feed-ico" aria-hidden="true">🍎</span>
-            ${fruitCount() ? `<span class="feed-count">${fruitCount()}</span>` : ""}
+          <button type="button" class="feed-badge" data-act="nest" aria-label="餵${esc(pet.name)}${fruit ? `，有 ${fruit} 個水果` : ""}">
+            ${icons.svg("apple")}${fruit ? `<b class="feed-count">${fruit}</b>` : ""}
           </button>
         </div>
-        <button type="button" class="btn btn-primary home-cta" data-act="${action.act}">${ico(action.icon, action.label)}</button>
-        <div class="star-row" aria-label="今天四個小任務">${S.plan.tasks.map((task) => `<i class="${task.done ? "on" : ""}" aria-hidden="true">${task.done ? "⭐" : "☆"}</i>`).join("")}</div>
+        <button type="button" class="home-cta" data-act="${action.act}" aria-label="${esc(action.label)}，今天做完 ${done} / ${S.plan.tasks.length} 個小任務">
+          ${icons.svg("star")}
+          <span class="cta-text">
+            <b>${esc(action.label)}</b>
+            <span class="cta-stars" aria-hidden="true">${S.plan.tasks.map((task) => `<i class="${task.done ? "on" : ""}"></i>`).join("")}</span>
+          </span>
+        </button>
         <div class="home-tiles">
-          ${tiles.map(([act, icon, label, locked]) => `
-            <button type="button" class="tile${locked ? " locked" : ""}" data-act="${act}" aria-label="${label}${locked ? "，先做完一個小任務" : ""}">
-              <span class="tile-ico" aria-hidden="true">${icon}</span>
-              <span>${label}</span>
-              ${locked ? `<span class="lock" aria-hidden="true">🔒</span>` : ""}
+          ${tiles.map(([act, icon, label, locked, size]) => `
+            <button type="button" class="tile${size}${locked ? " locked" : ""}" data-act="${act}" aria-label="${label}${locked ? "，先做完一個小任務" : ""}">
+              ${icons.svg(icon)}
+              <span class="tile-label">${label}</span>
+              ${locked ? `<span class="tile-lock">${icons.svg("lock")}</span>` : ""}
             </button>
           `).join("")}
         </div>
