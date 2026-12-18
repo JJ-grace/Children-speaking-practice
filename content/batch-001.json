@@ -1313,7 +1313,7 @@
     {
       "id": "b1-sh-049",
       "text": "梳頭髮",
-      "emoji": "💇",
+      "emoji": "🪮",
       "group": "retro",
       "focus": "sh",
       "position": "initial",
@@ -7198,7 +7198,7 @@
     },
     {
       "id": "b1-nasal-251",
-      "text": "門開了",
+      "text": "門關了",
       "emoji": "🚪",
       "group": "dtnl",
       "focus": "nasal",
@@ -7213,9 +7213,9 @@
           "t": 2
         },
         {
-          "ch": "開",
-          "i": "ㄎ",
-          "f": "ㄞ",
+          "ch": "關",
+          "i": "ㄍ",
+          "f": "ㄨㄢ",
           "t": 1
         },
         {
@@ -11942,7 +11942,7 @@
     },
     {
       "id": "b1-ex-bird",
-      "emoji": "🐦",
+      "emoji": "🕊️",
       "tint": "#F8E3B0",
       "speak": "小鳥在做什麼？",
       "parent": "說出飛。",

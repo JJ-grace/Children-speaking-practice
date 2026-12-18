@@ -297,7 +297,7 @@
     },
     {
       id: "say-fly",
-      emoji: "🐦",
+      emoji: "🕊️",
       tint: "#F8E3B0",
       speak: "小鳥在做什麼？說給波波聽。",
       parent: "目標是「飛」或「鳥在飛」。",
@@ -400,7 +400,7 @@
       emoji: "🌳",
       pages: [
         { emoji: "🚲", text: "波波騎腳踏車去公園。" },
-        { emoji: "⚽", text: "波波拍皮球。" },
+        { emoji: "🏀", text: "波波拍皮球。" },
         { emoji: "🐶", text: "小狗也來玩。" },
         { emoji: "👋", text: "玩完了，波波說：再見！" },
       ],
@@ -532,6 +532,29 @@
   }
 
   const pictureList = pictureStories();
+
+  // 聽故事再說: picture stories with real scenes (img/stories), questions and retelling.
+  function listenStoryList() {
+    let list = null;
+    if (typeof require === "function") {
+      try {
+        const fs = require("fs");
+        const path = require("path");
+        const file = path.join(__dirname, "..", "content", "listen-stories.json");
+        if (fs.existsSync(file)) list = JSON.parse(fs.readFileSync(file, "utf8"));
+      } catch (err) { /* browser uses the bundled list */ }
+    }
+    if (!list) {
+      const host = typeof globalThis !== "undefined" ? globalThis : {};
+      list = (host.BOBO && host.BOBO.listenStories) || [];
+    }
+    return list.map((story) => Object.assign({}, story, {
+      panels: story.panels.map((panel, index) => Object.assign({ img: `img/stories/${story.id}-${index + 1}.webp` }, panel)),
+    }));
+  }
+
+  const listenStories = listenStoryList();
+  const listenStoriesById = Object.fromEntries(listenStories.map((item) => [item.id, item]));
   const storiesById = Object.fromEntries(stories.map((item) => [item.id, item]));
   const stickersById = Object.fromEntries(stickers.map((item) => [item.id, item]));
 
@@ -550,6 +573,8 @@
     expression,
     expressionById,
     stories,
+    listenStories,
+    listenStoriesById,
     storiesById,
     pictureStories: pictureList,
     stickers,
