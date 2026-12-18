@@ -1,6 +1,6 @@
 {
   "id": "batch-001",
-  "note": "日常生活、台灣說法。給 4 到 6 歲。單字、詞和短句都有，難度 1 到 3。",
+  "note": "日常生活、台灣說法。給 4 到 6 歲。單字、詞和短句都有，難度 1 到 3；選答案題另有難度 4（挑戰）。",
   "words": [
     {
       "id": "b1-zh-001",
@@ -7946,14 +7946,14 @@
           "tint": "#F8D3C4"
         },
         {
-          "emoji": "🛏️",
-          "name": "睡覺",
+          "emoji": "🛁",
+          "name": "洗澡",
           "ok": false,
           "tint": "#D4E6F8"
         },
         {
-          "emoji": "🎮",
-          "name": "玩遊戲",
+          "emoji": "🪥",
+          "name": "刷牙",
           "ok": false,
           "tint": "#D5EBD4"
         }
@@ -8538,14 +8538,14 @@
           "tint": "#F8D3C4"
         },
         {
-          "emoji": "🚌",
-          "name": "公車",
+          "emoji": "👩‍🏫",
+          "name": "老師",
           "ok": false,
           "tint": "#D4E6F8"
         },
         {
-          "emoji": "🍎",
-          "name": "蘋果",
+          "emoji": "👮",
+          "name": "警察",
           "ok": false,
           "tint": "#D5EBD4"
         }
@@ -8575,14 +8575,14 @@
           "tint": "#F8D3C4"
         },
         {
-          "emoji": "🐕",
-          "name": "狗",
+          "emoji": "🧑‍⚕️",
+          "name": "醫生",
           "ok": false,
           "tint": "#D4E6F8"
         },
         {
-          "emoji": "🌳",
-          "name": "樹",
+          "emoji": "🧑‍🍳",
+          "name": "廚師",
           "ok": false,
           "tint": "#D5EBD4"
         }
@@ -8612,14 +8612,14 @@
           "tint": "#F8D3C4"
         },
         {
-          "emoji": "🍦",
-          "name": "冰淇淋",
+          "emoji": "👩‍🏫",
+          "name": "老師",
           "ok": false,
           "tint": "#D4E6F8"
         },
         {
-          "emoji": "🎈",
-          "name": "氣球",
+          "emoji": "🧑‍🚒",
+          "name": "消防員",
           "ok": false,
           "tint": "#D5EBD4"
         }
@@ -8760,14 +8760,14 @@
           "tint": "#F8D3C4"
         },
         {
-          "emoji": "🚽",
-          "name": "廁所",
+          "emoji": "🛁",
+          "name": "浴室",
           "ok": false,
           "tint": "#D4E6F8"
         },
         {
-          "emoji": "🌳",
-          "name": "公園",
+          "emoji": "🛋️",
+          "name": "客廳",
           "ok": false,
           "tint": "#D5EBD4"
         }
@@ -8908,14 +8908,14 @@
           "tint": "#F8D3C4"
         },
         {
-          "emoji": "☀️",
-          "name": "大太陽",
+          "emoji": "💨",
+          "name": "颳風",
           "ok": false,
           "tint": "#D4E6F8"
         },
         {
-          "emoji": "🎂",
-          "name": "吃蛋糕",
+          "emoji": "🌙",
+          "name": "天黑了",
           "ok": false,
           "tint": "#D5EBD4"
         }
@@ -8945,14 +8945,14 @@
           "tint": "#F8D3C4"
         },
         {
-          "emoji": "🎈",
-          "name": "玩氣球",
+          "emoji": "😴",
+          "name": "想睡覺",
           "ok": false,
           "tint": "#D4E6F8"
         },
         {
-          "emoji": "📚",
-          "name": "看書",
+          "emoji": "🥶",
+          "name": "手很冷",
           "ok": false,
           "tint": "#D5EBD4"
         }
@@ -8976,20 +8976,20 @@
       ],
       "choices": [
         {
-          "emoji": "🧥",
+          "emoji": "🥶",
           "name": "天冷",
           "ok": true,
           "tint": "#F8D3C4"
         },
         {
-          "emoji": "🍦",
-          "name": "吃冰",
+          "emoji": "🥵",
+          "name": "天熱",
           "ok": false,
           "tint": "#D4E6F8"
         },
         {
-          "emoji": "🏖️",
-          "name": "玩沙",
+          "emoji": "😋",
+          "name": "肚子餓",
           "ok": false,
           "tint": "#D5EBD4"
         }
@@ -9025,8 +9025,8 @@
           "tint": "#D4E6F8"
         },
         {
-          "emoji": "🍉",
-          "name": "吃西瓜",
+          "emoji": "😴",
+          "name": "想睡覺",
           "ok": false,
           "tint": "#D5EBD4"
         }
@@ -9056,14 +9056,14 @@
           "tint": "#F8D3C4"
         },
         {
-          "emoji": "🥁",
-          "name": "打鼓",
+          "emoji": "🎉",
+          "name": "要開派對",
           "ok": false,
           "tint": "#D4E6F8"
         },
         {
-          "emoji": "🎉",
-          "name": "開派對",
+          "emoji": "🏃",
+          "name": "要跑步",
           "ok": false,
           "tint": "#D5EBD4"
         }
@@ -9093,14 +9093,14 @@
           "tint": "#F8D3C4"
         },
         {
-          "emoji": "🛏️",
+          "emoji": "😴",
           "name": "想睡覺",
           "ok": false,
           "tint": "#D4E6F8"
         },
         {
-          "emoji": "⚽",
-          "name": "想踢球",
+          "emoji": "🤧",
+          "name": "感冒了",
           "ok": false,
           "tint": "#D5EBD4"
         }
@@ -10250,6 +10250,1382 @@
           "name": "蘋果",
           "ok": false,
           "tint": "#D5EBD4"
+        }
+      ]
+    },
+    {
+      "id": "b4-not-fruit",
+      "speak": "哪一個不是水果？",
+      "parent": "紅蘿蔔是蔬菜，不是水果。",
+      "difficulty": 4,
+      "focus": "h",
+      "pattern": "h-k",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "紅",
+          "i": "ㄏ",
+          "f": "ㄨㄥ",
+          "t": 2
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "🥕",
+          "name": "紅蘿蔔",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "🍌",
+          "name": "香蕉",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "🍇",
+          "name": "葡萄",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "🍓",
+          "name": "草莓",
+          "ok": false,
+          "tint": "#F8E3B0"
+        }
+      ]
+    },
+    {
+      "id": "b4-not-fly",
+      "speak": "哪一個有翅膀，可是不會飛？",
+      "parent": "企鵝有翅膀，可是不會飛。",
+      "difficulty": 4,
+      "focus": "q",
+      "pattern": "q-j",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "企",
+          "i": "ㄑ",
+          "f": "ㄧ",
+          "t": 4
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "🐧",
+          "name": "企鵝",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "🐦",
+          "name": "小鳥",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "🦋",
+          "name": "蝴蝶",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "🐝",
+          "name": "蜜蜂",
+          "ok": false,
+          "tint": "#F8E3B0"
+        }
+      ]
+    },
+    {
+      "id": "b4-not-wear",
+      "speak": "哪一個不能穿在身上？",
+      "parent": "椅子不能穿。",
+      "difficulty": 4,
+      "focus": "z",
+      "pattern": "z-d",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "椅",
+          "i": "",
+          "f": "ㄧ",
+          "t": 3
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "🪑",
+          "name": "椅子",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "👕",
+          "name": "衣服",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "🧦",
+          "name": "襪子",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "🧥",
+          "name": "外套",
+          "ok": false,
+          "tint": "#F8E3B0"
+        }
+      ]
+    },
+    {
+      "id": "b4-not-hot",
+      "speak": "哪一個不是熱的？",
+      "parent": "冰塊是冰的。",
+      "difficulty": 4,
+      "focus": "b",
+      "pattern": "b-p",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "冰",
+          "i": "ㄅ",
+          "f": "ㄧㄥ",
+          "t": 1
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "🧊",
+          "name": "冰塊",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "🔥",
+          "name": "火",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "☀️",
+          "name": "太陽",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "🍵",
+          "name": "熱茶",
+          "ok": false,
+          "tint": "#F8E3B0"
+        }
+      ]
+    },
+    {
+      "id": "b4-not-water",
+      "speak": "哪一個不是住在水裡？",
+      "parent": "大象住在陸地上。",
+      "difficulty": 4,
+      "focus": "x",
+      "pattern": "x-j",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "象",
+          "i": "ㄒ",
+          "f": "ㄧㄤ",
+          "t": 4
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "🐘",
+          "name": "大象",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "🐟",
+          "name": "魚",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "🐙",
+          "name": "章魚",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "🦀",
+          "name": "螃蟹",
+          "ok": false,
+          "tint": "#F8E3B0"
+        }
+      ]
+    },
+    {
+      "id": "b4-and-swim-fly",
+      "speak": "哪一個會飛，也會游泳？",
+      "parent": "鴨子會飛也會游泳。",
+      "difficulty": 4,
+      "focus": "tone",
+      "pattern": "tone",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "鴨",
+          "i": "",
+          "f": "ㄧㄚ",
+          "t": 1
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "🦆",
+          "name": "鴨子",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "🐦",
+          "name": "小鳥",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "🐟",
+          "name": "魚",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "🐶",
+          "name": "狗",
+          "ok": false,
+          "tint": "#F8E3B0"
+        }
+      ]
+    },
+    {
+      "id": "b4-and-red-eat",
+      "speak": "哪一個是紅色的，又可以吃？",
+      "parent": "草莓是紅色的，可以吃。",
+      "difficulty": 4,
+      "focus": "h",
+      "pattern": "h-k",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "紅",
+          "i": "ㄏ",
+          "f": "ㄨㄥ",
+          "t": 2
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "🍓",
+          "name": "草莓",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "🚒",
+          "name": "消防車",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "🍌",
+          "name": "香蕉",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "🥦",
+          "name": "花椰菜",
+          "ok": false,
+          "tint": "#F8E3B0"
+        }
+      ]
+    },
+    {
+      "id": "b4-and-wing",
+      "speak": "哪一個有翅膀，可是不是鳥？",
+      "parent": "蝴蝶有翅膀，是昆蟲。",
+      "difficulty": 4,
+      "focus": "h",
+      "pattern": "h-k",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "蝴",
+          "i": "ㄏ",
+          "f": "ㄨ",
+          "t": 2
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "🦋",
+          "name": "蝴蝶",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "🐦",
+          "name": "小鳥",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "🦉",
+          "name": "貓頭鷹",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "🐔",
+          "name": "雞",
+          "ok": false,
+          "tint": "#F8E3B0"
+        }
+      ]
+    },
+    {
+      "id": "b4-and-cold",
+      "speak": "哪一個動物住在冷冷的地方？",
+      "parent": "企鵝住在很冷的地方。",
+      "difficulty": 4,
+      "focus": "l",
+      "pattern": "l-n",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "冷",
+          "i": "ㄌ",
+          "f": "ㄥ",
+          "t": 3
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "🐧",
+          "name": "企鵝",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "🐫",
+          "name": "駱駝",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "🦁",
+          "name": "獅子",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "🐒",
+          "name": "猴子",
+          "ok": false,
+          "tint": "#F8E3B0"
+        }
+      ]
+    },
+    {
+      "id": "b4-infer-wet",
+      "speak": "地上濕濕的，剛剛可能怎麼了？",
+      "parent": "地上濕了，可能剛下過雨。",
+      "difficulty": 4,
+      "focus": "tone",
+      "pattern": "tone",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "雨",
+          "i": "",
+          "f": "ㄩ",
+          "t": 3
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "🌧️",
+          "name": "下雨",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "☀️",
+          "name": "出太陽",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "💨",
+          "name": "颳風",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "🌙",
+          "name": "天黑了",
+          "ok": false,
+          "tint": "#F8E3B0"
+        }
+      ]
+    },
+    {
+      "id": "b4-infer-yawn",
+      "speak": "小朋友一直打哈欠，他可能想做什麼？",
+      "parent": "打哈欠是想睡覺。",
+      "difficulty": 4,
+      "focus": "sh",
+      "pattern": "sh-s",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "睡",
+          "i": "ㄕ",
+          "f": "ㄨㄟ",
+          "t": 4
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "🛏️",
+          "name": "睡覺",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "🍽️",
+          "name": "吃飯",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "⚽",
+          "name": "踢球",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "🎨",
+          "name": "畫畫",
+          "ok": false,
+          "tint": "#F8E3B0"
+        }
+      ]
+    },
+    {
+      "id": "b4-infer-tooth",
+      "speak": "牙齒好痛，要去哪裡？",
+      "parent": "牙齒痛要去看醫生。",
+      "difficulty": 4,
+      "focus": "tone",
+      "pattern": "tone",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "醫",
+          "i": "",
+          "f": "ㄧ",
+          "t": 1
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "🏥",
+          "name": "醫院",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "🏫",
+          "name": "學校",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "🏪",
+          "name": "商店",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "🏞️",
+          "name": "公園",
+          "ok": false,
+          "tint": "#F8E3B0"
+        }
+      ]
+    },
+    {
+      "id": "b4-infer-fire",
+      "speak": "房子著火了，要請誰來？",
+      "parent": "著火要找消防員。",
+      "difficulty": 4,
+      "focus": "x",
+      "pattern": "x-j",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "消",
+          "i": "ㄒ",
+          "f": "ㄧㄠ",
+          "t": 1
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "🧑‍🚒",
+          "name": "消防員",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "👮",
+          "name": "警察",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "🧑‍⚕️",
+          "name": "醫生",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "🧑‍🍳",
+          "name": "廚師",
+          "ok": false,
+          "tint": "#F8E3B0"
+        }
+      ]
+    },
+    {
+      "id": "b4-infer-lost",
+      "speak": "在路上找不到媽媽，可以請誰幫忙？",
+      "parent": "可以請警察幫忙。",
+      "difficulty": 4,
+      "focus": "j",
+      "pattern": "j-z",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "警",
+          "i": "ㄐ",
+          "f": "ㄧㄥ",
+          "t": 3
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "👮",
+          "name": "警察",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "🧑‍🍳",
+          "name": "廚師",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "🧑‍🌾",
+          "name": "農夫",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "🤡",
+          "name": "小丑",
+          "ok": false,
+          "tint": "#F8E3B0"
+        }
+      ]
+    },
+    {
+      "id": "b4-infer-seed",
+      "speak": "種子要長成大樹，需要什麼？",
+      "parent": "植物需要水。",
+      "difficulty": 4,
+      "focus": "sh",
+      "pattern": "sh-s",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "水",
+          "i": "ㄕ",
+          "f": "ㄨㄟ",
+          "t": 3
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "💧",
+          "name": "水",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "🍬",
+          "name": "糖果",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "🧸",
+          "name": "玩具",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "📺",
+          "name": "電視",
+          "ok": false,
+          "tint": "#F8E3B0"
+        }
+      ]
+    },
+    {
+      "id": "b4-feel-drop",
+      "speak": "冰淇淋掉在地上了，小朋友會覺得怎樣？",
+      "parent": "冰淇淋掉了會難過。",
+      "difficulty": 4,
+      "focus": "n",
+      "pattern": "n-l",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "難",
+          "i": "ㄋ",
+          "f": "ㄢ",
+          "t": 2
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "😢",
+          "name": "難過",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "😄",
+          "name": "開心",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "😴",
+          "name": "想睡",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "😂",
+          "name": "哈哈笑",
+          "ok": false,
+          "tint": "#F8E3B0"
+        }
+      ]
+    },
+    {
+      "id": "b4-feel-gift",
+      "speak": "收到生日禮物，小朋友會覺得怎樣？",
+      "parent": "收到禮物會開心。",
+      "difficulty": 4,
+      "focus": "k",
+      "pattern": "k-t",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "開",
+          "i": "ㄎ",
+          "f": "ㄞ",
+          "t": 1
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "😄",
+          "name": "開心",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "😢",
+          "name": "難過",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "😨",
+          "name": "害怕",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "😴",
+          "name": "想睡",
+          "ok": false,
+          "tint": "#F8E3B0"
+        }
+      ]
+    },
+    {
+      "id": "b4-infer-dark",
+      "speak": "晚上停電，房間黑黑的，要拿什麼？",
+      "parent": "停電要用手電筒。",
+      "difficulty": 4,
+      "focus": "sh",
+      "pattern": "sh-s",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "手",
+          "i": "ㄕ",
+          "f": "ㄡ",
+          "t": 3
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "🔦",
+          "name": "手電筒",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "🕶️",
+          "name": "太陽眼鏡",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "☂️",
+          "name": "傘",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "🧤",
+          "name": "手套",
+          "ok": false,
+          "tint": "#F8E3B0"
+        }
+      ]
+    },
+    {
+      "id": "b4-seq-chick",
+      "speak": "小雞是從哪裡出來的？",
+      "parent": "小雞從蛋裡出來。",
+      "difficulty": 4,
+      "focus": "j",
+      "pattern": "j-z",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "雞",
+          "i": "ㄐ",
+          "f": "ㄧ",
+          "t": 1
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "🥚",
+          "name": "蛋",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "🍎",
+          "name": "蘋果",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "🍞",
+          "name": "麵包",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "🪨",
+          "name": "石頭",
+          "ok": false,
+          "tint": "#F8E3B0"
+        }
+      ]
+    },
+    {
+      "id": "b4-seq-sock",
+      "speak": "出門前先穿襪子，再穿什麼？",
+      "parent": "穿好襪子再穿鞋子。",
+      "difficulty": 4,
+      "focus": "x",
+      "pattern": "x-j",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "鞋",
+          "i": "ㄒ",
+          "f": "ㄧㄝ",
+          "t": 2
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "👟",
+          "name": "鞋子",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "🧤",
+          "name": "手套",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "🎩",
+          "name": "帽子",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "🩳",
+          "name": "短褲",
+          "ok": false,
+          "tint": "#F8E3B0"
+        }
+      ]
+    },
+    {
+      "id": "b4-seq-butterfly",
+      "speak": "毛毛蟲長大會變成什麼？",
+      "parent": "毛毛蟲會變成蝴蝶。",
+      "difficulty": 4,
+      "focus": "h",
+      "pattern": "h-k",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "蝴",
+          "i": "ㄏ",
+          "f": "ㄨ",
+          "t": 2
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "🦋",
+          "name": "蝴蝶",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "🐝",
+          "name": "蜜蜂",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "🐦",
+          "name": "小鳥",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "🐞",
+          "name": "瓢蟲",
+          "ok": false,
+          "tint": "#F8E3B0"
+        }
+      ]
+    },
+    {
+      "id": "b4-seq-frog",
+      "speak": "蝌蚪長大會變成什麼？",
+      "parent": "蝌蚪會變成青蛙。",
+      "difficulty": 4,
+      "focus": "q",
+      "pattern": "q-j",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "青",
+          "i": "ㄑ",
+          "f": "ㄧㄥ",
+          "t": 1
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "🐸",
+          "name": "青蛙",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "🐟",
+          "name": "魚",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "🐢",
+          "name": "烏龜",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "🦆",
+          "name": "鴨子",
+          "ok": false,
+          "tint": "#F8E3B0"
+        }
+      ]
+    },
+    {
+      "id": "b4-use-temp",
+      "speak": "生病發燒，要用什麼量體溫？",
+      "parent": "用溫度計量體溫。",
+      "difficulty": 4,
+      "focus": "tone",
+      "pattern": "tone",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "溫",
+          "i": "",
+          "f": "ㄨㄣ",
+          "t": 1
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "🌡️",
+          "name": "溫度計",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "📏",
+          "name": "尺",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "⏰",
+          "name": "鬧鐘",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "🔍",
+          "name": "放大鏡",
+          "ok": false,
+          "tint": "#F8E3B0"
+        }
+      ]
+    },
+    {
+      "id": "b4-use-nail",
+      "speak": "要把釘子敲進木頭，要用什麼？",
+      "parent": "用鐵鎚敲釘子。",
+      "difficulty": 4,
+      "focus": "d",
+      "pattern": "d-t",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "釘",
+          "i": "ㄉ",
+          "f": "ㄧㄥ",
+          "t": 1
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "🔨",
+          "name": "鐵鎚",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "🪛",
+          "name": "螺絲起子",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "✂️",
+          "name": "剪刀",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "🧹",
+          "name": "掃把",
+          "ok": false,
+          "tint": "#F8E3B0"
+        }
+      ]
+    },
+    {
+      "id": "b4-use-time",
+      "speak": "想知道現在幾點，要看什麼？",
+      "parent": "看時鐘知道幾點。",
+      "difficulty": 4,
+      "focus": "zh",
+      "pattern": "zh-z",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "鐘",
+          "i": "ㄓ",
+          "f": "ㄨㄥ",
+          "t": 1
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "⏰",
+          "name": "時鐘",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "📅",
+          "name": "日曆",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "🧭",
+          "name": "指南針",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "📏",
+          "name": "尺",
+          "ok": false,
+          "tint": "#F8E3B0"
+        }
+      ]
+    },
+    {
+      "id": "b4-use-far",
+      "speak": "想看很遠很遠的星星，要用什麼？",
+      "parent": "用望遠鏡看遠的東西。",
+      "difficulty": 4,
+      "focus": "x",
+      "pattern": "x-j",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "星",
+          "i": "ㄒ",
+          "f": "ㄧㄥ",
+          "t": 1
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "🔭",
+          "name": "望遠鏡",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "🔍",
+          "name": "放大鏡",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "👓",
+          "name": "眼鏡",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "📷",
+          "name": "相機",
+          "ok": false,
+          "tint": "#F8E3B0"
+        }
+      ]
+    },
+    {
+      "id": "b4-cat-sea",
+      "speak": "哪一個是在海上走的？",
+      "parent": "船在海上走。",
+      "difficulty": 4,
+      "focus": "ch",
+      "pattern": "ch-c",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "船",
+          "i": "ㄔ",
+          "f": "ㄨㄢ",
+          "t": 2
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "🚢",
+          "name": "船",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "🚂",
+          "name": "火車",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "🚁",
+          "name": "直升機",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "🚗",
+          "name": "汽車",
+          "ok": false,
+          "tint": "#F8E3B0"
+        }
+      ]
+    },
+    {
+      "id": "b4-cat-veg",
+      "speak": "哪一個是蔬菜？",
+      "parent": "花椰菜是蔬菜。",
+      "difficulty": 4,
+      "focus": "h",
+      "pattern": "h-k",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "花",
+          "i": "ㄏ",
+          "f": "ㄨㄚ",
+          "t": 1
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "🥦",
+          "name": "花椰菜",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "🍎",
+          "name": "蘋果",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "🍞",
+          "name": "麵包",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "🧀",
+          "name": "起司",
+          "ok": false,
+          "tint": "#F8E3B0"
+        }
+      ]
+    },
+    {
+      "id": "b4-size-horse",
+      "speak": "哪一個比狗大，可是比鯨魚小？",
+      "parent": "馬比狗大，比鯨魚小。",
+      "difficulty": 4,
+      "focus": "m",
+      "pattern": "b-p",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "馬",
+          "i": "ㄇ",
+          "f": "ㄚ",
+          "t": 3
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "🐴",
+          "name": "馬",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "🐭",
+          "name": "老鼠",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "🐱",
+          "name": "貓",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "🐋",
+          "name": "鯨魚",
+          "ok": false,
+          "tint": "#F8E3B0"
+        }
+      ]
+    },
+    {
+      "id": "b4-heavy",
+      "speak": "哪一個最重？",
+      "parent": "石頭最重。",
+      "difficulty": 4,
+      "focus": "sh",
+      "pattern": "sh-s",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "石",
+          "i": "ㄕ",
+          "f": "",
+          "t": 2
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "🪨",
+          "name": "石頭",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "🪶",
+          "name": "羽毛",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "🎈",
+          "name": "氣球",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "📄",
+          "name": "紙",
+          "ok": false,
+          "tint": "#F8E3B0"
+        }
+      ]
+    },
+    {
+      "id": "b4-count-legs",
+      "speak": "哪一個有八隻腳？",
+      "parent": "章魚有八隻腳。",
+      "difficulty": 4,
+      "focus": "zh",
+      "pattern": "zh-z",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "章",
+          "i": "ㄓ",
+          "f": "ㄤ",
+          "t": 1
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "🐙",
+          "name": "章魚",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "🐶",
+          "name": "狗",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "🐔",
+          "name": "雞",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "🐟",
+          "name": "魚",
+          "ok": false,
+          "tint": "#F8E3B0"
+        }
+      ]
+    },
+    {
+      "id": "b4-snow",
+      "speak": "下雪的時候，出門要穿什麼？",
+      "parent": "下雪很冷，要穿外套。",
+      "difficulty": 4,
+      "focus": "tone",
+      "pattern": "tone",
+      "position": "initial",
+      "syllables": [
+        {
+          "ch": "外",
+          "i": "",
+          "f": "ㄨㄞ",
+          "t": 4
+        }
+      ],
+      "choices": [
+        {
+          "emoji": "🧥",
+          "name": "外套",
+          "ok": true,
+          "tint": "#F8D3C4"
+        },
+        {
+          "emoji": "🩳",
+          "name": "短褲",
+          "ok": false,
+          "tint": "#D4E6F8"
+        },
+        {
+          "emoji": "🩴",
+          "name": "拖鞋",
+          "ok": false,
+          "tint": "#D5EBD4"
+        },
+        {
+          "emoji": "🕶️",
+          "name": "太陽眼鏡",
+          "ok": false,
+          "tint": "#F8E3B0"
         }
       ]
     }
