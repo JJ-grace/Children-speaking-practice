@@ -151,11 +151,38 @@
   }
 
   function focusOptions() {
+    const levels = {
+      listenLevel: S.meta ? S.meta.listenLevel || 0 : 0,
+      speakLevel: S.meta ? S.meta.speakLevel || 0 : 0,
+    };
     if (!S.meta || S.meta.focusMode !== "pick") {
       const picked = daily.focusFromHistory(store.loadHistory(), data);
-      return picked.length ? { focus: picked } : {};
+      return Object.assign(levels, picked.length ? { focus: picked } : {});
     }
-    return { focus: S.meta.focusSounds || [] };
+    return Object.assign(levels, { focus: S.meta.focusSounds || [] });
+  }
+
+  const LEVEL_NAMES = ["自動", "簡單", "中等", "困難", "挑戰"];
+
+  function renderLevelSettings() {
+    const listen = S.meta.listenLevel || 0;
+    const speak = S.meta.speakLevel || 0;
+    const chips = (act, current, max) => LEVEL_NAMES.slice(0, max + 1).map((label, id) => `
+      <button type="button" class="chip ${current === id ? "on" : ""}" data-act="${act}" data-id="${id}">${label}</button>
+    `).join("");
+    return `
+      <section class="card" style="padding:14px">
+        <h2>題目難度</h2>
+        <p>聽懂題和說話題分開調。選「自動」時，孩子連續答對比較多，題目才會慢慢變難。</p>
+        <p><strong>聽懂題</strong>（找出來、選圖片）</p>
+        <div class="filters">${chips("listen-level", listen, daily.MAX_LISTEN)}</div>
+        <p class="whisper">挑戰：四張圖、錯的選項很接近，題目會問「哪一個不是」、要同時想兩件事、猜剛剛發生什麼，詞也比較難。</p>
+        <p><strong>說話題</strong>（跟波波說、說一說）</p>
+        <div class="filters">${chips("speak-level", speak, daily.MAX_SPEAK)}</div>
+        <p class="whisper">困難：跟波波說的是短句子，說一說會問為什麼、請孩子把故事說下去。發音還在練的孩子，可以先留在自動。</p>
+        ${taskStarted() || (S.plan && S.plan.round > 0) ? `<p>今天已經開始了，新的難度從「再練一輪」或明天開始。</p>` : ""}
+      </section>
+    `;
   }
 
   function yesterdayOf(dateStr) {
@@ -725,12 +752,17 @@
     return `<div class="dock">${plan.primary === "retry" ? retry + next : next + retry}</div>`;
   }
 
+  function choiceSeed() {
+    const plan = S.plan || {};
+    return `${plan.profileId || ""}|${plan.date || ""}|r${plan.round || 0}`;
+  }
+
   function renderChoices(item) {
     const revealed = S.session.revealed;
     const done = S.session.phase === "feedback";
     return `
       <div class="choices">
-        ${item.choices.map((choice) => {
+        ${daily.choiceOrder(item, choiceSeed()).map((choice) => {
           const cls = [
             "choice",
             done && choice.ok ? "ok" : "",
@@ -1209,6 +1241,7 @@
           `).join("")}
         </div>
       </section>
+      ${renderLevelSettings()}
       <section class="card" style="padding:14px">
         <h2>這陣子想多練的聲音</h2>
         <p>一天還是四個小任務。選了聲音之後，跟波波說的詞會從那裡挑。沒有選的話，波波會看孩子比較常沒說到的音。每天換一組，做完還可以再練。</p>
@@ -2104,6 +2137,14 @@
       S.rewards.outfit = S.rewards.outfit === el.dataset.id ? "" : el.dataset.id;
       store.saveRewards(S.rewards);
       render();
+      return;
+    }
+    if (act === "listen-level" || act === "speak-level") {
+      const value = Number(el.dataset.id) || 0;
+      if (act === "listen-level") S.meta.listenLevel = Math.max(0, Math.min(daily.MAX_LISTEN, value));
+      else S.meta.speakLevel = Math.max(0, Math.min(daily.MAX_SPEAK, value));
+      store.saveMeta(S.meta);
+      refreshPlan();
       return;
     }
     if (act === "focus-auto") {

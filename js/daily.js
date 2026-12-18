@@ -133,6 +133,48 @@
     return pool;
   }
 
+  // A parent-picked level: take items at exactly that level first,
+  // then the level below, then anything easier, so the day still fills.
+  function exactPool(list, count, level, recent, avoid) {
+    const tiers = [
+      list.filter((item) => (item.difficulty || 1) === level),
+      list.filter((item) => (item.difficulty || 1) === level - 1),
+      list.filter((item) => (item.difficulty || 1) < level - 1),
+    ];
+    let pool = [];
+    for (let i = 0; i < tiers.length; i += 1) {
+      pool = pool.concat(tiers[i]);
+      const fresh = pool.filter((item) => !avoid.has(item.id) && !recent.has(item.id));
+      if (fresh.length >= count) return fresh;
+      const notToday = pool.filter((item) => !avoid.has(item.id));
+      if (notToday.length >= count) return notToday;
+    }
+    return pool.length >= count ? pool : list.slice();
+  }
+
+  // Parent settings: 0 means "auto" (follow the child), otherwise a fixed level.
+  // Listening (picture choices) goes up to 4, the challenge level; speaking up to 3.
+  const MAX_LISTEN = 4;
+  const MAX_SPEAK = 3;
+
+  function pickedLevel(value, max) {
+    const n = Number(value) || 0;
+    if (n < 1) return 0;
+    return Math.min(max, Math.round(n));
+  }
+
+  function levelKey(options) {
+    const opts = options || {};
+    return `L${pickedLevel(opts.listenLevel, MAX_LISTEN)}S${pickedLevel(opts.speakLevel, MAX_SPEAK)}`;
+  }
+
+  // Stable picture order for one question, so the right answer is not always first.
+  function choiceOrder(item, seed) {
+    const choices = item && Array.isArray(item.choices) ? item.choices : [];
+    const rng = mulberry32(hashString(`${seed || ""}|${item ? item.id : ""}|choices`));
+    return shuffle(choices, rng);
+  }
+
   function focusFromHistory(history, data) {
     const counts = {};
     (history || []).forEach((row) => {
@@ -150,24 +192,29 @@
     const focus = Array.isArray(opts.focus) ? opts.focus.filter(Boolean) : [];
     const round = Math.max(0, Number(opts.round) || 0);
     const level = Math.max(1, Math.min(3, Number(opts.level) || 1));
+    const listenPick = pickedLevel(opts.listenLevel, MAX_LISTEN);
+    const speakPick = pickedLevel(opts.speakLevel, MAX_SPEAK);
+    const sayLevel = speakPick || level;
+    const findLevel = listenPick || level;
     const profileId = opts.profileId || "";
     const recent = asSet(opts.recentIds);
     const avoid = asSet(opts.avoidIds);
-    const seed = `${profileId}|${dateStr}|r${round}|lv${level}|${focus.slice().sort().join(",")}|bobo-daily-v3`;
+    const lvKey = levelKey(opts);
+    const seed = `${profileId}|${dateStr}|r${round}|lv${level}|${lvKey === "L0S0" ? "" : lvKey}|${focus.slice().sort().join(",")}|bobo-daily-v3`;
     const rng = mulberry32(hashString(seed));
     let words = data.words.slice();
     if (focus.length) {
       const chosen = words.filter((word) => focus.includes(word.focus));
       if (chosen.length >= 4) words = chosen;
     }
-    const pool = narrowPool(words, 4, level, recent, avoid);
+    const pool = speakPick ? exactPool(words, 4, speakPick, recent, avoid) : narrowPool(words, 4, level, recent, avoid);
     const featured = pool.filter((word) => word.taiwan);
     const feature = featured.length ? featured[Math.floor(rng() * featured.length)] : null;
     let rest = pool.filter((word) => !word.taiwan && (!feature || word.id !== feature.id));
     if (rest.length < 3) rest = pool.filter((word) => !feature || word.id !== feature.id);
     const art = [];
     if (feature) art.push(feature);
-    if (level >= 2) {
+    if (!speakPick && level >= 2) {
       const hard = rest.filter((word) => (word.difficulty || 1) >= 2);
       const want = Math.min(level >= 3 ? 2 : 1, 4 - art.length, hard.length);
       pickSpread(hard, want, rng).forEach((word) => {
@@ -186,8 +233,8 @@
       });
     }
     art.splice(4);
-    const comp = pickKind(data.comprehension, 2, rng, level, recent, avoid);
-    const expr = pickKind(data.expression, 2, rng, level, recent, avoid);
+    const comp = pickKind(data.comprehension, 2, rng, findLevel, recent, avoid, Boolean(listenPick));
+    const expr = pickKind(data.expression, 2, rng, sayLevel, recent, avoid, Boolean(speakPick));
     const hardArt = art.some((word) => (word.difficulty || 1) >= 3);
     return {
       date: dateStr,
@@ -197,6 +244,9 @@
       profileId,
       round,
       level,
+      listenLevel: listenPick,
+      speakLevel: speakPick,
+      levelKey: lvKey,
       extra: round > 0,
       tasks: [
         {
@@ -243,7 +293,14 @@
     };
   }
 
-  function pickKind(list, count, rng, level, recent, avoid) {
+  function pickKind(list, count, rng, level, recent, avoid, exact) {
+    if (exact) {
+      const pool = exactPool(list, count, level, recent, avoid);
+      const atLevel = shuffle(pool.filter((item) => (item.difficulty || 1) === level), rng);
+      const rest = shuffle(pool.filter((item) => (item.difficulty || 1) !== level), rng)
+        .sort((a, b) => (b.difficulty || 1) - (a.difficulty || 1));
+      return atLevel.concat(rest).slice(0, count);
+    }
     const pool = narrowPool(list, count, level, recent, avoid);
     const picked = [];
     const seen = new Set();
@@ -280,6 +337,8 @@
       focus: opts.focus || plan.focus || [],
       profileId: opts.profileId || plan.profileId || "",
       level: opts.level || plan.level || 1,
+      listenLevel: opts.listenLevel !== undefined ? opts.listenLevel : plan.listenLevel,
+      speakLevel: opts.speakLevel !== undefined ? opts.speakLevel : plan.speakLevel,
       recentIds: opts.recentIds || [],
       avoidIds: used,
       round: (Number(plan.round) || 0) + 1,
@@ -305,7 +364,7 @@
     const key = focusKey(opts);
     if (
       saved && saved.date === date && Array.isArray(saved.tasks) && saved.tasks.length === 4
-      && (started || (saved.round || 0) > 0 || (saved.focusKey || "") === key)
+      && (started || (saved.round || 0) > 0 || ((saved.focusKey || "") === key && (saved.levelKey || "L0S0") === levelKey(opts)))
     ) return saved;
     const plan = makePractice(date, data, opts);
     plan.usedIds = plan.tasks.flatMap((task) => task.itemIds);
@@ -322,6 +381,10 @@
     focusFromHistory,
     focusKey,
     practiceLevel,
+    levelKey,
+    choiceOrder,
+    MAX_LISTEN,
+    MAX_SPEAK,
     recentIds,
     nextRound,
   };
