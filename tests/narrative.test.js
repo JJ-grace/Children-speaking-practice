@@ -7,7 +7,7 @@ test("a picture story notices who, where, what, and a missing panel", () => {
   const story = data.pictureStories.find((item) => item.id === "pic-market");
   assert.ok(story);
   assert.ok(story.panels.length >= 3 && story.panels.length <= 4);
-  const full = scoreTell(story, "晚上小兔和媽媽去夜市，有好多燈，然後媽媽買包子，最後回家說謝謝。");
+  const full = scoreTell(story, "晚上小兔和媽媽去夜市，有好多燈，然後媽媽買水餃，最後回家說謝謝。");
   assert.equal(full.level, "got-it");
   assert.equal(full.missingIndex, -1);
   assert.ok(full.included.includes("誰"));

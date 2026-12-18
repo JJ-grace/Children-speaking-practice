@@ -72,7 +72,7 @@
   };
 
   const words = [
-    w("zh-desk", "桌子", "🪑", "retro", "zh", "initial", "zh-z", [syl("桌", "ㄓ", "ㄨㄛ", 1), syl("子", "ㄗ", "", 5)]),
+    w("zh-desk", "章魚", "🐙", "retro", "zh", "initial", "zh-z", [syl("章", "ㄓ", "ㄤ", 1), syl("魚", "", "ㄩ", 2)]),
     w("zh-bamboo", "竹子", "🎋", "retro", "zh", "initial", "zh-z", [syl("竹", "ㄓ", "ㄨ", 2), syl("子", "ㄗ", "", 5)]),
     w("zh-paper", "紙", "📄", "retro", "zh", "initial", "zh-z", [syl("紙", "ㄓ", "", 3)]),
     w("zh-spider", "蜘蛛", "🕷️", "retro", "zh", "initial", "zh-z", [syl("蜘", "ㄓ", "", 1), syl("蛛", "ㄓ", "ㄨ", 1)]),
@@ -101,20 +101,20 @@
     w("r-diary", "日記", "📔", "retro", "r", "initial", "r-l", [syl("日", "ㄖ", "", 4), syl("記", "ㄐ", "ㄧ", 4)]),
     w("r-soft", "軟", "🧸", "retro", "r", "initial", "r-l", [syl("軟", "ㄖ", "ㄨㄢ", 3)]),
     w("r-birthday", "生日", "🎂", "retro", "r", "medial", "r-l", [syl("生", "ㄕ", "ㄥ", 1), syl("日", "ㄖ", "", 4)]),
-    w("r-ball", "肉圓", "🧆", "retro", "r", "initial", "r-l", [syl("肉", "ㄖ", "ㄡ", 4), syl("圓", "", "ㄩㄢ", 2)], { taiwan: true, note: "台灣點心叫肉圓。" }),
+    w("r-ball", "牛肉麵", "🍜", "retro", "r", "medial", "r-l", [syl("牛", "ㄋ", "ㄧㄡ", 2), syl("肉", "ㄖ", "ㄡ", 4), syl("麵", "ㄇ", "ㄧㄢ", 4)]),
     w("r-water", "熱水", "☕", "retro", "r", "initial", "r-l", [syl("熱", "ㄖ", "ㄜ", 4), syl("水", "ㄕ", "ㄨㄟ", 3)]),
 
     w("z-mouth", "嘴巴", "👄", "dental", "z", "initial", "z-d", [syl("嘴", "ㄗ", "ㄨㄟ", 3), syl("巴", "ㄅ", "ㄚ", 5)]),
     w("z-walk", "走路", "🚶", "dental", "z", "initial", "z-d", [syl("走", "ㄗ", "ㄡ", 3), syl("路", "ㄌ", "ㄨ", 4)]),
     w("z-purple", "紫色", "🟣", "dental", "z", "initial", "z-d", [syl("紫", "ㄗ", "", 3), syl("色", "ㄙ", "ㄜ", 4)]),
-    w("z-ball", "足球", "🥅", "dental", "z", "initial", "z-d", [syl("足", "ㄗ", "ㄨ", 2), syl("球", "ㄑ", "ㄧㄡ", 2)]),
+    w("z-ball", "足球", "⚽", "dental", "z", "initial", "z-d", [syl("足", "ㄗ", "ㄨ", 2), syl("球", "ㄑ", "ㄧㄡ", 2)]),
     w("z-left", "左手", "🤚", "dental", "z", "initial", "z-d", [syl("左", "ㄗ", "ㄨㄛ", 3), syl("手", "ㄕ", "ㄡ", 3)]),
     w("z-sit", "坐", "🪑", "dental", "z", "initial", "z-d", [syl("坐", "ㄗ", "ㄨㄛ", 4)]),
     w("z-char", "字", "🔤", "dental", "z", "initial", "z-d", [syl("字", "ㄗ", "", 4)]),
 
     w("c-wipe", "擦", "🧽", "dental", "c", "initial", "c-s", [syl("擦", "ㄘ", "ㄚ", 1)]),
     w("c-vinegar", "醋", "🫙", "dental", "c", "initial", "c-s", [syl("醋", "ㄘ", "ㄨ", 4)]),
-    w("c-onion", "蔥", "🧅", "dental", "c", "initial", "c-s", [syl("蔥", "ㄘ", "ㄨㄥ", 1)]),
+    w("c-onion", "洋蔥", "🧅", "dental", "c", "medial", "c-s", [syl("洋", "", "ㄧㄤ", 2), syl("蔥", "ㄘ", "ㄨㄥ", 1)]),
     w("c-berry", "草莓", "🍓", "dental", "c", "initial", "c-s", [syl("草", "ㄘ", "ㄠ", 3), syl("莓", "ㄇ", "ㄟ", 2)]),
     w("c-restroom", "廁所", "🚽", "dental", "c", "initial", "c-s", [syl("廁", "ㄘ", "ㄜ", 4), syl("所", "ㄙ", "ㄨㄛ", 3)]),
     w("c-thorn", "刺", "🌵", "dental", "c", "initial", "c-s", [syl("刺", "ㄘ", "", 4)]),
@@ -155,9 +155,9 @@
 
     w("k-open", "開門", "🚪", "gkh", "k", "initial", "k-t", [syl("開", "ㄎ", "ㄞ", 1), syl("門", "ㄇ", "ㄣ", 2)]),
     w("k-cry", "哭", "😢", "gkh", "k", "initial", "k-t", [syl("哭", "ㄎ", "ㄨ", 1)]),
-    w("k-pocket", "口袋", "👜", "gkh", "k", "initial", "k-t", [syl("口", "ㄎ", "ㄡ", 3), syl("袋", "ㄉ", "ㄞ", 4)]),
+    w("k-pocket", "卡車", "🚚", "gkh", "k", "initial", "k-t", [syl("卡", "ㄎ", "ㄚ", 3), syl("車", "ㄔ", "ㄜ", 1)]),
     w("k-card", "卡片", "🃏", "gkh", "k", "initial", "k-t", [syl("卡", "ㄎ", "ㄚ", 3), syl("片", "ㄆ", "ㄧㄢ", 4)]),
-    w("k-tadpole", "蝌蚪", "🐸", "gkh", "k", "initial", "k-t", [syl("蝌", "ㄎ", "ㄜ", 1), syl("蚪", "ㄉ", "ㄡ", 3)]),
+    w("k-tadpole", "恐龍", "🦖", "gkh", "k", "initial", "k-t", [syl("恐", "ㄎ", "ㄨㄥ", 3), syl("龍", "ㄌ", "ㄨㄥ", 2)]),
     w("k-air", "空氣", "💨", "gkh", "k", "initial", "k-t", [syl("空", "ㄎ", "ㄨㄥ", 1), syl("氣", "ㄑ", "ㄧ", 4)]),
     w("k-look", "看", "👀", "gkh", "k", "initial", "k-t", [syl("看", "ㄎ", "ㄢ", 4)]),
 
@@ -187,8 +187,8 @@
     w("n-cow", "牛", "🐄", "dtnl", "n", "initial", "n-l", [syl("牛", "ㄋ", "ㄧㄡ", 2)]),
     w("n-girl", "女孩", "👧", "dtnl", "n", "initial", "n-l", [syl("女", "ㄋ", "ㄩ", 3), syl("孩", "ㄏ", "ㄞ", 2)]),
     w("n-pumpkin", "南瓜", "🎃", "dtnl", "n", "initial", "n-l", [syl("南", "ㄋ", "ㄢ", 2), syl("瓜", "ㄍ", "ㄨㄚ", 1)]),
-    w("n-mud", "泥巴", "🟤", "dtnl", "n", "initial", "n-l", [syl("泥", "ㄋ", "ㄧ", 2), syl("巴", "ㄅ", "ㄚ", 5)]),
-    w("n-you", "你", "👆", "dtnl", "n", "initial", "n-l", [syl("你", "ㄋ", "ㄧ", 3)]),
+    w("n-mud", "檸檬", "🍋", "dtnl", "n", "initial", "n-l", [syl("檸", "ㄋ", "ㄧㄥ", 2), syl("檬", "ㄇ", "ㄥ", 2)]),
+    w("n-you", "你", "🫵", "dtnl", "n", "initial", "n-l", [syl("你", "ㄋ", "ㄧ", 3)]),
 
     w("na-light", "燈", "💡", "dtnl", "nasal", "final", "eng-en", [syl("燈", "ㄉ", "ㄥ", 1)]),
     w("na-wind", "風", "🌬️", "bpm", "nasal", "final", "eng-en", [syl("風", "ㄈ", "ㄥ", 1)]),
