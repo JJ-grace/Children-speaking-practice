@@ -975,3 +975,57 @@ details summary { font-weight: 800; cursor: pointer; }
 .tile-lock { position: absolute; top: 6px; right: 8px; }
 .tile-lock .ico { width: 24px !important; height: 24px !important; }
 .avatar-initial { color: #fff; font-weight: 900; font-size: 1.1rem !important; }
+
+/* ---------- 繪本風 across the app ----------
+   One palette with the story pictures: cream paper, warm-brown line, coral action buttons
+   with a little thickness, and the hand-drawn icons in place of emoji on buttons and titles. */
+:root {
+  --bg: #f7efe3;
+  --ink: #4a3a2e;
+  --soft: #7d6a5b;
+  --card: #fffdf8;
+  --line: #eadbc6;
+  --teal: #ec7650;
+  --teal-dark: #7b5a45;
+  --edge: #cf5f3c;
+  --shadow: 0 4px 0 rgba(78, 46, 18, 0.06);
+}
+body {
+  background:
+    radial-gradient(circle at 8% -12%, #fffaf0 0, transparent 42%),
+    radial-gradient(circle at 110% 0%, #fde9da 0, transparent 34%),
+    var(--bg);
+}
+.btn-primary { background: var(--teal); color: #fff; box-shadow: 0 5px 0 var(--edge); margin-bottom: 5px; }
+.btn-primary:active { background: var(--teal); transform: translateY(3px); box-shadow: 0 2px 0 var(--edge); }
+.btn-ghost { background: var(--card); color: var(--teal-dark); border: 1.5px solid var(--line); box-shadow: 0 4px 0 #efe2cf; margin-bottom: 4px; }
+.btn-ghost:active { transform: translateY(2px); box-shadow: 0 2px 0 #efe2cf; }
+.btn-gold { box-shadow: 0 5px 0 #d99a1a; margin-bottom: 5px; }
+.btn-tiny { box-shadow: none; margin-bottom: 0; color: var(--teal-dark); }
+.btn-tiny:active { transform: none; }
+.hero, .card, .area-card, .mini-card, .parent-box, .history-card, .story-card, .group-card,
+.shop-row, .collect, .feedback, .choices .choice, .seg-btn, .pet-card, .who-card {
+  border: 1.5px solid var(--line);
+  box-shadow: var(--shadow);
+}
+.choice.ok { border-color: #8cc47a; background: #eef8e8; }
+.choice.hinted { border-color: var(--gold); }
+.chip.on, .seg-btn.on { background: var(--teal); border-color: var(--teal); color: #fff; }
+.seg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.seg-btn .ico { width: 26px; height: 26px; }
+.area-emoji .ico { width: 44px; height: 44px; }
+.shop-row small { display: inline-flex; align-items: center; gap: 4px; }
+.shop-row small .ico { width: 22px; height: 22px; }
+.btn-ico .ico { width: 1.15em; height: 1.15em; }
+.btn-tiny .btn-ico .ico { width: 1.4em; height: 1.4em; }
+.listen-cue .ico { width: 54px; height: 54px; }
+.stage-ico .ico { width: 0.9em; height: 0.9em; }
+.home-back { color: var(--teal-dark); }
+/* Story stars drawn like the practice-button stars. */
+.ls-stars { display: flex; justify-content: center; gap: 8px; font-size: 0; }
+.ls-stars i {
+  width: 34px; height: 34px;
+  background: #eadbc6;
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+.ls-stars i.on { background: var(--gold); }
