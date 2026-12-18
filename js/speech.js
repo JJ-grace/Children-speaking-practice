@@ -15,6 +15,13 @@
   let audioEl = null;
   let playToken = 0;
   let audioUnlocked = false;
+  let audioCtx = null;
+  let currentSource = null;
+  const bufferCache = new Map();
+  const BUFFER_CACHE_MAX = 200;
+  let localSupport = null;
+  let skipLocal = false;
+  let listenCount = 0;
 
   const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
 
@@ -33,6 +40,34 @@
 
   function recognitionSupported() {
     return Boolean(recognitionCtor());
+  }
+
+  // iPhone / iPad WebKit (every iOS browser). iPadOS reports itself as a Mac with touch.
+  function isAppleTouch(nav) {
+    const n = nav || (typeof navigator !== "undefined" ? navigator : null);
+    if (!n) return false;
+    const ua = String(n.userAgent || "");
+    if (/iP(hone|ad|od)/.test(ua)) return true;
+    return /Macintosh/.test(ua) && Number(n.maxTouchPoints) > 1;
+  }
+
+  // On iPhone/iPad, playing an <audio> element switches the audio session to playback,
+  // and since iOS 26.6 a later SpeechRecognition can start but hear nothing (WebKit bugs
+  // 317741 / 321436). Playing the prompts through Web Audio keeps the microphone usable.
+  // Other browsers keep the <audio> element they already worked with.
+  function useWebAudio() {
+    if (typeof window === "undefined" || typeof fetch !== "function") return false;
+    if (!(window.AudioContext || window.webkitAudioContext)) return false;
+    return isAppleTouch();
+  }
+
+  function audioContext() {
+    if (audioCtx) return audioCtx;
+    if (typeof window === "undefined") return null;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try { audioCtx = new AC(); } catch (err) { audioCtx = null; }
+    return audioCtx;
   }
 
   function currentVoices() {
@@ -219,7 +254,20 @@
   }
 
   function unlock() {
-    const el = player();
+    if (useWebAudio()) {
+      const ctx = audioContext();
+      if (ctx && ctx.state !== "running") {
+        try {
+          const pending = ctx.resume();
+          if (pending && typeof pending.catch === "function") pending.catch(() => {});
+        } catch (err) { /* ignore */ }
+      }
+    }
+    // The silent <audio> and silent utterance below are playback too. On iPhone they are
+    // skipped once Web Audio and the bundled clips are in place, so a tap on 「我來說」
+    // does not play anything right before the microphone opens.
+    if (useWebAudio() && audioContext() && hasBundled()) return;
+    const el = useWebAudio() && audioContext() ? null : player();
     if (el && !audioUnlocked) {
       try {
         el.src = SILENCE;
@@ -247,7 +295,89 @@
     } catch (err) { /* ignore */ }
   }
 
+  function loadBuffer(src) {
+    if (bufferCache.has(src)) return bufferCache.get(src);
+    const ctx = audioContext();
+    if (!ctx) return Promise.reject(new Error("no-context"));
+    const job = fetch(src)
+      .then((response) => {
+        if (!response.ok) throw new Error("http");
+        return response.arrayBuffer();
+      })
+      .then((bytes) => new Promise((resolve, reject) => {
+        try {
+          // Older Safari only has the callback form.
+          const pending = ctx.decodeAudioData(bytes, resolve, reject);
+          if (pending && typeof pending.then === "function") pending.then(resolve, reject);
+        } catch (err) {
+          reject(err);
+        }
+      }));
+    job.catch(() => { bufferCache.delete(src); });
+    bufferCache.set(src, job);
+    if (bufferCache.size > BUFFER_CACHE_MAX) bufferCache.delete(bufferCache.keys().next().value);
+    return job;
+  }
+
+  function contextRunning(ctx) {
+    if (ctx.state === "running") return Promise.resolve(true);
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        resolve(ctx.state === "running");
+      };
+      try {
+        const pending = ctx.resume();
+        if (pending && typeof pending.then === "function") pending.then(finish, finish);
+      } catch (err) { /* ignore */ }
+      setTimeout(finish, 400);
+    });
+  }
+
+  function stopSource() {
+    const source = currentSource;
+    currentSource = null;
+    if (!source) return;
+    try { source.stop(0); } catch (err) { /* ignore */ }
+  }
+
   function playClip(src, token) {
+    if (!useWebAudio()) return playClipElement(src, token);
+    const ctx = audioContext();
+    if (!ctx) return playClipElement(src, token);
+    const fallback = () => (token === playToken ? playClipElement(src, token) : false);
+    return Promise.all([loadBuffer(src), contextRunning(ctx)]).then(([buffer, running]) => {
+      if (token !== playToken) return false;
+      if (!running) return fallback();
+      return new Promise((resolve) => {
+        let settled = false;
+        let source;
+        const finish = (ok) => {
+          if (settled) return;
+          settled = true;
+          if (currentSource === source) currentSource = null;
+          try { source.disconnect(); } catch (err) { /* ignore */ }
+          resolve(ok && token === playToken);
+        };
+        try {
+          source = ctx.createBufferSource();
+          source.buffer = buffer;
+          source.connect(ctx.destination);
+          source.onended = () => finish(true);
+          currentSource = source;
+          source.start(0);
+        } catch (err) {
+          finish(false);
+          return;
+        }
+        setTimeout(() => finish(true), Math.round(buffer.duration * 1000) + 1500);
+      });
+    }, fallback);
+  }
+
+  function playClipElement(src, token) {
     const el = player();
     if (!el) return Promise.resolve(false);
     return new Promise((resolve) => {
@@ -312,14 +442,23 @@
     if (engine && (engine.speaking || engine.pending)) {
       try { engine.cancel(); } catch (err) { /* ignore */ }
     }
-    if (player()) {
-      try { player().pause(); } catch (err) { /* ignore */ }
+    stopSource();
+    if (audioEl) {
+      try { audioEl.pause(); } catch (err) { /* ignore */ }
     }
     const plan = planUtterance(text);
     if (!plan.clips.length) return Promise.resolve(false);
     noteMissing(plan.missing);
+    if (useWebAudio() && audioContext()) {
+      plan.clips.forEach((clip) => {
+        if (clip.src) loadBuffer(clip.src).catch(() => {});
+      });
+    }
+    // Resolves true only when every part played to the end; false when it was cut off
+    // by another line or by cancel(), so callers can tell "finished" from "interrupted".
     const playFrom = (index) => {
-      if (token !== playToken || index >= plan.clips.length) return Promise.resolve(true);
+      if (token !== playToken) return Promise.resolve(false);
+      if (index >= plan.clips.length) return Promise.resolve(true);
       const clip = plan.clips[index];
       const rest = () => playFrom(index + 1);
       if (clip.src) return playClip(clip.src, token).then((ok) => (ok ? rest() : false));
@@ -335,7 +474,8 @@
 
   function cancel() {
     playToken += 1;
-    const el = player();
+    stopSource();
+    const el = audioEl;
     if (el) {
       try { el.pause(); } catch (err) { /* ignore */ }
     }
@@ -368,20 +508,32 @@
         resolve({ ok: false, reason: "unsupported", path: "unavailable" });
         return;
       }
-      let canLocal = false;
-      try {
-        canLocal = "processLocally" in new Ctor();
-      } catch (err) {
-        canLocal = false;
+      // Checked once per page: each check builds a throwaway recognizer.
+      if (localSupport === null) {
+        try {
+          localSupport = "processLocally" in new Ctor();
+        } catch (err) {
+          localSupport = false;
+        }
       }
-      const attempts = recognitionAttempts(canLocal);
+      const attempts = recognitionAttempts(localSupport && !skipLocal);
+      // Stop any prompt or chime first, so the microphone never opens over our own voice.
+      stopSource();
+      if (audioEl && !audioEl.paused) {
+        try { audioEl.pause(); } catch (err) { /* ignore */ }
+      }
 
       let index = 0;
       let settled = false;
+      listenCount += 1;
+      const nth = listenCount;
+      let sound = false;
       const finish = (result) => {
         if (settled) return;
         settled = true;
         active = null;
+        result.nth = nth;
+        result.sound = sound;
         resolve(result);
       };
 
@@ -419,8 +571,34 @@
         const timer = setTimeout(() => {
           try { rec.stop(); } catch (err) { /* ignore */ }
         }, listenMs);
+        // Safari on newer iPhones can stop without ever sending onend. Without this the
+        // app would wait on 「在聽」 forever.
+        const watchdog = setTimeout(() => {
+          if (!attemptOpen || settled) return;
+          attemptOpen = false;
+          try { rec.abort(); } catch (err) { /* ignore */ }
+          const text = (finalText || interim).trim();
+          if (text) {
+            finish({
+              ok: true,
+              transcript: text,
+              alternatives: alts,
+              path: attempt.local ? "on-device" : "vendor-service",
+            });
+            return;
+          }
+          finish({ ok: false, reason: "no-speech", path: attempt.local ? "on-device" : "vendor-service" });
+        }, listenMs + 3000);
+        const close = () => {
+          attemptOpen = false;
+          clearTimeout(timer);
+          clearTimeout(watchdog);
+        };
+        rec.onsoundstart = () => { sound = true; };
+        rec.onspeechstart = () => { sound = true; };
 
         rec.onresult = (event) => {
+          sound = true;
           interim = "";
           for (let i = event.resultIndex; i < event.results.length; i += 1) {
             const row = event.results[i];
@@ -441,29 +619,28 @@
           const retryable = reason === "language-not-supported"
             || reason === "service-not-allowed"
             || (attempt.local && (reason === "network" || reason === "not-allowed"));
+          if (attempt.local && index < attempts.length && (retryable || reason === "not-allowed")) {
+            // The on-device path failed once: use the system service for the rest of this page.
+            skipLocal = true;
+            close();
+            try { rec.abort(); } catch (err) { /* ignore */ }
+            startAttempt();
+            return;
+          }
           if (retryable && index < attempts.length && reason !== "not-allowed") {
-            attemptOpen = false;
-            clearTimeout(timer);
+            close();
             try { rec.abort(); } catch (err) { /* ignore */ }
             startAttempt();
             return;
           }
-          if (attempt.local && reason === "not-allowed" && index < attempts.length) {
-            attemptOpen = false;
-            clearTimeout(timer);
-            try { rec.abort(); } catch (err) { /* ignore */ }
-            startAttempt();
-            return;
-          }
-          attemptOpen = false;
-          clearTimeout(timer);
+          close();
           finish({ ok: false, reason, path: "unavailable" });
         };
 
         rec.onend = () => {
           clearTimeout(timer);
           if (!attemptOpen || settled) return;
-          attemptOpen = false;
+          close();
           const text = (finalText || interim).trim();
           if (text) {
             finish({
@@ -484,8 +661,7 @@
         try {
           rec.start();
         } catch (err) {
-          clearTimeout(timer);
-          attemptOpen = false;
+          close();
           if (index < attempts.length) startAttempt();
           else finish({ ok: false, reason: "start-failed", path: "unavailable" });
         }
@@ -502,6 +678,8 @@
   return {
     ttsAvailable,
     recognitionSupported,
+    isAppleTouch,
+    audioContext,
     speak,
     speakSeq,
     cancel,
