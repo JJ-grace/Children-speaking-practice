@@ -19,7 +19,7 @@
     { id: "room-flower", kind: "decor", name: "花草地", emoji: "🌸", tier: "common", weight: 8 },
     { id: "room-night", kind: "decor", name: "小夜燈", emoji: "🌙", tier: "rare", weight: 4 },
     { id: "room-shop", kind: "decor", name: "小店櫃", emoji: "🏪", tier: "special", weight: 1 },
-    { id: "st-bao", kind: "sticker", name: "包子貼紙", emoji: "🥟", tier: "common", weight: 8 },
+    { id: "st-bao", kind: "sticker", name: "水餃貼紙", emoji: "🥟", tier: "common", weight: 8 },
     { id: "st-bike", kind: "sticker", name: "腳踏車貼紙", emoji: "🚲", tier: "common", weight: 8 },
     { id: "st-mango", kind: "sticker", name: "芒果貼紙", emoji: "🥭", tier: "common", weight: 8 },
     { id: "st-moon", kind: "sticker", name: "月亮貼紙", emoji: "🌕", tier: "rare", weight: 4 },
@@ -29,7 +29,7 @@
 
   const shop = [
     { id: "shop-apple", kind: "food", ref: "apple", name: "蘋果", emoji: "🍎", price: 8 },
-    { id: "shop-bun", kind: "food", ref: "bun", name: "包子", emoji: "🥟", price: 8 },
+    { id: "shop-bun", kind: "food", ref: "bun", name: "水餃", emoji: "🥟", price: 8 },
     { id: "shop-mango", kind: "food", ref: "mango", name: "芒果", emoji: "🥭", price: 10 },
   ];
 
