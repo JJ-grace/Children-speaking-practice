@@ -297,7 +297,7 @@
     },
     {
       id: "say-fly",
-      emoji: "🐦",
+      emoji: "🕊️",
       tint: "#F8E3B0",
       speak: "小鳥在做什麼？說給波波聽。",
       parent: "目標是「飛」或「鳥在飛」。",
@@ -400,7 +400,7 @@
       emoji: "🌳",
       pages: [
         { emoji: "🚲", text: "波波騎腳踏車去公園。" },
-        { emoji: "⚽", text: "波波拍皮球。" },
+        { emoji: "🏀", text: "波波拍皮球。" },
         { emoji: "🐶", text: "小狗也來玩。" },
         { emoji: "👋", text: "玩完了，波波說：再見！" },
       ],
