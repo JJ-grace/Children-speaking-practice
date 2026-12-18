@@ -20,9 +20,9 @@
     { id: "banana", text: "香蕉", emoji: "🍌" },
     { id: "apple", text: "蘋果", emoji: "🍎" },
     { id: "berry", text: "草莓", emoji: "🍓" },
-    { id: "meatball", text: "肉圓", emoji: "🧆" },
+    { id: "meatball", text: "地瓜", emoji: "🍠" },
     { id: "mango", text: "芒果", emoji: "🥭" },
-    { id: "bun", text: "包子", emoji: "🥟" },
+    { id: "bun", text: "水餃", emoji: "🥟" },
   ];
 
   const lines = {
@@ -67,7 +67,7 @@
 
   const listenRounds = [
     { say: "兔子", emoji: "🐰", wrong: [{ say: "肚子", emoji: "⭕" }, { say: "帽子", emoji: "🎩" }] },
-    { say: "包子", emoji: "🥟", wrong: [{ say: "豹子", emoji: "🐆" }, { say: "杯子", emoji: "🥤" }] },
+    { say: "書包", emoji: "🎒", wrong: [{ say: "豹子", emoji: "🐆" }, { say: "杯子", emoji: "🥤" }] },
     { say: "湯", emoji: "🍲", wrong: [{ say: "糖", emoji: "🍬" }, { say: "書", emoji: "📖" }] },
   ];
 

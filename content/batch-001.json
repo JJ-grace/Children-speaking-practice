@@ -5,7 +5,7 @@
     {
       "id": "b1-zh-001",
       "text": "珍珠",
-      "emoji": "📿",
+      "emoji": "🧋",
       "group": "retro",
       "focus": "zh",
       "position": "initial",
@@ -53,7 +53,7 @@
     {
       "id": "b1-zh-003",
       "text": "時鐘",
-      "emoji": "⏰",
+      "emoji": "🕰️",
       "group": "retro",
       "focus": "zh",
       "position": "initial",
@@ -100,8 +100,8 @@
     },
     {
       "id": "b1-zh-005",
-      "text": "書桌",
-      "emoji": "📚",
+      "text": "小豬",
+      "emoji": "🐷",
       "group": "retro",
       "focus": "zh",
       "position": "medial",
@@ -109,15 +109,15 @@
       "difficulty": 1,
       "syllables": [
         {
-          "ch": "書",
-          "i": "ㄕ",
-          "f": "ㄨ",
-          "t": 1
+          "ch": "小",
+          "i": "ㄒ",
+          "f": "ㄧㄠ",
+          "t": 3
         },
         {
-          "ch": "桌",
+          "ch": "豬",
           "i": "ㄓ",
-          "f": "ㄨㄛ",
+          "f": "ㄨ",
           "t": 1
         }
       ]
@@ -148,8 +148,8 @@
     },
     {
       "id": "b1-zh-007",
-      "text": "竹筍",
-      "emoji": "🎋",
+      "text": "帳篷",
+      "emoji": "⛺",
       "group": "retro",
       "focus": "zh",
       "position": "initial",
@@ -157,16 +157,16 @@
       "difficulty": 1,
       "syllables": [
         {
-          "ch": "竹",
+          "ch": "帳",
           "i": "ㄓ",
-          "f": "ㄨ",
-          "t": 2
+          "f": "ㄤ",
+          "t": 4
         },
         {
-          "ch": "筍",
-          "i": "ㄙ",
-          "f": "ㄨㄣ",
-          "t": 3
+          "ch": "篷",
+          "i": "ㄆ",
+          "f": "ㄥ",
+          "t": 2
         }
       ]
     },
@@ -196,8 +196,8 @@
     },
     {
       "id": "b1-zh-009",
-      "text": "注音",
-      "emoji": "🔤",
+      "text": "炸雞",
+      "emoji": "🍗",
       "group": "retro",
       "focus": "zh",
       "position": "initial",
@@ -205,47 +205,53 @@
       "difficulty": 1,
       "syllables": [
         {
-          "ch": "注",
+          "ch": "炸",
           "i": "ㄓ",
-          "f": "ㄨ",
-          "t": 4
+          "f": "ㄚ",
+          "t": 2
         },
         {
-          "ch": "音",
-          "i": "",
-          "f": "ㄧㄣ",
+          "ch": "雞",
+          "i": "ㄐ",
+          "f": "ㄧ",
           "t": 1
         }
       ]
     },
     {
       "id": "b1-zh-010",
-      "text": "桌燈",
-      "emoji": "💡",
+      "text": "照相機",
+      "emoji": "📷",
       "group": "retro",
       "focus": "zh",
       "position": "initial",
       "pattern": "zh-z",
-      "difficulty": 1,
+      "difficulty": 2,
       "syllables": [
         {
-          "ch": "桌",
+          "ch": "照",
           "i": "ㄓ",
-          "f": "ㄨㄛ",
-          "t": 1
+          "f": "ㄠ",
+          "t": 4
         },
         {
-          "ch": "燈",
-          "i": "ㄉ",
-          "f": "ㄥ",
+          "ch": "相",
+          "i": "ㄒ",
+          "f": "ㄧㄤ",
+          "t": 4
+        },
+        {
+          "ch": "機",
+          "i": "ㄐ",
+          "f": "ㄧ",
           "t": 1
         }
       ]
     },
     {
       "id": "b1-zh-011",
-      "text": "紅燭",
-      "emoji": "🕯️",
+      "text": "鬧鐘",
+      "emoji": "⏰",
       "group": "retro",
       "focus": "zh",
       "position": "medial",
@@ -253,16 +259,16 @@
       "difficulty": 1,
       "syllables": [
         {
-          "ch": "紅",
-          "i": "ㄏ",
-          "f": "ㄨㄥ",
-          "t": 2
+          "ch": "鬧",
+          "i": "ㄋ",
+          "f": "ㄠ",
+          "t": 4
         },
         {
-          "ch": "燭",
+          "ch": "鐘",
           "i": "ㄓ",
-          "f": "ㄨ",
-          "t": 2
+          "f": "ㄨㄥ",
+          "t": 1
         }
       ]
     },
@@ -292,8 +298,8 @@
     },
     {
       "id": "b1-zh-013",
-      "text": "我看到桌子",
-      "emoji": "🪑",
+      "text": "我看到章魚",
+      "emoji": "🐙",
       "group": "retro",
       "focus": "zh",
       "position": "initial",
@@ -319,16 +325,16 @@
           "t": 4
         },
         {
-          "ch": "桌",
+          "ch": "章",
           "i": "ㄓ",
-          "f": "ㄨㄛ",
+          "f": "ㄤ",
           "t": 1
         },
         {
-          "ch": "子",
-          "i": "ㄗ",
-          "f": "",
-          "t": 5
+          "ch": "魚",
+          "i": "",
+          "f": "ㄩ",
+          "t": 2
         }
       ]
     },
@@ -437,7 +443,7 @@
     {
       "id": "b1-zh-017",
       "text": "知道",
-      "emoji": "🧠",
+      "emoji": "🙋",
       "group": "retro",
       "focus": "zh",
       "position": "initial",
@@ -461,7 +467,7 @@
     {
       "id": "b1-zh-018",
       "text": "真的",
-      "emoji": "⚖️",
+      "emoji": "✅",
       "group": "retro",
       "focus": "zh",
       "position": "initial",
@@ -485,7 +491,7 @@
     {
       "id": "b1-zh-019",
       "text": "煮粥",
-      "emoji": "🍳",
+      "emoji": "🥣",
       "group": "retro",
       "focus": "zh",
       "position": "initial",
@@ -664,7 +670,7 @@
     },
     {
       "id": "b1-ch-026",
-      "text": "城門",
+      "text": "城堡",
       "emoji": "🏰",
       "group": "retro",
       "focus": "ch",
@@ -679,10 +685,10 @@
           "t": 2
         },
         {
-          "ch": "門",
-          "i": "ㄇ",
-          "f": "ㄣ",
-          "t": 2
+          "ch": "堡",
+          "i": "ㄅ",
+          "f": "ㄠ",
+          "t": 3
         }
       ]
     },
@@ -862,7 +868,7 @@
     },
     {
       "id": "b1-ch-033",
-      "text": "穿衣",
+      "text": "穿衣服",
       "emoji": "👕",
       "group": "retro",
       "focus": "ch",
@@ -881,6 +887,12 @@
           "i": "",
           "f": "ㄧ",
           "t": 1
+        },
+        {
+          "ch": "服",
+          "i": "ㄈ",
+          "f": "ㄨ",
+          "t": 2
         }
       ]
     },
@@ -977,7 +989,7 @@
     {
       "id": "b1-ch-037",
       "text": "常常",
-      "emoji": "☀️",
+      "emoji": "🔁",
       "group": "retro",
       "focus": "ch",
       "position": "initial",
@@ -1349,7 +1361,7 @@
     {
       "id": "b1-sh-051",
       "text": "少一點",
-      "emoji": "3️⃣",
+      "emoji": "🤏",
       "group": "retro",
       "focus": "sh",
       "position": "initial",
@@ -1498,25 +1510,25 @@
     },
     {
       "id": "b1-r-056",
-      "text": "太陽",
-      "emoji": "☀️",
+      "text": "熱狗",
+      "emoji": "🌭",
       "group": "retro",
       "focus": "r",
-      "position": "medial",
+      "position": "initial",
       "pattern": "r-l",
       "difficulty": 1,
       "syllables": [
         {
-          "ch": "太",
-          "i": "ㄊ",
-          "f": "ㄞ",
+          "ch": "熱",
+          "i": "ㄖ",
+          "f": "ㄜ",
           "t": 4
         },
         {
-          "ch": "陽",
-          "i": "",
-          "f": "ㄧㄤ",
-          "t": 2
+          "ch": "狗",
+          "i": "ㄍ",
+          "f": "ㄡ",
+          "t": 3
         }
       ]
     },
@@ -1546,25 +1558,25 @@
     },
     {
       "id": "b1-r-058",
-      "text": "紅日",
+      "text": "日出",
       "emoji": "🌅",
       "group": "retro",
       "focus": "r",
-      "position": "medial",
+      "position": "initial",
       "pattern": "r-l",
       "difficulty": 1,
       "syllables": [
-        {
-          "ch": "紅",
-          "i": "ㄏ",
-          "f": "ㄨㄥ",
-          "t": 2
-        },
         {
           "ch": "日",
           "i": "ㄖ",
           "f": "",
           "t": 4
+        },
+        {
+          "ch": "出",
+          "i": "ㄔ",
+          "f": "ㄨ",
+          "t": 1
         }
       ]
     },
@@ -1667,7 +1679,7 @@
     {
       "id": "b1-r-062",
       "text": "生日快樂",
-      "emoji": "👋",
+      "emoji": "🥳",
       "group": "retro",
       "focus": "r",
       "position": "medial",
@@ -1792,11 +1804,11 @@
     },
     {
       "id": "b1-r-066",
-      "text": "太陽出來了",
+      "text": "太陽好熱",
       "emoji": "☀️",
       "group": "retro",
       "focus": "r",
-      "position": "initial",
+      "position": "medial",
       "pattern": "r-l",
       "difficulty": 3,
       "syllables": [
@@ -1813,22 +1825,16 @@
           "t": 2
         },
         {
-          "ch": "出",
-          "i": "ㄔ",
-          "f": "ㄨ",
-          "t": 1
+          "ch": "好",
+          "i": "ㄏ",
+          "f": "ㄠ",
+          "t": 3
         },
         {
-          "ch": "來",
-          "i": "ㄌ",
-          "f": "ㄞ",
-          "t": 2
-        },
-        {
-          "ch": "了",
-          "i": "ㄌ",
+          "ch": "熱",
+          "i": "ㄖ",
           "f": "ㄜ",
-          "t": 5
+          "t": 4
         }
       ]
     },
@@ -1871,7 +1877,7 @@
     {
       "id": "b1-r-068",
       "text": "如果",
-      "emoji": "🙂",
+      "emoji": "🤔",
       "group": "retro",
       "focus": "r",
       "position": "initial",
@@ -1972,8 +1978,8 @@
     },
     {
       "id": "b1-z-072",
-      "text": "粽子",
-      "emoji": "🎋",
+      "text": "鑽石",
+      "emoji": "💎",
       "group": "dental",
       "focus": "z",
       "position": "initial",
@@ -1981,16 +1987,16 @@
       "difficulty": 1,
       "syllables": [
         {
-          "ch": "粽",
+          "ch": "鑽",
           "i": "ㄗ",
-          "f": "ㄨㄥ",
+          "f": "ㄨㄢ",
           "t": 4
         },
         {
-          "ch": "子",
-          "i": "ㄗ",
+          "ch": "石",
+          "i": "ㄕ",
           "f": "",
-          "t": 5
+          "t": 2
         }
       ]
     },
@@ -2128,8 +2134,8 @@
     },
     {
       "id": "b1-z-078",
-      "text": "早上吃包子",
-      "emoji": "🥟",
+      "text": "早上吃麵包",
+      "emoji": "🍞",
       "group": "dental",
       "focus": "z",
       "position": "initial",
@@ -2155,23 +2161,23 @@
           "t": 1
         },
         {
+          "ch": "麵",
+          "i": "ㄇ",
+          "f": "ㄧㄢ",
+          "t": 4
+        },
+        {
           "ch": "包",
           "i": "ㄅ",
           "f": "ㄠ",
           "t": 1
-        },
-        {
-          "ch": "子",
-          "i": "ㄗ",
-          "f": "",
-          "t": 5
         }
       ]
     },
     {
       "id": "b1-z-079",
       "text": "黑色的字",
-      "emoji": "🔤",
+      "emoji": "📝",
       "group": "dental",
       "focus": "z",
       "position": "medial",
@@ -2230,8 +2236,8 @@
     },
     {
       "id": "b1-z-081",
-      "text": "黑色",
-      "emoji": "⬛",
+      "text": "棕熊",
+      "emoji": "🐻",
       "group": "dental",
       "focus": "z",
       "position": "initial",
@@ -2239,16 +2245,16 @@
       "difficulty": 1,
       "syllables": [
         {
-          "ch": "黑",
-          "i": "ㄏ",
-          "f": "ㄟ",
+          "ch": "棕",
+          "i": "ㄗ",
+          "f": "ㄨㄥ",
           "t": 1
         },
         {
-          "ch": "色",
-          "i": "ㄙ",
-          "f": "ㄜ",
-          "t": 4
+          "ch": "熊",
+          "i": "ㄒ",
+          "f": "ㄩㄥ",
+          "t": 2
         }
       ]
     },
@@ -2398,18 +2404,18 @@
     },
     {
       "id": "b1-z-087",
-      "text": "昨天再見了",
+      "text": "明天再見",
       "emoji": "👋",
       "group": "dental",
       "focus": "z",
-      "position": "initial",
+      "position": "medial",
       "pattern": "z-d",
       "difficulty": 3,
       "syllables": [
         {
-          "ch": "昨",
-          "i": "ㄗ",
-          "f": "ㄨㄛ",
+          "ch": "明",
+          "i": "ㄇ",
+          "f": "ㄧㄥ",
           "t": 2
         },
         {
@@ -2429,12 +2435,6 @@
           "i": "ㄐ",
           "f": "ㄧㄢ",
           "t": 4
-        },
-        {
-          "ch": "了",
-          "i": "ㄌ",
-          "f": "ㄜ",
-          "t": 5
         }
       ]
     },
@@ -2614,24 +2614,36 @@
     },
     {
       "id": "b1-c-094",
-      "text": "蔥花",
+      "text": "一顆洋蔥",
       "emoji": "🧅",
       "group": "dental",
       "focus": "c",
-      "position": "initial",
+      "position": "medial",
       "pattern": "c-s",
-      "difficulty": 1,
+      "difficulty": 2,
       "syllables": [
+        {
+          "ch": "一",
+          "i": "",
+          "f": "ㄧ",
+          "t": 1
+        },
+        {
+          "ch": "顆",
+          "i": "ㄎ",
+          "f": "ㄜ",
+          "t": 1
+        },
+        {
+          "ch": "洋",
+          "i": "",
+          "f": "ㄧㄤ",
+          "t": 2
+        },
         {
           "ch": "蔥",
           "i": "ㄘ",
           "f": "ㄨㄥ",
-          "t": 1
-        },
-        {
-          "ch": "花",
-          "i": "ㄏ",
-          "f": "ㄨㄚ",
           "t": 1
         }
       ]
@@ -2705,7 +2717,7 @@
     {
       "id": "b1-c-097",
       "text": "我去擦桌子",
-      "emoji": "🧹",
+      "emoji": "🧽",
       "group": "dental",
       "focus": "c",
       "position": "initial",
@@ -2932,8 +2944,8 @@
     },
     {
       "id": "b1-s-104",
-      "text": "松果",
-      "emoji": "🌲",
+      "text": "三明治",
+      "emoji": "🥪",
       "group": "dental",
       "focus": "s",
       "position": "initial",
@@ -2941,16 +2953,22 @@
       "difficulty": 1,
       "syllables": [
         {
-          "ch": "松",
+          "ch": "三",
           "i": "ㄙ",
-          "f": "ㄨㄥ",
+          "f": "ㄢ",
           "t": 1
         },
         {
-          "ch": "果",
-          "i": "ㄍ",
-          "f": "ㄨㄛ",
-          "t": 3
+          "ch": "明",
+          "i": "ㄇ",
+          "f": "ㄧㄥ",
+          "t": 2
+        },
+        {
+          "ch": "治",
+          "i": "ㄓ",
+          "f": "",
+          "t": 4
         }
       ]
     },
@@ -3568,19 +3586,25 @@
     },
     {
       "id": "b1-j-126",
-      "text": "膠",
-      "emoji": "🧴",
+      "text": "水餃",
+      "emoji": "🥟",
       "group": "jqx",
       "focus": "j",
-      "position": "initial",
+      "position": "medial",
       "pattern": "j-z",
       "difficulty": 1,
       "syllables": [
         {
-          "ch": "膠",
+          "ch": "水",
+          "i": "ㄕ",
+          "f": "ㄨㄟ",
+          "t": 3
+        },
+        {
+          "ch": "餃",
           "i": "ㄐ",
           "f": "ㄧㄠ",
-          "t": 1
+          "t": 3
         }
       ]
     },
@@ -5387,7 +5411,7 @@
     {
       "id": "b1-k-187",
       "text": "苦",
-      "emoji": "🍫",
+      "emoji": "💊",
       "group": "gkh",
       "focus": "k",
       "position": "initial",
@@ -5999,7 +6023,7 @@
     {
       "id": "b1-h-209",
       "text": "盒子",
-      "emoji": "🎁",
+      "emoji": "📦",
       "group": "gkh",
       "focus": "h",
       "position": "initial",
@@ -6100,14 +6124,20 @@
     },
     {
       "id": "b1-h-213",
-      "text": "虹",
+      "text": "彩虹",
       "emoji": "🌈",
       "group": "gkh",
       "focus": "h",
-      "position": "initial",
+      "position": "medial",
       "pattern": "h-k",
       "difficulty": 1,
       "syllables": [
+        {
+          "ch": "彩",
+          "i": "ㄘ",
+          "f": "ㄞ",
+          "t": 3
+        },
         {
           "ch": "虹",
           "i": "ㄏ",
@@ -6365,7 +6395,7 @@
     {
       "id": "b1-l-223",
       "text": "吹喇叭",
-      "emoji": "📢",
+      "emoji": "🎺",
       "group": "dtnl",
       "focus": "l",
       "position": "initial",
@@ -6868,8 +6898,8 @@
     },
     {
       "id": "b1-n-241",
-      "text": "鼻",
-      "emoji": "👃",
+      "text": "奶瓶",
+      "emoji": "🍼",
       "group": "dtnl",
       "focus": "n",
       "position": "initial",
@@ -6877,9 +6907,15 @@
       "difficulty": 1,
       "syllables": [
         {
-          "ch": "鼻",
-          "i": "ㄅ",
-          "f": "ㄧ",
+          "ch": "奶",
+          "i": "ㄋ",
+          "f": "ㄞ",
+          "t": 3
+        },
+        {
+          "ch": "瓶",
+          "i": "ㄆ",
+          "f": "ㄧㄥ",
           "t": 2
         }
       ]
@@ -7102,8 +7138,8 @@
     },
     {
       "id": "b1-nasal-249",
-      "text": "一本子",
-      "emoji": "📓",
+      "text": "一本書",
+      "emoji": "📖",
       "group": "dtnl",
       "focus": "nasal",
       "position": "medial",
@@ -7123,10 +7159,10 @@
           "t": 3
         },
         {
-          "ch": "子",
-          "i": "ㄗ",
-          "f": "",
-          "t": 5
+          "ch": "書",
+          "i": "ㄕ",
+          "f": "ㄨ",
+          "t": 1
         }
       ]
     },
@@ -7814,7 +7850,7 @@
     },
     {
       "id": "b1-dir-shoe",
-      "speak": "請把鞋子拿給我看。",
+      "speak": "請把鞋子指出來。",
       "parent": "找出鞋子。",
       "difficulty": 2,
       "focus": "x",
@@ -8221,24 +8257,24 @@
     },
     {
       "id": "b1-what-sleep",
-      "speak": "晚上睡覺蓋什麼？",
-      "parent": "答案是被子。",
+      "speak": "想睡覺了，要躺在哪裡？",
+      "parent": "答案是床。",
       "difficulty": 2,
-      "focus": "b",
-      "pattern": "b-p",
+      "focus": "ch",
+      "pattern": "ch-c",
       "position": "initial",
       "syllables": [
         {
-          "ch": "被",
-          "i": "ㄅ",
-          "f": "ㄟ",
-          "t": 4
+          "ch": "床",
+          "i": "ㄔ",
+          "f": "ㄨㄤ",
+          "t": 2
         }
       ],
       "choices": [
         {
           "emoji": "🛏️",
-          "name": "被子",
+          "name": "床",
           "ok": true,
           "tint": "#F8D3C4"
         },
@@ -8554,8 +8590,8 @@
     },
     {
       "id": "b1-who-doctor",
-      "speak": "誰會幫人生病時看看？",
-      "parent": "答案可以是醫師旁邊的聽診。用醫生圖。",
+      "speak": "生病的時候，誰會幫你看病？",
+      "parent": "答案是醫生。",
       "difficulty": 3,
       "focus": "sh",
       "pattern": "sh-s",
@@ -8570,7 +8606,7 @@
       ],
       "choices": [
         {
-          "emoji": "🩺",
+          "emoji": "🧑‍⚕️",
           "name": "醫生",
           "ok": true,
           "tint": "#F8D3C4"
@@ -8739,36 +8775,36 @@
     },
     {
       "id": "b1-where-book",
-      "speak": "書通常放在哪裡讀？",
-      "parent": "答案可以是書桌。",
-      "difficulty": 3,
-      "focus": "zh",
-      "pattern": "zh-z",
+      "speak": "要看書，可以坐在哪裡？",
+      "parent": "答案是椅子。",
+      "difficulty": 2,
+      "focus": "z",
+      "pattern": "z-d",
       "position": "initial",
       "syllables": [
         {
-          "ch": "桌",
-          "i": "ㄓ",
+          "ch": "坐",
+          "i": "ㄗ",
           "f": "ㄨㄛ",
-          "t": 1
+          "t": 4
         }
       ],
       "choices": [
         {
-          "emoji": "📚",
-          "name": "書桌",
+          "emoji": "🪑",
+          "name": "椅子",
           "ok": true,
           "tint": "#F8D3C4"
         },
         {
-          "emoji": "🛁",
-          "name": "浴缸",
+          "emoji": "🌊",
+          "name": "海",
           "ok": false,
           "tint": "#D4E6F8"
         },
         {
-          "emoji": "🚗",
-          "name": "車",
+          "emoji": "🔥",
+          "name": "火",
           "ok": false,
           "tint": "#D5EBD4"
         }
@@ -8924,7 +8960,7 @@
     },
     {
       "id": "b1-why-coat",
-      "speak": "為什麼天冷要穿衣？",
+      "speak": "為什麼要穿外套？",
       "parent": "因為冷。",
       "difficulty": 3,
       "focus": "l",
@@ -8977,7 +9013,7 @@
       ],
       "choices": [
         {
-          "emoji": "💡",
+          "emoji": "🌃",
           "name": "天黑了",
           "ok": true,
           "tint": "#F8D3C4"
@@ -9664,36 +9700,36 @@
     },
     {
       "id": "b1-pos-on",
-      "speak": "哪一個在桌子上面？",
-      "parent": "球在桌子上面。",
+      "speak": "誰站在大樹上面？",
+      "parent": "小鳥在樹上面。",
       "difficulty": 2,
-      "focus": "zh",
-      "pattern": "zh-z",
+      "focus": "sh",
+      "pattern": "sh-s",
       "position": "initial",
       "syllables": [
         {
-          "ch": "桌",
-          "i": "ㄓ",
-          "f": "ㄨㄛ",
-          "t": 1
+          "ch": "樹",
+          "i": "ㄕ",
+          "f": "ㄨ",
+          "t": 4
         }
       ],
       "choices": [
         {
-          "emoji": "⚽",
-          "name": "球在上面",
+          "emoji": "🐦",
+          "name": "小鳥",
           "ok": true,
           "tint": "#F8D3C4"
         },
         {
-          "emoji": "🧦",
-          "name": "鞋子在下面",
+          "emoji": "🐟",
+          "name": "魚",
           "ok": false,
           "tint": "#D4E6F8"
         },
         {
-          "emoji": "📦",
-          "name": "東西在裡面",
+          "emoji": "🐢",
+          "name": "烏龜",
           "ok": false,
           "tint": "#D5EBD4"
         }
@@ -9723,14 +9759,14 @@
           "tint": "#F8D3C4"
         },
         {
-          "emoji": "🎩",
-          "name": "帽在上面",
+          "emoji": "☁️",
+          "name": "雲",
           "ok": false,
           "tint": "#D4E6F8"
         },
         {
-          "emoji": "📚",
-          "name": "書在旁邊",
+          "emoji": "🌙",
+          "name": "月亮",
           "ok": false,
           "tint": "#D5EBD4"
         }
@@ -9812,110 +9848,36 @@
     },
     {
       "id": "b1-pos-beside",
-      "speak": "哪一個在杯子旁邊？",
-      "parent": "湯匙在杯子旁邊。",
+      "speak": "哪一個長在臉的旁邊？",
+      "parent": "耳朵在臉的旁邊。",
       "difficulty": 2,
-      "focus": "ch",
-      "pattern": "ch-c",
+      "focus": "tone",
+      "pattern": "tone",
       "position": "initial",
       "syllables": [
         {
-          "ch": "匙",
-          "i": "ㄔ",
-          "f": "",
-          "t": 2
+          "ch": "耳",
+          "i": "",
+          "f": "ㄦ",
+          "t": 3
         }
       ],
       "choices": [
         {
-          "emoji": "🥄",
-          "name": "在旁邊",
+          "emoji": "👂",
+          "name": "耳朵",
           "ok": true,
           "tint": "#F8D3C4"
         },
         {
-          "emoji": "💧",
-          "name": "在杯子裡",
+          "emoji": "🦶",
+          "name": "腳",
           "ok": false,
           "tint": "#D4E6F8"
         },
         {
-          "emoji": "🎩",
-          "name": "在頭上",
-          "ok": false,
-          "tint": "#D5EBD4"
-        }
-      ]
-    },
-    {
-      "id": "b1-pos-front",
-      "speak": "哪一個在門的前面？",
-      "parent": "人站在門前面。",
-      "difficulty": 3,
-      "focus": "q",
-      "pattern": "q-j",
-      "position": "initial",
-      "syllables": [
-        {
-          "ch": "前",
-          "i": "ㄑ",
-          "f": "ㄧㄢ",
-          "t": 2
-        }
-      ],
-      "choices": [
-        {
-          "emoji": "🚪",
-          "name": "在前面",
-          "ok": true,
-          "tint": "#F8D3C4"
-        },
-        {
-          "emoji": "🌳",
-          "name": "在後面",
-          "ok": false,
-          "tint": "#D4E6F8"
-        },
-        {
-          "emoji": "🏠",
-          "name": "在裡面",
-          "ok": false,
-          "tint": "#D5EBD4"
-        }
-      ]
-    },
-    {
-      "id": "b1-pos-back",
-      "speak": "哪一個在車子後面？",
-      "parent": "球在車子後面。",
-      "difficulty": 3,
-      "focus": "h",
-      "pattern": "h-k",
-      "position": "initial",
-      "syllables": [
-        {
-          "ch": "後",
-          "i": "ㄏ",
-          "f": "ㄡ",
-          "t": 4
-        }
-      ],
-      "choices": [
-        {
-          "emoji": "⚽",
-          "name": "在後面",
-          "ok": true,
-          "tint": "#F8D3C4"
-        },
-        {
-          "emoji": "🚌",
-          "name": "在前面",
-          "ok": false,
-          "tint": "#D4E6F8"
-        },
-        {
-          "emoji": "🎁",
-          "name": "在裡面",
+          "emoji": "👟",
+          "name": "鞋子",
           "ok": false,
           "tint": "#D5EBD4"
         }
@@ -9960,8 +9922,8 @@
     },
     {
       "id": "b1-pair-bao",
-      "speak": "哪一個是包子？",
-      "parent": "包子和豹子、杯子不一樣。",
+      "speak": "哪一個是書包？",
+      "parent": "書包和豹子、杯子不一樣。",
       "difficulty": 2,
       "focus": "b",
       "pattern": "b-p",
@@ -9976,8 +9938,8 @@
       ],
       "choices": [
         {
-          "emoji": "🥟",
-          "name": "包子",
+          "emoji": "🎒",
+          "name": "書包",
           "ok": true,
           "tint": "#F8D3C4"
         },
@@ -10272,7 +10234,7 @@
       ],
       "choices": [
         {
-          "emoji": "⏰",
+          "emoji": "🕐",
           "name": "鐘",
           "ok": true,
           "tint": "#F8D3C4"
@@ -10378,11 +10340,14 @@
       "emoji": "👩",
       "tint": "#F8E3B0",
       "speak": "這是誰？說給我聽。",
-      "parent": "說出媽媽。",
+      "parent": "說出媽媽。圖是一位女生，說阿姨也可以。",
       "keyword": "媽媽",
       "accept": [
         "媽媽",
-        "我的媽媽"
+        "我的媽媽",
+        "阿姨",
+        "姐姐",
+        "女生"
       ],
       "difficulty": 1,
       "focus": "tone",
@@ -10407,12 +10372,15 @@
       "id": "b1-ex-park",
       "emoji": "🏞️",
       "tint": "#F8E3B0",
-      "speak": "他們在哪裡玩？說給我聽。",
-      "parent": "說出公園。",
+      "speak": "這是哪裡？說給我聽。",
+      "parent": "說出公園。圖裡有山和河，說山或河也可以。",
       "keyword": "公園",
       "accept": [
         "公園",
-        "在公園"
+        "在公園",
+        "山",
+        "河",
+        "外面"
       ],
       "difficulty": 2,
       "focus": "g",
@@ -10555,7 +10523,8 @@
         "鞋子",
         "鞋",
         "藍色",
-        "紅色"
+        "白色",
+        "灰色"
       ],
       "difficulty": 2,
       "focus": "x",
@@ -10574,14 +10543,13 @@
       "id": "b1-ex-cat-act",
       "emoji": "🐱",
       "tint": "#F8E3B0",
-      "speak": "小貓在做什麼？",
-      "parent": "說出看、坐或玩。",
+      "speak": "這是什麼？",
+      "parent": "說出貓或小貓。",
       "keyword": "貓",
       "accept": [
         "貓",
         "小貓",
-        "在看",
-        "在坐"
+        "貓咪"
       ],
       "difficulty": 2,
       "focus": "m",
@@ -10680,7 +10648,7 @@
       "id": "b1-ex-book",
       "emoji": "📖",
       "tint": "#F8E3B0",
-      "speak": "他手裡拿著什麼？",
+      "speak": "這是什麼？",
       "parent": "說出書。",
       "keyword": "書",
       "accept": [
@@ -10703,7 +10671,7 @@
     },
     {
       "id": "b1-ex-clock",
-      "emoji": "⏰",
+      "emoji": "🕐",
       "tint": "#F8E3B0",
       "speak": "牆上有什麼？",
       "parent": "說出鐘。",
@@ -10727,15 +10695,15 @@
     },
     {
       "id": "b1-ex-table",
-      "emoji": "🪑",
+      "emoji": "🐷",
       "tint": "#F8E3B0",
-      "speak": "球放在哪裡？說出桌子。",
-      "parent": "說出桌子或上面。",
-      "keyword": "桌",
+      "speak": "這是什麼？",
+      "parent": "說出豬或小豬。",
+      "keyword": "豬",
       "accept": [
-        "桌子",
-        "桌",
-        "上面"
+        "豬",
+        "小豬",
+        "豬豬"
       ],
       "difficulty": 2,
       "focus": "zh",
@@ -10743,9 +10711,9 @@
       "position": "initial",
       "syllables": [
         {
-          "ch": "桌",
+          "ch": "豬",
           "i": "ㄓ",
-          "f": "ㄨㄛ",
+          "f": "ㄨ",
           "t": 1
         }
       ]
@@ -10804,11 +10772,12 @@
       "id": "b1-ex-flower",
       "emoji": "🌸",
       "tint": "#F8E3B0",
-      "speak": "描述一下這朵花。",
-      "parent": "說出花或紅色。",
+      "speak": "說說看這朵花。",
+      "parent": "說出花或粉紅色。",
       "keyword": "花",
       "accept": [
         "花",
+        "粉紅",
         "紅色",
         "好香",
         "一朵花"
@@ -11613,11 +11582,13 @@
       "id": "b1-desc-room",
       "emoji": "🛏️",
       "tint": "#F8E3B0",
-      "speak": "看著房間，說兩個你看到的東西。",
-      "parent": "說到床、燈或桌子其中一個。",
+      "speak": "房間裡有什麼？說一個。",
+      "parent": "說出床、被子或枕頭。",
       "keyword": "床",
       "accept": [
         "床",
+        "被子",
+        "枕頭",
         "燈",
         "桌子"
       ],
@@ -11639,13 +11610,14 @@
       "emoji": "🍳",
       "tint": "#F8E3B0",
       "speak": "廚房裡有什麼？說一個。",
-      "parent": "說出鍋、碗或飯。",
+      "parent": "說出蛋、鍋或飯。",
       "keyword": "飯",
       "accept": [
         "鍋",
         "碗",
         "飯",
-        "廚房"
+        "廚房",
+        "蛋"
       ],
       "difficulty": 3,
       "focus": "f",
@@ -11917,7 +11889,7 @@
       "id": "b1-desc-bike",
       "emoji": "🚲",
       "tint": "#F8E3B0",
-      "speak": "這是什麼？在台灣怎麼叫？",
+      "speak": "這是什麼？",
       "parent": "說出腳踏車。",
       "keyword": "腳踏車",
       "accept": [
@@ -12020,7 +11992,8 @@
       "parent": "說出馬鈴薯。",
       "keyword": "馬鈴薯",
       "accept": [
-        "馬鈴薯"
+        "馬鈴薯",
+        "洋芋"
       ],
       "difficulty": 2,
       "focus": "m",
@@ -12080,57 +12053,61 @@
       "id": "b1-desc-bao",
       "emoji": "🥟",
       "tint": "#F8E3B0",
-      "speak": "這是什麼點心？",
-      "parent": "說出包子。",
-      "keyword": "包子",
+      "speak": "這是什麼？",
+      "parent": "說出水餃。",
+      "keyword": "水餃",
       "accept": [
-        "包子"
+        "水餃",
+        "餃子",
+        "煎餃"
       ],
       "difficulty": 1,
-      "focus": "b",
-      "pattern": "b-p",
+      "focus": "j",
+      "pattern": "j-z",
       "position": "initial",
       "syllables": [
         {
-          "ch": "包",
-          "i": "ㄅ",
-          "f": "ㄠ",
-          "t": 1
+          "ch": "水",
+          "i": "ㄕ",
+          "f": "ㄨㄟ",
+          "t": 3
         },
         {
-          "ch": "子",
-          "i": "ㄗ",
-          "f": "",
-          "t": 5
+          "ch": "餃",
+          "i": "ㄐ",
+          "f": "ㄧㄠ",
+          "t": 3
         }
       ]
     },
     {
       "id": "b1-desc-meat",
-      "emoji": "🧆",
+      "emoji": "🍠",
       "tint": "#F8E3B0",
-      "speak": "這是什麼台灣點心？",
-      "parent": "說出肉圓。",
-      "keyword": "肉圓",
+      "speak": "這是什麼？",
+      "parent": "說出地瓜。台灣常說地瓜。",
+      "keyword": "地瓜",
       "accept": [
-        "肉圓"
+        "地瓜",
+        "番薯",
+        "烤地瓜"
       ],
       "difficulty": 2,
-      "focus": "r",
-      "pattern": "r-l",
+      "focus": "g",
+      "pattern": "g-d",
       "position": "initial",
       "syllables": [
         {
-          "ch": "肉",
-          "i": "ㄖ",
-          "f": "ㄡ",
+          "ch": "地",
+          "i": "ㄉ",
+          "f": "ㄧ",
           "t": 4
         },
         {
-          "ch": "圓",
-          "i": "",
-          "f": "ㄩㄢ",
-          "t": 2
+          "ch": "瓜",
+          "i": "ㄍ",
+          "f": "ㄨㄚ",
+          "t": 1
         }
       ]
     },
