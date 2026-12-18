@@ -254,7 +254,7 @@
           kind: "articulation",
           title: "跟波波說",
           speak: hardArt ? "第一個小任務。跟波波說兩句。" : "第一個小任務。跟波波說兩個詞。",
-          icon: "👄",
+          icon: "🗣️",
           itemIds: art.slice(0, 2).map((item) => item.id),
           done: false,
           cursor: 0,

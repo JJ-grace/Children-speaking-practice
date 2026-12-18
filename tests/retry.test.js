@@ -24,3 +24,11 @@ test("only the home screen switches children; every activity can go home", () =>
     assert.equal(barFor(route).label, "回家", route);
   });
 });
+
+test("下一個 waits for one try and the model, unless the phone cannot listen", () => {
+  const { canSkip } = require("../js/flow.js");
+  assert.equal(canSkip({ attempts: 0, supported: true }), false);
+  assert.equal(canSkip({ attempts: 1, supported: true }), true);
+  assert.equal(canSkip({ attempts: 0, supported: false }), true);
+  assert.equal(canSkip({ attempts: 0, supported: true, stuck: true }), true);
+});

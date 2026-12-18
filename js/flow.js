@@ -87,8 +87,18 @@
     return { then: "retry", effort: false };
   }
 
+  // 「下一個」 waits until the child has tried once and heard the model again, so tapping
+  // through every question no longer earns the rewards. It is always there when the phone
+  // cannot listen, because then the button is the only way on.
+  function canSkip(state) {
+    const s = state || {};
+    if (s.supported === false || s.hardFail || s.stuck) return true;
+    return (Number(s.attempts) || 0) >= 1;
+  }
+
   return {
     EFFORT,
+    canSkip,
     selfPacedStep,
     HARD_FAIL_REASONS,
     RETRY_AFTER,
