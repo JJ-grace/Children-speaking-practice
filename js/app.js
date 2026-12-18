@@ -66,6 +66,7 @@
   let autoTimer = null;
   let listenStartTimer = null;
   let modelTimer = null;
+  let lsTimer = null;
   const AUTO_LISTEN_DELAY = 350;
   const LISTEN_CHIME_MS = 450;
   const SELF_ADVANCE_DELAY = 1400;
@@ -101,6 +102,7 @@
   const reportApi = window.BOBO.report;
   const capsuleApi = window.BOBO.capsule;
   const narrativeApi = window.BOBO.narrative;
+  const storyTalk = window.BOBO.storyTalk;
   const analyticsApi = window.BOBO.analytics.createAnalytics({
     storage: window.localStorage,
     fetch: (url, options) => window.fetch(url, options),
@@ -397,6 +399,7 @@
       stories: renderStories,
       story: renderStory,
       picture: renderPicture,
+      "listen-story": renderListenStory,
       "confirm-clear": renderConfirmClear,
       nest: renderNest,
       games: renderGames,
@@ -922,18 +925,16 @@
     return `
       <div data-screen="stories" class="view">
         <h1>小故事</h1>
-        <h2>看圖說故事</h2>
-        <p class="whisper">先看圖，自己說。也可以把圖排成順序。</p>
-        ${(data.pictureStories || []).map((story) => `
-          <article class="story-card">
-            <span class="area-emoji" aria-hidden="true">${story.emoji}</span>
+        <h2>聽故事再說</h2>
+        <p class="whisper">先聽波波說故事，回答問題，再一張一張說回來。</p>
+        ${(data.listenStories || []).map((story) => `
+          <button type="button" class="story-card ls-card" data-act="ls-open" data-id="${esc(story.id)}">
+            <img class="ls-thumb" src="${esc(story.panels[0].img)}" alt="" loading="lazy">
             <span>
               <strong>${esc(story.title)}</strong>
-              <small>${story.panels.length} 格</small>
+              <small>${story.panels.length} 張圖・${story.questions.length} 個問題</small>
             </span>
-            <button type="button" class="btn btn-tiny" data-act="picture-tell" data-id="${esc(story.id)}">說故事</button>
-            <button type="button" class="btn btn-tiny" data-act="picture-order" data-id="${esc(story.id)}">排排看</button>
-          </article>
+          </button>
         `).join("")}
         <h2>聽故事</h2>
         <p class="whisper">故事是玩完之後的獎勵。點開來，波波會念。</p>
@@ -1039,6 +1040,326 @@
     render();
     speech.speak(result.level === "got-it" ? "你把看到的都說到了。" : `${result.praise}${result.prompt}`);
   }
+
+  // ---------- 聽故事再說 ----------
+  // The child listens to a picture story, answers three questions, then tells it back one
+  // picture at a time. Bobo listens by himself after each prompt, judges what the phone
+  // heard and carries the child on: a hint, then a model sentence to repeat, then praise
+  // and the next step. No adult button is needed at any point.
+
+  function currentLs() {
+    const ls = S.ls;
+    if (!ls) return null;
+    const story = data.listenStoriesById[ls.id];
+    if (!story) return null;
+    return { ls, story, step: ls.steps[ls.at] || null };
+  }
+
+  function lsAlive(ls, ticket) {
+    return S.route === "listen-story" && S.ls === ls && ls.ticket === ticket
+      && document.visibilityState !== "hidden";
+  }
+
+  function lsCanAutoListen() {
+    return speech.recognitionSupported()
+      && !S.autoBlocked
+      && !(S.meta && S.meta.autoListen === false);
+  }
+
+  function openListenStory(id) {
+    const story = data.listenStoriesById[id];
+    if (!story) return;
+    clearTimeout(lsTimer);
+    S.ls = { id, steps: storyTalk.steps(story), at: 0, attempts: 0, phase: "play", say: "", heard: "", log: [], ticket: 0 };
+    S.route = "listen-story";
+    runLsStep(storyTalk.LINES.start);
+  }
+
+  function runLsStep(lead) {
+    const cur = currentLs();
+    if (!cur) return;
+    const { ls, story, step } = cur;
+    clearTimeout(lsTimer);
+    ls.ticket += 1;
+    const ticket = ls.ticket;
+    ls.attempts = 0;
+    ls.heard = "";
+    if (!step) {
+      finishLs();
+      return;
+    }
+    const prev = ls.steps[ls.at - 1];
+    let intro = lead || "";
+    if (prev && prev.type === "listen" && step.type === "ask") intro = storyTalk.LINES.toAsk;
+    if (prev && prev.type !== "tell" && step.type === "tell") intro = storyTalk.LINES.toTell;
+    if (step.type === "listen") {
+      ls.phase = "play";
+      ls.say = story.panels[step.panel].text;
+      render();
+      const played = speech.speakSeq([intro, ls.say].filter(Boolean));
+      Promise.resolve(played).then(() => {
+        if (!lsAlive(ls, ticket)) return;
+        lsTimer = setTimeout(() => {
+          if (!lsAlive(ls, ticket)) return;
+          ls.at += 1;
+          runLsStep();
+        }, 900);
+      });
+      return;
+    }
+    ls.phase = "prompt";
+    ls.say = storyTalk.stepPrompt(story, step);
+    render();
+    lsSpeakThenListen([intro, ls.say].filter(Boolean), ls, ticket);
+  }
+
+  function lsSpeakThenListen(lines, ls, ticket) {
+    const played = speech.speakSeq(lines);
+    Promise.resolve(played).then(() => {
+      if (!lsAlive(ls, ticket)) return;
+      if (!lsCanAutoListen()) {
+        ls.phase = "prompt";
+        render();
+        return;
+      }
+      lsTimer = setTimeout(() => {
+        if (!lsAlive(ls, ticket)) return;
+        lsListen(true);
+      }, AUTO_LISTEN_DELAY);
+    });
+  }
+
+  function lsListen(auto) {
+    const cur = currentLs();
+    if (!cur || !cur.step || cur.step.type === "listen") return;
+    const { ls, step } = cur;
+    clearTimeout(lsTimer);
+    ls.ticket += 1;
+    const ticket = ls.ticket;
+    speech.cancel();
+    if (!auto) speech.unlock();
+    ls.phase = "listening";
+    ls.heard = "";
+    render();
+    const run = () => {
+      if (!lsAlive(ls, ticket)) return;
+      const opts = {
+        onPartial(text) {
+          const node = document.querySelector("[data-caption]");
+          if (node && text) node.textContent = text;
+        },
+      };
+      if (step.type === "tell") {
+        opts.ms = 15000;
+        opts.long = true;
+      }
+      speech.listen(opts).then((result) => {
+        if (!lsAlive(ls, ticket)) return;
+        onLsHeard(result, auto);
+      });
+    };
+    if (auto) {
+      chime("listen");
+      lsTimer = setTimeout(run, LISTEN_CHIME_MS);
+    } else {
+      run();
+    }
+  }
+
+  function onLsHeard(result, auto) {
+    const cur = currentLs();
+    if (!cur) return;
+    const { ls } = cur;
+    const override = typeof window.__BOBO_HEARD === "string" ? window.__BOBO_HEARD : "";
+    if (override) {
+      judgeLs(override, null);
+      return;
+    }
+    noteMicMiss(result);
+    if (!result || !result.ok) {
+      const reason = (result && result.reason) || "unsupported";
+      if (auto && flowApi.autoListenMiss(reason) === "tap-first") {
+        // This browser wants a tap before the microphone: show the big button.
+        S.autoBlocked = true;
+        ls.phase = "prompt";
+        render();
+        speech.speak(storyTalk.LINES.tap);
+        return;
+      }
+      judgeLs("", reason);
+      return;
+    }
+    judgeLs(result.transcript, null);
+  }
+
+  function judgeLs(transcript, reason) {
+    const cur = currentLs();
+    if (!cur) return;
+    const { ls, story, step } = cur;
+    const opts = { phones: judgeApi.PHONES, normalize: judgeApi.normalizeHeard };
+    const judged = step.type === "ask"
+      ? storyTalk.judgeAnswer(story.questions[step.index], transcript, opts)
+      : storyTalk.judgeTell(story.panels[step.panel], transcript, opts);
+    if (judged.level !== "got-it") ls.attempts += 1;
+    const self = flowApi.selfPacedStep(judged.level, ls.attempts, {
+      reason: reason || undefined,
+      canListen: lsCanAutoListen(),
+    });
+    const reply = storyTalk.respond(story, step, judged, ls.attempts, self);
+    ls.heard = judged.heard;
+    ls.say = reply.line;
+    ls.phase = reply.then === "wait" ? "wait" : "feedback";
+    ls.level = judged.level;
+    if (reply.then !== "listen") {
+      ls.log.push({ type: step.type, own: reply.own });
+      eventsApi.record({
+        itemId: `${story.id}-${step.type}-${step.type === "ask" ? step.index + 1 : step.panel + 1}`,
+        category: "story",
+        focus: "",
+        attempt: ls.attempts + 1,
+        level: judged.level === "got-it" ? "got-it" : "try",
+        date: S.plan ? S.plan.date : "",
+        round: S.plan && S.plan.round ? S.plan.round : 0,
+      });
+    }
+    if (judged.level === "got-it") giveCoins(1);
+    render();
+    chime(judged.level === "got-it" ? "got" : "try");
+    ls.ticket += 1;
+    const ticket = ls.ticket;
+    const played = speech.speak(reply.line);
+    if (reply.then === "wait") return;
+    Promise.resolve(played).then(() => {
+      if (!lsAlive(ls, ticket)) return;
+      if (reply.then === "next") {
+        lsTimer = setTimeout(() => {
+          if (!lsAlive(ls, ticket)) return;
+          ls.at += 1;
+          runLsStep();
+        }, SELF_ADVANCE_DELAY);
+        return;
+      }
+      if (!lsCanAutoListen()) {
+        ls.phase = "prompt";
+        render();
+        return;
+      }
+      lsTimer = setTimeout(() => {
+        if (!lsAlive(ls, ticket)) return;
+        lsListen(true);
+      }, SELF_RETRY_DELAY);
+    });
+  }
+
+  function finishLs() {
+    const cur = currentLs();
+    if (!cur) return;
+    const { ls } = cur;
+    ls.phase = "done";
+    ls.result = storyTalk.stars(ls.log);
+    giveCoins(3);
+    analyticsApi.flush();
+    render();
+    chime("task");
+    speech.speak(storyTalk.LINES.done);
+  }
+
+  function lsAgain() {
+    const cur = currentLs();
+    if (!cur || !cur.step) return;
+    const { ls, story, step } = cur;
+    clearTimeout(lsTimer);
+    ls.ticket += 1;
+    const ticket = ls.ticket;
+    if (step.type === "listen") {
+      ls.phase = "play";
+      render();
+      const played = speech.speak(story.panels[step.panel].text);
+      Promise.resolve(played).then(() => {
+        if (!lsAlive(ls, ticket)) return;
+        lsTimer = setTimeout(() => {
+          if (!lsAlive(ls, ticket)) return;
+          ls.at += 1;
+          runLsStep();
+        }, 900);
+      });
+      return;
+    }
+    // Hear the question again, or the model sentence once Bobo has said it.
+    const line = ls.phase === "wait" || ls.attempts >= 2
+      ? storyTalk.stepModel(story, step)
+      : storyTalk.stepPrompt(story, step);
+    if (ls.phase === "wait") {
+      speech.speak(line);
+      return;
+    }
+    ls.phase = "prompt";
+    render();
+    lsSpeakThenListen([line], ls, ticket);
+  }
+
+  function lsNext() {
+    const cur = currentLs();
+    if (!cur) return;
+    const { ls, step } = cur;
+    clearTimeout(lsTimer);
+    speech.cancel();
+    if (step && step.type !== "listen" && ls.phase !== "feedback") {
+      // Moving on without a heard answer still keeps the record honest: not on their own.
+      ls.log.push({ type: step.type, own: false });
+    }
+    ls.at += 1;
+    runLsStep();
+  }
+
+  function renderListenStory() {
+    const cur = currentLs();
+    if (!cur) return renderStories();
+    const { ls, story, step } = cur;
+    if (ls.phase === "done" || !step) {
+      const res = ls.result || storyTalk.stars(ls.log);
+      return `
+        <div data-screen="listen-story" class="view ls" data-phase="done">
+          ${confetti()}
+          <h1>${esc(story.title)}</h1>
+          <div class="ls-strip">${story.panels.map((panel) => `<img src="${esc(panel.img)}" alt="">`).join("")}</div>
+          <p class="lead">故事說完了！你是說故事高手！</p>
+          <p class="ls-stars" aria-label="自己說到 ${res.own} 個">${"⭐".repeat(res.own)}${"☆".repeat(Math.max(0, res.total - res.own))}</p>
+          <button type="button" class="btn btn-primary" data-act="ls-open" data-id="${esc(story.id)}">${ico("🔁", "再玩一次")}</button>
+          <button type="button" class="btn btn-ghost" data-act="stories">回故事</button>
+        </div>
+      `;
+    }
+    const panelIndex = step.panel;
+    const panel = story.panels[panelIndex];
+    const stage = step.type === "listen" ? "聽故事" : step.type === "ask" ? `問題 ${step.index + 1}／${story.questions.length}` : "換你說";
+    const listening = ls.phase === "listening";
+    return `
+      <div data-screen="listen-story" class="view ls" data-phase="${esc(ls.phase)}" data-step="${esc(step.type)}">
+        <p class="whisper">${esc(story.title)}・${esc(stage)}</p>
+        <img class="ls-scene" src="${esc(panel.img)}" alt="第${panelIndex + 1}張圖">
+        <div class="ls-strip" aria-hidden="true">
+          ${story.panels.map((item, index) => `<img class="${index === panelIndex ? "on" : ""}" src="${esc(item.img)}" alt="">`).join("")}
+        </div>
+        <p class="lead ls-say">${esc(ls.say)}</p>
+        ${ls.heard ? `<p class="ls-heard">波波聽到：「${esc(ls.heard)}」</p>` : ""}
+        ${listening ? `<p class="ls-heard" data-caption>波波在聽…</p>` : ""}
+        ${step.type === "listen" ? `
+          <button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔁", "再聽一次")}</button>
+          <button type="button" class="btn btn-ghost" data-act="ls-next">下一張</button>
+        ` : ls.phase === "wait" ? `
+          <button type="button" class="btn btn-primary ls-big" data-act="ls-next">${ico("▶️", "下一個")}</button>
+          <button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔁", "再聽一次")}</button>
+        ` : listening ? `
+          <button type="button" class="btn btn-primary ls-big" data-act="ls-stop">${ico("✋", "我說完了")}</button>
+        ` : `
+          <button type="button" class="btn btn-primary ls-big" data-act="ls-mic">${ico("🎤", "我來說")}</button>
+          <button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔁", "再聽一次")}</button>
+        `}
+      </div>
+    `;
+  }
+
 
   function storyLockText(storyId) {
     const level = data.levels.find((item) => item.storyId === storyId);
@@ -1788,6 +2109,7 @@
 
   function goHome() {
     cancelAutoListen();
+    clearTimeout(lsTimer);
     clearTimeout(listenStartTimer);
     listenStartTimer = null;
     speech.stopListen();
@@ -2160,7 +2482,21 @@
     }
     if (act === "parent") { S.route = "parent"; render(); return; }
     if (act === "stickers") { S.route = "stickers"; render(); return; }
-    if (act === "stories") { S.route = "stories"; render(); return; }
+    if (act === "stories") {
+      if (S.route === "listen-story") {
+        clearTimeout(lsTimer);
+        speech.stopListen();
+        speech.cancel();
+      }
+      S.route = "stories";
+      render();
+      return;
+    }
+    if (act === "ls-open") { openListenStory(el.dataset.id); return; }
+    if (act === "ls-mic") { lsListen(false); return; }
+    if (act === "ls-stop") { speech.stopListen(); return; }
+    if (act === "ls-again") { lsAgain(); return; }
+    if (act === "ls-next") { lsNext(); return; }
     if (act === "picture-tell" || act === "picture-order") {
       openPicture(el.dataset.id, act === "picture-order" ? "order" : "tell");
       return;
