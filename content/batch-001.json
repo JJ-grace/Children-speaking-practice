@@ -7771,6 +7771,924 @@
           "t": 4
         }
       ]
+    },
+    {
+      "id": "b1-c-273",
+      "text": "磁鐵",
+      "emoji": "🧲",
+      "group": "dental",
+      "focus": "c",
+      "position": "initial",
+      "pattern": "c-s",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "磁",
+          "i": "ㄘ",
+          "f": "",
+          "t": 2
+        },
+        {
+          "ch": "鐵",
+          "i": "ㄊ",
+          "f": "ㄧㄝ",
+          "t": 3
+        }
+      ]
+    },
+    {
+      "id": "b1-c-274",
+      "text": "村子",
+      "emoji": "🏘️",
+      "group": "dental",
+      "focus": "c",
+      "position": "initial",
+      "pattern": "c-s",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "村",
+          "i": "ㄘ",
+          "f": "ㄨㄣ",
+          "t": 1
+        },
+        {
+          "ch": "子",
+          "i": "ㄗ",
+          "f": "",
+          "t": 5
+        }
+      ]
+    },
+    {
+      "id": "b1-c-275",
+      "text": "餐具",
+      "emoji": "🍽️",
+      "group": "dental",
+      "focus": "c",
+      "position": "initial",
+      "pattern": "c-s",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "餐",
+          "i": "ㄘ",
+          "f": "ㄢ",
+          "t": 1
+        },
+        {
+          "ch": "具",
+          "i": "ㄐ",
+          "f": "ㄩ",
+          "t": 4
+        }
+      ]
+    },
+    {
+      "id": "b1-c-276",
+      "text": "彩色",
+      "emoji": "🎨",
+      "group": "dental",
+      "focus": "c",
+      "position": "initial",
+      "pattern": "c-s",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "彩",
+          "i": "ㄘ",
+          "f": "ㄞ",
+          "t": 3
+        },
+        {
+          "ch": "色",
+          "i": "ㄙ",
+          "f": "ㄜ",
+          "t": 4
+        }
+      ]
+    },
+    {
+      "id": "b1-c-277",
+      "text": "煙囪",
+      "emoji": "🏭",
+      "group": "dental",
+      "focus": "c",
+      "position": "final",
+      "pattern": "c-s",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "煙",
+          "i": "",
+          "f": "ㄧㄢ",
+          "t": 1
+        },
+        {
+          "ch": "囪",
+          "i": "ㄘ",
+          "f": "ㄨㄥ",
+          "t": 1
+        }
+      ]
+    },
+    {
+      "id": "b1-c-278",
+      "text": "切菜",
+      "emoji": "🔪",
+      "group": "dental",
+      "focus": "c",
+      "position": "final",
+      "pattern": "c-s",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "切",
+          "i": "ㄑ",
+          "f": "ㄧㄝ",
+          "t": 1
+        },
+        {
+          "ch": "菜",
+          "i": "ㄘ",
+          "f": "ㄞ",
+          "t": 4
+        }
+      ]
+    },
+    {
+      "id": "b1-c-279",
+      "text": "水彩",
+      "emoji": "🖌️",
+      "group": "dental",
+      "focus": "c",
+      "position": "final",
+      "pattern": "c-s",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "水",
+          "i": "ㄕ",
+          "f": "ㄨㄟ",
+          "t": 3
+        },
+        {
+          "ch": "彩",
+          "i": "ㄘ",
+          "f": "ㄞ",
+          "t": 3
+        }
+      ]
+    },
+    {
+      "id": "b1-c-280",
+      "text": "早餐",
+      "emoji": "🍳",
+      "group": "dental",
+      "focus": "c",
+      "position": "final",
+      "pattern": "c-s",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "早",
+          "i": "ㄗ",
+          "f": "ㄠ",
+          "t": 3
+        },
+        {
+          "ch": "餐",
+          "i": "ㄘ",
+          "f": "ㄢ",
+          "t": 1
+        }
+      ]
+    },
+    {
+      "id": "b1-c-281",
+      "text": "炒菜",
+      "emoji": "🧑‍🍳",
+      "group": "dental",
+      "focus": "c",
+      "position": "final",
+      "pattern": "c-s",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "炒",
+          "i": "ㄔ",
+          "f": "ㄠ",
+          "t": 3
+        },
+        {
+          "ch": "菜",
+          "i": "ㄘ",
+          "f": "ㄞ",
+          "t": 4
+        }
+      ]
+    },
+    {
+      "id": "b1-c-282",
+      "text": "買菜",
+      "emoji": "🛒",
+      "group": "dental",
+      "focus": "c",
+      "position": "final",
+      "pattern": "c-s",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "買",
+          "i": "ㄇ",
+          "f": "ㄞ",
+          "t": 3
+        },
+        {
+          "ch": "菜",
+          "i": "ㄘ",
+          "f": "ㄞ",
+          "t": 4
+        }
+      ]
+    },
+    {
+      "id": "b1-c-283",
+      "text": "種菜",
+      "emoji": "🧑‍🌾",
+      "group": "dental",
+      "focus": "c",
+      "position": "final",
+      "pattern": "c-s",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "種",
+          "i": "ㄓ",
+          "f": "ㄨㄥ",
+          "t": 4
+        },
+        {
+          "ch": "菜",
+          "i": "ㄘ",
+          "f": "ㄞ",
+          "t": 4
+        }
+      ]
+    },
+    {
+      "id": "b1-s-284",
+      "text": "賽車",
+      "emoji": "🏎️",
+      "group": "dental",
+      "focus": "s",
+      "position": "initial",
+      "pattern": "s-d",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "賽",
+          "i": "ㄙ",
+          "f": "ㄞ",
+          "t": 4
+        },
+        {
+          "ch": "車",
+          "i": "ㄔ",
+          "f": "ㄜ",
+          "t": 1
+        }
+      ]
+    },
+    {
+      "id": "b1-s-285",
+      "text": "送信",
+      "emoji": "📨",
+      "group": "dental",
+      "focus": "s",
+      "position": "initial",
+      "pattern": "s-d",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "送",
+          "i": "ㄙ",
+          "f": "ㄨㄥ",
+          "t": 4
+        },
+        {
+          "ch": "信",
+          "i": "ㄒ",
+          "f": "ㄧㄣ",
+          "t": 4
+        }
+      ]
+    },
+    {
+      "id": "b1-s-286",
+      "text": "比賽",
+      "emoji": "🏁",
+      "group": "dental",
+      "focus": "s",
+      "position": "final",
+      "pattern": "s-d",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "比",
+          "i": "ㄅ",
+          "f": "ㄧ",
+          "t": 3
+        },
+        {
+          "ch": "賽",
+          "i": "ㄙ",
+          "f": "ㄞ",
+          "t": 4
+        }
+      ]
+    },
+    {
+      "id": "b1-s-287",
+      "text": "繩索",
+      "emoji": "🪢",
+      "group": "dental",
+      "focus": "s",
+      "position": "final",
+      "pattern": "s-d",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "繩",
+          "i": "ㄕ",
+          "f": "ㄥ",
+          "t": 2
+        },
+        {
+          "ch": "索",
+          "i": "ㄙ",
+          "f": "ㄨㄛ",
+          "t": 3
+        }
+      ]
+    },
+    {
+      "id": "b1-s-288",
+      "text": "吐司",
+      "emoji": "🍞",
+      "group": "dental",
+      "focus": "s",
+      "position": "final",
+      "pattern": "s-d",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "吐",
+          "i": "ㄊ",
+          "f": "ㄨ",
+          "t": 3
+        },
+        {
+          "ch": "司",
+          "i": "ㄙ",
+          "f": "",
+          "t": 1
+        }
+      ]
+    },
+    {
+      "id": "b1-s-289",
+      "text": "打掃",
+      "emoji": "🧹",
+      "group": "dental",
+      "focus": "s",
+      "position": "final",
+      "pattern": "s-d",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "打",
+          "i": "ㄉ",
+          "f": "ㄚ",
+          "t": 3
+        },
+        {
+          "ch": "掃",
+          "i": "ㄙ",
+          "f": "ㄠ",
+          "t": 3
+        }
+      ]
+    },
+    {
+      "id": "b1-s-290",
+      "text": "垃圾桶",
+      "emoji": "🗑️",
+      "group": "dental",
+      "focus": "s",
+      "position": "medial",
+      "pattern": "s-d",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "垃",
+          "i": "ㄌ",
+          "f": "ㄜ",
+          "t": 4
+        },
+        {
+          "ch": "圾",
+          "i": "ㄙ",
+          "f": "ㄜ",
+          "t": 4
+        },
+        {
+          "ch": "桶",
+          "i": "ㄊ",
+          "f": "ㄨㄥ",
+          "t": 3
+        }
+      ]
+    },
+    {
+      "id": "b1-c-291",
+      "text": "板擦",
+      "emoji": "",
+      "pic": "board-eraser",
+      "group": "dental",
+      "focus": "c",
+      "position": "final",
+      "pattern": "c-s",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "板",
+          "i": "ㄅ",
+          "f": "ㄢ",
+          "t": 3
+        },
+        {
+          "ch": "擦",
+          "i": "ㄘ",
+          "f": "ㄚ",
+          "t": 1
+        }
+      ]
+    },
+    {
+      "id": "b1-c-292",
+      "text": "橡皮擦",
+      "emoji": "",
+      "pic": "rubber-eraser",
+      "group": "dental",
+      "focus": "c",
+      "position": "final",
+      "pattern": "c-s",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "橡",
+          "i": "ㄒ",
+          "f": "ㄧㄤ",
+          "t": 4
+        },
+        {
+          "ch": "皮",
+          "i": "ㄆ",
+          "f": "ㄧ",
+          "t": 2
+        },
+        {
+          "ch": "擦",
+          "i": "ㄘ",
+          "f": "ㄚ",
+          "t": 1
+        }
+      ]
+    },
+    {
+      "id": "b1-c-293",
+      "text": "青蔥",
+      "emoji": "",
+      "pic": "scallion",
+      "group": "dental",
+      "focus": "c",
+      "position": "final",
+      "pattern": "c-s",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "青",
+          "i": "ㄑ",
+          "f": "ㄧㄥ",
+          "t": 1
+        },
+        {
+          "ch": "蔥",
+          "i": "ㄘ",
+          "f": "ㄨㄥ",
+          "t": 1
+        }
+      ]
+    },
+    {
+      "id": "b1-c-294",
+      "text": "魚刺",
+      "emoji": "",
+      "pic": "fish-bone",
+      "group": "dental",
+      "focus": "c",
+      "position": "final",
+      "pattern": "c-s",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "魚",
+          "i": "",
+          "f": "ㄩ",
+          "t": 2
+        },
+        {
+          "ch": "刺",
+          "i": "ㄘ",
+          "f": "",
+          "t": 4
+        }
+      ]
+    },
+    {
+      "id": "b1-c-295",
+      "text": "猜拳",
+      "emoji": "",
+      "pic": "rock-paper-scissors",
+      "group": "dental",
+      "focus": "c",
+      "position": "initial",
+      "pattern": "c-s",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "猜",
+          "i": "ㄘ",
+          "f": "ㄞ",
+          "t": 1
+        },
+        {
+          "ch": "拳",
+          "i": "ㄑ",
+          "f": "ㄩㄢ",
+          "t": 2
+        }
+      ]
+    },
+    {
+      "id": "b1-c-296",
+      "text": "捉迷藏",
+      "emoji": "",
+      "pic": "hide-and-seek",
+      "group": "dental",
+      "focus": "c",
+      "position": "final",
+      "pattern": "c-s",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "捉",
+          "i": "ㄓ",
+          "f": "ㄨㄛ",
+          "t": 1
+        },
+        {
+          "ch": "迷",
+          "i": "ㄇ",
+          "f": "ㄧ",
+          "t": 2
+        },
+        {
+          "ch": "藏",
+          "i": "ㄘ",
+          "f": "ㄤ",
+          "t": 2
+        }
+      ]
+    },
+    {
+      "id": "b1-c-297",
+      "text": "操場",
+      "emoji": "",
+      "pic": "track",
+      "group": "dental",
+      "focus": "c",
+      "position": "initial",
+      "pattern": "c-s",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "操",
+          "i": "ㄘ",
+          "f": "ㄠ",
+          "t": 1
+        },
+        {
+          "ch": "場",
+          "i": "ㄔ",
+          "f": "ㄤ",
+          "t": 3
+        }
+      ]
+    },
+    {
+      "id": "b1-s-298",
+      "text": "司機",
+      "emoji": "",
+      "pic": "driver",
+      "group": "dental",
+      "focus": "s",
+      "position": "initial",
+      "pattern": "s-d",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "司",
+          "i": "ㄙ",
+          "f": "",
+          "t": 1
+        },
+        {
+          "ch": "機",
+          "i": "ㄐ",
+          "f": "ㄧ",
+          "t": 1
+        }
+      ]
+    },
+    {
+      "id": "b1-s-299",
+      "text": "寺廟",
+      "emoji": "",
+      "pic": "temple",
+      "group": "dental",
+      "focus": "s",
+      "position": "initial",
+      "pattern": "s-d",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "寺",
+          "i": "ㄙ",
+          "f": "",
+          "t": 4
+        },
+        {
+          "ch": "廟",
+          "i": "ㄇ",
+          "f": "ㄧㄠ",
+          "t": 4
+        }
+      ]
+    },
+    {
+      "id": "b1-s-300",
+      "text": "灑水",
+      "emoji": "",
+      "pic": "watering",
+      "group": "dental",
+      "focus": "s",
+      "position": "initial",
+      "pattern": "s-d",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "灑",
+          "i": "ㄙ",
+          "f": "ㄚ",
+          "t": 3
+        },
+        {
+          "ch": "水",
+          "i": "ㄕ",
+          "f": "ㄨㄟ",
+          "t": 3
+        }
+      ]
+    },
+    {
+      "id": "b1-s-301",
+      "text": "桑葚",
+      "emoji": "",
+      "pic": "mulberries",
+      "group": "dental",
+      "focus": "s",
+      "position": "initial",
+      "pattern": "s-d",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "桑",
+          "i": "ㄙ",
+          "f": "ㄤ",
+          "t": 1
+        },
+        {
+          "ch": "葚",
+          "i": "ㄕ",
+          "f": "ㄣ",
+          "t": 4
+        }
+      ]
+    },
+    {
+      "id": "b1-s-302",
+      "text": "塑膠袋",
+      "emoji": "",
+      "pic": "plastic-bag",
+      "group": "dental",
+      "focus": "s",
+      "position": "initial",
+      "pattern": "s-d",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "塑",
+          "i": "ㄙ",
+          "f": "ㄨ",
+          "t": 4
+        },
+        {
+          "ch": "膠",
+          "i": "ㄐ",
+          "f": "ㄧㄠ",
+          "t": 1
+        },
+        {
+          "ch": "袋",
+          "i": "ㄉ",
+          "f": "ㄞ",
+          "t": 4
+        }
+      ]
+    },
+    {
+      "id": "b1-s-303",
+      "text": "筍子",
+      "emoji": "",
+      "pic": "bamboo-shoot",
+      "group": "dental",
+      "focus": "s",
+      "position": "initial",
+      "pattern": "s-d",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "筍",
+          "i": "ㄙ",
+          "f": "ㄨㄣ",
+          "t": 3
+        },
+        {
+          "ch": "子",
+          "i": "ㄗ",
+          "f": "",
+          "t": 5
+        }
+      ]
+    },
+    {
+      "id": "b1-s-304",
+      "text": "竹筍",
+      "emoji": "",
+      "pic": "bamboo-grove",
+      "group": "dental",
+      "focus": "s",
+      "position": "final",
+      "pattern": "s-d",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "竹",
+          "i": "ㄓ",
+          "f": "ㄨ",
+          "t": 2
+        },
+        {
+          "ch": "筍",
+          "i": "ㄙ",
+          "f": "ㄨㄣ",
+          "t": 3
+        }
+      ]
+    },
+    {
+      "id": "b1-s-305",
+      "text": "咳嗽",
+      "emoji": "",
+      "pic": "cough",
+      "group": "dental",
+      "focus": "s",
+      "position": "final",
+      "pattern": "s-d",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "咳",
+          "i": "ㄎ",
+          "f": "ㄜ",
+          "t": 2
+        },
+        {
+          "ch": "嗽",
+          "i": "ㄙ",
+          "f": "ㄡ",
+          "t": 4
+        }
+      ]
+    },
+    {
+      "id": "b1-s-306",
+      "text": "瓦斯",
+      "emoji": "",
+      "pic": "gas-tank",
+      "group": "dental",
+      "focus": "s",
+      "position": "final",
+      "pattern": "s-d",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "瓦",
+          "i": "",
+          "f": "ㄨㄚ",
+          "t": 3
+        },
+        {
+          "ch": "斯",
+          "i": "ㄙ",
+          "f": "",
+          "t": 1
+        }
+      ]
+    },
+    {
+      "id": "b1-s-307",
+      "text": "瓦斯爐",
+      "emoji": "",
+      "pic": "gas-stove",
+      "group": "dental",
+      "focus": "s",
+      "position": "medial",
+      "pattern": "s-d",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "瓦",
+          "i": "",
+          "f": "ㄨㄚ",
+          "t": 3
+        },
+        {
+          "ch": "斯",
+          "i": "ㄙ",
+          "f": "",
+          "t": 1
+        },
+        {
+          "ch": "爐",
+          "i": "ㄌ",
+          "f": "ㄨ",
+          "t": 2
+        }
+      ]
+    },
+    {
+      "id": "b1-s-308",
+      "text": "鳳梨酥",
+      "emoji": "",
+      "pic": "pineapple-cake",
+      "group": "dental",
+      "focus": "s",
+      "position": "final",
+      "pattern": "s-d",
+      "difficulty": 2,
+      "syllables": [
+        {
+          "ch": "鳳",
+          "i": "ㄈ",
+          "f": "ㄥ",
+          "t": 4
+        },
+        {
+          "ch": "梨",
+          "i": "ㄌ",
+          "f": "ㄧ",
+          "t": 2
+        },
+        {
+          "ch": "酥",
+          "i": "ㄙ",
+          "f": "ㄨ",
+          "t": 1
+        }
+      ]
     }
   ],
   "comprehension": [
