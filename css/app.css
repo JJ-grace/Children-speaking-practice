@@ -1160,3 +1160,27 @@ body {
 .decor-card small .ico { width: 18px; height: 18px; }
 .decor-state { padding: 2px 10px; border-radius: 999px; background: #f1e7da; }
 .decor-card.on .decor-state { background: var(--teal); color: #fff; }
+
+/* ---------- Top bar stays put while a page scrolls ----------
+   回家, the coins and 家長 stay in reach on long pages such as the shop. The bar takes over
+   #app's top padding, so it sits where it did before and covers the status bar area when stuck. */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  margin: calc(-10px - env(safe-area-inset-top)) -16px 8px;
+  padding: calc(10px + env(safe-area-inset-top)) 16px 0;
+  background: rgba(247, 239, 227, 0.94);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.top::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -10px;
+  height: 10px;
+  background: linear-gradient(rgba(247, 239, 227, 0.94), rgba(247, 239, 227, 0));
+  pointer-events: none;
+}
