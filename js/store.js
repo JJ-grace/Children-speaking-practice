@@ -300,7 +300,7 @@
         petName: typeof saved.petName === "string" ? saved.petName : "",
         petChosen: Boolean(saved.petChosen),
         gameLimit: [3, 5, 10, 0].includes(saved.gameLimit) ? saved.gameLimit : 5,
-        parentTab: saved.parentTab === "settings" ? "settings" : "report",
+        parentTab: ["settings", "check"].includes(saved.parentTab) ? saved.parentTab : "report",
         autoListen: saved.autoListen !== false,
         listenLevel: [0, 1, 2, 3, 4].includes(saved.listenLevel) ? saved.listenLevel : 0,
         speakLevel: [0, 1, 2, 3].includes(saved.speakLevel) ? saved.speakLevel : 0,
@@ -314,7 +314,19 @@
 
     function clearAll() {
       if (!activeId) return;
-      ["rewards", "daily", "history", "meta"].forEach((kind) => remove(slot(kind)));
+      ["rewards", "daily", "history", "meta", "asrcheck"].forEach((kind) => remove(slot(kind)));
+    }
+
+    // 辨識測試 tries, kept apart from the practice history so they never count as practice.
+    function loadCheck() {
+      if (!activeId) return [];
+      const rows = read(slot("asrcheck"), []);
+      return Array.isArray(rows) ? rows : [];
+    }
+
+    function saveCheck(rows) {
+      if (!activeId) return;
+      write(slot("asrcheck"), (rows || []).slice(-200));
     }
 
     function isMemory() { return memoryMode; }
@@ -330,6 +342,8 @@
       loadMeta,
       saveMeta,
       clearAll,
+      loadCheck,
+      saveCheck,
       isMemory,
       defaultRewards,
       ensureProfiles,

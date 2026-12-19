@@ -5,7 +5,10 @@
   root.BOBO.storyTalk = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   // 聽故事再說: listen to a picture story, answer three questions, then tell it back
-  // one picture at a time. Every step is judged from the words the phone heard, and the
+  // one picture at a time. Like dialogic reading (CROWD prompts, PEER), Bobo also stops
+  // twice while reading for the child to finish a sentence (fill), answers each right reply
+  // with the whole sentence (an expansion), and ends by asking about the child's own life
+  // (share), where any answer is welcome. Every step is judged from the words the phone heard, and the
   // child is carried on without an adult: a miss gets a hint, then Bobo models the
   // sentence to repeat, then Bobo praises the effort and goes on.
 
@@ -17,9 +20,14 @@
     start: "我們來聽故事。看圖片，聽波波說。",
     toAsk: "故事說完了。換你回答問題囉。",
     toTell: "現在換你當說故事的人。一張一張說給波波聽。",
-    gotAnswer: "答對了！你聽得好仔細。",
+    gotAnswer: "答對了！",
+    gotFill: "對！",
     gotTell: "好棒！你說得好完整！",
     more: "說多一點點。這張圖裡有誰？他在做什麼？",
+    moreLead: "說多一點點。",
+    fillLead: "我說一半，你來接下去。",
+    shareThanks: "謝謝你告訴我！",
+    shareAgain: "想一想，再說給我聽。",
     think: "再想一想，看看這張圖。",
     repeat: "跟波波說一次：",
     together: "沒關係，我們一起說：",
@@ -27,6 +35,16 @@
     done: "故事說完了！你是說故事高手！",
     tap: "按下麥克風，說給波波聽。",
   };
+
+  // What each idea group in a picture is about. The told-back screen shows these as small
+  // cards (誰、在哪裡、發生什麼…), and 說多一點點 asks about the first one not heard yet.
+  const KINDS = [
+    { id: "who", label: "誰", ask: "這張圖裡有誰？" },
+    { id: "when", label: "什麼時候", ask: "這是什麼時候？" },
+    { id: "where", label: "在哪裡", ask: "他們在哪裡？" },
+    { id: "what", label: "發生什麼", ask: "發生什麼事？" },
+    { id: "feel", label: "心情", ask: "他覺得怎麼樣？" },
+  ];
 
   function strip(text) {
     return String(text || "")
@@ -70,6 +88,13 @@
     return strip(text);
   }
 
+  // Sharing about the child's own life has no wrong answer: anything heard counts.
+  function judgeShare(transcript, opts) {
+    const o = opts || {};
+    const heard = clean(transcript, o.normalize);
+    return { level: heard ? "got-it" : "none", heard };
+  }
+
   // A question: right when any accepted word was heard.
   function judgeAnswer(question, transcript, opts) {
     const o = opts || {};
@@ -84,7 +109,7 @@
     const o = opts || {};
     const heard = clean(transcript, o.normalize);
     const groups = panel.keys || [];
-    if (!heard) return { level: "none", heard, hits: 0, missing: groups.map((_, i) => i) };
+    if (!heard) return { level: "none", heard, hits: 0, hit: groups.map(() => false), missing: groups.map((_, i) => i) };
     const hit = groups.map((group) => hasAny(heard, group, o.phones));
     const hits = hit.filter(Boolean).length;
     const need = Math.min(panel.need || 2, groups.length);
@@ -92,25 +117,55 @@
     let level = "try";
     if (hits >= need && long) level = "got-it";
     else if (hits >= 1) level = "close";
-    return { level, heard, hits, missing: hit.map((ok, i) => (ok ? -1 : i)).filter((i) => i >= 0) };
+    return { level, heard, hits, hit, missing: hit.map((ok, i) => (ok ? -1 : i)).filter((i) => i >= 0) };
   }
 
-  // The order of a story: listen to each picture, three questions, tell each picture.
+  // The small cards for one picture: each kind once, in KINDS order, lit when heard.
+  function kindCards(panel, hit) {
+    const kinds = panel.kinds || [];
+    return KINDS.filter((kind) => kinds.includes(kind.id)).map((kind) => ({
+      id: kind.id,
+      label: kind.label,
+      on: kinds.some((k, i) => k === kind.id && hit && hit[i]),
+    }));
+  }
+
+  // The question for the first kind of idea the child has not said yet.
+  function missingAsk(panel, judged) {
+    const kinds = panel.kinds || [];
+    const hit = (judged && judged.hit) || [];
+    const kind = KINDS.find((item) => kinds.some((k, i) => k === item.id && !hit[i])
+      && !kinds.some((k, i) => k === item.id && hit[i]));
+    return kind ? kind.ask : "";
+  }
+
+  // The order of a story: listen to each picture (finishing a sentence after some of
+  // them), three questions, tell each picture, then one question about the child.
   function steps(story) {
     const list = [];
-    (story.panels || []).forEach((_, i) => list.push({ type: "listen", panel: i }));
+    (story.panels || []).forEach((_, i) => {
+      list.push({ type: "listen", panel: i });
+      (story.fills || []).forEach((fill, k) => {
+        if (fill.panel === i) list.push({ type: "fill", index: k, panel: i });
+      });
+    });
     (story.questions || []).forEach((q, i) => list.push({ type: "ask", index: i, panel: q.panel || 0 }));
     (story.panels || []).forEach((_, i) => list.push({ type: "tell", panel: i }));
+    if (story.share) list.push({ type: "share", panel: (story.panels || []).length - 1 });
     return list;
   }
 
   function stepModel(story, step) {
     if (step.type === "ask") return story.questions[step.index].answer;
+    if (step.type === "fill") return story.fills[step.index].full;
+    if (step.type === "share") return story.share.reply;
     return story.panels[step.panel].text;
   }
 
   function stepPrompt(story, step) {
     if (step.type === "ask") return story.questions[step.index].ask;
+    if (step.type === "fill") return story.fills[step.index].prompt;
+    if (step.type === "share") return story.share.ask;
     if (step.type === "tell") return `第${NUMBERS[step.panel] || step.panel + 1}張，發生什麼事？`;
     return story.panels[step.panel].text;
   }
@@ -124,7 +179,23 @@
     const model = stepModel(story, step);
     const s = self || {};
     if (result.level === "got-it") {
-      return { line: step.type === "ask" ? LINES.gotAnswer : LINES.gotTell, then: "next", own: attempts === 0 };
+      // A right answer is said back as a whole sentence (an expansion of what the child said).
+      if (step.type === "ask") return { line: `${LINES.gotAnswer}${model}`, then: "next", own: attempts === 0 };
+      if (step.type === "fill") return { line: `${LINES.gotFill}${model}`, then: "next", own: attempts === 0 };
+      if (step.type === "share") return { line: `${LINES.shareThanks}${model}`, then: "next", own: true };
+      return { line: LINES.gotTell, then: "next", own: attempts === 0 };
+    }
+    if (step.type === "share") {
+      // No wrong answer: one more invitation, then Bobo shares and the story ends.
+      if (s.then === "wait") return { line: model, then: "wait", own: false };
+      if (attempts <= 1 && s.then === "retry") return { line: `${LINES.shareAgain}${stepPrompt(story, step)}`, then: "listen", own: false };
+      return { line: model, then: "next", own: false };
+    }
+    if (step.type === "fill") {
+      // Finishing a sentence is quick: Bobo says it once to repeat, then they say it together.
+      if (s.then === "wait") return { line: `${LINES.together}${model}`, then: "wait", own: false };
+      if (attempts <= 1 && s.then === "retry") return { line: `${LINES.repeat}${model}`, then: "listen", own: false, modeled: true };
+      return { line: `${LINES.together}${model}`, then: "next", own: false, effort: true };
     }
     if (s.then === "wait") {
       return { line: `${LINES.together}${model}`, then: "wait", own: false };
@@ -134,7 +205,10 @@
     }
     if (attempts <= 1) {
       // First miss: a hint, then the same question again.
-      if (step.type === "tell" && result.level === "close") return { line: LINES.more, then: "listen", own: false };
+      if (step.type === "tell" && result.level === "close") {
+        const ask = missingAsk(story.panels[step.panel], result);
+        return { line: ask ? `${LINES.moreLead}${ask}` : LINES.more, then: "listen", own: false };
+      }
       return { line: `${LINES.think}${stepPrompt(story, step)}`, then: "listen", own: false };
     }
     // Second miss: Bobo says the sentence, the child says it back.
@@ -144,7 +218,7 @@
   // Stars at the end: one for each question or picture the child got before Bobo modeled it.
   function stars(log) {
     const rows = log || [];
-    const scored = rows.filter((row) => row.type === "ask" || row.type === "tell");
+    const scored = rows.filter((row) => row.type === "ask" || row.type === "tell" || row.type === "fill");
     const own = scored.filter((row) => row.own).length;
     return { own, total: scored.length, coins: own + (scored.length ? 3 : 0) };
   }
@@ -153,6 +227,7 @@
   // put together from these parts when they play (speech.planUtterance).
   function lines(stories) {
     const out = new Set(Object.values(LINES));
+    KINDS.forEach((kind) => out.add(kind.ask));
     (stories || []).forEach((story) => {
       out.add(story.title);
       story.panels.forEach((panel, i) => {
@@ -163,6 +238,14 @@
         out.add(q.ask);
         out.add(q.answer);
       });
+      (story.fills || []).forEach((fill) => {
+        out.add(fill.prompt);
+        out.add(fill.full);
+      });
+      if (story.share) {
+        out.add(story.share.ask);
+        out.add(story.share.reply);
+      }
     });
     return Array.from(out);
   }
@@ -174,8 +257,12 @@
     strip,
     sameSound,
     hasWord,
+    KINDS,
     judgeAnswer,
+    judgeShare,
     judgeTell,
+    kindCards,
+    missingAsk,
     steps,
     stepModel,
     stepPrompt,

@@ -1057,6 +1057,26 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .machine.spin > .ico, .machine.spin .capsule { animation: none; }
 }
+/* 辨識測試 (parent corner) */
+.seg-btn { min-width: 0; font-size: 0.95rem; padding: 6px 4px; }
+@media (max-width: 420px) {
+  .seg-btn { flex-direction: column; gap: 2px; font-size: 0.85rem; }
+}
+.check-steps { margin: 6px 0 0; padding-left: 1.3em; }
+.check-steps li { margin: 4px 0; }
+.check-big { margin: 6px 0 0; font-size: 2.6rem; font-weight: 800; letter-spacing: 0.08em; }
+.check-result { margin: 10px 0; padding: 10px 12px; border-radius: 14px; background: #fff; }
+.check-result[data-app="got-it"] strong { color: var(--teal-dark, #24584e); }
+.check-chips { margin-top: 12px; }
+.check-chips .chip small { margin-left: 4px; opacity: 0.75; }
+.check-table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; }
+.check-table th, .check-table td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: center; }
+.check-table th:first-child { text-align: left; }
+.check-table td { font-size: 1.3rem; font-weight: 800; }
+/* 聽故事再說: the idea cards under a picture being told back */
+.ls-kinds { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 8px 0 0; }
+.ls-kind { padding: 6px 12px; border-radius: 999px; border: 1.5px dashed var(--line); background: #fff; font-weight: 800; }
+.ls-kind.on { border-style: solid; border-color: var(--teal); background: var(--teal); color: #fff; }
 
 /* ---------- The friend's room, shared by home and 寵物的家 ---------- */
 .room-stage {
