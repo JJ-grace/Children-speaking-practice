@@ -30,10 +30,19 @@ MANIFEST = ROOT / "audio" / "manifest.json"
 CONCURRENCY = 4
 TARGET_LUFS = -19.5
 TOLERANCE_LU = 0.3
+# A fill-in blank (「晚安，____。」) is shown to the child but must never reach the voice:
+# edge-tts reads underscores as 「底線底線」. The line is recorded in parts around the blank,
+# with BLANK_PAUSE seconds of quiet where the blank was.
+BLANK = re.compile(r"[_＿]+")
+BLANK_PAUSE = 0.7
+ONLY_PUNCT = re.compile(r"^[，。！？、：；\s]*$")
 
 
 def clip_name(text: str) -> str:
-    digest = hashlib.sha1(text.encode("utf-8")).hexdigest()[:12]
+    # Lines with a blank get their own name, so a clip recorded the old way (blank read
+    # aloud) can never be picked up again, and browsers fetch the new file.
+    key = f"blank-pause:{text}" if BLANK.search(text) else text
+    digest = hashlib.sha1(key.encode("utf-8")).hexdigest()[:12]
     return f"{digest}.mp3"
 
 
@@ -51,14 +60,64 @@ def loudness(path: Path) -> float:
     return float(found[-1])
 
 
+def spoken_parts(text: str) -> list:
+    """The pieces of a line that are said aloud, split at each fill-in blank."""
+    if not BLANK.search(text):
+        return [text]
+    parts = [part.strip() for part in BLANK.split(text)]
+    return [part for part in parts if not ONLY_PUNCT.match(part)]
+
+
+def join_with_pauses(pieces: list, dest: Path) -> None:
+    """Join recorded pieces, trimming the quiet around each blank to one BLANK_PAUSE gap."""
+    trim_end = "areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse"
+    trim_start = "silenceremove=start_periods=1:start_threshold=-45dB"
+    inputs = []
+    chains = []
+    labels = []
+    last = len(pieces) - 1
+    stream = 0
+    for index, piece in enumerate(pieces):
+        inputs += ["-i", str(piece)]
+        steps = ["aresample=24000", "aformat=channel_layouts=mono"]
+        if index > 0:
+            steps.append(trim_start)
+        if index < last:
+            steps.append(trim_end)
+        chains.append(f"[{stream}:a]{','.join(steps)}[p{index}]")
+        labels.append(f"[p{index}]")
+        stream += 1
+        if index < last:
+            labels.append(f"[{stream}:a]")
+            inputs += ["-f", "lavfi", "-t", str(BLANK_PAUSE), "-i", "anullsrc=r=24000:cl=mono"]
+            stream += 1
+    graph = ";".join(chains) + f";{''.join(labels)}concat=n={len(labels)}:v=0:a=1[out]"
+    subprocess.run(
+        ["ffmpeg", "-y", *inputs, "-filter_complex", graph, "-map", "[out]", str(dest)],
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
 async def synthesize(text: str, dest: Path) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
-    raw = dest.with_suffix(".raw.mp3")
+    parts = spoken_parts(text)
+    if not parts or any(BLANK.search(part) for part in parts):
+        raise ValueError(f"nothing sayable in {text!r}")
+    raw = dest.with_suffix(".raw.wav" if len(parts) > 1 else ".raw.mp3")
     last_error = None
     for attempt in range(4):
         try:
-            communicate = edge_tts.Communicate(text, VOICE, rate=RATE)
-            await communicate.save(str(raw))
+            if len(parts) == 1:
+                await edge_tts.Communicate(parts[0], VOICE, rate=RATE).save(str(raw))
+            else:
+                pieces = [dest.with_suffix(f".part{index}.mp3") for index in range(len(parts))]
+                for part, piece in zip(parts, pieces):
+                    await edge_tts.Communicate(part, VOICE, rate=RATE).save(str(piece))
+                join_with_pauses(pieces, raw)
+                for piece in pieces:
+                    piece.unlink(missing_ok=True)
             gain = TARGET_LUFS - loudness(raw)
             # Encoding to 32 kbps shifts loudness a little, so measure the result and
             # correct the gain until the clip lands within 0.2 LU of the target.

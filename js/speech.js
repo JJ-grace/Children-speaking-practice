@@ -23,6 +23,18 @@
   let skipLocal = false;
   let listenCount = 0;
 
+  // A fill-in prompt such as 「把句子說完：晚安，____。」 shows a blank on screen. Read aloud,
+  // the blank must be a pause: a phone voice reads underscores as 「底線底線」.
+  const BLANK = /[_＿]+/g;
+
+  function sayable(text) {
+    return String(text || "")
+      .replace(BLANK, "，")
+      .replace(/[，\s]*，[，\s]*/g, "，")
+      .replace(/，(?=[。！？]|$)/g, "")
+      .replace(/^，/, "");
+  }
+
   const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
 
   function synth() {
@@ -487,7 +499,7 @@
   function prepareUtterance(text, rate, voice) {
     const chosen = voice || pickTaiwanVoice();
     if (!chosen || typeof SpeechSynthesisUtterance === "undefined") return null;
-    const utter = new SpeechSynthesisUtterance(text);
+    const utter = new SpeechSynthesisUtterance(sayable(text));
     utter.lang = "zh-TW";
     utter.voice = chosen;
     utter.rate = rate;
@@ -699,5 +711,6 @@
     loadManifest,
     hasBundled,
     planUtterance,
+    sayable,
   };
 });
