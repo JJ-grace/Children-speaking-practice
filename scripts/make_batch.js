@@ -143,6 +143,12 @@ const extra = {
   煙: ["", "ㄧㄢ", 1], 囪: ["ㄘ", "ㄨㄥ", 1], 種: ["ㄓ", "ㄨㄥ", 4], 賽: ["ㄙ", "ㄞ", 4],
   送: ["ㄙ", "ㄨㄥ", 4], 比: ["ㄅ", "ㄧ", 3], 繩: ["ㄕ", "ㄥ", 2], 索: ["ㄙ", "ㄨㄛ", 3],
   打: ["ㄉ", "ㄚ", 3], 桶: ["ㄊ", "ㄨㄥ", 3],
+  板: ["ㄅ", "ㄢ", 3], 橡: ["ㄒ", "ㄧㄤ", 4], 皮: ["ㄆ", "ㄧ", 2], 猜: ["ㄘ", "ㄞ", 1],
+  拳: ["ㄑ", "ㄩㄢ", 2], 捉: ["ㄓ", "ㄨㄛ", 1], 迷: ["ㄇ", "ㄧ", 2], 操: ["ㄘ", "ㄠ", 1],
+  場: ["ㄔ", "ㄤ", 3], 寺: ["ㄙ", "", 4], 廟: ["ㄇ", "ㄧㄠ", 4], 灑: ["ㄙ", "ㄚ", 3],
+  桑: ["ㄙ", "ㄤ", 1], 葚: ["ㄕ", "ㄣ", 4], 塑: ["ㄙ", "ㄨ", 4], 竹: ["ㄓ", "ㄨ", 2],
+  咳: ["ㄎ", "ㄜ", 2], 嗽: ["ㄙ", "ㄡ", 4], 瓦: ["", "ㄨㄚ", 3], 斯: ["ㄙ", "", 1],
+  爐: ["ㄌ", "ㄨ", 2], 鳳: ["ㄈ", "ㄥ", 4], 酥: ["ㄙ", "ㄨ", 1], 藏: ["ㄘ", "ㄤ", 2],
 };
 
 Object.keys(extra).forEach((ch) => {
@@ -186,10 +192,12 @@ function addWord(focus, group, position, pattern, difficulty, emoji, text) {
   have.add(text);
   const syls = syllables(text);
   (toneFix[text] || []).forEach(([at, tone]) => { syls[at] = Object.assign({}, syls[at], { t: tone }); });
-  words.push({
-    id, text, emoji, group, focus, position, pattern, difficulty,
-    syllables: syls,
-  });
+  const drawn = emoji.startsWith("pic:") ? emoji.slice(4) : "";
+  words.push(Object.assign(
+    { id, text, emoji: drawn ? "" : emoji },
+    drawn ? { pic: drawn } : {},
+    { group, focus, position, pattern, difficulty, syllables: syls },
+  ));
 }
 
 function addMany(focus, group, pattern, rows) {
@@ -358,6 +366,23 @@ addMany("s", "dental", "s-d", [
   ["initial", 2, "🏎️", "賽車"], ["initial", 2, "📨", "送信"], ["final", 2, "🏁", "比賽"],
   ["final", 2, "🪢", "繩索"], ["final", 2, "🍞", "吐司"], ["final", 2, "🧹", "打掃"],
   ["medial", 2, "🗑️", "垃圾桶"],
+]);
+
+// Harder ㄘ and ㄙ words with no matching emoji: drawn pictures in img/words
+// (scripts/word_art.py). "pic:NAME" stands for img/words/NAME.webp.
+addMany("c", "dental", "c-s", [
+  ["final", 2, "pic:board-eraser", "板擦"], ["final", 2, "pic:rubber-eraser", "橡皮擦"],
+  ["final", 2, "pic:scallion", "青蔥"], ["final", 2, "pic:fish-bone", "魚刺"],
+  ["initial", 2, "pic:rock-paper-scissors", "猜拳"], ["final", 2, "pic:hide-and-seek", "捉迷藏"],
+  ["initial", 2, "pic:track", "操場"],
+]);
+addMany("s", "dental", "s-d", [
+  ["initial", 2, "pic:driver", "司機"], ["initial", 2, "pic:temple", "寺廟"],
+  ["initial", 2, "pic:watering", "灑水"], ["initial", 2, "pic:mulberries", "桑葚"],
+  ["initial", 2, "pic:plastic-bag", "塑膠袋"], ["initial", 2, "pic:bamboo-shoot", "筍子"],
+  ["final", 2, "pic:bamboo-grove", "竹筍"], ["final", 2, "pic:cough", "咳嗽"],
+  ["final", 2, "pic:gas-tank", "瓦斯"], ["medial", 2, "pic:gas-stove", "瓦斯爐"],
+  ["final", 2, "pic:pineapple-cake", "鳳梨酥"],
 ]);
 
 const comprehension = [];

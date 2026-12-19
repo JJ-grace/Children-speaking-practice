@@ -584,8 +584,10 @@
     return result.added;
   }
 
-  function stage(emoji, tint, extraClass) {
-    return `<div class="stage${extraClass || ""}" style="--tint:${esc(tint || "#F8D3C4")}"><span aria-hidden="true">${emoji}</span></div>`;
+  // pic: a drawn picture in img/words, for words that have no matching emoji.
+  function stage(emoji, tint, extraClass, pic) {
+    const art = pic ? `<img class="word-pic" src="img/words/${esc(pic)}.webp" alt="" draggable="false">` : emoji;
+    return `<div class="stage${extraClass || ""}" style="--tint:${esc(tint || "#F8D3C4")}"><span aria-hidden="true">${art}</span></div>`;
   }
 
   function renderStamps() {
@@ -750,7 +752,7 @@
     const kind = S.session.kind;
     const phase = S.session.phase;
     const celebrate = phase === "feedback" && S.session.judge ? (S.session.judge.level === "got-it" ? " dance" : " effort") : "";
-    const picture = kind === "comprehension" ? "" : stage(item.emoji, item.tint, celebrate);
+    const picture = kind === "comprehension" ? "" : stage(item.emoji, item.tint, celebrate, item.pic);
     const heading = kind === "articulation"
       ? `<h1 class="word${item.text.length > 4 ? " word-long" : ""}" data-target="${esc(item.text)}">${esc(item.text)}</h1>`
       : `<p class="prompt">${esc(item.speak)}</p>`;

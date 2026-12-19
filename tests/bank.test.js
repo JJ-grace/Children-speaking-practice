@@ -12,7 +12,7 @@ test("each later-developing focus has at least eight everyday words", () => {
     assert.ok(words.length >= 8, `${focus} has ${words.length}`);
     words.forEach((word) => {
       assert.ok(word.syllables && word.syllables.length, word.id);
-      assert.ok(word.emoji, word.id);
+      assert.ok(word.emoji || word.pic, word.id);
     });
   });
 });
