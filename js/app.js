@@ -8,6 +8,7 @@
   const speech = window.BOBO.speech;
   const mascot = window.BOBO.mascot;
   const icons = window.BOBO.icons;
+  const furnitureArt = window.BOBO.furnitureArt;
 
   const XP_EFFORT = 4;
   const XP_BONUS = 2;
@@ -639,10 +640,33 @@
   const ROOM_WINDOW = `<svg class="room-window" viewBox="0 0 90 76" aria-hidden="true" focusable="false"><defs><linearGradient id="home-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe8fb"/><stop offset="1" stop-color="#eaf6ff"/></linearGradient></defs><rect x="2" y="2" width="86" height="72" rx="12" fill="url(#home-sky)" stroke="#c9a888" stroke-width="2.5"/><path d="M45 2 V74 M2 38 H88" stroke="#c9a888" stroke-width="2.5"/><path d="M12 26 a8 8 0 0 1 14 -4 a7 7 0 0 1 12 4 z" fill="#fff"/></svg>`;
   const ROOM_PLANT = `<svg class="room-plant" viewBox="0 0 32 66" aria-hidden="true" focusable="false"><path d="M16 46 q-8 -34 2 -44 q10 20 -2 44z" fill="#a8d59a" stroke="#7fae73" stroke-width="2"/><rect x="3" y="44" width="26" height="20" rx="5" fill="#f29f8c" stroke="#c97b6b" stroke-width="2"/></svg>`;
 
+  // The friend's room: window, floor and whatever the child has put up from the shop.
+  // Spots left empty keep the plain room (a plant on the left, a pink rug).
+  function roomInner() {
+    const setup = capsuleApi.roomSetup(S.rewards);
+    const art = (spot) => (setup[spot] ? furnitureArt.svg(setup[spot].art, `piece spot-${spot}`) : "");
+    return `
+      <span class="room-floor" aria-hidden="true"></span>
+      ${setup.rug ? art("rug") : `<span class="room-rug" aria-hidden="true"></span>`}
+      ${ROOM_WINDOW}
+      ${art("window")}
+      ${art("hang")}
+      ${art("ceiling")}
+      ${setup.left ? art("left") : ROOM_PLANT}
+      ${art("right")}
+      ${art("toy")}
+    `;
+  }
+
+  function roomClass() {
+    const setup = capsuleApi.roomSetup(S.rewards);
+    const theme = S.rewards.decor ? ` room-${esc(S.rewards.decor)}` : "";
+    return `room-stage${theme}${setup.wall ? ` ${esc(setup.wall.art)}` : ""}`;
+  }
+
   function renderHome() {
     const action = homeAction();
     const gate = capsuleApi.playGate(S.rewards, S.plan.date, taskStarted(), playLimit());
-    const room = S.rewards.decor ? ` room-${esc(S.rewards.decor)}` : "";
     const pet = currentPet();
     const level = levelFor(S.rewards.xp);
     const done = S.plan.tasks.filter((task) => task.done).length;
@@ -657,11 +681,8 @@
     return `
       <div data-screen="home" class="view home-screen">
         <div class="pet-stage-wrap">
-          <button type="button" class="pet-stage${room}" data-act="pet-tap" aria-label="拍拍${esc(pet.name)}，去牠的家">
-            <span class="room-floor" aria-hidden="true"></span>
-            <span class="room-rug" aria-hidden="true"></span>
-            ${ROOM_WINDOW}
-            ${ROOM_PLANT}
+          <button type="button" class="pet-stage ${roomClass()}" data-act="pet-tap" aria-label="拍拍${esc(pet.name)}，去牠的家">
+            ${roomInner()}
             <span class="pet-tag"><b>${esc(pet.name)}</b><span>${esc(level.name)}</span></span>
             <div class="bobo-wrap float">${petArt(S.petMood || "happy")}</div>
           </button>
@@ -2573,6 +2594,8 @@
     if (act === "shop") { S.route = "shop"; render(); return; }
     if (act === "collection") { S.route = "collection"; render(); return; }
     if (act === "buy") { buyShop(el.dataset.id); return; }
+    if (act === "decor") { tapDecor(el.dataset.id); return; }
+    if (act === "shop-tab") { S.shopTab = el.dataset.id === "home" ? "home" : "food"; render(); return; }
     if (act === "spin") { spinCapsule(); return; }
     if (act === "equip") { equipCapsule(el.dataset.id); return; }
     if (act === "pet-tap") {
@@ -3151,21 +3174,66 @@
   }
 
   function renderShop() {
+    const owned = new Set(S.rewards.furniture || []);
+    const setup = capsuleApi.roomSetup(S.rewards);
+    const tab = S.shopTab === "home" ? "home" : "food";
     return `
       <div data-screen="shop" class="view">
         <h1>商店</h1>
-        <div class="bobo-wrap">${petArt("happy")}</div>
-        <p class="lead">現在有 ${S.rewards.coins || 0} 枚金幣。</p>
-        ${capsuleApi.shop.map((item) => `
+        <p class="lead shop-coins">${icons.svg("coin")}現在有 ${S.rewards.coins || 0} 枚金幣</p>
+        <div class="seg" role="tablist">
+          <button type="button" class="seg-btn ${tab === "food" ? "on" : ""}" data-act="shop-tab" data-id="food" role="tab" aria-selected="${tab === "food"}">${icons.svg("apple")}點心</button>
+          <button type="button" class="seg-btn ${tab === "home" ? "on" : ""}" data-act="shop-tab" data-id="home" role="tab" aria-selected="${tab === "home"}">${icons.svg("home")}布置家</button>
+        </div>
+        ${tab === "food" ? capsuleApi.shop.map((item) => `
           <button type="button" class="shop-row" data-act="buy" data-id="${esc(item.id)}">
             <b>${item.emoji}</b>
             <span>${esc(item.name)}</span>
             <small>${icons.svg("coin")}${item.price}</small>
           </button>
-        `).join("")}
+        `).join("") : `
+          <p class="whisper">買了會擺進${esc(currentPet().name)}的家。每個位置擺一樣，買過的點一下可以換上或收起來。</p>
+          ${capsuleApi.SPOTS.map((spot) => `
+            <section class="decor-spot">
+              <h2>${esc(spot.name)}</h2>
+              <div class="decor-row">
+                ${capsuleApi.furniture.filter((item) => item.spot === spot.id).map((item) => {
+                  const have = owned.has(item.id);
+                  const on = setup[spot.id] && setup[spot.id].id === item.id;
+                  const state = on ? "擺在家裡" : have ? "收起來了" : "";
+                  return `
+                    <button type="button" class="decor-card${on ? " on" : ""}${have ? " owned" : ""}" data-act="decor" data-id="${esc(item.id)}" aria-pressed="${on ? "true" : "false"}" aria-label="${esc(item.name)}，${state || `${item.price} 枚金幣`}">
+                      <span class="decor-art">${spot.id === "wall" ? `<i class="swatch ${esc(item.art)}"></i>` : furnitureArt.svg(item.art, "thumb")}</span>
+                      <b>${esc(item.name)}</b>
+                      ${state ? `<small class="decor-state">${state}</small>` : `<small>${icons.svg("coin")}${item.price}</small>`}
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+            </section>
+          `).join("")}
+        `}
         <p class="whisper">這裡沒有真的錢。金幣不夠的話，再練習一下就夠囉。</p>
       </div>
     `;
+  }
+
+  function tapDecor(id) {
+    const result = capsuleApi.tapFurniture(S.rewards, id);
+    if (result.did === "unknown") return;
+    if (result.did === "short") {
+      speech.speak(petsApi.lines.needCoins);
+      return;
+    }
+    S.rewards = result.rewards;
+    store.saveRewards(S.rewards);
+    render();
+    if (result.did === "bought") {
+      speech.speak("買到了，好開心。");
+      chime("got");
+    } else {
+      chime(result.did === "placed" ? "got" : "try");
+    }
   }
 
   function renderGacha() {
@@ -3278,12 +3346,11 @@
     const eating = S.nestBite || "";
     const mood = eating ? "eat" : petsApi.moodFor(S.rewards.fullness);
     const foods = petsApi.foods.filter((food) => (S.rewards.basket[food.id] || 0) > 0);
-    const room = S.rewards.decor ? ` ${esc(S.rewards.decor)}` : "";
     return `
       <div data-screen="nest" class="view">
         <h1>${esc(who.name)}的家</h1>
         <p class="whisper">照顧了 ${S.rewards.care || 0} 次。吃飽了也不會生病，沒來玩只是想睡一下。</p>
-        <div class="pet-stage${room}"><div class="bobo-wrap ${eating ? "eating" : "float"}">${petArt(mood)}</div></div>
+        <div class="pet-stage ${roomClass()}">${roomInner()}<div class="bobo-wrap ${eating ? "eating" : "float"}">${petArt(mood)}</div></div>
         <p class="fullness" aria-label="開心">${"●".repeat(S.rewards.fullness)}${"○".repeat(Math.max(0, petsApi.FULL_MAX - S.rewards.fullness))}</p>
         <p class="lead">${eating ? `${esc(who.name)}在吃${esc(eating)}。` : (S.rewards.fullness <= 0 ? "想吃水果。看到你就開心。" : "點下面的食物餵牠。")}</p>
         <div class="food-row">

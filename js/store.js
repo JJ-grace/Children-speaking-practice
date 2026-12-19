@@ -103,6 +103,8 @@
         coinsSpent: 0,
         capsules: [],
         decor: "",
+        furniture: [],
+        placed: {},
       };
     }
 
@@ -130,6 +132,8 @@
         coinsSpent: Math.max(0, Number(raw.coinsSpent) || 0),
         capsules: Array.isArray(raw.capsules) ? raw.capsules.filter((id) => typeof id === "string") : [],
         decor: typeof raw.decor === "string" ? raw.decor : "",
+        furniture: Array.isArray(raw.furniture) ? raw.furniture.filter((id) => typeof id === "string") : [],
+        placed: raw.placed && typeof raw.placed === "object" && !Array.isArray(raw.placed) ? Object.assign({}, raw.placed) : {},
       };
     }
 

@@ -1077,3 +1077,85 @@ body {
 .ls-kinds { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 8px 0 0; }
 .ls-kind { padding: 6px 12px; border-radius: 999px; border: 1.5px dashed var(--line); background: #fff; font-weight: 800; }
 .ls-kind.on { border-style: solid; border-color: var(--teal); background: var(--teal); color: #fff; }
+
+/* ---------- The friend's room, shared by home and 寵物的家 ---------- */
+.room-stage {
+  position: relative;
+  overflow: hidden;
+  min-height: 240px;
+  border-radius: 30px;
+  background: linear-gradient(#fff4e2, #fde6cc);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 0 12%;
+}
+.room-stage .bobo-wrap { position: relative; z-index: 2; }
+[data-screen="nest"] .room-stage { min-height: 300px; }
+[data-screen="nest"] .room-stage .bobo-wrap { width: min(170px, 46vw); }
+/* Wallpapers drawn as soft repeating patterns; a bought wallpaper wins over the old room colours. */
+.room-stage.wall-dots, .home-screen .pet-stage.room-stage.wall-dots, .swatch.wall-dots {
+  background: radial-gradient(circle, #f7c1b6 2.4px, transparent 2.8px) 0 0 / 22px 22px, #fde9e4;
+}
+.room-stage.wall-stripes, .home-screen .pet-stage.room-stage.wall-stripes, .swatch.wall-stripes {
+  background: repeating-linear-gradient(90deg, #d3ebdf 0 9px, #e9f4ee 9px 24px);
+}
+.room-stage.wall-stars, .home-screen .pet-stage.room-stage.wall-stars, .swatch.wall-stars {
+  background: radial-gradient(circle, #fff4c7 2.2px, transparent 2.6px) 0 0 / 26px 26px,
+    radial-gradient(circle, #fff4c7 1.4px, transparent 1.8px) 13px 13px / 26px 26px, #e6ebf8;
+}
+/* Every piece stands in its own spot; sizes follow the room width. */
+.room-stage .piece { position: absolute; height: auto; z-index: 1; }
+.room-stage .spot-window { top: 6%; right: 3.5%; width: 31%; max-width: 116px; }
+.room-stage .spot-hang { top: 17%; left: 12%; width: 15%; max-width: 60px; }
+.room-stage .spot-hang.piece-bunting { top: 15%; left: 4%; width: 44%; max-width: 168px; }
+.room-stage .spot-ceiling { top: 0; left: 52%; width: 17%; max-width: 70px; }
+.room-stage .spot-ceiling.piece-balloons { width: 16%; }
+.room-stage .spot-left { bottom: 22%; left: 3%; width: 21%; max-width: 92px; }
+.room-stage .spot-left.piece-tent { width: 25%; max-width: 104px; }
+.room-stage .spot-right { bottom: 21%; right: 3%; width: 27%; max-width: 112px; }
+.room-stage .spot-right.piece-lamp { width: 13%; }
+.room-stage .spot-rug { bottom: 4%; left: 50%; width: 64%; max-width: 250px; transform: translateX(-50%); }
+.room-stage .spot-toy { bottom: 6%; left: 70%; width: 11%; max-width: 46px; z-index: 3; }
+
+/* ---------- Shop: 點心 / 布置家 ---------- */
+.shop-coins { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; }
+.shop-coins .ico { width: 28px; height: 28px; }
+.decor-spot h2 { margin: 6px 0 6px; }
+.decor-row {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding: 2px 2px 8px;
+  margin: 0 -2px;
+}
+.decor-card {
+  flex: none;
+  width: 108px;
+  min-height: 136px;
+  scroll-snap-align: start;
+  border-radius: 20px;
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 8px 6px 10px;
+  font: inherit;
+  color: var(--ink);
+}
+.decor-card.on { border: 2.5px solid var(--teal); }
+.decor-art { flex: 1; display: grid; place-items: center; width: 100%; }
+.decor-art .thumb { width: 74px; height: 64px; }
+.decor-art .thumb.piece-rainbow, .decor-art .thumb.piece-cloudrug, .decor-art .thumb.piece-grassrug { width: 92px; }
+.decor-art .swatch { display: block; width: 64px; height: 56px; border-radius: 12px; border: 1.5px solid var(--line); }
+.decor-card b { font-size: 0.98rem; }
+.decor-card small { display: inline-flex; align-items: center; gap: 3px; color: var(--soft); font-weight: 800; }
+.decor-card small .ico { width: 18px; height: 18px; }
+.decor-state { padding: 2px 10px; border-radius: 999px; background: #f1e7da; }
+.decor-card.on .decor-state { background: var(--teal); color: #fff; }
