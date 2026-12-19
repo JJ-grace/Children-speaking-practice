@@ -1029,3 +1029,31 @@ body {
   clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
 }
 .ls-stars i.on { background: var(--gold); }
+
+/* Gacha: a capsule-toy machine; the capsule drops out below, then opens to the prize. */
+.machine {
+  position: relative;
+  height: auto;
+  min-height: 250px;
+  padding: 18px 0 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  border: 1.5px solid var(--line);
+  background: linear-gradient(#fffdf8, #fbeedd);
+}
+.machine > .ico { width: 170px; height: 170px; transform-origin: 50% 90%; }
+.machine.spin > .ico { animation: egg-wiggle 0.5s ease-in-out infinite; }
+.machine .capsule { display: grid; place-items: center; width: 64px; height: 64px; font-size: 3rem; line-height: 1; }
+.machine .capsule .ico { width: 56px; height: 56px; }
+.machine.spin .capsule { animation: capsule-drop 0.5s ease-out; }
+@keyframes capsule-drop {
+  0% { transform: translateY(-40px) scale(0.6); opacity: 0; }
+  70% { transform: translateY(4px) scale(1.05); opacity: 1; }
+  100% { transform: none; }
+}
+.treasure b .ico { width: 1em; height: 1em; }
+@media (prefers-reduced-motion: reduce) {
+  .machine.spin > .ico, .machine.spin .capsule { animation: none; }
+}

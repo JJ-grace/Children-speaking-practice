@@ -1000,7 +1000,7 @@
       const item = prize.item;
       return `<div class="treasure open"><b>${item ? item.emoji : "✨"}</b><span>${item ? esc(item.name) : `${esc(currentPet().name)}的禮物`}</span></div>`;
     }
-    return `<button type="button" class="treasure" data-act="open-treasure" aria-label="打開今天的寶盒"><b>🥚</b><span>打開今天的寶盒</span></button>`;
+    return `<button type="button" class="treasure" data-act="open-treasure" aria-label="打開今天的寶盒"><b>${icons.svg("capsule")}</b><span>打開今天的寶盒</span></button>`;
   }
 
   function renderStickers() {
@@ -3004,7 +3004,8 @@
       <div data-screen="gacha" class="view">
         <h1>扭蛋機</h1>
         <button type="button" class="machine ${phase || "idle"}" data-act="spin" aria-label="轉一次扭蛋">
-          <span class="capsule" aria-hidden="true">${phase === "open" && item ? item.emoji : "🥚"}</span>
+          ${icons.svg("gacha")}
+          ${phase ? `<span class="capsule" aria-hidden="true">${phase === "open" && item ? item.emoji : icons.svg("capsule")}</span>` : ""}
         </button>
         <p class="lead">${esc(line)}</p>
         <p class="whisper">一定會開出一個收藏。現在有 ${S.rewards.coins || 0} 枚金幣。</p>
