@@ -68,13 +68,78 @@ test("questions are judged by the accepted words", () => {
   assert.equal(talk.judgeAnswer(q, "", opts).level, "none");
 });
 
-test("listen to every picture, then three questions, then tell every picture", () => {
+test("listen to every picture (finishing two sentences), three questions, tell every picture, then share", () => {
   const types = talk.steps(kite).map((step) => step.type);
   assert.deepEqual(types, [
-    "listen", "listen", "listen", "listen",
+    "listen", "listen", "fill", "listen", "listen", "fill",
     "ask", "ask", "ask",
     "tell", "tell", "tell", "tell",
+    "share",
   ]);
+});
+
+test("every story has two sentences to finish and one question about the child", () => {
+  data.listenStories.forEach((story) => {
+    assert.equal(story.fills.length, 2, story.id);
+    story.fills.forEach((fill) => {
+      const panel = story.panels[fill.panel];
+      assert.ok(panel, `${story.id}: ${fill.prompt}`);
+      assert.ok(fill.prompt.endsWith("……"), fill.prompt);
+      // The blank is said in the picture just heard, so the child has the word in mind.
+      assert.ok(fill.accept.some((word) => panel.text.includes(word)), fill.prompt);
+      assert.equal(talk.judgeAnswer(fill, fill.full, opts).level, "got-it", fill.full);
+    });
+    assert.ok(story.share && story.share.ask && story.share.reply, story.id);
+    story.panels.forEach((panel) => {
+      assert.equal(panel.kinds.length, panel.keys.length, panel.text);
+      panel.kinds.forEach((kind) => assert.ok(talk.KINDS.some((item) => item.id === kind), kind));
+    });
+  });
+});
+
+test("a right answer is said back as a whole sentence", () => {
+  const ask = talk.respond(kite, { type: "ask", index: 0, panel: 0 }, { level: "got-it" }, 0, flow.selfPacedStep("got-it", 0));
+  assert.equal(ask.line, `答對了！${kite.questions[0].answer}`);
+  const fill = talk.respond(kite, { type: "fill", index: 0, panel: 1 }, { level: "got-it" }, 0, flow.selfPacedStep("got-it", 0));
+  assert.equal(fill.line, `對！${kite.fills[0].full}`);
+  assert.equal(fill.own, true);
+});
+
+test("finishing a sentence: one model to repeat, then together and on", () => {
+  const step = { type: "fill", index: 0, panel: 1 };
+  const run = (attempts) => talk.respond(kite, step, { level: "try" }, attempts,
+    flow.selfPacedStep("try", attempts, { canListen: true }));
+  const first = run(1);
+  assert.deepEqual([first.then, first.modeled], ["listen", true]);
+  assert.ok(first.line.endsWith(kite.fills[0].full));
+  const second = run(2);
+  assert.equal(second.then, "next");
+  assert.ok(second.line.startsWith(talk.LINES.together));
+});
+
+test("sharing has no wrong answer: anything heard is thanked, silence gets one more invitation", () => {
+  const step = { type: "share", panel: 3 };
+  assert.equal(talk.judgeShare("我放過", opts).level, "got-it");
+  assert.equal(talk.judgeShare("", opts).level, "none");
+  const said = talk.respond(kite, step, { level: "got-it" }, 0, flow.selfPacedStep("got-it", 0));
+  assert.equal(said.line, `謝謝你告訴我！${kite.share.reply}`);
+  const quiet = talk.respond(kite, step, { level: "none" }, 1, flow.selfPacedStep("none", 1, { reason: "no-speech", canListen: true }));
+  assert.equal(quiet.then, "listen");
+  const again = talk.respond(kite, step, { level: "none" }, 2, flow.selfPacedStep("none", 2, { reason: "no-speech", canListen: true }));
+  assert.deepEqual([again.line, again.then], [kite.share.reply, "next"]);
+  // Sharing is not scored, so it never costs a star.
+  assert.deepEqual(talk.stars([{ type: "share", own: false }, { type: "fill", own: true }]), { own: 1, total: 1, coins: 4 });
+});
+
+test("telling back: the idea cards light up, and 說多一點點 asks about what is missing", () => {
+  const panel = kite.panels[0]; // who, who, what, where
+  const judged = talk.judgeTell(panel, "風箏", opts);
+  assert.equal(judged.level, "close");
+  const cards = talk.kindCards(panel, judged.hit);
+  assert.deepEqual(cards.map((card) => [card.label, card.on]), [["誰", false], ["在哪裡", false], ["發生什麼", true]]);
+  assert.equal(talk.missingAsk(panel, judged), "這張圖裡有誰？");
+  const reply = talk.respond(kite, { type: "tell", panel: 0 }, judged, 1, flow.selfPacedStep("close", 1, { canListen: true }));
+  assert.equal(reply.line, "說多一點點。這張圖裡有誰？");
 });
 
 test("a child alone is carried on: hint, then Bobo's model, then praise and next", () => {

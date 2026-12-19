@@ -16,7 +16,7 @@
 
   // Home is the only place that switches children. Every other child screen goes home.
   function parentTab(value) {
-    return value === "settings" ? "settings" : "report";
+    return value === "settings" || value === "check" ? value : "report";
   }
 
   function barFor(route) {

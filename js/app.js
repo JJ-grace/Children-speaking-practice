@@ -106,6 +106,7 @@
   const capsuleApi = window.BOBO.capsule;
   const narrativeApi = window.BOBO.narrative;
   const storyTalk = window.BOBO.storyTalk;
+  const asrCheck = window.BOBO.asrCheck;
   const analyticsApi = window.BOBO.analytics.createAnalytics({
     storage: window.localStorage,
     fetch: (url, options) => window.fetch(url, options),
@@ -1206,14 +1207,19 @@
     ls.attempts = 0;
     ls.heard = "";
     ls.micNote = "";
+    ls.hit = [];
     if (!step) {
       finishLs();
       return;
     }
     const prev = ls.steps[ls.at - 1];
     let intro = lead || "";
-    if (prev && prev.type === "listen" && step.type === "ask") intro = storyTalk.LINES.toAsk;
+    if (prev && prev.type !== "ask" && step.type === "ask") intro = storyTalk.LINES.toAsk;
     if (prev && prev.type !== "tell" && step.type === "tell") intro = storyTalk.LINES.toTell;
+    // The first time Bobo stops mid-story, say once how 接下去 works.
+    if (step.type === "fill" && !ls.steps.slice(0, ls.at).some((item) => item.type === "fill")) {
+      intro = storyTalk.LINES.fillLead;
+    }
     if (step.type === "listen") {
       ls.phase = "play";
       ls.say = story.panels[step.panel].text;
@@ -1273,7 +1279,7 @@
           if (node && text) node.textContent = text;
         },
       };
-      if (step.type === "tell") {
+      if (step.type === "tell" || step.type === "share") {
         opts.ms = 15000;
         opts.long = true;
       }
@@ -1321,9 +1327,12 @@
     if (!cur) return;
     const { ls, story, step } = cur;
     const opts = { phones: judgeApi.PHONES, normalize: judgeApi.normalizeHeard };
-    const judged = step.type === "ask"
-      ? storyTalk.judgeAnswer(story.questions[step.index], transcript, opts)
-      : storyTalk.judgeTell(story.panels[step.panel], transcript, opts);
+    let judged;
+    if (step.type === "ask") judged = storyTalk.judgeAnswer(story.questions[step.index], transcript, opts);
+    else if (step.type === "fill") judged = storyTalk.judgeAnswer(story.fills[step.index], transcript, opts);
+    else if (step.type === "share") judged = storyTalk.judgeShare(transcript, opts);
+    else judged = storyTalk.judgeTell(story.panels[step.panel], transcript, opts);
+    if (step.type === "tell") ls.hit = judged.hit || [];
     if (judged.level !== "got-it") ls.attempts += 1;
     const self = flowApi.selfPacedStep(judged.level, ls.attempts, {
       reason: reason || undefined,
@@ -1338,7 +1347,7 @@
     if (reply.then !== "listen") {
       ls.log.push({ type: step.type, own: reply.own });
       eventsApi.record({
-        itemId: `${story.id}-${step.type}-${step.type === "ask" ? step.index + 1 : step.panel + 1}`,
+        itemId: `${story.id}-${step.type}-${step.type === "ask" || step.type === "fill" ? step.index + 1 : step.panel + 1}`,
         category: "story",
         focus: "",
         attempt: ls.attempts + 1,
@@ -1457,7 +1466,9 @@
     }
     const panelIndex = step.panel;
     const panel = story.panels[panelIndex];
-    const stage = step.type === "listen" ? "聽故事" : step.type === "ask" ? `問題 ${step.index + 1}／${story.questions.length}` : "換你說";
+    const STAGES = { listen: "聽故事", fill: "接下去", tell: "換你說", share: "說說你自己" };
+    const stage = step.type === "ask" ? `問題 ${step.index + 1}／${story.questions.length}` : STAGES[step.type] || "換你說";
+    const cards = step.type === "tell" ? storyTalk.kindCards(panel, ls.hit) : [];
     const listening = ls.phase === "listening";
     const answered = ls.phase === "feedback" || ls.phase === "wait";
     return `
@@ -1473,6 +1484,11 @@
             <span class="feedback-say">${esc(ls.say)}</span>
           </div>
         ` : `<p class="lead ls-say">${esc(ls.say)}</p>`}
+        ${cards.length ? `
+          <p class="ls-kinds" aria-label="可以說的：${esc(cards.map((card) => card.label).join("、"))}">
+            ${cards.map((card) => `<span class="ls-kind ${card.on ? "on" : ""}" data-kind="${esc(card.id)}">${card.on ? "✓ " : ""}${esc(card.label)}</span>`).join("")}
+          </p>
+        ` : ""}
         ${answered && ls.micNote ? `<p class="caption">${esc(petText(ls.micNote))}</p>` : ""}
         ${ls.heard ? `<p class="heard">${esc(currentPet().name)}聽到：「${esc(ls.heard)}」</p>` : ""}
         ${listening ? `
@@ -1603,9 +1619,10 @@
         <h1>家長角落</h1>
         <div class="seg" role="tablist" aria-label="家長角落">
           <button type="button" class="seg-btn ${tab === "report" ? "on" : ""}" data-act="parent-tab" data-id="report" role="tab" aria-selected="${tab === "report" ? "true" : "false"}">${icons.svg("chart")}孩子的表現</button>
+          <button type="button" class="seg-btn ${tab === "check" ? "on" : ""}" data-act="parent-tab" data-id="check" role="tab" aria-selected="${tab === "check" ? "true" : "false"}">${icons.svg("mic")}辨識測試</button>
           <button type="button" class="seg-btn ${tab === "settings" ? "on" : ""}" data-act="parent-tab" data-id="settings" role="tab" aria-selected="${tab === "settings" ? "true" : "false"}">${icons.svg("gear")}設定</button>
         </div>
-        ${tab === "settings" ? renderParentSettings() : renderParentReport()}
+        ${tab === "settings" ? renderParentSettings() : tab === "check" ? renderParentCheck() : renderParentReport()}
       </div>
     `;
   }
@@ -1630,6 +1647,114 @@
       </div>
       ${rows.length ? rows.map(renderHistoryCard).join("") : `<p class="whisper">還沒有練習紀錄。玩完一個小活動，這裡就會看到。</p>`}
     `;
+  }
+
+  // 辨識測試: the parent checks how often the phone's recognition agrees with their own ear.
+  // Judged exactly like the daily 跟我說 practice (judge.judgeWord with the word list).
+  function checkWords() {
+    if (!S.checkWords) S.checkWords = asrCheck.pickWords(data.words, asrCheck.WORDS, window.BOBO.patterns.cues);
+    return S.checkWords;
+  }
+
+  function checkState() {
+    if (!S.check) S.check = { index: 0, heard: "", app: "", listening: false, confirmClear: false, copied: false };
+    return S.check;
+  }
+
+  const CHECK_APP = { "got-it": "算對", close: "好接近（不算對）", try: "再試（不算對）", none: "沒聽到聲音" };
+
+  function renderParentCheck() {
+    const st = checkState();
+    const words = checkWords();
+    const word = words[st.index] || words[0];
+    const trials = store.loadCheck();
+    const sum = asrCheck.summarize(trials);
+    const tries = (id) => trials.filter((t) => t.wordId === id).length;
+    const hint = asrCheck.errorHint(word, window.BOBO.patterns.cues);
+    const canMark = st.app && st.app !== "none" && !st.listening;
+    return `
+      <section class="card check-how" style="padding:14px">
+        <h2>手機聽得準嗎？</h2>
+        <p>發音的分數，全靠手機把聲音轉成文字。這個測試看手機的判斷和你的耳朵差多少。這裡的紀錄不算進孩子的練習和表現。</p>
+        <ol class="check-steps">
+          <li>到安靜的地方，手機離嘴巴大約一個手掌。</li>
+          <li>第一輪：請孩子照平常說每個詞（可以先按「聽示範」）。你用耳朵判斷孩子實際說對還是說錯。</li>
+          <li>第二輪：大人照「故意說成」的注音說錯，看手機會不會抓到。</li>
+          <li>每說一次，按「實際說對了」或「實際說錯了」。說對、說錯各 ${asrCheck.MIN_EACH} 次以上，下面就會出現結論。</li>
+        </ol>
+      </section>
+      <section class="card check-word" style="padding:14px" data-check-word="${esc(word.id)}">
+        <p class="whisper">第 ${st.index + 1}／${words.length} 個詞・這個詞測了 ${tries(word.id)} 次</p>
+        <p class="check-big">${esc(word.text)}</p>
+        <p class="zhuyin">${esc(judgeApi.wordZhuyin(word))}</p>
+        ${hint ? `<p>故意說錯：說成 <strong class="zhuyin">${esc(hint)}</strong></p>` : ""}
+        <div class="mark-row">
+          <button type="button" class="btn btn-tiny" data-act="check-play">${ico("🔊", "聽示範")}</button>
+          ${st.listening
+            ? `<button type="button" class="btn btn-gold mic-live" data-act="check-stop">${ico("🎤", "說完了")}</button>`
+            : `<button type="button" class="btn btn-primary" data-act="check-listen">${ico("🎤", st.app ? "再聽一次" : "開始聽")}</button>`}
+        </div>
+        ${st.listening ? `<p class="caption" data-caption role="status">在聽…</p>` : ""}
+        ${st.app ? `
+          <p class="check-result" data-app="${esc(st.app)}">手機聽到：「${esc(st.heard || "（沒有）")}」<br>判斷：<strong>${esc(CHECK_APP[st.app] || st.app)}</strong></p>
+        ` : ""}
+        ${canMark ? `
+          <p>孩子（或你）實際上：</p>
+          <div class="mark-row">
+            <button type="button" class="btn btn-primary" data-act="check-mark" data-id="right">實際說對了</button>
+            <button type="button" class="btn btn-ghost" data-act="check-mark" data-id="wrong">實際說錯了</button>
+          </div>
+        ` : st.app === "none" ? `<p class="whisper">沒有收到聲音，這次不算。再按一次「再聽一次」。</p>` : ""}
+        <div class="filters check-chips">
+          ${words.map((item, index) => `<button type="button" class="chip ${index === st.index ? "on" : ""}" data-act="check-word" data-id="${index}">${esc(item.text)}${tries(item.id) ? `<small>${tries(item.id)}</small>` : ""}</button>`).join("")}
+        </div>
+      </section>
+      <section class="card check-sum" style="padding:14px">
+        <h2>結果</h2>
+        <table class="check-table">
+          <tr><th></th><th>算對</th><th>不算對</th></tr>
+          <tr><th>實際說對（${sum.right}）</th><td>${sum.rightAccepted}</td><td>${sum.rightRejected}</td></tr>
+          <tr><th>實際說錯（${sum.wrong}）</th><td>${sum.wrongAccepted}</td><td>${sum.wrongRejected}</td></tr>
+        </table>
+        <p>說錯卻算對：<strong>${asrCheck.pct(sum.falseAccept)}</strong>（${sum.wrongAccepted}／${sum.wrong}）。說對卻不算對：<strong>${asrCheck.pct(sum.falseReject)}</strong>（${sum.rightRejected}／${sum.right}）。</p>
+        <p class="banner" data-verdict="${esc(sum.verdict.id)}">${esc(sum.verdict.text)}</p>
+        <p class="whisper">判斷標準：說錯卻算對在 ${asrCheck.pct(asrCheck.ACCEPT_OK)} 以下、說對卻不算對在 ${asrCheck.pct(asrCheck.REJECT_OK)} 以下，算可以參考；說錯卻算對到 ${asrCheck.pct(asrCheck.ACCEPT_BAD)} 以上，算不可信。這是這個小程式自己訂的，不是臨床標準。</p>
+        ${trials.length ? `
+          <button type="button" class="btn btn-ghost" data-act="check-copy">${st.copied ? "已複製" : "複製全部結果"}</button>
+          ${st.confirmClear
+            ? `<button type="button" class="btn btn-ghost" data-act="check-clear" data-id="yes">確定清除 ${trials.length} 筆測試紀錄</button>`
+            : `<button type="button" class="btn btn-tiny" data-act="check-clear">清除測試紀錄</button>`}
+        ` : ""}
+      </section>
+    `;
+  }
+
+  function checkListen() {
+    const st = checkState();
+    const word = checkWords()[st.index];
+    if (!word) return;
+    speech.cancel();
+    speech.unlock();
+    st.listening = true;
+    st.heard = "";
+    st.app = "";
+    st.copied = false;
+    render();
+    speech.listen({
+      onPartial(text) {
+        const node = document.querySelector("[data-caption]");
+        if (node && text) node.textContent = text;
+      },
+    }).then((result) => {
+      const now = checkState();
+      if (now !== st) return;
+      st.listening = false;
+      const transcript = result && result.ok ? result.transcript : "";
+      const judged = judgeApi.judgeWord(word, transcript, { lexicon: data.lexicon });
+      st.heard = judged.heard || "";
+      st.app = judged.level;
+      if (S.route === "parent") render();
+    });
   }
 
   function renderParentSettings() {
@@ -2479,6 +2604,55 @@
       return;
     }
     if (act === "parent-close") { S.parentCheck = false; render(); return; }
+    if (act === "check-word") {
+      const st = checkState();
+      st.index = Math.max(0, Math.min(checkWords().length - 1, Number(el.dataset.id) || 0));
+      st.heard = "";
+      st.app = "";
+      render();
+      return;
+    }
+    if (act === "check-play") {
+      const word = checkWords()[checkState().index];
+      if (word) speech.speak(word.text);
+      return;
+    }
+    if (act === "check-listen") { checkListen(); return; }
+    if (act === "check-stop") { speech.stopListen(); return; }
+    if (act === "check-mark") {
+      const st = checkState();
+      const word = checkWords()[st.index];
+      if (!word || !st.app || st.app === "none") return;
+      const rows = store.loadCheck();
+      rows.push({ wordId: word.id, text: word.text, heard: st.heard, app: st.app, truth: el.dataset.id === "wrong" ? "wrong" : "right", at: new Date().toISOString() });
+      store.saveCheck(rows);
+      st.index = (st.index + 1) % checkWords().length;
+      st.heard = "";
+      st.app = "";
+      st.confirmClear = false;
+      render();
+      return;
+    }
+    if (act === "check-copy") {
+      const rows = store.loadCheck();
+      const text = asrCheck.exportText(rows);
+      const st = checkState();
+      const done = () => { st.copied = true; render(); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => window.prompt("複製下面的文字", text));
+      else window.prompt("複製下面的文字", text);
+      return;
+    }
+    if (act === "check-clear") {
+      const st = checkState();
+      if (el.dataset.id === "yes") {
+        store.saveCheck([]);
+        st.confirmClear = false;
+      } else {
+        st.confirmClear = true;
+      }
+      render();
+      return;
+    }
     if (act === "parent-tab") {
       S.meta.parentTab = flowApi.parentTab(el.dataset.id);
       store.saveMeta(S.meta);
