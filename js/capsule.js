@@ -33,6 +33,83 @@
     { id: "shop-mango", kind: "food", ref: "mango", name: "芒果", emoji: "🥭", price: 10 },
   ];
 
+  // Things to decorate the friend's room. Each sits in one fixed spot of the room, so a
+  // child only taps to put it up or away; no dragging.
+  const SPOTS = [
+    { id: "wall", name: "牆壁" },
+    { id: "window", name: "窗戶" },
+    { id: "hang", name: "牆上" },
+    { id: "ceiling", name: "天花板" },
+    { id: "left", name: "左邊" },
+    { id: "right", name: "右邊" },
+    { id: "rug", name: "地毯" },
+    { id: "toy", name: "小玩具" },
+  ];
+
+  const furniture = [
+    { id: "f-wall-dots", spot: "wall", art: "wall-dots", name: "粉色點點", price: 30 },
+    { id: "f-wall-stripes", spot: "wall", art: "wall-stripes", name: "薄荷條紋", price: 30 },
+    { id: "f-wall-stars", spot: "wall", art: "wall-stars", name: "夜空星星", price: 40 },
+    { id: "f-curtain-pink", spot: "window", art: "curtain-pink", name: "粉紅窗簾", price: 20 },
+    { id: "f-curtain-yellow", spot: "window", art: "curtain-yellow", name: "黃點窗簾", price: 20 },
+    { id: "f-frame", spot: "hang", art: "frame", name: "小相框", price: 15 },
+    { id: "f-clock", spot: "hang", art: "clock", name: "時鐘", price: 20 },
+    { id: "f-bunting", spot: "hang", art: "bunting", name: "彩色小旗", price: 20 },
+    { id: "f-mobile", spot: "ceiling", art: "mobile", name: "星星吊飾", price: 15 },
+    { id: "f-balloons", spot: "ceiling", art: "balloons", name: "氣球", price: 15 },
+    { id: "f-pendant", spot: "ceiling", art: "pendant", name: "小吊燈", price: 25 },
+    { id: "f-shelf", spot: "left", art: "shelf", name: "小書櫃", price: 25 },
+    { id: "f-toybox", spot: "left", art: "toybox", name: "玩具箱", price: 20 },
+    { id: "f-tent", spot: "left", art: "tent", name: "小帳篷", price: 35 },
+    { id: "f-sofa", spot: "right", art: "sofa", name: "小沙發", price: 35 },
+    { id: "f-lamp", spot: "right", art: "lamp", name: "小檯燈", price: 20 },
+    { id: "f-bed", spot: "right", art: "bed", name: "小床", price: 40 },
+    { id: "f-piano", spot: "right", art: "piano", name: "小鋼琴", price: 40 },
+    { id: "f-rainbow", spot: "rug", art: "rainbow", name: "彩虹地毯", price: 30 },
+    { id: "f-cloudrug", spot: "rug", art: "cloudrug", name: "雲朵地毯", price: 30 },
+    { id: "f-grassrug", spot: "rug", art: "grassrug", name: "草地地毯", price: 25 },
+    { id: "f-ball", spot: "toy", art: "ball", name: "小皮球", price: 10 },
+    { id: "f-blocks", spot: "toy", art: "blocks", name: "積木", price: 15 },
+    { id: "f-teddy", spot: "toy", art: "teddy", name: "小熊", price: 20 },
+  ];
+
+  function furnitureById(id) {
+    return furniture.find((item) => item.id === id) || null;
+  }
+
+  // Tap on a thing in the shop: buy it and put it up, or (once owned) put it up / away for free.
+  //   result.did: "bought" | "placed" | "removed" | "short" | "unknown"
+  function tapFurniture(rewards, id) {
+    const item = furnitureById(id);
+    if (!item) return { did: "unknown", rewards };
+    const owned = Array.isArray(rewards.furniture) ? rewards.furniture : [];
+    const placed = Object.assign({}, rewards.placed || {});
+    if (owned.includes(id)) {
+      if (placed[item.spot] === id) {
+        delete placed[item.spot];
+        return { did: "removed", rewards: Object.assign({}, rewards, { placed }), item };
+      }
+      placed[item.spot] = id;
+      return { did: "placed", rewards: Object.assign({}, rewards, { placed }), item };
+    }
+    const paid = spend(rewards, item.price);
+    if (!paid.ok) return { did: "short", rewards, short: paid.short, item };
+    placed[item.spot] = id;
+    return { did: "bought", rewards: Object.assign({}, paid.rewards, { furniture: owned.concat(id), placed }), item };
+  }
+
+  // What stands in each spot right now: spot id -> furniture item.
+  function roomSetup(rewards) {
+    const out = {};
+    const placed = (rewards && rewards.placed) || {};
+    const owned = (rewards && rewards.furniture) || [];
+    SPOTS.forEach((spot) => {
+      const item = furnitureById(placed[spot.id]);
+      if (item && item.spot === spot.id && owned.includes(item.id)) out[spot.id] = item;
+    });
+    return out;
+  }
+
   function coinsFor(level, attempts, effortGiven) {
     if (level === "got-it" && !(Number(attempts) > 0)) return 3;
     if (level === "got-it") return 2;
@@ -100,6 +177,11 @@
     DAY_BONUS: 8,
     items,
     shop,
+    SPOTS,
+    furniture,
+    furnitureById,
+    tapFurniture,
+    roomSetup,
     coinsFor,
     credit,
     spend,
