@@ -19,6 +19,14 @@
     let memoryMode = false;
     let db = null;
     let activeId = "";
+    const listeners = [];
+    let quiet = 0;
+
+    // Sync (js/sync.js) listens here: every saved key and every cleared child.
+    function notify(change) {
+      if (quiet) return;
+      listeners.forEach((fn) => { try { fn(change); } catch (err) { /* a listener never breaks saving */ } });
+    }
 
     function backend() {
       if (db) return db;
@@ -67,10 +75,12 @@
       } catch (err) {
         memoryMode = true;
       }
+      notify({ type: "write", key });
     }
 
     function remove(key) {
       try { backend().removeItem(key); } catch (err) { memoryMode = true; }
+      notify({ type: "remove", key });
     }
 
     function slot(kind, id) {
@@ -315,6 +325,7 @@
     function clearAll() {
       if (!activeId) return;
       ["rewards", "daily", "history", "meta", "asrcheck"].forEach((kind) => remove(slot(kind)));
+      notify({ type: "clear", profileId: activeId });
     }
 
     // 辨識測試 tries, kept apart from the practice history so they never count as practice.
@@ -330,6 +341,43 @@
     }
 
     function isMemory() { return memoryMode; }
+
+    // ---- for js/sync.js ----
+    function onChange(fn) { if (typeof fn === "function") listeners.push(fn); }
+
+    // Writes made by sync itself do not count as local changes.
+    function silently(fn) {
+      quiet += 1;
+      try { return fn(); } finally { quiet -= 1; }
+    }
+
+    function slotKey(kind, id) { return slot(kind, id); }
+    function readRaw(key) { return read(key, null); }
+    function writeRaw(key, value) { write(key, value); }
+    function removeRaw(key) { remove(key); }
+    function rawBook() { return book(); }
+
+    // Replace the list of children (keeps which child this device is using, if it is still there).
+    function replaceProfiles(profiles) {
+      const current = book();
+      saveBook({ activeId: current.activeId, profiles: (profiles || []).filter((item) => item && item.id) });
+      return book();
+    }
+
+    // Move one child's data to a new id (used when a child here is the same child as one in the family).
+    function moveProfile(fromId, toId) {
+      if (!fromId || !toId || fromId === toId) return false;
+      ["rewards", "daily", "history", "meta", "asrcheck"].forEach((kind) => {
+        const value = read(slot(kind, fromId), null);
+        if (value != null) write(slot(kind, toId), value);
+        remove(slot(kind, fromId));
+      });
+      const current = book();
+      current.profiles = current.profiles.map((item) => (item.id === fromId ? Object.assign({}, item, { id: toId }) : item));
+      if (current.activeId === fromId) current.activeId = toId;
+      saveBook(current);
+      return true;
+    }
 
     return {
       loadRewards,
@@ -356,6 +404,18 @@
       activeProfile,
       MAX_PROFILES,
       AVATARS,
+      COLORS,
+      BOOK,
+      onChange,
+      silently,
+      slotKey,
+      readRaw,
+      writeRaw,
+      removeRaw,
+      rawBook,
+      replaceProfiles,
+      moveProfile,
+      normalizeRewards,
     };
   }
 

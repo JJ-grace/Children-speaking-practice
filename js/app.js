@@ -114,6 +114,232 @@
   });
   analyticsApi.install(eventsApi);
 
+  // 家庭碼同步 (js/sync.js). Screens where nothing is half-done, so new data from another device can be shown.
+  const syncLib = window.BOBO.sync;
+  const SYNC_SAFE = new Set(["who", "home", "stickers", "nest", "shop", "collection", "games", "parent", "stories", "family"]);
+  let syncEngine = null;
+
+  function typingNow() {
+    const el = document.activeElement;
+    return Boolean(el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT"));
+  }
+
+  function repaintIfIdle() {
+    if (!SYNC_SAFE.has(S.route) || typingNow()) return;
+    render();
+  }
+
+  function onSyncRemote(keys) {
+    const active = store.activeProfile();
+    if (!active) {
+      if (S.route !== "who" && S.route !== "family") {
+        S.route = "who";
+        S.rewards = store.defaultRewards();
+        S.meta = store.loadMeta();
+        S.plan = null;
+      }
+    } else if (keys.some((key) => key.indexOf(`p.${active.id}.`) === 0)) {
+      S.rewards = store.loadRewards();
+      S.meta = store.loadMeta();
+      S.plan = daily.loadToday(data, store, null, focusOptions());
+    }
+    repaintIfIdle();
+  }
+
+  function startSync() {
+    if (!syncLib || syncEngine) return;
+    syncEngine = syncLib.createSync({
+      store,
+      storage: window.localStorage,
+      fetch: (url, options) => window.fetch(url, options),
+      crypto: window.crypto,
+      busy: () => !SYNC_SAFE.has(S.route),
+      onRemote: onSyncRemote,
+      // Only the status line changes, so a parent reading the settings page is not moved around.
+      onStatus: () => {
+        const line = document.querySelector("[data-sync-line]");
+        if (line) line.textContent = syncLine(syncEngine.status());
+      },
+    });
+    syncEngine.syncNow();
+    setInterval(() => { if (document.visibilityState === "visible") syncEngine.syncNow(); }, 30000);
+    window.addEventListener("online", () => syncEngine.syncNow());
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") syncEngine.syncNow();
+    });
+  }
+
+  const SYNC_ERR = {
+    offline: "要連上網路才可以。請確認手機有網路，再試一次。",
+    nocrypto: "這個瀏覽器不能加密資料。請用 https 的網址打開，例如加到主畫面的那一個。",
+    badcode: "家庭碼是 12 個英文字母和數字，可以不打橫線。",
+    notfound: "找不到這組家庭碼。請對照第一台的「家長 → 設定 → 家庭同步」再輸入一次。",
+    same: "兩個小朋友不能選同一個人。",
+  };
+
+  function syncUi() {
+    if (!S.syncUi) S.syncUi = { step: "", error: "", code: "", kids: [] };
+    return S.syncUi;
+  }
+
+  function syncLine(st) {
+    const when = st.lastOk ? formatWhen(new Date(st.lastOk).toISOString()) : "";
+    if (st.syncing) return "同步中…";
+    if (st.lastError === "offline") return "現在沒有連上網路。這台的改變先存著，連上網會自動補傳。";
+    if (st.lastError === "decrypt") return "有一份資料打不開。請按「現在同步」再試一次。";
+    if (st.lastError === "nocrypto") return SYNC_ERR.nocrypto;
+    return when ? `上次同步：${when}` : "還沒同步過。";
+  }
+
+  function renderFamilySync() {
+    if (!syncEngine) return "";
+    const st = syncEngine.status();
+    const ui = syncUi();
+    const error = ui.error ? `<p class="banner" role="alert">${esc(SYNC_ERR[ui.error] || ui.error)}</p>` : "";
+    if (ui.step === "working") {
+      return `<section class="card" style="padding:14px" data-sync="working"><h2>家庭同步</h2><p role="status">處理中，請等一下…</p></section>`;
+    }
+    if (st.on) {
+      const line = syncLine(st);
+      return `
+        <section class="card" style="padding:14px" data-sync="on">
+          <h2>家庭同步</h2>
+          <p>這台已經加入家庭。用同一組家庭碼的手機或平板，會看到同樣的小朋友、金幣、貼紙、好朋友、家具和練習紀錄。</p>
+          <p class="family-code" data-family-code>${esc(st.code)}</p>
+          <p class="whisper">要讓另一台加入：在那台打開「家長 → 設定 → 家庭同步」，輸入這組家庭碼。家庭碼像鑰匙，只給家人。</p>
+          <p class="whisper" role="status" data-sync-line>${esc(line)}</p>
+          ${ui.step === "leave" ? `
+            <p>這台停止同步後，資料還留在這台，只是不再和其他台互通。其他台不受影響。</p>
+            <button type="button" class="btn btn-primary" data-act="sync-leave-yes">停止同步</button>
+            <button type="button" class="btn btn-ghost" data-act="sync-cancel">先不要</button>
+          ` : `
+            <button type="button" class="btn btn-ghost" data-act="sync-now">現在同步</button>
+            <button type="button" class="btn btn-ghost" data-act="sync-leave">這台停止同步</button>
+          `}
+        </section>
+      `;
+    }
+    if (ui.step === "pick") {
+      const familyIds = new Set(ui.kids.map((kid) => kid.id));
+      const locals = store.listProfiles().filter((kid) => !familyIds.has(kid.id));
+      const back = store.listProfiles().filter((kid) => familyIds.has(kid.id));
+      return `
+        <section class="card" style="padding:14px" data-sync="pick">
+          <h2>加入家庭</h2>
+          <p>家庭裡已經有：${ui.kids.length ? ui.kids.map((kid) => `${kid.avatar} ${esc(kid.name)}`).join("、") : "還沒有小朋友"}。</p>
+          <p>這台原本的小朋友要怎麼放？是同一個人就選他的名字：金幣、貼紙、練習紀錄會加在一起，名字、好朋友和設定用家庭裡的。</p>
+          ${locals.map((kid) => `
+            <label class="name-field sync-pick">${kid.avatar} ${esc(kid.name)}
+              <select data-same-as="${esc(kid.id)}">
+                <option value="">另外加一個新的小朋友</option>
+                ${ui.kids.map((fam) => `<option value="${esc(fam.id)}">就是家庭裡的 ${esc(fam.name)}</option>`).join("")}
+              </select>
+            </label>
+          `).join("")}
+          ${back.length ? `<p class="whisper">${back.map((kid) => esc(kid.name)).join("、")}以前就在這個家庭裡，會改用家庭裡的資料。</p>` : ""}
+          ${error}
+          <button type="button" class="btn btn-primary" data-act="sync-join">加入</button>
+          <button type="button" class="btn btn-ghost" data-act="sync-cancel">先不要</button>
+        </section>
+      `;
+    }
+    return `
+      <section class="card" style="padding:14px" data-sync="off">
+        <h2>家庭同步</h2>
+        <p>家裡有好幾台手機或平板時，可以用同一組家庭碼，讓每一台看到同樣的小朋友、金幣、貼紙、好朋友、家具和練習紀錄。兩台可以同時給不同小朋友玩，也可以同一個小朋友換著玩。</p>
+        <p><strong>第一台：</strong>按「產生家庭碼」。這台現在的小朋友和紀錄會一起放上去。</p>
+        <button type="button" class="btn btn-ghost" data-act="sync-create">產生家庭碼</button>
+        <p><strong>其他台：</strong>輸入第一台的家庭碼。</p>
+        <label class="name-field">家庭碼
+          <input data-family-input maxlength="20" value="${esc(ui.code || "")}" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="12 個英文字母和數字">
+        </label>
+        <button type="button" class="btn btn-ghost" data-act="sync-check">加入</button>
+        ${error}
+        <p class="whisper">名字建議用小名或暱稱。資料在這台先用家庭碼加密才送出，伺服器只存加密後的內容，看不到名字和金幣。沒有網路時照常玩，連上網再補傳。</p>
+      </section>
+    `;
+  }
+
+  function renderFamily() {
+    return `
+      <div data-screen="family" class="view">
+        <h1>家庭同步</h1>
+        ${renderFamilySync()}
+        <button type="button" class="btn btn-ghost" data-act="who">回去</button>
+      </div>
+    `;
+  }
+
+  function afterJoin() {
+    S.syncUi = null;
+    if (store.activeProfile()) {
+      S.rewards = store.loadRewards();
+      S.meta = store.loadMeta();
+      S.plan = daily.loadToday(data, store, null, focusOptions());
+    } else if (S.route !== "family") {
+      S.route = "who";
+    }
+    if (S.route === "family") S.route = "who";
+    render();
+  }
+
+  function syncFail(err) {
+    const ui = syncUi();
+    ui.step = "";
+    ui.error = (err && err.message) || "offline";
+    render();
+  }
+
+  function onSyncAct(act) {
+    const ui = syncUi();
+    if (act === "sync-create") {
+      ui.step = "working";
+      ui.error = "";
+      render();
+      syncEngine.create().then(() => { S.syncUi = null; render(); }, syncFail);
+      return;
+    }
+    if (act === "sync-check") {
+      const input = document.querySelector("[data-family-input]");
+      ui.code = input ? input.value : "";
+      ui.error = "";
+      if (!syncLib.validCode(ui.code)) { ui.error = "badcode"; render(); return; }
+      ui.step = "working";
+      render();
+      syncEngine.preview(ui.code).then((kids) => {
+        ui.kids = kids;
+        if (!store.listProfiles().length) {
+          return syncEngine.join(ui.code, {}, kids.map((kid) => kid.id)).then(afterJoin);
+        }
+        ui.step = "pick";
+        render();
+        return null;
+      }).catch(syncFail);
+      return;
+    }
+    if (act === "sync-join") {
+      const pairs = {};
+      const used = new Set();
+      let clash = false;
+      document.querySelectorAll("[data-same-as]").forEach((select) => {
+        if (!select.value) return;
+        if (used.has(select.value)) clash = true;
+        used.add(select.value);
+        pairs[select.dataset.sameAs] = select.value;
+      });
+      if (clash) { ui.error = "same"; render(); return; }
+      ui.step = "working";
+      ui.error = "";
+      render();
+      syncEngine.join(ui.code, pairs, ui.kids.map((kid) => kid.id)).then(afterJoin, syncFail);
+      return;
+    }
+    if (act === "sync-now") { syncEngine.syncNow().then(() => render()); render(); return; }
+    if (act === "sync-leave") { ui.step = "leave"; render(); return; }
+    if (act === "sync-leave-yes") { syncEngine.leave(); S.syncUi = null; render(); return; }
+    if (act === "sync-cancel") { S.syncUi = null; render(); }
+  }
+
   function ico(icon, label) {
     const drawn = icons.forEmoji(icon);
     const mark = drawn ? icons.svg(drawn) : icon;
@@ -484,11 +710,12 @@
       gacha: renderGacha,
       collection: renderCollection,
       game: renderGame,
+      family: renderFamily,
     };
     const view = views[S.route] || renderHome;
     try {
       app.dataset.voice = S.voiceStatus || "pending";
-      const bare = S.route === "who" || S.route === "add-profile";
+      const bare = S.route === "who" || S.route === "add-profile" || S.route === "family";
       const gate = S.parentCheck && S.route !== "parent"
         ? `<div class="overlay"><div class="sheet" role="dialog" aria-label="家長"><p>這是給爸爸媽媽的。請按住「家長」或⚙️。</p><button type="button" class="btn btn-primary" data-act="parent">我是家長</button><button type="button" class="btn btn-ghost" data-act="parent-close">回去玩</button></div></div>`
         : "";
@@ -1795,6 +2022,7 @@
         ${store.listProfiles().length < store.MAX_PROFILES ? `<button type="button" class="btn btn-ghost" data-act="add-profile" data-back="parent">加一個小朋友</button>` : `<p class="whisper">最多四個小朋友。</p>`}
         <button type="button" class="btn btn-ghost" data-act="confirm-clear">清除這個小朋友的資料</button>
       </section>
+      ${renderFamilySync()}
       <section class="card" style="padding:14px">
         <h2>好朋友</h2>
         <p>現在是${esc(currentPet().blurb)}，名字叫${esc(currentPet().name)}。衣服每一隻都可以穿。</p>
@@ -1840,7 +2068,7 @@
         <p class="whisper">自動聽的時候會先「叮咚」一聲，畫面出現大麥克風。孩子沒說話也沒關係，按「我來說」可以再說。</p>
         <p>開始聽的時候，手機會用中文（台灣）聽一句話，不會改用中國大陸的聲音。轉成文字後，在這支手機裡和目標詞比對，包含聲母、韻母和聲調（聲調是從辨識出的字來看的）。</p>
         <p>如果手機可以在裝置上辨識中文，聲音不會離開這支手機。如果不行，瀏覽器可能把這一句送到系統的語音服務（例如 Apple 或 Google），只為了轉成文字。</p>
-        <p>這個小程式沒有帳號，也沒有自己的伺服器，不會保存錄音。辨識出的文字只留在這支手機。</p>
+        <p>這個小程式沒有帳號，不會保存錄音。辨識出的文字留在這支手機；打開「家庭同步」的話，練習紀錄（包含辨識出的文字）會用家庭碼加密後，存到同步用的伺服器，只有輸入同一組家庭碼的裝置打得開。</p>
         <p>孩子可以自己練：說對了波波會稱讚，再自己到下一題；沒說到，波波會再示範一次讓孩子再試，試三次就鼓勵一下、到下一題。麥克風不能用的時候，孩子聽示範、自己說，再按「下一個」。辨識聽錯的題目，可以在紀錄裡改成「做到了」。</p>
         ${S.memory ? `<p class="banner">這個瀏覽器沒有把資料存下來。關掉頁面後，紀錄會不見。</p>` : ""}
       </section>
@@ -2448,6 +2676,11 @@
     // Any tap wins over a listen that was about to start by itself, except opening the
     // parent help box, which a parent may do while the child listens to the prompt.
     if (act !== "parent-toggle") cancelAutoListen();
+    if (act.indexOf("sync-") === 0 && syncEngine) {
+      onSyncAct(act);
+      return;
+    }
+    if (act === "family") { S.syncUi = null; S.route = "family"; render(); return; }
     if (act === "listen") {
       onListen(el);
       return;
@@ -3116,6 +3349,7 @@
           `).join("")}
         </div>
         ${profiles.length < store.MAX_PROFILES ? `<button type="button" class="btn btn-primary" data-act="add-profile" data-back="who">加一個小朋友</button>` : `<p class="whisper">最多四個小朋友。想換人，請爸爸媽媽在家長角落刪掉一個。</p>`}
+        ${syncEngine && !syncEngine.status().on ? `<button type="button" class="btn btn-ghost" data-act="family">家裡別台已經在用？輸入家庭碼</button>` : ""}
       </div>
     `;
   }
@@ -3441,6 +3675,7 @@
     S.plan = null;
     S.memory = store.isMemory();
     S.route = "who";
+    startSync();
     const rawSpeak = speech.speak.bind(speech);
     speech.speak = function speakWrapped(text) {
       return rawSpeak(petLine(text));

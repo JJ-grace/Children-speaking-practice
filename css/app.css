@@ -1184,3 +1184,7 @@ body {
   background: linear-gradient(rgba(247, 239, 227, 0.94), rgba(247, 239, 227, 0));
   pointer-events: none;
 }
+
+/* 家庭同步 */
+.family-code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 1.6rem; font-weight: 800; letter-spacing: 0.08em; text-align: center; padding: 10px; border-radius: 14px; background: #fff7ea; border: 2px dashed #eadfd2; user-select: all; -webkit-user-select: all; }
+.sync-pick select { font: inherit; font-size: 1.05rem; padding: 10px; border-radius: 12px; border: 2px solid #eadfd2; background: #fff; }

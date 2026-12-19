@@ -1,0 +1,823 @@
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  root.BOBO = root.BOBO || {};
+  root.BOBO.sync = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  // 家庭碼同步。
+  //
+  // 每個小朋友的資料分成幾份文件（book = 小朋友名單；每個小朋友 rewards / meta / daily / history）。
+  // 每份文件在手機上存成一個可以合併的結構，兩台各自改了也能合起來，不會互相蓋掉：
+  //   c  會加減的數字（金幣、經驗、照顧次數、食物籃）：每台裝置各記自己加了多少、減了多少，加總才是答案。
+  //   s  收集的東西（貼紙、衣服、蓋章日、扭蛋收藏、家具）：兩邊合起來，不會少。
+  //   f  已經給過獎勵的記號（granted）：合起來，只留最近 14 天的。
+  //   m  只會變大的數字（levelCelebrated）。
+  //   r  選一個的（寵物、帽子、家具擺法、今天的題目、設定）：最後改的為準。
+  //   h  一筆一筆的（練習紀錄、小朋友名單）：每筆各自以最後改的為準。
+  //   e  「清除資料」的時間：比較新的一方整份勝出，舊的資料不會再被合回來。
+  //
+  // 上傳前用家庭碼加密（AES-GCM）。伺服器只拿到家庭碼的 SHA-256 和加密後的內容。
+
+  const BASE = "https://txwludwjmknmowukiqyy.supabase.co/rest/v1/rpc/";
+  const API_KEY = "sb_publishable_2JIo3-4mb5KcoQTZW4VZLg_CG6bsPw5";
+  const ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"; // 沒有 0 O 1 I L，比較不會看錯
+  const CODE_LEN = 12; // 31^12 ≈ 7.9 × 10^17 種
+  const STATE_KEY = "bobo.sync.v1";
+  const DOC_PREFIX = "bobo.sync.v1.doc.";
+  const KINDS = ["rewards", "meta", "daily", "history"];
+  const HISTORY_CAP = 200;
+  const GRANT_DAYS = 14;
+
+  const REWARDS = {
+    cnt: ["xp", "coins", "coinsEarned", "coinsSpent", "care"],
+    cmap: ["basket"],
+    max: ["levelCelebrated"],
+    set: ["stickers", "ownedOutfits", "stamps", "capsules", "furniture"],
+    flags: ["granted"],
+    lww: {
+      outfit: { outfit: "" },
+      stamp: { streak: 0, lastStamp: "" },
+      openedTreasure: { openedTreasure: "" },
+      fullness: { fullness: 1 },
+      game: { gameDate: "", gamePlays: 0 },
+      decor: { decor: "" },
+      placed: { placed: {} },
+    },
+  };
+
+  // ---------- small helpers ----------
+
+  function canon(value) {
+    if (value === undefined) return "null";
+    if (value === null || typeof value !== "object") return JSON.stringify(value);
+    if (Array.isArray(value)) return `[${value.map(canon).join(",")}]`;
+    return `{${Object.keys(value).sort().filter((key) => value[key] !== undefined).map((key) => `${JSON.stringify(key)}:${canon(value[key])}`).join(",")}}`;
+  }
+
+  function hash(text) {
+    let h1 = 0x811c9dc5;
+    let h2 = 0x01000193;
+    for (let i = 0; i < text.length; i += 1) {
+      const c = text.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 16777619) >>> 0;
+      h2 = Math.imul(h2 ^ c, 2246822519) >>> 0;
+    }
+    return `${h1.toString(16)}${h2.toString(16)}${text.length}`;
+  }
+
+  function clone(value) { return value == null ? value : JSON.parse(JSON.stringify(value)); }
+  function own(obj, key) { return Object.prototype.hasOwnProperty.call(obj, key); }
+
+  function later(a, b) {
+    if (!b) return true;
+    if (!a) return false;
+    if ((a.t || 0) !== (b.t || 0)) return (a.t || 0) > (b.t || 0);
+    return String(a.d || "") > String(b.d || "");
+  }
+
+  function emptyDoc(epoch) {
+    return { e: epoch || { t: 0, d: "" }, r: {}, c: {}, m: {}, s: {}, f: {}, h: {} };
+  }
+
+  function fixDoc(doc) {
+    const out = doc && typeof doc === "object" ? doc : emptyDoc();
+    ["r", "c", "m", "s", "f", "h"].forEach((part) => {
+      if (!out[part] || typeof out[part] !== "object" || Array.isArray(out[part])) out[part] = {};
+    });
+    if (!out.e || typeof out.e !== "object") out.e = { t: 0, d: "" };
+    return out;
+  }
+
+  function sumCounter(buckets) {
+    let total = 0;
+    Object.keys(buckets || {}).forEach((dev) => {
+      const pair = buckets[dev] || [0, 0];
+      total += (Number(pair[0]) || 0) - (Number(pair[1]) || 0);
+    });
+    return total;
+  }
+
+  function bump(buckets, dev, diff) {
+    if (!diff) return;
+    const pair = buckets[dev] || [0, 0];
+    if (diff > 0) pair[0] = (Number(pair[0]) || 0) + diff;
+    else pair[1] = (Number(pair[1]) || 0) - diff;
+    buckets[dev] = pair;
+  }
+
+  function dateIn(key) {
+    const hit = /(\d{4}-\d{2}-\d{2})/.exec(String(key));
+    return hit ? hit[1] : "";
+  }
+
+  function cutoffDate(nowMs) {
+    return new Date(nowMs - GRANT_DAYS * 86400000).toISOString().slice(0, 10);
+  }
+
+  function flagKeep(key, nowMs) {
+    const date = dateIn(key);
+    return !date || date >= cutoffDate(nowMs);
+  }
+
+  function kindOf(key) {
+    if (key === "book") return "book";
+    const parts = String(key).split(".");
+    return parts.length === 3 && parts[0] === "p" ? parts[2] : "";
+  }
+
+  function profileOf(key) {
+    const parts = String(key).split(".");
+    return parts.length === 3 && parts[0] === "p" ? parts[1] : "";
+  }
+
+  function docKey(kind, profileId) { return `p.${profileId}.${kind}`; }
+
+  // ---------- merge ----------
+
+  function finalize(kind, doc, nowMs) {
+    if (kind === "history" && doc.h.rec) {
+      const keep = Object.keys(doc.h.rec)
+        .map((id) => ({ id, at: String((doc.h.rec[id].v && doc.h.rec[id].v.at) || "") }))
+        .sort((a, b) => (a.at === b.at ? (a.id < b.id ? 1 : -1) : (a.at < b.at ? 1 : -1)))
+        .slice(0, HISTORY_CAP);
+      const next = {};
+      keep.forEach((row) => { next[row.id] = doc.h.rec[row.id]; });
+      doc.h.rec = next;
+    }
+    if (kind === "rewards" && nowMs) {
+      Object.keys(doc.f).forEach((name) => {
+        Object.keys(doc.f[name]).forEach((key) => { if (!flagKeep(key, nowMs)) delete doc.f[name][key]; });
+      });
+    }
+    return doc;
+  }
+
+  function merge(kind, a, b, nowMs) {
+    if (!a) return b ? finalize(kind, fixDoc(clone(b)), nowMs) : null;
+    if (!b) return finalize(kind, fixDoc(clone(a)), nowMs);
+    const x = fixDoc(clone(a));
+    const y = fixDoc(clone(b));
+    if (canon(x.e) !== canon(y.e)) return finalize(kind, later(x.e, y.e) ? x : y, nowMs);
+    const out = emptyDoc(x.e);
+    new Set(Object.keys(x.r).concat(Object.keys(y.r))).forEach((name) => {
+      out.r[name] = later(x.r[name], y.r[name]) ? x.r[name] : y.r[name];
+    });
+    new Set(Object.keys(x.c).concat(Object.keys(y.c))).forEach((name) => {
+      const left = x.c[name] || {};
+      const right = y.c[name] || {};
+      const both = {};
+      new Set(Object.keys(left).concat(Object.keys(right))).forEach((dev) => {
+        const l = left[dev] || [0, 0];
+        const r = right[dev] || [0, 0];
+        both[dev] = [Math.max(Number(l[0]) || 0, Number(r[0]) || 0), Math.max(Number(l[1]) || 0, Number(r[1]) || 0)];
+      });
+      out.c[name] = both;
+    });
+    new Set(Object.keys(x.m).concat(Object.keys(y.m))).forEach((name) => {
+      out.m[name] = Math.max(Number(x.m[name]) || 0, Number(y.m[name]) || 0);
+    });
+    ["s", "f"].forEach((part) => {
+      new Set(Object.keys(x[part]).concat(Object.keys(y[part]))).forEach((name) => {
+        out[part][name] = Object.assign({}, x[part][name] || {}, y[part][name] || {});
+      });
+    });
+    new Set(Object.keys(x.h).concat(Object.keys(y.h))).forEach((name) => {
+      const left = x.h[name] || {};
+      const right = y.h[name] || {};
+      const both = {};
+      new Set(Object.keys(left).concat(Object.keys(right))).forEach((id) => {
+        both[id] = later(left[id], right[id]) ? left[id] : right[id];
+      });
+      out.h[name] = both;
+    });
+    return finalize(kind, out, nowMs);
+  }
+
+  // ---------- doc -> plain value ----------
+
+  function value(kind, doc) {
+    const d = fixDoc(doc);
+    if (kind === "rewards") {
+      const out = {};
+      REWARDS.cnt.forEach((name) => { out[name] = Math.max(0, sumCounter(d.c[name])); });
+      REWARDS.cmap.forEach((name) => {
+        const box = {};
+        Object.keys(d.c).forEach((key) => {
+          if (key.indexOf(`${name}:`) !== 0) return;
+          const total = sumCounter(d.c[key]);
+          if (total > 0) box[key.slice(name.length + 1)] = total;
+        });
+        out[name] = box;
+      });
+      REWARDS.max.forEach((name) => { out[name] = Math.max(1, Number(d.m[name]) || 1); });
+      REWARDS.set.forEach((name) => { out[name] = Object.keys(d.s[name] || {}); });
+      REWARDS.flags.forEach((name) => {
+        const box = {};
+        Object.keys(d.f[name] || {}).forEach((key) => { box[key] = true; });
+        out[name] = box;
+      });
+      Object.keys(REWARDS.lww).forEach((group) => {
+        const fallback = REWARDS.lww[group];
+        const reg = d.r[group];
+        const picked = reg && reg.v && typeof reg.v === "object" ? reg.v : fallback;
+        Object.keys(fallback).forEach((field) => {
+          out[field] = own(picked, field) ? clone(picked[field]) : clone(fallback[field]);
+        });
+      });
+      return out;
+    }
+    if (kind === "meta") {
+      const out = {};
+      Object.keys(d.r).sort().forEach((key) => { out[key] = clone(d.r[key].v); });
+      return out;
+    }
+    if (kind === "daily") return d.r.plan ? clone(d.r.plan.v) : null;
+    if (kind === "history") {
+      const rec = d.h.rec || {};
+      return Object.keys(rec)
+        .map((id) => Object.assign({}, rec[id].v, { id }))
+        .sort((a, b) => (String(a.at || "") === String(b.at || "") ? (a.id < b.id ? 1 : -1) : (String(a.at || "") < String(b.at || "") ? 1 : -1)))
+        .slice(0, HISTORY_CAP);
+    }
+    if (kind === "book") {
+      const kids = d.h.kids || {};
+      return {
+        profiles: Object.keys(kids)
+          .filter((id) => kids[id] && kids[id].v)
+          .sort()
+          .map((id) => Object.assign({ id }, kids[id].v)),
+      };
+    }
+    return null;
+  }
+
+  function deletedKids(doc) {
+    const kids = (doc && doc.h && doc.h.kids) || {};
+    return Object.keys(kids).filter((id) => kids[id] && !kids[id].v);
+  }
+
+  // ---------- plain value -> doc (what changed on this device) ----------
+
+  function absorb(kind, doc, plain, dev, nowMs, fixedT) {
+    const d = fixDoc(clone(doc) || emptyDoc());
+    if (plain == null) return d;
+    const stamp = (prev) => (fixedT ? fixedT : Math.max(nowMs, ((prev && prev.t) || 0) + 1));
+    const setReg = (name, v) => {
+      const prev = d.r[name];
+      if (prev && canon(prev.v) === canon(v)) return;
+      d.r[name] = { v: clone(v), t: stamp(prev), d: dev };
+    };
+    const current = value(kind, d);
+    if (kind === "rewards") {
+      REWARDS.cnt.forEach((name) => {
+        const diff = (Number(plain[name]) || 0) - current[name];
+        if (diff) { d.c[name] = d.c[name] || {}; bump(d.c[name], dev, diff); }
+      });
+      REWARDS.cmap.forEach((name) => {
+        const mine = plain[name] && typeof plain[name] === "object" ? plain[name] : {};
+        const theirs = current[name] || {};
+        new Set(Object.keys(mine).concat(Object.keys(theirs))).forEach((item) => {
+          const diff = Math.max(0, Number(mine[item]) || 0) - (theirs[item] || 0);
+          if (!diff) return;
+          const key = `${name}:${item}`;
+          d.c[key] = d.c[key] || {};
+          bump(d.c[key], dev, diff);
+        });
+      });
+      REWARDS.max.forEach((name) => {
+        const mine = Number(plain[name]) || 0;
+        if (mine > (Number(d.m[name]) || 0)) d.m[name] = mine;
+      });
+      REWARDS.set.forEach((name) => {
+        const list = Array.isArray(plain[name]) ? plain[name] : [];
+        d.s[name] = d.s[name] || {};
+        list.forEach((item) => { if (typeof item === "string" && !own(d.s[name], item)) d.s[name][item] = 1; });
+      });
+      REWARDS.flags.forEach((name) => {
+        const box = plain[name] && typeof plain[name] === "object" ? plain[name] : {};
+        d.f[name] = d.f[name] || {};
+        Object.keys(box).forEach((key) => {
+          if (box[key] && !own(d.f[name], key) && flagKeep(key, nowMs)) d.f[name][key] = 1;
+        });
+      });
+      Object.keys(REWARDS.lww).forEach((group) => {
+        const fallback = REWARDS.lww[group];
+        const mine = {};
+        Object.keys(fallback).forEach((field) => { mine[field] = own(plain, field) ? plain[field] : fallback[field]; });
+        const now = {};
+        Object.keys(fallback).forEach((field) => { now[field] = current[field]; });
+        if (canon(mine) !== canon(now)) setReg(group, mine);
+      });
+      return finalize(kind, d, nowMs);
+    }
+    if (kind === "meta") {
+      Object.keys(plain).forEach((key) => {
+        if (plain[key] === undefined) return;
+        if (!d.r[key] || canon(d.r[key].v) !== canon(plain[key])) setReg(key, plain[key]);
+      });
+      return d;
+    }
+    if (kind === "daily") {
+      if (canon(current) !== canon(plain)) setReg("plan", plain);
+      return d;
+    }
+    if (kind === "history") {
+      d.h.rec = d.h.rec || {};
+      (Array.isArray(plain) ? plain : []).forEach((row) => {
+        if (!row || !row.id) return;
+        const body = Object.assign({}, row);
+        delete body.id;
+        const prev = d.h.rec[row.id];
+        if (prev && canon(prev.v) === canon(body)) return;
+        d.h.rec[row.id] = { v: body, t: stamp(prev), d: dev };
+      });
+      return finalize(kind, d, nowMs);
+    }
+    if (kind === "book") {
+      d.h.kids = d.h.kids || {};
+      const seen = new Set();
+      (plain.profiles || []).forEach((profile) => {
+        if (!profile || !profile.id) return;
+        seen.add(profile.id);
+        const body = { name: profile.name || "", avatar: profile.avatar || "", color: profile.color || "" };
+        const prev = d.h.kids[profile.id];
+        if (prev && canon(prev.v) === canon(body)) return;
+        d.h.kids[profile.id] = { v: body, t: stamp(prev), d: dev };
+      });
+      Object.keys(d.h.kids).forEach((id) => {
+        const prev = d.h.kids[id];
+        if (seen.has(id) || !prev || !prev.v) return;
+        d.h.kids[id] = { v: null, t: stamp(prev), d: dev };
+      });
+      return d;
+    }
+    return d;
+  }
+
+  // ---------- family code ----------
+
+  function normalizeCode(input) {
+    return String(input || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  }
+
+  function validCode(input) {
+    const code = normalizeCode(input);
+    if (code.length !== CODE_LEN) return false;
+    for (let i = 0; i < code.length; i += 1) if (ALPHABET.indexOf(code[i]) < 0) return false;
+    return true;
+  }
+
+  function formatCode(input) {
+    const code = normalizeCode(input);
+    return code.match(/.{1,4}/g) ? code.match(/.{1,4}/g).join("-") : "";
+  }
+
+  function makeCode(randomBytes) {
+    let out = "";
+    while (out.length < CODE_LEN) {
+      const bytes = randomBytes(32);
+      for (let i = 0; i < bytes.length && out.length < CODE_LEN; i += 1) {
+        if (bytes[i] < 248) out += ALPHABET[bytes[i] % ALPHABET.length]; // 248 = 8 × 31，避免偏差
+      }
+    }
+    return out;
+  }
+
+  function toBase64(bytes) {
+    let text = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(text);
+  }
+
+  function fromBase64(text) {
+    const raw = atob(text);
+    const out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i += 1) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+
+  function hex(buffer) {
+    return Array.from(new Uint8Array(buffer)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  function makeCrypto(cryptoImpl) {
+    const subtle = cryptoImpl && cryptoImpl.subtle;
+    const enc = new TextEncoder();
+    const dec = new TextDecoder();
+    return {
+      available: Boolean(subtle),
+      async familyId(code) {
+        return hex(await subtle.digest("SHA-256", enc.encode(`bobo-family-id|${normalizeCode(code)}`)));
+      },
+      async key(code) {
+        const raw = await subtle.digest("SHA-256", enc.encode(`bobo-family-key|${normalizeCode(code)}`));
+        return subtle.importKey("raw", raw, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+      },
+      async seal(key, obj) {
+        const iv = cryptoImpl.getRandomValues(new Uint8Array(12));
+        const body = new Uint8Array(await subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(JSON.stringify(obj))));
+        const all = new Uint8Array(iv.length + body.length);
+        all.set(iv, 0);
+        all.set(body, iv.length);
+        return toBase64(all);
+      },
+      async open(key, text) {
+        const all = fromBase64(text);
+        const plain = await subtle.decrypt({ name: "AES-GCM", iv: all.subarray(0, 12) }, key, all.subarray(12));
+        return JSON.parse(dec.decode(plain));
+      },
+    };
+  }
+
+  // ---------- the engine ----------
+
+  function createSync(deps) {
+    const store = deps.store;
+    const storage = deps.storage;
+    const fetchImpl = deps.fetch;
+    const now = deps.now || (() => Date.now());
+    const busy = deps.busy || (() => false);
+    const onRemote = deps.onRemote || (() => {});
+    const onStatus = deps.onStatus || (() => {});
+    const timers = deps.timers || { set: (fn, ms) => setTimeout(fn, ms), clear: (id) => clearTimeout(id) };
+    const box = makeCrypto(deps.crypto);
+    const randomBytes = deps.randomBytes || ((n) => deps.crypto.getRandomValues(new Uint8Array(n)));
+
+    let state = loadState();
+    let running = null;
+    let again = false;
+    let timer = null;
+    let keyCache = null;
+
+    function loadState() {
+      try {
+        const raw = storage.getItem(STATE_KEY);
+        const saved = raw ? JSON.parse(raw) : null;
+        if (saved && typeof saved === "object") {
+          saved.docs = saved.docs && typeof saved.docs === "object" ? saved.docs : {};
+          if (!saved.dev) saved.dev = makeCode(randomBytes).toLowerCase();
+          return saved;
+        }
+      } catch (err) { /* start fresh */ }
+      return { code: "", family: "", dev: makeCode(randomBytes).toLowerCase(), docs: {}, importing: false, lastOk: 0, lastError: "" };
+    }
+
+    function saveState() {
+      try { storage.setItem(STATE_KEY, JSON.stringify(state)); } catch (err) { /* storage full: keeps working in memory */ }
+    }
+
+    function loadDoc(key) {
+      try {
+        const raw = storage.getItem(DOC_PREFIX + key);
+        return raw ? fixDoc(JSON.parse(raw)) : null;
+      } catch (err) { return null; }
+    }
+
+    function saveDoc(key, doc) {
+      try { storage.setItem(DOC_PREFIX + key, JSON.stringify(doc)); } catch (err) { /* ignore */ }
+    }
+
+    function dropDoc(key) {
+      try { storage.removeItem(DOC_PREFIX + key); } catch (err) { /* ignore */ }
+    }
+
+    function dropAllDocs() {
+      const keys = [];
+      try {
+        if (typeof storage.length === "number" && storage.key) {
+          for (let i = 0; i < storage.length; i += 1) {
+            const k = storage.key(i);
+            if (k && k.indexOf(DOC_PREFIX) === 0) keys.push(k);
+          }
+        } else if (storage.bag) {
+          Object.keys(storage.bag).forEach((k) => { if (k.indexOf(DOC_PREFIX) === 0) keys.push(k); });
+        }
+      } catch (err) { /* ignore */ }
+      Object.keys(state.docs || {}).forEach((k) => keys.push(DOC_PREFIX + k));
+      new Set(keys).forEach((k) => { try { storage.removeItem(k); } catch (err) { /* ignore */ } });
+    }
+
+    function plainFor(key) {
+      const kind = kindOf(key);
+      if (kind === "book") {
+        return { profiles: store.rawBook().profiles.map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, color: p.color })) };
+      }
+      const pid = profileOf(key);
+      const raw = store.readRaw(store.slotKey(kind, pid));
+      if (raw == null) return null;
+      if (kind === "rewards") return store.normalizeRewards(raw);
+      return raw;
+    }
+
+    function writePlain(key, next) {
+      const kind = kindOf(key);
+      store.silently(() => {
+        if (kind === "book") {
+          const old = store.rawBook().profiles;
+          const byId = {};
+          old.forEach((p) => { byId[p.id] = p; });
+          store.replaceProfiles(next.profiles.map((p) => Object.assign({}, byId[p.id] || {}, p)));
+          return;
+        }
+        const slot = store.slotKey(kind, profileOf(key));
+        if (next == null) store.removeRaw(slot);
+        else store.writeRaw(slot, next);
+      });
+    }
+
+    function removeChild(pid) {
+      store.silently(() => {
+        KINDS.concat(["asrcheck"]).forEach((kind) => store.removeRaw(store.slotKey(kind, pid)));
+      });
+      KINDS.forEach((kind) => {
+        const key = docKey(kind, pid);
+        dropDoc(key);
+        state.docs[key] = Object.assign({}, state.docs[key] || {}, { dead: true });
+      });
+    }
+
+    function status() {
+      return {
+        on: Boolean(state.code),
+        code: state.code ? formatCode(state.code) : "",
+        lastOk: state.lastOk || 0,
+        lastError: state.lastError || "",
+        syncing: Boolean(running),
+      };
+    }
+
+    async function rpc(name, body) {
+      if (!fetchImpl) throw new Error("offline");
+      const response = await fetchImpl(BASE + name, {
+        method: "POST",
+        headers: {
+          apikey: API_KEY,
+          Authorization: `Bearer ${API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
+      });
+      if (!response || !response.ok) throw new Error(`http ${response ? response.status : "?"}`);
+      return response.json();
+    }
+
+    async function cryptoKey() {
+      if (!keyCache || keyCache.code !== state.code) keyCache = { code: state.code, key: await box.key(state.code) };
+      return keyCache.key;
+    }
+
+    function skip(key, ctx) {
+      if (!ctx.busy) return false;
+      return key === "book" || profileOf(key) === ctx.activeId;
+    }
+
+    async function syncOne(key, row, ctx) {
+      if (skip(key, ctx)) return;
+      const kind = kindOf(key);
+      const nowMs = now();
+      const plain = plainFor(key);
+      let doc = loadDoc(key);
+      if (plain != null) doc = absorb(kind, doc || emptyDoc(), plain, state.dev, nowMs, state.importing ? 1 : 0);
+      const info = state.docs[key] || {};
+      let ver = info.ver || 0;
+      let serverText = info.sent || "";
+      if (row) {
+        try {
+          const remote = fixDoc(await box.open(ctx.key, row.blob));
+          doc = merge(kind, doc, remote, nowMs);
+          ver = row.version;
+          serverText = hash(canon(finalize(kind, remote, nowMs)));
+        } catch (err) {
+          ctx.errors += 1;
+        }
+      }
+      if (!doc) return;
+      let text = hash(canon(doc));
+      for (let tries = 0; tries < 4 && text !== serverText; tries += 1) {
+        const res = await rpc("family_push", { p_family: state.family, p_doc_key: key, p_version: ver, p_blob: await box.seal(ctx.key, doc) });
+        if (res && res.ok) {
+          ver = res.version;
+          serverText = text;
+          break;
+        }
+        ver = (res && res.version) || 0;
+        if (res && res.blob) {
+          try {
+            const remote = fixDoc(await box.open(ctx.key, res.blob));
+            doc = merge(kind, doc, remote, nowMs);
+            serverText = hash(canon(finalize(kind, remote, nowMs)));
+            text = hash(canon(doc));
+          } catch (err) {
+            ctx.errors += 1;
+            break;
+          }
+        }
+      }
+      const next = value(kind, doc);
+      if (canon(next) !== canon(plain)) {
+        writePlain(key, next);
+        ctx.changed.push(key);
+      }
+      saveDoc(key, doc);
+      state.docs[key] = { ver, sent: serverText };
+      if (kind === "book") {
+        deletedKids(doc).forEach((pid) => {
+          const mark = state.docs[docKey("rewards", pid)];
+          if (mark && mark.dead) return;
+          removeChild(pid);
+        });
+      }
+    }
+
+    async function runOnce() {
+      if (!state.code) return false;
+      if (!box.available) { state.lastError = "nocrypto"; return false; }
+      const ctx = {
+        key: await cryptoKey(),
+        busy: Boolean(busy()),
+        activeId: store.activeProfile() ? store.activeProfile().id : "",
+        changed: [],
+        errors: 0,
+      };
+      const known = {};
+      Object.keys(state.docs).forEach((key) => { if (state.docs[key].ver) known[key] = state.docs[key].ver; });
+      try {
+        const rows = await rpc("family_pull", { p_family: state.family, p_known: known });
+        const remote = {};
+        (Array.isArray(rows) ? rows : []).forEach((row) => { if (row && row.doc_key) remote[row.doc_key] = row; });
+        await syncOne("book", remote.book, ctx);
+        const kids = store.rawBook().profiles.map((p) => p.id);
+        const keys = [];
+        kids.forEach((pid) => KINDS.forEach((kind) => keys.push(docKey(kind, pid))));
+        const gone = new Set(deletedKids(loadDoc("book")));
+        Object.keys(remote).forEach((key) => {
+          if (key === "book" || keys.includes(key)) return;
+          // Docs of deleted children: remember the version so they are not fetched again.
+          if (KINDS.includes(kindOf(key)) && gone.has(profileOf(key))) state.docs[key] = { ver: remote[key].version, dead: true };
+        });
+        for (let i = 0; i < keys.length; i += 1) await syncOne(keys[i], remote[keys[i]], ctx);
+        if (!ctx.busy && !ctx.errors) state.importing = false;
+        state.lastOk = now();
+        state.lastError = ctx.errors ? "decrypt" : "";
+        return true;
+      } catch (err) {
+        state.lastError = "offline";
+        return false;
+      } finally {
+        saveState();
+        if (ctx.changed.length) {
+          try { onRemote(ctx.changed.slice()); } catch (err) { /* app refresh problems never stop sync */ }
+        }
+      }
+    }
+
+    function syncNow() {
+      if (!state.code) return Promise.resolve(false);
+      if (running) { again = true; return running; }
+      onStatus(status());
+      running = runOnce().then((ok) => {
+        running = null;
+        onStatus(status());
+        if (again) { again = false; schedule(500); }
+        return ok;
+      }, () => {
+        running = null;
+        onStatus(status());
+        return false;
+      });
+      return running;
+    }
+
+    function schedule(ms) {
+      if (!state.code) return;
+      if (timer) timers.clear(timer);
+      timer = timers.set(() => { timer = null; syncNow(); }, ms == null ? 3000 : ms);
+    }
+
+    function relevant(key) {
+      return key === "bobo.profiles.v1" || /^bobo\.(rewards|daily|history|meta)\.v1\./.test(String(key || ""));
+    }
+
+    // A parent cleared this child's data: start a new epoch so the old data never merges back in.
+    function resetChild(pid) {
+      const epoch = { t: Math.max(now(), 1), d: state.dev };
+      KINDS.forEach((kind) => {
+        const key = docKey(kind, pid);
+        const old = loadDoc(key);
+        const e = old && old.e && later(old.e, epoch) ? { t: old.e.t + 1, d: state.dev } : epoch;
+        saveDoc(key, emptyDoc(e));
+      });
+    }
+
+    store.onChange((change) => {
+      if (!state.code) return;
+      if (change.type === "clear") { resetChild(change.profileId); schedule(); return; }
+      if (relevant(change.key)) schedule();
+    });
+
+    // importing: on a device that joins, what it already had counts as "older" than the family's
+    // picks (pet, name, settings); counts and collections are still added.
+    async function begin(code, importing) {
+      const family = await box.familyId(code);
+      dropAllDocs();
+      state = { code, family, dev: state.dev, docs: {}, importing: Boolean(importing), lastOk: 0, lastError: "" };
+      keyCache = null;
+      saveState();
+    }
+
+    function forget() {
+      dropAllDocs();
+      state = { code: "", family: "", dev: state.dev, docs: {}, importing: false, lastOk: 0, lastError: "" };
+      keyCache = null;
+      saveState();
+    }
+
+    // First device: make a new family code and upload everything on this device.
+    async function create() {
+      if (!box.available) throw new Error("nocrypto");
+      const code = makeCode(randomBytes);
+      await begin(code, false);
+      const ok = await syncNow();
+      if (!ok || state.lastError) {
+        forget();
+        throw new Error("offline");
+      }
+      onStatus(status());
+      return formatCode(code);
+    }
+
+    // Look up a code before joining: who is already in that family?
+    async function preview(input) {
+      if (!validCode(input)) throw new Error("badcode");
+      if (!box.available) throw new Error("nocrypto");
+      const code = normalizeCode(input);
+      const family = await box.familyId(code);
+      let rows;
+      try {
+        rows = await rpc("family_pull", { p_family: family, p_known: {} });
+      } catch (err) {
+        throw new Error("offline");
+      }
+      const bookRow = (Array.isArray(rows) ? rows : []).find((row) => row.doc_key === "book");
+      if (!bookRow) throw new Error("notfound");
+      const doc = await box.open(await box.key(code), bookRow.blob);
+      return value("book", doc).profiles;
+    }
+
+    // Other devices: join a family. sameAs maps a child on this device to a child in the family
+    // (their coins and stickers are added together, the family's pet and name are kept).
+    // familyIds: children already in the family. A child here with the same id (this device was in the family
+    // before and left) takes the family's copy, so its coins are not counted twice.
+    async function join(input, sameAs, familyIds) {
+      if (!validCode(input)) throw new Error("badcode");
+      const code = normalizeCode(input);
+      const pairs = sameAs || {};
+      const already = new Set(familyIds || []);
+      store.silently(() => {
+        store.rawBook().profiles.forEach((p) => {
+          if (already.has(p.id) && !pairs[p.id]) KINDS.forEach((kind) => store.removeRaw(store.slotKey(kind, p.id)));
+        });
+        Object.keys(pairs).forEach((localId) => { if (pairs[localId] && !already.has(localId)) store.moveProfile(localId, pairs[localId]); });
+      });
+      await begin(code, true);
+      await syncNow();
+      onStatus(status());
+      return formatCode(code);
+    }
+
+    function leave() {
+      forget();
+      onStatus(status());
+    }
+
+    return {
+      status,
+      syncNow,
+      schedule,
+      create,
+      preview,
+      join,
+      leave,
+      deviceId: () => state.dev,
+    };
+  }
+
+  return {
+    ALPHABET,
+    CODE_LEN,
+    BASE,
+    KINDS,
+    canon,
+    merge,
+    value,
+    absorb,
+    emptyDoc,
+    normalizeCode,
+    validCode,
+    formatCode,
+    makeCode,
+    makeCrypto,
+    createSync,
+    docKey,
+  };
+});
