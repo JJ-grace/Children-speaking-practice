@@ -296,9 +296,11 @@
     return out;
   }
 
-  // 看注音選圖片 (sym2pic): the symbol is shown, the child taps the picture whose word starts
-  // with it. 簡單 also hears the symbol; 中等 and 困難 read it (再聽一次 says it).
-  // 看圖片選注音 (pic2sym): a picture and its word are given, the child taps its symbol.
+  // 看注音選圖片 (sym2pic): the picture word's whole spelling is shown (TY: 注音要是完整的,
+  // ㄊㄨˋ ㄗ˙ not just ㄊ), the child taps its picture. 簡單 also hears the word; 中等 and 困難
+  // read it (再聽一次 says it).
+  // 看圖片選注音 (pic2sym): a picture and its word are given, the child taps its whole
+  // spelling among other words' spellings (TY: 看圖片選注音也是).
   function modeSteps(round, rng, levelId, modeId) {
     const level = levelOf(levelId);
     const mode = modeOf(modeId);
@@ -307,6 +309,8 @@
     return shuffle(round.syms, rng).map((sym) => ({
       type: mode.id,
       sym,
+      word: BY_SYM[sym].word,
+      spell: mode.id === "sym2pic" ? SPELL[BY_SYM[sym].word] : "",
       quiet: mode.id === "sym2pic" && level.id > 1,
       cards: shuffle([sym].concat(others(sym, n, level, rng, mode.id)), rng),
     }));
@@ -317,16 +321,21 @@
   function pickPic(step, tapped, wrongs, levelId) {
     const sym = step.sym;
     const showAt = levelOf(levelId).showAt;
-    if (tapped === sym) return { ok: true, lines: [LINES.right, keyLine(sym)], coin: wrongs === 0, then: "next" };
-    if (wrongs + 1 >= showAt) return { ok: false, lines: [keyLine(sym)], hint: true, then: "wait" };
-    if (step.type === "sym2pic") return { ok: false, lines: [LINES.again, isThis(sym)], hint: false, then: "wait" };
-    return { ok: false, lines: [isThis(tapped), LINES.again, BY_SYM[sym].word], hint: false, then: "wait" };
+    const word = BY_SYM[sym].word;
+    if (step.type === "sym2pic") {
+      if (tapped === sym) return { ok: true, lines: [LINES.right, word], coin: wrongs === 0, then: "next" };
+      if (wrongs + 1 >= showAt) return { ok: false, lines: [word], hint: true, then: "wait" };
+      return { ok: false, lines: [LINES.again, word], hint: false, then: "wait" };
+    }
+    if (tapped === sym) return { ok: true, lines: [LINES.right, word], coin: wrongs === 0, then: "next" };
+    if (wrongs + 1 >= showAt) return { ok: false, lines: [LINES.spellHere], hint: true, then: "wait" };
+    return { ok: false, lines: [LINES.again, word], hint: false, then: "wait" };
   }
 
-  // What 再聽一次 says: the prompt, or for a quiet 看注音 question the symbol itself.
+  // What 再聽一次 says: the prompt, or for a quiet 看注音 question the word itself.
   function againLines(step) {
     if (!step) return [];
-    if (step.quiet) return [isThis(step.sym)];
+    if (step.type === "sym2pic") return [BY_SYM[step.sym].word];
     return stepPrompt(step);
   }
 
@@ -361,7 +370,7 @@
     if (step.type === "meet") return [isThis(step.sym), keyLine(step.sym), repeatLine(step.sym)];
     if (step.type === "find") return [whereLine(step.sym)];
     if (step.type === "spell") return [step.word];
-    if (step.type === "sym2pic") return step.quiet ? [] : [isThis(step.sym)];
+    if (step.type === "sym2pic") return step.quiet ? [] : [BY_SYM[step.sym].word];
     if (step.type === "pic2sym") return [BY_SYM[step.sym].word];
     return [LINES.sayAsk];
   }

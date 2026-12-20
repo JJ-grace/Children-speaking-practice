@@ -388,13 +388,14 @@ test("玩法: 看注音選圖片 and 看圖片選注音 rounds", () => {
     assert.equal(step.type, "sym2pic");
     assert.equal(step.cards.length, 3);
     assert.ok(step.cards.includes(step.sym));
-    assert.equal(step.quiet, true, "中等 reads the symbol, it is not said");
+    assert.equal(step.quiet, true, "中等 reads the spelling, the word is not said");
+    assert.equal(step.spell, z.SPELL[z.BY_SYM[step.sym].word], "the whole word's spelling is shown");
   });
   assert.deepEqual(z.stepPrompt(pics[0]), []);
-  assert.deepEqual(z.againLines(pics[0]), [`這是${pics[0].sym}。`]);
+  assert.deepEqual(z.againLines(pics[0]), [z.BY_SYM[pics[0].sym].word]);
   assert.equal(z.partLead(null, pics[0]), "看注音，找出對的圖片。");
   const easy = z.modeSteps(round, () => 0.3, 1, "sym2pic");
-  assert.deepEqual(z.stepPrompt(easy[0]), [`這是${easy[0].sym}。`], "簡單 hears the symbol");
+  assert.deepEqual(z.stepPrompt(easy[0]), [z.BY_SYM[easy[0].sym].word], "簡單 hears the word");
   const syms = z.modeSteps(round, () => 0.3, 3, "pic2sym");
   syms.forEach((step) => {
     assert.equal(step.cards.length, 4);
@@ -422,10 +423,11 @@ test("玩法: no wrong choice that would also be right", () => {
 test("玩法: a tap in a picture question, and its stars", () => {
   const z = require("../js/zhuyin.js");
   const step = { type: "pic2sym", sym: "ㄅ", cards: ["ㄅ", "ㄆ", "ㄇ"] };
-  assert.deepEqual(z.pickPic(step, "ㄅ", 0, 2), { ok: true, lines: ["對了！", z.keyLine("ㄅ")], coin: true, then: "next" });
-  assert.deepEqual(z.pickPic(step, "ㄆ", 0, 2).lines, ["這是ㄆ。", "我們再聽一次。", z.BY_SYM["ㄅ"].word]);
-  assert.equal(z.pickPic(step, "ㄆ", 1, 2).hint, true);
-  assert.deepEqual(z.pickPic({ type: "sym2pic", sym: "ㄅ" }, "ㄆ", 0, 3).lines, ["我們再聽一次。", "這是ㄅ。"]);
+  const word = z.BY_SYM["ㄅ"].word;
+  assert.deepEqual(z.pickPic(step, "ㄅ", 0, 2), { ok: true, lines: ["對了！", word], coin: true, then: "next" });
+  assert.deepEqual(z.pickPic(step, "ㄆ", 0, 2).lines, ["我們再聽一次。", word]);
+  assert.deepEqual(z.pickPic(step, "ㄆ", 1, 2), { ok: false, lines: ["是這一個，看看它的注音。"], hint: true, then: "wait" });
+  assert.deepEqual(z.pickPic({ type: "sym2pic", sym: "ㄅ" }, "ㄆ", 0, 3).lines, ["我們再聽一次。", word]);
   const log = [{ type: "pic2sym", own: true }, { type: "pic2sym", own: false }, { type: "pic2sym", own: true }];
   assert.deepEqual(z.stars(log, { syms: ["ㄅ", "ㄆ", "ㄇ", "ㄈ"] }), { own: 2, total: 4 });
 });
