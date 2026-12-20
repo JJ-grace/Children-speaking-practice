@@ -203,3 +203,89 @@ test("the home screen opens 注音 and its screens are wired", () => {
   assert.ok(html.indexOf("js/zhuyin.js") > 0 && html.indexOf("js/zhuyin.js") < html.indexOf("js/app.js"));
   assert.ok(require("../js/icons.js").svg("zhuyin").startsWith("<svg"));
 });
+
+test("three levels: 簡單 is the lesson as before, 中等 and 困難 skip meeting and show more cards", () => {
+  assert.deepEqual(zy.LEVELS.map((l) => l.name), ["簡單", "中等", "困難"]);
+  assert.equal(zy.levelOf(undefined).id, 1, "簡單 by default");
+  assert.equal(zy.levelOf("2").id, 2);
+  assert.equal(zy.levelOf(9).id, 1);
+  let seed = 11;
+  const rng = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+  zy.GROUPS.forEach((group, at) => {
+    const easy = zy.steps(group, rng, 1);
+    assert.equal(easy.filter((s) => s.type === "meet").length, group.syms.length);
+    easy.filter((s) => s.type === "find").forEach((s) => assert.deepEqual(s.cards.slice().sort(), group.syms.slice().sort()));
+    [2, 3].forEach((level) => {
+      const steps = zy.steps(group, rng, level);
+      assert.equal(steps.length, group.syms.length * 2, `${group.id} level ${level}`);
+      assert.ok(!steps.some((s) => s.type === "meet"));
+      const finds = steps.filter((s) => s.type === "find");
+      const deck = finds[0].cards.slice().sort();
+      finds.forEach((s) => {
+        assert.deepEqual(s.cards.slice().sort(), deck, "one deck for the whole lesson");
+        assert.ok(s.cards.includes(s.sym));
+        assert.equal(new Set(s.cards).size, s.cards.length);
+        assert.ok(s.cards.length > group.syms.length && s.cards.length <= 6, `${group.id} level ${level}: ${s.cards.join("")}`);
+        group.syms.forEach((sym) => assert.ok(s.cards.includes(sym)));
+      });
+      const extra = deck.filter((sym) => !group.syms.includes(sym));
+      extra.forEach((sym) => assert.ok(zy.BY_SYM[sym], sym));
+      if (level === 2) {
+        const before = zy.GROUPS.slice(0, at).flatMap((g) => g.syms);
+        const pool = at === 0 ? zy.GROUPS[1].syms : before;
+        extra.forEach((sym) => assert.ok(pool.includes(sym), `${group.id}: ${sym} is a symbol learned before`));
+      } else {
+        const alike = group.syms.flatMap((sym) => Array.from(zy.ALIKE[sym]));
+        extra.forEach((sym) => assert.ok(alike.includes(sym), `${group.id}: ${sym} looks like one of the group`));
+      }
+    });
+  });
+  // 困難 puts each symbol's closest look-alike first: ㄅ with ㄆ is already in the group, so ㄉ.
+  assert.deepEqual(zy.extraCards(zy.GROUPS_BY_ID["zy-1"], zy.levelOf(3)), ["ㄋ", "ㄏ", "ㄉ", "ㄊ"].slice(0, 2));
+});
+
+test("a lesson without meeting starts with 選字卡 and says so", () => {
+  assert.equal(zy.partLead(null, { type: "find" }), zy.LINES.startFind);
+  assert.equal(zy.partLead(null, { type: "meet" }), zy.LINES.start);
+});
+
+test("困難: the first miss asks to think again with no picture; then the model; never stuck", () => {
+  const step = { type: "say", sym: "ㄎ" };
+  const miss = { level: "try" };
+  let r = zy.respond(step, miss, 1, flow.selfPacedStep("try", 1, { canListen: true }), 3);
+  assert.deepEqual(r.lines, ["再想一想，說說看。"]);
+  assert.equal(r.then, "listen");
+  assert.ok(!r.pic);
+  r = zy.respond(step, miss, 2, flow.selfPacedStep("try", 2, { canListen: true }), 3);
+  assert.deepEqual(r.lines, ["這是ㄎ。", "跟我說：ㄎ"]);
+  r = zy.respond(step, miss, 3, flow.selfPacedStep("try", 3, { canListen: true }), 3);
+  assert.equal(r.then, "next");
+  // 中等 keeps the picture hint.
+  r = zy.respond(step, miss, 1, flow.selfPacedStep("try", 1, { canListen: true }), 2);
+  assert.deepEqual(r.lines, ["看看圖片，恐龍的……"]);
+});
+
+test("困難 lights the right card after three wrong taps, the others after two", () => {
+  const step = { type: "find", sym: "ㄅ", cards: ["ㄆ", "ㄅ", "ㄉ", "ㄇ", "ㄈ", "ㄋ"] };
+  assert.equal(zy.pick(step, "ㄆ", 1, 3).hint, false);
+  assert.equal(zy.pick(step, "ㄉ", 2, 3).hint, true);
+  assert.equal(zy.pick(step, "ㄆ", 1, 2).hint, true);
+  assert.equal(zy.pick(step, "ㄆ", 1).hint, true);
+});
+
+test("each level keeps its own stars; 簡單 keeps the box it always had", () => {
+  assert.equal(zy.starsKey(1), "zhuyin");
+  assert.equal(zy.starsKey(2), "zhuyin2");
+  assert.equal(zy.starsKey(3), "zhuyin3");
+  assert.equal(zy.starsKey(), "zhuyin");
+});
+
+test("every level line is recorded, and the 注音 screen has the level chips", () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "../audio/manifest.json"), "utf8")).byText;
+  zy.LEVELS.forEach((level) => assert.ok(manifest[level.say], level.say));
+  [zy.LINES.startFind, zy.LINES.think].forEach((line) => assert.ok(manifest[line], line));
+  const src = fs.readFileSync(path.join(__dirname, "../js/app.js"), "utf8");
+  const screen = src.slice(src.indexOf("function renderZhuyin()"), src.indexOf("function zyPicture"));
+  assert.match(screen, /data-act="zy-level"/);
+  assert.match(src, /act === "zy-level"/);
+});

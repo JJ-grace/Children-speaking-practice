@@ -1216,6 +1216,22 @@ body {
 .sync-pick select { font: inherit; font-size: 1.05rem; padding: 10px; border-radius: 12px; border: 2px solid #eadfd2; background: #fff; }
 
 /* ---------- 認識注音 ---------- */
+.zy-levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 2px; }
+.zy-level {
+  display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px;
+  border: 2px solid #eadbc6; border-radius: 18px; background: #fffdf8; color: #7b5a45;
+  font: inherit; font-size: 1.15rem; font-weight: 800;
+}
+.zy-level.on { border-color: var(--teal); background: #e7f6f1; color: #24584e; box-shadow: 0 4px 0 #a9dcc8; }
+.zy-bars { display: inline-flex; align-items: flex-end; gap: 3px; height: 22px; }
+.zy-bars i { width: 6px; border-radius: 3px; background: #eadbc6; }
+.zy-bars i:nth-child(1) { height: 9px; }
+.zy-bars i:nth-child(2) { height: 15px; }
+.zy-bars i:nth-child(3) { height: 22px; }
+.zy-level.on .zy-bars i.on { background: var(--teal); }
+.zy-bars i.on { background: #c9a98c; }
+.zy-cards.n5, .zy-cards.n6 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.zy-cards.n5 .zy-card, .zy-cards.n6 .zy-card { min-height: 104px; font-size: 64px; }
 .zy-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .zy-group {
   border: 1.5px solid #eadbc6; border-radius: 22px; background: #fffdf8; color: #4a3a2e;
