@@ -1240,6 +1240,7 @@ body {
 }
 .zy-group-syms { display: flex; gap: 4px; }
 .zy-group-syms b, .zy-done-syms b { font-size: 2rem; line-height: 1; font-weight: 800; color: #7b5a45; }
+.zy-group-syms.n5 b { font-size: 1.6rem; }
 .zy-group-stars, .zy-done-syms { display: flex; gap: 4px; justify-content: center; }
 .zy-group-stars i {
   width: 18px; height: 18px; background: #eadbc6;

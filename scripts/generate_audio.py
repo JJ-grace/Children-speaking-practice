@@ -44,6 +44,10 @@ ONLY_PUNCT = re.compile(r"^[，。！？、：；\s]*$")
 # and tuned to the pitch of 玻 (bō) there. Only the first or last syllable of a line can be
 # one of these. Needs numpy.
 SYLLABLES = {"fo": ("佛", "玻")}
+# A symbol said as it is but held longer: {name} is recorded as the symbol and only that
+# syllable is time-stretched (pitch and formants kept) by the factor. TY found ㄇ and ㄈ
+# too short when said alone (2026-12-20). Same first-or-last rule as SYLLABLES.
+STRETCHED = {"mm": ("ㄇ", 1.5), "ff": ("ㄈ", 1.5)}
 TOKEN = re.compile(r"\{([a-z]+)\}")
 # A symbol whose reading changed after its clips shipped. Every line with it gets a new clip
 # name, so a phone that kept the old file fetches the new one. Raise the number on each change.
@@ -232,6 +236,40 @@ def token_spans(text: str, x, regions):
     return spans
 
 
+def stretch(x, start: int, end: int, factor: float, work: Path, rate: int = 24000):
+    """Make x[start:end] factor times longer, pitch and formants kept, joined with short fades."""
+    import numpy as np
+    seg_in = work.with_suffix(".seg.wav")
+    seg_out = work.with_suffix(".long.wav")
+    subprocess.run(
+        ["ffmpeg", "-y", "-f", "s16le", "-ar", str(rate), "-ac", "1", "-i", "-", str(seg_in)],
+        input=np.clip(x[start:end], -32768, 32767).astype(np.int16).tobytes(),
+        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    subprocess.run(
+        ["ffmpeg", "-y", "-i", str(seg_in), "-af", f"rubberband=tempo={1 / factor:.4f}:formant=preserved:pitchq=quality", str(seg_out)],
+        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    long = decode(seg_out, rate)
+    seg_in.unlink(missing_ok=True)
+    seg_out.unlink(missing_ok=True)
+    fade = min(int(rate * 0.01), len(long) // 4)
+    if fade and start > 0:
+        long[:fade] *= np.linspace(0, 1, fade)
+        head = x[:start].copy()
+        head[-fade:] *= np.linspace(1, 0, fade)
+        head[-fade:] += long[:fade]
+        long = long[fade:]
+    else:
+        head = x[:start]
+    tail = x[end:].copy()
+    if fade and len(tail) > fade:
+        tail[:fade] *= np.linspace(0, 1, fade)
+        tail[:fade] += long[-fade:] * np.linspace(1, 0, fade)
+        long = long[:-fade]
+    return np.concatenate([head, long, tail])
+
+
 def retune(x, start: int, end: int, ratio: float, work: Path, rate: int = 24000):
     import numpy as np
     seg_in = work.with_suffix(".seg.wav")
@@ -262,12 +300,55 @@ def retune(x, start: int, end: int, ratio: float, work: Path, rate: int = 24000)
     return out
 
 
+async def synthesize_stretched(text: str, dest: Path) -> None:
+    """Record a line with {name} symbols said as they are, then hold each one longer."""
+    import numpy as np
+    stand = TOKEN.sub(lambda m: STRETCHED[m.group(1)][0], text)
+    last_error = None
+    for attempt in range(4):
+        try:
+            a_path = dest.with_suffix(".stand.mp3")
+            await edge_tts.Communicate(stand, VOICE, rate=RATE).save(str(a_path))
+            x = decode(a_path)
+            regions = voiced_regions(x)
+            spans = []
+            for name, s0, s1 in token_spans(text, x, regions):
+                # Only the syllable itself, not the quiet around it: from a little before its
+                # voicing (the ㄈ hiss comes first) to just after it.
+                inside = [(r0, r1) for r0, r1, _ in regions if r0 >= s0 - 240 and r1 <= s1 + 240]
+                if not inside:
+                    raise RuntimeError(f"no voiced {name} found in {text!r}")
+                spans.append((name, max(s0, inside[0][0] - 1920), min(s1, inside[-1][1] + 480)))
+            # Last span first, so the earlier span's sample numbers stay right.
+            for name, s0, s1 in sorted(spans, key=lambda span: -span[1]):
+                if s1 - s0 < 2400:
+                    raise RuntimeError(f"no voiced {name} found in {text!r}")
+                x = stretch(x, s0, s1, STRETCHED[name][1], dest)
+            raw = dest.with_suffix(".raw.wav")
+            subprocess.run(
+                ["ffmpeg", "-y", "-f", "s16le", "-ar", "24000", "-ac", "1", "-i", "-", str(raw)],
+                input=np.clip(x, -32768, 32767).astype(np.int16).tobytes(),
+                check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
+            a_path.unlink(missing_ok=True)
+            level(raw, dest)
+            raw.unlink(missing_ok=True)
+            return
+        except Exception as exc:  # noqa: BLE001 - retry transient voice errors
+            last_error = exc
+            await asyncio.sleep(1.5 * (attempt + 1))
+    raise RuntimeError(f"failed to synthesize {text!r}: {last_error}")
+
+
 async def synthesize_joined(text: str, dest: Path) -> None:
     """Record a line with {name} syllables: the stand-in line, a reference line for pitch,
     then retune each syllable to the reference pitch."""
     import numpy as np
     if BLANK.search(text):
         raise ValueError(f"a line cannot have both a blank and a syllable: {text!r}")
+    if all(name in STRETCHED for name in TOKEN.findall(text)):
+        await synthesize_stretched(text, dest)
+        return
     stand = TOKEN.sub(lambda m: SYLLABLES[m.group(1)][0], text)
     ref = TOKEN.sub(lambda m: SYLLABLES[m.group(1)][1], text)
     last_error = None

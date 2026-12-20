@@ -8,18 +8,21 @@ const judge = require("../js/judge.js");
 
 const INITIALS = "ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙ";
 
-test("認識注音 covers all 21 initials and ㄧㄨㄩ, each once, with a drawn picture word", () => {
+const FINALS = "ㄚㄛㄜㄝㄞㄟㄠㄡㄢㄣㄤㄥㄦ";
+
+test("認識注音 covers all 37 symbols (21 initials, ㄧㄨㄩ, 13 finals), each once, with a drawn picture word", () => {
   const all = zy.GROUPS.flatMap((group) => group.syms);
-  assert.equal(all.length, 24);
-  assert.equal(new Set(all).size, 24);
-  assert.deepEqual(Array.from(INITIALS + "ㄧㄨㄩ"), all);
+  assert.equal(all.length, 37);
+  assert.equal(new Set(all).size, 37);
+  assert.deepEqual(Array.from(INITIALS + "ㄧㄨㄩ" + FINALS), all);
   zy.SYMBOLS.forEach((row) => {
     assert.ok(row.word && row.pic && !row.emoji, row.sym);
     assert.ok(fs.statSync(path.join(__dirname, "../img/zhuyin", `${row.pic}.webp`)).size > 2000, row.pic);
     assert.ok(row.say, row.sym);
+    assert.ok(zy.ALIKE[row.sym], `${row.sym} has look-alikes for 困難`);
   });
   zy.GROUPS.forEach((group) => {
-    assert.ok(group.syms.length >= 3 && group.syms.length <= 4, group.id);
+    assert.ok(group.syms.length >= 3 && group.syms.length <= 5, group.id);
     assert.equal(group.title, group.syms.join(""));
   });
 });
@@ -28,10 +31,22 @@ test("the picture word starts with the symbol's sound", () => {
   // First characters the built-in reading table does not list.
   const extra = { 大: "ㄉ", 恐: "ㄎ", 獅: "ㄕ", 熱: "ㄖ", 嘴: "ㄗ" };
   const medial = { ㄧ: "衣", ㄨ: "烏", ㄩ: "魚" };
+  // Finals: the word starts with the final alone, or (end) its first syllable ends with it.
+  const finals = { 阿: ["", "ㄚ"], 喔: ["", "ㄛ"], 鵝: ["", "ㄜ"], 葉: ["", "ㄧㄝ"], 愛: ["", "ㄞ"], 手: ["ㄕ", "ㄡ"], 安: ["", "ㄢ"], 耳: ["", "ㄦ"] };
   zy.SYMBOLS.forEach((row) => {
     const first = Array.from(row.word)[0];
     if (medial[row.sym]) {
       assert.equal(first, medial[row.sym]);
+      return;
+    }
+    if (FINALS.includes(row.sym)) {
+      const r = (judge.PHONES[first] || [])[0];
+      const [i, f] = r ? [r.i, r.f] : finals[first];
+      if (row.end) {
+        assert.ok(f.endsWith(row.sym), `${row.word} should end its first syllable with ${row.sym}`);
+      } else {
+        assert.equal(`${i}${f}`, row.sym, `${row.word} should start with ${row.sym}`);
+      }
       return;
     }
     const readings = (judge.PHONES[first] || []).map((r) => r.i);
