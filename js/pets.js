@@ -26,7 +26,7 @@
   ];
 
   const lines = {
-    helloGeneric: "我是你的好朋友。今天有四個小任務。準備好就開始。",
+    helloGeneric: "我是你的好朋友。今天有五個小任務。準備好就開始。",
     dayDone: "今天的練習做完了。想再玩，就按再練一輪。",
     extraStart: "我們再練一輪。這次換新的題目。",
     extraDone: "又練完一輪了。你真的很認真。",
@@ -69,7 +69,7 @@
   };
 
   function helloLine(name, custom) {
-    if (!custom && name) return `我是${name}。今天有四個小任務。準備好就開始。`;
+    if (!custom && name) return `我是${name}。今天有五個小任務。準備好就開始。`;
     return lines.helloGeneric;
   }
 

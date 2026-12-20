@@ -531,7 +531,11 @@
     return (host.BOBO && host.BOBO.pictureStories) || [];
   }
 
-  const pictureList = pictureStories();
+  // 看圖說故事: four drawn pictures (img/stories/<id>-1..4.webp) to put in order and tell.
+  const pictureList = pictureStories().map((story) => Object.assign({ kind: "picture" }, story, {
+    panels: story.panels.map((panel, index) => Object.assign({ img: `img/stories/${story.id}-${index + 1}.webp` }, panel)),
+  }));
+  const pictureStoriesById = Object.fromEntries(pictureList.map((item) => [item.id, item]));
 
   // 聽故事再說: picture stories with real scenes (img/stories), questions and retelling.
   function listenStoryList() {
@@ -548,7 +552,7 @@
       const host = typeof globalThis !== "undefined" ? globalThis : {};
       list = (host.BOBO && host.BOBO.listenStories) || [];
     }
-    return list.map((story) => Object.assign({}, story, {
+    return list.map((story) => Object.assign({ kind: "listen" }, story, {
       panels: story.panels.map((panel, index) => Object.assign({ img: `img/stories/${story.id}-${index + 1}.webp` }, panel)),
     }));
   }
@@ -577,6 +581,7 @@
     listenStoriesById,
     storiesById,
     pictureStories: pictureList,
+    pictureStoriesById,
     stickers,
     stickersById,
     albums,

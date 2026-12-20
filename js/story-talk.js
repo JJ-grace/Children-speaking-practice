@@ -34,6 +34,12 @@
     effort: "你很努力囉！我們看下一個。",
     done: "故事說完了！你是說故事高手！",
     tap: "按下麥克風，說給波波聽。",
+    // 看圖說故事: no reading first. Put the four pictures in order, then tell them.
+    pictureStart: "我們來看圖說故事。先把圖片排好順序。",
+    orderAsk: "點圖片，排成故事的順序。",
+    orderRight: "排對了！",
+    orderAgain: "差一點點，我們再排一次。",
+    orderShow: "沒關係，我們一起排好了。",
   };
 
   // What each idea group in a picture is about. The told-back screen shows these as small
@@ -143,6 +149,12 @@
   // them), three questions, tell each picture, then one question about the child.
   function steps(story) {
     const list = [];
+    if (story.kind === "picture") {
+      // 看圖說故事: put the pictures in order, then tell each one. Nothing is read first.
+      list.push({ type: "order", panel: 0 });
+      (story.panels || []).forEach((_, i) => list.push({ type: "tell", panel: i }));
+      return list;
+    }
     (story.panels || []).forEach((_, i) => {
       list.push({ type: "listen", panel: i });
       (story.fills || []).forEach((fill, k) => {
@@ -166,6 +178,7 @@
     if (step.type === "ask") return story.questions[step.index].ask;
     if (step.type === "fill") return story.fills[step.index].prompt;
     if (step.type === "share") return story.share.ask;
+    if (step.type === "order") return LINES.orderAsk;
     if (step.type === "tell") return `第${NUMBERS[step.panel] || step.panel + 1}張，發生什麼事？`;
     return story.panels[step.panel].text;
   }
@@ -215,10 +228,20 @@
     return { line: `${LINES.repeat}${model}`, then: "listen", own: false, modeled: true };
   }
 
+  // 排排看: `placed` lists panel indexes in the order the child tapped them. A first wrong
+  // order is tried again; after that Bobo puts them in order with the child and goes on.
+  function judgeOrder(placed, attempts) {
+    const list = Array.isArray(placed) ? placed : [];
+    const correct = list.length > 0 && list.every((id, index) => id === index);
+    if (correct) return { level: "got-it", line: LINES.orderRight, then: "next", own: attempts === 0 };
+    if (attempts < 1) return { level: "try", line: LINES.orderAgain, then: "again", own: false };
+    return { level: "try", line: LINES.orderShow, then: "next", own: false };
+  }
+
   // Stars at the end: one for each question or picture the child got before Bobo modeled it.
   function stars(log) {
     const rows = log || [];
-    const scored = rows.filter((row) => row.type === "ask" || row.type === "tell" || row.type === "fill");
+    const scored = rows.filter((row) => row.type === "ask" || row.type === "tell" || row.type === "fill" || row.type === "order");
     const own = scored.filter((row) => row.own).length;
     return { own, total: scored.length, coins: own + (scored.length ? 3 : 0) };
   }
@@ -234,7 +257,7 @@
         out.add(panel.text);
         out.add(`第${NUMBERS[i]}張，發生什麼事？`);
       });
-      story.questions.forEach((q) => {
+      (story.questions || []).forEach((q) => {
         out.add(q.ask);
         out.add(q.answer);
       });
@@ -261,6 +284,7 @@
     judgeAnswer,
     judgeShare,
     judgeTell,
+    judgeOrder,
     kindCards,
     missingAsk,
     steps,
