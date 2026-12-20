@@ -872,7 +872,7 @@
     const allDone = done === S.plan.tasks.length;
     const started = done > 0 || S.plan.tasks.some((task) => task.cursor);
     if (!allDone) {
-      return { act: "start-day", icon: "⭐", label: started ? "繼續練習" : "今天的練習", speak: petsApi.lines.homePractice };
+      return { act: "start-day", icon: "⭐", label: started ? "繼續練習" : "說話練習", speak: petsApi.lines.homePractice };
     }
     if (S.rewards.openedTreasure !== S.plan.date) {
       return { act: "open-treasure", icon: "🎁", label: "打開寶盒", speak: petsApi.lines.homeTreasure };

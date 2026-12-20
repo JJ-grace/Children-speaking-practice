@@ -59,7 +59,7 @@
     shopYard: "這裡買東西，布置院子。",
     shopYardShut: "院子還沒打開。按下面的金幣，就可以打開。",
     needTask: "先做一個小任務，再來玩。",
-    homePractice: "今天的練習，點星星開始。",
+    homePractice: "說話練習，點星星開始。",
     homeTreasure: "打開今天的寶盒吧。",
     who: "是誰要玩呢？",
     effort: "你很努力囉，我們下次再試。",
