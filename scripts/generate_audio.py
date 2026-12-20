@@ -36,12 +36,24 @@ TOLERANCE_LU = 0.3
 BLANK = re.compile(r"[_＿]+")
 BLANK_PAUSE = 0.7
 ONLY_PUNCT = re.compile(r"^[，。！？、：；\s]*$")
+# A syllable the voice cannot say with the right sound and tone is written {name} in the
+# spoken text. The whole line is recorded with a stand-in character in its place, then that
+# syllable alone is pitch-shifted (formants kept) to the pitch that a reference character
+# has at the same place in the same line. ㄈ is read ㄈㄛ in the first tone, but edge-tts reads
+# 「ㄈ」 as fə and has no first-tone character for fo, so the line is recorded with 佛 (fó)
+# and tuned to the pitch of 玻 (bō) there. Only the first or last syllable of a line can be
+# one of these. Needs numpy.
+SYLLABLES = {"fo": ("佛", "玻")}
+TOKEN = re.compile(r"\{([a-z]+)\}")
 
 
-def clip_name(text: str) -> str:
+def clip_name(text: str, spoken: str = "") -> str:
     # Lines with a blank get their own name, so a clip recorded the old way (blank read
-    # aloud) can never be picked up again, and browsers fetch the new file.
+    # aloud) can never be picked up again, and browsers fetch the new file. The same goes
+    # for lines with a retuned syllable.
     key = f"blank-pause:{text}" if BLANK.search(text) else text
+    if TOKEN.search(spoken or ""):
+        key = f"syllable-v1:{text}"
     digest = hashlib.sha1(key.encode("utf-8")).hexdigest()[:12]
     return f"{digest}.mp3"
 
@@ -100,8 +112,34 @@ def join_with_pauses(pieces: list, dest: Path) -> None:
     )
 
 
+def level(raw: Path, dest: Path) -> None:
+    """Encode raw to dest at TARGET_LUFS."""
+    gain = TARGET_LUFS - loudness(raw)
+    # Encoding to 32 kbps shifts loudness a little, so measure the result and
+    # correct the gain until the clip lands within 0.2 LU of the target.
+    for _ in range(3):
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-i", str(raw),
+                "-af", f"volume={gain:.2f}dB",
+                "-ac", "1", "-ar", "24000", "-b:a", "32k",
+                str(dest),
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        off = TARGET_LUFS - loudness(dest)
+        if abs(off) <= 0.2:
+            break
+        gain += off
+
+
 async def synthesize(text: str, dest: Path) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
+    if TOKEN.search(text):
+        await synthesize_joined(text, dest)
+        return
     parts = spoken_parts(text)
     if not parts or any(BLANK.search(part) for part in parts):
         raise ValueError(f"nothing sayable in {text!r}")
@@ -118,25 +156,139 @@ async def synthesize(text: str, dest: Path) -> None:
                 join_with_pauses(pieces, raw)
                 for piece in pieces:
                     piece.unlink(missing_ok=True)
-            gain = TARGET_LUFS - loudness(raw)
-            # Encoding to 32 kbps shifts loudness a little, so measure the result and
-            # correct the gain until the clip lands within 0.2 LU of the target.
-            for _ in range(3):
-                subprocess.run(
-                    [
-                        "ffmpeg", "-y", "-i", str(raw),
-                        "-af", f"volume={gain:.2f}dB",
-                        "-ac", "1", "-ar", "24000", "-b:a", "32k",
-                        str(dest),
-                    ],
-                    check=True,
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                )
-                off = TARGET_LUFS - loudness(dest)
-                if abs(off) <= 0.2:
-                    break
-                gain += off
+            level(raw, dest)
+            raw.unlink(missing_ok=True)
+            return
+        except Exception as exc:  # noqa: BLE001 - retry transient voice errors
+            last_error = exc
+            await asyncio.sleep(1.5 * (attempt + 1))
+    raise RuntimeError(f"failed to synthesize {text!r}: {last_error}")
+
+
+def decode(path: Path, rate: int = 24000):
+    import numpy as np
+    raw = subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(path), "-ac", "1", "-ar", str(rate), "-f", "s16le", "-"],
+        check=True, capture_output=True,
+    ).stdout
+    return np.frombuffer(raw, np.int16).astype(float)
+
+
+def voiced_regions(x, rate: int = 24000):
+    """(start, end, median pitch) of each voiced stretch, in samples, by autocorrelation."""
+    import numpy as np
+    win = int(rate * 0.03)
+    hop = int(rate * 0.005)
+    lo, hi = int(rate / 450), int(rate / 120)
+    loud = max(1.0, float(np.sqrt(np.mean(x ** 2))))
+    frames = []
+    for start in range(0, len(x) - win, hop):
+        seg = x[start:start + win] - np.mean(x[start:start + win])
+        if np.sqrt(np.mean(seg ** 2)) < 0.25 * loud:
+            frames.append(None)
+            continue
+        ac = np.correlate(seg, seg, "full")[win - 1:]
+        lag = lo + int(np.argmax(ac[lo:hi]))
+        frames.append(rate / lag if ac[lag] > 0.35 * ac[0] else None)
+    regions = []
+    run = []
+    gap = 0
+    for index, f0 in enumerate(frames + [None] * 4):
+        if f0:
+            run.append((index, f0))
+            gap = 0
+            continue
+        gap += 1
+        if run and gap > 3:
+            if len(run) >= 6:
+                pitches = sorted(p for _, p in run)
+                regions.append((run[0][0] * hop, run[-1][0] * hop + win, pitches[len(pitches) // 2]))
+            run = []
+    return regions
+
+
+def token_spans(text: str, x, regions):
+    """Sample spans of the {name} syllables: the first or the last voiced stretch."""
+    spans = []
+    bare = TOKEN.sub("@", text)
+    core = bare.strip("，。！？、：；")
+    for match in TOKEN.finditer(text):
+        before = TOKEN.sub("@", text[:match.start()]).strip("，。！？、：；")
+        if not before:
+            first, second = regions[0], regions[1]
+            spans.append((match.group(1), 0, min(second[0], first[1] + 480)))
+        elif bare.rstrip("，。！？、：；").endswith("@") and match.end() >= len(text.rstrip("，。！？、：；")):
+            prev, last = regions[-2], regions[-1]
+            spans.append((match.group(1), prev[1], len(x)))
+        else:
+            raise ValueError(f"{{{match.group(1)}}} must be the first or last syllable: {text!r}")
+    return spans
+
+
+def retune(x, start: int, end: int, ratio: float, work: Path, rate: int = 24000):
+    import numpy as np
+    seg_in = work.with_suffix(".seg.wav")
+    seg_out = work.with_suffix(".tuned.wav")
+    pad = int(rate * 0.04)
+    a, b = max(0, start - pad), min(len(x), end + pad)
+    subprocess.run(
+        ["ffmpeg", "-y", "-f", "s16le", "-ar", str(rate), "-ac", "1", "-i", "-", str(seg_in)],
+        input=np.clip(x[a:b], -32768, 32767).astype(np.int16).tobytes(),
+        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    subprocess.run(
+        ["ffmpeg", "-y", "-i", str(seg_in), "-af", f"rubberband=pitch={ratio:.4f}:formant=preserved", str(seg_out)],
+        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    tuned = decode(seg_out, rate)
+    seg_in.unlink(missing_ok=True)
+    seg_out.unlink(missing_ok=True)
+    tuned = np.pad(tuned, (0, max(0, (b - a) - len(tuned))))[: b - a]
+    out = x.copy()
+    fade = np.ones(b - a)
+    ramp = np.linspace(0, 1, pad)
+    if a > 0:
+        fade[:pad] = ramp
+    if b < len(x):
+        fade[-pad:] = ramp[::-1]
+    out[a:b] = x[a:b] * (1 - fade) + tuned * fade
+    return out
+
+
+async def synthesize_joined(text: str, dest: Path) -> None:
+    """Record a line with {name} syllables: the stand-in line, a reference line for pitch,
+    then retune each syllable to the reference pitch."""
+    import numpy as np
+    if BLANK.search(text):
+        raise ValueError(f"a line cannot have both a blank and a syllable: {text!r}")
+    stand = TOKEN.sub(lambda m: SYLLABLES[m.group(1)][0], text)
+    ref = TOKEN.sub(lambda m: SYLLABLES[m.group(1)][1], text)
+    last_error = None
+    for attempt in range(4):
+        try:
+            a_path = dest.with_suffix(".stand.mp3")
+            r_path = dest.with_suffix(".ref.mp3")
+            await edge_tts.Communicate(stand, VOICE, rate=RATE).save(str(a_path))
+            await edge_tts.Communicate(ref, VOICE, rate=RATE).save(str(r_path))
+            x = decode(a_path)
+            ref_x = decode(r_path)
+            spans = token_spans(text, x, voiced_regions(x))
+            ref_spans = token_spans(text, ref_x, voiced_regions(ref_x))
+            for (name, s0, s1), (_, r0, r1) in zip(spans, ref_spans):
+                mine = [p for p0, p1, p in voiced_regions(x[s0:s1])]
+                theirs = [p for p0, p1, p in voiced_regions(ref_x[r0:r1])]
+                if not mine or not theirs:
+                    raise RuntimeError(f"no voiced {name} found in {text!r}")
+                x = retune(x, s0, s1, theirs[-1] / mine[-1], dest)
+            raw = dest.with_suffix(".raw.wav")
+            subprocess.run(
+                ["ffmpeg", "-y", "-f", "s16le", "-ar", "24000", "-ac", "1", "-i", "-", str(raw)],
+                input=np.clip(x, -32768, 32767).astype(np.int16).tobytes(),
+                check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
+            a_path.unlink(missing_ok=True)
+            r_path.unlink(missing_ok=True)
+            level(raw, dest)
             raw.unlink(missing_ok=True)
             return
         except Exception as exc:  # noqa: BLE001 - retry transient voice errors
@@ -158,7 +310,7 @@ async def main() -> None:
     for row in rows:
         text = row["text"]
         spoken = row.get("spoken") or text
-        name = clip_name(text)
+        name = clip_name(text, spoken)
         dest = CLIP_DIR / name
         by_text[text] = f"audio/clips/{name}"
         if dest.exists() and dest.stat().st_size > 400:

@@ -15,8 +15,7 @@ test("認識注音 covers all 21 initials and ㄧㄨㄩ, each once, with a pictu
   assert.deepEqual(Array.from(INITIALS + "ㄧㄨㄩ"), all);
   zy.SYMBOLS.forEach((row) => {
     assert.ok(row.word && row.emoji, row.sym);
-    assert.ok(row.say && row.say.length === 1, row.sym);
-    assert.ok(row.sound.includes(row.say), `${row.sym}: its voice character also counts when heard`);
+    assert.ok(row.say, row.sym);
   });
   zy.GROUPS.forEach((group) => {
     assert.ok(group.syms.length >= 3 && group.syms.length <= 4, group.id);
@@ -157,7 +156,7 @@ test("stars count symbols said alone and the best per group is kept", () => {
   assert.deepEqual(zy.bestStars({ "zy-3": "2", bogus: 5, "zy-2": -1 }), { "zy-3": 2 });
 });
 
-test("every line is recorded, and the voice gets a same-sound character for each symbol", () => {
+test("every line is recorded; ㄅㄆㄇ go to the voice as 玻坡摸 and ㄈ as a retuned 佛", () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "../audio/manifest.json"), "utf8")).byText;
   zy.lines().forEach((line) => {
     const src = manifest[line];
@@ -165,11 +164,18 @@ test("every line is recorded, and the voice gets a same-sound character for each
     assert.ok(fs.statSync(path.join(__dirname, "..", src)).size > 400, line);
   });
   assert.equal(zy.spoken("ㄅ，冰淇淋的ㄅ。"), "玻，冰淇淋的玻。");
+  assert.equal(zy.spoken("這是ㄇ。"), "這是摸。");
+  assert.equal(zy.spoken("ㄈ，飛機的ㄈ。"), "{fo}，飛機的{fo}。");
+  assert.equal(zy.spoken("跟我說：ㄉ"), "跟我說：ㄉ");
   assert.equal(zy.spoken("看看圖片，飛機的……"), "看看圖片，飛機的");
-  assert.ok(zy.lines().every((line) => !zy.spoken(line).match(/[\u3105-\u3129]/)), "no bare symbol reaches the voice");
   const { list } = require("../scripts/inventory.js");
-  const row = list.find((item) => item.text === "跟我說：ㄖ");
-  assert.equal(row.spoken, "跟我說：日");
+  assert.equal(list.find((item) => item.text === "這是ㄆ。").spoken, "這是坡。");
+  // A retuned syllable must be the first or last one of its line (see generate_audio.py).
+  zy.lines().filter((line) => line.includes("ㄈ")).forEach((line) => {
+    const core = line.replace(/[，。！？、：；…]+$/, "");
+    assert.ok(core.startsWith("ㄈ") || core.endsWith("ㄈ"), line);
+    assert.ok((line.match(/ㄈ/g) || []).length <= 2, line);
+  });
 });
 
 test("no line names 波波, so another pet never falls back to the phone voice", () => {

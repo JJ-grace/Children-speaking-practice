@@ -12,10 +12,14 @@
   // The child goes on alone, like 聽故事再說: a miss gets a hint (the picture word), then the
   // pet says the symbol to repeat, then praise and the next one.
 
-  // say: the character sent to the voice for the symbol's sound. edge-tts reads ㄍ…ㄙ and
-  // ㄧㄨㄩ exactly like 哥…思、衣屋迂, but reads ㄅㄆㄇㄈㄉㄊㄋㄌㄖ some other way, so every
-  // symbol is recorded through a character with the same sound. ㄈㄉ (佛德, second tone) and
-  // ㄊㄋㄌㄖ (特訥勒日, fourth tone) have no common first-tone character, so their tone differs.
+  // say: what the voice is given for the symbol's name. A symbol's name is its sound with
+  // ㄛ (ㄅㄆㄇㄈ), ㄜ (ㄉ…ㄏ) or nothing after it, in the first tone. Measured on edge-tts
+  // HsiaoChen (formants and pitch, no listening): 「ㄅ」「ㄆ」「ㄇ」「ㄈ」 alone come out as
+  // bə, pə, mə, fə (the vowel of 哥, F2 ≈ 1500 Hz, not ㄛ ≈ 1000 Hz), so ㄅㄆㄇ are read
+  // through 玻坡摸 (bō pō mō). There is no first-tone character for fo, so ㄈ is {fo}:
+  // scripts/generate_audio.py records 佛 and raises its pitch to the first tone. The other
+  // symbols alone already come out with the right vowel in the first tone (ㄍ…ㄙ、ㄧㄨㄩ
+  // are the very same audio as 哥…思、衣屋迂), so they are sent as they are.
   // sound: characters a phone may write for the symbol's sound said alone (any tone), so
   // 「ㄅ」 heard as 「播」 still counts. py: the same sound in pinyin, for a phone that writes
   // letters.
@@ -23,27 +27,27 @@
     { sym: "ㄅ", say: "玻", py: "bo", word: "冰淇淋", emoji: "🍦", sound: "波玻播撥剝菠缽伯博柏薄駁勃脖搏泊" },
     { sym: "ㄆ", say: "坡", py: "po", word: "蘋果", emoji: "🍎", sound: "坡潑頗婆破迫魄粕珀" },
     { sym: "ㄇ", say: "摸", py: "mo", word: "貓咪", emoji: "🐱", sound: "摸魔磨模蘑膜末莫墨默沫抹漠陌寞饃麼" },
-    { sym: "ㄈ", say: "佛", py: "fo", word: "飛機", emoji: "✈️", sound: "佛" },
-    { sym: "ㄉ", say: "德", py: "de", word: "大象", emoji: "🐘", sound: "德得的嘚" },
-    { sym: "ㄊ", say: "特", py: "te", word: "兔子", emoji: "🐰", sound: "特忑忒慝" },
-    { sym: "ㄋ", say: "訥", py: "ne", word: "牛奶", emoji: "🥛", sound: "訥呢" },
-    { sym: "ㄌ", say: "勒", py: "le", word: "老虎", emoji: "🐯", sound: "勒了樂肋垃" },
-    { sym: "ㄍ", say: "哥", py: "ge", word: "狗", emoji: "🐶", sound: "哥歌個格各隔鴿割擱革閣戈胳葛" },
-    { sym: "ㄎ", say: "科", py: "ke", word: "恐龍", emoji: "🦖", sound: "科可課客顆渴殼咳棵刻克柯苛磕蝌瞌" },
-    { sym: "ㄏ", say: "喝", py: "he", word: "猴子", emoji: "🐵", sound: "喝和河何合盒賀荷禾核鶴赫呵" },
-    { sym: "ㄐ", say: "基", py: "ji", word: "雞", emoji: "🐔", sound: "基雞幾機己記及急擠級寄計吉即極積激集肌飢跡技季紀既" },
-    { sym: "ㄑ", say: "七", py: "qi", word: "氣球", emoji: "🎈", sound: "7七起氣其期騎奇棋旗器汽妻漆企啟齊戚欺泣棄" },
-    { sym: "ㄒ", say: "西", py: "xi", word: "西瓜", emoji: "🍉", sound: "西洗系喜戲息習希吸席細溪惜夕稀膝錫昔襲" },
-    { sym: "ㄓ", say: "知", py: "zhi", word: "豬", emoji: "🐷", sound: "知只之紙指直止至志汁枝支值植治智置製質織職蜘姪" },
-    { sym: "ㄔ", say: "吃", py: "chi", word: "車", emoji: "🚗", sound: "吃持遲尺齒池赤翅恥匙痴" },
-    { sym: "ㄕ", say: "師", py: "shi", word: "獅子", emoji: "🦁", sound: "是十時師事使世市式試室視濕詩獅食石實識史始士示適釋勢屍施" },
-    { sym: "ㄖ", say: "日", py: "ri", word: "熱狗", emoji: "🌭", sound: "日" },
-    { sym: "ㄗ", say: "資", py: "zi", word: "嘴巴", emoji: "👄", sound: "資字子自紫姿仔滋籽咨" },
-    { sym: "ㄘ", say: "疵", py: "ci", word: "草莓", emoji: "🍓", sound: "疵次此詞刺磁辭慈瓷雌賜" },
-    { sym: "ㄙ", say: "思", py: "si", word: "傘", emoji: "☂️", sound: "4思四死絲司私寺似斯撕嘶飼" },
-    { sym: "ㄧ", say: "衣", py: "yi", word: "衣服", emoji: "👕", sound: "1衣一依醫以已意義易億藝椅移姨宜疑儀遺乙亦異譯役益伊" },
-    { sym: "ㄨ", say: "屋", py: "wu", word: "烏龜", emoji: "🐢", sound: "5屋五無烏吳午舞物誤悟霧務武伍污巫嗚吾" },
-    { sym: "ㄩ", say: "迂", py: "yu", word: "魚", emoji: "🐟", sound: "迂魚雨於語玉餘與遇預育欲域羽宇愉娛愚漁余浴裕寓御" },
+    { sym: "ㄈ", say: "{fo}", py: "fo", word: "飛機", emoji: "✈️", sound: "佛" },
+    { sym: "ㄉ", say: "ㄉ", py: "de", word: "大象", emoji: "🐘", sound: "德得的嘚" },
+    { sym: "ㄊ", say: "ㄊ", py: "te", word: "兔子", emoji: "🐰", sound: "特忑忒慝" },
+    { sym: "ㄋ", say: "ㄋ", py: "ne", word: "牛奶", emoji: "🥛", sound: "訥呢" },
+    { sym: "ㄌ", say: "ㄌ", py: "le", word: "老虎", emoji: "🐯", sound: "勒了樂肋垃" },
+    { sym: "ㄍ", say: "ㄍ", py: "ge", word: "狗", emoji: "🐶", sound: "哥歌個格各隔鴿割擱革閣戈胳葛" },
+    { sym: "ㄎ", say: "ㄎ", py: "ke", word: "恐龍", emoji: "🦖", sound: "科可課客顆渴殼咳棵刻克柯苛磕蝌瞌" },
+    { sym: "ㄏ", say: "ㄏ", py: "he", word: "猴子", emoji: "🐵", sound: "喝和河何合盒賀荷禾核鶴赫呵" },
+    { sym: "ㄐ", say: "ㄐ", py: "ji", word: "雞", emoji: "🐔", sound: "基雞幾機己記及急擠級寄計吉即極積激集肌飢跡技季紀既" },
+    { sym: "ㄑ", say: "ㄑ", py: "qi", word: "氣球", emoji: "🎈", sound: "7七起氣其期騎奇棋旗器汽妻漆企啟齊戚欺泣棄" },
+    { sym: "ㄒ", say: "ㄒ", py: "xi", word: "西瓜", emoji: "🍉", sound: "西洗系喜戲息習希吸席細溪惜夕稀膝錫昔襲" },
+    { sym: "ㄓ", say: "ㄓ", py: "zhi", word: "豬", emoji: "🐷", sound: "知只之紙指直止至志汁枝支值植治智置製質織職蜘姪" },
+    { sym: "ㄔ", say: "ㄔ", py: "chi", word: "車", emoji: "🚗", sound: "吃持遲尺齒池赤翅恥匙痴" },
+    { sym: "ㄕ", say: "ㄕ", py: "shi", word: "獅子", emoji: "🦁", sound: "是十時師事使世市式試室視濕詩獅食石實識史始士示適釋勢屍施" },
+    { sym: "ㄖ", say: "ㄖ", py: "ri", word: "熱狗", emoji: "🌭", sound: "日" },
+    { sym: "ㄗ", say: "ㄗ", py: "zi", word: "嘴巴", emoji: "👄", sound: "資字子自紫姿仔滋籽咨" },
+    { sym: "ㄘ", say: "ㄘ", py: "ci", word: "草莓", emoji: "🍓", sound: "疵次此詞刺磁辭慈瓷雌賜" },
+    { sym: "ㄙ", say: "ㄙ", py: "si", word: "傘", emoji: "☂️", sound: "4思四死絲司私寺似斯撕嘶飼" },
+    { sym: "ㄧ", say: "ㄧ", py: "yi", word: "衣服", emoji: "👕", sound: "1衣一依醫以已意義易億藝椅移姨宜疑儀遺乙亦異譯役益伊" },
+    { sym: "ㄨ", say: "ㄨ", py: "wu", word: "烏龜", emoji: "🐢", sound: "5屋五無烏吳午舞物誤悟霧務武伍污巫嗚吾" },
+    { sym: "ㄩ", say: "ㄩ", py: "yu", word: "魚", emoji: "🐟", sound: "迂魚雨於語玉餘與遇預育欲域羽宇愉娛愚漁余浴裕寓御" },
   ];
 
   const BY_SYM = {};
@@ -95,7 +99,7 @@
     return out;
   }
 
-  // What the voice is given for a line: each symbol through its same-sound character, and
+  // What the voice is given for a line: each symbol as its say above, and
   // the trailing 「……」 of a hint left out so the line simply stops for the child.
   function spoken(text) {
     return Array.from(String(text || ""))
