@@ -53,10 +53,14 @@ HOLD_RATE = "-50%"
 # The hiss of ㄈ and ㄏ before the voice is faint (ㄈ 34 dB under the vowel); TY could not
 # hear it clearly and picked these (2026-12-20). Raised by this many dB, easing back to
 # the vowel over 30 ms.
-ONSET_BOOST = {"ㄈ": 18, "ㄏ": 12}
+ONSET_BOOST = {"ㄏ": 12}
 # Symbols whose slow reading did not sound right to TY get another text or rate instead.
-# ㄆ said slowly sounded like ㄊ; he picked 「ㄆㄜ」 at the usual rate (2026-12-20).
-SLOW_SOURCE = {"ㄆ": ("ㄆㄜ", RATE)}
+# ㄆ said slowly sounded like ㄊ; he picked 「ㄆㄜ」 at the usual rate. ㄈ is read ㄈㄜ (2026-12-20).
+SLOW_SOURCE = {"ㄆ": ("ㄆㄜ", RATE), "ㄈ": ("ㄈㄜ", RATE)}
+# Symbols whose hiss is taken from another syllable: (text, seconds, dB). TY wanted the hiss
+# of ㄈ to sound like ㄈㄨ and picked the hiss of 夫, held to 0.18 s and raised 24 dB, in front
+# of the vowel of ㄈㄜ (2026-12-20).
+HISS_FROM = {"ㄈ": ("夫", 0.18, 24)}
 TOKEN = re.compile(r"\{(~[\u3105-\u3129]|[a-z]+)\}")
 # A symbol whose reading changed after its clips shipped. Every line with it gets a new clip
 # name, so a phone that kept the old file fetches the new one. Raise the number on each change.
@@ -262,6 +266,33 @@ def boost_onset(seg, db: float, rate: int = 24000):
     return seg * gain
 
 
+def hiss_join(hiss_src, held: float, db: float, vowel_src, work: Path, rate: int = 24000):
+    """The sound before the voice in hiss_src, held to `held` seconds (time-stretched) and
+    raised db, joined over 12 ms to the voiced part of vowel_src."""
+    import numpy as np
+    at = voiced_regions(hiss_src, rate)[0][0]
+    hiss = hiss_src[:at]
+    seg_in = work.with_suffix(".hiss.wav")
+    seg_out = work.with_suffix(".hiss2.wav")
+    subprocess.run(
+        ["ffmpeg", "-y", "-f", "s16le", "-ar", str(rate), "-ac", "1", "-i", "-", str(seg_in)],
+        input=np.clip(hiss, -32768, 32767).astype(np.int16).tobytes(),
+        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    subprocess.run(
+        ["ffmpeg", "-y", "-i", str(seg_in), "-af", f"rubberband=tempo={len(hiss) / (held * rate):.4f}", str(seg_out)],
+        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    hiss = decode(seg_out, rate) * 10 ** (db / 20)
+    seg_in.unlink(missing_ok=True)
+    seg_out.unlink(missing_ok=True)
+    vowel = vowel_src[voiced_regions(vowel_src, rate)[0][0]:].copy()
+    fade = int(rate * 0.012)
+    hiss[-fade:] *= np.linspace(1, 0, fade)
+    vowel[:fade] *= np.linspace(0, 1, fade)
+    return np.concatenate([hiss[:-fade], hiss[-fade:] + vowel[:fade], vowel[fade:]])
+
+
 def splice(x, start: int, end: int, seg, rate: int = 24000):
     """Put seg in place of x[start:end], joined with 10 ms fades."""
     import numpy as np
@@ -341,6 +372,10 @@ async def synthesize_stretched(text: str, dest: Path) -> None:
                 src, src_rate = SLOW_SOURCE.get(sym, (sym, HOLD_RATE))
                 await edge_tts.Communicate(src, VOICE, rate=src_rate).save(str(s_path))
                 slow[sym] = boost_onset(syllable_only(decode(s_path)), ONSET_BOOST.get(sym, 0))
+                if sym in HISS_FROM:
+                    h_text, held, db = HISS_FROM[sym]
+                    await edge_tts.Communicate(h_text, VOICE, rate=RATE).save(str(s_path))
+                    slow[sym] = hiss_join(syllable_only(decode(s_path)), held, db, slow[sym], dest)
                 s_path.unlink(missing_ok=True)
             whole = TOKEN.fullmatch(text.strip("，。！？、：；"))
             if whole:
