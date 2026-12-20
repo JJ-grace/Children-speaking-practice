@@ -4456,6 +4456,7 @@
     base.profileId = profile ? profile.id : "";
     base.level = daily.practiceLevel(history, data);
     base.recentIds = daily.recentIds(history);
+    Object.assign(base, daily.historyInfo(history));
     return base;
   }
 

@@ -86,3 +86,41 @@ test("the same date is stable and Taipei dates format as YYYY-MM-DD", () => {
   assert.equal(formatTaipei(new Date("2026-12-16T16:00:00Z")), "2026-12-17");
   assert.equal(formatTaipei(new Date("2026-12-16T15:00:00Z")), "2026-12-16");
 });
+
+test("a day never asks the same answer twice, across 4 rounds (TY: 題目會一直重複)", () => {
+  const D = require("../js/data.js");
+  const d = require("../js/daily.js");
+  const key = (id) => {
+    if (D.wordsById[id]) return D.wordsById[id].text;
+    const c = D.comprehensionById[id];
+    if (c) return (c.choices.find((x) => x.ok) || {}).name;
+    return D.expressionById[id].keyword;
+  };
+  for (let day = 1; day <= 14; day += 1) {
+    for (const opts of [{ level: 1 }, { level: 2 }, { level: 3 }, { level: 1, speakLevel: 3, listenLevel: 1 }]) {
+      let plan = d.makePractice(`2027-03-${String(day).padStart(2, "0")}`, D, Object.assign({ profileId: "k" }, opts));
+      plan.usedIds = plan.tasks.flatMap((t) => t.itemIds);
+      const seen = new Map();
+      for (let r = 0; r < 4; r += 1) {
+        plan.tasks.flatMap((t) => t.itemIds).forEach((id) => {
+          const k = key(id);
+          assert.ok(!seen.has(k) || seen.get(k) === id, `${k} twice on day ${day} (${seen.get(k)}, ${id})`);
+          seen.set(k, id);
+        });
+        plan = d.nextRound(plan, D, opts);
+      }
+    }
+  }
+});
+
+test("items never asked come before ones asked lately, and a missed one comes back", () => {
+  const D = require("../js/data.js");
+  const d = require("../js/daily.js");
+  const first = d.makePractice("2027-04-01", D, { profileId: "k", level: 1 });
+  const asked = first.tasks.flatMap((t) => t.itemIds);
+  const history = asked.map((itemId, i) => ({ itemId, level: i === 0 ? "try" : "got-it" }));
+  const next = d.makePractice("2027-04-02", D, Object.assign({ profileId: "k", level: 1, recentIds: d.recentIds(history) }, d.historyInfo(history)));
+  const ids = next.tasks.flatMap((t) => t.itemIds);
+  assert.ok(ids.includes(asked[0]), "the item answered with a try comes back the next day");
+  assert.equal(ids.filter((id) => asked.includes(id) && id !== asked[0]).length, 0, "nothing else from yesterday");
+});
