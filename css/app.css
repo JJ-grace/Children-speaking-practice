@@ -955,9 +955,35 @@ details summary { font-weight: 800; cursor: pointer; }
 }
 .cta-stars i.on { background: #ffe08a; }
 
-.home-tiles { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 10px; }
+/* 認識注音 has its own button under the main one, in a cool green so it is not mistaken for 小任務. */
+.home-zy {
+  appearance: none;
+  border: 0;
+  width: 100%;
+  min-height: 76px;
+  border-radius: 26px;
+  background: #4fae94;
+  color: #fff;
+  box-shadow: 0 6px 0 #3a8f78;
+  margin-bottom: 6px;
+  display: flex; align-items: center; justify-content: center; gap: 14px;
+  font: inherit;
+  touch-action: manipulation;
+}
+.home-zy:active { transform: translateY(4px); box-shadow: 0 2px 0 #3a8f78; }
+.home-zy > .ico {
+  width: 58px; height: 58px;
+  background: #fffdf8;
+  border-radius: 18px;
+  padding: 3px;
+}
+.zy-cta-text { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.zy-cta-text b { font-size: 1.5rem; font-weight: 900; letter-spacing: 0.04em; line-height: 1.15; }
+.zy-cta-syms { font-size: 1.05rem; font-weight: 800; letter-spacing: 0.25em; color: #e6fff6; }
+
+.home-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
 .home-tiles .tile {
-  grid-column: span 3;
+  grid-column: span 2;
   min-height: 92px;
   border-radius: 24px;
   background: #fffdf8;
@@ -966,10 +992,10 @@ details summary { font-weight: 800; cursor: pointer; }
   gap: 4px;
   color: #4a3a2e;
 }
-.home-tiles .tile .ico { width: 46px; height: 46px; }
-.home-tiles .tile.wide { grid-column: span 6; min-height: 80px; flex-direction: row; gap: 12px; }
+.home-tiles .tile .ico { width: 50px; height: 50px; }
+.home-tiles .tile.wide { grid-column: span 3; min-height: 80px; flex-direction: row; gap: 12px; }
 .home-tiles .tile.wide .ico { width: 54px; height: 54px; }
-.home-tiles .tile-label { font-size: 1rem; font-weight: 800; white-space: nowrap; }
+.home-tiles .tile-label { font-size: 1.05rem; font-weight: 800; }
 .home-tiles .tile.wide .tile-label { font-size: 1.2rem; }
 .home-tiles .tile.locked { opacity: 1; background: #f4ece1; color: #8a7564; }
 .home-tiles .tile.locked > .ico { filter: grayscale(0.8); opacity: 0.55; }
