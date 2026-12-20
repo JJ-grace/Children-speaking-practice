@@ -78,3 +78,24 @@ test("expression accepts a short answer or a sentence", () => {
   assert.match(miss.parentHint, /汽車/);
   assert.equal(judgeExpression(item, "").level, "none");
 });
+
+test("a whole sentence: punctuation and one small slip still count, a slip on the practised sound does not", () => {
+  const byText = (text) => data.words.find((item) => item.text === text);
+  const pig = byText("小豬在泥巴裡打滾，好開心。");
+  assert.ok(pig && pig.sentence && pig.focus === "zh");
+  assert.equal(judgeWord(pig, "小豬在泥巴裡打滾，好開心。").level, "got-it");
+  assert.equal(judgeWord(pig, "小豬在泥巴裡打滾好開心").level, "got-it");
+  // 豬 heard as 租 is the ㄓ the child is practising.
+  assert.notEqual(judgeWord(pig, "小租在泥巴裡打滾好開心").level, "got-it");
+  // A word left out is not a slip.
+  assert.notEqual(judgeWord(pig, "小豬在泥巴裡打滾好心").level, "got-it");
+  // Two slips in eleven syllables are too many.
+  assert.notEqual(judgeWord(pig, "小豬在你巴裡打滾好開新").level, "got-it");
+  // The recognizer writes 他 for 牠 and drops a final 了.
+  assert.equal(judgeWord(byText("小雞嘰嘰叫，牠肚子餓了。"), "小雞嘰嘰叫他肚子餓了").level, "got-it");
+  assert.equal(judgeWord(byText("綠色的樹葉掉下來了。"), "綠色的樹葉掉下來").level, "got-it");
+  // The feedback line ends the sentence once, so it plays from the sentence's own recording.
+  const miss = judgeWord(pig, "小租在泥巴裡打滾好開心");
+  assert.match(miss.child, /好開心。$/);
+  assert.doesNotMatch(miss.child, /。。/);
+});

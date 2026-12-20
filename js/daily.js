@@ -209,7 +209,11 @@
     const seed = `${profileId}|${dateStr}|r${round}|lv${level}|${lvKey === "L0S0" ? "" : lvKey}|${focus.slice().sort().join(",")}|bobo-daily-v3`;
     const rng = mulberry32(hashString(seed));
     const keyOf = (item) => answerKey(data, item);
-    const pickOpts = Object.assign({}, opts, { keyOf, keyRank: opts.seenRank ? keyRanks(data, opts.seenRank) : null });
+    const pickOpts = Object.assign({}, opts, {
+      keyOf,
+      staleKeyOf: (item) => staleKey(data, item),
+      keyRank: opts.seenRank ? keyRanks(data, opts.seenRank) : null,
+    });
     // Answers already met today (earlier rounds) and in this round so far stay out while
     // enough other items are left.
     const usedKeys = new Set();
@@ -222,9 +226,16 @@
       return kept.length >= count * 2 ? kept : list;
     };
     let words = freshKeys(data.words, 4);
+    let focusFresh = [];
     if (focus.length) {
       const chosen = words.filter((word) => focus.includes(word.focus));
-      if (chosen.length >= 4) words = chosen;
+      const atLevel = (word) => (speakPick ? (word.difficulty || 1) === speakPick : (word.difficulty || 1) <= level);
+      const fresh = chosen.filter((word) => atLevel(word) && !recent.has(word.id) && !avoid.has(word.id));
+      if (fresh.length >= 4) words = chosen;
+      // The chosen sounds have fewer than four items at this level that were not asked lately
+      // (one sound has only about six whole sentences): those come first, and words with other
+      // sounds fill the round, so the same few do not come back every day.
+      else if (chosen.length >= 4) focusFresh = stalePool(fresh, 4, rng, pickOpts);
     }
     const wide = speakPick ? exactPool(words, 4, speakPick, recent, avoid) : narrowPool(words, 4, level, recent, avoid);
     const pool = stalePool(wide, 4, rng, pickOpts);
@@ -239,6 +250,11 @@
       art.push(missedWord);
       rest = rest.filter((item) => item.id !== missedWord.id);
     }
+    focusFresh.forEach((word) => {
+      if (art.length >= 4 || art.includes(word)) return;
+      art.push(word);
+      rest = rest.filter((item) => item.id !== word.id);
+    });
     if (!speakPick && level >= 2) {
       const hard = rest.filter((word) => (word.difficulty || 1) >= 2);
       const want = Math.min(level >= 3 ? 2 : 1, 4 - art.length, hard.length);
@@ -402,12 +418,19 @@
   }
 
   // The most recent place in history of each answer (see answerKey), from seenRank.
+  // How long ago each answer came up, per kind of task: 「哪一個是帽子？」 is not a repeat of
+  // saying 帽子 three days ago, but a second 帽子 picture question is.
+  function staleKey(data, item) {
+    const kind = data.wordsById[item.id] ? "w" : data.comprehensionById[item.id] ? "c" : "e";
+    return `${kind}|${answerKey(data, item)}`;
+  }
+
   function keyRanks(data, seenRank) {
     const out = {};
     Object.keys(seenRank || {}).forEach((id) => {
       const item = data.wordsById[id] || data.comprehensionById[id] || data.expressionById[id];
       if (!item) return;
-      const key = answerKey(data, item);
+      const key = staleKey(data, item);
       if (out[key] === undefined || seenRank[id] < out[key]) out[key] = seenRank[id];
     });
     return out;
@@ -434,7 +457,7 @@
   // variety (sound groups for words, a hard one for a higher level).
   function stalePool(pool, count, rng, opts) {
     if (!opts || !opts.seenRank) return pool;
-    const ranked = stalest(pool, rng, opts.seenRank, opts.missedIds, opts.keyOf, opts.keyRank);
+    const ranked = stalest(pool, rng, opts.seenRank, opts.missedIds, opts.staleKeyOf, opts.keyRank);
     return ranked.slice(0, Math.max(count * 3, 8));
   }
 
