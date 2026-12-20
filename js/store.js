@@ -314,6 +314,8 @@
         autoListen: saved.autoListen !== false,
         listenLevel: [0, 1, 2, 3, 4].includes(saved.listenLevel) ? saved.listenLevel : 0,
         speakLevel: [0, 1, 2, 3].includes(saved.speakLevel) ? saved.speakLevel : 0,
+        // 認識注音: best stars per group ({ "zy-1": 3 }).
+        zhuyin: saved.zhuyin && typeof saved.zhuyin === "object" && !Array.isArray(saved.zhuyin) ? saved.zhuyin : {},
       };
     }
 

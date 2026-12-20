@@ -1,0 +1,258 @@
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  root.BOBO = root.BOBO || {};
+  root.BOBO.zhuyin = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  // 認識注音: the child learns one small group of bopomofo symbols at a time.
+  //   meet  聽一聽，跟我說   the pet shows a symbol with its picture word (ㄅ，冰淇淋的ㄅ) and
+  //                          the child says the symbol after it
+  //   find  聽注音，選字卡   the pet says a symbol, the child taps its card (no microphone)
+  //   say   看注音，自己說   the child sees a symbol alone and says its sound
+  // The child goes on alone, like 聽故事再說: a miss gets a hint (the picture word), then the
+  // pet says the symbol to repeat, then praise and the next one.
+
+  // say: the character sent to the voice for the symbol's sound. edge-tts reads ㄍ…ㄙ and
+  // ㄧㄨㄩ exactly like 哥…思、衣屋迂, but reads ㄅㄆㄇㄈㄉㄊㄋㄌㄖ some other way, so every
+  // symbol is recorded through a character with the same sound. ㄈㄉ (佛德, second tone) and
+  // ㄊㄋㄌㄖ (特訥勒日, fourth tone) have no common first-tone character, so their tone differs.
+  // sound: characters a phone may write for the symbol's sound said alone (any tone), so
+  // 「ㄅ」 heard as 「播」 still counts. py: the same sound in pinyin, for a phone that writes
+  // letters.
+  const SYMBOLS = [
+    { sym: "ㄅ", say: "玻", py: "bo", word: "冰淇淋", emoji: "🍦", sound: "波玻播撥剝菠缽伯博柏薄駁勃脖搏泊" },
+    { sym: "ㄆ", say: "坡", py: "po", word: "蘋果", emoji: "🍎", sound: "坡潑頗婆破迫魄粕珀" },
+    { sym: "ㄇ", say: "摸", py: "mo", word: "貓咪", emoji: "🐱", sound: "摸魔磨模蘑膜末莫墨默沫抹漠陌寞饃麼" },
+    { sym: "ㄈ", say: "佛", py: "fo", word: "飛機", emoji: "✈️", sound: "佛" },
+    { sym: "ㄉ", say: "德", py: "de", word: "大象", emoji: "🐘", sound: "德得的嘚" },
+    { sym: "ㄊ", say: "特", py: "te", word: "兔子", emoji: "🐰", sound: "特忑忒慝" },
+    { sym: "ㄋ", say: "訥", py: "ne", word: "牛奶", emoji: "🥛", sound: "訥呢" },
+    { sym: "ㄌ", say: "勒", py: "le", word: "老虎", emoji: "🐯", sound: "勒了樂肋垃" },
+    { sym: "ㄍ", say: "哥", py: "ge", word: "狗", emoji: "🐶", sound: "哥歌個格各隔鴿割擱革閣戈胳葛" },
+    { sym: "ㄎ", say: "科", py: "ke", word: "恐龍", emoji: "🦖", sound: "科可課客顆渴殼咳棵刻克柯苛磕蝌瞌" },
+    { sym: "ㄏ", say: "喝", py: "he", word: "猴子", emoji: "🐵", sound: "喝和河何合盒賀荷禾核鶴赫呵" },
+    { sym: "ㄐ", say: "基", py: "ji", word: "雞", emoji: "🐔", sound: "基雞幾機己記及急擠級寄計吉即極積激集肌飢跡技季紀既" },
+    { sym: "ㄑ", say: "七", py: "qi", word: "氣球", emoji: "🎈", sound: "7七起氣其期騎奇棋旗器汽妻漆企啟齊戚欺泣棄" },
+    { sym: "ㄒ", say: "西", py: "xi", word: "西瓜", emoji: "🍉", sound: "西洗系喜戲息習希吸席細溪惜夕稀膝錫昔襲" },
+    { sym: "ㄓ", say: "知", py: "zhi", word: "豬", emoji: "🐷", sound: "知只之紙指直止至志汁枝支值植治智置製質織職蜘姪" },
+    { sym: "ㄔ", say: "吃", py: "chi", word: "車", emoji: "🚗", sound: "吃持遲尺齒池赤翅恥匙痴" },
+    { sym: "ㄕ", say: "師", py: "shi", word: "獅子", emoji: "🦁", sound: "是十時師事使世市式試室視濕詩獅食石實識史始士示適釋勢屍施" },
+    { sym: "ㄖ", say: "日", py: "ri", word: "熱狗", emoji: "🌭", sound: "日" },
+    { sym: "ㄗ", say: "資", py: "zi", word: "嘴巴", emoji: "👄", sound: "資字子自紫姿仔滋籽咨" },
+    { sym: "ㄘ", say: "疵", py: "ci", word: "草莓", emoji: "🍓", sound: "疵次此詞刺磁辭慈瓷雌賜" },
+    { sym: "ㄙ", say: "思", py: "si", word: "傘", emoji: "☂️", sound: "4思四死絲司私寺似斯撕嘶飼" },
+    { sym: "ㄧ", say: "衣", py: "yi", word: "衣服", emoji: "👕", sound: "1衣一依醫以已意義易億藝椅移姨宜疑儀遺乙亦異譯役益伊" },
+    { sym: "ㄨ", say: "屋", py: "wu", word: "烏龜", emoji: "🐢", sound: "5屋五無烏吳午舞物誤悟霧務武伍污巫嗚吾" },
+    { sym: "ㄩ", say: "迂", py: "yu", word: "魚", emoji: "🐟", sound: "迂魚雨於語玉餘與遇預育欲域羽宇愉娛愚漁余浴裕寓御" },
+  ];
+
+  const BY_SYM = {};
+  SYMBOLS.forEach((row) => { BY_SYM[row.sym] = row; });
+
+  // Groups follow where the sound is made, the order Taiwan's first grade teaches them.
+  const GROUPS = [
+    { id: "zy-1", syms: ["ㄅ", "ㄆ", "ㄇ", "ㄈ"] },
+    { id: "zy-2", syms: ["ㄉ", "ㄊ", "ㄋ", "ㄌ"] },
+    { id: "zy-3", syms: ["ㄍ", "ㄎ", "ㄏ"] },
+    { id: "zy-4", syms: ["ㄐ", "ㄑ", "ㄒ"] },
+    { id: "zy-5", syms: ["ㄓ", "ㄔ", "ㄕ", "ㄖ"] },
+    { id: "zy-6", syms: ["ㄗ", "ㄘ", "ㄙ"] },
+    { id: "zy-7", syms: ["ㄧ", "ㄨ", "ㄩ"] },
+  ].map((group) => Object.assign(group, { title: group.syms.join("") }));
+
+  const GROUPS_BY_ID = {};
+  GROUPS.forEach((group) => { GROUPS_BY_ID[group.id] = group; });
+
+  const LINES = {
+    pick: "選一組注音來玩。",
+    start: "我們來認識注音。先聽一聽，跟我說。",
+    toFind: "聽一聽，找出注音卡。",
+    toSay: "換你說。看到注音，說出它的聲音。",
+    sayAsk: "這是什麼？說說看。",
+    right: "對了！",
+    got: "對！",
+    gotMeet: "好棒！你說到了！",
+    again: "我們再聽一次。",
+    effort: "你很努力囉！我們看下一個。",
+    done: "這一組注音學會了！你好棒！",
+    tap: "按下麥克風，說給我聽。",
+  };
+
+  const isThis = (sym) => `這是${sym}。`;
+  const keyLine = (sym) => `${sym}，${BY_SYM[sym].word}的${sym}。`;
+  const repeatLine = (sym) => `跟我說：${sym}`;
+  const whereLine = (sym) => `${sym}在哪裡？`;
+  const findAgain = (sym) => `再找找${sym}。`;
+  const hereLine = (sym) => `${sym}在這裡。`;
+  const hintLine = (sym) => `看看圖片，${BY_SYM[sym].word}的……`;
+
+  // Every line the unit says, for the recording inventory.
+  function lines() {
+    const out = Object.values(LINES);
+    SYMBOLS.forEach(({ sym, word }) => {
+      out.push(isThis(sym), keyLine(sym), repeatLine(sym), whereLine(sym), findAgain(sym), hereLine(sym), hintLine(sym), word);
+    });
+    return out;
+  }
+
+  // What the voice is given for a line: each symbol through its same-sound character, and
+  // the trailing 「……」 of a hint left out so the line simply stops for the child.
+  function spoken(text) {
+    return Array.from(String(text || ""))
+      .map((ch) => (BY_SYM[ch] ? BY_SYM[ch].say : ch))
+      .join("")
+      .replace(/…+$/, "");
+  }
+
+  function shuffle(list, rng) {
+    const out = list.slice();
+    const rand = typeof rng === "function" ? rng : Math.random;
+    for (let i = out.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(rand() * (i + 1));
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  }
+
+  // One lesson: meet every symbol in order, then find each one by its sound, then say each
+  // one alone. The finding and saying go in a new order so the answer is never "the next one".
+  function steps(group, rng) {
+    if (!group) return [];
+    const meet = group.syms.map((sym) => ({ type: "meet", sym }));
+    let findOrder = shuffle(group.syms, rng);
+    let sayOrder = shuffle(group.syms, rng);
+    // Never ask for the symbol that was just shown, right after it.
+    if (findOrder[0] === group.syms[group.syms.length - 1] && findOrder.length > 1) findOrder = findOrder.slice(1).concat(findOrder[0]);
+    if (sayOrder[0] === findOrder[findOrder.length - 1] && sayOrder.length > 1) sayOrder = sayOrder.slice(1).concat(sayOrder[0]);
+    const find = findOrder.map((sym) => ({ type: "find", sym, cards: shuffle(group.syms, rng) }));
+    const say = sayOrder.map((sym) => ({ type: "say", sym }));
+    return meet.concat(find, say);
+  }
+
+  // The words the pet says before the child's turn, and the lead line when a new part starts.
+  function stepPrompt(step) {
+    if (!step) return [];
+    if (step.type === "meet") return [isThis(step.sym), keyLine(step.sym), repeatLine(step.sym)];
+    if (step.type === "find") return [whereLine(step.sym)];
+    return [LINES.sayAsk];
+  }
+
+  function partLead(prev, step) {
+    if (!step) return "";
+    if (!prev) return LINES.start;
+    if (prev.type !== step.type && step.type === "find") return LINES.toFind;
+    if (prev.type !== step.type && step.type === "say") return LINES.toSay;
+    return "";
+  }
+
+  function strip(text) {
+    return String(text || "")
+      .normalize("NFKC")
+      .replace(/[，。！？、,.!?\s~～「」"'“”‘’（）()・…—\-：:；;]/g, "");
+  }
+
+  // Heard the symbol's sound: the symbol itself, a same-sound character, the pinyin, or the
+  // picture word (a child who says 「冰淇淋」 for ㄅ knows which one it is).
+  const SHORT_ANSWER = 3;
+
+  function judgeSay(sym, transcript, opts) {
+    const row = BY_SYM[sym];
+    const o = opts || {};
+    const raw = typeof o.normalize === "function" ? o.normalize(transcript) : transcript;
+    const heard = strip(raw);
+    if (!row || !heard) return { level: heard ? "try" : "none", heard };
+    const lower = heard.toLowerCase();
+    const latin = lower.replace(/[^a-z]/g, "");
+    // A same-sound character counts only in a short answer: in a whole sentence almost any
+    // common character (是、的、一) could turn up by chance.
+    const short = Array.from(heard).length <= SHORT_ANSWER;
+    const got = heard.includes(sym)
+      || (short && Array.from(row.sound).some((ch) => heard.includes(ch)))
+      || heard.includes(row.word)
+      || (latin && latin === row.py)
+      || (latin && latin === `${row.py}${row.py}`);
+    return { level: got ? "got-it" : "try", heard };
+  }
+
+  // What the pet says after a spoken answer.
+  //   self: flow.selfPacedStep's answer (then advance / retry / wait, effort)
+  //   attempts: misses so far on this step, this one included
+  // then: "next" (go on by itself), "listen" (open the microphone again), "wait" (buttons)
+  // own: the child said it before the pet said the symbol for them
+  // pic: show the picture word under the symbol on the say step
+  function respond(step, judged, attempts, self) {
+    const sym = step.sym;
+    const got = judged.level === "got-it";
+    if (step.type === "meet") {
+      if (got) return { lines: [LINES.gotMeet], then: "next", own: true };
+      if (self.then === "advance") return { lines: [LINES.effort], then: "next", own: false };
+      if (self.then === "wait") return { lines: [keyLine(sym)], then: "wait", own: false };
+      return { lines: [LINES.again, repeatLine(sym)], then: "listen", own: false };
+    }
+    if (got) return { lines: [LINES.got, keyLine(sym)], then: "next", own: attempts < 2, pic: true };
+    if (self.then === "advance") return { lines: [isThis(sym), LINES.effort], then: "next", own: false, pic: true };
+    if (self.then === "wait") return { lines: [isThis(sym), keyLine(sym)], then: "wait", own: false, pic: true };
+    if (attempts <= 1) return { lines: [hintLine(sym)], then: "listen", own: false, pic: true };
+    return { lines: [isThis(sym), repeatLine(sym)], then: "listen", own: false, pic: true };
+  }
+
+  // A tap on a card in 聽注音，選字卡.
+  //   wrongs: wrong taps on this step before this one
+  // ok: this tap was right. hint: show the right card. coin: right on the first tap.
+  function pick(step, tapped, wrongs) {
+    const sym = step.sym;
+    if (tapped === sym) {
+      return { ok: true, lines: wrongs >= 2 ? [isThis(sym)] : [LINES.right, isThis(sym)], coin: wrongs === 0, then: "next" };
+    }
+    if (wrongs + 1 >= 2) return { ok: false, lines: [isThis(tapped), hereLine(sym)], hint: true, then: "wait" };
+    return { ok: false, lines: [isThis(tapped), findAgain(sym)], hint: false, then: "wait" };
+  }
+
+  // Stars at the end: one for each symbol the child said alone (say step) before the model.
+  function stars(log, group) {
+    const total = group ? group.syms.length : 0;
+    const own = (log || []).filter((row) => row.type === "say" && row.own).length;
+    return { own: Math.min(own, total), total };
+  }
+
+  // Best stars per group, kept in the child's settings (meta.zhuyin).
+  function bestStars(saved) {
+    const out = {};
+    const box = saved && typeof saved === "object" ? saved : {};
+    GROUPS.forEach((group) => {
+      const n = Number(box[group.id]);
+      if (Number.isFinite(n) && n > 0) out[group.id] = Math.min(Math.floor(n), group.syms.length);
+    });
+    return out;
+  }
+
+  function withStars(saved, groupId, own) {
+    const box = bestStars(saved);
+    if (!GROUPS_BY_ID[groupId]) return box;
+    if ((Number(own) || 0) > (box[groupId] || 0)) box[groupId] = Math.min(Number(own), GROUPS_BY_ID[groupId].syms.length);
+    return box;
+  }
+
+  return {
+    SYMBOLS,
+    BY_SYM,
+    GROUPS,
+    GROUPS_BY_ID,
+    LINES,
+    lines,
+    spoken,
+    steps,
+    stepPrompt,
+    partLead,
+    keyLine,
+    isThis,
+    repeatLine,
+    judgeSay,
+    respond,
+    pick,
+    stars,
+    bestStars,
+    withStars,
+    shuffle,
+  };
+});

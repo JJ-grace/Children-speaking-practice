@@ -1,0 +1,189 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const zy = require("../js/zhuyin.js");
+const flow = require("../js/flow.js");
+const judge = require("../js/judge.js");
+
+const INITIALS = "ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙ";
+
+test("認識注音 covers all 21 initials and ㄧㄨㄩ, each once, with a picture word", () => {
+  const all = zy.GROUPS.flatMap((group) => group.syms);
+  assert.equal(all.length, 24);
+  assert.equal(new Set(all).size, 24);
+  assert.deepEqual(Array.from(INITIALS + "ㄧㄨㄩ"), all);
+  zy.SYMBOLS.forEach((row) => {
+    assert.ok(row.word && row.emoji, row.sym);
+    assert.ok(row.say && row.say.length === 1, row.sym);
+    assert.ok(row.sound.includes(row.say), `${row.sym}: its voice character also counts when heard`);
+  });
+  zy.GROUPS.forEach((group) => {
+    assert.ok(group.syms.length >= 3 && group.syms.length <= 4, group.id);
+    assert.equal(group.title, group.syms.join(""));
+  });
+});
+
+test("the picture word starts with the symbol's sound", () => {
+  // First characters the built-in reading table does not list.
+  const extra = { 大: "ㄉ", 恐: "ㄎ", 獅: "ㄕ", 熱: "ㄖ", 嘴: "ㄗ" };
+  const medial = { ㄧ: "衣", ㄨ: "烏", ㄩ: "魚" };
+  zy.SYMBOLS.forEach((row) => {
+    const first = Array.from(row.word)[0];
+    if (medial[row.sym]) {
+      assert.equal(first, medial[row.sym]);
+      return;
+    }
+    const readings = (judge.PHONES[first] || []).map((r) => r.i);
+    const initial = readings.length ? readings[0] : extra[first];
+    assert.equal(initial, row.sym, `${row.word} should start with ${row.sym}`);
+  });
+});
+
+test("a lesson meets each symbol, then finds each by sound, then says each alone", () => {
+  let seed = 7;
+  const rng = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+  zy.GROUPS.forEach((group) => {
+    const steps = zy.steps(group, rng);
+    const n = group.syms.length;
+    assert.equal(steps.length, n * 3);
+    assert.deepEqual(steps.slice(0, n).map((s) => s.sym), group.syms);
+    assert.ok(steps.slice(0, n).every((s) => s.type === "meet"));
+    const find = steps.slice(n, 2 * n);
+    const say = steps.slice(2 * n);
+    assert.ok(find.every((s) => s.type === "find"));
+    assert.ok(say.every((s) => s.type === "say"));
+    assert.deepEqual(find.map((s) => s.sym).sort(), group.syms.slice().sort());
+    assert.deepEqual(say.map((s) => s.sym).sort(), group.syms.slice().sort());
+    find.forEach((s) => assert.deepEqual(s.cards.slice().sort(), group.syms.slice().sort()));
+    // The symbol just practised is never asked again right away.
+    assert.notEqual(find[0].sym, group.syms[n - 1]);
+    assert.notEqual(say[0].sym, find[n - 1].sym);
+  });
+});
+
+test("prompts: meet says the picture word, find only says the sound, say shows no answer", () => {
+  assert.deepEqual(zy.stepPrompt({ type: "meet", sym: "ㄅ" }), ["這是ㄅ。", "ㄅ，冰淇淋的ㄅ。", "跟我說：ㄅ"]);
+  assert.deepEqual(zy.stepPrompt({ type: "find", sym: "ㄆ" }), ["ㄆ在哪裡？"]);
+  assert.deepEqual(zy.stepPrompt({ type: "say", sym: "ㄇ" }), ["這是什麼？說說看。"]);
+  assert.equal(zy.partLead(null, { type: "meet" }), zy.LINES.start);
+  assert.equal(zy.partLead({ type: "meet" }, { type: "find" }), zy.LINES.toFind);
+  assert.equal(zy.partLead({ type: "find" }, { type: "say" }), zy.LINES.toSay);
+  assert.equal(zy.partLead({ type: "find" }, { type: "find" }), "");
+});
+
+test("a spoken symbol counts when the phone writes a same-sound character, the pinyin or the picture word", () => {
+  const opts = { normalize: judge.normalizeHeard };
+  assert.equal(zy.judgeSay("ㄅ", "播", opts).level, "got-it");
+  assert.equal(zy.judgeSay("ㄅ", "ㄅ", opts).level, "got-it");
+  assert.equal(zy.judgeSay("ㄅ", "Bo", opts).level, "got-it");
+  assert.equal(zy.judgeSay("ㄅ", "冰淇淋", opts).level, "got-it");
+  assert.equal(zy.judgeSay("ㄑ", "7", opts).level, "got-it");
+  assert.equal(zy.judgeSay("ㄕ", "獅", opts).level, "got-it");
+  // A neighbouring sound is not the same symbol.
+  assert.equal(zy.judgeSay("ㄅ", "坡", opts).level, "try");
+  assert.equal(zy.judgeSay("ㄓ", "資", opts).level, "try");
+  assert.equal(zy.judgeSay("ㄙ", "師", opts).level, "try");
+  // Inside a long sentence a common character (是) does not count by chance.
+  assert.equal(zy.judgeSay("ㄕ", "我覺得是這個", opts).level, "try");
+  assert.equal(zy.judgeSay("ㄅ", "", opts).level, "none");
+});
+
+test("saying alone: picture hint, then the symbol to repeat, then praise and go on", () => {
+  const step = { type: "say", sym: "ㄈ" };
+  const miss = { level: "try" };
+  let attempts = 1;
+  let r = zy.respond(step, miss, attempts, flow.selfPacedStep("try", attempts, { canListen: true }));
+  assert.deepEqual(r.lines, ["看看圖片，飛機的……"]);
+  assert.equal(r.then, "listen");
+  assert.ok(r.pic);
+  attempts = 2;
+  r = zy.respond(step, miss, attempts, flow.selfPacedStep("try", attempts, { canListen: true }));
+  assert.deepEqual(r.lines, ["這是ㄈ。", "跟我說：ㄈ"]);
+  assert.equal(r.then, "listen");
+  attempts = 3;
+  r = zy.respond(step, miss, attempts, flow.selfPacedStep("try", attempts, { canListen: true }));
+  assert.equal(r.then, "next");
+  assert.equal(r.own, false);
+  // Right after the picture hint still counts as the child's own.
+  r = zy.respond(step, { level: "got-it" }, 1, flow.selfPacedStep("got-it", 1, {}));
+  assert.deepEqual(r.lines, ["對！", "ㄈ，飛機的ㄈ。"]);
+  assert.equal(r.own, true);
+  r = zy.respond(step, { level: "got-it" }, 2, flow.selfPacedStep("got-it", 2, {}));
+  assert.equal(r.own, false);
+  // No microphone: the pet says it and the big 下一個 waits.
+  r = zy.respond(step, { level: "none" }, 1, flow.selfPacedStep("none", 1, { reason: "not-allowed" }));
+  assert.equal(r.then, "wait");
+  assert.deepEqual(r.lines, ["這是ㄈ。", "ㄈ，飛機的ㄈ。"]);
+});
+
+test("meeting a symbol: repeat after the pet, never stuck", () => {
+  const step = { type: "meet", sym: "ㄉ" };
+  let r = zy.respond(step, { level: "got-it" }, 0, flow.selfPacedStep("got-it", 0, {}));
+  assert.equal(r.then, "next");
+  r = zy.respond(step, { level: "try" }, 1, flow.selfPacedStep("try", 1, { canListen: true }));
+  assert.deepEqual(r.lines, ["我們再聽一次。", "跟我說：ㄉ"]);
+  r = zy.respond(step, { level: "try" }, 3, flow.selfPacedStep("try", 3, { canListen: true }));
+  assert.equal(r.then, "next");
+});
+
+test("choosing the card: wrong card is named, second miss shows the right one", () => {
+  const step = { type: "find", sym: "ㄅ", cards: ["ㄆ", "ㄅ", "ㄇ"] };
+  let r = zy.pick(step, "ㄅ", 0);
+  assert.ok(r.ok && r.coin);
+  assert.deepEqual(r.lines, ["對了！", "這是ㄅ。"]);
+  r = zy.pick(step, "ㄆ", 0);
+  assert.ok(!r.ok && !r.hint);
+  assert.deepEqual(r.lines, ["這是ㄆ。", "再找找ㄅ。"]);
+  r = zy.pick(step, "ㄇ", 1);
+  assert.ok(r.hint);
+  assert.deepEqual(r.lines, ["這是ㄇ。", "ㄅ在這裡。"]);
+  r = zy.pick(step, "ㄅ", 2);
+  assert.ok(r.ok && !r.coin);
+});
+
+test("stars count symbols said alone and the best per group is kept", () => {
+  const group = zy.GROUPS_BY_ID["zy-1"];
+  const log = [
+    { type: "meet", own: true }, { type: "find", own: true },
+    { type: "say", own: true }, { type: "say", own: false }, { type: "say", own: true },
+  ];
+  assert.deepEqual(zy.stars(log, group), { own: 2, total: 4 });
+  let saved = zy.withStars({}, "zy-1", 2);
+  saved = zy.withStars(saved, "zy-1", 1);
+  assert.equal(saved["zy-1"], 2);
+  saved = zy.withStars(saved, "zy-1", 9);
+  assert.equal(saved["zy-1"], 4);
+  assert.deepEqual(zy.bestStars({ "zy-3": "2", bogus: 5, "zy-2": -1 }), { "zy-3": 2 });
+});
+
+test("every line is recorded, and the voice gets a same-sound character for each symbol", () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "../audio/manifest.json"), "utf8")).byText;
+  zy.lines().forEach((line) => {
+    const src = manifest[line];
+    assert.ok(src, `no clip for ${line}`);
+    assert.ok(fs.statSync(path.join(__dirname, "..", src)).size > 400, line);
+  });
+  assert.equal(zy.spoken("ㄅ，冰淇淋的ㄅ。"), "玻，冰淇淋的玻。");
+  assert.equal(zy.spoken("看看圖片，飛機的……"), "看看圖片，飛機的");
+  assert.ok(zy.lines().every((line) => !zy.spoken(line).match(/[\u3105-\u3129]/)), "no bare symbol reaches the voice");
+  const { list } = require("../scripts/inventory.js");
+  const row = list.find((item) => item.text === "跟我說：ㄖ");
+  assert.equal(row.spoken, "跟我說：日");
+});
+
+test("no line names 波波, so another pet never falls back to the phone voice", () => {
+  zy.lines().forEach((line) => assert.ok(!line.includes("波波"), line));
+});
+
+test("the home screen opens 注音 and its screens are wired", () => {
+  const src = fs.readFileSync(path.join(__dirname, "../js/app.js"), "utf8");
+  const home = src.slice(src.indexOf("function renderHome"), src.indexOf("function renderSession"));
+  assert.match(home, /\["zhuyin", "zhuyin", "注音"/);
+  assert.match(src, /zhuyin: renderZhuyin/);
+  assert.match(src, /"zhuyin-play": renderZhuyinPlay/);
+  assert.equal(flow.barFor("zhuyin-play").left, "home");
+  const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
+  assert.ok(html.indexOf("js/zhuyin.js") > 0 && html.indexOf("js/zhuyin.js") < html.indexOf("js/app.js"));
+  assert.ok(require("../js/icons.js").svg("zhuyin").startsWith("<svg"));
+});
