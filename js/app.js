@@ -4175,7 +4175,11 @@
       if (list) list.innerHTML = missCards(currentReport().misses);
     });
     if (speech.loadManifest) {
-      speech.loadManifest("audio/manifest.json").then(() => {
+      // The deploy writes its commit into <meta name="app-build">; asking with it gets the
+      // manifest of this build, not a copy the phone kept from an older one.
+      const buildMeta = document.querySelector('meta[name="app-build"]');
+      const build = (buildMeta && buildMeta.getAttribute("content")) || "dev";
+      speech.loadManifest(build === "dev" ? "audio/manifest.json" : `audio/manifest.json?v=${build}`).then(() => {
         if (S.route === "who") speech.speak(petsApi.lines.who);
       });
     }

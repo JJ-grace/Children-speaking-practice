@@ -32,6 +32,20 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v6
 
+      # Phones keep index.html, js and css for a while after a deploy. Give every js/css
+      # address this commit as ?v=, write the commit into <meta name="app-build">, and write
+      # version.json, which js/update-check.js asks to move an open page to the new build.
+      - name: Stamp build
+        run: |
+          BUILD="${GITHUB_SHA::12}"
+          sed -i -E "s#((src|href)=\"(js|css)/[^\"?]+)\"#\1?v=${BUILD}\"#g" index.html
+          sed -i "s#<meta name=\"app-build\" content=\"dev\">#<meta name=\"app-build\" content=\"${BUILD}\">#" index.html
+          printf '{"build":"%s"}\n' "$BUILD" > version.json
+          grep -q "content=\"${BUILD}\"" index.html
+          grep -q "js/app.js?v=${BUILD}" index.html
+          grep -q "css/app.css?v=${BUILD}" index.html
+          grep -q "js/update-check.js?v=${BUILD}" index.html
+
       - name: Upload site
         uses: actions/upload-pages-artifact@v5
         with:
