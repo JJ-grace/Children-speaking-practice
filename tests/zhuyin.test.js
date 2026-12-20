@@ -376,3 +376,56 @@ test("認識注音 has 下一題 on every question and moves on quickly", () => 
   assert.doesNotMatch(list, /zy-group/, "no group to pick");
   assert.match(list, /data-act="zy-open"/);
 });
+
+test("玩法: 看注音選圖片 and 看圖片選注音 rounds", () => {
+  const z = require("../js/zhuyin.js");
+  assert.deepEqual(z.MODES.map((m) => m.id), ["mix", "sym2pic", "pic2sym"]);
+  assert.equal(z.modeOf("nope").id, "mix");
+  const round = z.pickRound(2, () => 0.3, []);
+  const pics = z.modeSteps(round, () => 0.3, 2, "sym2pic");
+  assert.equal(pics.length, 4);
+  pics.forEach((step) => {
+    assert.equal(step.type, "sym2pic");
+    assert.equal(step.cards.length, 3);
+    assert.ok(step.cards.includes(step.sym));
+    assert.equal(step.quiet, true, "中等 reads the symbol, it is not said");
+  });
+  assert.deepEqual(z.stepPrompt(pics[0]), []);
+  assert.deepEqual(z.againLines(pics[0]), [`這是${pics[0].sym}。`]);
+  assert.equal(z.partLead(null, pics[0]), "看注音，找出對的圖片。");
+  const easy = z.modeSteps(round, () => 0.3, 1, "sym2pic");
+  assert.deepEqual(z.stepPrompt(easy[0]), [`這是${easy[0].sym}。`], "簡單 hears the symbol");
+  const syms = z.modeSteps(round, () => 0.3, 3, "pic2sym");
+  syms.forEach((step) => {
+    assert.equal(step.cards.length, 4);
+    assert.deepEqual(z.stepPrompt(step), [z.BY_SYM[step.sym].word]);
+  });
+  assert.equal(z.partLead(null, syms[0]), "看圖片，找出對的注音。");
+  assert.equal(z.modeSteps(round, () => 0.3, 2, "mix").some((step) => step.type === "find"), true);
+});
+
+test("玩法: no wrong choice that would also be right", () => {
+  const z = require("../js/zhuyin.js");
+  const first = (owner) => z.SPELL[z.BY_SYM[owner].word].split(" ")[0];
+  for (let i = 0; i < 200; i += 1) {
+    for (const mode of ["sym2pic", "pic2sym"]) {
+      z.modeSteps(z.pickRound(3, undefined, []), undefined, 3, mode).forEach((step) => {
+        step.cards.filter((card) => card !== step.sym).forEach((card) => {
+          if (mode === "sym2pic") assert.ok(!first(card).includes(step.sym), `${card}'s picture also has ${step.sym}`);
+          else assert.ok(!first(step.sym).includes(card), `${z.BY_SYM[step.sym].word} also has ${card}`);
+        });
+      });
+    }
+  }
+});
+
+test("玩法: a tap in a picture question, and its stars", () => {
+  const z = require("../js/zhuyin.js");
+  const step = { type: "pic2sym", sym: "ㄅ", cards: ["ㄅ", "ㄆ", "ㄇ"] };
+  assert.deepEqual(z.pickPic(step, "ㄅ", 0, 2), { ok: true, lines: ["對了！", z.keyLine("ㄅ")], coin: true, then: "next" });
+  assert.deepEqual(z.pickPic(step, "ㄆ", 0, 2).lines, ["這是ㄆ。", "我們再聽一次。", z.BY_SYM["ㄅ"].word]);
+  assert.equal(z.pickPic(step, "ㄆ", 1, 2).hint, true);
+  assert.deepEqual(z.pickPic({ type: "sym2pic", sym: "ㄅ" }, "ㄆ", 0, 3).lines, ["我們再聽一次。", "這是ㄅ。"]);
+  const log = [{ type: "pic2sym", own: true }, { type: "pic2sym", own: false }, { type: "pic2sym", own: true }];
+  assert.deepEqual(z.stars(log, { syms: ["ㄅ", "ㄆ", "ㄇ", "ㄈ"] }), { own: 2, total: 4 });
+});

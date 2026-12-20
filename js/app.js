@@ -1850,6 +1850,25 @@
     speech.speak(level.say);
   }
 
+  // The 玩法 chips: 混合, 看注音選圖片, 看圖片選注音. The pet says each one aloud.
+  function setZyMode(id) {
+    const mode = zhuyinApi.modeOf(id);
+    S.meta.zhuyinMode = mode.id;
+    store.saveMeta(S.meta);
+    render();
+    speech.cancel();
+    speech.unlock();
+    speech.speak(mode.say);
+  }
+
+  function zyMode() {
+    return zhuyinApi.modeOf(S.meta && S.meta.zhuyinMode).id;
+  }
+
+  // Questions answered by a tap (no microphone).
+  const ZY_TAP = ["find", "spell", "sym2pic", "pic2sym"];
+  const zyTap = (step) => !!step && ZY_TAP.includes(step.type);
+
   function currentZy() {
     const zy = S.zy;
     if (!zy) return null;
@@ -1868,7 +1887,7 @@
     clearTimeout(zyTimer);
     const level = zyLevel();
     const group = zhuyinApi.pickRound(level, undefined, S.meta && S.meta.zhuyinKnown);
-    S.zy = { id: group.id, group, level, steps: zhuyinApi.mixedSteps(group, undefined, level), at: 0, attempts: 0, wrongs: 0, phase: "prompt", say: "", heard: "", log: [], ticket: 0 };
+    S.zy = { id: group.id, group, level, mode: zyMode(), steps: zhuyinApi.modeSteps(group, undefined, level, zyMode()), at: 0, attempts: 0, wrongs: 0, phase: "prompt", say: "", heard: "", log: [], ticket: 0 };
     S.route = "zhuyin-play";
     runZyStep();
   }
@@ -1898,7 +1917,7 @@
     zy.say = prompt.join("");
     render();
     const lines = [lead].concat(prompt).filter(Boolean);
-    if (step.type === "find" || step.type === "spell") {
+    if (zyTap(step)) {
       speech.speakSeq(lines);
       return;
     }
@@ -1923,7 +1942,7 @@
 
   function zyListen(auto) {
     const cur = currentZy();
-    if (!cur || !cur.step || cur.step.type === "find" || cur.step.type === "spell") return;
+    if (!cur || !cur.step || zyTap(cur.step)) return;
     const { zy } = cur;
     clearTimeout(zyTimer);
     zy.ticket += 1;
@@ -2042,14 +2061,14 @@
   // Also a tap on a spelling in 聽詞語，選注音 (sym is then the spelling).
   function zyPick(sym) {
     const cur = currentZy();
-    if (!cur || !cur.step || (cur.step.type !== "find" && cur.step.type !== "spell") || zy0Done(cur.zy)) return;
+    if (!cur || !zyTap(cur.step) || zy0Done(cur.zy)) return;
     const { zy, group, step } = cur;
     clearTimeout(zyTimer);
     speech.cancel();
     speech.unlock();
-    const res = step.type === "spell"
-      ? zhuyinApi.pickSpell(step, sym, zy.wrongs, zy.level)
-      : zhuyinApi.pick(step, sym, zy.wrongs, zy.level);
+    const res = step.type === "spell" ? zhuyinApi.pickSpell(step, sym, zy.wrongs, zy.level)
+      : step.type === "find" ? zhuyinApi.pick(step, sym, zy.wrongs, zy.level)
+        : zhuyinApi.pickPic(step, sym, zy.wrongs, zy.level);
     zy.tapped = sym;
     zy.say = res.lines.join("");
     zy.ticket += 1;
@@ -2065,9 +2084,10 @@
     }
     zy.phase = "feedback";
     zy.level = "got-it";
-    zy.log.push({ type: "find", own: res.coin, sym: step.sym });
+    const kind = step.type === "sym2pic" || step.type === "pic2sym" ? step.type : "find";
+    zy.log.push({ type: kind, own: res.coin, sym: step.sym });
     eventsApi.record({
-      itemId: `${group.id}-find-${step.sym}`,
+      itemId: `${group.id}-${kind}-${step.sym}`,
       category: "zhuyin",
       focus: step.sym,
       attempt: zy.wrongs + 1,
@@ -2116,10 +2136,10 @@
     clearTimeout(zyTimer);
     zy.ticket += 1;
     const ticket = zy.ticket;
-    if (step.type === "find" || step.type === "spell") {
+    if (zyTap(step)) {
       speech.cancel();
       speech.unlock();
-      speech.speakSeq(zhuyinApi.stepPrompt(step));
+      speech.speakSeq(zhuyinApi.againLines(step));
       return;
     }
     // Once the pet has said the symbol for the child, 再聽一次 plays it again.
@@ -2160,6 +2180,16 @@
     return `
       <div data-screen="zhuyin" class="view">
         <h1>認識注音</h1>
+        <p class="zy-label">玩法</p>
+        <div class="zy-modes" role="radiogroup" aria-label="玩法">
+          ${zhuyinApi.MODES.map((row) => `
+            <button type="button" class="zy-mode ${row.id === zyMode() ? "on" : ""}" data-act="zy-mode" data-id="${row.id}" role="radio" aria-checked="${row.id === zyMode()}">
+              <span aria-hidden="true">${row.icon}</span>
+              <span>${esc(row.name)}</span>
+            </button>
+          `).join("")}
+        </div>
+        <p class="zy-label">難度</p>
         <div class="zy-levels" role="radiogroup" aria-label="難度">
           ${zhuyinApi.LEVELS.map((row) => `
             <button type="button" class="zy-level ${row.id === level.id ? "on" : ""}" data-act="zy-level" data-id="${row.id}" role="radio" aria-checked="${row.id === level.id}">
@@ -2201,8 +2231,13 @@
         </div>
       `;
     }
-    const STAGES = { meet: "聽一聽，跟我說", find: "聽注音，選字卡", spell: "聽詞語，選注音", say: "看注音，自己說" };
-    const tapStep = step.type === "find" || step.type === "spell";
+    const STAGES = { meet: "聽一聽，跟我說", find: "聽注音，選字卡", spell: "聽詞語，選注音", say: "看注音，自己說", sym2pic: "看注音，選圖片", pic2sym: "看圖片，選注音" };
+    const tapStep = zyTap(step);
+    const mark = (choice) => [
+      zy.phase === "feedback" && choice === step.sym ? "ok" : "",
+      zy.hint && choice === step.sym && zy.phase !== "feedback" ? "hinted" : "",
+      zy.tapped === choice && choice !== step.sym ? "miss" : "",
+    ].filter(Boolean).join(" ");
     const dots = zy.steps.map((_, index) => `<i class="${index < zy.at ? "on" : index === zy.at ? "now" : ""}"></i>`).join("");
     const listening = zy.phase === "listening";
     // On 選字卡 the words of a miss (「再找找ㄅ」) stay unwritten, so the child finds the card by
@@ -2221,6 +2256,26 @@
             ].filter(Boolean).join(" ");
             return `<button type="button" class="zy-card ${cls}" data-act="zy-card" data-sym="${esc(sym)}" aria-label="注音卡 ${esc(sym)}">${esc(sym)}</button>`;
           }).join("")}
+        </div>
+      `;
+    } else if (step.type === "sym2pic") {
+      // The words under the pictures stay unwritten: the child reads the symbol, not the word.
+      body = `
+        <button type="button" class="zy-big" data-act="zy-again" aria-label="注音 ${esc(step.sym)}，再聽一次">${esc(step.sym)}</button>
+        <p class="lead">哪一張圖是這個注音？</p>
+        <div class="zy-pics n${step.cards.length}">
+          ${step.cards.map((sym) => {
+            const row = zhuyinApi.BY_SYM[sym];
+            return `<button type="button" class="zy-pic-pick ${mark(sym)}" data-act="zy-card" data-sym="${esc(sym)}" aria-label="圖片 ${esc(row.word)}"><img class="zy-pic-img" src="img/zhuyin/${esc(row.pic)}.webp" alt="" draggable="false"></button>`;
+          }).join("")}
+        </div>
+      `;
+    } else if (step.type === "pic2sym") {
+      body = `
+        ${zyPicture(step.sym, false).replace(/<span class="zy-pic-word">[^<]*<\/span>/, "")}
+        <p class="lead">這是哪一個注音？</p>
+        <div class="zy-cards n${step.cards.length}">
+          ${step.cards.map((sym) => `<button type="button" class="zy-card ${mark(sym)}" data-act="zy-card" data-sym="${esc(sym)}" aria-label="注音卡 ${esc(sym)}">${esc(sym)}</button>`).join("")}
         </div>
       `;
     } else if (step.type === "spell") {
@@ -3614,6 +3669,7 @@
     if (act === "zhuyin") { openZhuyinList(); return; }
     if (act === "zy-open") { openZhuyin(); return; }
     if (act === "zy-level") { setZyLevel(el.dataset.id); return; }
+    if (act === "zy-mode") { setZyMode(el.dataset.id); return; }
     if (act === "zy-mic") { zyListen(false); return; }
     if (act === "zy-stop") { speech.stopListen(); return; }
     if (act === "zy-again") { zyAgain(); return; }

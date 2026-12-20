@@ -325,6 +325,8 @@
         zhuyin2: saved.zhuyin2 && typeof saved.zhuyin2 === "object" && !Array.isArray(saved.zhuyin2) ? saved.zhuyin2 : {},
         zhuyin3: saved.zhuyin3 && typeof saved.zhuyin3 === "object" && !Array.isArray(saved.zhuyin3) ? saved.zhuyin3 : {},
         // Symbols the child has said alone in 認識注音 (new rounds lean toward the others).
+        // How 認識注音 is played: mix, sym2pic (看注音選圖片) or pic2sym (看圖片選注音).
+        zhuyinMode: ["mix", "sym2pic", "pic2sym"].includes(saved.zhuyinMode) ? saved.zhuyinMode : "mix",
         zhuyinKnown: Array.isArray(saved.zhuyinKnown) ? saved.zhuyinKnown.filter((sym) => typeof sym === "string").slice(0, 60) : [],
       };
     }
