@@ -1281,7 +1281,12 @@ body {
 .zy-pic-pick.ok { border-color: var(--teal); background: #e7f6f1; box-shadow: 0 5px 0 #a9dcc8; }
 .zy-pic-pick.hinted { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(246, 196, 83, 0.5), 0 5px 0 #eadbc6; animation: soft-bounce 0.9s ease infinite; }
 .zy-pic-pick.miss { opacity: 0.55; }
-[data-step="sym2pic"] .zy-big { width: 136px; height: 136px; font-size: 92px; }
+.zy-word-spell {
+  display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 18px; margin: 8px auto 4px; max-width: 100%;
+  padding: 12px 22px; border: 2px solid #eadbc6; border-radius: 28px; background: #fff6e6;
+  box-shadow: 0 6px 0 #eadbc6; font: inherit; font-size: 52px; line-height: 1.1; font-weight: 800; color: #7b5a45;
+}
+.zy-word-spell span { white-space: nowrap; }
 .zy-levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 2px; }
 .zy-level {
   display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px;

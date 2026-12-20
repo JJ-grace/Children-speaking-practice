@@ -2259,10 +2259,11 @@
         </div>
       `;
     } else if (step.type === "sym2pic") {
-      // The words under the pictures stay unwritten: the child reads the symbol, not the word.
+      // The word's whole spelling, and pictures without their words: the child reads the
+      // spelling to find the picture.
       body = `
-        <button type="button" class="zy-big" data-act="zy-again" aria-label="注音 ${esc(step.sym)}，再聽一次">${esc(step.sym)}</button>
-        <p class="lead">哪一張圖是這個注音？</p>
+        <button type="button" class="zy-word-spell" data-act="zy-again" aria-label="注音 ${esc(step.spell)}，再聽一次">${step.spell.split(" ").map((syl) => `<span>${esc(syl)}</span>`).join("")}</button>
+        <p class="lead">哪一張圖是這個詞？</p>
         <div class="zy-pics n${step.cards.length}">
           ${step.cards.map((sym) => {
             const row = zhuyinApi.BY_SYM[sym];
@@ -2273,9 +2274,12 @@
     } else if (step.type === "pic2sym") {
       body = `
         ${zyPicture(step.sym, false).replace(/<span class="zy-pic-word">[^<]*<\/span>/, "")}
-        <p class="lead">這是哪一個注音？</p>
-        <div class="zy-cards n${step.cards.length}">
-          ${step.cards.map((sym) => `<button type="button" class="zy-card ${mark(sym)}" data-act="zy-card" data-sym="${esc(sym)}" aria-label="注音卡 ${esc(sym)}">${esc(sym)}</button>`).join("")}
+        <p class="lead">哪一個是它的注音？</p>
+        <div class="zy-spells">
+          ${step.cards.map((sym) => {
+            const spell = zhuyinApi.SPELL[zhuyinApi.BY_SYM[sym].word];
+            return `<button type="button" class="zy-spell ${mark(sym)}" data-act="zy-card" data-sym="${esc(sym)}" aria-label="注音 ${esc(spell)}">${spell.split(" ").map((syl) => `<span>${esc(syl)}</span>`).join("")}</button>`;
+          }).join("")}
         </div>
       `;
     } else if (step.type === "spell") {
