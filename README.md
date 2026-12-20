@@ -18,6 +18,8 @@ python3 -m http.server 8765
 
 給 iPhone 用的公開網址是 [https://jj-grace.github.io/Children-speaking-practice/](https://jj-grace.github.io/Children-speaking-practice/)。這是 HTTPS，麥克風和語音才可以使用。
 
+部署時（`.github/workflows/pages.yml` 的 Stamp build）會在每個 js/css 網址加上 `?v=<commit>`，並寫出 `version.json`。打開的頁面在首頁或選人畫面時，會用 `js/update-check.js` 問 `version.json`，有新版就換到 `?v=<新版>` 的網址重新載入，進度存在 localStorage，不會不見。練習中途不會重新載入。
+
 ## 每天怎麼玩
 
 首頁按「開始今天的練習」。一天有四個小任務、一共八題，大約 5 到 10 分鐘：
