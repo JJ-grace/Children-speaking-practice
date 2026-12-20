@@ -55,7 +55,7 @@
     yardOpen: "院子打開了！我們去院子玩。",
     yardShut: "院子還沒打開。去商店，用金幣打開院子。",
     needTask: "先做一個小任務，再來玩。",
-    homePractice: "今天的練習，點星星開始。",
+    homePractice: "說話練習，點星星開始。",
     homeTreasure: "打開今天的寶盒吧。",
     who: "是誰要玩呢？",
     effort: "你很努力囉，我們下次再試。",
