@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Draw the pictures for five 看圖說故事 stories (group b):
-pic-sleep, pic-plant, pic-scooter, pic-rain, pic-bike.
+pic-sleep, pic-plant, pic-scooter, pic-hotpot, pic-bike.
 
 Same look and same pieces as story_art.py; the extra props are drawn here.
 It only runs on a developer's computer. Needs Python 3, Pillow, cairosvg.
@@ -431,31 +431,153 @@ def shelves(x, y):
     return out
 
 
-# ---------- rain ----------
+# ---------- hot pot ----------
 
-def house_open(x, y, s=1.0):
-    """house() with its front door swung open; x, y as for house()."""
-    return (house(x, y, s) +
-            f'<g transform="translate({x},{y}) scale({s})">'
-            f'<rect x="-24" y="-84" width="48" height="84" fill="#5e4a5a" stroke="{INK}" stroke-width="3"/>'
-            f'<path d="M24 -84 L48 -92 V-6 L24 0 Z" fill="#c99a72" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/>'
-            f'<circle cx="42" cy="-44" r="3" fill="#ffd877"/></g>')
-
-
-def wet_drips(points):
-    """Short drips running off a soaked friend."""
-    return "".join(f'<path d="M{x} {y} v14" stroke="#7fb6dd" stroke-width="4" stroke-linecap="round"/>'
-                   f'<path transform="translate({x},{y + 20})" d="M0 0 q-6 10 0 15 q6 -5 0 -15 z" fill="#9fd3f5" stroke="#6fb2dc" stroke-width="2"/>'
-                   for x, y in points)
+def cold_window(x, y, w=200, h=160):
+    """A window onto a grey, windy winter day: a bare tree, blowing leaves and wind lines."""
+    leaf = lambda lx, ly, a, c: (f'<path transform="translate({lx},{ly}) rotate({a})" d="M-8 0 Q0 -8 8 0 Q0 8 -8 0 Z" fill="{c}" stroke="{INK}" stroke-width="1.5"/>')
+    return (f'<rect x="{x - 10}" y="{y - 10}" width="{w + 20}" height="{h + 20}" rx="10" fill="#c99a72" stroke="{INK}" stroke-width="4"/>'
+            f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#d5dee8" stroke="{INK}" stroke-width="3"/>'
+            f'<path d="M{x + 40} {y + h} V{y + 70} M{x + 40} {y + 100} L{x + 14} {y + 74} M{x + 40} {y + 86} L{x + 66} {y + 56} M{x + 40} {y + 70} L{x + 30} {y + 40}" '
+            f'stroke="#8a7464" stroke-width="6" stroke-linecap="round" fill="none"/>'
+            f'<g fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round">'
+            f'<path d="M{x + 70} {y + 40} H{x + 150} q24 0 24 -18 q0 -14 -16 -14"/>'
+            f'<path d="M{x + 90} {y + 84} H{x + 180}"/>'
+            f'<path d="M{x + 60} {y + 124} H{x + 140} q20 0 20 16"/></g>'
+            + leaf(x + 120, y + 62, 30, "#e9a85b") + leaf(x + 170, y + 120, -20, "#d8884a") + leaf(x + 104, y + 108, 60, "#e9c35b"))
 
 
-def no_umbrella(x, y, s=1.0):
-    """A small umbrella in a red no-circle: 'no umbrella'."""
+def wall_room(wall="#f3e6d3", line=380):
+    return (f'<rect width="{W}" height="{H}" fill="{wall}"/>'
+            f'<rect y="{line}" width="{W}" height="{H - line}" fill="#e2c3a0"/>'
+            f'<line x1="0" y1="{line}" x2="{W}" y2="{line}" stroke="{INK}" stroke-width="3"/>')
+
+
+def dining_table(x, y, w=620):
+    """A table seen from the front with a cloth; x, y is the middle of its top edge. Covers what is behind it."""
+    return (f'<path d="M{x - w / 2 + 30} {y} H{x + w / 2 - 30} L{x + w / 2} {y + 40} H{x - w / 2} Z" fill="#f6d7a7" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
+            f'<rect x="{x - w / 2}" y="{y + 40}" width="{w}" height="{H - y}" fill="#f08a6f" stroke="{INK}" stroke-width="4"/>'
+            + "".join(f'<rect x="{x - w / 2 + 20 + i * 60}" y="{y + 40}" width="28" height="{H - y}" fill="#f6a58f"/>' for i in range(int(w // 60)))
+            + f'<rect x="{x - w / 2}" y="{y + 40}" width="{w}" height="{H - y}" fill="none" stroke="{INK}" stroke-width="4"/>')
+
+
+def tofu(x, y, s=1.0):
+    """A white tofu cube; x, y is the middle of its front face."""
+    return (f'<g transform="translate({x},{y}) scale({s})" stroke="{INK}" stroke-width="2.5" stroke-linejoin="round">'
+            '<path d="M-14 -14 L-6 -22 H22 L14 -14 Z" fill="#ffffff"/>'
+            '<path d="M14 -14 L22 -22 V6 L14 14 Z" fill="#e7e2d6"/>'
+            '<rect x="-14" y="-14" width="28" height="28" fill="#fbf8f0"/></g>')
+
+
+def meatball(x, y, s=1.0):
     return (f'<g transform="translate({x},{y}) scale({s})">'
-            f'<circle cx="0" cy="0" r="40" fill="#ffffff" stroke="#e8505b" stroke-width="7"/>'
-            f'<path d="M-26 0 Q-26 -24 0 -24 Q26 -24 26 0 Z" fill="#ffd34d" stroke="{INK}" stroke-width="3"/>'
-            f'<path d="M0 0 V22 q0 6 -6 6" fill="none" stroke="{INK}" stroke-width="3"/>'
-            f'<line x1="-28" y1="-28" x2="28" y2="28" stroke="#e8505b" stroke-width="7" stroke-linecap="round"/></g>')
+            f'<circle r="16" fill="#b97a55" stroke="{INK}" stroke-width="2.5"/>'
+            '<circle cx="-5" cy="-6" r="4.5" fill="#d9a07a"/>'
+            '<circle cx="6" cy="4" r="1.8" fill="#8a5a3c"/><circle cx="-4" cy="7" r="1.6" fill="#8a5a3c"/><circle cx="8" cy="-5" r="1.4" fill="#8a5a3c"/></g>')
+
+
+def greens(x, y, s=1.0, angle=0):
+    """A leafy green vegetable (bok choy): green leaf with a pale stem."""
+    return (f'<g transform="translate({x},{y}) rotate({angle}) scale({s})" stroke="{INK}" stroke-width="2.5" stroke-linejoin="round">'
+            '<path d="M0 22 Q-22 6 -16 -14 Q-8 -30 0 -30 Q8 -30 16 -14 Q22 6 0 22 Z" fill="#6cc06a"/>'
+            '<path d="M0 22 Q-6 4 0 -20 Q6 4 0 22 Z" fill="#dff2c8" stroke-width="2"/>'
+            '<path d="M-2 -4 L-10 -12 M2 6 L11 -2" stroke="#4f9a4d" stroke-width="2" fill="none"/></g>')
+
+
+def hot_pot(cx, cy, rx=150, ry=40, depth=90, items="full"):
+    """A wide pot on a gas burner; cx, cy is the middle of its rim. items: 'full', 'empty'."""
+    k = rx / 150
+    body = (f'<path d="M{cx - rx} {cy} Q{cx - rx} {cy + depth} {cx - rx * 0.8} {cy + depth} H{cx + rx * 0.8} Q{cx + rx} {cy + depth} {cx + rx} {cy} Z" '
+            f'fill="#b8c2c8" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
+            f'<path d="M{cx - rx * 0.86:.1f} {cy + depth * 0.3:.1f} Q{cx - rx * 0.84:.1f} {cy + depth * 0.75:.1f} {cx - rx * 0.7:.1f} {cy + depth * 0.82:.1f}" fill="none" stroke="#e6edf1" stroke-width="{6 * k:.1f}" stroke-linecap="round"/>')
+    handles = (f'<rect x="{cx - rx - 34 * k:.1f}" y="{cy + 14 * k:.1f}" width="{38 * k:.1f}" height="{16 * k:.1f}" rx="{6 * k:.1f}" fill="#5a4436"/>'
+               f'<rect x="{cx + rx - 4 * k:.1f}" y="{cy + 14 * k:.1f}" width="{38 * k:.1f}" height="{16 * k:.1f}" rx="{6 * k:.1f}" fill="#5a4436"/>')
+    burner = (f'<rect x="{cx - rx * 0.9:.1f}" y="{cy + depth + 14 * k:.1f}" width="{rx * 1.8:.1f}" height="{34 * k:.1f}" rx="{8 * k:.1f}" fill="#7d8894" stroke="{INK}" stroke-width="3"/>'
+              f'<circle cx="{cx + rx * 0.62:.1f}" cy="{cy + depth + 31 * k:.1f}" r="{8 * k:.1f}" fill="#d8dde2" stroke="{INK}" stroke-width="2"/>'
+              + "".join(f'<path d="M{cx + dx * k:.1f} {cy + depth + 14 * k:.1f} q{-6 * k:.1f} {-8 * k:.1f} 0 {-14 * k:.1f} q{6 * k:.1f} {6 * k:.1f} 0 {14 * k:.1f} Z" fill="#6fb2e8"/>'
+                        for dx in (-60, -30, 0, 30, 60)))
+    rim = f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="#9aa6ae" stroke="{INK}" stroke-width="4"/>'
+    soup = f'<ellipse cx="{cx}" cy="{cy + 4 * k:.1f}" rx="{rx - 12 * k:.1f}" ry="{ry - 8 * k:.1f}" fill="#f4c27a"/>'
+    stuff = ""
+    if items == "full":
+        f = lambda dx, dy: (cx + dx * rx, cy + dy * ry)
+        gs = [(-0.62, -0.05, -30), (-0.42, 0.3, 10), (-0.5, -0.4, 50)]
+        ts = [(-0.08, -0.35), (0.12, 0.2), (-0.16, 0.25)]
+        ms = [(0.42, -0.3), (0.62, 0.1), (0.38, 0.35)]
+        stuff += "".join(greens(*f(dx, dy), 1.05 * k, a) for dx, dy, a in gs)
+        stuff += "".join(tofu(*f(dx, dy), 1.0 * k) for dx, dy in ts)
+        stuff += "".join(meatball(*f(dx, dy), 1.05 * k) for dx, dy in ms)
+    elif items == "empty":
+        stuff += "".join(f'<ellipse cx="{cx + dx * rx:.1f}" cy="{cy + dy * ry:.1f}" rx="{5 * k:.1f}" ry="{2.5 * k:.1f}" fill="#e8a95a"/>' for dx, dy in [(-0.3, 0.1), (0.2, -0.2), (0.4, 0.3)])
+    return burner + handles + body + rim + soup + stuff
+
+
+def hot_steam(x, y, s=1.0, color="#ffffff"):
+    """Steam rising from hot food."""
+    return (f'<g transform="translate({x},{y}) scale({s})" fill="none" stroke="{color}" stroke-width="7" stroke-linecap="round" opacity="0.9">'
+            + "".join(f'<path d="M{dx} 0 q-14 -20 0 -40 q14 -20 0 -40"/>' for dx in (-40, 0, 40)) + '</g>')
+
+
+def rice_bowl(x, y, s=1.0, color="#ffffff", band="#7cc0ef"):
+    return (f'<g transform="translate({x},{y}) scale({s})">'
+            f'<path d="M-34 -16 Q-34 16 0 18 Q34 16 34 -16 Z" fill="{color}" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/>'
+            f'<path d="M-30 -2 Q0 8 30 -2" fill="none" stroke="{band}" stroke-width="4"/>'
+            f'<ellipse cx="0" cy="-16" rx="34" ry="8" fill="#f1f7fb" stroke="{INK}" stroke-width="3"/></g>')
+
+
+def chopsticks(x, y, angle=-20, s=1.0):
+    return (f'<g transform="translate({x},{y}) rotate({angle}) scale({s})" stroke-linecap="round">'
+            f'<path d="M0 0 L90 -6 M0 8 L90 6" stroke="{INK}" stroke-width="8"/>'
+            f'<path d="M0 0 L90 -6 M0 8 L90 6" stroke="#d9a46b" stroke-width="5"/></g>')
+
+
+# scarf in each friend's sprite space (256 px): neck band from (x1, y1) to (x2, y2) and a hanging tail
+SCARF_FIT = {
+    "dog": (64, 150, 200, 150, 92),
+    "panda": (56, 140, 204, 142, 86),
+}
+
+
+def scarf(kind, color="#e8505b", stripe="#ffffff"):
+    x1, y1, x2, y2, tx = SCARF_FIT[kind]
+    mid = (x1 + x2) / 2
+    band = (f'M{x1} {y1} Q{mid} {y1 + 30} {x2} {y2} L{x2 + 2} {y2 + 24} Q{mid} {y1 + 58} {x1 - 2} {y1 + 24} Z')
+    tail = f'M{tx - 14} {y1 + 30} L{tx - 22} {y1 + 92} H{tx + 8} L{tx + 12} {y1 + 34} Z'
+    return (f'<path d="{tail}" fill="{color}" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
+            f'<path d="M{tx - 21} {y1 + 74} H{tx + 9} M{tx - 22} {y1 + 84} H{tx + 8}" stroke="{stripe}" stroke-width="4"/>'
+            f'<path d="{band}" fill="{color}" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
+            f'<path d="M{x1 + 20} {y1 + 22} Q{mid} {y1 + 46} {x2 - 20} {y2 + 22}" fill="none" stroke="{stripe}" stroke-width="4"/>')
+
+
+def shiver(x, y, s=1.0, flip=False):
+    """Zig-zag 'brrr' lines beside a friend who feels cold."""
+    f = -1 if flip else 1
+    return (f'<g transform="translate({x},{y}) scale({f * s},{s})" fill="none" stroke="#7fb6dd" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">'
+            '<path d="M0 0 l10 10 l-10 10 l10 10 l-10 10"/><path d="M22 8 l8 8 l-8 8 l8 8"/></g>')
+
+
+def blow(x, y, s=1.0, angle=0):
+    """Puff lines: air blown from (x, y) towards the left."""
+    return (f'<g transform="translate({x},{y}) rotate({angle}) scale({s})" fill="none" stroke="#9fc4dc" stroke-width="5" stroke-linecap="round">'
+            '<path d="M0 -8 Q-24 -16 -44 -10"/><path d="M0 2 H-50"/><path d="M0 12 Q-24 20 -44 14"/></g>')
+
+
+def ouch(x, y, s=1.0):
+    """Red 'too hot' marks: three short spiky lines."""
+    return (f'<g transform="translate({x},{y}) scale({s})" fill="none" stroke="#e8505b" stroke-width="5" stroke-linecap="round">'
+            '<path d="M0 0 l-8 -22"/><path d="M16 -4 l0 -26"/><path d="M32 0 l8 -22"/></g>')
+
+
+def warm_glow(x, y, r=200):
+    return (f'<defs><radialGradient id="glow{x}{y}"><stop offset="0" stop-color="#ffcf8a" stop-opacity="0.75"/>'
+            f'<stop offset="1" stop-color="#ffcf8a" stop-opacity="0"/></radialGradient></defs>'
+            f'<circle cx="{x}" cy="{y}" r="{r}" fill="url(#glow{x}{y})"/>')
+
+
+def rosy(kind, color="#ff8f9e"):
+    """Bigger, redder cheeks (warm, full) in sprite space."""
+    cheeks = {"dog": [(67, 122), (161, 124)], "panda": [(66, 115), (168, 121)]}[kind]
+    return "".join(f'<ellipse cx="{cx}" cy="{cy}" rx="19" ry="13" fill="{color}" opacity="0.75"/>' for cx, cy in cheeks)
 
 
 # ---------- bike ----------
@@ -601,30 +723,55 @@ def story_scooter():
     return [p1, p2, p3, p4]
 
 
-def story_rain():
-    wet = gray_sky() + rain_cloud(170, 80) + rain_cloud(560, 60, 1.1) + grass(420, "#a9cf98", "#8db97e")
-    # 1 going out, it starts to rain
-    p1 = (gray_sky() + rain_cloud(420, 80, 1.1) + grass(420, "#a9cf98", "#8db97e")
-          + house_open(560, 440, 1.1)
-          + '<path d="M536 438 H584 Q520 520 450 604 H250 Q420 520 536 438 Z" fill="#e8dcc8" stroke="#cdbb9f" stroke-width="3"/>'
-          + rain(3, 150, 380)
-          + pet("dog-happy", 340, 565, 210) + bang(300, 250) + question(370, 240, 0.8))
-    # 2 no umbrella, soaked and sad
-    p2 = (wet + rain(1) + rain(4) + puddle(330, 560, 260)
-          + pet("dog-sad", 330, 555, 230)
-          + wet_drips([(230, 440), (430, 440), (250, 520), (415, 525)])
-          + no_umbrella(600, 300, 1.2))
-    # 3 the cat runs over and they share an umbrella
-    p3 = (wet + rain(2)
-          + umbrella(380, 250, 1.35, "#ff9aa8")
-          + speed(720, 450)
-          + pet("dog-happy", 300, 565, 200) + pet("cat-happy", 470, 565, 190, flip=True)
-          + dust(560, 555) + heart(385, 380, 0.6))
-    # 4 rain stops, a rainbow
-    p4 = (sky() + rainbow(400, 430, 340) + sun(690, 90) + cloud(130, 100, 0.8) + grass(420)
-          + puddle(160, 540) + puddle(640, 570, 90)
-          + pet("dog-jump", 300, 560, 200) + pet("cat-jump", 500, 560, 190) + closed_umbrella(620, 540, "#ff9aa8")
-          + sparkle(260, 180) + sparkle(560, 160, 0.8) + note(400, 300))
+def story_hotpot():
+    # 1: a cold winter day (grey windy window, scarves, shivering); panda and dog eat hot pot together
+    px, py, ps = 185, 505, 270
+    dx, dy, ds = 615, 505, 260
+    p1 = (wall_room("#e6e8ea", 370) + cold_window(300, 40)
+          + pet("panda-happy", px, py, ps) + on(px, py, ps, scarf("panda", "#e8505b"))
+          + pet("dog-happy", dx, dy, ds, flip=True) + on(dx, dy, ds, scarf("dog", "#7cc0ef"), flip=True)
+          + shiver(40, 280, 1.1) + shiver(760, 280, 1.1, flip=True)
+          + dining_table(400, 455, 780)
+          + hot_pot(400, 382, 120, 32, 60) + hot_steam(400, 342, 0.9)
+          + rice_bowl(170, 488, 0.9) + chopsticks(110, 508, -8, 0.8)
+          + rice_bowl(630, 488, 0.9, band="#ff9aa8") + chopsticks(600, 506, -172, 0.8))
+    # 2: what is in the pot: green vegetables, white tofu and round meatballs
+    p2 = (wall_room("#f3e6d3", 330)
+          + pet("panda-happy", 80, 440, 210) + pet("dog-happy", 722, 440, 200, flip=True)
+          + dining_table(400, 380, 820)
+          + hot_pot(400, 330, 250, 78, 150) + hot_steam(400, 236, 1.2)
+          + heart(90, 150, 0.8) + heart(712, 150, 0.8) + sparkle(250, 120, 0.8) + sparkle(560, 110, 0.7))
+    # 3: the meatball is too hot, so the dog blows on it first
+    dx, dy, ds = 250, 570, 380
+    mox, moy = sp(dx, dy, ds, 113, 133)
+    bx, by = mox + 6, moy + 104
+    spoon = (f'<path d="M{bx + 30} {by + 18} L{bx + 120} {by + 70}" stroke="{INK}" stroke-width="22" stroke-linecap="round"/>'
+             f'<path d="M{bx + 30} {by + 18} L{bx + 120} {by + 70}" stroke="#ffffff" stroke-width="15" stroke-linecap="round"/>'
+             f'<ellipse cx="{bx}" cy="{by + 14}" rx="48" ry="24" fill="#ffffff" stroke="{INK}" stroke-width="3.5"/>')
+    p3 = (wall_room("#f3e6d3", 360)
+          + pet("panda-happy", 670, 520, 230, flip=True) + question(730, 190, 0.8)
+          + pet("dog-happy", dx, dy, ds)
+          + on(dx, dy, ds, '<ellipse cx="113" cy="136" rx="17" ry="12" fill="#fff0d6"/>'
+                           '<ellipse cx="114" cy="134" rx="6" ry="7" fill="#e8848f" stroke="#7a4a3a" stroke-width="2.5"/>')
+          + blow(mox + 1, moy + 18, 1.0, -90)
+          + spoon + meatball(bx, by + 2, 1.9)
+          + f'<g fill="none" stroke="#b8c4cf" stroke-width="5" stroke-linecap="round">'
+            f'<path d="M{bx + 30} {by - 20} q30 -10 50 6 q20 14 46 0"/><path d="M{bx + 26} {by - 2} q34 -8 56 8 q20 12 44 -2"/></g>'
+          + ouch(bx + 64, by - 40, 1.2) + bang(bx + 190, by - 290, 1.0) + sweat(mox - 120, moy - 160, 1.4)
+          + dining_table(400, 555, 820)
+          + hot_pot(660, 482, 110, 30, 50))
+    # 4: full and warm: empty pot, rosy cheeks, warm glow, warm lines
+    px, py, ps = 185, 505, 270
+    dx, dy, ds = 615, 505, 260
+    p4 = (wall_room("#f6e4cc", 370) + cold_window(300, 40)
+          + warm_glow(185, 330, 220) + warm_glow(615, 330, 210)
+          + pet("panda-sleepy", px, py, ps) + on(px, py, ps, rosy("panda"))
+          + pet("dog-sleepy", dx, dy, ds, flip=True) + on(dx, dy, ds, rosy("dog"), flip=True)
+          + heat(30, 290) + heat(710, 290)
+          + dining_table(400, 455, 780)
+          + hot_pot(400, 382, 120, 32, 60, items="empty")
+          + rice_bowl(170, 488, 0.9) + rice_bowl(630, 488, 0.9, band="#ff9aa8")
+          + heart(400, 270, 1.0) + heart(340, 300, 0.6) + heart(460, 300, 0.6) + sparkle(110, 120) + sparkle(690, 120, 0.8))
     return [p1, p2, p3, p4]
 
 
@@ -666,7 +813,7 @@ STORIES = {
     "pic-sleep": story_sleep,
     "pic-plant": story_plant,
     "pic-scooter": story_scooter,
-    "pic-rain": story_rain,
+    "pic-hotpot": story_hotpot,
     "pic-bike": story_bike,
 }
 

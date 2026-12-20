@@ -64,7 +64,7 @@ const bigSym = () => (q(".zy-big") || {}).textContent;
   await sleep(100);
   check(!!q('.home-zy[data-act="zhuyin"]'), "home has its own 認識注音 button");
   check(!q('.home-tiles [data-act="zhuyin"]'), "認識注音 is not one of the small tiles");
-  check(doc.querySelectorAll(".home-tiles .tile").length === 5, "home keeps five tiles (two wide, three small)");
+  check(doc.querySelectorAll(".home-tiles .tile").length === 4, "home keeps four tiles (小遊戲 wide, three small); 故事 moved into 說話練習");
   click('.home-zy[data-act="zhuyin"]');
   await sleep(50);
   check(!q(".zy-group"), "no group to pick: one start button");

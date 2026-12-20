@@ -33,7 +33,7 @@ w.localStorage.setItem("bobo.profiles.v1", JSON.stringify({ activeId: kid, profi
 w.localStorage.setItem(`bobo.meta.v1.${kid}`, JSON.stringify({ helloSeen: true, petChosen: true, petId: "bobo" }));
 const dataNode = require(path.join(repo, "js", "data.js"));
 const dailyNode = require(path.join(repo, "js", "daily.js"));
-const STORY = process.env.STORY || "pic-beach";
+const STORY = process.env.STORY || "pic-camp";
 function todayPlan(storyId) {
   const plan = dailyNode.makePractice(dailyNode.taipeiToday(), dataNode, { profileId: kid });
   plan.tasks.forEach((task) => {
@@ -82,11 +82,7 @@ const story = dataNode.pictureStoriesById[STORY];
   await sleep(200);
   click(`[data-act="use-profile"][data-id="${kid}"]`);
   await sleep(100);
-  click('[data-act="stories"]');
-  await sleep(50);
-  check(!q('[data-act="ls-open"]'), "the 小故事 page has no 聽故事再說 button any more");
-  click('[data-act="home"]');
-  await sleep(50);
+  check(!q('.home-tiles [data-act="stories"]'), "home has no 故事 tile: the talking stories come in 說話練習");
   click('[data-act="start-day"]');
   if (!story) {
     // 聽故事再說 (STORY=kite): the same task starts by reading the first picture.

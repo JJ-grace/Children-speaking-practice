@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Draw the pictures for five 看圖說故事 stories (group c):
-pic-breakfast, pic-ball, pic-mrt, pic-cookie, pic-beach.
+pic-breakfast, pic-ball, pic-mrt, pic-cookie, pic-camp.
 
 Uses the pieces and the painted friends from story_art.py and adds the props
 these stories need. Writes img/stories/<id>-1.webp ... <id>-4.webp.
@@ -498,103 +498,194 @@ def cookie_plate(x, y, n=7, s=1.0):
             + "".join(star_cookie(x + dx * s, y + dy * s, 0.85 * s) for dx, dy in pts))
 
 
-# ---------- beach ----------
+# ---------- camp ----------
 
-def beach(sea_y=300, sand_y=360):
-    waves = "".join(f'<path d="M{x} {sea_y + 24 + (x // 90 % 2) * 24} q15 -10 30 0 t30 0" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>'
-                    for x in range(20, W, 90))
-    return (sky("#9fd8f5", "#e7f6ff")
-            + f'<rect y="{sea_y}" width="{W}" height="{sand_y - sea_y + 30}" fill="#6fc3e6"/>'
-            + f'<line x1="0" y1="{sea_y}" x2="{W}" y2="{sea_y}" stroke="#4fa8cf" stroke-width="3"/>' + waves
-            + f'<path d="M0 {sand_y} Q200 {sand_y - 18} 400 {sand_y - 4} T{W} {sand_y - 8} V{H} H0 Z" fill="#f6e2b3" stroke="#e3c58a" stroke-width="3"/>'
-            + f'<path d="M0 {sand_y + 6} Q200 {sand_y - 12} 400 {sand_y + 2} T{W} {sand_y - 2}" fill="none" stroke="#ffffff" stroke-width="5" opacity="0.8"/>'
-            + "".join(f'<circle cx="{x}" cy="{yy}" r="2.5" fill="#e3c58a"/>' for x, yy in [(60, 450), (180, 520), (330, 470), (470, 560), (610, 500), (740, 440), (90, 580), (700, 585)]))
-
-
-def shell(x, y, s=1.0, color="#ffc2d4"):
-    return (f'<g transform="translate({x},{y}) scale({s})"><path d="M-16 6 Q0 -26 16 6 Z" fill="{color}" stroke="{INK}" stroke-width="2.5"/>'
-            '<path d="M0 6 V-14 M-8 6 L-4 -10 M8 6 L4 -10" stroke="#8a6a55" stroke-width="1.5"/></g>')
+def mountains(base=390):
+    """Two rows of mountains behind the camp site; base is where they meet the grass."""
+    return (f'<path d="M-20 {base} L90 {base - 170} L170 {base - 110} L300 {base - 250} L420 {base - 120} L520 {base - 200} L650 {base - 90} L730 {base - 180} L830 {base - 60} V{base} Z" '
+            f'fill="#b9c9e8" stroke="#8fa3c9" stroke-width="3" stroke-linejoin="round"/>'
+            f'<path d="M300 {base - 250} L270 {base - 205} L290 {base - 212} L305 {base - 196} L322 {base - 214} L338 {base - 208} Z" fill="#ffffff"/>'
+            f'<path d="M520 {base - 200} L496 {base - 164} L512 {base - 170} L526 {base - 156} L540 {base - 172} Z" fill="#ffffff"/>'
+            f'<path d="M-20 {base} Q80 {base - 110} 200 {base - 80} Q300 {base - 140} 420 {base - 60} Q540 {base - 130} 660 {base - 70} Q740 {base - 110} 830 {base - 50} V{base} Z" '
+            f'fill="#9fd08f" stroke="#7fb571" stroke-width="3"/>')
 
 
-def starfish(x, y, s=1.0):
-    return f'<path d="{star_path(x, y, 22 * s, 0.5, -90)}" fill="#ffb36b" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/>'
+def pine(x, y, s=1.0, color="#6fb98a", dark="#4f9a6c"):
+    """A pointed mountain tree; x, y is the foot of the trunk."""
+    return (f'<g transform="translate({x},{y}) scale({s})" stroke="{INK}" stroke-width="3" stroke-linejoin="round">'
+            '<rect x="-10" y="-30" width="20" height="32" fill="#c99a72"/>'
+            f'<path d="M-62 -26 L0 -110 L62 -26 Z" fill="{color}"/>'
+            f'<path d="M-50 -80 L0 -160 L50 -80 Z" fill="{color}"/>'
+            f'<path d="M-36 -130 L0 -200 L36 -130 Z" fill="{color}"/>'
+            f'<path d="M0 -110 L40 -32 M0 -160 L30 -86 M0 -200 L22 -136" fill="none" stroke="{dark}" stroke-width="4" opacity="0.6"/></g>')
 
 
-def beach_umbrella(x, y, s=1.0):
-    """x, y is where the pole goes into the sand."""
-    cols = ["#ff9aa8", "#ffffff", "#ff9aa8", "#ffffff", "#ff9aa8", "#ffffff"]
-    segs = ""
-    for i, c in enumerate(cols):
-        segs += (f'<path d="M0 -260 L{-130 + i * 260 / 6:.0f} -190 Q{-130 + (i + 0.5) * 260 / 6:.0f} -206 {-130 + (i + 1) * 260 / 6:.0f} -190 Z" '
-                 f'fill="{c}" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/>')
-    return (f'<g transform="translate({x},{y}) scale({s})">'
-            f'<line x1="0" y1="0" x2="0" y2="-262" stroke="{INK}" stroke-width="9" stroke-linecap="round"/>'
-            f'<line x1="0" y1="0" x2="0" y2="-262" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>'
-            + segs + f'<circle cx="0" cy="-264" r="7" fill="#ffd877" stroke="{INK}" stroke-width="3"/></g>')
+BLUE = "#7fb2ea"
+BLUE_D = "#5a8fcc"
 
 
-def shovel(x, y, angle=0, color="#ffd34d"):
-    return (f'<g transform="translate({x},{y}) rotate({angle})" stroke="{INK}" stroke-width="3" stroke-linejoin="round">'
-            f'<rect x="-5" y="-90" width="10" height="70" rx="4" fill="{color}"/>'
-            f'<rect x="-14" y="-100" width="28" height="14" rx="6" fill="{color}"/>'
-            f'<path d="M-20 -22 H20 L14 8 Q0 18 -14 8 Z" fill="{color}"/></g>')
-
-
-SAND = "#ecc985"
-SAND_D = "#cfa35d"
-
-
-def tower(cx, base, w, h, flag=None):
-    top = base - h
-    crenel = "".join(f'<rect x="{cx - w / 2 + i * w / 4}" y="{top - 14}" width="{w / 8}" height="16" fill="{SAND}" stroke="{INK}" stroke-width="3"/>'
-                     for i in range(4)) + f'<rect x="{cx + w / 2 - w / 8}" y="{top - 14}" width="{w / 8}" height="16" fill="{SAND}" stroke="{INK}" stroke-width="3"/>'
-    f = ""
-    if flag:
-        f = (f'<line x1="{cx}" y1="{top - 14}" x2="{cx}" y2="{top - 70}" stroke="{INK}" stroke-width="4"/>'
-             f'<path d="M{cx} {top - 70} L{cx + 40} {top - 58} L{cx} {top - 46} Z" fill="{flag}" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/>')
-    return (f + crenel + f'<rect x="{cx - w / 2}" y="{top}" width="{w}" height="{h}" fill="{SAND}" stroke="{INK}" stroke-width="3"/>'
-            f'<path d="M{cx - 9} {top + 34} q9 -14 18 0 v16 h-18 z" fill="{SAND_D}" stroke="{INK}" stroke-width="2"/>')
-
-
-def sand_castle(x, y, s=1.0, big=False):
-    """x, y is the middle of the castle's bottom."""
-    out = f'<g transform="translate({x},{y}) scale({s})">'
-    out += f'<ellipse cx="0" cy="0" rx="{200 if big else 150}" ry="22" fill="{SAND_D}" opacity="0.5"/>'
-    if big:
-        out += tower(-150, 0, 70, 150, "#a6d4f5") + tower(150, 0, 70, 150, "#b5e8a8")
-    out += tower(-80, 0, 70, 170, "#ffd877") + tower(80, 0, 70, 170, "#c9b6f2")
-    out += (f'<rect x="-120" y="-110" width="240" height="110" fill="{SAND}" stroke="{INK}" stroke-width="4"/>'
-            + "".join(f'<rect x="{-120 + i * 40}" y="-126" width="20" height="18" fill="{SAND}" stroke="{INK}" stroke-width="3"/>' for i in range(6))
-            + tower(0, 0, 90, 240, "#ff9aa8")
-            + f'<path d="M-30 0 V-56 Q0 -88 30 -56 V0 Z" fill="{SAND_D}" stroke="{INK}" stroke-width="4"/>'
-            + "".join(f'<circle cx="{dx}" cy="{dy}" r="3" fill="{SAND_D}"/>' for dx, dy in [(-100, -80), (-60, -30), (60, -40), (100, -86), (-40, -150), (20, -190)])
-            + shell(-70, -20, 0.8) + shell(74, -16, 0.8, "#a6d4f5"))
+def tent(x, y, s=1.0, door="closed", glow=False):
+    """The blue tent standing; x, y is the middle of its front bottom.
+    door: closed, open (flaps tied back, dark inside) or lit (flaps back, warm light inside)."""
+    inside = {"open": "#3f5f8f", "lit": "#ffe7a3"}.get(door)
+    out = f'<g transform="translate({x},{y}) scale({s})" stroke="{INK}" stroke-width="4" stroke-linejoin="round">'
+    out += '<ellipse cx="40" cy="4" rx="230" ry="20" fill="#000000" opacity="0.10" stroke="none"/>'
+    # guy lines and stakes
+    out += ('<path d="M0 -200 L-210 6 M120 -192 L280 0" fill="none" stroke-width="2.5"/>'
+            '<path d="M-214 -6 l8 16 M276 -10 l8 16" stroke-width="5" stroke-linecap="round"/>')
+    # side of the tent (going back to the right)
+    out += f'<path d="M0 -200 L120 -192 L240 -6 L150 0 Z" fill="{BLUE_D}"/>'
+    # front
+    out += f'<path d="M0 -200 L-150 0 L150 0 Z" fill="{BLUE}"/>'
+    if door == "closed":
+        out += (f'<path d="M0 -170 L-62 0 L62 0 Z" fill="{BLUE_D}" stroke-width="3"/>'
+                '<path d="M0 -170 V0" stroke-width="2.5" stroke-dasharray="6 6"/>')
+    else:
+        out += (f'<path d="M0 -176 L-80 0 L80 0 Z" fill="{inside}" stroke-width="3"/>'
+                + (f'<ellipse cx="0" cy="-60" rx="70" ry="60" fill="#fff6d6" opacity="0.7" stroke="none"/>' if door == "lit" else "")
+                + f'<path d="M0 -176 Q-40 -120 -96 -52 L-80 0 Q-70 -60 0 -176 Z" fill="{BLUE_D}" stroke-width="3"/>'
+                + f'<path d="M0 -176 Q40 -120 96 -52 L80 0 Q70 -60 0 -176 Z" fill="{BLUE_D}" stroke-width="3"/>'
+                + '<circle cx="-90" cy="-58" r="6" fill="#ffd877" stroke-width="2"/><circle cx="90" cy="-58" r="6" fill="#ffd877" stroke-width="2"/>')
+    out += '<line x1="0" y1="-200" x2="0" y2="-226" stroke-width="5" stroke-linecap="round"/><circle cx="0" cy="-230" r="6" fill="#ffd877" stroke-width="3"/>'
+    out += '<path d="M-150 0 H150" stroke-width="5" stroke-linecap="round"/>'
     return out + '</g>'
 
 
-def flat_castle(x, y):
-    """What is left of the castle after the wave: a wet heap and a fallen flag."""
-    return (f'<path d="M{x - 170} {y} q30 -40 80 -46 q40 -30 90 -10 q50 -24 90 10 q40 6 50 46 Z" fill="{SAND}" stroke="{INK}" stroke-width="4"/>'
-            f'<path d="M{x - 120} {y - 20} q20 -10 40 0 M{x + 20} {y - 34} q24 -10 48 0" fill="none" stroke="{SAND_D}" stroke-width="4" stroke-linecap="round"/>'
-            f'<line x1="{x + 40}" y1="{y - 30}" x2="{x + 110}" y2="{y - 6}" stroke="{INK}" stroke-width="4"/>'
-            f'<path d="M{x + 110} {y - 6} L{x + 98} {y + 26} L{x + 86} {y - 12} Z" fill="#ff9aa8" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/>'
-            f'<path d="M{x - 190} {y + 6} q60 -14 120 0 t120 0 t120 0" fill="none" stroke="#9fd8f5" stroke-width="6" stroke-linecap="round"/>')
-
-
-def big_wave(x, y, s=1.0):
-    """A big curling wave; x, y is the bottom of its front."""
+def fallen_tent(x, y, s=1.0):
+    """The tent blown over: lying on its side, a pole sticking out, a stake flying."""
     return (f'<g transform="translate({x},{y}) scale({s})" stroke="{INK}" stroke-width="4" stroke-linejoin="round">'
-            '<path d="M-260 0 Q-200 -40 -150 -120 Q-90 -230 30 -240 Q150 -244 200 -150 Q150 -190 90 -170 Q30 -150 40 -90 Q50 -40 110 -50 Q60 0 -20 0 Z" fill="#6fc3e6"/>'
-            '<path d="M-150 -120 Q-90 -230 30 -240 Q150 -244 200 -150 Q150 -190 90 -170 Q60 -200 -10 -196 Q-100 -180 -150 -120 Z" fill="#a6dcf2" stroke="none"/>'
-            '<path d="M200 -150 Q170 -170 140 -168 M90 -170 q-14 -22 6 -36 M40 -90 q-30 -4 -40 20" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>'
-            '<path d="M-20 0 Q60 0 110 -50 Q140 -20 120 0 Z" fill="#ffffff"/>'
-            '<g fill="#ffffff"><circle cx="130" cy="-60" r="14"/><circle cx="160" cy="-30" r="10"/><circle cx="150" cy="-90" r="9"/>'
-            '<circle cx="-60" cy="-10" r="10"/><circle cx="-120" cy="-6" r="8"/></g></g>')
+            '<ellipse cx="0" cy="6" rx="210" ry="18" fill="#000000" opacity="0.15" stroke="none"/>'
+            f'<path d="M-190 0 Q-170 -70 -90 -110 Q-30 -60 40 -118 Q110 -150 170 -60 Q190 -20 200 0 Z" fill="{BLUE_D}"/>'
+            f'<path d="M-190 0 Q-150 -50 -90 -110 L-20 -20 Q60 -70 120 -10 L60 0 Z" fill="{BLUE}"/>'
+            '<path d="M-60 -60 q20 10 30 30 M60 -90 q10 30 40 40 M130 -80 q10 20 30 26" fill="none" stroke-width="3"/>'
+            '<line x1="40" y1="-118" x2="110" y2="-210" stroke-width="6" stroke-linecap="round"/>'
+            '<circle cx="112" cy="-214" r="6" fill="#ffd877" stroke-width="3"/>'
+            '<path d="M-90 -110 L-150 -170" stroke-width="2.5" stroke-dasharray="6 6"/>'
+            '<path d="M-170 -190 l12 22" stroke-width="5" stroke-linecap="round"/>'
+            '</g>')
 
 
-def splash(x, y):
-    return "".join(f'<path transform="translate({x + dx},{y + dy}) rotate({r})" d="M0 0 q-10 16 0 24 q10 -8 0 -24 z" fill="#a6dcf2" stroke="{INK}" stroke-width="2"/>'
-                   for dx, dy, r in [(-40, -30, -30), (-10, -50, 0), (20, -40, 30), (50, -20, 50)])
+def tent_bag(x, y, s=1.0):
+    """The rolled-up tent in its blue bag, lying on the grass."""
+    return (f'<g transform="translate({x},{y}) scale({s})" stroke="{INK}" stroke-width="3">'
+            f'<rect x="-70" y="-50" width="140" height="50" rx="25" fill="{BLUE}"/>'
+            f'<ellipse cx="-70" cy="-25" rx="14" ry="25" fill="{BLUE_D}"/>'
+            '<path d="M-30 -50 V0 M30 -50 V0" stroke="#ffd877" stroke-width="6"/>'
+            '<path d="M-30 -50 V0 M30 -50 V0" fill="none" stroke-width="1.5"/>'
+            '<path d="M-40 -60 L60 -64" stroke="#c99a72" stroke-width="6" stroke-linecap="round"/></g>')
+
+
+def backpack(x, y, s=1.0, color="#ff9aa8"):
+    return (f'<g transform="translate({x},{y}) scale({s})" stroke="{INK}" stroke-width="3" stroke-linejoin="round">'
+            '<path d="M-20 -88 q20 -24 40 0" fill="none" stroke-width="5"/>'
+            f'<rect x="-36" y="-90" width="72" height="90" rx="20" fill="{color}"/>'
+            '<rect x="-24" y="-44" width="48" height="34" rx="8" fill="#ffffff" opacity="0.7"/>'
+            f'<path d="M-36 -64 q36 14 72 0" fill="none"/>'
+            '<circle cx="0" cy="-58" r="4" fill="#ffd877"/></g>')
+
+
+def mallet(x, y, angle=0, s=1.0):
+    return (f'<g transform="translate({x},{y}) rotate({angle}) scale({s})" stroke="{INK}" stroke-width="3">'
+            '<rect x="-5" y="-70" width="10" height="72" rx="4" fill="#e8c08f"/>'
+            '<rect x="-24" y="-92" width="48" height="28" rx="8" fill="#9b8bd6"/></g>')
+
+
+def stake(x, y, angle=0):
+    return (f'<g transform="translate({x},{y}) rotate({angle})" stroke="{INK}" stroke-width="2.5">'
+            '<path d="M-4 -30 H4 L1 6 H-1 Z" fill="#cfd6dc"/><rect x="-7" y="-34" width="14" height="6" rx="2" fill="#cfd6dc"/></g>')
+
+
+def campfire(x, y, lit=False, s=1.0):
+    stones = "".join(f'<ellipse cx="{dx}" cy="{dy}" rx="14" ry="9" fill="#c8c2bb" stroke="{INK}" stroke-width="2.5"/>'
+                     for dx, dy in [(-48, 0), (-26, 8), (0, 11), (26, 8), (48, 0)])
+    logs = ('<path d="M-36 -2 L30 -26" stroke="#a87b57" stroke-width="14" stroke-linecap="round"/>'
+            '<path d="M36 -2 L-30 -26" stroke="#c99a72" stroke-width="14" stroke-linecap="round"/>')
+    flame = ('<path d="M0 -90 Q30 -50 20 -22 Q0 -8 -20 -22 Q-30 -50 0 -90 Z" fill="#ffb347" stroke="#e9853b" stroke-width="3"/>'
+             '<path d="M0 -60 Q14 -40 8 -24 Q0 -18 -8 -24 Q-14 -40 0 -60 Z" fill="#ffe27a"/>') if lit else ""
+    return f'<g transform="translate({x},{y}) scale({s})">' + logs + flame + stones + '</g>'
+
+
+def camp_sign(x, y):
+    """A wooden sign post with a little tent picture: this is a camp site."""
+    return (f'<g transform="translate({x},{y})" stroke="{INK}" stroke-width="3" stroke-linejoin="round">'
+            '<rect x="-7" y="-130" width="14" height="132" fill="#c99a72"/>'
+            '<rect x="-56" y="-150" width="112" height="70" rx="10" fill="#e8c08f"/>'
+            f'<path d="M0 -140 L-30 -94 H30 Z" fill="{BLUE}"/><path d="M0 -124 L-10 -94 H10 Z" fill="{BLUE_D}" stroke-width="2"/>'
+            '<path d="M-44 -94 H44" stroke-width="3"/></g>')
+
+
+def camp_night(storm=False):
+    top, bottom = ("#262b4f", "#4b4f7c") if storm else ("#1f2a5c", "#4f5f9c")
+    out = (f'<defs><linearGradient id="campnight" x1="0" y1="0" x2="0" y2="1">'
+           f'<stop offset="0" stop-color="{top}"/><stop offset="1" stop-color="{bottom}"/></linearGradient></defs>'
+           f'<rect width="{W}" height="{H}" fill="url(#campnight)"/>')
+    if not storm:
+        out += "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="#fff3b0"/>'
+                       for x, y, r in [(140, 140, 2.5), (250, 210, 2), (360, 120, 3), (470, 190, 2), (590, 130, 2.5),
+                                       (700, 230, 2), (220, 60, 2), (420, 50, 2.5), (760, 80, 2), (520, 260, 2), (90, 250, 2)])
+    return out
+
+
+def night_hills(base=400, storm=False):
+    fill_b, fill_f = ("#5a5f8a", "#4a6b5a") if storm else ("#6b78aa", "#4f7a66")
+    return (f'<path d="M-20 {base} L120 {base - 150} L230 {base - 90} L360 {base - 210} L500 {base - 100} L620 {base - 180} L830 {base - 60} V{base} Z" fill="{fill_b}" stroke="#3a3f66" stroke-width="3" stroke-linejoin="round"/>'
+            f'<path d="M0 {base} Q200 {base - 24} 400 {base - 6} T800 {base - 10} V{H} H0 Z" fill="{fill_f}" stroke="#3d5f4f" stroke-width="3"/>')
+
+
+def night_pine(x, y, s=1.0):
+    return pine(x, y, s, "#3f7a62", "#2f5f4c")
+
+
+def storm_cloud(x, y, s=1.0):
+    return (f'<g transform="translate({x},{y}) scale({s})" fill="#6c6f93" stroke="#4a4d72" stroke-width="3">'
+            '<ellipse cx="0" cy="10" rx="80" ry="30"/><circle cx="-34" cy="-4" r="32"/>'
+            '<circle cx="14" cy="-18" r="42"/><circle cx="52" cy="2" r="28"/>'
+            '<ellipse cx="0" cy="14" rx="76" ry="24" stroke="none"/></g>')
+
+
+def gust(x, y, s=1.0, color="#d6e6f5"):
+    """A strong wind swirl, drawn light so it shows on the dark sky."""
+    return (f'<g transform="translate({x},{y}) scale({s})" fill="none" stroke="{color}" stroke-width="7" stroke-linecap="round">'
+            '<path d="M0 0 H150 q36 0 36 -30 q0 -26 -26 -26 q-20 0 -20 18"/>'
+            '<path d="M40 40 H210 q30 0 30 26 q0 22 -22 22"/>'
+            '<path d="M-20 80 H110"/></g>')
+
+
+def leaf(x, y, angle=0, color="#9fd08f"):
+    return (f'<path transform="translate({x},{y}) rotate({angle})" d="M-14 0 Q0 -14 14 0 Q0 14 -14 0 Z M-14 0 H14" '
+            f'fill="{color}" stroke="{INK}" stroke-width="2"/>')
+
+
+def big_star(x, y, r=14, color="#fff3b0"):
+    return f'<path d="{star_path(x, y, r, 0.45, -90)}" fill="{color}" stroke="#e9d47a" stroke-width="2" stroke-linejoin="round"/>'
+
+
+def camp_moon(x, y, r=36):
+    return (f'<circle cx="{x}" cy="{y}" r="{r}" fill="#fff3b0" stroke="#e9d47a" stroke-width="3"/>'
+            f'<circle cx="{x + r * 0.45}" cy="{y - r * 0.3}" r="{r * 0.85}" fill="#22305f"/>')
+
+
+def shooting_star(x, y):
+    return (f'<path d="M{x} {y} L{x - 120} {y + 50}" stroke="#fff3b0" stroke-width="4" stroke-linecap="round" opacity="0.7"/>'
+            + big_star(x, y, 16))
+
+
+def leaning(kind, x, y, size, angle):
+    """A friend leaning back inside the tent; x, y is the bottom middle."""
+    return f'<g transform="rotate({angle},{x},{y})">' + pet(kind, x, y, size) + '</g>'
+
+
+def sleeping_bag(x, y, color="#ffb3c1", w=110, h=74):
+    """A sleeping bag pulled up over a friend's body; x, y is the middle of its top edge."""
+    return (f'<path d="M{x - w / 2} {y + 6} Q{x} {y - 14} {x + w / 2} {y + 6} L{x + w / 2 - 4} {y + h - 14} Q{x + w / 2 - 6} {y + h} {x + w / 2 - 22} {y + h} '
+            f'H{x - w / 2 + 22} Q{x - w / 2 + 6} {y + h} {x - w / 2 + 4} {y + h - 14} Z" '
+            f'fill="{color}" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/>'
+            f'<path d="M{x - w / 2 + 6} {y + 16} Q{x} {y - 2} {x + w / 2 - 6} {y + 16}" fill="none" stroke="#ffffff" stroke-width="4" opacity="0.8"/>'
+            f'<path d="M{x + 10} {y + 24} V{y + h - 8}" stroke="{INK}" stroke-width="2" stroke-dasharray="5 5"/>')
+
+
+def look_line(x1, y1, x2, y2):
+    return f'<path d="M{x1} {y1} L{x2} {y2}" stroke="#fff3b0" stroke-width="4" stroke-dasharray="4 14" stroke-linecap="round" opacity="0.8"/>'
 
 
 # ---------- stories ----------
@@ -713,39 +804,46 @@ def story_cookie():
     return [p1, p2, p3, p4]
 
 
-def sand_pile(x, y, s=1.0):
-    return (f'<path transform="translate({x},{y}) scale({s})" d="M-70 0 Q-40 -50 0 -54 Q40 -50 70 0 Z" fill="{SAND}" stroke="{INK}" stroke-width="3"/>'
-            f'<circle cx="{x - 20 * s}" cy="{y - 24 * s}" r="3" fill="{SAND_D}"/><circle cx="{x + 16 * s}" cy="{y - 14 * s}" r="3" fill="{SAND_D}"/>')
-
-
-def story_beach():
-    p1 = (beach() + sun(690, 90, 50) + heat(560, 160) + beach_umbrella(640, 480, 0.95)
-          + shell(80, 560) + starfish(720, 560)
-          + sand_pile(380, 570, 0.9) + shovel(410, 548, 25)
-          + pet("dino-happy", 240, 575, 200) + pet("dog-jump", 520, 575, 150)
-          + bucket(470, 590, 0.55, "#ff9aa8", water=False)
-          + pet("cat-happy", 690, 520, 140) + note(330, 330, 0.8))
-    p2 = (beach() + sun(690, 90, 50) + sand_castle(520, 560, 0.85)
-          + bucket(740, 580, 0.5, "#ff9aa8", water=False) + shovel(350, 585, -30)
-          + pet("dino-jump", 200, 570, 220)
-          + sparkle(400, 260) + sparkle(660, 230, 0.8) + sparkle(560, 170, 0.6) + heart(130, 290, 0.8))
-    p3 = (beach() + cloud(200, 90, 0.7)
-          + flat_castle(560, 560) + big_wave(560, 460, 1.0)
-          + pet("dino-sad", 200, 575, 210) + bang(170, 300) + bang(205, 300)
-          + shovel(400, 560, -70))
-    p4 = (beach() + sun(690, 90, 50) + sand_castle(400, 520, 1.05, big=True)
-          + pet("dino-jump", 130, 585, 175) + pet("dog-happy", 300, 600, 140) + pet("cat-happy", 500, 600, 140)
-          + pet("rabbit-happy", 670, 590, 150) + pet("bobo-jump", 700, 440, 110)
-          + heart(250, 330, 0.8) + note(560, 260, 0.8) + sparkle(300, 180, 0.7) + sparkle(560, 150, 0.7))
+def story_camp():
+    day = sky("#b9e0f7", "#eaf7ff") + cloud(170, 80, 0.7) + cloud(560, 60, 0.6) + mountains(400) + grass(400)
+    # 1: the weekend trip: panda and dog arrive at the camp site in the mountains
+    p1 = (day + sun(700, 80, 40) + pine(70, 440, 0.8) + pine(760, 450, 0.95) + pine(690, 430, 0.6)
+          + camp_sign(600, 470)
+          + path_road(500)
+          + footprints([(40, 560), (75, 548), (110, 556), (140, 544)])
+          + backpack(470, 560, 0.8, "#ff9aa8") + tent_bag(640, 575, 0.9)
+          + pet("panda-jump", 220, 580, 210) + pet("dog-jump", 380, 585, 170)
+          + note(300, 300, 0.8) + note(140, 330, 0.7, "#f08a8a") + sparkle(470, 350, 0.8))
+    # 2: they put up a blue tent together
+    p2 = (day + sun(700, 80, 40) + pine(60, 430, 0.7) + pine(760, 430, 0.8)
+          + tent(400, 500, 0.95, "closed")
+          + stake(170, 560, -10) + mallet(690, 590, 30)
+          + pet("panda-happy", 150, 590, 190) + pet("dog-happy", 640, 595, 160, True)
+          + sparkle(300, 220) + sparkle(530, 240, 0.7) + sparkle(250, 290, 0.7) + heart(560, 330, 0.8))
+    # 3: at night a strong wind blows the tent over; the panda is scared
+    p3 = (camp_night(storm=True) + storm_cloud(160, 90, 0.9) + storm_cloud(560, 70, 1.0)
+          + night_hills(400, storm=True) + night_pine(740, 440, 0.8)
+          + fallen_tent(500, 520, 0.95)
+          + gust(330, 210, 1.0) + gust(560, 330, 0.8)
+          + leaf(300, 300, 30) + leaf(450, 170, -20, "#c3e6b4") + leaf(700, 260, 60) + leaf(620, 200, 10, "#c3e6b4")
+          + motion(330, 470, 60, 18)
+          + pet("panda-sad", 160, 590, 220) + pet("dog-sad", 710, 595, 140)
+          + bang(150, 250) + bang(185, 250))
+    # 4: the tent stands again; both lie inside its open door, in sleeping bags, looking at the stars
+    p4 = (camp_night() + camp_moon(690, 90) + shooting_star(330, 80)
+          + big_star(150, 120) + big_star(470, 60, 12) + big_star(560, 160, 16) + big_star(250, 200, 12) + big_star(760, 220, 12)
+          + night_hills(400) + night_pine(70, 440, 0.75) + night_pine(745, 430, 0.7)
+          + tent(400, 540, 1.3, "lit")
+          + leaning("panda-happy", 340, 548, 155, -12) + leaning("dog-happy", 466, 550, 145, 12)
+          + sleeping_bag(338, 500, "#ffb3c1", 130, 62) + sleeping_bag(468, 502, "#b5e8a8", 124, 60)
+          + look_line(320, 390, 250, 220) + look_line(480, 390, 550, 185))
     return [p1, p2, p3, p4]
-
-
 STORIES = {
     "pic-breakfast": story_breakfast,
     "pic-ball": story_ball,
     "pic-mrt": story_mrt,
     "pic-cookie": story_cookie,
-    "pic-beach": story_beach,
+    "pic-camp": story_camp,
 }
 
 

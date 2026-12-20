@@ -199,15 +199,15 @@ test("one story a day: none comes back within a week at any level, and a second 
   });
 });
 
-test("the story pool matches the speaking level: picture stories by level, listen stories at every level", () => {
+test("the story pool matches the speaking level: picture and listen stories of that difficulty", () => {
   const D = require("../js/data.js");
   const d = require("../js/daily.js");
   [1, 2, 3].forEach((level) => {
     const pool = d.storyPool(D, level);
     const pics = pool.filter((story) => story.kind === "picture");
     assert.ok(pics.length >= 6);
-    pics.forEach((story) => assert.equal(story.level, level, story.id));
-    assert.ok(pool.some((story) => story.kind === "listen"));
+    pool.forEach((story) => assert.equal(story.difficulty, level, story.id));
+    assert.ok(pool.filter((story) => story.kind === "listen").length >= 6);
     assert.ok(pool.length >= 8, "more stories than days in a week");
   });
 });

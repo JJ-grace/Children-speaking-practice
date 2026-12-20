@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Draw the pictures for five 看圖說話 stories (group a):
-pic-market, pic-store, pic-park, pic-snack, pic-bath.
+pic-market, pic-store, pic-park, pic-snack, pic-fish.
 
 Uses the pieces and the painted friends from story_art.py and adds the props
 these stories need. Writes img/stories/<id>-1.webp ... <id>-4.webp.
 It only runs on a developer's computer. Needs: Python 3, Pillow, cairosvg.
 
     python3 scripts/picture_art_a.py              # all five stories
-    python3 scripts/picture_art_a.py pic-bath     # one story
+    python3 scripts/picture_art_a.py pic-fish     # one story
 """
 import os
 import sys
@@ -396,34 +396,7 @@ def stool(x, y):
             f'<path d="M{x - 46} {y - 50} L{x - 54} {y} M{x + 46} {y - 50} L{x + 54} {y}" stroke="#ffc58a" stroke-width="6" stroke-linecap="round"/>')
 
 
-# ---------- bath ----------
-
-def mud(x, y, w=260):
-    return (f'<path d="M{x - w / 2} {y} q10 -30 50 -26 q30 -22 70 -6 q40 -20 80 0 q40 -4 {w / 2 - 70} 26 q-20 30 -80 26 '
-            f'q-60 14 -100 0 q-40 6 -{w / 2 - 60} -20 Z" fill="#a47a55" stroke="#7d5a3c" stroke-width="3"/>'
-            f'<ellipse cx="{x - 30}" cy="{y + 4}" rx="30" ry="6" fill="#bf946c"/>'
-            f'<ellipse cx="{x + 60}" cy="{y + 10}" rx="22" ry="5" fill="#bf946c"/>')
-
-
-def splash(x, y, s=1.0):
-    return "".join(f'<circle cx="{x + dx * s}" cy="{y + dy * s}" r="{r * s}" fill="#a47a55" stroke="#7d5a3c" stroke-width="2"/>'
-                   for dx, dy, r in [(-50, -40, 9), (-20, -70, 7), (20, -64, 8), (54, -36, 9), (-70, -10, 6), (74, -6, 6)])
-
-
-def mud_spots(points):
-    return "".join(f'<path transform="translate({x},{y}) scale({s})" d="M-14 0 q-2 -14 12 -14 q8 -10 16 0 q12 0 8 12 q4 12 -12 12 q-6 8 -14 2 q-14 2 -10 -12 Z" '
-                   f'fill="#a47a55" stroke="#7d5a3c" stroke-width="2" opacity="0.92"/>' for x, y, s in points)
-
-
-def bathroom(line=400):
-    tiles = "".join(f'<line x1="0" y1="{ty}" x2="{W}" y2="{ty}" stroke="#bcdbe6" stroke-width="2"/>' for ty in range(60, line, 60))
-    tiles += "".join(f'<line x1="{tx}" y1="0" x2="{tx}" y2="{line}" stroke="#bcdbe6" stroke-width="2"/>' for tx in range(60, W, 60))
-    floor = "".join(f'<rect x="{fx}" y="{line + 10 + (i % 2) * 50}" width="70" height="40" fill="#e3edf0"/>'
-                    for i, fx in enumerate(range(0, W, 80)))
-    return (f'<rect width="{W}" height="{H}" fill="#e3f3f6"/>' + tiles +
-            f'<rect y="{line}" width="{W}" height="{H - line}" fill="#f2f6f7"/>' + floor +
-            f'<line x1="0" y1="{line}" x2="{W}" y2="{line}" stroke="{INK}" stroke-width="3"/>')
-
+# ---------- goldfish ----------
 
 def bubbles(points, color="#bfe3f5"):
     return "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="#ffffff" fill-opacity="0.75" stroke="{color}" stroke-width="3"/>'
@@ -431,71 +404,107 @@ def bubbles(points, color="#bfe3f5"):
                    for x, y, r in points)
 
 
-def foam(x, y, w):
-    """A row of soap foam along the top of the bath water."""
-    n = int(w // 44)
-    return "".join(f'<circle cx="{x - w / 2 + 22 + i * (w - 44) / max(n - 1, 1):.1f}" cy="{y + (i % 2) * 8}" r="{26 + (i % 3) * 4}" '
-                   f'fill="#ffffff" stroke="#bfe3f5" stroke-width="3"/>' for i in range(n))
+_CLIP = [0]
 
 
-def tub_front(x, y, w=460):
-    """The front of a bathtub; x, y is the middle of its foot. Draw over the friend sitting in it."""
-    return (f'<path d="M{x - w / 2} {y - 160} H{x + w / 2} V{y - 70} Q{x + w / 2} {y - 10} {x + w / 2 - 60} {y - 10} '
-            f'H{x - w / 2 + 60} Q{x - w / 2} {y - 10} {x - w / 2} {y - 70} Z" fill="#ffffff" stroke="{INK}" stroke-width="4"/>'
-            f'<rect x="{x - w / 2 - 14}" y="{y - 172}" width="{w + 28}" height="22" rx="11" fill="#ffffff" stroke="{INK}" stroke-width="4"/>'
-            f'<path d="M{x - w / 2 + 70} {y - 10} l-10 14 M{x + w / 2 - 70} {y - 10} l10 14" stroke="{INK}" stroke-width="8" stroke-linecap="round"/>'
-            f'<path d="M{x - w / 2 + 30} {y - 120} H{x + w / 2 - 30}" stroke="#d6eaf3" stroke-width="6" stroke-linecap="round"/>')
+def fish_bowl(cx, cy, r, inner=""):
+    """A round glass fish bowl; cx, cy is the middle of the ball. `inner` (fish, flakes) is drawn in the water."""
+    _CLIP[0] += 1
+    cid = f"bowlclip{_CLIP[0]}"
+    ox, oy = r * 0.694, cy - r * 0.72          # rim (opening) half width and height
+    wx, wy = r * 0.893, cy - r * 0.45          # water line
+    glass = f'M{cx - ox:.1f} {oy:.1f} A{r} {r} 0 1 0 {cx + ox:.1f} {oy:.1f}'
+    water = f'M{cx - wx:.1f} {wy:.1f} A{r} {r} 0 1 0 {cx + wx:.1f} {wy:.1f} Z'
+    pebbles = "".join(f'<circle cx="{cx + dx * r:.1f}" cy="{cy + dy * r:.1f}" r="{rr * r:.1f}" fill="{c}"/>'
+                      for dx, dy, rr, c in [(-0.5, 0.8, 0.09, "#f5c9a0"), (-0.3, 0.86, 0.08, "#c9b6f2"), (-0.1, 0.82, 0.09, "#b5e8a8"),
+                                             (0.12, 0.87, 0.08, "#ffd877"), (0.32, 0.82, 0.09, "#ff9aa8"), (0.52, 0.78, 0.07, "#a6d4f5"),
+                                             (0.0, 0.94, 0.08, "#f5c9a0"), (-0.6, 0.7, 0.06, "#ffd877"), (0.62, 0.66, 0.06, "#c9b6f2")])
+    weed = (f'<path d="M{cx - 0.55 * r:.1f} {cy + 0.72 * r:.1f} q-{0.12 * r:.1f} -{0.2 * r:.1f} 0 -{0.36 * r:.1f} q{0.12 * r:.1f} -{0.16 * r:.1f} 0 -{0.34 * r:.1f}" '
+            f'fill="none" stroke="#7cc27a" stroke-width="{max(4, r * 0.06):.1f}" stroke-linecap="round"/>'
+            f'<path d="M{cx + 0.6 * r:.1f} {cy + 0.62 * r:.1f} q{0.1 * r:.1f} -{0.18 * r:.1f} 0 -{0.3 * r:.1f}" '
+            f'fill="none" stroke="#7cc27a" stroke-width="{max(4, r * 0.06):.1f}" stroke-linecap="round"/>')
+    return (f'<defs><clipPath id="{cid}"><path d="{water}"/></clipPath></defs>'
+            f'<ellipse cx="{cx}" cy="{cy + r * 0.98:.1f}" rx="{r * 0.62:.1f}" ry="{r * 0.09:.1f}" fill="#000000" opacity="0.08"/>'
+            f'<path d="{glass}" fill="#eef8ff" fill-opacity="0.7"/>'
+            f'<path d="{water}" fill="#a9dcf5"/>'
+            f'<g clip-path="url(#{cid})">{pebbles}{weed}</g>'
+            f'<line x1="{cx - wx:.1f}" y1="{wy:.1f}" x2="{cx + wx:.1f}" y2="{wy:.1f}" stroke="#6fb2dc" stroke-width="3"/>'
+            + inner +
+            f'<path d="{glass}" fill="none" stroke="{INK}" stroke-width="4"/>'
+            f'<ellipse cx="{cx}" cy="{oy:.1f}" rx="{ox:.1f}" ry="{r * 0.1:.1f}" fill="none" stroke="{INK}" stroke-width="4"/>'
+            f'<path d="M{cx - r * 0.62:.1f} {cy - r * 0.2:.1f} A{r * 0.75:.1f} {r * 0.75:.1f} 0 0 0 {cx - r * 0.42:.1f} {cy + r * 0.5:.1f}" '
+            f'fill="none" stroke="#ffffff" stroke-width="{max(4, r * 0.06):.1f}" stroke-linecap="round" opacity="0.85"/>')
 
 
-def shower(x, y):
-    return (f'<path d="M{x} 0 V{y - 40} Q{x} {y} {x - 40} {y}" fill="none" stroke="{INK}" stroke-width="12" stroke-linecap="round"/>'
-            f'<path d="M{x} 0 V{y - 40} Q{x} {y} {x - 40} {y}" fill="none" stroke="#c9d6e0" stroke-width="6" stroke-linecap="round"/>'
-            f'<ellipse cx="{x - 52}" cy="{y + 8}" rx="30" ry="14" fill="#c9d6e0" stroke="{INK}" stroke-width="3"/>')
+def goldfish(x, y, s=1.0, flip=False, angle=0, mouth="smile", full=False, eye="open"):
+    """A red goldfish facing right (left when flip); x, y is the middle of its body."""
+    ry = 30 if full else 23
+    rx = 36 if full else 34
+    f = -1 if flip else 1
+    mouths = {
+        "smile": f'<path d="M{rx - 8} 5 q5 4 9 -1" fill="none" stroke="{INK}" stroke-width="2.5" stroke-linecap="round"/>',
+        "open": f'<ellipse cx="{rx - 1}" cy="2" rx="5" ry="6" fill="#a8323a" stroke="{INK}" stroke-width="2.5"/>',
+    }
+    eyes = {
+        "open": (f'<circle cx="{rx - 16}" cy="-7" r="7" fill="#ffffff" stroke="{INK}" stroke-width="2"/>'
+                 f'<circle cx="{rx - 14}" cy="-7" r="4" fill="#3a2a22"/><circle cx="{rx - 13}" cy="-9" r="1.5" fill="#ffffff"/>'),
+        "happy": f'<path d="M{rx - 22} -6 q6 -8 12 0" fill="none" stroke="{INK}" stroke-width="3" stroke-linecap="round"/>',
+    }
+    belly = f'<path d="M{-rx * 0.8:.1f} {ry * 0.35:.1f} Q0 {ry * 1.05:.1f} {rx * 0.8:.1f} {ry * 0.35:.1f} Q0 {ry * 0.7:.1f} {-rx * 0.8:.1f} {ry * 0.35:.1f} Z" fill="#ffb59a"/>'
+    gill = f'<path d="M{rx * 0.3:.1f} {-ry * 0.62:.1f} Q{rx * 0.12:.1f} 0 {rx * 0.3:.1f} {ry * 0.62:.1f}" fill="none" stroke="#c23b33" stroke-width="2.5" stroke-linecap="round"/>'
+    scales = gill
+    return (f'<g transform="translate({x},{y}) rotate({angle}) scale({f * s},{s})">'
+            f'<path d="M{-rx + 6} 0 C{-rx - 14} -26 {-rx - 40} -34 {-rx - 36} -10 Q{-rx - 28} 0 {-rx - 36} 10 C{-rx - 40} 34 {-rx - 14} 26 {-rx + 6} 0 Z" '
+            f'fill="#ff8a5c" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/>'
+            f'<path d="M{-rx - 30} -14 L{-rx - 8} -3 M{-rx - 30} 14 L{-rx - 8} 3" stroke="#e8553f" stroke-width="2"/>'
+            f'<path d="M-12 {-ry + 3} Q-2 {-ry - 18} 14 {-ry + 2} Z" fill="#ff8a5c" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/>'
+            f'<ellipse cx="0" cy="0" rx="{rx}" ry="{ry}" fill="#f0503c" stroke="{INK}" stroke-width="3"/>'
+            + belly + scales +
+            f'<path d="M{rx * 0.05:.1f} {ry * 0.2:.1f} q-8 16 -22 14 q6 -10 22 -14 Z" fill="#ff8a5c" stroke="{INK}" stroke-width="2.5" stroke-linejoin="round"/>'
+            + eyes[eye] + mouths[mouth] +
+            (f'<ellipse cx="{rx - 22}" cy="6" rx="5" ry="3" fill="#ff9aa8" opacity="0.9"/>' if full or eye == "happy" else "")
+            + '</g>')
 
 
-def duck(x, y, s=1.0):
-    return (f'<g transform="translate({x},{y}) scale({s})" stroke="{INK}" stroke-width="3">'
-            '<path d="M-30 0 Q-34 -26 -6 -22 Q10 -20 24 -6 Q30 8 10 12 H-20 Q-30 10 -30 0 Z" fill="#ffd34d"/>'
-            '<circle cx="-12" cy="-34" r="16" fill="#ffd34d"/>'
-            '<path d="M-28 -32 L-42 -28 L-28 -24 Z" fill="#f3a24b" stroke-width="2"/>'
-            '<circle cx="-16" cy="-38" r="3" fill="#5a4436" stroke="none"/></g>')
+def flakes(points):
+    """Fish food flakes: (x, y, size) each."""
+    cols = ["#f6a04d", "#e8553f", "#ffd36b", "#a5c86a"]
+    return "".join(f'<path transform="translate({x},{y}) rotate({(i * 47) % 90}) scale({s})" d="M-6 -4 L5 -6 L7 4 L-4 6 Z" '
+                   f'fill="{cols[i % 4]}" stroke="#b9774a" stroke-width="1.2"/>' for i, (x, y, s) in enumerate(points))
 
 
-def towel_on_head(x, y, size, color="#ff9aa8", stripe="#ffffff"):
-    """A towel draped over the dog's head (dog sprite drawn with pet(x, y, size))."""
-    k = size / 256
-    left, top = x - size / 2, y - size * 0.95
-    def P(sx, sy):
-        return f"{left + sx * k:.1f} {top + sy * k:.1f}"
-    shape = (f'M{P(22, 120)} Q{P(10, 40)} {P(70, 22)} Q{P(128, 2)} {P(188, 22)} Q{P(246, 40)} {P(234, 120)} '
-             f'L{P(214, 168)} Q{P(206, 92)} {P(170, 66)} Q{P(128, 52)} {P(86, 66)} Q{P(50, 92)} {P(42, 168)} Z')
-    fringe = "".join(f'<line x1="{left + sx * k:.1f}" y1="{top + 168 * k:.1f}" x2="{left + sx * k:.1f}" y2="{top + 180 * k:.1f}" '
-                     f'stroke="{INK}" stroke-width="2.5" stroke-linecap="round"/>' for sx in (36, 42, 48, 208, 214, 220))
-    return (f'<path d="{shape}" fill="{color}" stroke="{INK}" stroke-width="3.5" stroke-linejoin="round"/>'
-            f'<path d="M{P(32, 110)} Q{P(40, 50)} {P(90, 40)} M{P(224, 110)} Q{P(216, 50)} {P(166, 40)}" fill="none" stroke="{stripe}" stroke-width="{7 * k:.1f}" stroke-linecap="round"/>'
-            + fringe)
+def food_can(cx, cy, s=1.0, angle=0):
+    """A small fish food canister with a fish on its label; cx, cy is its middle."""
+    return (f'<g transform="translate({cx},{cy}) rotate({angle}) scale({s})">'
+            f'<rect x="-22" y="-34" width="44" height="66" rx="8" fill="#ffd877" stroke="{INK}" stroke-width="3"/>'
+            f'<rect x="-22" y="-10" width="44" height="26" fill="#ffffff" stroke="{INK}" stroke-width="2"/>'
+            f'<ellipse cx="-2" cy="3" rx="9" ry="6" fill="#f0503c"/><path d="M6 3 l8 -6 v12 z" fill="#f0503c"/>'
+            f'<rect x="-25" y="-44" width="50" height="14" rx="5" fill="#7cc0ef" stroke="{INK}" stroke-width="3"/>'
+            '</g>')
 
 
-def drops(points):
-    return "".join(f'<path transform="translate({x},{y}) scale({s}) rotate({a})" d="M0 0 q-10 16 0 24 q10 -8 0 -24 z" '
-                   f'fill="#9fd3f5" stroke="#6fb2dc" stroke-width="2"/>' for x, y, s, a in points)
+def cabinet(x, y, w=300):
+    """A low wooden cabinet; x, y is the middle of its top."""
+    return (f'<rect x="{x - w / 2}" y="{y}" width="{w}" height="{H - y + 10}" rx="10" fill="#f0c99c" stroke="{INK}" stroke-width="3"/>'
+            f'<rect x="{x - w / 2 - 10}" y="{y - 12}" width="{w + 20}" height="20" rx="8" fill="#e9b98d" stroke="{INK}" stroke-width="3"/>'
+            f'<line x1="{x}" y1="{y + 8}" x2="{x}" y2="{H}" stroke="{INK}" stroke-width="3"/>'
+            f'<circle cx="{x - 18}" cy="{y + 50}" r="6" fill="{INK}"/><circle cx="{x + 18}" cy="{y + 50}" r="6" fill="{INK}"/>')
 
 
-def scent(x, y, s=1.0):
-    """Wavy pink lines rising: it smells nice."""
-    return (f'<g transform="translate({x},{y}) scale({s})" fill="none" stroke="#ff9aa8" stroke-width="5" stroke-linecap="round">'
-            '<path d="M0 0 q14 -16 0 -32 q-14 -16 0 -32"/><path d="M26 -10 q14 -16 0 -32 q-14 -16 0 -32"/></g>')
+def swim_lines(x, y, s=1.0, flip=False):
+    """Little motion lines behind a swimming fish (behind = left when facing right)."""
+    f = -1 if flip else 1
+    return (f'<g transform="translate({x},{y}) scale({f * s},{s})" stroke="#ffffff" stroke-width="5" stroke-linecap="round" fill="none">'
+            '<path d="M0 -16 H-34"/><path d="M6 0 H-44"/><path d="M0 16 H-30"/></g>')
 
 
-def bath_mat(x, y, w=300):
-    return (f'<rect x="{x - w / 2}" y="{y - 26}" width="{w}" height="52" rx="22" fill="#c6ecc0" stroke="{INK}" stroke-width="3"/>'
-            f'<rect x="{x - w / 2 + 14}" y="{y - 14}" width="{w - 28}" height="28" rx="14" fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="8 8"/>')
+def swim_path(d):
+    """A dashed trail showing where the fish swims round and round."""
+    return f'<path d="{d}" fill="none" stroke="#ffffff" stroke-width="5" stroke-dasharray="4 12" stroke-linecap="round"/>'
 
 
-def hook_towel(x, y, color="#a6d4f5"):
-    return (f'<circle cx="{x}" cy="{y}" r="8" fill="#c9d6e0" stroke="{INK}" stroke-width="3"/>'
-            f'<path d="M{x - 40} {y + 4} H{x + 40} V{y + 120} Q{x} {y + 130} {x - 40} {y + 120} Z" fill="{color}" stroke="{INK}" stroke-width="3"/>'
-            f'<path d="M{x - 40} {y + 90} H{x + 40}" stroke="#ffffff" stroke-width="6"/>')
+def fish_room():
+    return room("#fdf0dc", "#e6c9a8", 400) + window(560, 80) + sun(650, 120, 22)
 
 
 # ---------- stories ----------
@@ -642,37 +651,40 @@ def story_snack():
     return [p1, p2, p3, p4]
 
 
-def story_bath():
-    yard = sky() + sun(700, 80) + cloud(170, 90, 0.8) + grass(400)
-    # 1: dog plays in the mud and gets dirty
-    p1 = (yard + tree(690, 420, 0.6)
-          + mud(370, 530, 360) + splash(370, 470, 1.4)
-          + pet("dog-jump", 370, 530, 230)
-          + mud_spots([(300, 400, 1.0), (430, 380, 1.2), (350, 460, 1.1), (440, 470, 0.9), (330, 330, 0.7), (400, 440, 0.6)])
-          + bang(510, 260))
-    # 2: dog in the bath with lots of bubbles
-    p2 = (bathroom(400) + shower(640, 150)
-          + pet("dog-happy", 380, 470, 250)
-          + foam(380, 440, 470) + foam(380, 410, 200)
-          + f'<g fill="#ffffff" stroke="#bfe3f5" stroke-width="3"><circle cx="350" cy="232" r="18"/><circle cx="378" cy="222" r="22"/><circle cx="406" cy="232" r="17"/></g>'
-          + tub_front(380, 596, 480)
-          + duck(600, 432, 0.9)
-          + bubbles([(170, 300, 26), (230, 220, 20), (530, 250, 28), (610, 330, 18), (480, 160, 16), (130, 200, 14),
-                     (290, 140, 18), (660, 230, 22), (110, 360, 18), (200, 120, 12), (560, 120, 14), (690, 380, 12),
-                     (250, 330, 12), (520, 330, 12)], "#8cc8ea"))
-    # 3: dog dries itself with a towel, on the bath mat
-    p3 = (bathroom(400) + f'<rect x="620" y="150" width="120" height="12" rx="6" fill="#c9d6e0" stroke="{INK}" stroke-width="3"/>'
-          + bath_mat(380, 565, 360)
-          + pet("dog-happy", 380, 570, 280)
-          + towel_on_head(380, 570, 280)
-          + drops([(230, 300, 1.0, -30), (520, 280, 1.0, 30), (210, 400, 0.8, -50), (560, 390, 0.8, 50)])
-          + sparkle(600, 200, 0.7))
-    # 4: clean and smelling nice
-    p4 = (yard + flowers([(80, 500, "#ffb3c1"), (150, 560, "#ffd877"), (660, 520, "#c9b6f2"), (730, 570, "#ffb3c1"), (600, 580, "#ffb3c1")])
-          + pet("dog-happy", 400, 580, 280)
-          + scent(570, 330) + scent(200, 340, 0.9)
-          + sparkle(260, 230) + sparkle(560, 220, 0.9) + sparkle(220, 470, 0.7) + sparkle(590, 450, 0.8)
-          + heart(400, 120) + heart(330, 150, 0.6) + heart(470, 150, 0.6))
+def story_fish():
+    # 1: at the rabbit's home there is a red goldfish in a round bowl
+    p1 = (fish_room() + cabinet(270, 470, 320)
+          + fish_bowl(270, 345, 125, goldfish(270, 380, 1.5) + bubbles([(330, 330, 8), (345, 300, 6), (338, 275, 5)], "#6fb2dc"))
+          + pet("rabbit-happy", 590, 570, 260, flip=True)
+          + heart(470, 230, 0.9) + sparkle(130, 230) + sparkle(420, 470, 0.7))
+    # 2: the rabbit holds a can of fish food and shakes flakes into the bowl
+    rx, ry, rs = 520, 455, 300
+    hx, hy = at(rx, ry, rs, *HELD["rabbit"][:2])
+    p2 = (fish_room()
+          + holding("rabbit", rx, ry, rs, lambda cx, cy, k: food_can(cx + 6, cy - 4, 1.05, -112))
+          + cabinet(280, 575, 320)
+          + fish_bowl(280, 462, 112,
+                      goldfish(290, 522, 1.2, flip=True)
+                      + flakes([(240, 416, 1.0), (280, 413, 1.1), (318, 418, 1.0), (262, 421, 0.8)]))
+          + flakes([(hx - 70, hy + 10, 1.0), (hx - 92, hy + 26, 1.1), (hx - 110, hy + 8, 0.9), (hx - 120, hy + 40, 0.9), (hx - 82, hy + 46, 0.8)])
+          + note(640, 260, 0.9))
+    # 3: the goldfish swims up and eats the food at the top of the water
+    p3 = (fish_room()
+          + fish_bowl(370, 330, 230,
+                      goldfish(380, 260, 2.4, mouth="open", angle=-12)
+                      + swim_lines(200, 300, 1.4)
+                      + flakes([(478, 236, 1.6), (530, 230, 1.6), (330, 226, 1.4), (240, 232, 1.4)])
+                      + bubbles([(480, 330, 10), (500, 300, 7)], "#6fb2dc"))
+          + pet("rabbit-happy", 700, 600, 190, flip=True)
+          + note(650, 330, 0.9) + bang(120, 120, 0.9))
+    # 4: the goldfish is full (round tummy) and swims round and round
+    p4 = (fish_room() + cabinet(300, 480, 340)
+          + fish_bowl(300, 340, 140,
+                      swim_path("M190 300 Q300 250 410 300 Q440 360 300 410 Q160 390 190 300")
+                      + goldfish(330, 392, 1.4, full=True, eye="happy", flip=True)
+                      + bubbles([(250, 330, 8), (262, 300, 6), (255, 275, 5)], "#6fb2dc"))
+          + pet("rabbit-jump", 620, 570, 240, flip=True)
+          + heart(470, 170, 0.9) + heart(530, 210, 0.6) + sparkle(110, 200) + sparkle(470, 450, 0.8))
     return [p1, p2, p3, p4]
 
 
@@ -681,7 +693,7 @@ STORIES = {
     "pic-store": story_store,
     "pic-park": story_park,
     "pic-snack": story_snack,
-    "pic-bath": story_bath,
+    "pic-fish": story_fish,
 }
 
 

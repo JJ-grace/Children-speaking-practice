@@ -193,18 +193,24 @@
     return Object.keys(counts).sort((a, b) => counts[b] - counts[a]).slice(0, 3);
   }
 
-  // 看圖說故事 and 聽故事再說: one story a round, after 說一說. Picture stories have their own
-  // level (1 簡單, 2 中等, 3 困難) and match the speaking level exactly; a listen story has no
-  // level unless it says so, and comes at every level. The stories of that level are taken
-  // in turn, one each day (STORY_STEP apart, so a further round the same day gets the next
-  // one), so a child sees every story of the level before any comes back: 13 or so stories
-  // means none repeats within a week. The turn starts at a place set by the profile.
+  // 看圖說故事 and 聽故事再說: one story a round, after 說一說. Every story has a difficulty
+  // (1 簡單, 2 中等, 3 困難) and the stories at the speaking level are used: about 7 picture
+  // stories and 6 to 8 listen stories each, taking turns. They are taken one each day
+  // (STORY_STEP apart, so a further round the same day gets the next one), so a child sees
+  // every story of the level before any comes back: 12 to 15 stories means none repeats
+  // within a week. The turn starts at a place set by the profile.
+  function storyLevel(story) {
+    return Number(story.difficulty || story.level) || 1;
+  }
+
   function storyPool(data, level) {
-    const pics = (data.pictureStories || []).filter((story) => (Number(story.level) || 1) === level);
-    const fallback = (data.pictureStories || []).filter((story) => (Number(story.level) || 1) <= level);
-    const listen = (data.listenStories || []).filter((story) => !story.level || Number(story.level) <= level);
-    const picture = (pics.length ? pics : fallback).slice().sort((a, b) => (a.id < b.id ? -1 : 1));
-    const heard = listen.slice().sort((a, b) => (a.id < b.id ? -1 : 1));
+    const byLevel = (list) => {
+      const exact = list.filter((story) => storyLevel(story) === level);
+      return (exact.length ? exact : list.filter((story) => storyLevel(story) <= level))
+        .slice().sort((x, y) => (x.id < y.id ? -1 : 1));
+    };
+    const picture = byLevel(data.pictureStories || []);
+    const heard = byLevel(data.listenStories || []);
     const out = [];
     for (let i = 0; i < Math.max(picture.length, heard.length); i += 1) {
       if (picture[i]) out.push(picture[i]);
@@ -588,6 +594,7 @@
     MAX_LISTEN,
     MAX_SPEAK,
     TASK_COUNT,
+    storyLevel,
     storyPool,
     pickStory,
     recentIds,

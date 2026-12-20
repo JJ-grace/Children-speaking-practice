@@ -14,7 +14,7 @@ const root = path.join(__dirname, "..");
 
 test("twenty picture stories: 7 簡單, 7 中等, 6 困難, four pictures each", () => {
   assert.equal(data.pictureStories.length, 20);
-  const count = (level) => data.pictureStories.filter((story) => story.level === level).length;
+  const count = (level) => data.pictureStories.filter((story) => story.difficulty === level).length;
   assert.deepEqual([count(1), count(2), count(3)], [7, 7, 6]);
   const ids = new Set();
   data.pictureStories.forEach((story) => {
@@ -64,10 +64,10 @@ test("排排看: right goes on, a first wrong order is tried again, then put in 
 });
 
 test("telling a picture: who and what is enough, one word gets a hint, a miss gets the model", () => {
-  const story = data.pictureStoriesById["pic-beach"];
+  const story = data.pictureStoriesById["pic-camp"];
   const panel = story.panels[2];
-  assert.equal(talk.judgeTell(panel, "海浪打過來，沙堡不見了", opts).level, "got-it");
-  const close = talk.judgeTell(panel, "海浪", opts);
+  assert.equal(talk.judgeTell(panel, "颳大風，帳篷倒了，熊貓好害怕", opts).level, "got-it");
+  const close = talk.judgeTell(panel, "大風", opts);
   assert.equal(close.level, "close");
   const step = { type: "tell", panel: 2 };
   const hint = talk.respond(story, step, close, 1, { then: "retry" });

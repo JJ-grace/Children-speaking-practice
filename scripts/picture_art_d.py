@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draw the pictures for five 看圖說故事 stories (group d).
 
-pic-balloon, pic-garbage, pic-toys, pic-fruit, pic-library. Same look and
+pic-hike, pic-garbage, pic-toys, pic-fruit, pic-library. Same look and
 helpers as story_art.py; this file only adds the props these stories need.
 
     python3 scripts/picture_art_d.py              # every story here
@@ -34,34 +34,6 @@ story_art.SAD_FACES.setdefault("leopard", {
 
 # ---------- shared bits ----------
 
-def night_sky():
-    stars = "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="#fff3b0"/>'
-                    for x, y, r in [(120, 120, 3), (260, 70, 2.5), (430, 110, 3), (560, 60, 2.5), (760, 150, 3),
-                                    (330, 170, 2), (620, 160, 2), (190, 190, 2)])
-    return ('<defs><linearGradient id="night" x1="0" y1="0" x2="0" y2="1">'
-            '<stop offset="0" stop-color="#3a4478"/><stop offset="1" stop-color="#7b7fb3"/></linearGradient></defs>'
-            f'<rect width="{W}" height="{H}" fill="url(#night)"/>' + stars)
-
-
-def moon(x, y, r=34, back="#3d477b"):
-    return (f'<circle cx="{x}" cy="{y}" r="{r}" fill="#fff3b0" stroke="#e9d47a" stroke-width="3"/>'
-            f'<circle cx="{x + r * 0.45}" cy="{y - r * 0.3}" r="{r * 0.85}" fill="{back}"/>')
-
-
-def lanterns(y=40):
-    out = f'<path d="M100 {y + 14} H{W}" fill="none" stroke="{INK}" stroke-width="3"/>'
-    for i, x in enumerate(range(150, W, 115)):
-        ly = y + 14
-        c = ["#ff8a7a", "#ffc46b"][i % 2]
-        out += (f'<line x1="{x}" y1="{ly - 6}" x2="{x}" y2="{ly + 6}" stroke="{INK}" stroke-width="3"/>'
-                f'<rect x="{x - 14}" y="{ly + 4}" width="28" height="6" rx="2" fill="#e0a64b" stroke="{INK}" stroke-width="2"/>'
-                f'<ellipse cx="{x}" cy="{ly + 26}" rx="22" ry="18" fill="{c}" stroke="{INK}" stroke-width="3"/>'
-                f'<path d="M{x - 10} {ly + 12} Q{x - 16} {ly + 26} {x - 10} {ly + 40} M{x + 10} {ly + 12} Q{x + 16} {ly + 26} {x + 10} {ly + 40}" fill="none" stroke="{INK}" stroke-width="1.5"/>'
-                f'<rect x="{x - 10}" y="{ly + 42}" width="20" height="5" rx="2" fill="#e0a64b" stroke="{INK}" stroke-width="2"/>'
-                f'<path d="M{x} {ly + 47} v12" stroke="#e57a5a" stroke-width="3"/>')
-    return out
-
-
 def pavement(y=430, color="#d8c6b0", line="#bfa98f"):
     tiles = "".join(f'<line x1="{x}" y1="{y}" x2="{x - 60}" y2="{H}" stroke="{line}" stroke-width="2"/>' for x in range(100, W + 100, 120))
     return (f'<rect x="0" y="{y}" width="{W}" height="{H - y}" fill="{color}"/>' + tiles +
@@ -80,16 +52,6 @@ def stall(x, y, w=240, h=200, awning=("#ff9aa8", "#ffffff"), counter="#f2c48d", 
             f'<rect x="{x + w / 2 - 20}" y="{y - h}" width="12" height="{h}" fill="#c99a72" stroke="{INK}" stroke-width="3"/>'
             + stripes + goods +
             f'<rect x="{x - w / 2}" y="{y - 90}" width="{w}" height="90" rx="10" fill="{counter}" stroke="{INK}" stroke-width="4"/>')
-
-
-def balloon_on(x, y, color, ex, ey, r=40, bend=30):
-    """A balloon at x, y whose string ends at ex, ey (a paw, a stall...)."""
-    sx, sy = x, y + r * 1.2 + 10
-    mx, my = (sx + ex) / 2 + bend, (sy + ey) / 2
-    return (f'<path d="M{sx} {sy} Q{mx} {my} {ex} {ey}" fill="none" stroke="{INK}" stroke-width="2.5"/>'
-            f'<ellipse cx="{x}" cy="{y}" rx="{r * 0.82:.1f}" ry="{r}" fill="{color}" stroke="{INK}" stroke-width="3"/>'
-            f'<path d="M{x - 7} {y + r - 1} h14 l-7 11 z" fill="{color}" stroke="{INK}" stroke-width="2"/>'
-            f'<ellipse cx="{x - r * 0.3:.1f}" cy="{y - r * 0.35:.1f}" rx="{r * 0.17:.1f}" ry="{r * 0.3:.1f}" fill="#ffffff" opacity="0.6"/>')
 
 
 def arrow(x1, y1, x2, y2, bend=-60, color="#f08a8a"):
@@ -128,55 +90,159 @@ def motion(x, y, n=3, length=50, gap=22, color="#c3b39f"):
                    f'stroke="{color}" stroke-width="5" stroke-linecap="round"/>' for i in range(n))
 
 
-# ---------- pic-balloon ----------
+# ---------- pic-hike ----------
 
-def balloon_stall(x, y):
-    colors = ["#ff9aa8", "#a6d4f5", "#b5e8a8", "#c9b6f2", "#f2a07b"]
-    goods = ""
-    for i, (bx, by) in enumerate([(-70, -250), (-20, -275), (30, -252), (80, -278), (-45, -310), (55, -312)]):
-        goods += balloon_on(x + bx, y + by, colors[i % 5], x + bx * 0.2, y - 92, r=30, bend=0)
-    return stall(x, y, 250, 180, ("#ffc46b", "#fff3d6"), "#bfe6f5", "", glow=True) + goods
+CJK = "WenQuanYi Zen Hei, Noto Sans CJK TC, sans-serif"
+
+# Where the dino holds the strawberry in its "-eat" sprite (256 px sprite).
+DINO_HOLD = (83, 152)
 
 
-def food_stall(x, y):
-    skewers = "".join(f'<g transform="translate({x - 70 + i * 34},{y - 92})"><line x1="0" y1="0" x2="0" y2="-60" stroke="#c99a72" stroke-width="4"/>'
-                      f'<circle cx="0" cy="-48" r="11" fill="#f08a8a" stroke="{INK}" stroke-width="2"/><circle cx="0" cy="-26" r="11" fill="#f08a8a" stroke="{INK}" stroke-width="2"/></g>'
-                      for i in range(5))
-    steam = "".join(f'<path d="M{x - 60 + i * 50} {y - 170} q10 -12 0 -24 q-10 -12 0 -24" fill="none" stroke="#ffffff" stroke-width="4" opacity="0.7" stroke-linecap="round"/>' for i in range(3))
-    return stall(x, y, 220, 200, ("#ff8a7a", "#fff3d6"), "#f2c48d", skewers + steam, glow=True)
+def saturday(x, y, s=1.0):
+    """A calendar page showing 六 (Saturday)."""
+    rings = "".join(f'<rect x="{dx - 4}" y="-8" width="8" height="20" rx="4" fill="#b8c4cf" stroke="{INK}" stroke-width="2"/>' for dx in (-22, 22))
+    return (f'<g transform="translate({x},{y}) scale({s})">'
+            f'<rect x="-50" y="0" width="100" height="104" rx="10" fill="#ffffff" stroke="{INK}" stroke-width="4"/>'
+            f'<path d="M-50 10 q0 -10 10 -10 h80 q10 0 10 10 v20 h-100 z" fill="#7fb2ea" stroke="{INK}" stroke-width="4"/>'
+            + rings + f'<text x="0" y="88" text-anchor="middle" font-family="{CJK}" font-weight="bold" font-size="56" fill="#3f7fcf">六</text>'
+            '</g>')
 
 
-def market_night(show_moon=True):
-    return night_sky() + (moon(300, 150, 30) if show_moon else "") + pavement(440, "#cbb9a3", "#b39d84") + lanterns(30)
+def summit_flag(x, y, s=1.0, color="#f08a8a"):
+    """A little flag planted at the top; x, y is the foot of the pole."""
+    return (f'<g transform="translate({x},{y}) scale({s})" stroke="{INK}" stroke-width="3" stroke-linejoin="round">'
+            '<line x1="0" y1="0" x2="0" y2="-60" stroke-width="4"/>'
+            f'<path d="M0 -60 L40 -48 L0 -36 Z" fill="{color}"/></g>')
 
 
-def story_balloon():
-    p1 = (market_night() + food_stall(150, 440) + balloon_stall(640, 440)
-          + balloon_on(420, 170, "#ffd84a", 410, 440, r=46, bend=-20)
-          + pet("leopard-jump", 360, 575, 230)
-          + sparkle(300, 330) + sparkle(500, 300, 0.8) + heart(250, 410, 0.8))
-    p2 = (market_night(False) + food_stall(150, 440) + balloon_stall(640, 440)
-          + wind(150, 170, 1.0)
-          + '<path d="M400 420 Q470 330 440 220" fill="none" stroke="#fff3b0" stroke-width="5" stroke-dasharray="6 14" stroke-linecap="round"/>'
-          + balloon_on(430, 110, "#ffd84a", 455, 215, r=34, bend=-30)
-          + pet("leopard-sad", 360, 590, 240)
-          + bang(500, 340))
-    p3 = (market_night() + food_stall(130, 440)
-          + balloon_on(560, 150, "#ffd84a", 545, 230, r=20, bend=-10)
-          + balloon_on(410, 180, "#ff9aa8", 482, 515, r=48, bend=40)
-          + pet("leopard-happy", 260, 580, 220) + pet("bobo-happy", 570, 585, 210)
-          + arrow(560, 330, 350, 340, -70)
-          + sparkle(200, 330) + sparkle(330, 220, 0.8) + heart(160, 400, 0.7))
-    home = (night_sky() + moon(110, 110) + grass(420, "#a9c99a", "#89ad7c")
-            + road(470) + house(650, 440, 1.0)
-            + '<rect x="586" y="320" width="40" height="38" rx="5" fill="#ffe08a" stroke="#8a6a55" stroke-width="3"/>'
-            + '<rect x="694" y="320" width="40" height="38" rx="5" fill="#ffe08a" stroke="#8a6a55" stroke-width="3"/>'
-            + tree(80, 440, 0.55))
-    p4 = (home
-          + motion(110, 470, 3, 50, 26)
-          + pet("leopard-happy", 240, 585, 210) + pet("bobo-happy", 400, 592, 190)
-          + balloon_on(330, 170, "#ff9aa8", 326, 530, r=44, bend=0)
-          + heart(328, 520, 1.0) + note(500, 300, 0.9) + note(160, 300, 0.8, "#f08a8a"))
+def hike_mountain(x, base, h=330, w=640):
+    """A big green mountain with a winding trail up to a flag at the top."""
+    top = base - h
+    return (f'<path d="M{x - w / 2} {base} Q{x - w / 4} {base - h * 0.45} {x - 40} {top + 20} Q{x} {top - 6} {x + 40} {top + 20} '
+            f'Q{x + w / 4} {base - h * 0.5} {x + w / 2} {base} Z" fill="#8fcf86" stroke="#6fb06a" stroke-width="4" stroke-linejoin="round"/>'
+            f'<path d="M{x - 40} {top + 20} Q{x} {top - 6} {x + 40} {top + 20} Q{x + 10} {top + 50} {x - 30} {top + 40} Z" fill="#b5e0a8"/>'
+            f'<path d="M{x - 60} {base} Q{x + 160} {base - 50} {x + 70} {base - 110} Q{x - 120} {base - 160} {x - 40} {base - 200} '
+            f'Q{x + 90} {base - 240} {x + 10} {base - h + 30}" fill="none" stroke="#f3e3c3" stroke-width="12" stroke-linecap="round"/>'
+            f'<path d="M{x - 60} {base} Q{x + 160} {base - 50} {x + 70} {base - 110} Q{x - 120} {base - 160} {x - 40} {base - 200} '
+            f'Q{x + 90} {base - 240} {x + 10} {base - h + 30}" fill="none" stroke="#c9a77a" stroke-width="3" stroke-dasharray="4 14" stroke-linecap="round"/>'
+            + summit_flag(x + 8, top + 26, 0.9))
+
+
+def round_tree(x, y, s=1.0, color="#7cc47a"):
+    return (f'<g transform="translate({x},{y}) scale({s})" stroke="{INK}" stroke-width="3">'
+            '<rect x="-8" y="-40" width="16" height="42" fill="#c99a72"/>'
+            f'<circle cx="0" cy="-64" r="38" fill="{color}"/><circle cx="-14" cy="-76" r="10" fill="#ffffff" opacity="0.3" stroke="none"/></g>')
+
+
+def trail_sign(x, y):
+    """A wooden sign with an arrow and a little mountain: the way up."""
+    return (f'<g transform="translate({x},{y})" stroke="{INK}" stroke-width="3" stroke-linejoin="round">'
+            '<rect x="-7" y="-120" width="14" height="122" fill="#c99a72"/>'
+            '<path d="M-60 -142 H40 L66 -114 L40 -86 H-60 Z" fill="#e8c08f"/>'
+            '<path d="M-44 -96 L-16 -132 L2 -110 L14 -124 L36 -96 Z" fill="#8fcf86"/></g>')
+
+
+def slope_path():
+    """A long path winding up a steep hill, from the bottom right to far up on the left."""
+    d = "M760 600 Q560 560 620 500 Q700 440 480 420 Q260 400 380 340 Q480 290 300 270 Q160 255 220 220"
+    return (f'<path d="M-20 600 L-20 160 Q200 120 420 190 Q640 250 820 300 V600 Z" fill="#a9d89a" stroke="#86bd78" stroke-width="4"/>'
+            f'<path d="{d}" fill="none" stroke="#f3e3c3" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>'
+            f'<path d="{d}" fill="none" stroke="#c9a77a" stroke-width="4" stroke-dasharray="4 18" stroke-linecap="round"/>')
+
+
+def sweat(x, y, s=1.0):
+    return (f'<path transform="translate({x},{y}) scale({s})" d="M0 0 q-10 16 0 24 q10 -8 0 -24 z" '
+            'fill="#bfe6ff" stroke="#6fb2dc" stroke-width="2.5"/>')
+
+
+def heavy_steps(x, y):
+    """Little puffs of dust: tired, heavy steps."""
+    return "".join(f'<circle cx="{x + dx}" cy="{y + dy}" r="{r}" fill="#e6d6bd" stroke="#c9b08f" stroke-width="2"/>'
+                   for dx, dy, r in [(0, 0, 10), (18, -6, 7), (-16, -4, 6)])
+
+
+def water_bottle(cx, cy, k=1.0, angle=-35):
+    """A water bottle; cx, cy is the middle of its body."""
+    return (f'<g transform="translate({cx},{cy}) rotate({angle}) scale({k * 1.6})" stroke="{INK}" stroke-width="2.5" stroke-linejoin="round">'
+            '<rect x="-12" y="-26" width="24" height="46" rx="8" fill="#a6dcf2"/>'
+            '<rect x="-12" y="-4" width="24" height="24" rx="6" fill="#6fc3e6" stroke="none"/>'
+            '<rect x="-12" y="-26" width="24" height="46" rx="8" fill="none"/>'
+            '<rect x="-7" y="-38" width="14" height="13" rx="3" fill="#7fb2ea"/>'
+            '<rect x="-6" y="-12" width="5" height="18" rx="2" fill="#ffffff" opacity="0.7" stroke="none"/></g>')
+
+
+def drinking_dino(x, y, size, flip=False):
+    """The dino with a water bottle in its paws, drinking."""
+    sx, sy = DINO_HOLD
+    k = size / 256
+    cx = x + size / 2 - sx * k if flip else x - size / 2 + sx * k
+    cy = y - size * 0.95 + sy * k
+    return pet("dino-eat", x, y, size, flip) + water_bottle(cx, cy + 10 * k, k * 1.25, -6 if flip else 6)
+
+
+def mini_peak(x, y, s=1.0):
+    """A small mountain with a flag and a short dashed path: 'the top is right there'."""
+    return (f'<g transform="translate({x},{y}) scale({s})">'
+            f'<path d="M-70 30 L-10 -40 L10 -30 L70 30 Z" fill="#8fcf86" stroke="#6fb06a" stroke-width="3" stroke-linejoin="round"/>'
+            + summit_flag(-6, -36, 0.6) +
+            '<path d="M40 30 Q10 10 20 -4 Q30 -16 0 -28" fill="none" stroke="#c9a77a" stroke-width="3" stroke-dasharray="3 8" stroke-linecap="round"/>'
+            '<circle cx="40" cy="26" r="6" fill="#f08a8a" stroke="#8a6a55" stroke-width="2"/></g>')
+
+
+def sea_of_clouds(y):
+    """Soft white clouds filling the valleys below the top."""
+    bumps = "".join(f'<circle cx="{x}" cy="{y + (x // 100 % 2) * 12}" r="{46 + (x // 70 % 3) * 8}" />' for x in range(-20, W + 60, 70))
+    return (f'<g fill="#ffffff" stroke="#d6e6f2" stroke-width="3">{bumps}</g>'
+            f'<rect x="0" y="{y + 10}" width="{W}" height="{H - y}" fill="#ffffff"/>'
+            + "".join(f'<path d="M{x} {y + 70} q30 -14 60 0" fill="none" stroke="#d6e6f2" stroke-width="4" stroke-linecap="round"/>'
+                      for x in (80, 300, 520, 700)))
+
+
+def far_peaks(y):
+    """Faraway mountain tops sticking out of the clouds."""
+    return (f'<path d="M20 {y} L130 {y - 140} L240 {y} Z" fill="#c4cfee" stroke="#9fadd6" stroke-width="3" stroke-linejoin="round"/>'
+            f'<path d="M130 {y - 140} L104 {y - 104} L120 {y - 110} L132 {y - 96} L148 {y - 112} L156 {y - 106} Z" fill="#ffffff"/>'
+            f'<path d="M520 {y} L640 {y - 190} L770 {y} Z" fill="#b9c4e8" stroke="#9fadd6" stroke-width="3" stroke-linejoin="round"/>'
+            f'<path d="M640 {y - 190} L612 {y - 150} L630 {y - 156} L644 {y - 140} L660 {y - 158} L668 {y - 150} Z" fill="#ffffff"/>'
+            f'<path d="M330 {y} L410 {y - 90} L490 {y} Z" fill="#cfd8f2" stroke="#9fadd6" stroke-width="3" stroke-linejoin="round"/>')
+
+
+def summit_rock(y=460):
+    """The rocky top the friends stand on, at the bottom of the picture."""
+    return (f'<path d="M-20 {H} L-20 {y + 90} Q160 {y + 30} 330 {y - 10} Q400 {y - 30} 470 {y - 10} Q640 {y + 30} 820 {y + 90} L820 {H} Z" '
+            f'fill="#c9bba6" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
+            f'<path d="M-20 {y + 110} Q160 {y + 60} 330 {y + 26} Q400 {y + 10} 470 {y + 26} Q640 {y + 60} 820 {y + 110} L820 {H} L-20 {H} Z" fill="#a9d89a" stroke="#86bd78" stroke-width="3"/>'
+            f'<path d="M220 {y + 40} l20 -10 M600 {y + 36} l-18 -10" stroke="{INK}" stroke-width="3" stroke-linecap="round"/>')
+
+
+def story_hike():
+    sunny = sky("#a9dcf8", "#eaf7ff") + sun(110, 160, 44) + cloud(320, 70, 0.6) + cloud(640, 60, 0.7)
+    # 1: Saturday: leopard and little dino set off to climb a mountain
+    p1 = (sunny + saturday(720, 110, 0.9) + hike_mountain(420, 430, 300, 700) + grass(420)
+          + round_tree(80, 470, 1.0) + round_tree(740, 480, 0.9, "#8fcf86") + trail_sign(560, 520)
+          + pet("leopard-jump", 250, 580, 210) + pet("dino-jump", 410, 590, 180)
+          + note(330, 320, 0.8) + note(150, 350, 0.7, "#f08a8a") + sparkle(480, 360, 0.8))
+    # 2: the path is so long; the dino is tired and wants to go home
+    p2 = (sky("#a9dcf8", "#eaf7ff") + sun(430, 70, 36) + slope_path()
+          + round_tree(80, 300, 0.7) + round_tree(560, 300, 0.6, "#8fcf86") + round_tree(720, 380, 0.8)
+          + pet("leopard-happy", 300, 300, 90, True)
+          + pet("dino-sad", 560, 585, 200)
+          + sweat(468, 400) + sweat(652, 396, 0.8) + sweat(450, 446, 0.7) + heavy_steps(660, 592)
+          + bubble(660, 160, 210, 140, 610, 385, house(660, 226, 0.42), thought=True))
+    # 3: the leopard gives the dino water: "just a little more and we're there"
+    p3 = (sky("#a9dcf8", "#eaf7ff") + sun(720, 90, 40) + cloud(470, 70, 0.6)
+          + hike_mountain(560, 430, 260, 560) + grass(420)
+          + round_tree(80, 470, 0.9)
+          + pet("leopard-happy", 230, 585, 210) + drinking_dino(530, 590, 190, True)
+          + arrow(300, 400, 520, 470, -80)
+          + bubble(230, 190, 240, 160, 230, 330, mini_peak(230, 192, 1.2))
+          + sweat(630, 420, 0.7))
+    # 4: at the top: a beautiful view of clouds and faraway mountains
+    p4 = (sky("#9fd8f5", "#fff3dc") + sun(400, 140, 50) + far_peaks(330) + sea_of_clouds(330)
+          + summit_rock(470) + summit_flag(400, 462, 1.2)
+          + pet("leopard-jump", 240, 590, 200) + pet("dino-jump", 560, 595, 180)
+          + sparkle(160, 230) + sparkle(640, 250, 0.9) + sparkle(300, 90, 0.7) + sparkle(520, 80, 0.8)
+          + heart(110, 330, 0.8) + heart(690, 330, 0.8) + note(400, 330, 0.8))
     return [p1, p2, p3, p4]
 
 
@@ -593,7 +659,7 @@ def story_library():
 
 
 STORIES = {
-    "pic-balloon": story_balloon,
+    "pic-hike": story_hike,
     "pic-garbage": story_garbage,
     "pic-toys": story_toys,
     "pic-fruit": story_fruit,
