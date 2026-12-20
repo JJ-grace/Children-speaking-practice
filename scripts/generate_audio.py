@@ -45,6 +45,10 @@ ONLY_PUNCT = re.compile(r"^[，。！？、：；\s]*$")
 # one of these. Needs numpy.
 SYLLABLES = {"fo": ("佛", "玻")}
 TOKEN = re.compile(r"\{([a-z]+)\}")
+# A symbol whose reading changed after its clips shipped. Every line with it gets a new clip
+# name, so a phone that kept the old file fetches the new one. Raise the number on each change.
+# ㄅㄆ: read through 玻坡 at first, then as the symbols themselves (TY's pick, 2026-12-20).
+REREAD = {"ㄅ": 2, "ㄆ": 2}
 
 
 def clip_name(text: str, spoken: str = "") -> str:
@@ -52,6 +56,9 @@ def clip_name(text: str, spoken: str = "") -> str:
     # aloud) can never be picked up again, and browsers fetch the new file. The same goes
     # for lines with a retuned syllable.
     key = f"blank-pause:{text}" if BLANK.search(text) else text
+    reread = "".join(f"{ch}{rev}" for ch, rev in sorted(REREAD.items()) if ch in text)
+    if reread:
+        key = f"reread-{reread}:{key}"
     if TOKEN.search(spoken or ""):
         key = f"syllable-v1:{text}"
     digest = hashlib.sha1(key.encode("utf-8")).hexdigest()[:12]
