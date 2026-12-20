@@ -1182,11 +1182,74 @@ body {
 .room-btn small { display: inline-flex; align-items: center; gap: 2px; color: var(--soft); font-weight: 800; }
 .room-btn small .ico { width: 18px; height: 18px; }
 .room-btn.shut b { color: var(--soft); }
-.room-seg { margin: 10px 0 4px; }
-.seg-btn .seg-art { width: 26px; height: 26px; }
-.seg-lock .ico { width: 18px; height: 18px; }
-.room-open-card { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 10px; }
-.room-open-card .room-preview { width: 100%; min-height: 210px; filter: saturate(0.85); }
+/* 商店, level 1: folder tabs. The open tab is the same paper as the panel and joins it;
+   the other tab sits back, smaller and darker, so the two levels never look alike. */
+.shop-tabs { display: flex; align-items: flex-end; gap: 8px; margin-top: 6px; padding: 0 6px; }
+.shop-tab {
+  flex: 1;
+  min-height: 64px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 1.5px solid #e3d3bd;
+  border-bottom: 0;
+  border-radius: 22px 22px 0 0;
+  background: #eadcc8;
+  color: var(--soft);
+  font: inherit; font-size: 1.05rem; font-weight: 800;
+  box-shadow: none;
+  opacity: 0.85;
+}
+.shop-tab .ico { width: 32px; height: 32px; }
+.shop-tab.on {
+  position: relative; z-index: 1;
+  min-height: 80px;
+  margin-bottom: -1.5px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 1.2rem;
+  opacity: 1;
+  box-shadow: inset 0 5px 0 var(--teal);
+}
+.shop-tab.on .ico { width: 42px; height: 42px; }
+.shop-panel {
+  border: 1.5px solid #e3d3bd;
+  border-radius: 24px;
+  background: var(--card);
+  padding: 14px 12px 12px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.shop-panel .shop-row, .shop-panel .decor-card { box-shadow: none; }
+
+/* 商店, level 2 (inside 布置家): a small picture of each place. */
+.room-pick { display: flex; gap: 12px; }
+.room-thumb {
+  position: relative;
+  flex: 1;
+  display: flex; flex-direction: column; align-items: stretch; gap: 6px;
+  padding: 6px;
+  border: 2px solid transparent;
+  border-radius: 20px;
+  background: transparent;
+  font: inherit; color: var(--soft);
+  opacity: 0.7;
+}
+.room-thumb.on { border: 3px solid var(--teal); background: #fff3ec; color: var(--ink); opacity: 1; }
+.room-thumb b { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 1.05rem; }
+.room-thumb small { display: inline-flex; align-items: center; gap: 2px; color: var(--soft); font-weight: 800; }
+.room-thumb small .ico { width: 18px; height: 18px; }
+.room-thumb .thumb-stage { min-height: 0; height: 96px; padding: 0; border-radius: 16px; pointer-events: none; }
+.room-thumb.shut .thumb-stage > :not(.thumb-lock) { filter: grayscale(0.6) opacity(0.7); }
+.thumb-lock {
+  position: absolute; inset: 0; z-index: 4;
+  display: grid; place-items: center;
+}
+.thumb-lock .ico { width: 44px; height: 44px; }
+.thumb-check {
+  position: absolute; top: -6px; right: -6px; z-index: 5;
+  width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--teal); color: #fff; font-weight: 900;
+}
+.room-open-card { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .room-open-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 64px; }
 .room-open-btn .ico { width: 28px; height: 28px; }
 

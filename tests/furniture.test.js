@@ -184,7 +184,7 @@ test("old saves without rooms still load, in 房間", () => {
 test("the new 院子 sentences have HsiaoChen recordings", () => {
   const pets = require("../js/pets.js");
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "audio", "manifest.json"), "utf8")).byText;
-  for (const key of ["goYard", "goRoom", "yardOpen", "yardShut"]) {
+  for (const key of ["goYard", "goRoom", "yardOpen", "yardShut", "shopFood", "shopRoom", "shopYard", "shopYardShut"]) {
     const line = pets.lines[key];
     assert.ok(manifest[line], line);
     assert.ok(fs.statSync(path.join(__dirname, "..", manifest[line])).size > 400, line);
@@ -199,4 +199,19 @@ test("the friend's home has 房間 / 院子 buttons and the shop can open 院子
   assert.match(src, /data-act="open-room"/);
   assert.match(src, /act === "go-room"/);
   assert.match(src, /act === "open-room"/);
+});
+
+test("the shop has two levels that look different: folder tabs, then pictures of the places", () => {
+  const src = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
+  const css = fs.readFileSync(path.join(__dirname, "..", "css", "app.css"), "utf8");
+  const shop = src.slice(src.indexOf("function renderShop()"), src.indexOf("// Open 院子 with coins"));
+  assert.match(shop, /class="shop-tabs"/);
+  assert.match(shop, /class="shop-panel/);
+  assert.match(shop, /class="room-thumb/);
+  assert.match(shop, /roomInner\(row\.id\)/, "each place is shown as a small picture of itself");
+  assert.doesNotMatch(shop, /seg-btn/, "no two rows of the same buttons");
+  assert.match(css, /\.shop-tab\.on \{/);
+  assert.match(css, /\.room-thumb \.thumb-stage \{/);
+  const tap = src.slice(src.indexOf('act === "shop-tab"'), src.indexOf('act === "open-room"'));
+  assert.match(tap, /speech\.speak\(shopLine\(\)\)/, "the friend says where the child is");
 });
