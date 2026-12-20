@@ -70,9 +70,39 @@
   const GROUPS_BY_ID = {};
   GROUPS.forEach((group) => { GROUPS_BY_ID[group.id] = group; });
 
+  // How hard a lesson is. The child (or a parent) picks it on the 注音 screen; 簡單 is for a
+  // child who knows no symbols yet and is what a lesson was before levels existed.
+  //   meet:    the pet first says each symbol with its picture word, the child repeats it
+  //   extra:   cards other than the group's own on 選字卡 ("review": from groups before this
+  //            one; "alike": symbols that look or sound like the group's), up to `cards`
+  //   showAt:  wrong taps before the right card lights up
+  //   picHint: on 自己說, the first miss shows the picture word (else 「再想一想」)
+  const LEVELS = [
+    { id: 1, name: "簡單", meet: true, extra: "", cards: 0, showAt: 2, picHint: true,
+      note: "先聽我念、跟著說，再找注音卡，最後自己說。", say: "簡單：先聽我念，再一起找、一起說。" },
+    { id: 2, name: "中等", meet: false, extra: "review", cards: 6, showAt: 2, picHint: true,
+      note: "不先念，直接找注音卡，還會出現學過的注音。", say: "中等：直接找注音卡，卡片比較多。" },
+    { id: 3, name: "困難", meet: false, extra: "alike", cards: 6, showAt: 3, picHint: false,
+      note: "卡片長得很像，說不出來時不給圖片提示。", say: "困難：卡片長得很像，要自己想一想。" },
+  ];
+  const LEVELS_BY_ID = {};
+  LEVELS.forEach((level) => { LEVELS_BY_ID[level.id] = level; });
+  function levelOf(id) {
+    return LEVELS_BY_ID[Number(id)] || LEVELS[0];
+  }
+
+  // Symbols a child easily mixes up with each one, by shape or by sound (困難's extra cards).
+  const ALIKE = {
+    ㄅ: "ㄆㄉ", ㄆ: "ㄅㄊ", ㄇ: "ㄋㄈ", ㄈ: "ㄏㄇ", ㄉ: "ㄊㄅ", ㄊ: "ㄉㄆ", ㄋ: "ㄌㄇ", ㄌ: "ㄋㄖ",
+    ㄍ: "ㄎㄐ", ㄎ: "ㄍㄑ", ㄏ: "ㄈㄒ", ㄐ: "ㄓㄗ", ㄑ: "ㄔㄘ", ㄒ: "ㄕㄙ", ㄓ: "ㄗㄐ", ㄔ: "ㄘㄑ",
+    ㄕ: "ㄙㄒ", ㄖ: "ㄌㄧ", ㄗ: "ㄓㄐ", ㄘ: "ㄔㄑ", ㄙ: "ㄕㄒ", ㄧ: "ㄩㄖ", ㄨ: "ㄩㄧ", ㄩ: "ㄧㄨ",
+  };
+
   const LINES = {
     pick: "選一組注音來玩。",
     start: "我們來認識注音。先聽一聽，跟我說。",
+    startFind: "我們來玩注音。聽一聽，找出注音卡。",
+    think: "再想一想，說說看。",
     toFind: "聽一聽，找出注音卡。",
     toSay: "換你說。看到注音，說出它的聲音。",
     sayAsk: "這是什麼？說說看。",
@@ -95,7 +125,7 @@
 
   // Every line the unit says, for the recording inventory.
   function lines() {
-    const out = Object.values(LINES);
+    const out = Object.values(LINES).concat(LEVELS.map((level) => level.say));
     SYMBOLS.forEach(({ sym, word }) => {
       out.push(isThis(sym), keyLine(sym), repeatLine(sym), whereLine(sym), findAgain(sym), hereLine(sym), hintLine(sym), word);
     });
@@ -123,15 +153,38 @@
 
   // One lesson: meet every symbol in order, then find each one by its sound, then say each
   // one alone. The finding and saying go in a new order so the answer is never "the next one".
-  function steps(group, rng) {
+  // The cards of 選字卡 beyond the group's own, for one lesson.
+  function extraCards(group, level, rng) {
+    const room = Math.max(0, (level.cards || 0) - group.syms.length);
+    if (!room || !level.extra) return [];
+    const own = new Set(group.syms);
+    let pool = [];
+    if (level.extra === "alike") {
+      // Look-alikes of the group's symbols, the closest one of each symbol first.
+      [0, 1].forEach((rank) => group.syms.forEach((sym) => {
+        const other = Array.from(ALIKE[sym] || "")[rank];
+        if (other && !own.has(other) && !pool.includes(other)) pool.push(other);
+      }));
+      return pool.slice(0, room);
+    }
+    // review: symbols from the groups before this one; the first group borrows from the next.
+    const at = GROUPS.findIndex((g) => g.id === group.id);
+    const before = GROUPS.slice(0, Math.max(at, 0)).flatMap((g) => g.syms);
+    pool = before.length ? before : (GROUPS[at + 1] ? GROUPS[at + 1].syms : []);
+    return shuffle(pool.filter((sym) => !own.has(sym)), rng).slice(0, room);
+  }
+
+  function steps(group, rng, levelId) {
     if (!group) return [];
-    const meet = group.syms.map((sym) => ({ type: "meet", sym }));
+    const level = levelOf(levelId);
+    const meet = level.meet ? group.syms.map((sym) => ({ type: "meet", sym })) : [];
     let findOrder = shuffle(group.syms, rng);
     let sayOrder = shuffle(group.syms, rng);
     // Never ask for the symbol that was just shown, right after it.
-    if (findOrder[0] === group.syms[group.syms.length - 1] && findOrder.length > 1) findOrder = findOrder.slice(1).concat(findOrder[0]);
+    if (level.meet && findOrder[0] === group.syms[group.syms.length - 1] && findOrder.length > 1) findOrder = findOrder.slice(1).concat(findOrder[0]);
     if (sayOrder[0] === findOrder[findOrder.length - 1] && sayOrder.length > 1) sayOrder = sayOrder.slice(1).concat(sayOrder[0]);
-    const find = findOrder.map((sym) => ({ type: "find", sym, cards: shuffle(group.syms, rng) }));
+    const deck = group.syms.concat(extraCards(group, level, rng));
+    const find = findOrder.map((sym) => ({ type: "find", sym, cards: shuffle(deck, rng) }));
     const say = sayOrder.map((sym) => ({ type: "say", sym }));
     return meet.concat(find, say);
   }
@@ -146,7 +199,7 @@
 
   function partLead(prev, step) {
     if (!step) return "";
-    if (!prev) return LINES.start;
+    if (!prev) return step.type === "meet" ? LINES.start : LINES.startFind;
     if (prev.type !== step.type && step.type === "find") return LINES.toFind;
     if (prev.type !== step.type && step.type === "say") return LINES.toSay;
     return "";
@@ -187,7 +240,8 @@
   // then: "next" (go on by itself), "listen" (open the microphone again), "wait" (buttons)
   // own: the child said it before the pet said the symbol for them
   // pic: show the picture word under the symbol on the say step
-  function respond(step, judged, attempts, self) {
+  function respond(step, judged, attempts, self, levelId) {
+    const level = levelOf(levelId);
     const sym = step.sym;
     const got = judged.level === "got-it";
     if (step.type === "meet") {
@@ -199,6 +253,7 @@
     if (got) return { lines: [LINES.got, keyLine(sym)], then: "next", own: attempts < 2, pic: true };
     if (self.then === "advance") return { lines: [isThis(sym), LINES.effort], then: "next", own: false, pic: true };
     if (self.then === "wait") return { lines: [isThis(sym), keyLine(sym)], then: "wait", own: false, pic: true };
+    if (attempts <= 1 && !level.picHint) return { lines: [LINES.think], then: "listen", own: false, pic: false };
     if (attempts <= 1) return { lines: [hintLine(sym)], then: "listen", own: false, pic: true };
     return { lines: [isThis(sym), repeatLine(sym)], then: "listen", own: false, pic: true };
   }
@@ -206,12 +261,13 @@
   // A tap on a card in 聽注音，選字卡.
   //   wrongs: wrong taps on this step before this one
   // ok: this tap was right. hint: show the right card. coin: right on the first tap.
-  function pick(step, tapped, wrongs) {
+  function pick(step, tapped, wrongs, levelId) {
     const sym = step.sym;
+    const showAt = levelOf(levelId).showAt;
     if (tapped === sym) {
-      return { ok: true, lines: wrongs >= 2 ? [isThis(sym)] : [LINES.right, isThis(sym)], coin: wrongs === 0, then: "next" };
+      return { ok: true, lines: wrongs >= showAt ? [isThis(sym)] : [LINES.right, isThis(sym)], coin: wrongs === 0, then: "next" };
     }
-    if (wrongs + 1 >= 2) return { ok: false, lines: [isThis(tapped), hereLine(sym)], hint: true, then: "wait" };
+    if (wrongs + 1 >= showAt) return { ok: false, lines: [isThis(tapped), hereLine(sym)], hint: true, then: "wait" };
     return { ok: false, lines: [isThis(tapped), findAgain(sym)], hint: false, then: "wait" };
   }
 
@@ -220,6 +276,13 @@
     const total = group ? group.syms.length : 0;
     const own = (log || []).filter((row) => row.type === "say" && row.own).length;
     return { own: Math.min(own, total), total };
+  }
+
+  // Where a level's best stars are kept in the child's settings: 簡單 keeps meta.zhuyin, as
+  // before levels existed, and the others their own box, so each level fills up on its own.
+  function starsKey(levelId) {
+    const id = levelOf(levelId).id;
+    return id === 1 ? "zhuyin" : `zhuyin${id}`;
   }
 
   // Best stars per group, kept in the child's settings (meta.zhuyin).
@@ -245,6 +308,11 @@
     BY_SYM,
     GROUPS,
     GROUPS_BY_ID,
+    LEVELS,
+    ALIKE,
+    levelOf,
+    starsKey,
+    extraCards,
     LINES,
     lines,
     spoken,

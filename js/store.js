@@ -316,6 +316,10 @@
         speakLevel: [0, 1, 2, 3].includes(saved.speakLevel) ? saved.speakLevel : 0,
         // 認識注音: best stars per group ({ "zy-1": 3 }).
         zhuyin: saved.zhuyin && typeof saved.zhuyin === "object" && !Array.isArray(saved.zhuyin) ? saved.zhuyin : {},
+        // 認識注音's level (1 簡單, 2 中等, 3 困難) and the best stars of 中等 and 困難.
+        zhuyinLevel: [1, 2, 3].includes(saved.zhuyinLevel) ? saved.zhuyinLevel : 1,
+        zhuyin2: saved.zhuyin2 && typeof saved.zhuyin2 === "object" && !Array.isArray(saved.zhuyin2) ? saved.zhuyin2 : {},
+        zhuyin3: saved.zhuyin3 && typeof saved.zhuyin3 === "object" && !Array.isArray(saved.zhuyin3) ? saved.zhuyin3 : {},
       };
     }
 

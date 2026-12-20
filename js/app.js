@@ -1797,6 +1797,22 @@
     speech.speak(zhuyinApi.LINES.pick);
   }
 
+  function zyLevel() {
+    return zhuyinApi.levelOf(S.meta && S.meta.zhuyinLevel).id;
+  }
+
+  // The level chips on the 注音 screen. The pet says what the level is like, for a child
+  // who cannot read the words yet.
+  function setZyLevel(id) {
+    const level = zhuyinApi.levelOf(id);
+    S.meta.zhuyinLevel = level.id;
+    store.saveMeta(S.meta);
+    render();
+    speech.cancel();
+    speech.unlock();
+    speech.speak(level.say);
+  }
+
   function currentZy() {
     const zy = S.zy;
     if (!zy) return null;
@@ -1814,7 +1830,8 @@
     const group = zhuyinApi.GROUPS_BY_ID[id];
     if (!group) return;
     clearTimeout(zyTimer);
-    S.zy = { id, steps: zhuyinApi.steps(group), at: 0, attempts: 0, wrongs: 0, phase: "prompt", say: "", heard: "", log: [], ticket: 0 };
+    const level = zyLevel();
+    S.zy = { id, level, steps: zhuyinApi.steps(group, undefined, level), at: 0, attempts: 0, wrongs: 0, phase: "prompt", say: "", heard: "", log: [], ticket: 0 };
     S.route = "zhuyin-play";
     runZyStep();
   }
@@ -1936,7 +1953,7 @@
       reason: reason || undefined,
       canListen: lsCanAutoListen(),
     });
-    const reply = zhuyinApi.respond(step, judged, zy.attempts, self);
+    const reply = zhuyinApi.respond(step, judged, zy.attempts, self, zy.level);
     zy.heard = judged.heard;
     zy.micNote = reason && OPEN_PARENT.has(reason) ? (FAIL_CHILD[reason] || "") : "";
     zy.say = reply.lines.join("");
@@ -1992,7 +2009,7 @@
     clearTimeout(zyTimer);
     speech.cancel();
     speech.unlock();
-    const res = zhuyinApi.pick(step, sym, zy.wrongs);
+    const res = zhuyinApi.pick(step, sym, zy.wrongs, zy.level);
     zy.tapped = sym;
     zy.say = res.lines.join("");
     zy.ticket += 1;
@@ -2041,7 +2058,8 @@
     const { zy, group } = cur;
     zy.phase = "done";
     zy.result = zhuyinApi.stars(zy.log, group);
-    S.meta.zhuyin = zhuyinApi.withStars(S.meta.zhuyin, group.id, zy.result.own);
+    const key = zhuyinApi.starsKey(zy.level);
+    S.meta[key] = zhuyinApi.withStars(S.meta[key], group.id, zy.result.own);
     store.saveMeta(S.meta);
     giveCoins(3);
     analyticsApi.flush();
@@ -2096,11 +2114,20 @@
   }
 
   function renderZhuyin() {
-    const best = zhuyinApi.bestStars(S.meta && S.meta.zhuyin);
+    const level = zhuyinApi.levelOf(zyLevel());
+    const best = zhuyinApi.bestStars(S.meta && S.meta[zhuyinApi.starsKey(level.id)]);
     return `
       <div data-screen="zhuyin" class="view">
         <h1>認識注音</h1>
-        <p class="whisper">先聽${esc(currentPet().name)}念，再找出注音卡，最後自己說出聲音。</p>
+        <div class="zy-levels" role="radiogroup" aria-label="難度">
+          ${zhuyinApi.LEVELS.map((row) => `
+            <button type="button" class="zy-level ${row.id === level.id ? "on" : ""}" data-act="zy-level" data-id="${row.id}" role="radio" aria-checked="${row.id === level.id}">
+              <span class="zy-bars" aria-hidden="true">${[1, 2, 3].map((n) => `<i class="${n <= row.id ? "on" : ""}"></i>`).join("")}</span>
+              <span>${esc(row.name)}</span>
+            </button>
+          `).join("")}
+        </div>
+        <p class="whisper">${esc(level.note)}</p>
         <div class="zy-groups">
           ${zhuyinApi.GROUPS.map((group) => `
             <button type="button" class="zy-group" data-act="zy-open" data-id="${esc(group.id)}" aria-label="注音 ${esc(group.title)}${best[group.id] ? `，自己說到 ${best[group.id]} 個` : ""}">
@@ -3529,6 +3556,7 @@
     if (act === "ls-next") { lsNext(); return; }
     if (act === "zhuyin") { openZhuyinList(); return; }
     if (act === "zy-open") { openZhuyin(el.dataset.id); return; }
+    if (act === "zy-level") { setZyLevel(el.dataset.id); return; }
     if (act === "zy-mic") { zyListen(false); return; }
     if (act === "zy-stop") { speech.stopListen(); return; }
     if (act === "zy-again") { zyAgain(); return; }
