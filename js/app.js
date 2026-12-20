@@ -2110,7 +2110,7 @@
 
   function zyPicture(sym, tappable) {
     const row = zhuyinApi.BY_SYM[sym];
-    const inner = `<span class="zy-pic-emoji" aria-hidden="true">${row.emoji}</span><span class="zy-pic-word">${esc(row.word)}</span>`;
+    const inner = `<img class="zy-pic-img" src="img/zhuyin/${esc(row.pic)}.webp" alt="" draggable="false"><span class="zy-pic-word">${esc(row.word)}</span>`;
     return tappable
       ? `<button type="button" class="zy-pic" data-act="zy-word" aria-label="${esc(row.word)}">${inner}</button>`
       : `<div class="zy-pic">${inner}</div>`;

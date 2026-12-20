@@ -72,6 +72,7 @@ const bigSym = () => (q(".zy-big") || {}).textContent;
   await sleep(50);
   check(stepType() === "meet" && bigSym() === "ㄅ", "lesson starts by meeting ㄅ");
   check(/冰淇淋/.test(screen()), "meeting shows the picture word 冰淇淋");
+  check((q(".zy-pic-img") || {}).getAttribute?.("src") === "img/zhuyin/ice-cream.webp", "the picture is the drawn one, not an emoji");
   await until(() => spoken.includes("跟我說：ㄅ"));
   const from = spoken.indexOf("我們來認識注音。先聽一聽，跟我說。");
   check(spoken.slice(from, from + 4).join("|") === "我們來認識注音。先聽一聽，跟我說。|這是ㄅ。|ㄅ，冰淇淋的ㄅ。|跟我說：ㄅ", "meet plays its recorded lines in order");

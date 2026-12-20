@@ -1214,10 +1214,10 @@ body {
 }
 .zy-pic {
   display: flex; align-items: center; justify-content: center; gap: 10px;
-  margin: 10px auto 4px; padding: 8px 18px; border: 1.5px solid #eadbc6; border-radius: 999px;
+  margin: 10px auto 4px; padding: 6px 22px 6px 8px; border: 1.5px solid #eadbc6; border-radius: 28px;
   background: #fffdf8; font: inherit; color: #4a3a2e;
 }
-.zy-pic-emoji { font-size: 44px; line-height: 1; }
+.zy-pic-img { width: 112px; height: 112px; display: block; }
 .zy-pic-word { font-size: 1.4rem; font-weight: 800; }
 .zy-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 10px 0; }
 .zy-cards.n3 .zy-card:last-child { grid-column: 1 / -1; justify-self: center; width: calc(50% - 6px); }

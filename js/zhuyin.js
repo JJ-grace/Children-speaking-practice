@@ -20,34 +20,35 @@
   // scripts/generate_audio.py records 佛 and raises its pitch to the first tone. The other
   // symbols alone already come out with the right vowel in the first tone (ㄍ…ㄙ、ㄧㄨㄩ
   // are the very same audio as 哥…思、衣屋迂), so they are sent as they are.
+  // pic: the picture word, drawn in the app's 繪本風 by scripts/zhuyin_art.py (img/zhuyin/).
   // sound: characters a phone may write for the symbol's sound said alone (any tone), so
   // 「ㄅ」 heard as 「播」 still counts. py: the same sound in pinyin, for a phone that writes
   // letters.
   const SYMBOLS = [
-    { sym: "ㄅ", say: "玻", py: "bo", word: "冰淇淋", emoji: "🍦", sound: "波玻播撥剝菠缽伯博柏薄駁勃脖搏泊" },
-    { sym: "ㄆ", say: "坡", py: "po", word: "蘋果", emoji: "🍎", sound: "坡潑頗婆破迫魄粕珀" },
-    { sym: "ㄇ", say: "摸", py: "mo", word: "貓咪", emoji: "🐱", sound: "摸魔磨模蘑膜末莫墨默沫抹漠陌寞饃麼" },
-    { sym: "ㄈ", say: "{fo}", py: "fo", word: "飛機", emoji: "✈️", sound: "佛" },
-    { sym: "ㄉ", say: "ㄉ", py: "de", word: "大象", emoji: "🐘", sound: "德得的嘚" },
-    { sym: "ㄊ", say: "ㄊ", py: "te", word: "兔子", emoji: "🐰", sound: "特忑忒慝" },
-    { sym: "ㄋ", say: "ㄋ", py: "ne", word: "牛奶", emoji: "🥛", sound: "訥呢" },
-    { sym: "ㄌ", say: "ㄌ", py: "le", word: "老虎", emoji: "🐯", sound: "勒了樂肋垃" },
-    { sym: "ㄍ", say: "ㄍ", py: "ge", word: "狗", emoji: "🐶", sound: "哥歌個格各隔鴿割擱革閣戈胳葛" },
-    { sym: "ㄎ", say: "ㄎ", py: "ke", word: "恐龍", emoji: "🦖", sound: "科可課客顆渴殼咳棵刻克柯苛磕蝌瞌" },
-    { sym: "ㄏ", say: "ㄏ", py: "he", word: "猴子", emoji: "🐵", sound: "喝和河何合盒賀荷禾核鶴赫呵" },
-    { sym: "ㄐ", say: "ㄐ", py: "ji", word: "雞", emoji: "🐔", sound: "基雞幾機己記及急擠級寄計吉即極積激集肌飢跡技季紀既" },
-    { sym: "ㄑ", say: "ㄑ", py: "qi", word: "氣球", emoji: "🎈", sound: "7七起氣其期騎奇棋旗器汽妻漆企啟齊戚欺泣棄" },
-    { sym: "ㄒ", say: "ㄒ", py: "xi", word: "西瓜", emoji: "🍉", sound: "西洗系喜戲息習希吸席細溪惜夕稀膝錫昔襲" },
-    { sym: "ㄓ", say: "ㄓ", py: "zhi", word: "豬", emoji: "🐷", sound: "知只之紙指直止至志汁枝支值植治智置製質織職蜘姪" },
-    { sym: "ㄔ", say: "ㄔ", py: "chi", word: "車", emoji: "🚗", sound: "吃持遲尺齒池赤翅恥匙痴" },
-    { sym: "ㄕ", say: "ㄕ", py: "shi", word: "獅子", emoji: "🦁", sound: "是十時師事使世市式試室視濕詩獅食石實識史始士示適釋勢屍施" },
-    { sym: "ㄖ", say: "ㄖ", py: "ri", word: "熱狗", emoji: "🌭", sound: "日" },
-    { sym: "ㄗ", say: "ㄗ", py: "zi", word: "嘴巴", emoji: "👄", sound: "資字子自紫姿仔滋籽咨" },
-    { sym: "ㄘ", say: "ㄘ", py: "ci", word: "草莓", emoji: "🍓", sound: "疵次此詞刺磁辭慈瓷雌賜" },
-    { sym: "ㄙ", say: "ㄙ", py: "si", word: "傘", emoji: "☂️", sound: "4思四死絲司私寺似斯撕嘶飼" },
-    { sym: "ㄧ", say: "ㄧ", py: "yi", word: "衣服", emoji: "👕", sound: "1衣一依醫以已意義易億藝椅移姨宜疑儀遺乙亦異譯役益伊" },
-    { sym: "ㄨ", say: "ㄨ", py: "wu", word: "烏龜", emoji: "🐢", sound: "5屋五無烏吳午舞物誤悟霧務武伍污巫嗚吾" },
-    { sym: "ㄩ", say: "ㄩ", py: "yu", word: "魚", emoji: "🐟", sound: "迂魚雨於語玉餘與遇預育欲域羽宇愉娛愚漁余浴裕寓御" },
+    { sym: "ㄅ", say: "玻", py: "bo", word: "冰淇淋", pic: "ice-cream", sound: "波玻播撥剝菠缽伯博柏薄駁勃脖搏泊" },
+    { sym: "ㄆ", say: "坡", py: "po", word: "蘋果", pic: "apple", sound: "坡潑頗婆破迫魄粕珀" },
+    { sym: "ㄇ", say: "摸", py: "mo", word: "貓咪", pic: "cat", sound: "摸魔磨模蘑膜末莫墨默沫抹漠陌寞饃麼" },
+    { sym: "ㄈ", say: "{fo}", py: "fo", word: "飛機", pic: "plane", sound: "佛" },
+    { sym: "ㄉ", say: "ㄉ", py: "de", word: "大象", pic: "elephant", sound: "德得的嘚" },
+    { sym: "ㄊ", say: "ㄊ", py: "te", word: "兔子", pic: "rabbit", sound: "特忑忒慝" },
+    { sym: "ㄋ", say: "ㄋ", py: "ne", word: "牛奶", pic: "milk", sound: "訥呢" },
+    { sym: "ㄌ", say: "ㄌ", py: "le", word: "老虎", pic: "tiger", sound: "勒了樂肋垃" },
+    { sym: "ㄍ", say: "ㄍ", py: "ge", word: "狗", pic: "dog", sound: "哥歌個格各隔鴿割擱革閣戈胳葛" },
+    { sym: "ㄎ", say: "ㄎ", py: "ke", word: "恐龍", pic: "dino", sound: "科可課客顆渴殼咳棵刻克柯苛磕蝌瞌" },
+    { sym: "ㄏ", say: "ㄏ", py: "he", word: "猴子", pic: "monkey", sound: "喝和河何合盒賀荷禾核鶴赫呵" },
+    { sym: "ㄐ", say: "ㄐ", py: "ji", word: "雞", pic: "chicken", sound: "基雞幾機己記及急擠級寄計吉即極積激集肌飢跡技季紀既" },
+    { sym: "ㄑ", say: "ㄑ", py: "qi", word: "氣球", pic: "balloons", sound: "7七起氣其期騎奇棋旗器汽妻漆企啟齊戚欺泣棄" },
+    { sym: "ㄒ", say: "ㄒ", py: "xi", word: "西瓜", pic: "watermelon", sound: "西洗系喜戲息習希吸席細溪惜夕稀膝錫昔襲" },
+    { sym: "ㄓ", say: "ㄓ", py: "zhi", word: "豬", pic: "pig", sound: "知只之紙指直止至志汁枝支值植治智置製質織職蜘姪" },
+    { sym: "ㄔ", say: "ㄔ", py: "chi", word: "車", pic: "car", sound: "吃持遲尺齒池赤翅恥匙痴" },
+    { sym: "ㄕ", say: "ㄕ", py: "shi", word: "獅子", pic: "lion", sound: "是十時師事使世市式試室視濕詩獅食石實識史始士示適釋勢屍施" },
+    { sym: "ㄖ", say: "ㄖ", py: "ri", word: "熱狗", pic: "hot-dog", sound: "日" },
+    { sym: "ㄗ", say: "ㄗ", py: "zi", word: "嘴巴", pic: "mouth", sound: "資字子自紫姿仔滋籽咨" },
+    { sym: "ㄘ", say: "ㄘ", py: "ci", word: "草莓", pic: "strawberry", sound: "疵次此詞刺磁辭慈瓷雌賜" },
+    { sym: "ㄙ", say: "ㄙ", py: "si", word: "傘", pic: "umbrella", sound: "4思四死絲司私寺似斯撕嘶飼" },
+    { sym: "ㄧ", say: "ㄧ", py: "yi", word: "衣服", pic: "shirt", sound: "1衣一依醫以已意義易億藝椅移姨宜疑儀遺乙亦異譯役益伊" },
+    { sym: "ㄨ", say: "ㄨ", py: "wu", word: "烏龜", pic: "turtle", sound: "5屋五無烏吳午舞物誤悟霧務武伍污巫嗚吾" },
+    { sym: "ㄩ", say: "ㄩ", py: "yu", word: "魚", pic: "fish", sound: "迂魚雨於語玉餘與遇預育欲域羽宇愉娛愚漁余浴裕寓御" },
   ];
 
   const BY_SYM = {};

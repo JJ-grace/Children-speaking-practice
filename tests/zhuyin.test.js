@@ -8,13 +8,14 @@ const judge = require("../js/judge.js");
 
 const INITIALS = "ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙ";
 
-test("認識注音 covers all 21 initials and ㄧㄨㄩ, each once, with a picture word", () => {
+test("認識注音 covers all 21 initials and ㄧㄨㄩ, each once, with a drawn picture word", () => {
   const all = zy.GROUPS.flatMap((group) => group.syms);
   assert.equal(all.length, 24);
   assert.equal(new Set(all).size, 24);
   assert.deepEqual(Array.from(INITIALS + "ㄧㄨㄩ"), all);
   zy.SYMBOLS.forEach((row) => {
-    assert.ok(row.word && row.emoji, row.sym);
+    assert.ok(row.word && row.pic && !row.emoji, row.sym);
+    assert.ok(fs.statSync(path.join(__dirname, "../img/zhuyin", `${row.pic}.webp`)).size > 2000, row.pic);
     assert.ok(row.say, row.sym);
   });
   zy.GROUPS.forEach((group) => {
