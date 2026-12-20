@@ -143,7 +143,22 @@
     effort: "你很努力囉！我們看下一個。",
     done: "這一組注音學會了！你好棒！",
     tap: "按下麥克風，說給我聽。",
+    startPic: "看注音，找出對的圖片。",
+    startSym: "看圖片，找出對的注音。",
   };
+
+  // How a round is played; the child picks it on the 注音 screen (TY, 2026-12-20: 讓小朋友可以
+  // 選玩法 看注音選圖片 看圖片選注音). mix is the round with every kind of question.
+  const MODES = [
+    { id: "mix", name: "混合", icon: "🔀", say: "全部混在一起玩。" },
+    { id: "sym2pic", name: "看注音選圖片", icon: "🖼️", say: LINES.startPic },
+    { id: "pic2sym", name: "看圖片選注音", icon: "🔤", say: LINES.startSym },
+  ];
+  const MODES_BY_ID = {};
+  MODES.forEach((mode) => { MODES_BY_ID[mode.id] = mode; });
+  function modeOf(id) {
+    return MODES_BY_ID[id] || MODES[0];
+  }
 
   const isThis = (sym) => `這是${sym}。`;
   const keyLine = (sym) => `${sym}，${BY_SYM[sym].word}的${sym}。`;
@@ -155,7 +170,7 @@
 
   // Every line the unit says, for the recording inventory.
   function lines() {
-    const out = Object.values(LINES).concat(LEVELS.map((level) => level.say));
+    const out = Object.values(LINES).concat(LEVELS.map((level) => level.say), MODES.map((mode) => mode.say));
     SYMBOLS.forEach(({ sym, word }) => {
       out.push(isThis(sym), keyLine(sym), repeatLine(sym), whereLine(sym), findAgain(sym), hereLine(sym), hintLine(sym), word);
     });
@@ -259,6 +274,62 @@
     return out.slice(0, firstSay).concat(spell, out.slice(firstSay));
   }
 
+  // How many choices a picture question shows, by level.
+  const PIC_CHOICES = { 1: 3, 2: 3, 3: 4 };
+
+  // Does the first syllable of `owner`'s picture word have the sound of `sym`? 冰淇淋
+  // (ㄅㄧㄥ) has ㄧ in it, so ㄧ and the 冰淇淋 picture can't stand side by side as a wrong pair.
+  function sounds(owner, sym) {
+    const first = String(SPELL[BY_SYM[owner].word] || "").split(" ")[0];
+    return first.includes(sym);
+  }
+
+  // Other symbols to show beside `sym`: look-alikes first on 困難, else any other symbols, never
+  // one whose picture word (sym2pic) or whose sound in the asked word (pic2sym) would also be right.
+  function others(sym, n, level, rng, type) {
+    const fits = (other) => other !== sym && (type === "sym2pic" ? !sounds(other, sym) : !sounds(sym, other));
+    const out = [];
+    if (level.extra === "alike") Array.from(ALIKE[sym] || "").forEach((other) => { if (out.length < n && fits(other)) out.push(other); });
+    shuffle(SYMBOLS.map((row) => row.sym), rng).forEach((other) => {
+      if (out.length < n && fits(other) && !out.includes(other)) out.push(other);
+    });
+    return out;
+  }
+
+  // 看注音選圖片 (sym2pic): the symbol is shown, the child taps the picture whose word starts
+  // with it. 簡單 also hears the symbol; 中等 and 困難 read it (再聽一次 says it).
+  // 看圖片選注音 (pic2sym): a picture and its word are given, the child taps its symbol.
+  function modeSteps(round, rng, levelId, modeId) {
+    const level = levelOf(levelId);
+    const mode = modeOf(modeId);
+    if (mode.id === "mix") return mixedSteps(round, rng, level.id);
+    const n = (PIC_CHOICES[level.id] || 3) - 1;
+    return shuffle(round.syms, rng).map((sym) => ({
+      type: mode.id,
+      sym,
+      quiet: mode.id === "sym2pic" && level.id > 1,
+      cards: shuffle([sym].concat(others(sym, n, level, rng, mode.id)), rng),
+    }));
+  }
+
+  // A tap in a picture question. Right: say the symbol with its picture word. Wrong: say it
+  // again (or the word again); at showAt the right choice lights up with the symbol's line.
+  function pickPic(step, tapped, wrongs, levelId) {
+    const sym = step.sym;
+    const showAt = levelOf(levelId).showAt;
+    if (tapped === sym) return { ok: true, lines: [LINES.right, keyLine(sym)], coin: wrongs === 0, then: "next" };
+    if (wrongs + 1 >= showAt) return { ok: false, lines: [keyLine(sym)], hint: true, then: "wait" };
+    if (step.type === "sym2pic") return { ok: false, lines: [LINES.again, isThis(sym)], hint: false, then: "wait" };
+    return { ok: false, lines: [isThis(tapped), LINES.again, BY_SYM[sym].word], hint: false, then: "wait" };
+  }
+
+  // What 再聽一次 says: the prompt, or for a quiet 看注音 question the symbol itself.
+  function againLines(step) {
+    if (!step) return [];
+    if (step.quiet) return [isThis(step.sym)];
+    return stepPrompt(step);
+  }
+
   // A tap on a spelling in 聽詞語，選注音: same steps as a card (named, then the right one shown).
   function pickSpell(step, tapped, wrongs, levelId) {
     const showAt = levelOf(levelId).showAt;
@@ -290,11 +361,15 @@
     if (step.type === "meet") return [isThis(step.sym), keyLine(step.sym), repeatLine(step.sym)];
     if (step.type === "find") return [whereLine(step.sym)];
     if (step.type === "spell") return [step.word];
+    if (step.type === "sym2pic") return step.quiet ? [] : [isThis(step.sym)];
+    if (step.type === "pic2sym") return [BY_SYM[step.sym].word];
     return [LINES.sayAsk];
   }
 
   function partLead(prev, step) {
     if (!step) return "";
+    if (!prev && step.type === "sym2pic") return LINES.startPic;
+    if (!prev && step.type === "pic2sym") return LINES.startSym;
     if (!prev) return step.type === "meet" ? LINES.start : LINES.startFind;
     if (prev.type !== step.type && step.type === "find") return LINES.toFind;
     if (prev.type !== step.type && step.type === "say") return LINES.toSay;
@@ -371,7 +446,10 @@
   // Stars at the end: one for each symbol the child said alone (say step) before the model.
   function stars(log, group) {
     const total = group ? group.syms.length : 0;
-    const own = (log || []).filter((row) => row.type === "say" && row.own).length;
+    // A picture round has nothing to say: its stars are the symbols found on the first tap.
+    const rows = log || [];
+    const kind = rows.some((row) => row.type === "sym2pic" || row.type === "pic2sym") ? ["sym2pic", "pic2sym"] : ["say"];
+    const own = rows.filter((row) => kind.includes(row.type) && row.own).length;
     return { own: Math.min(own, total), total };
   }
 
@@ -408,6 +486,11 @@
     LEVELS,
     ALIKE,
     ROUND,
+    MODES,
+    modeOf,
+    modeSteps,
+    pickPic,
+    againLines,
     pickRound,
     mixedSteps,
     SPELL,
