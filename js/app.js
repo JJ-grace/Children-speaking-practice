@@ -3402,12 +3402,25 @@
       else if (!gate.ok) speech.speak(gate.reason === "limit" ? petsApi.lines.enough : petsApi.lines.needTask);
       return;
     }
-    if (act === "shop") { S.route = "shop"; S.shopRoom = ""; render(); return; }
+    if (act === "shop") { S.route = "shop"; S.shopRoom = ""; render(); speech.speak(shopLine()); return; }
     if (act === "collection") { S.route = "collection"; render(); return; }
     if (act === "buy") { buyShop(el.dataset.id); return; }
     if (act === "decor") { tapDecor(el.dataset.id); return; }
-    if (act === "shop-tab") { S.shopTab = el.dataset.id === "home" ? "home" : "food"; render(); return; }
-    if (act === "shop-room") { S.shopRoom = el.dataset.id; render(); return; }
+    if (act === "shop-tab") {
+      const next = el.dataset.id === "home" ? "home" : "food";
+      if (next === S.shopTab) return;
+      S.shopTab = next;
+      render();
+      speech.speak(shopLine());
+      return;
+    }
+    if (act === "shop-room") {
+      if (!capsuleApi.roomById(el.dataset.id) || el.dataset.id === shopRoomPicked()) return;
+      S.shopRoom = el.dataset.id;
+      render();
+      speech.speak(shopLine());
+      return;
+    }
     if (act === "open-room") { openRoom(el.dataset.id); return; }
     if (act === "go-room") { goRoom(el.dataset.id); return; }
     if (act === "spin") { spinCapsule(); return; }
@@ -3998,42 +4011,70 @@
     `;
   }
 
+  // 商店 has two levels a child can tell apart without reading:
+  //   1. 點心 / 布置家 are folder tabs; the open tab joins the panel under it.
+  //   2. Inside 布置家, 房間 / 院子 are small pictures of the places themselves.
+  // The friend also says where the child is (shopLine).
   function renderShop() {
     const tab = S.shopTab === "home" ? "home" : "food";
+    const shopTab = (id, icon, label) => `
+      <button type="button" class="shop-tab${tab === id ? " on" : ""}" data-act="shop-tab" data-id="${id}" role="tab" aria-selected="${tab === id}">
+        ${icons.svg(icon)}<b>${label}</b>
+      </button>
+    `;
     return `
       <div data-screen="shop" class="view">
         <h1>商店</h1>
         <p class="lead shop-coins">${icons.svg("coin")}現在有 ${S.rewards.coins || 0} 枚金幣</p>
-        <div class="seg" role="tablist">
-          <button type="button" class="seg-btn ${tab === "food" ? "on" : ""}" data-act="shop-tab" data-id="food" role="tab" aria-selected="${tab === "food"}">${icons.svg("apple")}點心</button>
-          <button type="button" class="seg-btn ${tab === "home" ? "on" : ""}" data-act="shop-tab" data-id="home" role="tab" aria-selected="${tab === "home"}">${icons.svg("home")}布置家</button>
+        <div class="shop-tabs" role="tablist">
+          ${shopTab("food", "apple", "點心")}
+          ${shopTab("home", "home", "布置家")}
         </div>
-        ${tab === "food" ? capsuleApi.shop.map((item) => `
-          <button type="button" class="shop-row" data-act="buy" data-id="${esc(item.id)}">
-            <b>${item.emoji}</b>
-            <span>${esc(item.name)}</span>
-            <small>${icons.svg("coin")}${item.price}</small>
-          </button>
-        `).join("") : `
-          ${shopRooms()}
-        `}
+        <div class="shop-panel shop-panel-${tab}" role="tabpanel">
+          ${tab === "food" ? capsuleApi.shop.map((item) => `
+            <button type="button" class="shop-row" data-act="buy" data-id="${esc(item.id)}">
+              <b>${item.emoji}</b>
+              <span>${esc(item.name)}</span>
+              <small>${icons.svg("coin")}${item.price}</small>
+            </button>
+          `).join("") : shopRooms()}
+        </div>
         <p class="whisper">這裡沒有真的錢。金幣不夠的話，再練習一下就夠囉。</p>
       </div>
     `;
   }
 
-  // 布置家: pick 房間 or 院子 first. A shut 院子 shows how it looks and one button to open it.
+  function shopRoomPicked() {
+    return capsuleApi.roomById(S.shopRoom) ? S.shopRoom : capsuleApi.currentRoom(S.rewards);
+  }
+
+  // What the friend says about the part of the shop the child is looking at.
+  function shopLine() {
+    if (S.shopTab !== "home") return petsApi.lines.shopFood;
+    const room = shopRoomPicked();
+    if (!capsuleApi.roomOpen(S.rewards, room)) return petsApi.lines.shopYardShut;
+    return room === "yard" ? petsApi.lines.shopYard : petsApi.lines.shopRoom;
+  }
+
+  // 布置家: pick 房間 or 院子 first, by a small picture of each place.
+  // A shut 院子 shows how it looks and one button to open it.
   function shopRooms() {
     const owned = new Set(S.rewards.furniture || []);
     const setup = capsuleApi.roomSetup(S.rewards);
-    const picked = capsuleApi.roomById(S.shopRoom) ? S.shopRoom : capsuleApi.currentRoom(S.rewards);
-    const room = capsuleApi.roomById(picked);
+    const room = capsuleApi.roomById(shopRoomPicked());
     const open = capsuleApi.roomOpen(S.rewards, room.id);
     const tabs = `
-      <div class="seg room-seg" role="tablist">
+      <div class="room-pick" role="tablist" aria-label="要布置哪裡">
         ${capsuleApi.ROOMS.map((row) => {
           const rowOpen = capsuleApi.roomOpen(S.rewards, row.id);
-          return `<button type="button" class="seg-btn ${row.id === room.id ? "on" : ""}" data-act="shop-room" data-id="${esc(row.id)}" role="tab" aria-selected="${row.id === room.id}">${row.id === "yard" ? furnitureArt.svg("tree", "seg-art") : icons.svg("home")}${esc(row.name)}${rowOpen ? "" : `<span class="seg-lock">${icons.svg("lock")}</span>`}</button>`;
+          const on = row.id === room.id;
+          return `
+            <button type="button" class="room-thumb${on ? " on" : ""}${rowOpen ? "" : " shut"}" data-act="shop-room" data-id="${esc(row.id)}" role="tab" aria-selected="${on}" aria-label="${esc(row.name)}${rowOpen ? "" : `，還沒打開，${row.price} 枚金幣`}">
+              <span class="pet-stage ${roomClass(row.id)} thumb-stage" aria-hidden="true">${roomInner(row.id)}${rowOpen ? "" : `<span class="thumb-lock">${icons.svg("lock")}</span>`}</span>
+              <b>${esc(row.name)}${rowOpen ? "" : `<small>${icons.svg("coin")}${row.price}</small>`}</b>
+              ${on ? `<span class="thumb-check" aria-hidden="true">✓</span>` : ""}
+            </button>
+          `;
         }).join("")}
       </div>
     `;
@@ -4042,7 +4083,6 @@
       return `
         ${tabs}
         <div class="room-open-card">
-          <div class="pet-stage ${roomClass(room.id)} room-preview" aria-hidden="true">${roomInner(room.id)}</div>
           <p class="lead">${esc(room.name)}還沒打開。打開以後，可以買${esc(room.name)}的東西來布置。</p>
           <button type="button" class="btn btn-primary room-open-btn" data-act="open-room" data-id="${esc(room.id)}" aria-label="打開${esc(room.name)}，${room.price} 枚金幣">
             ${icons.svg("coin")}${room.price} 打開${esc(room.name)}
@@ -4053,7 +4093,7 @@
     }
     return `
       ${tabs}
-      <p class="whisper">買了會擺進${esc(currentPet().name)}的${esc(room.name)}。每個位置擺一樣，買過的點一下可以換上或收起來。</p>
+      <p class="whisper">買了會擺進${esc(currentPet().name)}的${esc(room.name)}。買過的點一下，可以換上或收起來。</p>
       ${capsuleApi.spotsIn(room.id).map((spot) => `
         <section class="decor-spot">
           <h2>${esc(spot.name)}</h2>
