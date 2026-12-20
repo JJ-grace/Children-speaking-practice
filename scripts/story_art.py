@@ -659,6 +659,714 @@ STORIES = {
 }
 
 
+# ---------- props for the stories added on 2026-12-20 ----------
+
+def sea_beach(sand_y=380):
+    return (sky("#bfe4fb", "#eef8ff")
+            + f'<rect y="250" width="{W}" height="{sand_y - 250 + 20}" fill="#8fd0ee"/>'
+            + "".join(f'<path d="M{x} {y} q20 -12 40 0 q20 -12 40 0" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>'
+                      for x, y in [(60, 290), (330, 310), (560, 285), (200, 340), (640, 345)])
+            + f'<path d="M0 {sand_y} Q200 {sand_y - 26} 400 {sand_y - 8} T800 {sand_y - 14} V{H} H0 Z" fill="#f6e2b3" stroke="#dcc28c" stroke-width="3"/>'
+            + "".join(f'<circle cx="{x}" cy="{y}" r="3" fill="#dcc28c"/>' for x, y in [(90, 470), (260, 560), (470, 500), (700, 540), (610, 450), (380, 585)]))
+
+
+def big_wave(x, y, s=1.0):
+    return (f'<g transform="translate({x},{y}) scale({s})">'
+            '<path d="M-160 120 Q-150 -20 -20 -60 Q90 -90 150 -10 Q90 -40 50 0 Q110 10 100 70 Q60 20 20 40 Q0 100 -40 120 Z" '
+            'fill="#6cbfe6" stroke="#3f97c4" stroke-width="5" stroke-linejoin="round"/>'
+            '<path d="M-120 100 Q-110 0 -10 -36 M40 -40 Q90 -46 120 -12" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>'
+            + "".join(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="#ffffff" stroke="#3f97c4" stroke-width="2"/>'
+                      for cx, cy, r in [(150, -16, 10), (128, -44, 8), (165, 14, 7), (104, 72, 8)]) + '</g>')
+
+
+def sandcastle(x, y, s=1.0, broken=False):
+    """x, y is the middle of its base."""
+    if broken:
+        return (f'<g transform="translate({x},{y}) scale({s})">'
+                f'<path d="M-110 0 Q-90 -50 -40 -46 Q-20 -80 20 -60 Q60 -76 80 -40 Q120 -30 116 0 Z" fill="#ecc98a" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
+                f'<rect x="-30" y="-92" width="34" height="34" rx="4" fill="#ecc98a" stroke="{INK}" stroke-width="3" transform="rotate(-24 -13 -75)"/>'
+                f'<path d="M60 -62 L60 -100 L86 -90 L60 -80" fill="#ff9aa8" stroke="{INK}" stroke-width="3" transform="rotate(50 60 -62)"/></g>')
+    tower = lambda tx, h: (f'<rect x="{tx - 26}" y="{-h}" width="52" height="{h}" fill="#ecc98a" stroke="{INK}" stroke-width="4"/>'
+                           + "".join(f'<rect x="{tx - 26 + i * 18}" y="{-h - 14}" width="14" height="16" fill="#ecc98a" stroke="{INK}" stroke-width="3"/>' for i in range(3))
+                           + f'<rect x="{tx - 8}" y="{-h + 18}" width="16" height="20" rx="8" fill="#b9935a"/>')
+    return (f'<g transform="translate({x},{y}) scale({s})">'
+            f'<rect x="-100" y="-80" width="200" height="80" fill="#ecc98a" stroke="{INK}" stroke-width="4"/>'
+            + tower(-74, 130) + tower(74, 130) + tower(0, 180)
+            + f'<path d="M-18 0 V-34 Q0 -54 18 -34 V0 Z" fill="#b9935a" stroke="{INK}" stroke-width="3"/>'
+            f'<path d="M0 -194 V-240 L30 -228 L0 -216" fill="#ff9aa8" stroke="{INK}" stroke-width="3"/></g>')
+
+
+def bucket(x, y, color="#ff9aa8", s=1.0):
+    """x, y is the middle of the bottom."""
+    return (f'<g transform="translate({x},{y}) scale({s})">'
+            f'<path d="M-34 -64 Q0 -110 34 -64" fill="none" stroke="{INK}" stroke-width="4"/>'
+            f'<path d="M-38 -64 H38 L28 0 H-28 Z" fill="{color}" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
+            f'<rect x="-40" y="-70" width="80" height="12" rx="5" fill="#ffffff" stroke="{INK}" stroke-width="3"/></g>')
+
+
+def shovel(x, y, angle=30):
+    return (f'<g transform="translate({x},{y}) rotate({angle})">'
+            f'<rect x="-4" y="-70" width="8" height="60" rx="3" fill="#7ec5f0" stroke="{INK}" stroke-width="2"/>'
+            f'<path d="M-16 -12 H16 L10 16 Q0 26 -10 16 Z" fill="#7ec5f0" stroke="{INK}" stroke-width="3"/></g>')
+
+
+def night_sky():
+    stars = "".join(sparkle(x, y, s, "#fff3b0") for x, y, s in [(90, 70, 0.5), (240, 40, 0.4), (420, 90, 0.5), (600, 50, 0.4), (720, 120, 0.5)])
+    return (f'<defs><linearGradient id="night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e3a66"/>'
+            f'<stop offset="1" stop-color="#5b5f8f"/></linearGradient></defs><rect width="{W}" height="{H}" fill="url(#night)"/>' + stars)
+
+
+def moon(x, y, r=46):
+    return (f'<circle cx="{x}" cy="{y}" r="{r + 14}" fill="#fff3b0" opacity="0.25"/>'
+            f'<circle cx="{x}" cy="{y}" r="{r}" fill="#fff3b0" stroke="#f1d77a" stroke-width="3"/>'
+            f'<circle cx="{x - 14}" cy="{y - 8}" r="8" fill="#f6e49a"/><circle cx="{x + 12}" cy="{y + 14}" r="6" fill="#f6e49a"/>')
+
+
+def market_stall(x, y, color="#ff9aa8", goods="#ffd877"):
+    """x, y is the middle of the ground under the stall."""
+    stripes = "".join(f'<path d="M{x - 110 + i * 44} {y - 230} h44 v30 q-22 16 -44 0 z" fill="{color if i % 2 == 0 else "#ffffff"}" stroke="{INK}" stroke-width="3"/>' for i in range(5))
+    bulbs = "".join(f'<circle cx="{x - 100 + i * 40}" cy="{y - 186}" r="7" fill="#ffe27a" stroke="#e8b94a" stroke-width="2"/>' for i in range(6))
+    items = "".join(f'<circle cx="{x - 70 + i * 35}" cy="{y - 100}" r="14" fill="{goods}" stroke="{INK}" stroke-width="2"/>' for i in range(5))
+    return (f'<rect x="{x - 104}" y="{y - 210}" width="10" height="210" fill="#c99a72" stroke="{INK}" stroke-width="3"/>'
+            f'<rect x="{x + 94}" y="{y - 210}" width="10" height="210" fill="#c99a72" stroke="{INK}" stroke-width="3"/>'
+            + stripes + bulbs +
+            f'<rect x="{x - 110}" y="{y - 90}" width="220" height="90" rx="8" fill="#f7dcb4" stroke="{INK}" stroke-width="4"/>' + items)
+
+
+def street(y=440):
+    return f'<rect y="{y}" width="{W}" height="{H - y}" fill="#8d8aa8"/><line x1="0" y1="{y}" x2="{W}" y2="{y}" stroke="#6f6c8a" stroke-width="3"/>'
+
+
+def float_balloon(x, y, color="#f2646e", to=None):
+    """A balloon whose string ends at `to` (a paw), or hangs loose."""
+    tail = (f'<path d="M{x} {y + 50} Q{(x + to[0]) / 2 + 20} {(y + 50 + to[1]) / 2} {to[0]} {to[1]}" fill="none" stroke="{INK}" stroke-width="2"/>'
+            if to else f'<path d="M{x} {y + 50} q-14 40 8 80" fill="none" stroke="{INK}" stroke-width="2"/>')
+    return (tail + f'<ellipse cx="{x}" cy="{y}" rx="34" ry="42" fill="{color}" stroke="{INK}" stroke-width="3"/>'
+            f'<path d="M{x - 6} {y + 42} h12 l-6 10 z" fill="{color}" stroke="{INK}" stroke-width="2"/>'
+            f'<ellipse cx="{x - 12}" cy="{y - 14}" rx="7" ry="12" fill="#ffffff" opacity="0.6"/>')
+
+
+def wrist_knot(x, y):
+    return (f'<path d="M{x - 12} {y} q12 -10 24 0" fill="none" stroke="{INK}" stroke-width="3"/>'
+            f'<path d="M{x} {y - 4} l-10 -8 M{x} {y - 4} l10 -8" stroke="{INK}" stroke-width="3" stroke-linecap="round"/>')
+
+
+def chalkboard(x, y, w=300, h=140):
+    return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="#5f8f72" stroke="#c99a72" stroke-width="10"/>'
+            f'<path d="M{x + 30} {y + 50} q20 -20 40 0 t40 0 M{x + 30} {y + 90} h90 M{x + 170} {y + 46} l30 30 m0 -30 l-30 30" '
+            'fill="none" stroke="#e8f3ea" stroke-width="4" stroke-linecap="round"/>')
+
+
+def lunch_tray(x, y, spilled=False):
+    """x, y is the middle of the tray, sitting on a table."""
+    bowl = (f'<path d="M{x + 30} {y - 6} q30 34 60 0 Z" fill="#ffffff" stroke="{INK}" stroke-width="3"/>'
+            f'<ellipse cx="{x + 60}" cy="{y - 6}" rx="30" ry="8" fill="#f6b75b" stroke="{INK}" stroke-width="2"/>')
+    if spilled:
+        bowl = (f'<g transform="rotate(100 {x + 60} {y - 6})"><path d="M{x + 30} {y - 6} q30 34 60 0 Z" fill="#ffffff" stroke="{INK}" stroke-width="3"/></g>'
+                f'<path d="M{x + 20} {y + 4} q40 -10 90 6 q30 10 20 40 q-40 16 -80 0 q-40 -6 -30 -46 z" fill="#f6b75b" stroke="#d99340" stroke-width="3"/>')
+    return (f'<rect x="{x - 110}" y="{y - 8}" width="220" height="20" rx="6" fill="#bfe0f2" stroke="{INK}" stroke-width="3"/>'
+            f'<ellipse cx="{x - 50}" cy="{y - 10}" rx="36" ry="12" fill="#ffffff" stroke="{INK}" stroke-width="3"/>'
+            f'<circle cx="{x - 60}" cy="{y - 16}" r="8" fill="#ffd877"/><circle cx="{x - 42}" cy="{y - 14}" r="7" fill="#9bd38a"/>'
+            + bowl)
+
+
+def drips(x, y, n=3, color="#f6b75b"):
+    return "".join(f'<path transform="translate({x + i * 22},{y + (i % 2) * 10})" d="M0 0 q-8 14 0 20 q8 -6 0 -20 z" fill="{color}" stroke="#d99340" stroke-width="2"/>' for i in range(n))
+
+
+def tissue(x, y, s=1.0):
+    return (f'<g transform="translate({x},{y}) scale({s})"><rect x="-40" y="-30" width="80" height="34" rx="6" fill="#ffd2d2" stroke="{INK}" stroke-width="3"/>'
+            f'<path d="M-10 -30 q4 -30 10 -36 q6 10 14 -4 q4 20 -4 40 z" fill="#ffffff" stroke="{INK}" stroke-width="2"/></g>')
+
+
+def balcony(y=410):
+    rail = "".join(f'<rect x="{x}" y="{y - 120}" width="10" height="120" fill="#ffffff" stroke="{INK}" stroke-width="2"/>' for x in range(20, 800, 60))
+    return (sky() + cloud(160, 90, 0.8) + cloud(600, 70, 0.6)
+            + f'<rect y="{y - 230}" width="{W}" height="20" fill="#e8d5c0"/>'
+            + f'<rect y="{y}" width="{W}" height="{H - y}" fill="#e3cfae"/><line x1="0" y1="{y}" x2="{W}" y2="{y}" stroke="{INK}" stroke-width="3"/>'
+            + rail + f'<rect y="{y - 130}" width="{W}" height="12" rx="4" fill="#ffffff" stroke="{INK}" stroke-width="3"/>')
+
+
+def tomato_pot(x, y, droop=False, fruit=None, s=1.0):
+    """x, y is the middle of the pot's bottom. fruit: None, 'green' or 'red'."""
+    if droop:
+        leaves = ('<path d="M0 -70 Q-6 -130 -30 -150 M0 -110 Q30 -120 46 -84 M0 -100 Q-30 -106 -50 -70" fill="none" stroke="#8aa86a" stroke-width="6" stroke-linecap="round"/>'
+                  '<g fill="#b7c98a" stroke="#7f9a5e" stroke-width="2"><ellipse cx="-34" cy="-146" rx="10" ry="18" transform="rotate(30 -34 -146)"/>'
+                  '<ellipse cx="48" cy="-80" rx="10" ry="18" transform="rotate(-10 48 -80)"/><ellipse cx="-52" cy="-66" rx="10" ry="18" transform="rotate(20 -52 -66)"/></g>')
+    else:
+        leaves = ('<path d="M0 -70 V-200 M0 -120 Q36 -130 56 -160 M0 -150 Q-34 -160 -50 -190 M0 -95 Q-36 -100 -56 -126" fill="none" stroke="#5fa35a" stroke-width="6" stroke-linecap="round"/>'
+                  '<g fill="#86cf7a" stroke="#5fa35a" stroke-width="2"><ellipse cx="58" cy="-164" rx="12" ry="20" transform="rotate(30 58 -164)"/>'
+                  '<ellipse cx="-52" cy="-194" rx="12" ry="20" transform="rotate(-30 -52 -194)"/><ellipse cx="-58" cy="-130" rx="12" ry="20" transform="rotate(-40 -58 -130)"/>'
+                  '<ellipse cx="0" cy="-208" rx="12" ry="20"/></g>')
+    fruits = ""
+    if fruit:
+        c = "#f2646e" if fruit == "red" else "#9ed46e"
+        fruits = "".join(f'<circle cx="{fx}" cy="{fy}" r="13" fill="{c}" stroke="{INK}" stroke-width="2"/><path d="M{fx - 5} {fy - 12} l5 -5 l5 5" fill="#5fa35a"/>'
+                         for fx, fy in [(30, -130), (44, -112), (-30, -150), (-18, -104), (16, -176)])
+    return (f'<g transform="translate({x},{y}) scale({s})">' + leaves + fruits +
+            f'<path d="M-56 -70 H56 L44 0 H-44 Z" fill="#e88f6a" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
+            f'<rect x="-62" y="-80" width="124" height="16" rx="5" fill="#f2a582" stroke="{INK}" stroke-width="3"/></g>')
+
+
+def watering_can(x, y, angle=0, pouring=False):
+    pour = ""
+    if pouring:
+        pour = "".join(f'<line x1="{-150 - i * 6}" y1="{-50 + i * 16}" x2="{-156 - i * 6}" y2="{-38 + i * 16}" stroke="#6fb2dc" stroke-width="4" stroke-linecap="round"/>'
+                       for i in range(4)) + "".join(f'<line x1="{-130 - i * 8}" y1="{-40 + i * 18}" x2="{-136 - i * 8}" y2="{-28 + i * 18}" stroke="#6fb2dc" stroke-width="4" stroke-linecap="round"/>' for i in range(3))
+    return (f'<g transform="translate({x},{y}) rotate({angle})">' + pour +
+            f'<path d="M-50 -70 L-120 -60 L-124 -50 L-50 -40" fill="#7ec5f0" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/>'
+            f'<rect x="-60" y="-90" width="110" height="90" rx="14" fill="#7ec5f0" stroke="{INK}" stroke-width="4"/>'
+            f'<path d="M50 -70 q40 0 30 40 q-6 20 -30 20" fill="none" stroke="{INK}" stroke-width="8"/>'
+            f'<path d="M50 -70 q40 0 30 40 q-6 20 -30 20" fill="none" stroke="#7ec5f0" stroke-width="4"/></g>')
+
+
+def pool(y=360):
+    tiles = "".join(f'<line x1="{x}" y1="{y + 40}" x2="{x}" y2="{H}" stroke="#d9ecf5" stroke-width="2"/>' for x in range(0, 800, 50))
+    return (sky() + cloud(140, 80, 0.8) + cloud(600, 60, 0.7)
+            + f'<rect y="{y - 30}" width="{W}" height="70" fill="#f1f1ec" stroke="#cfcfc6" stroke-width="2"/>'
+            + f'<rect y="{y + 40}" width="{W}" height="{H - y - 40}" fill="#7fd0f0"/>' + tiles
+            + "".join(f'<path d="M{x} {yy} q16 -8 32 0 q16 -8 32 0" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.8"/>'
+                      for x, yy in [(80, y + 90), (330, y + 120), (560, y + 80), (220, y + 180), (620, y + 170)])
+            + f'<g stroke="#b8c2c8" stroke-width="8" stroke-linecap="round" fill="none"><path d="M690 {y + 120} V{y - 50} q0 -26 26 -26"/><path d="M740 {y + 120} V{y - 50} q0 -26 26 -26"/></g>'
+            + f'<g stroke="#b8c2c8" stroke-width="6"><line x1="690" y1="{y + 60}" x2="740" y2="{y + 60}"/><line x1="690" y1="{y + 100}" x2="740" y2="{y + 100}"/></g>')
+
+
+def swim_ring(x, y, s=1.0, back=False):
+    """A ring around a friend's waist (or lying flat). back draws only the far half."""
+    if back:
+        return (f'<path transform="translate({x},{y}) scale({s})" d="M-90 0 A90 30 0 0 1 90 0" fill="none" stroke="#ff8a8a" stroke-width="34"/>')
+    segs = "".join(f'<path d="M{-90 + i * 45} {6 if i in (1, 2) else 0} A90 30 0 0 0 {-45 + i * 45} {6 if i in (0, 1) else 0}" fill="none" stroke="{"#ff8a8a" if i % 2 == 0 else "#ffffff"}" stroke-width="30"/>' for i in range(4))
+    return (f'<g transform="translate({x},{y}) scale({s})">'
+            f'<path d="M-90 0 A90 30 0 0 0 90 0" fill="none" stroke="{INK}" stroke-width="38"/>' + segs + '</g>')
+
+
+def flat_ring(x, y, s=1.0):
+    return (f'<g transform="translate({x},{y}) scale({s})"><ellipse cx="0" cy="0" rx="70" ry="26" fill="none" stroke="{INK}" stroke-width="30"/>'
+            f'<ellipse cx="0" cy="0" rx="70" ry="26" fill="none" stroke="#ff8a8a" stroke-width="22" stroke-dasharray="40 30"/>'
+            f'<ellipse cx="0" cy="0" rx="70" ry="26" fill="none" stroke="#ffffff" stroke-width="22" stroke-dasharray="30 40" stroke-dashoffset="30"/></g>')
+
+
+def splash(x, y):
+    return "".join(f'<path transform="translate({x + dx},{y}) rotate({a})" d="M0 0 q-6 -20 0 -34 q6 14 0 34 z" fill="#bfe8f8" stroke="#6fb2dc" stroke-width="2"/>'
+                   for dx, a in [(-40, -30), (-14, -10), (14, 10), (40, 30)])
+
+
+def candy(x, y, color="#ff9aa8", angle=0):
+    return (f'<g transform="translate({x},{y}) rotate({angle})"><path d="M-30 -12 L-18 0 L-30 12 Z M30 -12 L18 0 L30 12 Z" fill="{color}" stroke="{INK}" stroke-width="2"/>'
+            f'<ellipse cx="0" cy="0" rx="20" ry="13" fill="{color}" stroke="{INK}" stroke-width="3"/>'
+            f'<path d="M-10 -8 q6 8 0 16 M2 -10 q6 10 0 20" fill="none" stroke="#ffffff" stroke-width="3"/></g>')
+
+
+def candy_pile(x, y):
+    pts = [(-60, 0, "#ff9aa8", 10), (-20, -8, "#ffd877", -20), (24, 2, "#a6d4f5", 30), (64, -6, "#b5e8a8", -10),
+           (-40, -30, "#c9b6f2", 20), (6, -34, "#ff9aa8", -30), (44, -30, "#ffd877", 0), (-14, -58, "#a6d4f5", 14)]
+    return "".join(candy(x + dx, y + dy, c, a) for dx, dy, c, a in pts)
+
+
+def toothbrush(x, y, angle=-30, s=1.0):
+    return (f'<g transform="translate({x},{y}) rotate({angle}) scale({s})">'
+            f'<rect x="-70" y="-8" width="120" height="16" rx="8" fill="#7ec5f0" stroke="{INK}" stroke-width="3"/>'
+            f'<rect x="44" y="-10" width="34" height="14" rx="4" fill="#ffffff" stroke="{INK}" stroke-width="2"/>'
+            f'<path d="M48 -10 v-12 M56 -10 v-12 M64 -10 v-12 M72 -10 v-12" stroke="#a6d4f5" stroke-width="5" stroke-linecap="round"/>'
+            f'<ellipse cx="62" cy="-26" rx="18" ry="8" fill="#ffffff" stroke="#cfe3ff" stroke-width="2"/></g>')
+
+
+def tooth(x, y, s=1.0, sad=False, shine=False):
+    face = ('<path d="M-10 6 q10 -8 20 0" fill="none" stroke="#5a4436" stroke-width="3" stroke-linecap="round"/>' if sad
+            else '<path d="M-10 2 q10 10 20 0" fill="none" stroke="#5a4436" stroke-width="3" stroke-linecap="round"/>')
+    extra = (sparkle(30, -30, 0.6) + sparkle(-34, -20, 0.5)) if shine else ""
+    pain = ('<path d="M30 -30 l14 -8 l-6 14 l16 -4" fill="none" stroke="#f08a8a" stroke-width="4" stroke-linejoin="round"/>') if sad else ""
+    return (f'<g transform="translate({x},{y}) scale({s})">'
+            f'<path d="M-30 -30 Q-30 -46 -14 -46 Q0 -40 14 -46 Q30 -46 30 -30 Q30 0 20 30 Q14 40 8 24 Q0 10 -8 24 Q-14 40 -20 30 Q-30 0 -30 -30 Z" fill="#ffffff" stroke="{INK}" stroke-width="3"/>'
+            '<circle cx="-10" cy="-16" r="3.5" fill="#5a4436"/><circle cx="10" cy="-16" r="3.5" fill="#5a4436"/>' + face + pain + extra + '</g>')
+
+
+def cup(x, y, color="#b5e8a8"):
+    return (f'<path d="M{x - 26} {y - 60} H{x + 26} L{x + 20} {y} H{x - 20} Z" fill="{color}" stroke="{INK}" stroke-width="3"/>'
+            f'<ellipse cx="{x}" cy="{y - 60}" rx="26" ry="6" fill="#dff1ff" stroke="{INK}" stroke-width="2"/>')
+
+
+def bathroom_wall():
+    tiles = "".join(f'<line x1="0" y1="{yy}" x2="{W}" y2="{yy}" stroke="#d3e6ef" stroke-width="2"/>' for yy in range(40, 420, 50))
+    tiles += "".join(f'<line x1="{xx}" y1="0" x2="{xx}" y2="420" stroke="#d3e6ef" stroke-width="2"/>' for xx in range(40, 800, 50))
+    return (f'<rect width="{W}" height="{H}" fill="#eaf6fb"/>' + tiles
+            + f'<rect y="420" width="{W}" height="{H - 420}" fill="#cfe3ec"/><line x1="0" y1="420" x2="{W}" y2="420" stroke="{INK}" stroke-width="3"/>')
+
+
+def sink_mirror(x):
+    return (f'<rect x="{x - 70}" y="80" width="140" height="150" rx="16" fill="#dff1ff" stroke="{INK}" stroke-width="4"/>'
+            f'<path d="M{x - 40} 110 l30 -16 M{x - 30} 140 l40 -22" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>'
+            f'<path d="M{x - 100} 300 H{x + 100} Q{x + 100} 360 {x} 360 Q{x - 100} 360 {x - 100} 300 Z" fill="#ffffff" stroke="{INK}" stroke-width="4"/>'
+            f'<rect x="{x - 14}" y="360" width="28" height="60" fill="#ffffff" stroke="{INK}" stroke-width="3"/>'
+            f'<path d="M{x} 300 V270 H{x + 30}" fill="none" stroke="#b8c2c8" stroke-width="8" stroke-linecap="round"/>')
+
+
+def kitchen():
+    return (room("#fdf1df", "#e6c9a8", 420)
+            + f'<rect x="460" y="70" width="280" height="120" rx="8" fill="#f7dcb4" stroke="{INK}" stroke-width="4"/>'
+            f'<line x1="600" y1="70" x2="600" y2="190" stroke="{INK}" stroke-width="3"/>'
+            f'<circle cx="585" cy="130" r="5" fill="{INK}"/><circle cx="615" cy="130" r="5" fill="{INK}"/>'
+            + "".join(f'<path d="M{60 + i * 60} 40 v30" stroke="#e57a89" stroke-width="4"/><circle cx="{60 + i * 60}" cy="80" r="12" fill="#ff9aa8" stroke="{INK}" stroke-width="2"/>' for i in range(5)))
+
+
+def dumpling(x, y, s=1.0, broken=False):
+    split = ('<path d="M-6 -22 l6 10 l-4 8 l6 8" fill="none" stroke="#5a4436" stroke-width="3"/>'
+             '<path d="M2 -6 q6 4 10 10 l-6 4 z" fill="#9bd38a" stroke="#6a9a5a" stroke-width="2"/>') if broken else ""
+    return (f'<g transform="translate({x},{y}) scale({s})">'
+            f'<path d="M-34 6 Q-34 -30 0 -30 Q34 -30 34 6 Q0 18 -34 6 Z" fill="#fff8ec" stroke="{INK}" stroke-width="3"/>'
+            '<path d="M-20 -24 q4 8 8 0 q4 8 8 0 q4 8 8 0 q4 8 8 0" fill="none" stroke="#d9c4a6" stroke-width="2"/>' + split + '</g>')
+
+
+def plate_of_dumplings(x, y, n=5, broken_at=None):
+    pts = [(-46, -6), (0, -10), (46, -6), (-24, -30), (24, -30), (0, -52)]
+    out = f'<ellipse cx="{x}" cy="{y + 8}" rx="90" ry="22" fill="#ffffff" stroke="{INK}" stroke-width="3"/>'
+    for i, (dx, dy) in enumerate(pts[:n]):
+        out += dumpling(x + dx, y + dy, 0.8, broken=(i == broken_at))
+    return out
+
+
+def counter(y=420, x1=0, x2=800):
+    return f'<rect x="{x1}" y="{y - 20}" width="{x2 - x1}" height="24" rx="6" fill="#e9b98d" stroke="{INK}" stroke-width="3"/>'
+
+
+def pot_steam(x, y):
+    return (f'<g fill="none" stroke="#d8d8e8" stroke-width="6" stroke-linecap="round">'
+            + "".join(f'<path d="M{x + dx} {y - 100} q-14 -20 0 -40 q14 -20 0 -40"/>' for dx in (-30, 0, 30)) + '</g>'
+            f'<path d="M{x - 80} {y - 90} H{x + 80} L{x + 70} {y} H{x - 70} Z" fill="#b8c2c8" stroke="{INK}" stroke-width="4"/>'
+            f'<rect x="{x - 96}" y="{y - 70}" width="20" height="12" rx="4" fill="#8a8a96"/><rect x="{x + 76}" y="{y - 70}" width="20" height="12" rx="4" fill="#8a8a96"/>'
+            f'<ellipse cx="{x}" cy="{y - 90}" rx="80" ry="12" fill="#dff1ff" stroke="{INK}" stroke-width="3"/>')
+
+
+def lantern(x, y, s=1.0, torn=False, lit=True):
+    """x, y is the hand holding the stick; the lantern hangs below its tip."""
+    glow = f'<circle cx="80" cy="40" r="66" fill="#ffe27a" opacity="0.35"/>' if lit and not torn else ""
+    hole = ('<path d="M66 26 l14 10 l-8 10 l16 8 l-10 14 l-14 -6 l-8 -14 z" fill="#5b5f8f" stroke="#5a4436" stroke-width="2"/>'
+            '<path d="M64 24 l-12 -8 M98 60 l12 6" stroke="#f08a3c" stroke-width="3" stroke-linecap="round"/>') if torn else ""
+    return (f'<g transform="translate({x},{y}) scale({s})">' + glow +
+            f'<line x1="0" y1="0" x2="80" y2="-40" stroke="#c99a72" stroke-width="7" stroke-linecap="round"/>'
+            f'<line x1="80" y1="-40" x2="80" y2="-4" stroke="{INK}" stroke-width="2"/>'
+            f'<rect x="56" y="-8" width="48" height="10" rx="3" fill="#e0a040" stroke="{INK}" stroke-width="2"/>'
+            f'<ellipse cx="80" cy="40" rx="44" ry="40" fill="{"#ff8a6a" if lit and not torn else "#e8907a"}" stroke="{INK}" stroke-width="3"/>'
+            f'<path d="M80 0 Q52 40 80 80 M80 0 Q108 40 80 80" fill="none" stroke="#d9634a" stroke-width="2"/>'
+            + hole +
+            f'<rect x="56" y="78" width="48" height="10" rx="3" fill="#e0a040" stroke="{INK}" stroke-width="2"/>'
+            f'<path d="M72 88 v24 M80 88 v30 M88 88 v24" stroke="#f2c14e" stroke-width="3"/></g>')
+
+
+def branch(x, y, s=1.0):
+    return (f'<g transform="translate({x},{y}) scale({s})" stroke="{INK}" stroke-width="3">'
+            '<path d="M0 0 Q-80 20 -170 70 L-166 84 Q-80 38 0 20 Z" fill="#a87b57"/>'
+            '<path d="M-90 34 l-30 -40 M-130 56 l-14 30" fill="none" stroke="#a87b57" stroke-width="8" stroke-linecap="round"/>'
+            '<g fill="#6f9a6a"><ellipse cx="-124" cy="-10" rx="16" ry="9"/><ellipse cx="-150" cy="92" rx="16" ry="9"/><ellipse cx="-40" cy="2" rx="16" ry="9"/></g></g>')
+
+
+def tape(x, y, angle=0):
+    return (f'<g transform="translate({x},{y}) rotate({angle})"><circle cx="0" cy="0" r="26" fill="#f6e2b3" stroke="{INK}" stroke-width="3"/>'
+            f'<circle cx="0" cy="0" r="12" fill="#ffffff" stroke="{INK}" stroke-width="2"/>'
+            f'<path d="M20 16 l40 20 l-6 10 l-40 -20" fill="#f6e2b3" stroke="{INK}" stroke-width="2"/></g>')
+
+
+def shelves(x, y, w=300):
+    rows = ""
+    colors = ["#ff9aa8", "#a6d4f5", "#ffd877", "#b5e8a8", "#c9b6f2", "#f6b75b"]
+    for r in range(3):
+        sy = y - 60 - r * 80
+        rows += f'<rect x="{x - w / 2}" y="{sy}" width="{w}" height="10" fill="#c99a72" stroke="{INK}" stroke-width="2"/>'
+        for i in range(int(w // 40)):
+            c = colors[(i + r * 2) % 6]
+            rows += f'<rect x="{x - w / 2 + 8 + i * 40}" y="{sy - 50}" width="30" height="50" rx="4" fill="{c}" stroke="{INK}" stroke-width="2"/>'
+    return (f'<rect x="{x - w / 2 - 10}" y="{y - 300}" width="{w + 20}" height="300" rx="6" fill="#f3e3cc" stroke="{INK}" stroke-width="4"/>' + rows)
+
+
+def shop_floor():
+    tiles = "".join(f'<line x1="{x}" y1="430" x2="{x - 60}" y2="{H}" stroke="#d8d8d0" stroke-width="2"/>' for x in range(60, 900, 120))
+    return f'<rect width="{W}" height="{H}" fill="#fff7e6"/><rect y="430" width="{W}" height="{H - 430}" fill="#ecebe3"/>' + tiles + f'<line x1="0" y1="430" x2="{W}" y2="430" stroke="{INK}" stroke-width="3"/>'
+
+
+def milk(x, y, s=1.0):
+    return (f'<g transform="translate({x},{y}) scale({s})"><path d="M-22 0 V-60 L-12 -76 H12 L22 -60 V0 Z" fill="#ffffff" stroke="{INK}" stroke-width="3"/>'
+            '<rect x="-22" y="-46" width="44" height="22" fill="#a6d4f5"/><path d="M-12 -76 H12 V-84 H-12 Z" fill="#a6d4f5" stroke="#8a6a55" stroke-width="2"/></g>')
+
+
+def cart(x, y, s=1.0, items=True):
+    """x, y is the ground under the middle of the cart."""
+    goods = (milk(-30, -70, 0.7) + f'<circle cx="16" cy="-84" r="16" fill="#f2646e" stroke="{INK}" stroke-width="2"/>'
+             f'<rect x="34" y="-100" width="26" height="34" rx="4" fill="#ffd877" stroke="{INK}" stroke-width="2"/>') if items else ""
+    grid = "".join(f'<line x1="{-60 + i * 24}" y1="-70" x2="{-52 + i * 22}" y2="-26" stroke="#9aa6ae" stroke-width="2"/>' for i in range(6))
+    return (f'<g transform="translate({x},{y}) scale({s})">' + goods +
+            f'<path d="M-70 -70 H80 L64 -26 H-56 Z" fill="#dfe8ee" fill-opacity="0.7" stroke="#7d8b95" stroke-width="5" stroke-linejoin="round"/>' + grid +
+            f'<path d="M80 -70 L100 -100 H120" fill="none" stroke="#7d8b95" stroke-width="6" stroke-linecap="round"/>'
+            f'<path d="M-56 -26 L-50 -10 H60 L64 -26" fill="none" stroke="#7d8b95" stroke-width="4"/>'
+            f'<circle cx="-40" cy="-6" r="8" fill="#5a4436"/><circle cx="50" cy="-6" r="8" fill="#5a4436"/></g>')
+
+
+def checkout(x, y):
+    return (f'<rect x="{x - 120}" y="{y - 100}" width="240" height="100" rx="8" fill="#a6d4f5" stroke="{INK}" stroke-width="4"/>'
+            f'<rect x="{x + 20}" y="{y - 160}" width="80" height="60" rx="6" fill="#ffffff" stroke="{INK}" stroke-width="3"/>'
+            f'<rect x="{x + 32}" y="{y - 150}" width="56" height="22" fill="#b5e8a8"/>'
+            f'<rect x="{x - 110}" y="{y - 108}" width="120" height="10" fill="#5a4436"/>')
+
+
+def trash_bits(seed=0, area=(40, 760, 420, 580)):
+    out = []
+    x1, x2, y1, y2 = area
+    for i in range(7):
+        x = x1 + ((i * 113 + seed * 37) % (x2 - x1))
+        y = y1 + ((i * 71 + seed * 19) % (y2 - y1))
+        kind = (i + seed) % 3
+        if kind == 0:
+            out.append(f'<path d="M{x - 14} {y} l6 -12 l10 6 l10 -8 l4 14 l-8 10 l-14 -2 z" fill="#ffffff" stroke="{INK}" stroke-width="2"/>')
+        elif kind == 1:
+            out.append(f'<g transform="rotate({i * 30} {x} {y})"><rect x="{x - 9}" y="{y - 16}" width="18" height="30" rx="4" fill="#9bd0e8" stroke="{INK}" stroke-width="2"/>'
+                       f'<rect x="{x - 9}" y="{y - 4}" width="18" height="8" fill="#ff9aa8"/></g>')
+        else:
+            out.append(f'<path d="M{x - 16} {y + 6} l4 -18 l28 4 l-4 18 z" fill="#f6e2b3" stroke="{INK}" stroke-width="2"/>')
+    return "".join(out)
+
+
+def trash_can(x, y, s=1.0):
+    return (f'<g transform="translate({x},{y}) scale({s})">'
+            f'<path d="M-40 -100 H40 L32 0 H-32 Z" fill="#7cc576" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
+            f'<rect x="-46" y="-114" width="92" height="16" rx="6" fill="#5fa35a" stroke="{INK}" stroke-width="3"/>'
+            f'<path d="M-14 -70 l10 -14 l10 14 M-4 -84 v30 M8 -40 h-20" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/></g>')
+
+
+def mud(x, y, w=200):
+    return f'<ellipse cx="{x}" cy="{y}" rx="{w / 2}" ry="26" fill="#a27b5a" stroke="#7e5c40" stroke-width="3"/>' + "".join(
+        f'<circle cx="{x + dx}" cy="{y + dy}" r="{r}" fill="#a27b5a" stroke="#7e5c40" stroke-width="2"/>' for dx, dy, r in [(-w / 2 - 10, -16, 8), (w / 2 + 6, -10, 6)])
+
+
+def mud_spots(x, y, size):
+    """Brown spots over a friend whose feet are at x, y."""
+    k = size / 220
+    return "".join(f'<ellipse cx="{x + dx * k}" cy="{y + dy * k}" rx="{r * k}" ry="{r * 0.7 * k}" fill="#8f6a4c" opacity="0.85"/>'
+                   for dx, dy, r in [(-40, -40, 16), (30, -60, 12), (-10, -110, 10), (44, -24, 14), (-50, -150, 9), (24, -170, 8)])
+
+
+def bathtub(x, y, w=380):
+    bubbles = "".join(f'<circle cx="{x + dx}" cy="{y - 130 + dy}" r="{r}" fill="#ffffff" stroke="#bcdcee" stroke-width="3"/>'
+                      for dx, dy, r in [(-150, 0, 26), (-110, -14, 30), (-66, -4, 24), (110, -10, 28), (150, 2, 24), (70, -18, 22),
+                                        (-130, -50, 14), (130, -52, 16), (0, -150, 14), (-60, -120, 10), (60, -110, 12)])
+    return (f'<path d="M{x - w / 2} {y - 130} H{x + w / 2} V{y - 60} Q{x + w / 2} {y} {x + w / 2 - 60} {y} H{x - w / 2 + 60} Q{x - w / 2} {y} {x - w / 2} {y - 60} Z" '
+            f'fill="#ffffff" stroke="{INK}" stroke-width="4"/>'
+            f'<rect x="{x - w / 2 - 12}" y="{y - 140}" width="{w + 24}" height="18" rx="8" fill="#ffffff" stroke="{INK}" stroke-width="4"/>'
+            f'<rect x="{x - w / 2 + 40}" y="{y - 4}" width="20" height="24" rx="4" fill="#f2c14e" stroke="{INK}" stroke-width="2"/>'
+            f'<rect x="{x + w / 2 - 60}" y="{y - 4}" width="20" height="24" rx="4" fill="#f2c14e" stroke="{INK}" stroke-width="2"/>', bubbles)
+
+
+def rubber_duck(x, y, s=1.0):
+    return (f'<g transform="translate({x},{y}) scale({s})"><ellipse cx="0" cy="0" rx="26" ry="16" fill="#ffd34d" stroke="{INK}" stroke-width="3"/>'
+            f'<circle cx="16" cy="-18" r="13" fill="#ffd34d" stroke="{INK}" stroke-width="3"/><path d="M27 -20 l12 4 l-12 4 z" fill="#f3a24b"/>'
+            '<circle cx="18" cy="-22" r="2.5" fill="#5a4436"/></g>')
+
+
+def block(x, y, color, size=46, angle=0):
+    return (f'<g transform="rotate({angle} {x + size / 2} {y + size / 2})"><rect x="{x}" y="{y}" width="{size}" height="{size}" rx="6" fill="{color}" stroke="{INK}" stroke-width="3"/>'
+            f'<rect x="{x + 8}" y="{y + 8}" width="{size - 16}" height="{size - 16}" rx="4" fill="#ffffff" opacity="0.35"/></g>')
+
+
+BLOCK_COLORS = ["#ff9aa8", "#ffd877", "#a6d4f5", "#b5e8a8", "#c9b6f2", "#f6b75b"]
+
+
+def tower(x, y, rows=6, size=46):
+    """x, y is the middle of the tower's bottom."""
+    out = ""
+    for r in range(rows):
+        w = 2 if r < rows - 2 else 1
+        for c in range(w):
+            bx = x - w * size / 2 + c * size
+            out += block(bx, y - (r + 1) * size, BLOCK_COLORS[(r * 2 + c) % 6], size)
+    out += f'<path d="M{x - 18} {y - rows * size} L{x} {y - rows * size - 34} L{x + 18} {y - rows * size} Z" fill="#f08a8a" stroke="{INK}" stroke-width="3"/>'
+    return out
+
+
+def fallen_blocks(x, y):
+    pts = [(-120, -46, 20), (-70, -40, -12), (-20, -46, 34), (30, -44, 8), (80, -46, -26), (130, -40, 14), (-50, -88, 40), (50, -86, -18), (110, -88, 50)]
+    return "".join(block(x + dx, y + dy, BLOCK_COLORS[i % 6], 46, a) for i, (dx, dy, a) in enumerate(pts))
+
+
+def rug(x, y, w=520):
+    return f'<ellipse cx="{x}" cy="{y}" rx="{w / 2}" ry="44" fill="#cfe3c4" stroke="{INK}" stroke-width="3"/>'
+
+
+def clinic(x, y, s=1.0):
+    return (f'<g transform="translate({x},{y}) scale({s})">'
+            f'<rect x="-150" y="-230" width="300" height="230" rx="10" fill="#ffffff" stroke="{INK}" stroke-width="4"/>'
+            f'<rect x="-160" y="-250" width="320" height="30" rx="8" fill="#a6d4f5" stroke="{INK}" stroke-width="4"/>'
+            f'<rect x="-22" y="-210" width="44" height="44" rx="6" fill="#ffffff" stroke="{INK}" stroke-width="3"/>'
+            f'<path d="M-8 -202 h16 v12 h12 v16 h-12 v12 h-16 v-12 h-12 v-16 h12 z" fill="#f2646e"/>'
+            f'<rect x="-120" y="-150" width="60" height="50" rx="6" fill="#dff1ff" stroke="{INK}" stroke-width="3"/>'
+            f'<rect x="60" y="-150" width="60" height="50" rx="6" fill="#dff1ff" stroke="{INK}" stroke-width="3"/>'
+            f'<rect x="-34" y="-110" width="68" height="110" rx="6" fill="#bfe0f2" stroke="{INK}" stroke-width="3"/>'
+            f'<line x1="0" y1="-110" x2="0" y2="0" stroke="{INK}" stroke-width="3"/></g>')
+
+
+def cough(x, y):
+    return (f'<g fill="#eef2f5" stroke="#b8c2c8" stroke-width="2"><circle cx="{x}" cy="{y}" r="12"/><circle cx="{x + 22}" cy="{y - 8}" r="9"/>'
+            f'<circle cx="{x + 40}" cy="{y + 2}" r="7"/></g>'
+            f'<text x="{x + 52}" y="{y - 14}" font-family="DejaVu Sans, Arial" font-weight="bold" font-size="22" fill="#b8c2c8">!</text>')
+
+
+def thermometer(x, y, angle=-30):
+    return (f'<g transform="translate({x},{y}) rotate({angle})"><rect x="-7" y="-60" width="14" height="60" rx="7" fill="#ffffff" stroke="{INK}" stroke-width="3"/>'
+            f'<rect x="-3" y="-30" width="6" height="30" fill="#f2646e"/><circle cx="0" cy="4" r="10" fill="#f2646e" stroke="{INK}" stroke-width="3"/></g>')
+
+
+def slide(x, y, s=1.0):
+    """x, y is the ground under the ladder side."""
+    rungs = "".join(f'<line x1="0" y1="{-30 - i * 40}" x2="50" y2="{-30 - i * 40}" stroke="{INK}" stroke-width="6"/>' for i in range(5))
+    return (f'<g transform="translate({x},{y}) scale({s})">'
+            f'<line x1="0" y1="0" x2="0" y2="-230" stroke="{INK}" stroke-width="12"/><line x1="50" y1="0" x2="50" y2="-230" stroke="{INK}" stroke-width="12"/>'
+            f'<line x1="0" y1="0" x2="0" y2="-230" stroke="#7ec5f0" stroke-width="7"/><line x1="50" y1="0" x2="50" y2="-230" stroke="#7ec5f0" stroke-width="7"/>'
+            + rungs +
+            f'<rect x="-10" y="-240" width="80" height="18" rx="6" fill="#ffd877" stroke="{INK}" stroke-width="4"/>'
+            f'<path d="M60 -232 Q150 -200 210 -60 Q230 -10 300 -6 L300 18 Q210 18 186 -48 Q130 -180 60 -206 Z" fill="#ff9aa8" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
+            '</g>')
+
+
+def arrow_line(x1, y, x2):
+    return (f'<path d="M{x1} {y} H{x2}" stroke="#c3b39f" stroke-width="5" stroke-dasharray="10 10" stroke-linecap="round"/>'
+            f'<path d="M{x2 - 14} {y - 10} L{x2} {y} L{x2 - 14} {y + 10}" fill="none" stroke="#c3b39f" stroke-width="5" stroke-linecap="round"/>')
+
+
+def pointing(x, y):
+    """A small speech bubble with dots in a row: 排隊."""
+    return (f'<path d="M{x} {y} h120 a16 16 0 0 1 16 16 v34 a16 16 0 0 1 -16 16 h-80 l-18 18 l2 -18 h-24 a16 16 0 0 1 -16 -16 v-34 a16 16 0 0 1 16 -16 z" fill="#ffffff" stroke="{INK}" stroke-width="3"/>'
+            + "".join(f'<circle cx="{x + 20 + i * 30}" cy="{y + 34}" r="9" fill="{c}"/>' for i, c in enumerate(["#ff9aa8", "#ffd877", "#a6d4f5", "#b5e8a8"])))
+
+
+# ---------- the stories added on 2026-12-20 ----------
+
+def story_beach():
+    p1 = (sea_beach() + sun(700, 80) + cloud(200, 80, 0.7)
+          + sandcastle(430, 520, 0.7) + bucket(560, 540, "#ffd877", 0.8) + shovel(600, 520)
+          + pet("dog-happy", 220, 560, 200) + pet("cat-happy", 660, 580, 180) + note(330, 300))
+    p2 = (sea_beach() + cloud(200, 80, 0.7) + cloud(560, 60, 0.7)
+          + big_wave(560, 300, 1.2) + sandcastle(470, 540, 0.9, broken=True)
+          + pet("dog-sad", 220, 570, 210) + bang(300, 290) + splash(560, 440))
+    p3 = (sea_beach() + sun(700, 80)
+          + sandcastle(420, 530, 0.45) + pet("cat-happy", 590, 570, 190) + bucket(520, 560, "#ff9aa8", 0.9)
+          + pet("dog-happy", 230, 570, 200) + heart(400, 330, 0.8))
+    p4 = (sea_beach() + sun(700, 80) + cloud(180, 80, 0.7)
+          + sandcastle(400, 540, 1.05)
+          + pet("dog-jump", 170, 570, 190) + pet("cat-jump", 640, 575, 180)
+          + sparkle(300, 250) + sparkle(520, 240, 0.8) + note(110, 330, 0.8) + note(690, 330, 0.8, "#f08a8a"))
+    return [p1, p2, p3, p4]
+
+
+def story_balloon():
+    night = night_sky() + moon(690, 90, 34) + street(440)
+    p1 = (night + market_stall(560, 440, "#ff9aa8", "#ffd877")
+          + float_balloon(390, 210, "#f2646e", (330, 420)) + pet("rabbit-happy", 300, 570, 210)
+          + pet("panda-happy", 130, 570, 170) + sparkle(460, 160, 0.6))
+    p2 = (night + market_stall(600, 440, "#a6d4f5", "#ff9aa8")
+          + float_balloon(430, 70, "#f2646e") + pet("rabbit-sad", 300, 570, 220)
+          + question(200, 240) + bang(470, 230))
+    p3 = (night + market_stall(620, 440, "#ff9aa8", "#ffd877")
+          + float_balloon(460, 200, "#7ec5f0", (420, 430)) + pet("panda-happy", 440, 570, 200)
+          + pet("rabbit-happy", 220, 570, 200) + heart(330, 290))
+    p4 = (night + market_stall(620, 440, "#a6d4f5", "#ffd877")
+          + float_balloon(330, 180, "#7ec5f0", (300, 440)) + pet("rabbit-jump", 300, 575, 210) + wrist_knot(300, 444)
+          + pet("panda-happy", 520, 575, 190) + heart(420, 270) + sparkle(200, 250, 0.7))
+    return [p1, p2, p3, p4]
+
+
+def story_soup():
+    cls = room("#f3ecdf", "#e2cfb2", 400) + chalkboard(80, 70) + window(560, 70)
+    p1 = (cls + pet("dino-eat", 360, 470, 210) + table(400, 430, 420) + lunch_tray(400, 430)
+          + note(560, 300))
+    p2 = (cls + pet("dino-sad", 360, 470, 210) + table(400, 430, 420) + lunch_tray(400, 430, spilled=True)
+          + drips(480, 460, 3) + bang(500, 260) + bang(540, 270))
+    p3 = (cls + pet("dino-happy", 260, 470, 190) + table(400, 430, 420) + lunch_tray(330, 430, spilled=True)
+          + pet("cat-happy", 590, 560, 190) + tissue(470, 422, 0.9) + heart(450, 300, 0.7))
+    p4 = (cls + pet("dino-eat", 250, 470, 190) + pet("cat-eat", 450, 470, 180) + pet("bobo-eat", 630, 480, 160)
+          + table(420, 430, 560) + lunch_tray(260, 430) + lunch_tray(560, 430)
+          + heart(350, 230, 0.7) + sparkle(520, 230, 0.7))
+    return [p1, p2, p3, p4]
+
+
+def story_tomato():
+    p1 = (balcony() + sun(700, 80) + tomato_pot(400, 470, s=0.8)
+          + pet("rabbit-happy", 220, 560, 200) + pet("bobo-happy", 590, 560, 170) + sparkle(400, 260, 0.6))
+    p2 = (balcony() + sun(680, 80, 50) + heat(560, 160) + tomato_pot(420, 480, droop=True)
+          + pet("rabbit-sad", 220, 570, 210) + question(300, 260))
+    p3 = (balcony() + sun(700, 80) + tomato_pot(330, 480)
+          + watering_can(500, 340, -20, pouring=True) + pet("bobo-happy", 610, 570, 180)
+          + pet("rabbit-happy", 140, 575, 170) + heart(240, 300, 0.7))
+    p4 = (balcony() + sun(700, 80) + tomato_pot(400, 480, fruit="red")
+          + pet("rabbit-eat", 200, 570, 200) + pet("bobo-eat", 600, 570, 170)
+          + heart(320, 250, 0.8) + heart(480, 240, 0.6) + sparkle(400, 230, 0.8))
+    return [p1, p2, p3, p4]
+
+
+def story_swim():
+    p1 = (pool() + sun(700, 80) + flat_ring(560, 360, 0.8)
+          + pet("panda-happy", 220, 355, 200) + pet("dog-happy", 420, 355, 180) + note(320, 150))
+    p2 = (pool() + pet("panda-sad", 260, 355, 210) + question(360, 140) + bang(160, 140)
+          + pet("dog-jump", 560, 470, 160) + splash(560, 400))
+    p3 = (pool() + pet("dog-happy", 520, 470, 170)
+          + swim_ring(300, 420, 0.95, back=True) + pet("panda-happy", 300, 470, 190) + swim_ring(300, 420, 0.95)
+          + '<path d="M370 380 Q420 360 470 390" fill="none" stroke="#8a6a55" stroke-width="4" stroke-dasharray="6 6"/>' + heart(410, 300, 0.7))
+    p4 = (pool() + sun(700, 80)
+          + swim_ring(330, 440, 0.95, back=True) + pet("panda-jump", 330, 490, 190) + swim_ring(330, 440, 0.95)
+          + splash(200, 470) + splash(460, 470) + pet("dog-happy", 600, 490, 160)
+          + note(250, 250) + note(480, 230, 0.9, "#f08a8a") + sparkle(620, 300, 0.7))
+    return [p1, p2, p3, p4]
+
+
+def story_teeth():
+    living = room("#f6ead8", "#e6c9a8", 400) + window(70, 70) + rug(450, 520)
+    night = room("#3d4777", "#5b4d63", 400) + window(560, 70, night=True)
+    p1 = (living + pet("dino-eat", 380, 560, 230) + candy_pile(570, 520) + candy(250, 520, "#ffd877", 40) + candy(640, 450, "#ff9aa8", -20)
+          + sparkle(520, 420, 0.6))
+    p2 = (night + bed(500, 480, 380) + pet("dino-sad", 280, 570, 230) + tooth(150, 220, 1.2, sad=True)
+          + bang(390, 230))
+    p3 = (bathroom_wall() + sink_mirror(420)
+          + pet("dino-happy", 260, 580, 210) + toothbrush(320, 420, -40, 0.9)
+          + pet("rabbit-happy", 590, 580, 190) + toothbrush(600, 400, 30, 0.8) + cup(420, 300)
+          + '<path d="M220 330 v-30 m0 0 l-10 12 m10 -12 l10 12 M220 380 v30 m0 0 l-10 -12 m10 12 l10 -12" stroke="#9b8bd6" stroke-width="5" stroke-linecap="round" fill="none"/>')
+    p4 = (bathroom_wall() + sink_mirror(560) + cup(560, 300, "#ffd2d2")
+          + pet("dino-jump", 300, 580, 230) + tooth(110, 200, 1.1, shine=True)
+          + sparkle(420, 250) + sparkle(200, 330, 0.7) + note(450, 330, 0.8))
+    return [p1, p2, p3, p4]
+
+
+def story_dumpling():
+    p1 = (kitchen() + counter(430) + plate_of_dumplings(400, 420, 4)
+          + pet("dog-happy", 160, 580, 180) + pet("panda-happy", 400, 600, 170) + pet("cat-happy", 640, 580, 170)
+          + '<rect x="250" y="440" width="300" height="10" fill="#e9b98d"/>' + note(260, 270, 0.8))
+    p2 = (kitchen() + counter(430) + plate_of_dumplings(560, 420, 3)
+          + pet("dog-sad", 260, 590, 220) + dumpling(400, 412, 1.4, broken=True) + bang(330, 260) + question(150, 250))
+    p3 = (kitchen() + counter(430) + plate_of_dumplings(400, 420, 5)
+          + pet("panda-happy", 230, 590, 210) + pet("dog-happy", 590, 590, 200)
+          + dumpling(400, 330, 1.6) + '<path d="M340 300 l-14 -12 M460 300 l14 -12" stroke="#9b8bd6" stroke-width="5" stroke-linecap="round"/>'
+          + sparkle(400, 260, 0.8))
+    p4 = (kitchen() + counter(430) + pot_steam(620, 410)
+          + plate_of_dumplings(330, 420, 6)
+          + pet("dog-eat", 150, 590, 170) + pet("panda-eat", 360, 600, 170) + pet("cat-eat", 560, 590, 160)
+          + heart(260, 250, 0.7) + heart(460, 240, 0.6))
+    return [p1, p2, p3, p4]
+
+
+def story_lantern():
+    night = night_sky() + grass(430, "#5f7f5a", "#4d6a49")
+    p1 = (night + moon(660, 100) + tree(90, 440, 0.6)
+          + pet("dino-happy", 330, 570, 220) + lantern(380, 420, 1.0) + note(240, 320, 0.8, "#ffe27a"))
+    p2 = (night + branch(640, 330, 1.2)
+          + pet("dino-sad", 300, 570, 220) + lantern(350, 420, 1.0, torn=True, lit=False)
+          + bang(500, 230) + question(200, 240))
+    p3 = (night + moon(680, 90, 34)
+          + pet("dino-happy", 230, 570, 200) + lantern(390, 360, 0.9, torn=True, lit=False)
+          + pet("bobo-happy", 580, 570, 180) + tape(520, 360, 20)
+          + '<rect x="455" y="386" width="40" height="14" rx="3" fill="#f6e2b3" stroke="#8a6a55" stroke-width="2" transform="rotate(-20 475 393)"/>')
+    p4 = (night + moon(560, 110, 56)
+          + pet("dino-happy", 200, 570, 190) + lantern(240, 420, 0.9)
+          + pet("bobo-happy", 420, 580, 160) + pet("cat-happy", 620, 580, 170)
+          + heart(330, 330, 0.7) + sparkle(420, 220, 0.7, "#fff3b0"))
+    return [p1, p2, p3, p4]
+
+
+def story_market():
+    p1 = (shop_floor() + shelves(220, 430) + shelves(620, 430, 260)
+          + cart(470, 590, 0.95) + pet("rabbit-happy", 290, 590, 200) + pet("cat-happy", 640, 590, 180))
+    p2 = (shop_floor() + shelves(220, 430) + shelves(620, 430, 260)
+          + cart(560, 590, 0.9, items=False) + pet("rabbit-sad", 330, 590, 220) + question(420, 250) + question(170, 220, 0.8))
+    p3 = (shop_floor() + shelves(400, 430, 340)
+          + pet("rabbit-happy", 400, 590, 210)
+          + '<g stroke="#9b8bd6" stroke-width="5" stroke-linecap="round" fill="none"><path d="M300 580 h-40"/><path d="M500 580 h40"/></g>'
+          + '<ellipse cx="400" cy="585" rx="90" ry="14" fill="none" stroke="#9b8bd6" stroke-width="4" stroke-dasharray="10 8"/>')
+    p4 = (shop_floor() + shelves(150, 430, 220) + checkout(560, 470)
+          + milk(520, 362, 0.8)
+          + pet("rabbit-happy", 300, 590, 190) + pet("cat-happy", 450, 590, 180)
+          + heart(380, 330, 0.8) + sparkle(640, 260, 0.7))
+    return [p1, p2, p3, p4]
+
+
+def story_litter():
+    park = sky() + sun(700, 80) + cloud(160, 90, 0.8) + grass(400) + tree(690, 420, 0.7)
+    p1 = (park + blanket(380, 470, 380, 80) + plate_of_strawberries(380, 490)
+          + pet("dog-happy", 210, 545, 190) + pet("bobo-eat", 540, 545, 170) + note(380, 320))
+    p2 = (sky("#d9e6ef", "#f3f7fa") + cloud(160, 90, 0.8) + grass(400) + tree(690, 420, 0.7)
+          + wind(60, 160, 1.0) + trash_bits(1, (60, 740, 180, 560))
+          + pet("dog-happy", 220, 570, 190) + pet("bobo-happy", 470, 570, 160) + bang(300, 280) + question(540, 300))
+    p3 = (park + trash_bits(2, (380, 760, 480, 580)) + trash_can(620, 540)
+          + pet("dog-happy", 230, 570, 190) + pet("bobo-happy", 420, 570, 160)
+          + '<path d="M470 470 q60 -60 120 -10" fill="none" stroke="#c3b39f" stroke-width="4" stroke-dasharray="8 8"/>'
+          + trash_bits(3, (520, 560, 420, 440)))
+    p4 = (park + trash_can(640, 540) + flowers([(80, 520, "#ffb3c1"), (360, 580, "#c9b6f2"), (520, 500, "#ffb3c1")])
+          + pet("dog-jump", 230, 570, 190) + pet("bobo-jump", 440, 570, 170)
+          + sparkle(150, 380) + sparkle(560, 420, 0.8) + sparkle(380, 330, 0.7) + heart(330, 260, 0.8))
+    return [p1, p2, p3, p4]
+
+
+def story_bath():
+    yard = sky() + sun(700, 80) + grass(410) + house(650, 440, 0.8)
+    p1 = (yard + mud(330, 540, 240) + pet("cat-happy", 330, 560, 210) + mud_spots(330, 560, 210)
+          + mud(160, 470, 60))
+    p2 = (bathroom_wall() + bathtub(560, 560, 340)[0]
+          + pet("cat-jump", 230, 570, 200) + mud_spots(230, 570, 200) + speed(140, 400) + question(400, 220) + bang(360, 230))
+    tub, bubbles = bathtub(420, 570, 420)
+    p3 = (bathroom_wall() + pet("cat-jump", 420, 430, 190) + tub + bubbles
+          + pet("bobo-happy", 110, 580, 150) + rubber_duck(560, 430) + splash(420, 300))
+    p4 = (bathroom_wall() + pet("cat-sleepy", 400, 470, 210) + tub + bubbles + rubber_duck(540, 430)
+          + heart(560, 240, 0.8) + sparkle(260, 260) + sparkle(560, 320, 0.7) + note(280, 320, 0.8))
+    return [p1, p2, p3, p4]
+
+
+def story_blocks():
+    play = room("#eaf0fb", "#e6c9a8", 400) + window(70, 70) + rug(430, 530)
+    p1 = (play + tower(470, 540, 6) + pet("panda-happy", 250, 570, 210) + sparkle(560, 230, 0.8))
+    p2 = (play + fallen_blocks(470, 560) + pet("panda-sad", 220, 570, 210)
+          + pet("dog-jump", 650, 560, 170) + speed(760, 460) + bang(330, 280))
+    p3 = (play + tower(420, 540, 3) + block(520, 494, "#ffd877") + block(560, 494, "#a6d4f5")
+          + pet("panda-happy", 220, 570, 200) + pet("dog-happy", 620, 570, 180) + heart(420, 300, 0.8))
+    p4 = (play + tower(410, 540, 8, 40) + pet("panda-jump", 220, 570, 200) + pet("dog-jump", 620, 570, 180)
+          + sparkle(500, 180) + sparkle(330, 220, 0.7) + note(130, 330, 0.8) + note(700, 330, 0.8, "#f08a8a"))
+    return [p1, p2, p3, p4]
+
+
+def story_doctor():
+    bedroom = room("#f6ead8", "#e6c9a8", 400) + window(560, 70)
+    street_day = sky() + sun(700, 80) + cloud(160, 90, 0.8) + grass(430) + road(470)
+    p1 = (bedroom + bed(470, 470, 360) + pet("rabbit-sleepy", 240, 570, 220) + cough(330, 330) + thermometer(400, 480))
+    p2 = (street_day + clinic(560, 460, 0.9) + pet("rabbit-sad", 250, 570, 220) + question(330, 240))
+    p3 = (street_day + clinic(600, 460, 0.8)
+          + pet("rabbit-happy", 250, 570, 190) + pet("panda-happy", 390, 570, 200) + heart(320, 300, 0.8))
+    p4 = (bedroom + bed(520, 470, 320) + cup(160, 560) + cup(110, 560, "#a6d4f5")
+          + pet("rabbit-jump", 330, 570, 210) + sparkle(250, 300, 0.8) + note(440, 300) + heart(400, 250, 0.7))
+    return [p1, p2, p3, p4]
+
+
+def story_slide():
+    park = sky() + sun(700, 80) + cloud(160, 90, 0.8) + grass(400) + tree(720, 420, 0.6)
+    p1 = (park + slide(330, 520) + pet("dino-happy", 200, 560, 200) + pet("dog-happy", 600, 560, 170) + note(450, 260))
+    p2 = (park + slide(400, 520)
+          + pet("dog-sad", 230, 560, 190) + pet("dino-jump", 330, 560, 190) + bang(270, 300) + question(170, 300, 0.8))
+    p3 = (park + slide(460, 520) + pointing(370, 270)
+          + pet("dog-happy", 410, 560, 170) + pet("dino-happy", 230, 565, 190) + arrow_line(300, 590, 380))
+    p4 = (park + slide(250, 520) + pet("dog-happy", 520, 450, 160) + pet("dino-happy", 160, 560, 170)
+          + pet("cat-happy", 660, 560, 150) + speed(480, 380) + note(380, 250) + sparkle(640, 320, 0.8))
+    return [p1, p2, p3, p4]
+
+
+STORIES.update({
+    "beach": story_beach,
+    "balloon": story_balloon,
+    "soup": story_soup,
+    "tomato": story_tomato,
+    "swim": story_swim,
+    "teeth": story_teeth,
+    "dumpling": story_dumpling,
+    "lantern": story_lantern,
+    "market": story_market,
+    "litter": story_litter,
+    "bath": story_bath,
+    "blocks": story_blocks,
+    "doctor": story_doctor,
+    "slide": story_slide,
+})
+
+
 def render(name):
     os.makedirs(OUT, exist_ok=True)
     files = []
