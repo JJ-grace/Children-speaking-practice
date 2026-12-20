@@ -63,6 +63,19 @@
     { sym: "ㄦ", say: "ㄦ", py: "er", word: "耳朵", pic: "ear", sound: "兒耳二而爾餌洱" },
   ];
 
+  // How each picture word is spelled, for 聽詞語，選注音 (TY: 聽到「蘋果」要選 ㄆㄧㄥˊ ㄍㄨㄛˇ).
+  // Spelled the standard way, with tone marks (first tone unmarked); one syllable per space.
+  const SPELL = {
+    冰淇淋: "ㄅㄧㄥ ㄑㄧˊ ㄌㄧㄣˊ", 蘋果: "ㄆㄧㄥˊ ㄍㄨㄛˇ", 貓咪: "ㄇㄠ ㄇㄧ", 飛機: "ㄈㄟ ㄐㄧ",
+    大象: "ㄉㄚˋ ㄒㄧㄤˋ", 兔子: "ㄊㄨˋ ㄗ˙", 牛奶: "ㄋㄧㄡˊ ㄋㄞˇ", 老虎: "ㄌㄠˇ ㄏㄨˇ",
+    狗: "ㄍㄡˇ", 恐龍: "ㄎㄨㄥˇ ㄌㄨㄥˊ", 猴子: "ㄏㄡˊ ㄗ˙", 雞: "ㄐㄧ", 氣球: "ㄑㄧˋ ㄑㄧㄡˊ",
+    西瓜: "ㄒㄧ ㄍㄨㄚ", 豬: "ㄓㄨ", 車: "ㄔㄜ", 獅子: "ㄕ ㄗ˙", 熱狗: "ㄖㄜˋ ㄍㄡˇ",
+    嘴巴: "ㄗㄨㄟˇ ㄅㄚ˙", 草莓: "ㄘㄠˇ ㄇㄟˊ", 傘: "ㄙㄢˇ", 衣服: "ㄧ ㄈㄨˊ", 烏龜: "ㄨ ㄍㄨㄟ",
+    魚: "ㄩˊ", 阿姨: "ㄚ ㄧˊ", 喔喔: "ㄛ ㄛ", 鵝: "ㄜˊ", 葉子: "ㄧㄝˋ ㄗ˙", 愛心: "ㄞˋ ㄒㄧㄣ",
+    杯子: "ㄅㄟ ㄗ˙", 包子: "ㄅㄠ ㄗ˙", 手: "ㄕㄡˇ", 安全帽: "ㄢ ㄑㄩㄢˊ ㄇㄠˋ", 門: "ㄇㄣˊ",
+    糖果: "ㄊㄤˊ ㄍㄨㄛˇ", 燈: "ㄉㄥ", 耳朵: "ㄦˇ ㄉㄨㄛ˙",
+  };
+
   const BY_SYM = {};
   SYMBOLS.forEach((row) => { BY_SYM[row.sym] = row; });
 
@@ -118,6 +131,8 @@
     start: "我們來認識注音。先聽一聽，跟我說。",
     startFind: "我們來玩注音。聽一聽，找出注音卡。",
     think: "再想一想，說說看。",
+    toSpell: "聽詞語，選出對的注音。",
+    spellHere: "是這一個，看看它的注音。",
     toFind: "聽一聽，找出注音卡。",
     toSay: "換你說。看到注音，說出它的聲音。",
     sayAsk: "這是什麼？說說看。",
@@ -189,6 +204,71 @@
     return shuffle(pool.filter((sym) => !own.has(sym)), rng).slice(0, room);
   }
 
+  // TY (2026-12-20): no picking a group; every round mixes symbols from all 37. A round takes
+  // `round` symbols at random, preferring ones the child has not said alone yet (best: the
+  // symbols said alone before, from meta). 簡單 meets each one first and finds it among the
+  // round's own cards; 中等 and 困難 go straight to finding and saying, with the level's cards.
+  const ROUND = { 1: 4, 2: 4, 3: 4 };
+
+  function pickRound(levelId, rng, known) {
+    const level = levelOf(levelId);
+    const n = ROUND[level.id] || 4;
+    const seen = new Set(Array.isArray(known) ? known : []);
+    const fresh = shuffle(SYMBOLS.map((row) => row.sym).filter((sym) => !seen.has(sym)), rng);
+    const old = shuffle(SYMBOLS.map((row) => row.sym).filter((sym) => seen.has(sym)), rng);
+    // Mostly new symbols, but a known one now and then so the child also reviews.
+    const take = fresh.slice(0, Math.max(n - Math.min(1, old.length), 0));
+    const syms = take.concat(old).concat(fresh.slice(take.length)).slice(0, n);
+    return { id: "mix", syms, title: syms.join("") };
+  }
+
+  // The cards of one 選字卡 step in a mixed round.
+  function mixedCards(sym, round, level, rng) {
+    const max = level.cards || round.syms.length;
+    if (level.extra !== "alike") {
+      const others = shuffle(SYMBOLS.map((row) => row.sym).filter((other) => !round.syms.includes(other)), rng);
+      return shuffle(round.syms.concat(others).slice(0, Math.max(max, round.syms.length)), rng);
+    }
+    const deck = [sym];
+    Array.from(ALIKE[sym] || "").forEach((other) => { if (deck.length < max && !deck.includes(other)) deck.push(other); });
+    shuffle(round.syms, rng).forEach((other) => { if (deck.length < max && !deck.includes(other)) deck.push(other); });
+    return shuffle(deck, rng);
+  }
+
+  // 聽詞語，選注音: the picture word's spelling and two near misses, made by putting a
+  // look-alike (ALIKE) in place of the symbol being learned.
+  function spellChoices(sym, rng) {
+    const right = SPELL[BY_SYM[sym].word];
+    const wrong = [];
+    Array.from(ALIKE[sym] || "").forEach((other) => {
+      const miss = right.split(sym).join(other);
+      if (miss !== right && !wrong.includes(miss)) wrong.push(miss);
+    });
+    return { right, choices: shuffle([right].concat(wrong.slice(0, 2)), rng) };
+  }
+
+  // 中等 and 困難 also hear each round's picture words and pick their spelling, between
+  // 選字卡 and 自己說. 簡單 is for a child who cannot read spellings yet, so it has none.
+  function mixedSteps(round, rng, levelId) {
+    const level = levelOf(levelId);
+    const out = steps(round, rng, level.id).map((step) => (step.type === "find"
+      ? Object.assign({}, step, { cards: mixedCards(step.sym, round, level, rng) }) : step));
+    if (level.id === 1) return out;
+    const firstSay = out.findIndex((step) => step.type === "say");
+    const spell = shuffle(round.syms, rng).map((sym) => Object.assign({ type: "spell", sym, word: BY_SYM[sym].word }, spellChoices(sym, rng)));
+    return out.slice(0, firstSay).concat(spell, out.slice(firstSay));
+  }
+
+  // A tap on a spelling in 聽詞語，選注音: same steps as a card (named, then the right one shown).
+  function pickSpell(step, tapped, wrongs, levelId) {
+    const showAt = levelOf(levelId).showAt;
+    if (tapped === step.right) {
+      return { ok: true, lines: [LINES.right], coin: wrongs === 0, then: "next" };
+    }
+    if (wrongs + 1 >= showAt) return { ok: false, lines: [LINES.spellHere], hint: true, then: "wait" };
+    return { ok: false, lines: [LINES.again, step.word], hint: false, then: "wait" };
+  }
+
   function steps(group, rng, levelId) {
     if (!group) return [];
     const level = levelOf(levelId);
@@ -209,6 +289,7 @@
     if (!step) return [];
     if (step.type === "meet") return [isThis(step.sym), keyLine(step.sym), repeatLine(step.sym)];
     if (step.type === "find") return [whereLine(step.sym)];
+    if (step.type === "spell") return [step.word];
     return [LINES.sayAsk];
   }
 
@@ -217,6 +298,7 @@
     if (!prev) return step.type === "meet" ? LINES.start : LINES.startFind;
     if (prev.type !== step.type && step.type === "find") return LINES.toFind;
     if (prev.type !== step.type && step.type === "say") return LINES.toSay;
+    if (prev.type !== step.type && step.type === "spell") return LINES.toSpell;
     return "";
   }
 
@@ -265,7 +347,7 @@
       if (self.then === "wait") return { lines: [keyLine(sym)], then: "wait", own: false };
       return { lines: [LINES.again, repeatLine(sym)], then: "listen", own: false };
     }
-    if (got) return { lines: [LINES.got, keyLine(sym)], then: "next", own: attempts < 2, pic: true };
+    if (got) return { lines: [LINES.got], then: "next", own: attempts < 2, pic: true };
     if (self.then === "advance") return { lines: [isThis(sym), LINES.effort], then: "next", own: false, pic: true };
     if (self.then === "wait") return { lines: [isThis(sym), keyLine(sym)], then: "wait", own: false, pic: true };
     if (attempts <= 1 && !level.picHint) return { lines: [LINES.think], then: "listen", own: false, pic: false };
@@ -325,6 +407,12 @@
     GROUPS_BY_ID,
     LEVELS,
     ALIKE,
+    ROUND,
+    pickRound,
+    mixedSteps,
+    SPELL,
+    spellChoices,
+    pickSpell,
     levelOf,
     starsKey,
     extraCards,

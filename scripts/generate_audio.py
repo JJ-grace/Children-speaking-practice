@@ -61,6 +61,13 @@ SLOW_SOURCE = {"ㄆ": ("ㄆㄜ", RATE), "ㄈ": ("ㄈㄜ", RATE)}
 # of ㄈ to sound like ㄈㄨ and picked the hiss of 夫, held to 0.18 s and raised 24 dB, in front
 # of the vowel of ㄈㄜ (2026-12-20).
 HISS_FROM = {"ㄈ": ("夫", 0.18, 24)}
+# Symbols the voice could not say right, recorded by a person instead. TY tried 33 versions of
+# ㄌ made from the voice (each sounded like ㄋ or had the wrong tone), then recorded ㄌㄜ in the
+# first tone himself on 2026-12-20 and picked it with the pitch moved up to 272 Hz, the pitch of
+# the other symbols, keeping his own rise and fall (sample 30). The file is 24 kHz mono, trimmed,
+# and as loud as the voice's own slow ㄌ, so it sits in a line like the others. The value after
+# the path goes into the clip name, so raise it whenever the file changes.
+RECORDED = {"ㄌ": (ROOT / "scripts" / "recorded" / "ㄌ.wav", "ty1")}
 TOKEN = re.compile(r"\{(~[\u3105-\u3129]|[a-z]+)\}")
 # A symbol whose reading changed after its clips shipped. Every line with it gets a new clip
 # name, so a phone that kept the old file fetches the new one. Raise the number on each change.
@@ -78,6 +85,9 @@ def clip_name(text: str, spoken: str = "") -> str:
         key = f"reread-{reread}:{key}"
     if TOKEN.search(spoken or ""):
         key = f"held-slow-v1:{text}" if "{~" in spoken else f"syllable-v1:{text}"
+        recorded = "".join(f"{sym}{rev}" for sym, (_, rev) in sorted(RECORDED.items()) if f"{{~{sym}}}" in spoken)
+        if recorded:
+            key = f"recorded-{recorded}:{key}"
     digest = hashlib.sha1(key.encode("utf-8")).hexdigest()[:12]
     return f"{digest}.mp3"
 
@@ -368,6 +378,9 @@ async def synthesize_stretched(text: str, dest: Path) -> None:
             x = decode(a_path)
             slow = {}
             for sym in sorted({name[1:] for name in TOKEN.findall(text)}):
+                if sym in RECORDED:
+                    slow[sym] = decode(RECORDED[sym][0])
+                    continue
                 s_path = dest.with_suffix(".slow.mp3")
                 src, src_rate = SLOW_SOURCE.get(sym, (sym, HOLD_RATE))
                 await edge_tts.Communicate(src, VOICE, rate=src_rate).save(str(s_path))
