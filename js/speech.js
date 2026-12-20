@@ -74,13 +74,81 @@
   }
 
   function audioContext() {
-    if (audioCtx) return audioCtx;
+    if (audioCtx && audioCtx.state !== "closed") return audioCtx;
+    audioCtx = null;
     if (typeof window === "undefined") return null;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     try { audioCtx = new AC(); } catch (err) { audioCtx = null; }
     return audioCtx;
   }
+
+  // After the page has been in the background (another app, the lock screen, a call), iOS
+  // leaves the audio context "interrupted" or "suspended", and resume() outside a tap often
+  // does nothing; a context that says "running" can still be silent. TY heard nothing after
+  // switching apps until he reloaded the page (2026-12-20). So once the page has been
+  // hidden, the next tap throws the old context away and starts a new one inside that tap,
+  // where iOS lets it play.
+  let ctxStale = false;
+
+  function markStale() {
+    if (audioCtx) ctxStale = true;
+  }
+
+  function freshContext() {
+    const old = audioCtx;
+    audioCtx = null;
+    ctxStale = false;
+    bufferCache.clear();
+    currentSource = null;
+    if (old && typeof old.close === "function") {
+      try {
+        const pending = old.close();
+        if (pending && typeof pending.catch === "function") pending.catch(() => {});
+      } catch (err) { /* ignore */ }
+    }
+    return audioContext();
+  }
+
+  // Inside a tap: make sure the audio context can play. A stale, interrupted or closed one is
+  // replaced; then resume() and a silent sample, which is what iOS needs to let it sound.
+  function revive() {
+    if (!useWebAudio()) return false;
+    let ctx = audioCtx;
+    if (!ctx) return false;
+    const state = ctx.state;
+    if (!ctxStale && state === "running") return false;
+    if (ctxStale || state === "interrupted" || state === "closed") ctx = freshContext();
+    if (!ctx) return false;
+    try {
+      const pending = ctx.resume();
+      if (pending && typeof pending.catch === "function") pending.catch(() => {});
+    } catch (err) { /* ignore */ }
+    try {
+      const blip = ctx.createBuffer(1, 1, ctx.sampleRate || 22050);
+      const source = ctx.createBufferSource();
+      source.buffer = blip;
+      source.connect(ctx.destination);
+      source.start(0);
+    } catch (err) { /* ignore */ }
+    return true;
+  }
+
+  function watchLifecycle() {
+    if (typeof document === "undefined" || typeof document.addEventListener !== "function") return;
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") markStale();
+    });
+    if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+      window.addEventListener("pagehide", markStale);
+      window.addEventListener("pageshow", (event) => { if (event && event.persisted) markStale(); });
+    }
+    // Capture, so a new context is ready before the tap's own handler speaks.
+    const onTap = () => { revive(); };
+    document.addEventListener("touchend", onTap, true);
+    document.addEventListener("click", onTap, true);
+  }
+  watchLifecycle();
 
   function currentVoices() {
     const engine = synth();
@@ -266,6 +334,7 @@
   }
 
   function unlock() {
+    revive();
     if (useWebAudio()) {
       const ctx = audioContext();
       if (ctx && ctx.state !== "running") {
@@ -692,6 +761,8 @@
     recognitionSupported,
     isAppleTouch,
     audioContext,
+    revive,
+    markStale,
     speak,
     speakSeq,
     cancel,
