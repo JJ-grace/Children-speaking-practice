@@ -128,6 +128,10 @@
     if (leveled.length >= count) pool = leveled;
     const fresh = pool.filter((item) => !avoid.has(item.id) && !recent.has(item.id));
     if (fresh.length >= count) return fresh;
+    // A small level (17 picture questions at level 1) runs out of items not asked lately in a
+    // few days; then the next level up has new ones before an item from last week comes back.
+    const up = list.filter((item) => (item.difficulty || 1) <= level + 1 && !avoid.has(item.id) && !recent.has(item.id));
+    if (up.length >= count) return up;
     const notToday = pool.filter((item) => !avoid.has(item.id));
     if (notToday.length >= count) return notToday;
     return pool;
@@ -198,22 +202,43 @@
     const findLevel = listenPick || level;
     const profileId = opts.profileId || "";
     const recent = asSet(opts.recentIds);
+    // A missed item may come back even if it was asked lately.
+    (opts.missedIds || []).forEach((id) => recent.delete(id));
     const avoid = asSet(opts.avoidIds);
     const lvKey = levelKey(opts);
     const seed = `${profileId}|${dateStr}|r${round}|lv${level}|${lvKey === "L0S0" ? "" : lvKey}|${focus.slice().sort().join(",")}|bobo-daily-v3`;
     const rng = mulberry32(hashString(seed));
-    let words = data.words.slice();
+    const keyOf = (item) => answerKey(data, item);
+    const pickOpts = Object.assign({}, opts, { keyOf, keyRank: opts.seenRank ? keyRanks(data, opts.seenRank) : null });
+    // Answers already met today (earlier rounds) and in this round so far stay out while
+    // enough other items are left.
+    const usedKeys = new Set();
+    avoid.forEach((id) => {
+      const item = data.wordsById[id] || data.comprehensionById[id] || data.expressionById[id];
+      if (item) usedKeys.add(keyOf(item));
+    });
+    const freshKeys = (list, count) => {
+      const kept = list.filter((item) => !usedKeys.has(keyOf(item)));
+      return kept.length >= count * 2 ? kept : list;
+    };
+    let words = freshKeys(data.words, 4);
     if (focus.length) {
       const chosen = words.filter((word) => focus.includes(word.focus));
       if (chosen.length >= 4) words = chosen;
     }
-    const pool = speakPick ? exactPool(words, 4, speakPick, recent, avoid) : narrowPool(words, 4, level, recent, avoid);
+    const wide = speakPick ? exactPool(words, 4, speakPick, recent, avoid) : narrowPool(words, 4, level, recent, avoid);
+    const pool = stalePool(wide, 4, rng, pickOpts);
+    const missedWord = opts.seenRank ? pool.find((word) => (opts.missedIds || []).includes(word.id)) : null;
     const featured = pool.filter((word) => word.taiwan);
     const feature = featured.length ? featured[Math.floor(rng() * featured.length)] : null;
     let rest = pool.filter((word) => !word.taiwan && (!feature || word.id !== feature.id));
     if (rest.length < 3) rest = pool.filter((word) => !feature || word.id !== feature.id);
     const art = [];
     if (feature) art.push(feature);
+    if (missedWord && missedWord !== feature) {
+      art.push(missedWord);
+      rest = rest.filter((item) => item.id !== missedWord.id);
+    }
     if (!speakPick && level >= 2) {
       const hard = rest.filter((word) => (word.difficulty || 1) >= 2);
       const want = Math.min(level >= 3 ? 2 : 1, 4 - art.length, hard.length);
@@ -233,8 +258,17 @@
       });
     }
     art.splice(4);
-    const comp = pickKind(data.comprehension, 2, rng, findLevel, recent, avoid, Boolean(listenPick));
-    const expr = pickKind(data.expression, 2, rng, sayLevel, recent, avoid, Boolean(speakPick));
+    art.forEach((item) => usedKeys.add(keyOf(item)));
+    // One missed item a round at most, so a hard one comes back without the round feeling
+    // like a replay.
+    const brought = () => [art, comp0].flat().some((item) => item && (opts.missedIds || []).includes(item.id));
+    let comp0 = [];
+    if (missedWord) pickOpts.missedIds = [];
+    const comp = pickKind(freshKeys(data.comprehension, 2), 2, rng, findLevel, recent, avoid, Boolean(listenPick), pickOpts);
+    comp.forEach((item) => usedKeys.add(keyOf(item)));
+    comp0 = comp;
+    if (brought()) pickOpts.missedIds = [];
+    const expr = pickKind(freshKeys(data.expression, 2), 2, rng, sayLevel, recent, avoid, Boolean(speakPick), pickOpts);
     const hardArt = art.some((word) => (word.difficulty || 1) >= 3);
     return {
       date: dateStr,
@@ -293,29 +327,115 @@
     };
   }
 
-  function pickKind(list, count, rng, level, recent, avoid, exact) {
+  function pickKind(list, count, rng, level, recent, avoid, exact, opts) {
     if (exact) {
-      const pool = exactPool(list, count, level, recent, avoid);
+      const pool = stalePool(exactPool(list, count, level, recent, avoid), count, rng, opts);
       const atLevel = shuffle(pool.filter((item) => (item.difficulty || 1) === level), rng);
       const rest = shuffle(pool.filter((item) => (item.difficulty || 1) !== level), rng)
         .sort((a, b) => (b.difficulty || 1) - (a.difficulty || 1));
-      return atLevel.concat(rest).slice(0, count);
+      const keyOf = opts && opts.keyOf;
+      const keys = new Set();
+      const ordered = atLevel.concat(rest);
+      const distinct = keyOf ? ordered.filter((item) => {
+        const key = keyOf(item);
+        if (keys.has(key)) return false;
+        keys.add(key);
+        return true;
+      }) : ordered;
+      return (distinct.length >= count ? distinct : ordered).slice(0, count);
     }
-    const pool = narrowPool(list, count, level, recent, avoid);
+    const pool = stalePool(narrowPool(list, count, level, recent, avoid), count, rng, opts);
     const picked = [];
     const seen = new Set();
-    const push = (item) => {
+    const keyOf = opts && opts.keyOf;
+    const keys = new Set();
+    const push = (item, anyKey) => {
       if (!item || seen.has(item.id) || picked.length >= count) return;
+      if (keyOf && !anyKey && keys.has(keyOf(item))) return;
       seen.add(item.id);
+      if (keyOf) keys.add(keyOf(item));
       picked.push(item);
     };
+    if (opts && opts.seenRank) {
+      const missed = pool.find((item) => (opts.missedIds || []).includes(item.id));
+      if (missed) push(missed);
+    }
     if (level > 1) {
       const hard = shuffle(pool.filter((item) => (item.difficulty || 1) >= 2), rng);
       if (hard.length) push(hard[0]);
     }
-    shuffle(pool, rng).forEach(push);
-    if (picked.length < count) shuffle(list, rng).forEach(push);
+    shuffle(pool, rng).forEach((item) => push(item));
+    if (picked.length < count) shuffle(list, rng).forEach((item) => push(item));
+    if (picked.length < count) shuffle(list, rng).forEach((item) => push(item, true));
     return picked;
+  }
+
+  // TY (2026-12-20): 「題目會一直重複」. Within a day the rounds never repeat (usedIds), but
+  // across days an item came back as soon as it left the last 48 answers, at random, even
+  // when others had not been asked for weeks. Now every pick looks at the whole history:
+  // items never asked come first, then the ones asked longest ago, and one item per kind that
+  // the child did not get right last time comes back (沒練過或沒答好的先出).
+  function historyInfo(history) {
+    const rank = {};
+    const missed = [];
+    (history || []).forEach((row, index) => {
+      if (!row || !row.itemId) return;
+      if (rank[row.itemId] === undefined) {
+        rank[row.itemId] = index;
+        if (!row.skipped && (row.level === "try" || row.level === "close")) missed.push(row.itemId);
+      }
+    });
+    return { seenRank: rank, missedIds: missed };
+  }
+
+  // What an item is about: a word's text, a picture question's right answer, a speaking
+  // prompt's keyword. find-red, find-eat and say-apple are three items but all 「蘋果」, and a
+  // child who meets 蘋果 three times in a day hears the same question (TY: 題目會一直重複).
+  function answerKey(data, item) {
+    if (!item) return "";
+    if (data.wordsById && data.wordsById[item.id]) return item.text || item.id;
+    if (data.comprehensionById && data.comprehensionById[item.id]) {
+      const right = (item.choices || []).find((choice) => choice.ok);
+      return right ? right.name : item.id;
+    }
+    return item.keyword || item.id;
+  }
+
+  // The most recent place in history of each answer (see answerKey), from seenRank.
+  function keyRanks(data, seenRank) {
+    const out = {};
+    Object.keys(seenRank || {}).forEach((id) => {
+      const item = data.wordsById[id] || data.comprehensionById[id] || data.expressionById[id];
+      if (!item) return;
+      const key = answerKey(data, item);
+      if (out[key] === undefined || seenRank[id] < out[key]) out[key] = seenRank[id];
+    });
+    return out;
+  }
+
+  // Order a pool for picking: one missed item first, never-asked next, then the longest ago.
+  // A little jitter keeps rounds from always coming out in the same order.
+  function stalest(pool, rng, seenRank, missedIds, keyOf, keyRank) {
+    const rank = seenRank || {};
+    const missed = new Set(missedIds || []);
+    const keyed = pool.map((item) => {
+      const byId = rank[item.id];
+      const byKey = keyOf && keyRank ? keyRank[keyOf(item)] : undefined;
+      const seen = byId === undefined ? byKey : (byKey === undefined ? byId : Math.min(byId, byKey));
+      const age = seen === undefined ? 1e6 : seen;
+      return { item, key: age + rng() * 6, missed: missed.has(item.id) };
+    }).sort((a, b) => b.key - a.key);
+    const firstMissed = keyed.find((row) => row.missed);
+    const rest = keyed.filter((row) => row !== firstMissed).map((row) => row.item);
+    return firstMissed ? [firstMissed.item].concat(rest) : rest;
+  }
+
+  // The candidates a kind is picked from: the stalest part of its pool, wide enough to keep
+  // variety (sound groups for words, a hard one for a higher level).
+  function stalePool(pool, count, rng, opts) {
+    if (!opts || !opts.seenRank) return pool;
+    const ranked = stalest(pool, rng, opts.seenRank, opts.missedIds, opts.keyOf, opts.keyRank);
+    return ranked.slice(0, Math.max(count * 3, 8));
   }
 
   function recentIds(history, limit) {
@@ -340,6 +460,8 @@
       listenLevel: opts.listenLevel !== undefined ? opts.listenLevel : plan.listenLevel,
       speakLevel: opts.speakLevel !== undefined ? opts.speakLevel : plan.speakLevel,
       recentIds: opts.recentIds || [],
+      seenRank: opts.seenRank,
+      missedIds: opts.missedIds,
       avoidIds: used,
       round: (Number(plan.round) || 0) + 1,
     });
@@ -358,6 +480,7 @@
     }
     const history = store.loadHistory ? store.loadHistory() : [];
     if (!opts.recentIds) opts.recentIds = recentIds(history);
+    if (!opts.seenRank) Object.assign(opts, historyInfo(history));
     if (!opts.level) opts.level = practiceLevel(history, data);
     const saved = store.loadDaily();
     const started = saved && Array.isArray(saved.tasks) && saved.tasks.some((task) => task.done || task.cursor);
@@ -386,6 +509,7 @@
     MAX_LISTEN,
     MAX_SPEAK,
     recentIds,
+    historyInfo,
     nextRound,
   };
 });
