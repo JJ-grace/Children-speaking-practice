@@ -356,8 +356,13 @@
     return PHONES[ch] || [];
   }
 
+  // Characters that sound exactly the same: the recognizer writes either one (他/牠, 在/再).
+  const SAME_SOUND = ["他她它牠", "在再", "的得", "做作", "裡里"];
+  const sameSound = (a, b) => SAME_SOUND.some((group) => group.includes(a) && group.includes(b));
+
   function scoreReading(target, heardChar) {
     if (heardChar === target.ch) return { score: 100, reading: target, exact: true };
+    if (sameSound(heardChar, target.ch)) return { score: 100, reading: target, exact: false };
     let best = { score: 0, reading: null, exact: false };
     readingsOf(heardChar).forEach((reading) => {
       const toneOk = target.t === reading.t || (target.t === 5 && (reading.t === 5 || reading.t === 3));
@@ -463,10 +468,29 @@
     };
   }
 
+  // The sound each practice focus is about, so a whole sentence never lets a slip on it pass.
+  const FOCUS_INITIAL = {
+    zh: "ㄓ", ch: "ㄔ", sh: "ㄕ", r: "ㄖ", z: "ㄗ", c: "ㄘ", s: "ㄙ", g: "ㄍ", k: "ㄎ", h: "ㄏ",
+    j: "ㄐ", q: "ㄑ", x: "ㄒ", f: "ㄈ", l: "ㄌ", n: "ㄋ", b: "ㄅ", p: "ㄆ", m: "ㄇ", d: "ㄉ", t: "ㄊ",
+  };
+
+  // One or two whole sentences (8 or more syllables): the phone's recognizer often swaps or drops
+  // a small word in long speech (他/她, 了), and a four-year-old saying two sentences should not
+  // have to be letter-perfect. One slip in eight still counts, if it is not on the sound being
+  // practised and the syllable was heard as something close. A dropped 了 or 的 is fine too.
+  function nearlyAll(word, parts) {
+    if (!word.sentence || parts.length < 8) return false;
+    const focusI = FOCUS_INITIAL[word.focus] || "";
+    const slips = parts.filter((part) => part.score < 90);
+    if (slips.length > Math.floor(parts.length / 8)) return false;
+    return slips.every((part) => part.target.t === 5 || (part.score >= 32 && (!focusI || part.target.i !== focusI)));
+  }
+
   function judgeOne(word, heard, lexicon) {
     const targetText = word.text;
+    const shown = String(targetText || "").replace(/[。！？]+$/, "");
     if (!heard) return noneResult(word);
-    if (heard.includes(targetText)) {
+    if (heard.includes(String(targetText || "").replace(/[，。！？、,.!?\s]/g, ""))) {
       return {
         level: "got-it",
         child: praise(word),
@@ -477,7 +501,7 @@
     }
 
     const parts = align(word.syllables, Array.from(heard));
-    const perfect = parts.every((part) => part.score >= 90);
+    const perfect = parts.every((part) => part.score >= 90) || nearlyAll(word, parts);
     const similar = parts.some((part) => part.score >= 32);
     const totalScore = parts.reduce((sum, part) => sum + part.score, 0);
     const said = otherWord(heard, targetText, lexicon);
@@ -496,7 +520,7 @@
     if (said && heard === said) {
       return {
         level: "try",
-        child: `你說的好像是${said}。我們再聽一次：${targetText}。`,
+        child: `你說的好像是${said}。我們再聽一次：${shown}。`,
         parentHint: `辨識到的是另一個詞「${said}」。目標是「${targetText}」（${wordZhuyin(word)}）。可以再聽模範，或由你判斷。`,
         heard,
         score: totalScore,
@@ -531,15 +555,15 @@
         parent = `「${targetText}」還有一個音可以再聽（${wordZhuyin(word)}）。慢速再說一次就好。`;
       }
       const child = weak.score >= 72 || weak.score >= 32
-        ? `好接近！${cue}聽一次：${targetText}。`
-        : `好接近！${cue}聽一次：${targetText}。`;
+        ? `好接近！${cue}聽一次：${shown}。`
+        : `好接近！${cue}聽一次：${shown}。`;
       return { level: "close", child, parentHint: parent, heard, score: totalScore, parts };
     }
 
     if (said) {
       return {
         level: "try",
-        child: `你說的好像是${said}。我們再聽一次：${targetText}。`,
+        child: `你說的好像是${said}。我們再聽一次：${shown}。`,
         parentHint: `辨識到「${heard}」，裡面有「${said}」。目標是「${targetText}」。可以再聽一次，或由你判斷。`,
         heard,
         score: totalScore,
@@ -549,7 +573,7 @@
 
     return {
       level: "try",
-      child: `你有說，好勇敢！我們再聽一次：${targetText}。`,
+      child: `你有說，好勇敢！我們再聽一次：${shown}。`,
       parentHint: `這次辨識到「${heard}」，和「${targetText}」（${wordZhuyin(word)}）不一樣。可以再聽模範，或由你在旁邊判斷。`,
       heard,
       score: totalScore,

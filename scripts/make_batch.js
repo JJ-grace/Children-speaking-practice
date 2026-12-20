@@ -10,7 +10,8 @@ Object.keys(PHONES).forEach((ch) => {
   const reading = PHONES[ch][0];
   C[ch] = [reading.i, reading.f, reading.t];
 });
-data.words.forEach((word) => {
+// Only the built-in words: later batches (batch-002 …) must not change this batch's readings.
+data.words.filter((word) => !/^b\d+-/.test(word.id)).forEach((word) => {
   (word.syllables || []).forEach((syl) => {
     C[syl.ch] = [syl.i || "", syl.f || "", syl.t];
   });
@@ -18,7 +19,7 @@ data.words.forEach((word) => {
 
 const extra = {
   企: ["ㄑ", "ㄧ", 4], 醫: ["", "ㄧ", 1], 消: ["ㄒ", "ㄧㄠ", 1], 警: ["ㄐ", "ㄧㄥ", 3],
-  難: ["ㄋ", "ㄢ", 2], 溫: ["", "ㄨㄣ", 1], 釘: ["ㄉ", "ㄧㄥ", 1],
+  讓: ["ㄖ", "ㄤ", 4], 難: ["ㄋ", "ㄢ", 2], 溫: ["", "ㄨㄣ", 1], 釘: ["ㄉ", "ㄧㄥ", 1],
   我: ["", "ㄨㄛ", 3], 到: ["ㄉ", "ㄠ", 4], 在: ["ㄗ", "ㄞ", 4], 好: ["ㄏ", "ㄠ", 3],
   要: ["", "ㄧㄠ", 4], 有: ["", "ㄧㄡ", 3], 會: ["ㄏ", "ㄨㄟ", 4], 很: ["ㄏ", "ㄣ", 3],
   大: ["ㄉ", "ㄚ", 4], 不: ["ㄅ", "ㄨ", 4], 是: ["ㄕ", "", 4], 這: ["ㄓ", "ㄜ", 4],
@@ -196,7 +197,8 @@ function addWord(focus, group, position, pattern, difficulty, emoji, text) {
   words.push(Object.assign(
     { id, text, emoji: drawn ? "" : emoji },
     drawn ? { pic: drawn } : {},
-    { group, focus, position, pattern, difficulty, syllables: syls },
+    // The short sentences (3 here) are 中等 now: 困難 is one or two whole sentences (batch-002).
+    { group, focus, position, pattern, difficulty: Math.min(difficulty, 2), syllables: syls },
   ));
 }
 
@@ -235,7 +237,7 @@ addMany("r", "retro", "r-l", [
   ["medial", 1, "🍗", "雞肉"], ["initial", 2, "🌧️", "如果下雨"], ["initial", 3, "🥵", "今天好熱"],
   ["initial", 1, "😊", "人"], ["medial", 2, "🥳", "生日快樂"], ["initial", 1, "🍖", "肉"],
   ["initial", 2, "🧸", "軟軟的"], ["medial", 1, "☕", "倒熱水"], ["initial", 1, "📓", "日記本"],
-  ["medial", 3, "☀️", "太陽好熱"], ["medial", 2, "🥩", "我要吃肉"],
+  ["initial", 3, "👀", "讓我看一看"], ["medial", 2, "🥩", "我要吃肉"],
   ["initial", 1, "🤔", "如果"], ["initial", 2, "🔥", "熱熱的"],
 ]);
 addMany("z", "dental", "z-d", [
@@ -594,7 +596,7 @@ function addSay(row) {
 
 const batch = {
   id: "batch-001",
-  note: "日常生活、台灣說法。給 4 到 6 歲。單字、詞和短句都有，難度 1 到 3；選答案題另有難度 4（挑戰）。",
+  note: "日常生活、台灣說法。給 4 到 6 歲。單字、詞和短句（跟我說難度 1 到 2；整句在 batch-002）；找出來、說一說難度 1 到 3，選答案題另有難度 4（挑戰）。",
   words,
   comprehension,
   expression,
@@ -603,14 +605,8 @@ const batch = {
 const out = path.join(__dirname, "..", "content");
 fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(path.join(out, "batch-001.json"), `${JSON.stringify(batch, null, 2)}\n`);
-// The page loads the same content from js/content-data.js (no fetch, works offline).
-fs.writeFileSync(path.join(__dirname, "..", "js", "content-data.js"), [
-  "(function (root) {",
-  "  root.BOBO = root.BOBO || {};",
-  `  root.BOBO.contentBatches = ${JSON.stringify([batch])};`,
-  '})(typeof globalThis !== "undefined" ? globalThis : this);',
-  "",
-].join("\n"));
+// The page loads every batch from js/content-data.js (no fetch, works offline).
+require("./write_content_data.js")();
 const counts = {};
 words.forEach((word) => { counts[word.focus] = (counts[word.focus] || 0) + 1; });
 if (missing.size) {

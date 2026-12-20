@@ -124,3 +124,49 @@ test("items never asked come before ones asked lately, and a missed one comes ba
   assert.ok(ids.includes(asked[0]), "the item answered with a try comes back the next day");
   assert.equal(ids.filter((id) => asked.includes(id) && id !== asked[0]).length, 0, "nothing else from yesterday");
 });
+
+test("困難 says one or two whole sentences, 中等 words and short sentences, 簡單 single words", () => {
+  const D = require("../js/data.js");
+  const d = require("../js/daily.js");
+  const say = (speakLevel) => {
+    const plan = d.makePractice("2027-06-01", D, { profileId: "k", level: 1, speakLevel });
+    return plan.tasks.filter((t) => t.kind === "articulation").flatMap((t) => t.itemIds).map((id) => D.wordsById[id]);
+  };
+  say(3).forEach((word) => {
+    assert.ok(word.sentence, word.text);
+    assert.ok(word.syllables.length >= 7, word.text);
+  });
+  say(2).forEach((word) => assert.ok(!word.sentence && word.difficulty === 2, word.text));
+  say(1).forEach((word) => assert.equal(word.difficulty, 1, word.text));
+  const hard = d.makePractice("2027-06-01", D, { profileId: "k", level: 1, speakLevel: 3 });
+  assert.match(hard.tasks[0].speak, /說兩句/);
+  // No short sentence about the heat is left among the whole sentences (TY: 天氣好熱 我就聽了好幾次).
+  assert.ok(!D.words.some((word) => word.sentence && /好熱/.test(word.text)));
+});
+
+test("two rounds a day for a week never repeat an item, at every level (TY: 是不是題目不夠多)", () => {
+  const D = require("../js/data.js");
+  const d = require("../js/daily.js");
+  const settings = [{ level: 1 }, { level: 2 }, { level: 3 }, { level: 1, speakLevel: 1 }, { level: 1, speakLevel: 2 },
+    { level: 1, speakLevel: 3 }, { level: 1, listenLevel: 1 }, { level: 1, listenLevel: 2 }, { level: 1, listenLevel: 3 },
+    { level: 1, listenLevel: 4 }];
+  settings.forEach((base) => {
+    const history = [];
+    const seen = new Set();
+    for (let day = 1; day <= 7; day += 1) {
+      const date = `2027-07-${String(day).padStart(2, "0")}`;
+      const opts = () => Object.assign({ profileId: "w", recentIds: d.recentIds(history) }, d.historyInfo(history), base);
+      let plan = d.makePractice(date, D, opts());
+      for (let round = 0; round < 2; round += 1) {
+        plan.tasks.forEach((task) => task.itemIds.forEach((id) => {
+          const key = `${task.kind}|${id}`;
+          assert.ok(!seen.has(key), `${JSON.stringify(base)}: ${key} again on day ${day}`);
+          seen.add(key);
+          history.unshift({ itemId: id, level: "got-it" });
+        }));
+        plan.usedIds = (plan.usedIds || []).concat(plan.tasks.flatMap((task) => task.itemIds));
+        plan = d.nextRound(plan, D, opts());
+      }
+    }
+  });
+});

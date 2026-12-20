@@ -457,7 +457,7 @@
         <p class="whisper">挑戰：四張圖、錯的選項很接近，題目會問「哪一個不是」、要同時想兩件事、猜剛剛發生什麼，詞也比較難。</p>
         <p><strong>說話題</strong>（跟波波說、說一說）</p>
         <div class="filters">${chips("speak-level", speak, daily.MAX_SPEAK)}</div>
-        <p class="whisper">困難：跟波波說的是短句子，說一說會問為什麼、請孩子把故事說下去。發音還在練的孩子，可以先留在自動。</p>
+        <p class="whisper">簡單：跟波波說一個詞。中等：說短短的詞和短句。困難：跟波波說一到兩句完整的話，說一說會問為什麼、請孩子把故事說下去。發音還在練的孩子，可以先留在自動。</p>
         ${taskStarted() || (S.plan && S.plan.round > 0) ? `<p>今天已經開始了，新的難度從「再練一輪」或明天開始。</p>` : ""}
       </section>
     `;
@@ -1039,7 +1039,7 @@
     const celebrate = phase === "feedback" && S.session.judge ? (S.session.judge.level === "got-it" ? " dance" : " effort") : "";
     const picture = kind === "comprehension" ? "" : stage(item.emoji, item.tint, celebrate, item.pic);
     const heading = kind === "articulation"
-      ? `<h1 class="word${item.text.length > 4 ? " word-long" : ""}" data-target="${esc(item.text)}">${esc(item.text)}</h1>`
+      ? `<h1 class="word${item.sentence ? " word-sentence" : item.text.length > 4 ? " word-long" : ""}" data-target="${esc(item.text)}">${item.sentence ? esc(item.text).replace(/，(?=.)/, "，<br>") : esc(item.text)}</h1>`
       : `<p class="prompt">${esc(plannedPrompt().screen)}</p>`;
     return `
       <div data-screen="item" data-kind="${esc(kind)}" class="view" data-phase="${esc(phase)}">
@@ -2973,7 +2973,8 @@
 
   function startGroup(groupId, offset) {
     const group = groupById(groupId);
-    const words = data.words.filter((item) => item.group === groupId);
+    // Sound-group practice stays with words and short sentences; whole sentences are for 說話練習.
+    const words = data.words.filter((item) => item.group === groupId && !item.sentence);
     const slice = words.slice(offset, offset + 4);
     if (!group || !slice.length) {
       S.route = "groups";
@@ -2987,7 +2988,7 @@
 
   function hasMoreWords() {
     if (!S.groupId || !S.session) return false;
-    const total = data.words.filter((item) => item.group === S.groupId).length;
+    const total = data.words.filter((item) => item.group === S.groupId && !item.sentence).length;
     return S.session.freeOffset + S.session.items.length < total;
   }
 
@@ -3065,12 +3066,26 @@
         backToPrompt(sess, "");
         return;
       }
+      // One or two whole sentences: keep listening through the pause between them, and stop
+      // once the child has been quiet for a moment (or at 12 seconds).
+      const item = sess.kind === "articulation" ? currentItem() : null;
+      const whole = Boolean(item && item.sentence);
+      let quiet = null;
       speech.listen({
+        ms: whole ? 12000 : undefined,
+        long: whole,
         onPartial(text) {
           const node = document.querySelector("[data-caption]");
           if (node && text) node.textContent = text;
+          if (whole && text) {
+            clearTimeout(quiet);
+            quiet = setTimeout(() => speech.stopListen(), 2200);
+          }
         },
-      }).then((result) => onListenResult(sess, result, auto));
+      }).then((result) => {
+        clearTimeout(quiet);
+        onListenResult(sess, result, auto);
+      });
     };
     if (auto) {
       // A short 「叮咚」 tells the child it is their turn. The microphone opens after it ends.
@@ -3831,7 +3846,8 @@
       return;
     }
     if (kind === "jump") {
-      const word = data.words[Math.floor(Math.random() * data.words.length)];
+      const short = data.words.filter((item) => !item.sentence);
+      const word = short[Math.floor(Math.random() * short.length)];
       S.game = { kind, step: 0, word: word.text };
       S.route = "game";
       render();

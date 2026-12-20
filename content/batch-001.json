@@ -1,6 +1,6 @@
 {
   "id": "batch-001",
-  "note": "日常生活、台灣說法。給 4 到 6 歲。單字、詞和短句都有，難度 1 到 3；選答案題另有難度 4（挑戰）。",
+  "note": "日常生活、台灣說法。給 4 到 6 歲。單字、詞和短句（跟我說難度 1 到 2；整句在 batch-002）；找出來、說一說難度 1 到 3，選答案題另有難度 4（挑戰）。",
   "words": [
     {
       "id": "b1-zh-001",
@@ -304,7 +304,7 @@
       "focus": "zh",
       "position": "initial",
       "pattern": "zh-z",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "我",
@@ -346,7 +346,7 @@
       "focus": "zh",
       "position": "medial",
       "pattern": "zh-z",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "時",
@@ -748,7 +748,7 @@
       "focus": "ch",
       "position": "medial",
       "pattern": "ch-c",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "我",
@@ -790,7 +790,7 @@
       "focus": "ch",
       "position": "initial",
       "pattern": "ch-c",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "火",
@@ -1216,7 +1216,7 @@
       "focus": "sh",
       "position": "initial",
       "pattern": "sh-s",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "我",
@@ -1258,7 +1258,7 @@
       "focus": "sh",
       "position": "medial",
       "pattern": "sh-s",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "小",
@@ -1648,7 +1648,7 @@
       "focus": "r",
       "position": "initial",
       "pattern": "r-l",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "今",
@@ -1804,36 +1804,42 @@
     },
     {
       "id": "b1-r-066",
-      "text": "太陽好熱",
-      "emoji": "☀️",
+      "text": "讓我看一看",
+      "emoji": "👀",
       "group": "retro",
       "focus": "r",
-      "position": "medial",
+      "position": "initial",
       "pattern": "r-l",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
-          "ch": "太",
-          "i": "ㄊ",
-          "f": "ㄞ",
+          "ch": "讓",
+          "i": "ㄖ",
+          "f": "ㄤ",
           "t": 4
         },
         {
-          "ch": "陽",
+          "ch": "我",
           "i": "",
-          "f": "ㄧㄤ",
-          "t": 2
-        },
-        {
-          "ch": "好",
-          "i": "ㄏ",
-          "f": "ㄠ",
+          "f": "ㄨㄛ",
           "t": 3
         },
         {
-          "ch": "熱",
-          "i": "ㄖ",
-          "f": "ㄜ",
+          "ch": "看",
+          "i": "ㄎ",
+          "f": "ㄢ",
+          "t": 4
+        },
+        {
+          "ch": "一",
+          "i": "",
+          "f": "ㄧ",
+          "t": 1
+        },
+        {
+          "ch": "看",
+          "i": "ㄎ",
+          "f": "ㄢ",
           "t": 4
         }
       ]
@@ -2104,7 +2110,7 @@
       "focus": "z",
       "position": "initial",
       "pattern": "z-d",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "我",
@@ -2140,7 +2146,7 @@
       "focus": "z",
       "position": "initial",
       "pattern": "z-d",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "早",
@@ -2410,7 +2416,7 @@
       "focus": "z",
       "position": "medial",
       "pattern": "z-d",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "明",
@@ -2542,7 +2548,7 @@
       "focus": "c",
       "position": "initial",
       "pattern": "c-s",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "我",
@@ -2722,7 +2728,7 @@
       "focus": "c",
       "position": "initial",
       "pattern": "c-s",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "我",
@@ -3010,7 +3016,7 @@
       "focus": "s",
       "position": "initial",
       "pattern": "s-d",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "我",
@@ -3184,7 +3190,7 @@
       "focus": "s",
       "position": "initial",
       "pattern": "s-d",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "鎖",
@@ -3274,7 +3280,7 @@
       "focus": "s",
       "position": "medial",
       "pattern": "s-d",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "我",
@@ -3484,7 +3490,7 @@
       "focus": "j",
       "position": "initial",
       "pattern": "j-z",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "我",
@@ -3676,7 +3682,7 @@
       "focus": "j",
       "position": "initial",
       "pattern": "j-z",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "今",
@@ -3934,7 +3940,7 @@
       "focus": "q",
       "position": "initial",
       "pattern": "q-j",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "我",
@@ -4090,7 +4096,7 @@
       "focus": "q",
       "position": "initial",
       "pattern": "q-j",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "請",
@@ -4306,7 +4312,7 @@
       "focus": "x",
       "position": "initial",
       "pattern": "x-j",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "我",
@@ -4516,7 +4522,7 @@
       "focus": "x",
       "position": "initial",
       "pattern": "x-j",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "我",
@@ -4786,7 +4792,7 @@
       "focus": "g",
       "position": "initial",
       "pattern": "g-d",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "我",
@@ -4924,7 +4930,7 @@
       "focus": "g",
       "position": "initial",
       "pattern": "g-d",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "小",
@@ -5200,7 +5206,7 @@
       "focus": "k",
       "position": "initial",
       "pattern": "k-t",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "我",
@@ -5308,7 +5314,7 @@
       "focus": "k",
       "position": "initial",
       "pattern": "k-t",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "褲",
@@ -5560,7 +5566,7 @@
       "focus": "f",
       "position": "initial",
       "pattern": "f-b",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "我",
@@ -5704,7 +5710,7 @@
       "focus": "f",
       "position": "initial",
       "pattern": "f-b",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "我",
@@ -5950,7 +5956,7 @@
       "focus": "h",
       "position": "initial",
       "pattern": "h-k",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "我",
@@ -6052,7 +6058,7 @@
       "focus": "h",
       "position": "initial",
       "pattern": "h-k",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "海",
@@ -6292,7 +6298,7 @@
       "focus": "l",
       "position": "initial",
       "pattern": "l-n",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "我",
@@ -6466,7 +6472,7 @@
       "focus": "l",
       "position": "initial",
       "pattern": "l-n",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "路",
@@ -6808,7 +6814,7 @@
       "focus": "n",
       "position": "initial",
       "pattern": "n-l",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "我",
@@ -7060,7 +7066,7 @@
       "focus": "nasal",
       "position": "final",
       "pattern": "eng-en",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "我",
@@ -7204,7 +7210,7 @@
       "focus": "nasal",
       "position": "final",
       "pattern": "eng-en",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "門",
@@ -7510,7 +7516,7 @@
       "focus": "tone",
       "position": "initial",
       "pattern": "tone",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "我",
@@ -7696,7 +7702,7 @@
       "focus": "tone",
       "position": "initial",
       "pattern": "tone",
-      "difficulty": 3,
+      "difficulty": 2,
       "syllables": [
         {
           "ch": "媽",
