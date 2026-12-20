@@ -566,6 +566,15 @@
     return item.speak;
   }
 
+  // Fill-in items say the whole sentence after a miss (see flow.promptPlan).
+  function plannedPrompt() {
+    return flowApi.promptPlan(S.session && S.session.kind, currentItem(), S.session && S.session.attempts);
+  }
+
+  function spokenPrompt() {
+    return S.session && currentItem() ? plannedPrompt().lines : promptLine();
+  }
+
   function targetLabel() {
     const item = currentItem();
     if (!item || !S.session) return "";
@@ -983,7 +992,7 @@
     const picture = kind === "comprehension" ? "" : stage(item.emoji, item.tint, celebrate, item.pic);
     const heading = kind === "articulation"
       ? `<h1 class="word${item.text.length > 4 ? " word-long" : ""}" data-target="${esc(item.text)}">${esc(item.text)}</h1>`
-      : `<p class="prompt">${esc(item.speak)}</p>`;
+      : `<p class="prompt">${esc(plannedPrompt().screen)}</p>`;
     return `
       <div data-screen="item" data-kind="${esc(kind)}" class="view" data-phase="${esc(phase)}">
         ${progressBits()}
@@ -2199,7 +2208,7 @@
       && !S.restAsk
       && document.visibilityState !== "hidden";
     if (step.then === "wait") {
-      const model = promptLine();
+      const model = spokenPrompt();
       if (sess.judge && sess.judge.level !== "got-it" && model && model !== line) {
         clearTimeout(modelTimer);
         modelTimer = setTimeout(() => {
@@ -2310,7 +2319,7 @@
     if (!speech.recognitionSupported()) sess.parentOpen = true;
     persistCursor();
     render();
-    if (speakNow) speakThenListen(promptLine());
+    if (speakNow) speakThenListen(spokenPrompt());
   }
 
   function startTask(index, speakNow) {
@@ -2968,8 +2977,8 @@
     }
     if (act === "begin") { enterPrompt(true); return; }
     if (act === "replay") {
-      if (S.session && S.session.phase === "prompt") speakThenListen(promptLine());
-      else speech.speak(promptLine());
+      if (S.session && S.session.phase === "prompt") speakThenListen(spokenPrompt());
+      else speech.speak(spokenPrompt());
       return;
     }
     if (act === "replay-feedback") {

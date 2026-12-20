@@ -6,6 +6,20 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   const EFFORT = "你很努力囉，我們下次再試。";
   const RETRY_AFTER = 3;
+  const MODEL_LEAD = "我說一次，你跟著說：";
+
+  // What the pet says before the child's turn. A fill-in item (「看圖片，幫我把話說完：
+  // 晚安，____。」) runs in three steps: the prompt, a turn for the child (the microphone
+  // opens by itself), and after a miss the whole sentence for the child to say after.
+  // screen is the same words, so what the child hears matches what a parent reads.
+  function promptPlan(kind, item, attempts) {
+    const it = item || {};
+    if (kind === "expression" && it.model && (Number(attempts) || 0) > 0) {
+      return { lines: [MODEL_LEAD, it.model], screen: `${MODEL_LEAD}${it.model}`, model: true };
+    }
+    const line = kind === "articulation" ? `跟我說：${it.text || ""}` : (it.speak || "");
+    return { lines: line, screen: kind === "articulation" ? (it.text || "") : line, model: false };
+  }
 
   function retryPlan(level, attempts) {
     const n = Number(attempts) || 0;
@@ -98,6 +112,8 @@
 
   return {
     EFFORT,
+    MODEL_LEAD,
+    promptPlan,
     canSkip,
     selfPacedStep,
     HARD_FAIL_REASONS,

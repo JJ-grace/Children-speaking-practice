@@ -136,7 +136,11 @@ pets.listenRounds.forEach((round) => {
 });
 
 data.comprehension.forEach((item) => add(item.speak));
-data.expression.forEach((item) => add(item.speak));
+data.expression.forEach((item) => {
+  add(item.speak);
+  add(item.model);
+});
+add(require("../js/flow.js").MODEL_LEAD);
 data.stories.forEach((story) => story.pages.forEach((page) => add(page.text)));
 storyTalk.lines(data.listenStories).forEach((line) => add(line));
 ["一個", "兩個", "三個", "四個", "幾個"].forEach((count) => {
