@@ -13,10 +13,12 @@
   // pet says the symbol to repeat, then praise and the next one.
 
   // say: what the voice is given for the symbol's name. A symbol's name is its sound with
-  // ㄛ (ㄅㄆㄇㄈ), ㄜ (ㄉ…ㄏ) or nothing after it, in the first tone. Measured on edge-tts
+  // ㄛ (ㄇㄈ), ㄜ (ㄅㄆ, ㄉ…ㄏ) or nothing after it, in the first tone. Measured on edge-tts
   // HsiaoChen (formants and pitch, no listening): 「ㄅ」「ㄆ」「ㄇ」「ㄈ」 alone come out as
-  // bə, pə, mə, fə (the vowel of 哥, F2 ≈ 1500 Hz, not ㄛ ≈ 1000 Hz), so ㄅㄆㄇ are read
-  // through 玻坡摸 (bō pō mō). There is no first-tone character for fo, so ㄈ is {fo}:
+  // bə, pə, mə, fə (the vowel of 哥, F2 ≈ 1500 Hz). For ㄅㄆ that is what TY wants: he listened
+  // to 玻坡 (bō pō, short, with a ㄨ glide), a drawn-out ㄅㄛ ㄆㄛ and the symbols alone, and
+  // picked the symbols alone (2026-12-20), so ㄅㄆ are sent as they are. ㄇ is read through 摸
+  // (mō), which he heard and kept. There is no first-tone character for fo, so ㄈ is {fo}:
   // scripts/generate_audio.py records 佛 and raises its pitch to the first tone. The other
   // symbols alone already come out with the right vowel in the first tone (ㄍ…ㄙ、ㄧㄨㄩ
   // are the very same audio as 哥…思、衣屋迂), so they are sent as they are.
@@ -25,8 +27,8 @@
   // 「ㄅ」 heard as 「播」 still counts. py: the same sound in pinyin, for a phone that writes
   // letters.
   const SYMBOLS = [
-    { sym: "ㄅ", say: "玻", py: "bo", word: "冰淇淋", pic: "ice-cream", sound: "波玻播撥剝菠缽伯博柏薄駁勃脖搏泊" },
-    { sym: "ㄆ", say: "坡", py: "po", word: "蘋果", pic: "apple", sound: "坡潑頗婆破迫魄粕珀" },
+    { sym: "ㄅ", say: "ㄅ", py: "bo", word: "冰淇淋", pic: "ice-cream", sound: "波玻播撥剝菠缽伯博柏薄駁勃脖搏泊" },
+    { sym: "ㄆ", say: "ㄆ", py: "po", word: "蘋果", pic: "apple", sound: "坡潑頗婆破迫魄粕珀" },
     { sym: "ㄇ", say: "摸", py: "mo", word: "貓咪", pic: "cat", sound: "摸魔磨模蘑膜末莫墨默沫抹漠陌寞饃麼" },
     { sym: "ㄈ", say: "{fo}", py: "fo", word: "飛機", pic: "plane", sound: "佛" },
     { sym: "ㄉ", say: "ㄉ", py: "de", word: "大象", pic: "elephant", sound: "德得的嘚" },
