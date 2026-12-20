@@ -189,6 +189,42 @@ test("the same child on two devices: coins add up, nothing is overwritten", asyn
   }
 });
 
+test("院子 opened on one device is open on the other, and its coins are spent once", async () => {
+  const server = fakeServer();
+  const a = device(server);
+  const kid = addKid(a, "小明", 100);
+  const code = await a.sync.create();
+  const b = device(server);
+  await b.sync.join(code, {});
+
+  a.store.setActive(kid.id);
+  const cap = require("../js/capsule.js");
+  let r = cap.openRoom(a.store.loadRewards(), "yard").rewards;
+  r = cap.tapFurniture(r, "y-tree").rewards;
+  a.store.saveRewards(r);
+  await a.sync.syncNow();
+  await b.sync.syncNow();
+  for (const dev of [a, b]) {
+    dev.store.setActive(kid.id);
+    const rr = dev.store.loadRewards();
+    assert.deepEqual(rr.rooms, ["yard"]);
+    assert.equal(rr.room, "yard");
+    assert.equal(rr.coins, 100 - 60 - 35);
+    assert.deepEqual(rr.placed, { "yard-left": "y-tree" });
+  }
+
+  // B goes back to 房間; A sees it too, and 院子 stays open.
+  b.store.setActive(kid.id);
+  b.store.saveRewards(cap.goRoom(b.store.loadRewards(), "home").rewards);
+  await b.sync.syncNow();
+  await a.sync.syncNow();
+  a.store.setActive(kid.id);
+  const ra = a.store.loadRewards();
+  assert.equal(ra.room, "home");
+  assert.deepEqual(ra.rooms, ["yard"]);
+  assert.equal(ra.coins, 5);
+});
+
 test("different children on two devices at the same time", async () => {
   const server = fakeServer();
   const a = device(server);

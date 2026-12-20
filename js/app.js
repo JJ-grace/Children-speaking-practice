@@ -886,9 +886,22 @@
 
   // The friend's room: window, floor and whatever the child has put up from the shop.
   // Spots left empty keep the plain room (a plant on the left, a pink rug).
-  function roomInner() {
+  // 院子 is drawn outdoors: sky, grass, a cloud and a bush until the child puts things up.
+  function roomInner(roomId) {
+    const room = roomId || capsuleApi.currentRoom(S.rewards);
     const setup = capsuleApi.roomSetup(S.rewards);
     const art = (spot) => (setup[spot] ? furnitureArt.svg(setup[spot].art, `piece spot-${spot}`) : "");
+    if (room === "yard") {
+      return `
+        <span class="yard-ground" aria-hidden="true"></span>
+        ${setup.sky ? art("sky") : furnitureArt.svg("cloud", "yard-cloud")}
+        ${art("fence")}
+        ${setup["yard-left"] ? art("yard-left") : furnitureArt.svg("bush", "yard-bush")}
+        ${art("yard-right")}
+        ${art("lawn")}
+        ${art("yard-toy")}
+      `;
+    }
     return `
       <span class="room-floor" aria-hidden="true"></span>
       ${setup.rug ? art("rug") : `<span class="room-rug" aria-hidden="true"></span>`}
@@ -902,10 +915,32 @@
     `;
   }
 
-  function roomClass() {
+  function roomClass(roomId) {
+    const room = roomId || capsuleApi.currentRoom(S.rewards);
+    if (room === "yard") return "room-stage room-yard";
     const setup = capsuleApi.roomSetup(S.rewards);
     const theme = S.rewards.decor ? ` room-${esc(S.rewards.decor)}` : "";
     return `room-stage${theme}${setup.wall ? ` ${esc(setup.wall.art)}` : ""}`;
+  }
+
+  // Two big buttons under the friend's home: 房間 and 院子. A shut 院子 shows a lock and its price.
+  function roomSwitch() {
+    const here = capsuleApi.currentRoom(S.rewards);
+    return `
+      <div class="room-switch" role="group" aria-label="去哪裡">
+        ${capsuleApi.ROOMS.map((room) => {
+          const open = capsuleApi.roomOpen(S.rewards, room.id);
+          const on = here === room.id;
+          return `
+            <button type="button" class="room-btn${on ? " on" : ""}${open ? "" : " shut"}" data-act="go-room" data-id="${esc(room.id)}" aria-pressed="${on ? "true" : "false"}" aria-label="${esc(room.name)}${open ? "" : `，還沒打開，${room.price} 枚金幣`}">
+              ${room.id === "yard" ? furnitureArt.svg("tree", "room-btn-art") : icons.svg("home")}
+              <b>${esc(room.name)}</b>
+              ${open ? "" : `<small>${icons.svg("lock")}${room.price}</small>`}
+            </button>
+          `;
+        }).join("")}
+      </div>
+    `;
   }
 
   function renderHome() {
@@ -3308,11 +3343,14 @@
       else if (!gate.ok) speech.speak(gate.reason === "limit" ? petsApi.lines.enough : petsApi.lines.needTask);
       return;
     }
-    if (act === "shop") { S.route = "shop"; render(); return; }
+    if (act === "shop") { S.route = "shop"; S.shopRoom = ""; render(); return; }
     if (act === "collection") { S.route = "collection"; render(); return; }
     if (act === "buy") { buyShop(el.dataset.id); return; }
     if (act === "decor") { tapDecor(el.dataset.id); return; }
     if (act === "shop-tab") { S.shopTab = el.dataset.id === "home" ? "home" : "food"; render(); return; }
+    if (act === "shop-room") { S.shopRoom = el.dataset.id; render(); return; }
+    if (act === "open-room") { openRoom(el.dataset.id); return; }
+    if (act === "go-room") { goRoom(el.dataset.id); return; }
     if (act === "spin") { spinCapsule(); return; }
     if (act === "equip") { equipCapsule(el.dataset.id); return; }
     if (act === "pet-tap") {
@@ -3901,8 +3939,6 @@
   }
 
   function renderShop() {
-    const owned = new Set(S.rewards.furniture || []);
-    const setup = capsuleApi.roomSetup(S.rewards);
     const tab = S.shopTab === "home" ? "home" : "food";
     return `
       <div data-screen="shop" class="view">
@@ -3919,35 +3955,113 @@
             <small>${icons.svg("coin")}${item.price}</small>
           </button>
         `).join("") : `
-          <p class="whisper">買了會擺進${esc(currentPet().name)}的家。每個位置擺一樣，買過的點一下可以換上或收起來。</p>
-          ${capsuleApi.SPOTS.map((spot) => `
-            <section class="decor-spot">
-              <h2>${esc(spot.name)}</h2>
-              <div class="decor-row">
-                ${capsuleApi.furniture.filter((item) => item.spot === spot.id).map((item) => {
-                  const have = owned.has(item.id);
-                  const on = setup[spot.id] && setup[spot.id].id === item.id;
-                  const state = on ? "擺在家裡" : have ? "收起來了" : "";
-                  return `
-                    <button type="button" class="decor-card${on ? " on" : ""}${have ? " owned" : ""}" data-act="decor" data-id="${esc(item.id)}" aria-pressed="${on ? "true" : "false"}" aria-label="${esc(item.name)}，${state || `${item.price} 枚金幣`}">
-                      <span class="decor-art">${spot.id === "wall" ? `<i class="swatch ${esc(item.art)}"></i>` : furnitureArt.svg(item.art, "thumb")}</span>
-                      <b>${esc(item.name)}</b>
-                      ${state ? `<small class="decor-state">${state}</small>` : `<small>${icons.svg("coin")}${item.price}</small>`}
-                    </button>
-                  `;
-                }).join("")}
-              </div>
-            </section>
-          `).join("")}
+          ${shopRooms()}
         `}
         <p class="whisper">這裡沒有真的錢。金幣不夠的話，再練習一下就夠囉。</p>
       </div>
     `;
   }
 
+  // 布置家: pick 房間 or 院子 first. A shut 院子 shows how it looks and one button to open it.
+  function shopRooms() {
+    const owned = new Set(S.rewards.furniture || []);
+    const setup = capsuleApi.roomSetup(S.rewards);
+    const picked = capsuleApi.roomById(S.shopRoom) ? S.shopRoom : capsuleApi.currentRoom(S.rewards);
+    const room = capsuleApi.roomById(picked);
+    const open = capsuleApi.roomOpen(S.rewards, room.id);
+    const tabs = `
+      <div class="seg room-seg" role="tablist">
+        ${capsuleApi.ROOMS.map((row) => {
+          const rowOpen = capsuleApi.roomOpen(S.rewards, row.id);
+          return `<button type="button" class="seg-btn ${row.id === room.id ? "on" : ""}" data-act="shop-room" data-id="${esc(row.id)}" role="tab" aria-selected="${row.id === room.id}">${row.id === "yard" ? furnitureArt.svg("tree", "seg-art") : icons.svg("home")}${esc(row.name)}${rowOpen ? "" : `<span class="seg-lock">${icons.svg("lock")}</span>`}</button>`;
+        }).join("")}
+      </div>
+    `;
+    if (!open) {
+      const short = Math.max(0, room.price - (Number(S.rewards.coins) || 0));
+      return `
+        ${tabs}
+        <div class="room-open-card">
+          <div class="pet-stage ${roomClass(room.id)} room-preview" aria-hidden="true">${roomInner(room.id)}</div>
+          <p class="lead">${esc(room.name)}還沒打開。打開以後，可以買${esc(room.name)}的東西來布置。</p>
+          <button type="button" class="btn btn-primary room-open-btn" data-act="open-room" data-id="${esc(room.id)}" aria-label="打開${esc(room.name)}，${room.price} 枚金幣">
+            ${icons.svg("coin")}${room.price} 打開${esc(room.name)}
+          </button>
+          ${short ? `<p class="whisper">還差 ${short} 枚金幣。</p>` : ""}
+        </div>
+      `;
+    }
+    return `
+      ${tabs}
+      <p class="whisper">買了會擺進${esc(currentPet().name)}的${esc(room.name)}。每個位置擺一樣，買過的點一下可以換上或收起來。</p>
+      ${capsuleApi.spotsIn(room.id).map((spot) => `
+        <section class="decor-spot">
+          <h2>${esc(spot.name)}</h2>
+          <div class="decor-row">
+            ${capsuleApi.furniture.filter((item) => item.spot === spot.id).map((item) => {
+              const have = owned.has(item.id);
+              const on = setup[spot.id] && setup[spot.id].id === item.id;
+              const state = on ? (room.id === "home" ? "擺在家裡" : `擺在${esc(room.name)}`) : have ? "收起來了" : "";
+              return `
+                <button type="button" class="decor-card${on ? " on" : ""}${have ? " owned" : ""}" data-act="decor" data-id="${esc(item.id)}" aria-pressed="${on ? "true" : "false"}" aria-label="${esc(item.name)}，${state || `${item.price} 枚金幣`}">
+                  <span class="decor-art">${spot.id === "wall" ? `<i class="swatch ${esc(item.art)}"></i>` : furnitureArt.svg(item.art, "thumb")}</span>
+                  <b>${esc(item.name)}</b>
+                  ${state ? `<small class="decor-state">${state}</small>` : `<small>${icons.svg("coin")}${item.price}</small>`}
+                </button>
+              `;
+            }).join("")}
+          </div>
+        </section>
+      `).join("")}
+    `;
+  }
+
+  // Open 院子 with coins; the friend moves there and the shop shows its things.
+  function openRoom(id) {
+    const result = capsuleApi.openRoom(S.rewards, id);
+    if (result.did === "unknown") return;
+    if (result.did === "short") {
+      speech.speak(petsApi.lines.needCoins);
+      return;
+    }
+    if (result.did === "open") { S.shopRoom = id; render(); return; }
+    S.rewards = result.rewards;
+    S.shopRoom = id;
+    store.saveRewards(S.rewards);
+    S.petMood = "jump";
+    render();
+    speech.speak(petsApi.lines.yardOpen);
+    chime("got");
+  }
+
+  // 房間 / 院子 under the friend's home. A shut 院子 takes the child to the shop to open it.
+  function goRoom(id) {
+    const result = capsuleApi.goRoom(S.rewards, id);
+    if (result.did === "unknown") return;
+    if (result.did === "shut") {
+      S.shopTab = "home";
+      S.shopRoom = id;
+      S.route = "shop";
+      render();
+      speech.speak(petsApi.lines.yardShut);
+      return;
+    }
+    if (result.did === "here") return;
+    S.rewards = result.rewards;
+    store.saveRewards(S.rewards);
+    S.nestBite = "";
+    render();
+    speech.speak(id === "yard" ? petsApi.lines.goYard : petsApi.lines.goRoom);
+    chime("got");
+  }
+
   function tapDecor(id) {
     const result = capsuleApi.tapFurniture(S.rewards, id);
     if (result.did === "unknown") return;
+    if (result.did === "shut") {
+      speech.speak(petsApi.lines.yardShut);
+      return;
+    }
     if (result.did === "short") {
       speech.speak(petsApi.lines.needCoins);
       return;
@@ -4078,6 +4192,7 @@
         <h1>${esc(who.name)}的家</h1>
         <p class="whisper">照顧了 ${S.rewards.care || 0} 次。吃飽了也不會生病，沒來玩只是想睡一下。</p>
         <div class="pet-stage ${roomClass()}">${roomInner()}<div class="bobo-wrap ${eating ? "eating" : "float"}">${petArt(mood)}</div></div>
+        ${roomSwitch()}
         <p class="fullness" aria-label="開心">${"●".repeat(S.rewards.fullness)}${"○".repeat(Math.max(0, petsApi.FULL_MAX - S.rewards.fullness))}</p>
         <p class="lead">${eating ? `${esc(who.name)}在吃${esc(eating)}。` : (S.rewards.fullness <= 0 ? "想吃水果。看到你就開心。" : "點下面的食物餵牠。")}</p>
         <div class="food-row">

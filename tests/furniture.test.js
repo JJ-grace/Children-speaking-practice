@@ -20,20 +20,36 @@ function freshStore() {
 const loadAs = (saved) => { const box = freshStore(); box.saveRewards(saved); return box.loadRewards(); };
 const rich = () => loadAs({ coins: 100 });
 
-test("there are 24 pieces across 8 spots, each spot with at least two", () => {
-  assert.equal(cap.furniture.length, 24);
+test("the room has 24 pieces across 8 spots and 院子 16 across 6, each spot with at least two", () => {
+  const count = (room) => cap.furniture.filter((f) => cap.spotById(f.spot).room === room).length;
+  assert.equal(cap.furniture.length, 40);
+  assert.equal(count("home"), 24);
+  assert.equal(count("yard"), 16);
+  assert.equal(cap.spotsIn("home").length, 8);
+  assert.equal(cap.spotsIn("yard").length, 6);
   const spots = cap.SPOTS.map((spot) => spot.id);
-  assert.equal(spots.length, 8);
+  assert.equal(new Set(spots).size, 14);
   for (const spot of spots) {
     assert.ok(cap.furniture.filter((f) => f.spot === spot).length >= 2, spot);
   }
   const ids = new Set(cap.furniture.map((f) => f.id));
-  assert.equal(ids.size, 24);
+  assert.equal(ids.size, 40);
   for (const f of cap.furniture) {
     assert.ok(f.price > 0 && f.name, f.id);
+    assert.ok(cap.spotById(f.spot), f.id);
     if (f.spot === "wall") continue;
     assert.match(art.svg(f.art), /<svg[^>]*viewBox/, `${f.art} has a drawing`);
   }
+});
+
+test("every 院子 spot has a place in the stylesheet", () => {
+  const css = fs.readFileSync(path.join(__dirname, "..", "css", "app.css"), "utf8");
+  for (const spot of cap.spotsIn("yard")) {
+    assert.match(css, new RegExp(`\\.room-stage \\.spot-${spot.id} \\{`), spot.id);
+  }
+  assert.match(css, /\.room-stage\.room-yard/);
+  assert.match(art.svg("cloud"), /<svg/);
+  assert.match(art.svg("bush"), /<svg/);
 });
 
 test("wallpapers have a pattern in the stylesheet", () => {
@@ -91,4 +107,96 @@ test("old saves without furniture still load", () => {
   const bad = loadAs({ furniture: "x", placed: [1] });
   assert.deepEqual(bad.furniture, []);
   assert.deepEqual(bad.placed, {});
+});
+
+test("院子 is shut at first and opens once for 60 coins; the friend moves there", () => {
+  const yard = cap.roomById("yard");
+  assert.equal(yard.price, 60);
+  const start = loadAs({ coins: 100 });
+  assert.equal(cap.roomOpen(start, "home"), true);
+  assert.equal(cap.roomOpen(start, "yard"), false);
+  assert.equal(cap.currentRoom(start), "home");
+
+  const opened = cap.openRoom(start, "yard");
+  assert.equal(opened.did, "opened");
+  assert.equal(opened.rewards.coins, 40);
+  assert.equal(opened.rewards.coinsSpent, 60);
+  assert.deepEqual(opened.rewards.rooms, ["yard"]);
+  assert.equal(cap.currentRoom(opened.rewards), "yard");
+
+  const again = cap.openRoom(opened.rewards, "yard");
+  assert.equal(again.did, "open");
+  assert.equal(again.rewards.coins, 40);
+  assert.equal(cap.openRoom(start, "attic").did, "unknown");
+});
+
+test("too few coins keeps 院子 shut", () => {
+  const poor = loadAs({ coins: 59 });
+  const tried = cap.openRoom(poor, "yard");
+  assert.equal(tried.did, "short");
+  assert.equal(tried.short, 1);
+  assert.equal(tried.rewards.coins, 59);
+  assert.deepEqual(tried.rewards.rooms, []);
+});
+
+test("院子 things cannot be bought before 院子 is open", () => {
+  const shut = cap.tapFurniture(rich(), "y-swing");
+  assert.equal(shut.did, "shut");
+  assert.equal(shut.rewards.coins, 100);
+  assert.deepEqual(shut.rewards.furniture, []);
+});
+
+test("院子 and 房間 keep their own things; switching rooms costs nothing", () => {
+  let r = cap.openRoom(loadAs({ coins: 200 }), "yard").rewards;
+  r = cap.tapFurniture(r, "y-swing").rewards;
+  r = cap.tapFurniture(r, "f-sofa").rewards;
+  assert.equal(r.coins, 200 - 60 - 40 - 35);
+  const setup = cap.roomSetup(r);
+  assert.equal(setup["yard-right"].id, "y-swing");
+  assert.equal(setup.right.id, "f-sofa");
+
+  const home = cap.goRoom(r, "home");
+  assert.equal(home.did, "moved");
+  assert.equal(cap.currentRoom(home.rewards), "home");
+  assert.equal(home.rewards.coins, r.coins);
+  assert.equal(cap.goRoom(home.rewards, "home").did, "here");
+  const back = cap.goRoom(home.rewards, "yard");
+  assert.equal(back.did, "moved");
+  assert.equal(cap.roomSetup(back.rewards)["yard-right"].id, "y-swing");
+});
+
+test("a shut room cannot be entered, and a saved room that is not open shows 房間", () => {
+  const r = loadAs({ coins: 5, room: "yard" });
+  assert.equal(cap.goRoom(r, "yard").did, "shut");
+  assert.equal(cap.currentRoom(r), "home");
+  assert.equal(cap.goRoom(r, "attic").did, "unknown");
+});
+
+test("old saves without rooms still load, in 房間", () => {
+  const r = loadAs({ coins: 5 });
+  assert.deepEqual(r.rooms, []);
+  assert.equal(r.room, "home");
+  const bad = loadAs({ rooms: "yard", room: 3 });
+  assert.deepEqual(bad.rooms, []);
+  assert.equal(bad.room, "home");
+});
+
+test("the new 院子 sentences have HsiaoChen recordings", () => {
+  const pets = require("../js/pets.js");
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "audio", "manifest.json"), "utf8")).byText;
+  for (const key of ["goYard", "goRoom", "yardOpen", "yardShut"]) {
+    const line = pets.lines[key];
+    assert.ok(manifest[line], line);
+    assert.ok(fs.statSync(path.join(__dirname, "..", manifest[line])).size > 400, line);
+  }
+});
+
+test("the friend's home has 房間 / 院子 buttons and the shop can open 院子", () => {
+  const src = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
+  const nest = src.slice(src.indexOf("function renderNest()"), src.indexOf("function renderGames()"));
+  assert.match(nest, /roomSwitch\(\)/);
+  assert.match(src, /data-act="go-room"/);
+  assert.match(src, /data-act="open-room"/);
+  assert.match(src, /act === "go-room"/);
+  assert.match(src, /act === "open-room"/);
 });
