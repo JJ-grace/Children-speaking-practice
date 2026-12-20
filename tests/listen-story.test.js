@@ -14,8 +14,8 @@ const opts = { phones: judge.PHONES, normalize: judge.normalizeHeard };
 const root = path.join(__dirname, "..");
 const kite = data.listenStoriesById.kite;
 
-test("six stories, each with four drawn pictures and three questions", () => {
-  assert.equal(data.listenStories.length, 6);
+test("twenty stories, each with four drawn pictures, three questions and a difficulty", () => {
+  assert.equal(data.listenStories.length, 20);
   data.listenStories.forEach((story) => {
     assert.equal(story.panels.length, 4, story.id);
     assert.equal(story.questions.length, 3, story.id);
@@ -26,7 +26,10 @@ test("six stories, each with four drawn pictures and three questions", () => {
     story.questions.forEach((q) => {
       assert.ok(q.panel >= 0 && q.panel < story.panels.length, q.ask);
     });
+    assert.ok([1, 2, 3].includes(story.difficulty), `${story.id}: difficulty`);
   });
+  const ids = data.listenStories.map((story) => story.id);
+  assert.equal(new Set(ids).size, ids.length, "story ids are unique");
 });
 
 test("the bundled script for the phone matches content/listen-stories.json", () => {
