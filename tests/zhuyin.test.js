@@ -8,18 +8,21 @@ const judge = require("../js/judge.js");
 
 const INITIALS = "ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙ";
 
-test("認識注音 covers all 21 initials and ㄧㄨㄩ, each once, with a drawn picture word", () => {
+const FINALS = "ㄚㄛㄜㄝㄞㄟㄠㄡㄢㄣㄤㄥㄦ";
+
+test("認識注音 covers all 37 symbols (21 initials, ㄧㄨㄩ, 13 finals), each once, with a drawn picture word", () => {
   const all = zy.GROUPS.flatMap((group) => group.syms);
-  assert.equal(all.length, 24);
-  assert.equal(new Set(all).size, 24);
-  assert.deepEqual(Array.from(INITIALS + "ㄧㄨㄩ"), all);
+  assert.equal(all.length, 37);
+  assert.equal(new Set(all).size, 37);
+  assert.deepEqual(Array.from(INITIALS + "ㄧㄨㄩ" + FINALS), all);
   zy.SYMBOLS.forEach((row) => {
     assert.ok(row.word && row.pic && !row.emoji, row.sym);
     assert.ok(fs.statSync(path.join(__dirname, "../img/zhuyin", `${row.pic}.webp`)).size > 2000, row.pic);
     assert.ok(row.say, row.sym);
+    assert.ok(zy.ALIKE[row.sym], `${row.sym} has look-alikes for 困難`);
   });
   zy.GROUPS.forEach((group) => {
-    assert.ok(group.syms.length >= 3 && group.syms.length <= 4, group.id);
+    assert.ok(group.syms.length >= 3 && group.syms.length <= 5, group.id);
     assert.equal(group.title, group.syms.join(""));
   });
 });
@@ -28,10 +31,22 @@ test("the picture word starts with the symbol's sound", () => {
   // First characters the built-in reading table does not list.
   const extra = { 大: "ㄉ", 恐: "ㄎ", 獅: "ㄕ", 熱: "ㄖ", 嘴: "ㄗ" };
   const medial = { ㄧ: "衣", ㄨ: "烏", ㄩ: "魚" };
+  // Finals: the word starts with the final alone, or (end) its first syllable ends with it.
+  const finals = { 阿: ["", "ㄚ"], 喔: ["", "ㄛ"], 鵝: ["", "ㄜ"], 葉: ["", "ㄧㄝ"], 愛: ["", "ㄞ"], 手: ["ㄕ", "ㄡ"], 安: ["", "ㄢ"], 耳: ["", "ㄦ"] };
   zy.SYMBOLS.forEach((row) => {
     const first = Array.from(row.word)[0];
     if (medial[row.sym]) {
       assert.equal(first, medial[row.sym]);
+      return;
+    }
+    if (FINALS.includes(row.sym)) {
+      const r = (judge.PHONES[first] || [])[0];
+      const [i, f] = r ? [r.i, r.f] : finals[first];
+      if (row.end) {
+        assert.ok(f.endsWith(row.sym), `${row.word} should end its first syllable with ${row.sym}`);
+      } else {
+        assert.equal(`${i}${f}`, row.sym, `${row.word} should start with ${row.sym}`);
+      }
       return;
     }
     const readings = (judge.PHONES[first] || []).map((r) => r.i);
@@ -157,32 +172,32 @@ test("stars count symbols said alone and the best per group is kept", () => {
   assert.deepEqual(zy.bestStars({ "zy-3": "2", bogus: 5, "zy-2": -1 }), { "zy-3": 2 });
 });
 
-test("every line is recorded; ㄅㄆ go to the voice as they are, ㄇ as 摸 and ㄈ as a retuned 佛", () => {
+test("every line is recorded; each symbol goes to the voice as {~ㄅ}, said slowly on its own", () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "../audio/manifest.json"), "utf8")).byText;
   zy.lines().forEach((line) => {
     const src = manifest[line];
     assert.ok(src, `no clip for ${line}`);
     assert.ok(fs.statSync(path.join(__dirname, "..", src)).size > 400, line);
   });
-  assert.equal(zy.spoken("ㄅ，冰淇淋的ㄅ。"), "ㄅ，冰淇淋的ㄅ。");
-  assert.equal(zy.spoken("這是ㄇ。"), "這是摸。");
-  assert.equal(zy.spoken("ㄈ，飛機的ㄈ。"), "{fo}，飛機的{fo}。");
-  assert.equal(zy.spoken("跟我說：ㄉ"), "跟我說：ㄉ");
+  assert.equal(zy.spoken("ㄅ，冰淇淋的ㄅ。"), "{~ㄅ}，冰淇淋的{~ㄅ}。");
+  assert.equal(zy.spoken("這是ㄇ。"), "這是{~ㄇ}。");
+  assert.equal(zy.spoken("跟我說：ㄢ"), "跟我說：{~ㄢ}");
   assert.equal(zy.spoken("看看圖片，飛機的……"), "看看圖片，飛機的");
   const { list } = require("../scripts/inventory.js");
-  assert.equal(list.find((item) => item.text === "這是ㄆ。").spoken, "這是ㄆ。");
-  // ㄅㄆ were first recorded through 玻坡, under a name made from the line alone. The new
-  // recordings have new names, so a phone that kept the old file cannot play it again.
+  assert.equal(list.find((item) => item.text === "這是ㄆ。").spoken, "這是{~ㄆ}。");
+  // Every line with a symbol has a new clip name (held-slow), so a phone that kept an older
+  // recording (玻坡摸佛, or the symbol said fast) cannot play it again.
   const crypto = require("crypto");
-  zy.lines().filter((line) => /[ㄅㄆ]/.test(line)).forEach((line) => {
-    const oldName = `audio/clips/${crypto.createHash("sha1").update(line).digest("hex").slice(0, 12)}.mp3`;
-    assert.notEqual(manifest[line], oldName, line);
+  const sha = (key) => `audio/clips/${crypto.createHash("sha1").update(key).digest("hex").slice(0, 12)}.mp3`;
+  zy.lines().filter((line) => zy.spoken(line).includes("{~")).forEach((line) => {
+    assert.notEqual(manifest[line], sha(line), line);
+    assert.notEqual(manifest[line], sha(`syllable-v1:${line}`), line);
   });
-  // A retuned syllable must be the first or last one of its line (see generate_audio.py).
-  zy.lines().filter((line) => line.includes("ㄈ")).forEach((line) => {
-    const core = line.replace(/[，。！？、：；…]+$/, "");
-    assert.ok(core.startsWith("ㄈ") || core.endsWith("ㄈ"), line);
-    assert.ok((line.match(/ㄈ/g) || []).length <= 2, line);
+  // A slow symbol must be the first or last syllable of its line (see generate_audio.py).
+  zy.lines().filter((line) => zy.spoken(line).includes("{~")).forEach((line) => {
+    const core = zy.spoken(line).replace(/[，。！？、：；…]+$/, "");
+    assert.ok(core.startsWith("{~") || core.endsWith("}"), line);
+    assert.ok((core.match(/\{~/g) || []).length <= 2, line);
   });
 });
 

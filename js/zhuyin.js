@@ -12,16 +12,10 @@
   // The child goes on alone, like 聽故事再說: a miss gets a hint (the picture word), then the
   // pet says the symbol to repeat, then praise and the next one.
 
-  // say: what the voice is given for the symbol's name. A symbol's name is its sound with
-  // ㄛ (ㄇㄈ), ㄜ (ㄅㄆ, ㄉ…ㄏ) or nothing after it, in the first tone. Measured on edge-tts
-  // HsiaoChen (formants and pitch, no listening): 「ㄅ」「ㄆ」「ㄇ」「ㄈ」 alone come out as
-  // bə, pə, mə, fə (the vowel of 哥, F2 ≈ 1500 Hz). For ㄅㄆ that is what TY wants: he listened
-  // to 玻坡 (bō pō, short, with a ㄨ glide), a drawn-out ㄅㄛ ㄆㄛ and the symbols alone, and
-  // picked the symbols alone (2026-12-20), so ㄅㄆ are sent as they are. ㄇ is read through 摸
-  // (mō), which he heard and kept. There is no first-tone character for fo, so ㄈ is {fo}:
-  // scripts/generate_audio.py records 佛 and raises its pitch to the first tone. The other
-  // symbols alone already come out with the right vowel in the first tone (ㄍ…ㄙ、ㄧㄨㄩ
-  // are the very same audio as 哥…思、衣屋迂), so they are sent as they are.
+  // say: what the voice is given for the symbol's name: the symbol itself, the way TY picked on
+  // 2026-12-20 after listening (「ㄅ」 alone, bə, not 玻 bō nor a drawn-out ㄅㄛ). He found every
+  // symbol alone too short, so spoken() sends each one as {~ㄅ}: scripts/generate_audio.py
+  // records the symbol and holds that syllable 1.8 times longer.
   // pic: the picture word, drawn in the app's 繪本風 by scripts/zhuyin_art.py (img/zhuyin/).
   // sound: characters a phone may write for the symbol's sound said alone (any tone), so
   // 「ㄅ」 heard as 「播」 still counts. py: the same sound in pinyin, for a phone that writes
@@ -29,8 +23,8 @@
   const SYMBOLS = [
     { sym: "ㄅ", say: "ㄅ", py: "bo", word: "冰淇淋", pic: "ice-cream", sound: "波玻播撥剝菠缽伯博柏薄駁勃脖搏泊" },
     { sym: "ㄆ", say: "ㄆ", py: "po", word: "蘋果", pic: "apple", sound: "坡潑頗婆破迫魄粕珀" },
-    { sym: "ㄇ", say: "摸", py: "mo", word: "貓咪", pic: "cat", sound: "摸魔磨模蘑膜末莫墨默沫抹漠陌寞饃麼" },
-    { sym: "ㄈ", say: "{fo}", py: "fo", word: "飛機", pic: "plane", sound: "佛" },
+    { sym: "ㄇ", say: "ㄇ", py: "mo", word: "貓咪", pic: "cat", sound: "摸魔磨模蘑膜末莫墨默沫抹漠陌寞饃麼" },
+    { sym: "ㄈ", say: "ㄈ", py: "fo", word: "飛機", pic: "plane", sound: "佛" },
     { sym: "ㄉ", say: "ㄉ", py: "de", word: "大象", pic: "elephant", sound: "德得的嘚" },
     { sym: "ㄊ", say: "ㄊ", py: "te", word: "兔子", pic: "rabbit", sound: "特忑忒慝" },
     { sym: "ㄋ", say: "ㄋ", py: "ne", word: "牛奶", pic: "milk", sound: "訥呢" },
@@ -51,6 +45,22 @@
     { sym: "ㄧ", say: "ㄧ", py: "yi", word: "衣服", pic: "shirt", sound: "1衣一依醫以已意義易億藝椅移姨宜疑儀遺乙亦異譯役益伊" },
     { sym: "ㄨ", say: "ㄨ", py: "wu", word: "烏龜", pic: "turtle", sound: "5屋五無烏吳午舞物誤悟霧務武伍污巫嗚吾" },
     { sym: "ㄩ", say: "ㄩ", py: "yu", word: "魚", pic: "fish", sound: "迂魚雨於語玉餘與遇預育欲域羽宇愉娛愚漁余浴裕寓御" },
+    // 韻母 (TY: 「13 個全做」). Said as the symbols themselves, like ㄅㄆ. Few drawable words
+    // start with a final alone, so a picture word may instead have the final at the end of its
+    // first syllable (end: true): 葉子 ㄧㄝ, 杯子 ㄅㄟ, 包子 ㄅㄠ, 手 ㄕㄡ, 門 ㄇㄣ, 糖果 ㄊㄤ, 燈 ㄉㄥ.
+    { sym: "ㄚ", say: "ㄚ", py: "a", word: "阿姨", pic: "auntie", sound: "啊阿吖呵" },
+    { sym: "ㄛ", say: "ㄛ", py: "o", word: "喔喔", pic: "rooster", sound: "喔哦噢" },
+    { sym: "ㄜ", say: "ㄜ", py: "e", word: "鵝", pic: "goose", sound: "鵝額餓俄惡婀厄扼" },
+    { sym: "ㄝ", say: "ㄝ", py: "eh", word: "葉子", pic: "leaf", end: true, sound: "欸誒" },
+    { sym: "ㄞ", say: "ㄞ", py: "ai", word: "愛心", pic: "heart", sound: "愛哀挨唉矮艾礙埃癌" },
+    { sym: "ㄟ", say: "ㄟ", py: "ei", word: "杯子", pic: "cup", end: true, sound: "欸誒" },
+    { sym: "ㄠ", say: "ㄠ", py: "ao", word: "包子", pic: "bun", end: true, sound: "凹熬奧傲襖敖遨" },
+    { sym: "ㄡ", say: "ㄡ", py: "ou", word: "手", pic: "hand", end: true, sound: "歐偶藕嘔毆鷗" },
+    { sym: "ㄢ", say: "ㄢ", py: "an", word: "安全帽", pic: "helmet", sound: "安暗按岸案俺鞍庵" },
+    { sym: "ㄣ", say: "ㄣ", py: "en", word: "門", pic: "door", end: true, sound: "恩嗯摁" },
+    { sym: "ㄤ", say: "ㄤ", py: "ang", word: "糖果", pic: "candy", end: true, sound: "昂盎骯" },
+    { sym: "ㄥ", say: "ㄥ", py: "eng", word: "燈", pic: "lamp", end: true, sound: "鞥" },
+    { sym: "ㄦ", say: "ㄦ", py: "er", word: "耳朵", pic: "ear", sound: "兒耳二而爾餌洱" },
   ];
 
   const BY_SYM = {};
@@ -65,6 +75,9 @@
     { id: "zy-5", syms: ["ㄓ", "ㄔ", "ㄕ", "ㄖ"] },
     { id: "zy-6", syms: ["ㄗ", "ㄘ", "ㄙ"] },
     { id: "zy-7", syms: ["ㄧ", "ㄨ", "ㄩ"] },
+    { id: "zy-8", syms: ["ㄚ", "ㄛ", "ㄜ", "ㄝ"] },
+    { id: "zy-9", syms: ["ㄞ", "ㄟ", "ㄠ", "ㄡ"] },
+    { id: "zy-10", syms: ["ㄢ", "ㄣ", "ㄤ", "ㄥ", "ㄦ"] },
   ].map((group) => Object.assign(group, { title: group.syms.join("") }));
 
   const GROUPS_BY_ID = {};
@@ -96,6 +109,8 @@
     ㄅ: "ㄆㄉ", ㄆ: "ㄅㄊ", ㄇ: "ㄋㄈ", ㄈ: "ㄏㄇ", ㄉ: "ㄊㄅ", ㄊ: "ㄉㄆ", ㄋ: "ㄌㄇ", ㄌ: "ㄋㄖ",
     ㄍ: "ㄎㄐ", ㄎ: "ㄍㄑ", ㄏ: "ㄈㄒ", ㄐ: "ㄓㄗ", ㄑ: "ㄔㄘ", ㄒ: "ㄕㄙ", ㄓ: "ㄗㄐ", ㄔ: "ㄘㄑ",
     ㄕ: "ㄙㄒ", ㄖ: "ㄌㄧ", ㄗ: "ㄓㄐ", ㄘ: "ㄔㄑ", ㄙ: "ㄕㄒ", ㄧ: "ㄩㄖ", ㄨ: "ㄩㄧ", ㄩ: "ㄧㄨ",
+    ㄚ: "ㄞㄠ", ㄛ: "ㄡㄜ", ㄜ: "ㄦㄛ", ㄝ: "ㄟㄜ", ㄞ: "ㄟㄚ", ㄟ: "ㄝㄞ", ㄠ: "ㄡㄚ", ㄡ: "ㄠㄛ",
+    ㄢ: "ㄤㄣ", ㄣ: "ㄥㄢ", ㄤ: "ㄢㄥ", ㄥ: "ㄣㄤ", ㄦ: "ㄜㄖ",
   };
 
   const LINES = {
@@ -136,7 +151,7 @@
   // the trailing 「……」 of a hint left out so the line simply stops for the child.
   function spoken(text) {
     return Array.from(String(text || ""))
-      .map((ch) => (BY_SYM[ch] ? BY_SYM[ch].say : ch))
+      .map((ch) => (BY_SYM[ch] ? `{~${BY_SYM[ch].say}}` : ch))
       .join("")
       .replace(/…+$/, "");
   }

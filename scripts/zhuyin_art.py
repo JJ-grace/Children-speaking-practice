@@ -14,7 +14,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from word_art import INK, LINE, THIN, pet, rasterize, shadow, sheet, sparkle, svg_doc  # noqa: E402
+from word_art import INK, LINE, SKIN, THIN, pet, rasterize, shadow, sheet, sparkle, svg_doc  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "img", "zhuyin")
@@ -385,6 +385,152 @@ def fish():
     return waves + tail + fins + body + belly + scales + eye + bubbles
 
 
+# ---------- 韻母 ㄚㄛㄜㄝ ㄞㄟㄠㄡ ㄢㄣㄤㄥ ㄦ ----------
+
+def auntie():
+    """阿姨: a smiling young woman with a ponytail and a flower clip."""
+    hair_back = f'<path d="M108 196 C96 100 150 62 200 62 C254 62 306 100 292 196 C290 250 280 292 262 310 L138 310 C120 292 110 250 108 196 Z" fill="#6b4a3a" {LINE}/>'
+    tail = f'<path d="M290 150 C350 150 362 240 318 300 C314 250 300 210 280 196 Z" fill="#6b4a3a" {LINE}/>'
+    neck = f'<rect x="178" y="270" width="44" height="40" rx="12" fill="{SKIN}" {LINE}/>'
+    shirt = f'<path d="M100 372 C104 316 150 298 200 298 C250 298 296 316 300 372 Z" fill="#a9dcc8" {LINE}/>'
+    head = f'<ellipse cx="200" cy="190" rx="84" ry="92" fill="{SKIN}" {LINE}/>'
+    fringe = f'<path d="M116 176 C120 110 160 92 200 94 C246 94 284 116 286 176 C262 150 236 132 206 128 C176 140 146 156 116 176 Z" fill="#6b4a3a" {LINE}/>'
+    clip = (f'<g transform="translate(262 118)">' + "".join(
+        f'<circle cx="{14 * __import__("math").cos(a / 57.3)}" cy="{14 * __import__("math").sin(a / 57.3)}" r="11" fill="#f9b7c6" {THIN}/>'
+        for a in range(0, 360, 72)) + '<circle r="7" fill="#f6c453"/></g>')
+    return shadow(200, 376, 110, 10) + hair_back + tail + neck + shirt + head + fringe + face(200, 196, 1.15) + clip
+
+
+def rooster():
+    """喔喔: a rooster crowing, beak open, with sound lines."""
+    legs = '<path d="M190 316 v36 m-12 0 h24 M230 316 v36 m-12 0 h24" stroke="#f2a33a" stroke-width="7" stroke-linecap="round"/>'
+    tail = (f'<path d="M286 230 q70 -60 50 -150 q-30 30 -40 64 q-10 -40 -44 -54 q20 50 6 110 Z" fill="#3fa58f" {LINE}/>'
+            f'<path d="M290 240 q60 -10 70 -80 q-30 16 -50 40 Z" fill="#f2a33a" {LINE}/>')
+    body = f'<path d="M140 200 C130 140 170 110 214 112 C266 116 304 160 300 222 C296 290 256 326 210 324 C160 322 146 270 140 200 Z" fill="#f2a33a" {LINE}/>'
+    neck = f'<path d="M132 210 C120 160 130 110 160 96 C196 84 214 120 210 170 Z" fill="#e8504a" {LINE}/>'
+    comb = f'<path d="M140 96 q-10 -40 18 -34 q6 -30 30 -12 q20 -14 26 14 q16 6 6 26 Z" fill="#e8504a" {LINE}/>'
+    beak = (f'<path d="M136 120 L96 104 L132 136 Z" fill="#f6c453" {LINE}/>'
+            f'<path d="M134 142 L98 150 L136 152 Z" fill="#f6c453" {THIN}/>')
+    wing = f'<path d="M196 214 q60 -20 90 22 q-8 20 -24 18 q-6 18 -24 12 q-10 14 -26 4 q-24 -16 -16 -56 Z" fill="#f6c453" {LINE}/>'
+    eye = f'<ellipse cx="164" cy="116" rx="7" ry="9" fill="{EYE}"/><circle cx="166" cy="112" r="3" fill="#fff"/>'
+    sound = ''.join(f'<path d="M{78 - 18 * i} {98 - 26 * i} q-10 30 0 60" fill="none" stroke="#8fc3ea" stroke-width="7" stroke-linecap="round" transform="rotate(-20 {78 - 18 * i} {128 - 26 * i})"/>' for i in range(2))
+    return shadow(214, 356, 100, 12) + legs + tail + body + wing + neck + comb + beak + eye + sound
+
+
+def goose():
+    """鵝: a white goose with an orange beak and knob."""
+    feet = '<path d="M178 330 l-24 22 h48 Z M232 330 l-24 22 h48 Z" fill="#f2a33a" stroke="#d98a2a" stroke-width="4" stroke-linejoin="round"/>'
+    body = f'<path d="M120 270 C110 200 170 180 230 186 C300 192 340 230 330 278 C320 320 270 336 210 334 C150 332 124 306 120 270 Z" fill="#fffdf8" {LINE}/>'
+    tail = f'<path d="M318 230 L360 196 L346 254 Z" fill="#fffdf8" {LINE}/>'
+    neck = f'<path d="M150 220 C130 160 120 120 136 90 C152 62 196 64 204 98 C210 126 186 150 184 190 Z" fill="#fffdf8" {LINE}/>'
+    knob = f'<circle cx="118" cy="86" r="14" fill="#f2a33a" {THIN}/>'
+    beak = f'<path d="M134 92 L76 110 L136 120 Z" fill="#f2a33a" {LINE}/>'
+    wing = f'<path d="M196 230 q70 -20 110 24 q-10 24 -30 20 q-8 18 -30 12 q-14 14 -32 2 q-24 -18 -18 -58 Z" fill="#f4ead8" {LINE}/>'
+    eye = f'<ellipse cx="166" cy="90" rx="7" ry="9" fill="{EYE}"/><circle cx="168" cy="86" r="3" fill="#fff"/>' \
+          f'<ellipse cx="178" cy="112" rx="10" ry="6" fill="{BLUSH}" opacity=".75"/>'
+    return shadow(220, 356, 120, 12) + feet + tail + body + wing + neck + knob + beak + eye
+
+
+def leaf_big():
+    """葉子: one big green leaf with veins."""
+    blade = f'<path d="M84 324 C70 200 150 90 320 70 C330 220 250 320 84 324 Z" fill="#8fd07d" {LINE}/>'
+    vein = f'<path d="M84 324 C160 250 230 170 300 92" fill="none" {LINE}/>'
+    side = ''.join(f'<path d="M{x} {y} q{dx} {dy} {ex} {ey}" fill="none" stroke="{INK}" stroke-width="3.5" stroke-linecap="round"/>'
+                   for x, y, dx, dy, ex, ey in [(140, 268, 10, -40, 0, -70), (180, 228, 16, -40, 10, -76), (222, 182, 14, -34, 14, -60),
+                                                 (140, 268, 40, 4, 70, 6), (180, 228, 44, 8, 78, 12), (222, 182, 38, 8, 64, 14)])
+    stem = f'<path d="M84 324 L58 350" {LINE}/>'
+    shine = '<path d="M150 150 q30 -40 80 -56" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".6"/>'
+    return stem + blade + vein + side + shine + sparkle(320, 300, 0.8)
+
+
+def heart():
+    """愛心: a big pink heart with a face."""
+    shape = f'<path d="M200 340 C120 280 60 230 60 160 C60 104 104 70 148 74 C176 76 192 92 200 110 C208 92 224 76 252 74 C296 70 340 104 340 160 C340 230 280 280 200 340 Z" fill="#f48f9b" {LINE}/>'
+    shine = '<path d="M100 150 q4 -40 44 -50" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".7"/>'
+    return shadow(200, 362, 80, 10) + shape + shine + face(200, 186, 1.0) + sparkle(340, 70, 0.9) + sparkle(56, 290, 0.7, "#f9b7c6")
+
+
+def cup():
+    """杯子: a mug with a handle and steam."""
+    handle = f'<path d="M282 170 C340 166 350 260 284 266" fill="none" stroke="{INK}" stroke-width="26" stroke-linecap="round"/>' \
+             '<path d="M282 170 C340 166 350 260 284 266" fill="none" stroke="#8fc3ea" stroke-width="16" stroke-linecap="round"/>'
+    body = f'<path d="M110 130 H290 L276 320 C274 340 258 350 240 350 H160 C142 350 126 340 124 320 Z" fill="#8fc3ea" {LINE}/>'
+    rim = f'<ellipse cx="200" cy="130" rx="90" ry="18" fill="#c9e4f6" {LINE}/>'
+    steam = ''.join(f'<path d="M{x} 100 q-14 -20 0 -40 q14 -20 0 -40" fill="none" stroke="#d9cbb9" stroke-width="7" stroke-linecap="round"/>' for x in (164, 204, 244))
+    return shadow(200, 362, 100, 10) + handle + body + rim + steam + face(200, 236, 1.0)
+
+
+def bun():
+    """包子: a steamed bun with pleats on a little plate."""
+    plate = f'<ellipse cx="200" cy="320" rx="150" ry="30" fill="#f4ead8" {LINE}/>'
+    body = f'<path d="M70 300 C60 200 130 120 200 118 C270 120 340 200 330 300 C270 316 130 316 70 300 Z" fill="#fffaf0" {LINE}/>'
+    pleats = ''.join(f'<path d="M200 128 q{dx} 30 {ex} 60" fill="none" stroke="#d9cbb9" stroke-width="5" stroke-linecap="round"/>' for dx, ex in [(-30, -50), (-12, -22), (12, 22), (30, 50)])
+    top = f'<circle cx="200" cy="124" r="10" fill="#fffaf0" {THIN}/>'
+    return shadow(200, 352, 150, 10) + plate + body + pleats + top + face(200, 236, 1.0) + sparkle(330, 120, 0.8)
+
+
+def hand():
+    """手: an open hand waving."""
+    finger = lambda x, y, ang, ln: (f'<g transform="translate({x},{y}) rotate({ang})"><rect x="-17" y="-{ln}" width="34" height="{ln + 20}" rx="17" fill="{SKIN}" {LINE}/></g>')
+    palm = f'<rect x="124" y="170" width="150" height="150" rx="56" fill="{SKIN}" {LINE}/>'
+    fingers = finger(148, 186, -12, 90) + finger(186, 176, -3, 112) + finger(224, 178, 6, 108) + finger(258, 192, 16, 86)
+    thumb = finger(130, 262, -58, 78)
+    wrist = f'<rect x="150" y="300" width="96" height="60" rx="20" fill="#a9dcc8" {LINE}/>'
+    wave = ''.join(f'<path d="M{x} {y} q-16 22 0 44" fill="none" stroke="#f6c453" stroke-width="7" stroke-linecap="round"/>' for x, y in [(84, 120), (58, 150)])
+    return wrist + fingers + thumb + palm + f'<ellipse cx="200" cy="262" rx="22" ry="12" fill="{BLUSH}" opacity=".6"/>' + wave
+
+
+def helmet():
+    """安全帽: a yellow hard hat."""
+    brim = f'<path d="M54 290 C60 270 340 270 350 290 C352 312 50 312 54 290 Z" fill="#f2b33a" {LINE}/>'
+    dome = f'<path d="M90 284 C84 170 140 110 200 108 C262 108 318 170 312 284 Z" fill="#f6c453" {LINE}/>'
+    ridge = f'<path d="M176 112 C170 160 170 230 174 284 H226 C230 230 230 160 224 112 Z" fill="#f2b33a" {LINE}/>'
+    shine = '<path d="M120 220 q4 -60 50 -86" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".7"/>'
+    badge = f'<path d="M244 214 l14 -26 l14 26 Z" fill="#3fa58f" {THIN}/>'
+    return shadow(200, 330, 150, 12) + dome + ridge + brim + shine + badge + sparkle(340, 110, 0.8)
+
+
+def door():
+    """門: a wooden door with a round knob and a little window."""
+    frame = f'<rect x="100" y="40" width="200" height="320" rx="14" fill="#c98f5e" {LINE}/>'
+    leaf = f'<rect x="120" y="60" width="160" height="300" rx="8" fill="#e4b07c" {LINE}/>'
+    win = f'<rect x="150" y="90" width="100" height="70" rx="12" fill="#c9e4f6" {THIN}/><path d="M200 90 v70 M150 125 h100" stroke="{INK}" stroke-width="3.5"/>'
+    panels = f'<rect x="150" y="190" width="100" height="60" rx="8" fill="none" {THIN}/><rect x="150" y="270" width="100" height="60" rx="8" fill="none" {THIN}/>'
+    knob = f'<circle cx="256" cy="230" r="12" fill="#f6c453" {THIN}/>'
+    mat = f'<rect x="90" y="354" width="220" height="16" rx="8" fill="#a9dcc8" {THIN}/>'
+    return frame + leaf + win + panels + knob + mat
+
+
+def candy():
+    """糖果: a wrapped candy with twisted ends."""
+    left = f'<path d="M126 200 L56 150 L70 200 L56 250 Z" fill="#f9b7c6" {LINE}/>'
+    right = f'<path d="M274 200 L344 150 L330 200 L344 250 Z" fill="#f9b7c6" {LINE}/>'
+    body = f'<ellipse cx="200" cy="200" rx="84" ry="66" fill="#f48f9b" {LINE}/>'
+    stripes = '<path d="M150 146 q-26 54 4 108 M200 134 q-26 66 0 132 M250 146 q-26 54 4 108" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".75"/>'
+    return shadow(200, 300, 110, 10) + left + right + body + stripes + sparkle(320, 90, 0.9) + sparkle(80, 300, 0.7, "#8fc3ea")
+
+
+def lamp():
+    """燈: a bedside lamp with a glowing shade."""
+    glow = '<circle cx="200" cy="170" r="150" fill="#fff1b8" opacity=".55"/>'
+    shade = f'<path d="M130 90 H270 L320 220 H80 Z" fill="#f6c453" {LINE}/>'
+    bulb = f'<ellipse cx="200" cy="226" rx="34" ry="20" fill="#fffaf0" {THIN}/>'
+    pole = f'<rect x="188" y="220" width="24" height="110" rx="10" fill="#c98f5e" {LINE}/>'
+    base = f'<ellipse cx="200" cy="336" rx="84" ry="22" fill="#a9dcc8" {LINE}/>'
+    rays = ''.join(f'<path d="M{x1} {y1} L{x2} {y2}" stroke="#f2b33a" stroke-width="7" stroke-linecap="round"/>' for x1, y1, x2, y2 in [(62, 250, 34, 270), (338, 250, 366, 270), (200, 60, 200, 30)])
+    return glow + rays + pole + base + shade + bulb
+
+
+def ear():
+    """耳朵: a big friendly ear."""
+    outer = f'<path d="M150 90 C220 40 330 80 320 190 C312 260 260 270 244 320 C232 360 170 368 150 330 C134 300 170 286 176 250 C120 236 100 140 150 90 Z" fill="{SKIN}" {LINE}/>'
+    inner = f'<path d="M180 130 C230 100 290 130 280 190 C274 230 240 236 226 270" fill="none" stroke="{INK}" stroke-width="6" stroke-linecap="round"/>' \
+            f'<path d="M200 170 C230 160 250 180 238 210" fill="none" stroke="{INK}" stroke-width="5" stroke-linecap="round"/>'
+    blush = f'<ellipse cx="222" cy="300" rx="22" ry="12" fill="{BLUSH}" opacity=".7"/>'
+    notes = ''.join(f'<path d="M{x} {y} q-14 20 0 40" fill="none" stroke="#8fc3ea" stroke-width="7" stroke-linecap="round"/>' for x, y in [(86, 160), (62, 190)])
+    return shadow(220, 366, 80, 10) + outer + inner + blush + notes
+
+
 ART = {
     "ice-cream": ice_cream, "apple": apple, "cat": cat, "plane": plane,
     "elephant": elephant, "rabbit": rabbit, "milk": milk, "tiger": tiger,
@@ -393,6 +539,9 @@ ART = {
     "pig": pig, "car": car, "lion": lion, "hot-dog": hot_dog,
     "mouth": mouth, "strawberry": strawberry, "umbrella": umbrella,
     "shirt": shirt, "turtle": turtle, "fish": fish,
+    "auntie": auntie, "rooster": rooster, "goose": goose, "leaf": leaf_big,
+    "heart": heart, "cup": cup, "bun": bun, "hand": hand,
+    "helmet": helmet, "door": door, "candy": candy, "lamp": lamp, "ear": ear,
 }
 
 

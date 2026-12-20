@@ -44,7 +44,24 @@ ONLY_PUNCT = re.compile(r"^[，。！？、：；\s]*$")
 # and tuned to the pitch of 玻 (bō) there. Only the first or last syllable of a line can be
 # one of these. Needs numpy.
 SYLLABLES = {"fo": ("佛", "玻")}
-TOKEN = re.compile(r"\{([a-z]+)\}")
+# {~ㄅ}: a bopomofo symbol said as it is, slowly. The line is recorded as usual, the symbol
+# alone is recorded at HOLD_RATE, and that slow recording takes the place of the symbol's
+# syllable in the line. TY listened on 2026-12-20: each symbol said alone is right but too
+# short; stretching it afterwards (1.8 times) made ㄇ and ㄈ sound broken, so the voice
+# itself says it slowly (about as long as 1.8 times). Same first-or-last rule as SYLLABLES.
+HOLD_RATE = "-50%"
+# The hiss of ㄈ and ㄏ before the voice is faint (ㄈ 34 dB under the vowel); TY could not
+# hear it clearly and picked these (2026-12-20). Raised by this many dB, easing back to
+# the vowel over 30 ms.
+ONSET_BOOST = {"ㄏ": 12}
+# Symbols whose slow reading did not sound right to TY get another text or rate instead.
+# ㄆ said slowly sounded like ㄊ; he picked 「ㄆㄜ」 at the usual rate. ㄈ is read ㄈㄜ (2026-12-20).
+SLOW_SOURCE = {"ㄆ": ("ㄆㄜ", RATE), "ㄈ": ("ㄈㄜ", RATE)}
+# Symbols whose hiss is taken from another syllable: (text, seconds, dB). TY wanted the hiss
+# of ㄈ to sound like ㄈㄨ and picked the hiss of 夫, held to 0.18 s and raised 24 dB, in front
+# of the vowel of ㄈㄜ (2026-12-20).
+HISS_FROM = {"ㄈ": ("夫", 0.18, 24)}
+TOKEN = re.compile(r"\{(~[\u3105-\u3129]|[a-z]+)\}")
 # A symbol whose reading changed after its clips shipped. Every line with it gets a new clip
 # name, so a phone that kept the old file fetches the new one. Raise the number on each change.
 # ㄅㄆ: read through 玻坡 at first, then as the symbols themselves (TY's pick, 2026-12-20).
@@ -60,7 +77,7 @@ def clip_name(text: str, spoken: str = "") -> str:
     if reread:
         key = f"reread-{reread}:{key}"
     if TOKEN.search(spoken or ""):
-        key = f"syllable-v1:{text}"
+        key = f"held-slow-v1:{text}" if "{~" in spoken else f"syllable-v1:{text}"
     digest = hashlib.sha1(key.encode("utf-8")).hexdigest()[:12]
     return f"{digest}.mp3"
 
@@ -221,7 +238,9 @@ def token_spans(text: str, x, regions):
     core = bare.strip("，。！？、：；")
     for match in TOKEN.finditer(text):
         before = TOKEN.sub("@", text[:match.start()]).strip("，。！？、：；")
-        if not before:
+        if not before and len(regions) == 1:
+            spans.append((match.group(1), 0, len(x)))
+        elif not before:
             first, second = regions[0], regions[1]
             spans.append((match.group(1), 0, min(second[0], first[1] + 480)))
         elif bare.rstrip("，。！？、：；").endswith("@") and match.end() >= len(text.rstrip("，。！？、：；")):
@@ -230,6 +249,80 @@ def token_spans(text: str, x, regions):
         else:
             raise ValueError(f"{{{match.group(1)}}} must be the first or last syllable: {text!r}")
     return spans
+
+
+def boost_onset(seg, db: float, rate: int = 24000):
+    """Raise the sound before the voice starts by db; the vowel keeps its level."""
+    import numpy as np
+    regions = voiced_regions(seg, rate)
+    if not regions or not db:
+        return seg
+    at = regions[0][0]
+    gain = np.ones(len(seg))
+    ramp = min(int(rate * 0.03), at)
+    gain[:at] = 10 ** (db / 20)
+    if ramp:
+        gain[at - ramp:at] = np.linspace(10 ** (db / 20), 1, ramp)
+    return seg * gain
+
+
+def hiss_join(hiss_src, held: float, db: float, vowel_src, work: Path, rate: int = 24000):
+    """The sound before the voice in hiss_src, held to `held` seconds (time-stretched) and
+    raised db, joined over 12 ms to the voiced part of vowel_src."""
+    import numpy as np
+    at = voiced_regions(hiss_src, rate)[0][0]
+    hiss = hiss_src[:at]
+    seg_in = work.with_suffix(".hiss.wav")
+    seg_out = work.with_suffix(".hiss2.wav")
+    subprocess.run(
+        ["ffmpeg", "-y", "-f", "s16le", "-ar", str(rate), "-ac", "1", "-i", "-", str(seg_in)],
+        input=np.clip(hiss, -32768, 32767).astype(np.int16).tobytes(),
+        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    subprocess.run(
+        ["ffmpeg", "-y", "-i", str(seg_in), "-af", f"rubberband=tempo={len(hiss) / (held * rate):.4f}", str(seg_out)],
+        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    hiss = decode(seg_out, rate) * 10 ** (db / 20)
+    seg_in.unlink(missing_ok=True)
+    seg_out.unlink(missing_ok=True)
+    vowel = vowel_src[voiced_regions(vowel_src, rate)[0][0]:].copy()
+    fade = int(rate * 0.012)
+    hiss[-fade:] *= np.linspace(1, 0, fade)
+    vowel[:fade] *= np.linspace(0, 1, fade)
+    return np.concatenate([hiss[:-fade], hiss[-fade:] + vowel[:fade], vowel[fade:]])
+
+
+def splice(x, start: int, end: int, seg, rate: int = 24000):
+    """Put seg in place of x[start:end], joined with 10 ms fades."""
+    import numpy as np
+    seg = seg.copy()
+    fade = min(int(rate * 0.01), len(seg) // 4)
+    head = x[:start].copy()
+    if fade and len(head) > fade:
+        seg[:fade] *= np.linspace(0, 1, fade)
+        head[-fade:] *= np.linspace(1, 0, fade)
+    tail = x[end:].copy()
+    if fade and len(tail) > fade:
+        seg[-fade:] *= np.linspace(1, 0, fade)
+        tail[:fade] *= np.linspace(0, 1, fade)
+    return np.concatenate([head, seg, tail])
+
+
+def syllable_only(x, rate: int = 24000):
+    """A one-syllable recording without the quiet around it: from where the sound starts (the
+    puff of ㄆ and the hiss of ㄏ ㄑ come well before the voice, up to 260 ms) to 40 ms after
+    the voice ends."""
+    import numpy as np
+    regions = voiced_regions(x, rate)
+    if not regions:
+        raise RuntimeError("no voiced syllable")
+    hop, win = int(rate * 0.01), int(rate * 0.02)
+    energy = np.array([np.sqrt(np.mean(x[i:i + win] ** 2)) for i in range(0, max(1, len(x) - win), hop)])
+    onset = int(np.argmax(energy > energy.max() * 0.006)) * hop
+    a = max(0, min(onset, regions[0][0]) - int(rate * 0.02))
+    b = min(len(x), regions[-1][1] + int(rate * 0.04))
+    return x[a:b]
 
 
 def retune(x, start: int, end: int, ratio: float, work: Path, rate: int = 24000):
@@ -262,12 +355,72 @@ def retune(x, start: int, end: int, ratio: float, work: Path, rate: int = 24000)
     return out
 
 
+async def synthesize_stretched(text: str, dest: Path) -> None:
+    """Record a line with {~ㄅ} symbols: the line as usual, then each symbol said slowly on its
+    own, put in place of that symbol's syllable."""
+    import numpy as np
+    stand = TOKEN.sub(lambda m: m.group(1)[1:], text)
+    last_error = None
+    for attempt in range(4):
+        try:
+            a_path = dest.with_suffix(".stand.mp3")
+            await edge_tts.Communicate(stand, VOICE, rate=RATE).save(str(a_path))
+            x = decode(a_path)
+            slow = {}
+            for sym in sorted({name[1:] for name in TOKEN.findall(text)}):
+                s_path = dest.with_suffix(".slow.mp3")
+                src, src_rate = SLOW_SOURCE.get(sym, (sym, HOLD_RATE))
+                await edge_tts.Communicate(src, VOICE, rate=src_rate).save(str(s_path))
+                slow[sym] = boost_onset(syllable_only(decode(s_path)), ONSET_BOOST.get(sym, 0))
+                if sym in HISS_FROM:
+                    h_text, held, db = HISS_FROM[sym]
+                    await edge_tts.Communicate(h_text, VOICE, rate=RATE).save(str(s_path))
+                    slow[sym] = hiss_join(syllable_only(decode(s_path)), held, db, slow[sym], dest)
+                s_path.unlink(missing_ok=True)
+            whole = TOKEN.fullmatch(text.strip("，。！？、：；"))
+            if whole:
+                # A line that is just the symbol keeps a little quiet around it, as the voice
+                # does; loudness cannot be measured on less than 0.4 s either.
+                pad = np.zeros(int(24000 * 0.25))
+                x = np.concatenate([pad, slow[whole.group(1)[1:]], pad])
+            else:
+                regions = voiced_regions(x)
+                spans = []
+                for name, s0, s1 in token_spans(text, x, regions):
+                    inside = [(r0, r1) for r0, r1, _ in regions if r0 >= s0 - 240 and r1 <= s1 + 240]
+                    if not inside:
+                        raise RuntimeError(f"no voiced {name} found in {text!r}")
+                    # From the end of the syllable before (or the line's start) so the old
+                    # syllable's puff or hiss does not stay in front of the new one.
+                    spans.append((name, s0, min(s1, inside[-1][1] + 960)))
+                # Last span first, so the earlier span's sample numbers stay right.
+                for name, s0, s1 in sorted(spans, key=lambda span: -span[1]):
+                    x = splice(x, s0, s1, slow[name[1:]])
+            raw = dest.with_suffix(".raw.wav")
+            subprocess.run(
+                ["ffmpeg", "-y", "-f", "s16le", "-ar", "24000", "-ac", "1", "-i", "-", str(raw)],
+                input=np.clip(x, -32768, 32767).astype(np.int16).tobytes(),
+                check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
+            a_path.unlink(missing_ok=True)
+            level(raw, dest)
+            raw.unlink(missing_ok=True)
+            return
+        except Exception as exc:  # noqa: BLE001 - retry transient voice errors
+            last_error = exc
+            await asyncio.sleep(1.5 * (attempt + 1))
+    raise RuntimeError(f"failed to synthesize {text!r}: {last_error}")
+
+
 async def synthesize_joined(text: str, dest: Path) -> None:
     """Record a line with {name} syllables: the stand-in line, a reference line for pitch,
     then retune each syllable to the reference pitch."""
     import numpy as np
     if BLANK.search(text):
         raise ValueError(f"a line cannot have both a blank and a syllable: {text!r}")
+    if all(name.startswith("~") for name in TOKEN.findall(text)):
+        await synthesize_stretched(text, dest)
+        return
     stand = TOKEN.sub(lambda m: SYLLABLES[m.group(1)][0], text)
     ref = TOKEN.sub(lambda m: SYLLABLES[m.group(1)][1], text)
     last_error = None

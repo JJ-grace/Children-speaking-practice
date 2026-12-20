@@ -2131,7 +2131,7 @@
         <div class="zy-groups">
           ${zhuyinApi.GROUPS.map((group) => `
             <button type="button" class="zy-group" data-act="zy-open" data-id="${esc(group.id)}" aria-label="注音 ${esc(group.title)}${best[group.id] ? `，自己說到 ${best[group.id]} 個` : ""}">
-              <span class="zy-group-syms">${group.syms.map((sym) => `<b>${esc(sym)}</b>`).join("")}</span>
+              <span class="zy-group-syms n${group.syms.length}">${group.syms.map((sym) => `<b>${esc(sym)}</b>`).join("")}</span>
               <span class="zy-group-stars" aria-hidden="true">${group.syms.map((_, index) => `<i class="${index < (best[group.id] || 0) ? "on" : ""}"></i>`).join("")}</span>
             </button>
           `).join("")}
