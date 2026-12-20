@@ -61,6 +61,13 @@ SLOW_SOURCE = {"ㄆ": ("ㄆㄜ", RATE), "ㄈ": ("ㄈㄜ", RATE)}
 # of ㄈ to sound like ㄈㄨ and picked the hiss of 夫, held to 0.18 s and raised 24 dB, in front
 # of the vowel of ㄈㄜ (2026-12-20).
 HISS_FROM = {"ㄈ": ("夫", 0.18, 24)}
+# Symbols the voice could not say right, recorded by a person instead. TY tried 33 versions of
+# ㄌ made from the voice (each sounded like ㄋ or had the wrong tone), then recorded ㄌㄜ in the
+# first tone himself on 2026-12-20 and picked it with the pitch moved up to 272 Hz, the pitch of
+# the other symbols, keeping his own rise and fall (sample 30). The file is 24 kHz mono, trimmed,
+# and as loud as the voice's own slow ㄌ, so it sits in a line like the others. The value after
+# the path goes into the clip name, so raise it whenever the file changes.
+RECORDED = {"ㄌ": (ROOT / "scripts" / "recorded" / "ㄌ.wav", "ty1")}
 TOKEN = re.compile(r"\{(~[\u3105-\u3129]|[a-z]+)\}")
 # A symbol whose reading changed after its clips shipped. Every line with it gets a new clip
 # name, so a phone that kept the old file fetches the new one. Raise the number on each change.
@@ -78,6 +85,13 @@ def clip_name(text: str, spoken: str = "") -> str:
         key = f"reread-{reread}:{key}"
     if TOKEN.search(spoken or ""):
         key = f"held-slow-v1:{text}" if "{~" in spoken else f"syllable-v1:{text}"
+        # v2: cut by the voice's word timings, not voiced stretches (see word_spans). A line
+        # that is only the symbol was never cut, so it keeps its name.
+        if "{~" in spoken and not TOKEN.fullmatch(spoken.strip("，。！？、：；")):
+            key = key.replace("held-slow-v1", "held-slow-v2", 1)
+        recorded = "".join(f"{sym}{rev}" for sym, (_, rev) in sorted(RECORDED.items()) if f"{{~{sym}}}" in spoken)
+        if recorded:
+            key = f"recorded-{recorded}:{key}"
     digest = hashlib.sha1(key.encode("utf-8")).hexdigest()[:12]
     return f"{digest}.mp3"
 
@@ -251,6 +265,71 @@ def token_spans(text: str, x, regions):
     return spans
 
 
+async def save_with_words(text: str, dest: Path) -> list:
+    """Record text and return its words as (text, start s, end s) from the voice's own word
+    timings."""
+    words = []
+    with open(dest, "wb") as out:
+        async for chunk in edge_tts.Communicate(text, VOICE, rate=RATE, boundary="WordBoundary").stream():
+            if chunk["type"] == "audio":
+                out.write(chunk["data"])
+            elif chunk["type"] == "WordBoundary":
+                start = chunk["offset"] / 1e7
+                words.append((chunk["text"], start, start + chunk["duration"] / 1e7))
+    return words
+
+
+def dip(x, around: float, before: float = 0.06, after: float = 0.03, rate: int = 24000) -> int:
+    """The quietest 10 ms near `around` seconds: where one syllable ends and the next begins."""
+    import numpy as np
+    hop = int(rate * 0.005)
+    lo = max(0, int((around - before) * rate))
+    hi = min(len(x) - hop * 2, int((around + after) * rate))
+    if hi <= lo:
+        return min(max(int(around * rate), 0), len(x))
+    starts = list(range(lo, hi, hop))
+    energy = [np.sqrt(np.mean(x[i:i + hop * 2] ** 2)) for i in starts]
+    return starts[int(np.argmin(energy))] + hop
+
+
+def word_spans(text: str, x, words, rate: int = 24000):
+    """Sample spans of the {~ㄅ} syllables, found from the voice's word timings.
+
+    Voiced stretches alone merged a symbol with its neighbour when no voiceless sound came
+    between them (是ㄌ, 虎的ㄌ, 找ㄇ, ㄔ在), so the splice took the neighbour with it: TY heard
+    「ㄌ，老虎的ㄌ。」 with 老虎 gone (2026-12-20). The word timings run a fixed lead ahead of the
+    audio, taken from where the sound starts; each cut then goes to the quietest point near
+    the timed boundary."""
+    import numpy as np
+    stand = TOKEN.sub(lambda m: m.group(1)[1:], text)
+    if not words:
+        raise RuntimeError(f"no word timings for {stand!r}")
+    hop = int(rate * 0.005)
+    energy = np.array([np.sqrt(np.mean(x[i:i + hop * 2] ** 2)) for i in range(0, len(x) - hop * 2, hop)])
+    lead = int(np.argmax(energy > energy.max() * 0.02)) * hop / rate - words[0][1]
+    core = stand.strip("，。！？、：；")
+    spans = []
+    for match in TOKEN.finditer(text):
+        sym = match.group(1)[1:]
+        before = TOKEN.sub("@", text[:match.start()]).strip("，。！？、：；")
+        after = TOKEN.sub("@", text[match.end():]).strip("，。！？、：；")
+        if not before:
+            index = 0
+        elif not after:
+            index = len(words) - 1
+        else:
+            raise ValueError(f"{{{match.group(1)}}} must be the first or last syllable: {text!r}")
+        if words[index][0] != sym:
+            raise RuntimeError(f"word timings of {stand!r} do not have {sym} alone: {words}")
+        if len(words) == 1:
+            spans.append((match.group(1), 0, len(x)))
+        elif index == 0:
+            spans.append((match.group(1), 0, dip(x, words[1][1] + lead)))
+        else:
+            spans.append((match.group(1), dip(x, words[index][1] + lead), len(x)))
+    return spans
+
+
 def boost_onset(seg, db: float, rate: int = 24000):
     """Raise the sound before the voice starts by db; the vowel keeps its level."""
     import numpy as np
@@ -364,10 +443,13 @@ async def synthesize_stretched(text: str, dest: Path) -> None:
     for attempt in range(4):
         try:
             a_path = dest.with_suffix(".stand.mp3")
-            await edge_tts.Communicate(stand, VOICE, rate=RATE).save(str(a_path))
+            words = await save_with_words(stand, a_path)
             x = decode(a_path)
             slow = {}
             for sym in sorted({name[1:] for name in TOKEN.findall(text)}):
+                if sym in RECORDED:
+                    slow[sym] = decode(RECORDED[sym][0])
+                    continue
                 s_path = dest.with_suffix(".slow.mp3")
                 src, src_rate = SLOW_SOURCE.get(sym, (sym, HOLD_RATE))
                 await edge_tts.Communicate(src, VOICE, rate=src_rate).save(str(s_path))
@@ -386,13 +468,14 @@ async def synthesize_stretched(text: str, dest: Path) -> None:
             else:
                 regions = voiced_regions(x)
                 spans = []
-                for name, s0, s1 in token_spans(text, x, regions):
-                    inside = [(r0, r1) for r0, r1, _ in regions if r0 >= s0 - 240 and r1 <= s1 + 240]
+                for name, s0, s1 in word_spans(text, x, words):
+                    inside = [(r0, r1) for r0, r1, _ in regions if r1 > s0 and r0 < s1]
                     if not inside:
                         raise RuntimeError(f"no voiced {name} found in {text!r}")
-                    # From the end of the syllable before (or the line's start) so the old
-                    # syllable's puff or hiss does not stay in front of the new one.
-                    spans.append((name, s0, min(s1, inside[-1][1] + 960)))
+                    # From the quiet before the syllable (or the line's start), so the old
+                    # syllable's puff or hiss does not stay in front of the new one; a symbol
+                    # at the end keeps the quiet after its voice.
+                    spans.append((name, s0, s1 if s1 < len(x) else min(s1, inside[-1][1] + 960)))
                 # Last span first, so the earlier span's sample numbers stay right.
                 for name, s0, s1 in sorted(spans, key=lambda span: -span[1]):
                     x = splice(x, s0, s1, slow[name[1:]])

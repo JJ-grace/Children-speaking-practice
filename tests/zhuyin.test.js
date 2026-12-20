@@ -122,7 +122,7 @@ test("saying alone: picture hint, then the symbol to repeat, then praise and go 
   assert.equal(r.own, false);
   // Right after the picture hint still counts as the child's own.
   r = zy.respond(step, { level: "got-it" }, 1, flow.selfPacedStep("got-it", 1, {}));
-  assert.deepEqual(r.lines, ["對！", "ㄈ，飛機的ㄈ。"]);
+  assert.deepEqual(r.lines, ["對！"], "a right answer moves on quickly (TY: 停頓太久)");
   assert.equal(r.own, true);
   r = zy.respond(step, { level: "got-it" }, 2, flow.selfPacedStep("got-it", 2, {}));
   assert.equal(r.own, false);
@@ -303,4 +303,76 @@ test("every level line is recorded, and the 注音 screen has the level chips", 
   const screen = src.slice(src.indexOf("function renderZhuyin()"), src.indexOf("function zyPicture"));
   assert.match(screen, /data-act="zy-level"/);
   assert.match(src, /act === "zy-level"/);
+});
+
+test("a round mixes symbols from all 37, preferring ones not yet said alone (no group to pick)", () => {
+  let seed = 3;
+  const rng = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+  const all = zy.SYMBOLS.map((row) => row.sym);
+  [1, 2, 3].forEach((level) => {
+    for (let i = 0; i < 20; i += 1) {
+      const round = zy.pickRound(level, rng, []);
+      assert.equal(round.syms.length, zy.ROUND[level]);
+      assert.equal(new Set(round.syms).size, round.syms.length);
+      round.syms.forEach((sym) => assert.ok(all.includes(sym)));
+    }
+  });
+  // With most symbols known, at most one known symbol comes back for review.
+  const known = all.slice(0, 30);
+  for (let i = 0; i < 20; i += 1) {
+    const round = zy.pickRound(2, rng, known);
+    assert.ok(round.syms.filter((sym) => known.includes(sym)).length <= 1, round.title);
+  }
+  // Over many rounds every symbol turns up.
+  const seen = new Set();
+  for (let i = 0; i < 200; i += 1) zy.pickRound(1, rng, []).syms.forEach((sym) => seen.add(sym));
+  assert.equal(seen.size, 37);
+});
+
+test("聽詞語，選注音: 中等 and 困難 hear the picture word and pick its spelling; 簡單 has none", () => {
+  let seed = 5;
+  const rng = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+  zy.SYMBOLS.forEach((row) => {
+    const spell = zy.SPELL[row.word];
+    assert.ok(spell, `no spelling for ${row.word}`);
+    assert.ok(spell.includes(row.sym), `${row.word} ${spell} has ${row.sym}`);
+    assert.equal(spell.split(" ").length, Array.from(row.word).length, row.word);
+    const c = zy.spellChoices(row.sym, rng);
+    assert.equal(c.right, spell);
+    assert.equal(c.choices.length, 3, row.sym);
+    assert.equal(new Set(c.choices).size, 3);
+    assert.ok(c.choices.includes(spell));
+  });
+  assert.equal(zy.SPELL.蘋果, "ㄆㄧㄥˊ ㄍㄨㄛˇ");
+  const easy = zy.mixedSteps(zy.pickRound(1, rng, []), rng, 1);
+  assert.ok(!easy.some((step) => step.type === "spell"));
+  [2, 3].forEach((level) => {
+    const round = zy.pickRound(level, rng, []);
+    const steps = zy.mixedSteps(round, rng, level);
+    assert.deepEqual(steps.map((s) => s.type), Array(4).fill("find").concat(Array(4).fill("spell"), Array(4).fill("say")));
+    assert.deepEqual(zy.stepPrompt(steps[4]), [steps[4].word]);
+    assert.equal(zy.partLead(steps[3], steps[4]), zy.LINES.toSpell);
+    steps.filter((s) => s.type === "find").forEach((s) => {
+      assert.ok(s.cards.includes(s.sym));
+      assert.equal(s.cards.length, 6);
+      assert.equal(new Set(s.cards).size, 6);
+    });
+  });
+  const step = { type: "spell", sym: "ㄆ", word: "蘋果", right: "ㄆㄧㄥˊ ㄍㄨㄛˇ", choices: [] };
+  assert.equal(zy.pickSpell(step, "ㄆㄧㄥˊ ㄍㄨㄛˇ", 0, 2).ok, true);
+  assert.deepEqual(zy.pickSpell(step, "ㄅㄧㄥˊ ㄍㄨㄛˇ", 0, 2).lines, ["我們再聽一次。", "蘋果"]);
+  assert.equal(zy.pickSpell(step, "ㄅㄧㄥˊ ㄍㄨㄛˇ", 1, 2).hint, true);
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "../audio/manifest.json"), "utf8")).byText;
+  zy.SYMBOLS.forEach((row) => assert.ok(manifest[row.word], row.word));
+  [zy.LINES.toSpell, zy.LINES.spellHere].forEach((line) => assert.ok(manifest[line], line));
+});
+
+test("認識注音 has 下一題 on every question and moves on quickly", () => {
+  const src = fs.readFileSync(path.join(__dirname, "../js/app.js"), "utf8");
+  const play = src.slice(src.indexOf("function renderZhuyinPlay"), src.indexOf("function storyLockText"));
+  assert.match(play, /data-act="zy-next">\$\{ico\("⏭️", "下一題"\)\}/);
+  assert.match(src, /const ZY_ADVANCE_DELAY = 500;/);
+  const list = src.slice(src.indexOf("function renderZhuyin()"), src.indexOf("function zyPicture"));
+  assert.doesNotMatch(list, /zy-group/, "no group to pick");
+  assert.match(list, /data-act="zy-open"/);
 });

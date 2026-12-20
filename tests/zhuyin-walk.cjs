@@ -31,7 +31,6 @@ w.console.error = (...a) => console.log("[page error]", ...a);
 w.localStorage.setItem("bobo.profiles.v1", JSON.stringify({ activeId: kid, profiles: [{ id: kid, name: "小明", avatar: "🍊", color: "#F4A261" }] }));
 w.localStorage.setItem(`bobo.meta.v1.${kid}`, JSON.stringify({ helloSeen: true, petChosen: true, petId: "bobo" }));
 for (const src of scripts) w.eval(fs.readFileSync(path.join(repo, src), "utf8"));
-const SOUNDS = { ㄅ: "播", ㄆ: "坡", ㄇ: "摸", ㄈ: "佛" };
 let answer = () => "";
 let listens = 0;
 w.BOBO.speech.recognitionSupported = () => true;
@@ -68,29 +67,31 @@ const bigSym = () => (q(".zy-big") || {}).textContent;
   check(doc.querySelectorAll(".home-tiles .tile").length === 5, "home keeps five tiles (two wide, three small)");
   click('.home-zy[data-act="zhuyin"]');
   await sleep(50);
-  check(doc.querySelectorAll(".zy-group").length === 10, "注音 page lists 10 groups (initials, ㄧㄨㄩ, finals)");
-  click('[data-act="zy-open"][data-id="zy-1"]');
+  check(!q(".zy-group"), "no group to pick: one start button");
+  check(doc.querySelectorAll(".zy-known b").length === 37, "the 注音 page shows all 37 symbols");
+  check(doc.querySelectorAll(".zy-level").length === 3 && q(".zy-level.on").dataset.id === "1", "three level chips, 簡單 picked");
+  click('[data-act="zy-open"]');
   await sleep(50);
-  check(stepType() === "meet" && bigSym() === "ㄅ", "lesson starts by meeting ㄅ");
-  check(/冰淇淋/.test(screen()), "meeting shows the picture word 冰淇淋");
-  check((q(".zy-pic-img") || {}).getAttribute?.("src") === "img/zhuyin/ice-cream.webp", "the picture is the drawn one, not an emoji");
-  await until(() => spoken.includes("跟我說：ㄅ"));
+  const first = bigSym();
+  check(stepType() === "meet" && !!first, `簡單 starts by meeting a symbol (${first})`);
+  check(!!q(".zy-pic-img"), "meeting shows the drawn picture word");
+  check(!!q('[data-act="zy-next"]'), "下一題 is there while the pet talks");
+  await until(() => spoken.includes(`跟我說：${first}`));
   const from = spoken.indexOf("我們來認識注音。先聽一聽，跟我說。");
-  check(spoken.slice(from, from + 4).join("|") === "我們來認識注音。先聽一聽，跟我說。|這是ㄅ。|ㄅ，冰淇淋的ㄅ。|跟我說：ㄅ", "meet plays its recorded lines in order");
+  check(from >= 0 && spoken[from + 1] === `這是${first}。`, "meet plays its recorded lines in order");
   // Meet: the microphone opens by itself after each prompt; the child says each one.
-  answer = () => SOUNDS[bigSym()] || "";
+  answer = () => bigSym() || "";
   await until(() => stepType() === "find", 15000);
   check(stepType() === "find", "after meeting four symbols, 選字卡 starts");
   check(doc.querySelectorAll(".zy-card").length === 4, "four cards to choose from");
   check(!/再找找|在哪裡/.test(screen()), "the asked symbol is not written on the screen");
-  // Find: one wrong tap, one more wrong tap (shows the right card), then right.
   const target = () => {
     const said = spoken.filter((line) => /在哪裡？$/.test(line)).pop();
     return said ? said[0] : "";
   };
   await until(() => !!target());
   let want = target();
-  const wrong = Array.from(doc.querySelectorAll(".zy-card")).map((el) => el.dataset.sym).filter((s) => s !== want);
+  const wrong = Array.from(doc.querySelectorAll(".zy-card")).map((el) => el.dataset.sym).filter((x) => x !== want);
   click(`.zy-card[data-sym="${wrong[0]}"]`);
   await sleep(30);
   check(!q(".zy-card.hinted"), "first wrong tap: no hint yet");
@@ -107,51 +108,54 @@ const bigSym = () => (q(".zy-big") || {}).textContent;
   }
   await until(() => stepType() === "say", 8000);
   check(stepType() === "say", "after four cards, 看注音自己說 starts");
-  check(!q(".zy-pic"), "saying alone shows the symbol without its picture");
-  // Say: the first answer is wrong (a picture hint follows), then each one is said right.
   let missed = false;
   answer = () => {
-    if (!missed) { missed = true; return "西"; }
-    return SOUNDS[bigSym()] || "";
+    if (!missed) { missed = true; return "嗯嗯嗯嗯嗯"; }
+    return bigSym() || "";
   };
   await until(() => !!q(".zy-pic") && /看看圖片/.test(screen()), 8000);
   check(!!q(".zy-pic") && /看看圖片/.test(screen()), "a miss shows the picture word as a hint");
   await until(() => phase() === "done", 20000);
-  check(phase() === "done", "lesson ends with the done screen");
+  check(phase() === "done", "the round ends with the done screen");
   check(doc.querySelectorAll(".ls-stars i.on").length === 4, "four stars: each symbol said before the pet said it");
   const meta = JSON.parse(w.localStorage.getItem(`bobo.meta.v1.${kid}`));
-  check(meta.zhuyin && meta.zhuyin["zy-1"] === 4, "best stars kept for the child");
+  check(Array.isArray(meta.zhuyinKnown) && meta.zhuyinKnown.length === 4, "the symbols said alone are kept for the child");
   check(listens === 9, `the microphone opened by itself for every spoken turn (${listens})`);
   click('[data-act="zhuyin"]');
   await sleep(50);
-  check(doc.querySelectorAll('[data-id="zy-1"] .zy-group-stars i.on').length === 4, "group list shows the stars");
-  // Levels: 簡單 is picked by default; 困難 starts with 選字卡 among six look-alike cards.
-  check(doc.querySelectorAll(".zy-level").length === 3 && q(".zy-level.on").dataset.id === "1", "three level chips, 簡單 picked");
+  check(doc.querySelectorAll(".zy-known b.on").length === 4, "the 注音 page marks the symbols said alone");
+  // 困難: no meeting, six cards, then 聽詞語選注音, and 下一題 skips.
   click('[data-act="zy-level"][data-id="3"]');
   await sleep(50);
   check(q(".zy-level.on").dataset.id === "3", "困難 is picked after a tap");
-  await until(() => spoken.includes("困難：卡片長得很像，要自己想一想。"));
-  check(spoken.includes("困難：卡片長得很像，要自己想一想。"), "the pet says what 困難 is like");
   check(JSON.parse(w.localStorage.getItem(`bobo.meta.v1.${kid}`)).zhuyinLevel === 3, "the level is kept for the child");
-  check(doc.querySelectorAll('[data-id="zy-1"] .zy-group-stars i.on').length === 0, "困難 has its own stars (none yet)");
-  click('[data-act="zy-open"][data-id="zy-1"]');
+  click('[data-act="zy-open"]');
   await sleep(50);
   check(stepType() === "find", "困難 starts with 選字卡, no meeting");
   check(doc.querySelectorAll(".zy-card").length === 6, "six cards to choose from");
   await until(() => spoken.includes("我們來玩注音。聽一聽，找出注音卡。"));
-  check(spoken.includes("我們來玩注音。聽一聽，找出注音卡。"), "the lesson opens with the 選字卡 line");
-  // The finals: 簡單 meets ㄢ first, with its drawn picture word.
-  click('[data-act="home"]');
-  await sleep(50);
-  click('.home-zy[data-act="zhuyin"]');
-  await sleep(50);
-  click('[data-act="zy-level"][data-id="1"]');
-  await sleep(50);
-  click('[data-act="zy-open"][data-id="zy-10"]');
-  await sleep(50);
-  check(stepType() === "meet" && bigSym() === "ㄢ", "the finals group starts by meeting ㄢ");
-  check((q(".zy-pic-img") || {}).getAttribute?.("src") === "img/zhuyin/helmet.webp" && /安全帽/.test(screen()), "ㄢ shows 安全帽");
-  await until(() => spoken.includes("ㄢ，安全帽的ㄢ。"));
-  check(spoken.includes("ㄢ，安全帽的ㄢ。"), "ㄢ's recorded line plays");
+  check(spoken.includes("我們來玩注音。聽一聽，找出注音卡。"), "the round opens with the 選字卡 line");
+  for (let i = 0; i < 4; i += 1) {
+    await until(() => stepType() === "find" && phase() === "prompt", 8000);
+    click('[data-act="zy-next"]');
+    await sleep(30);
+  }
+  check(stepType() === "spell", "after 選字卡, 聽詞語選注音 starts");
+  check(doc.querySelectorAll(".zy-spell").length === 3, "three spellings to choose from");
+  check(!!q(".zy-pic-img") && !q(".zy-spell-word"), "the picture shows, the word itself stays unwritten");
+  const choices = Array.from(doc.querySelectorAll(".zy-spell")).map((el) => el.dataset.sym);
+  const sayWord = () => spoken[spoken.length - 1];
+  await until(() => spoken.includes("聽詞語，選出對的注音。"));
+  check(spoken.includes("聽詞語，選出對的注音。"), "the pet says how 聽詞語選注音 goes");
+  const zyApi = w.BOBO.zhuyin;
+  const word = sayWord();
+  const right = zyApi.SPELL[word];
+  check(!!right && choices.includes(right), `the pet says the word (${word}) and its spelling is a choice`);
+  click(`.zy-spell[data-sym="${choices.find((c) => c !== right)}"]`);
+  await sleep(30);
+  check(!!q(".zy-spell.miss"), "a wrong spelling is greyed");
+  click(`.zy-spell[data-sym="${right}"]`);
+  await sleep(30);
+  check(phase() === "feedback" && !!q(".zy-spell.ok"), "the right spelling is marked");
   process.exit();
 })();

@@ -1272,3 +1272,17 @@ body {
 .zy-card.hinted { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(246, 196, 83, 0.5), 0 5px 0 #eadbc6; animation: soft-bounce 0.9s ease infinite; }
 .zy-card.miss { opacity: 0.55; }
 .zy .progress { justify-content: center; }
+.zy-start { display: block; margin: 14px auto 10px; min-width: 60%; }
+.zy-known { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 6px 0 14px; }
+.zy-known b { font-size: 1.15rem; font-weight: 800; color: #d9cbb9; min-width: 1.5em; text-align: center; }
+.zy-known b.on { color: #3fa58f; }
+.zy-spells { display: grid; gap: 10px; margin: 10px 0; }
+.zy-spell {
+  display: flex; justify-content: center; gap: 18px; min-height: 64px; padding: 8px 12px;
+  border: 2px solid #eadbc6; border-radius: 20px; background: #fffdf8; box-shadow: 0 4px 0 #eadbc6;
+  font: inherit; font-size: 1.9rem; font-weight: 800; color: #7b5a45; align-items: center;
+}
+.zy-spell.ok { border-color: var(--teal); background: #e7f6f1; box-shadow: 0 4px 0 #a9dcc8; }
+.zy-spell.hinted { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(246, 196, 83, 0.5), 0 4px 0 #eadbc6; animation: soft-bounce 0.9s ease infinite; }
+.zy-spell.miss { opacity: 0.55; }
+.zy-skip { display: block; margin: 8px auto 0; }
