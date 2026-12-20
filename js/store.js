@@ -115,6 +115,8 @@
         decor: "",
         furniture: [],
         placed: {},
+        rooms: [],
+        room: "home",
       };
     }
 
@@ -144,6 +146,8 @@
         decor: typeof raw.decor === "string" ? raw.decor : "",
         furniture: Array.isArray(raw.furniture) ? raw.furniture.filter((id) => typeof id === "string") : [],
         placed: raw.placed && typeof raw.placed === "object" && !Array.isArray(raw.placed) ? Object.assign({}, raw.placed) : {},
+        rooms: Array.isArray(raw.rooms) ? raw.rooms.filter((id) => typeof id === "string") : [],
+        room: typeof raw.room === "string" && raw.room ? raw.room : "home",
       };
     }
 

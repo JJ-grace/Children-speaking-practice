@@ -32,7 +32,7 @@
     cnt: ["xp", "coins", "coinsEarned", "coinsSpent", "care"],
     cmap: ["basket"],
     max: ["levelCelebrated"],
-    set: ["stickers", "ownedOutfits", "stamps", "capsules", "furniture"],
+    set: ["stickers", "ownedOutfits", "stamps", "capsules", "furniture", "rooms"],
     flags: ["granted"],
     lww: {
       outfit: { outfit: "" },
@@ -42,6 +42,7 @@
       game: { gameDate: "", gamePlays: 0 },
       decor: { decor: "" },
       placed: { placed: {} },
+      room: { room: "home" },
     },
   };
 

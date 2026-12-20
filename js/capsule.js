@@ -33,17 +33,30 @@
     { id: "shop-mango", kind: "food", ref: "mango", name: "芒果", emoji: "🥭", price: 10 },
   ];
 
-  // Things to decorate the friend's room. Each sits in one fixed spot of the room, so a
+  // Places to decorate. 房間 is there from the start; 院子 opens once for ROOMS[1].price coins.
+  // 院子 is outdoors, so it shares no spot or piece with the room and looks different at once.
+  const ROOMS = [
+    { id: "home", name: "房間", price: 0 },
+    { id: "yard", name: "院子", price: 60 },
+  ];
+
+  // Things to decorate the friend's room. Each sits in one fixed spot of a room, so a
   // child only taps to put it up or away; no dragging.
   const SPOTS = [
-    { id: "wall", name: "牆壁" },
-    { id: "window", name: "窗戶" },
-    { id: "hang", name: "牆上" },
-    { id: "ceiling", name: "天花板" },
-    { id: "left", name: "左邊" },
-    { id: "right", name: "右邊" },
-    { id: "rug", name: "地毯" },
-    { id: "toy", name: "小玩具" },
+    { id: "wall", name: "牆壁", room: "home" },
+    { id: "window", name: "窗戶", room: "home" },
+    { id: "hang", name: "牆上", room: "home" },
+    { id: "ceiling", name: "天花板", room: "home" },
+    { id: "left", name: "左邊", room: "home" },
+    { id: "right", name: "右邊", room: "home" },
+    { id: "rug", name: "地毯", room: "home" },
+    { id: "toy", name: "小玩具", room: "home" },
+    { id: "sky", name: "天空", room: "yard" },
+    { id: "fence", name: "圍籬", room: "yard" },
+    { id: "yard-left", name: "左邊", room: "yard" },
+    { id: "yard-right", name: "右邊", room: "yard" },
+    { id: "lawn", name: "草地", room: "yard" },
+    { id: "yard-toy", name: "小東西", room: "yard" },
   ];
 
   const furniture = [
@@ -71,17 +84,83 @@
     { id: "f-ball", spot: "toy", art: "ball", name: "小皮球", price: 10 },
     { id: "f-blocks", spot: "toy", art: "blocks", name: "積木", price: 15 },
     { id: "f-teddy", spot: "toy", art: "teddy", name: "小熊", price: 20 },
+    { id: "y-sun", spot: "sky", art: "sun", name: "太陽", price: 15 },
+    { id: "y-kite", spot: "sky", art: "kite", name: "風箏", price: 20 },
+    { id: "y-skybow", spot: "sky", art: "skybow", name: "彩虹", price: 30 },
+    { id: "y-fence-wood", spot: "fence", art: "fence-wood", name: "木頭圍籬", price: 25 },
+    { id: "y-fence-flower", spot: "fence", art: "fence-flower", name: "小花圍籬", price: 30 },
+    { id: "y-tree", spot: "yard-left", art: "tree", name: "大樹", price: 35 },
+    { id: "y-appletree", spot: "yard-left", art: "appletree", name: "蘋果樹", price: 40 },
+    { id: "y-sunflower", spot: "yard-left", art: "sunflower", name: "向日葵", price: 25 },
+    { id: "y-swing", spot: "yard-right", art: "swing", name: "鞦韆", price: 40 },
+    { id: "y-slide", spot: "yard-right", art: "slide", name: "溜滑梯", price: 40 },
+    { id: "y-flowerbed", spot: "lawn", art: "flowerbed", name: "花圃", price: 25 },
+    { id: "y-pond", spot: "lawn", art: "pond", name: "小水池", price: 30 },
+    { id: "y-sandbox", spot: "lawn", art: "sandbox", name: "沙坑", price: 30 },
+    { id: "y-bucket", spot: "yard-toy", art: "bucket", name: "小水桶", price: 10 },
+    { id: "y-wateringcan", spot: "yard-toy", art: "wateringcan", name: "澆花器", price: 15 },
+    { id: "y-mushroom", spot: "yard-toy", art: "mushroom", name: "小蘑菇", price: 10 },
   ];
+
+  function roomById(id) {
+    return ROOMS.find((room) => room.id === id) || null;
+  }
+
+  function spotById(id) {
+    return SPOTS.find((spot) => spot.id === id) || null;
+  }
+
+  function spotsIn(roomId) {
+    return SPOTS.filter((spot) => spot.room === roomId);
+  }
+
+  function roomOpen(rewards, roomId) {
+    const room = roomById(roomId);
+    if (!room) return false;
+    if (!room.price) return true;
+    return Array.isArray(rewards && rewards.rooms) && rewards.rooms.includes(roomId);
+  }
+
+  // The room the friend is in now. A room that is not open (or unknown) shows 房間.
+  function currentRoom(rewards) {
+    const id = rewards && rewards.room;
+    return roomOpen(rewards, id) ? id : "home";
+  }
+
+  // Open a room with coins; the friend moves there at once.
+  //   result.did: "opened" | "open" (already) | "short" | "unknown"
+  function openRoom(rewards, roomId) {
+    const room = roomById(roomId);
+    if (!room) return { did: "unknown", rewards };
+    if (roomOpen(rewards, roomId)) return { did: "open", rewards, room };
+    const paid = spend(rewards, room.price);
+    if (!paid.ok) return { did: "short", rewards, short: paid.short, room };
+    const rooms = (Array.isArray(rewards.rooms) ? rewards.rooms : []).concat(roomId);
+    return { did: "opened", rewards: Object.assign({}, paid.rewards, { rooms, room: roomId }), room };
+  }
+
+  // Go to another room. A room that is not open yet stays shut.
+  //   result.did: "moved" | "here" | "shut" | "unknown"
+  function goRoom(rewards, roomId) {
+    const room = roomById(roomId);
+    if (!room) return { did: "unknown", rewards };
+    if (!roomOpen(rewards, roomId)) return { did: "shut", rewards, room };
+    if (currentRoom(rewards) === roomId) return { did: "here", rewards, room };
+    return { did: "moved", rewards: Object.assign({}, rewards, { room: roomId }), room };
+  }
 
   function furnitureById(id) {
     return furniture.find((item) => item.id === id) || null;
   }
 
   // Tap on a thing in the shop: buy it and put it up, or (once owned) put it up / away for free.
-  //   result.did: "bought" | "placed" | "removed" | "short" | "unknown"
+  // Pieces for a room that is not open yet cannot be bought.
+  //   result.did: "bought" | "placed" | "removed" | "short" | "shut" | "unknown"
   function tapFurniture(rewards, id) {
     const item = furnitureById(id);
     if (!item) return { did: "unknown", rewards };
+    const spot = spotById(item.spot);
+    if (!roomOpen(rewards, spot.room)) return { did: "shut", rewards, item };
     const owned = Array.isArray(rewards.furniture) ? rewards.furniture : [];
     const placed = Object.assign({}, rewards.placed || {});
     if (owned.includes(id)) {
@@ -98,7 +177,7 @@
     return { did: "bought", rewards: Object.assign({}, paid.rewards, { furniture: owned.concat(id), placed }), item };
   }
 
-  // What stands in each spot right now: spot id -> furniture item.
+  // What stands in each spot right now (every room): spot id -> furniture item.
   function roomSetup(rewards) {
     const out = {};
     const placed = (rewards && rewards.placed) || {};
@@ -177,7 +256,15 @@
     DAY_BONUS: 8,
     items,
     shop,
+    ROOMS,
     SPOTS,
+    roomById,
+    spotById,
+    spotsIn,
+    roomOpen,
+    currentRoom,
+    openRoom,
+    goRoom,
     furniture,
     furnitureById,
     tapFurniture,
