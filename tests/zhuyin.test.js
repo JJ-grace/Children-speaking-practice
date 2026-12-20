@@ -186,7 +186,9 @@ test("no line names 波波, so another pet never falls back to the phone voice",
 test("the home screen opens 注音 and its screens are wired", () => {
   const src = fs.readFileSync(path.join(__dirname, "../js/app.js"), "utf8");
   const home = src.slice(src.indexOf("function renderHome"), src.indexOf("function renderSession"));
-  assert.match(home, /\["zhuyin", "zhuyin", "注音"/);
+  assert.match(home, /class="home-zy" data-act="zhuyin"/, "認識注音 has its own button on home");
+  assert.match(home, /icons\.svg\("zhuyin"\)/);
+  assert.doesNotMatch(home, /\["zhuyin", "zhuyin"/, "not one of the small tiles");
   assert.match(src, /zhuyin: renderZhuyin/);
   assert.match(src, /"zhuyin-play": renderZhuyinPlay/);
   assert.equal(flow.barFor("zhuyin-play").left, "home");

@@ -915,8 +915,7 @@
     const fruit = fruitCount();
     const tiles = [
       ["stories", "book", "故事", false, " wide"],
-      ["zhuyin", "zhuyin", "注音", false, " wide"],
-      ["games", "game", "小遊戲", !gate.ok, ""],
+      ["games", "game", "小遊戲", !gate.ok, " wide"],
       ["shop", "shop", "商店", false, ""],
       ["gacha", "gacha", "扭蛋", !gate.ok, ""],
       ["collection", "album", "收藏", false, ""],
@@ -938,6 +937,13 @@
           <span class="cta-text">
             <b>${esc(action.label)}</b>
             <span class="cta-stars" aria-hidden="true">${S.plan.tasks.map((task) => `<i class="${task.done ? "on" : ""}"></i>`).join("")}</span>
+          </span>
+        </button>
+        <button type="button" class="home-zy" data-act="zhuyin" aria-label="認識注音">
+          ${icons.svg("zhuyin")}
+          <span class="zy-cta-text">
+            <b>認識注音</b>
+            <span class="zy-cta-syms" aria-hidden="true">ㄅ ㄆ ㄇ ㄈ</span>
           </span>
         </button>
         <div class="home-tiles">
