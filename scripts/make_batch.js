@@ -508,12 +508,14 @@ function addFind(row) {
 
 const expression = [];
 function addSay(row) {
-  const [id, emoji, speak, parent, keyword, accept, difficulty, focus, pattern] = row;
-  expression.push({
+  const [id, emoji, speak, parent, keyword, accept, difficulty, focus, pattern, model] = row;
+  // model: the whole sentence of a fill-in item. After a miss the pet says it and the child
+  // says it after (see spokenPrompt in js/app.js).
+  expression.push(Object.assign({
     id, emoji, tint: "#F8E3B0", speak, parent, keyword, accept, difficulty, focus, pattern,
     position: "initial",
     syllables: syllables(keyword),
-  });
+  }, model ? { model } : {}));
 }
 
 [
@@ -539,16 +541,16 @@ function addSay(row) {
   ["b1-ex-flower", "🌸", "說說看這朵花。", "說出花或粉紅色。", "花", ["花", "粉紅", "紅色", "好香", "一朵花"], 2, "h", "h-k"],
   ["b1-ex-dog2", "🐶", "用一句話說這隻狗。", "例如：狗在跑。", "狗", ["狗在跑", "小狗", "狗狗", "這是狗"], 3, "g", "g-d"],
   ["b1-ex-family", "👨‍👩‍👧", "照片裡有誰？說一個也行。", "說出媽媽、爸爸或家人。", "媽", ["媽媽", "爸爸", "家人"], 2, "tone", "tone"],
-  ["b1-finish-fruit", "🍌", "把句子說完：我喜歡吃____。", "說出一種水果，香蕉也可以。", "香蕉", ["香蕉", "蘋果", "西瓜"], 2, "j", "j-z"],
-  ["b1-finish-rain", "🌧️", "把句子說完：下雨了，我要____。", "說出撐傘或回家。", "傘", ["撐傘", "傘", "回家"], 3, "s", "s-d"],
-  ["b1-finish-bed", "🛏️", "把句子說完：天黑了，我要____。", "說出睡覺。", "睡", ["睡覺", "睡", "上床"], 2, "sh", "sh-s"],
-  ["b1-finish-wash", "🧼", "把句子說完：吃飯前，我先____。", "說出洗手。", "洗", ["洗手", "洗"], 2, "x", "x-j"],
-  ["b1-finish-park", "🏞️", "把句子說完：我們去____玩。", "說出公園。", "公園", ["公園"], 2, "g", "g-d"],
-  ["b1-finish-bus", "🚌", "把句子說完：上學可以坐____。", "說出公車。", "公車", ["公車"], 2, "g", "g-d"],
-  ["b1-finish-water", "💧", "把句子說完：渴了就____。", "說出喝水。", "水", ["喝水", "水"], 2, "sh", "sh-s"],
-  ["b1-finish-shoe", "👟", "把句子說完：出門要穿____。", "說出鞋子。", "鞋", ["鞋子", "鞋"], 2, "x", "x-j"],
-  ["b1-finish-mom", "👩", "把句子說完：晚安，____。", "說出媽媽。", "媽媽", ["媽媽"], 2, "tone", "tone"],
-  ["b1-finish-bird", "🐦", "把句子說完：小鳥會____。", "說出飛。", "飛", ["飛"], 2, "f", "f-b"],
+  ["b1-finish-fruit", "🍌", "看圖片，幫我把話說完：我喜歡吃____。", "說出一種水果，香蕉也可以。", "香蕉", ["香蕉", "蘋果", "西瓜"], 2, "j", "j-z", "我喜歡吃香蕉。"],
+  ["b1-finish-rain", "🌧️", "看圖片，幫我把話說完：下雨了，我要____。", "說出撐傘或回家。", "傘", ["撐傘", "傘", "回家"], 3, "s", "s-d", "下雨了，我要撐傘。"],
+  ["b1-finish-bed", "🛏️", "看圖片，幫我把話說完：天黑了，我要____。", "說出睡覺。", "睡", ["睡覺", "睡", "上床"], 2, "sh", "sh-s", "天黑了，我要睡覺。"],
+  ["b1-finish-wash", "🧼", "看圖片，幫我把話說完：吃飯前，我先____。", "說出洗手。", "洗", ["洗手", "洗"], 2, "x", "x-j", "吃飯前，我先洗手。"],
+  ["b1-finish-park", "🏞️", "看圖片，幫我把話說完：我們去____玩。", "說出公園。", "公園", ["公園"], 2, "g", "g-d", "我們去公園玩。"],
+  ["b1-finish-bus", "🚌", "看圖片，幫我把話說完：上學可以坐____。", "說出公車。", "公車", ["公車"], 2, "g", "g-d", "上學可以坐公車。"],
+  ["b1-finish-water", "💧", "看圖片，幫我把話說完：渴了就____。", "說出喝水。", "水", ["喝水", "水"], 2, "sh", "sh-s", "渴了就喝水。"],
+  ["b1-finish-shoe", "👟", "看圖片，幫我把話說完：出門要穿____。", "說出鞋子。", "鞋", ["鞋子", "鞋"], 2, "x", "x-j", "出門要穿鞋子。"],
+  ["b1-finish-mom", "👩", "看圖片，幫我把話說完：晚安，____。", "說出媽媽。", "媽媽", ["媽媽"], 2, "tone", "tone", "晚安，媽媽。"],
+  ["b1-finish-bird", "🐦", "看圖片，幫我把話說完：小鳥會____。", "說出飛。", "飛", ["飛"], 2, "f", "f-b", "小鳥會飛。"],
   ["b1-retell-park", "🏞️", "用兩句話說說：誰去公園、做了什麼。", "說到公園、跑或玩就可以。", "公園", ["公園", "去玩", "跑步", "玩"], 3, "g", "g-d"],
   ["b1-retell-rain", "🌧️", "說說這個小故事：天上下雨，然後呢？", "說到雨、傘或回家。", "雨", ["下雨", "傘", "回家"], 3, "tone", "tone"],
   ["b1-retell-dog", "🐶", "小狗看到球。後來呢？請說一說。", "說到狗或球。", "狗", ["狗", "球", "玩球"], 3, "g", "g-d"],
@@ -601,6 +603,14 @@ const batch = {
 const out = path.join(__dirname, "..", "content");
 fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(path.join(out, "batch-001.json"), `${JSON.stringify(batch, null, 2)}\n`);
+// The page loads the same content from js/content-data.js (no fetch, works offline).
+fs.writeFileSync(path.join(__dirname, "..", "js", "content-data.js"), [
+  "(function (root) {",
+  "  root.BOBO = root.BOBO || {};",
+  `  root.BOBO.contentBatches = ${JSON.stringify([batch])};`,
+  '})(typeof globalThis !== "undefined" ? globalThis : this);',
+  "",
+].join("\n"));
 const counts = {};
 words.forEach((word) => { counts[word.focus] = (counts[word.focus] || 0) + 1; });
 if (missing.size) {
