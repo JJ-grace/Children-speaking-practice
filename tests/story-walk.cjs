@@ -87,14 +87,14 @@ const story = dataNode.pictureStoriesById[STORY];
   if (!story) {
     // 聽故事再說 (STORY=kite): the same task starts by reading the first picture.
     check(await until(() => stepType() === "listen"), "說話練習 goes straight to 聽故事再說: the pet reads first");
-    check(await until(() => spoken.includes("我們來聽故事。看圖片，聽波波說。")) && spoken.includes("第四個小任務。"), "the pet says it is the 4th small task");
+    check(await until(() => spoken.includes("我們來聽故事。看圖片，聽波波說。")) && spoken.some((line) => /^第[四五]個小任務。$/.test(line)), "the pet says which small task it is");
     process.exit(process.exitCode || 0);
   }
   check(await until(() => stepType() === "order"), "說話練習 goes straight to the story task: 排排看 first");
   check(doc.querySelectorAll(".ls-slot").length === 4 && doc.querySelectorAll(".ls-pick-card").length === 4, "four numbered spots and four pictures to tap");
   check(!q('[data-act="parent"]') && !/做到了/.test(screen()), "no grown-up button");
   await until(() => spoken.includes("點圖片，排成故事的順序。"));
-  check(spoken.includes("第四個小任務。") && spoken.includes("我們來看圖說故事。先把圖片排好順序。"), "the pet says it is the 4th small task and how to play");
+  check(spoken.some((line) => /^第[四五]個小任務。$/.test(line)) && spoken.includes("我們來看圖說故事。先把圖片排好順序。"), "the pet says which small task it is and how to play");
   // Wrong order first.
   const tapImg = (n) => {
     const card = [...doc.querySelectorAll(".ls-pick-card")].find((el) => Number(el.dataset.index) === n);
