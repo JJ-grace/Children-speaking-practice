@@ -3667,6 +3667,7 @@
     }
     if (act === "hear-pick") { pickHeard(el.dataset.say); return; }
     if (act === "jump-say") { jumpListen(); return; }
+    if (act === "jump-stop") { speech.stopListen(); return; }
     if (act === "jump-help") { jumpStep(false); return; }
     if (act === "flip") { flipCard(Number(el.dataset.i)); return; }
     if (act === "hello") {
@@ -3987,10 +3988,24 @@
     speech.speak(S.game.word);
   }
 
+  // While the microphone is open the screen shows the same yellow microphone with rings and
+  // 「我說完了」 as the other speaking tasks (TY, 2026-12-21: 遊戲說的時候不會變成黃色麥克風).
   function jumpListen() {
-    speech.listen({}).then((result) => {
+    const game = S.game;
+    if (!game || game.kind !== "jump" || game.listening) return;
+    speech.cancel();
+    speech.unlock();
+    game.listening = true;
+    render();
+    speech.listen({
+      onPartial(text) {
+        const node = document.querySelector("[data-caption]");
+        if (node && text) node.textContent = text;
+      },
+    }).then((result) => {
       const heard = result && result.ok ? result.transcript : "";
-      if (!S.game || S.game.kind !== "jump") return;
+      if (S.game !== game) return;
+      game.listening = false;
       if (heard && heard.includes(S.game.word)) {
         S.game.misses = 0;
         S.game.retry = false;
@@ -4473,8 +4488,14 @@
           <p class="whisper">跳 ${game.step} / 3</p>
           <h1 class="word">${esc(game.word)}</h1>
           <div class="path"><i class="jumper" style="--step:${game.step}">${petArt("jump")}</i></div>
-          <button type="button" class="btn ${game.retry ? "btn-primary" : "btn-primary"}" data-act="jump-say">${ico("🎤", game.retry ? "再試一次" : "我來說")}</button>
-          <button type="button" class="btn ${game.retry ? "btn-tiny" : "btn-ghost"}" data-act="jump-help">${ico("➡️", "幫牠跳過去")}</button>
+          ${game.listening ? `
+            <div class="listen-cue" aria-hidden="true">${icons.svg("mic")}</div>
+            <p class="caption" data-caption role="status">${esc(currentPet().name)}在聽…</p>
+            <button type="button" class="btn btn-gold mic-live" data-act="jump-stop" data-listen-target="${esc(game.word)}">${ico("🎤", "我說完了")}</button>
+          ` : `
+            <button type="button" class="btn btn-primary" data-act="jump-say">${ico("🎤", game.retry ? "再試一次" : "我來說")}</button>
+            <button type="button" class="btn ${game.retry ? "btn-tiny" : "btn-ghost"}" data-act="jump-help">${ico("➡️", "幫牠跳過去")}</button>
+          `}
           <p class="whisper">不用說也可以跳。說對了，牠會念這個詞。</p>
         </div>
       `;

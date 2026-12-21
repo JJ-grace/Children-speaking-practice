@@ -66,7 +66,8 @@ const origOnMissing = w.BOBO.speech.onMissingClip;
 w.BOBO.speech.onMissingClip = (fn) => origOnMissing((chunks) => { missing.push(...chunks); if (fn) fn(chunks); });
 let heard = () => "";
 w.BOBO.speech.recognitionSupported = () => true;
-w.BOBO.speech.listen = () => new Promise((resolve) => setTimeout(() => resolve({ ok: true, transcript: heard() }), 20));
+let listenMs = 20;
+w.BOBO.speech.listen = () => new Promise((resolve) => setTimeout(() => resolve({ ok: true, transcript: heard() }), listenMs));
 
 const doc = w.document;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -113,9 +114,17 @@ const game = () => q('[data-screen="game"]');
   } else if (GAME === "jump") {
     const word = q(".word").textContent;
     heard = () => word;
+    listenMs = 300;
     for (let i = 0; i < 3; i += 1) {
       await until(() => screen().includes(`跳 ${i} / 3`));
       click('[data-act="jump-say"]');
+      if (i === 0) {
+        // TY (2026-12-21): 遊戲說的時候不會變成黃色麥克風.
+        check(!!q('[data-game="jump"] .listen-cue') && !!q('[data-act="jump-stop"].btn-gold'), "while listening: the yellow microphone with rings and 「我說完了」");
+        check(!q('[data-act="jump-say"]'), "「我來說」 is hidden while the microphone is open");
+        await until(() => !q(".listen-cue"), 3000);
+        check(!q(".listen-cue"), "the yellow microphone goes away once the child has spoken");
+      }
       await until(() => !game() || screen().includes(`跳 ${i + 1} / 3`), 3000);
     }
   } else {
