@@ -34,12 +34,12 @@
     effort: "你很努力囉！我們看下一個。",
     done: "故事說完了！你是說故事高手！",
     tap: "按下麥克風，說給波波聽。",
-    // 看圖說故事: no reading first. Put the four pictures in order, then tell them.
+    // 看圖說故事: 聽一句找一張 (TY's pick, 2026-12-21), then tell the pictures.
     pictureStart: "我們來看圖說故事。先把圖片排好順序。",
-    orderAsk: "點圖片，排成故事的順序。",
+    orderAsk: "聽波波說，點那一張圖。",
+    pickWrong: "不是這一張，再聽一次。",
+    pickShow: "是這一張。",
     orderRight: "排對了！",
-    orderAgain: "差一點點，我們再排一次。",
-    orderShow: "沒關係，我們一起排好了。",
   };
 
   // What each idea group in a picture is about. The told-back screen shows these as small
@@ -243,14 +243,14 @@
     return { line: `${LINES.repeat}${model}`, then: "listen", own: false, modeled: true };
   }
 
-  // 排排看: `placed` lists panel indexes in the order the child tapped them. A first wrong
-  // order is tried again; after that Bobo puts them in order with the child and goes on.
-  function judgeOrder(placed, attempts) {
-    const list = Array.isArray(placed) ? placed : [];
-    const correct = list.length > 0 && list.every((id, index) => id === index);
-    if (correct) return { level: "got-it", line: LINES.orderRight, then: "next", own: attempts === 0 };
-    if (attempts < 1) return { level: "try", line: LINES.orderAgain, then: "again", own: false };
-    return { level: "try", line: LINES.orderShow, then: "next", own: false };
+  // 排排看, 聽一句找一張: Bobo says the sentence of the next picture and the child taps
+  // that picture among the ones left. A wrong tap hears the sentence again; a second
+  // wrong tap and Bobo shows the picture (two tries, then on). `misses` counts wrong taps
+  // for this picture.
+  function judgePick(target, index, misses) {
+    if (index === target) return { right: true, line: LINES.gotFill, then: "place" };
+    if ((Number(misses) || 0) < 1) return { right: false, line: LINES.pickWrong, then: "again" };
+    return { right: false, line: LINES.pickShow, then: "show" };
   }
 
   // Stars at the end: one for each question or picture the child got before Bobo modeled it.
@@ -301,7 +301,7 @@
     judgeShare,
     judgeTell,
     judgeQuiz,
-    judgeOrder,
+    judgePick,
     kindCards,
     missingAsk,
     steps,

@@ -1457,57 +1457,68 @@
     return copy;
   }
 
+  // 排排看, 聽一句找一張: the picture to find next is the next empty spot.
+  function lsPickLine(ls, story) {
+    const panel = story.panels[ls.placed.length];
+    return panel ? panel.text : "";
+  }
+
   function lsPlace(index) {
     const cur = currentLs();
     if (!cur || !cur.step || cur.step.type !== "order") return;
     const { ls, story } = cur;
     if (ls.phase !== "order" || ls.placed.includes(index)) return;
     speech.unlock();
-    ls.placed.push(index);
-    if (ls.placed.length < story.panels.length) {
+    clearTimeout(lsTimer);
+    const target = ls.placed.length;
+    const judged = storyTalk.judgePick(target, index, ls.misses);
+    if (judged.then === "again") {
+      ls.misses += 1;
+      ls.orderMisses += 1;
+      ls.wrong = index;
       render();
+      chime("try");
+      speech.speakSeq([judged.line, lsPickLine(ls, story)]);
       return;
     }
-    const judged = storyTalk.judgeOrder(ls.placed, ls.attempts);
-    if (judged.then === "again") ls.attempts += 1;
-    ls.phase = "feedback";
-    ls.level = judged.level;
-    ls.say = judged.line;
-    if (judged.then === "next") {
-      ls.placed = story.panels.map((_, i) => i);
-      ls.log.push({ type: "order", own: judged.own });
-      ls.stepLogged = true;
-      eventsApi.record({
-        itemId: `${story.id}-order`,
-        category: "story",
-        focus: "",
-        attempt: ls.attempts + 1,
-        level: judged.level === "got-it" ? "got-it" : "try",
-        date: S.plan ? S.plan.date : "",
-        round: S.plan && S.plan.round ? S.plan.round : 0,
-      });
+    if (judged.then === "show") ls.orderMisses += 1;
+    ls.placed.push(target);
+    ls.misses = 0;
+    ls.wrong = -1;
+    if (judged.right) chime("got");
+    if (ls.placed.length < story.panels.length) {
+      render();
+      speech.speakSeq([judged.line, lsPickLine(ls, story)]);
+      return;
     }
-    if (judged.level === "got-it") giveCoins(1);
+    // All four found: the story is in order.
+    const own = ls.orderMisses === 0;
+    ls.phase = "feedback";
+    ls.level = "got-it";
+    ls.say = storyTalk.LINES.orderRight;
+    ls.log.push({ type: "order", own });
+    ls.stepLogged = true;
+    eventsApi.record({
+      itemId: `${story.id}-order`,
+      category: "story",
+      focus: "",
+      attempt: ls.orderMisses + 1,
+      level: own ? "got-it" : "try",
+      date: S.plan ? S.plan.date : "",
+      round: S.plan && S.plan.round ? S.plan.round : 0,
+    });
+    giveCoins(1);
     render();
-    chime(judged.level === "got-it" ? "got" : "try");
-    clearTimeout(lsTimer);
+    chime("got");
     ls.ticket += 1;
     const ticket = ls.ticket;
-    const played = speech.speak(judged.line);
+    const played = speech.speakSeq([judged.line, storyTalk.LINES.orderRight]);
     Promise.resolve(played).then(() => {
       lsTimer = setTimeout(() => {
         if (!lsAlive(ls, ticket)) return;
-        if (judged.then === "next") {
-          ls.at += 1;
-          runLsStep();
-          return;
-        }
-        ls.placed = [];
-        ls.order = shuffledPanels(story);
-        ls.phase = "order";
-        ls.say = storyTalk.LINES.orderAsk;
-        render();
-      }, judged.then === "next" ? SELF_ADVANCE_DELAY : 600);
+        ls.at += 1;
+        runLsStep();
+      }, SELF_ADVANCE_DELAY);
     });
   }
 
@@ -1539,9 +1550,12 @@
       ls.phase = "order";
       ls.placed = [];
       ls.order = shuffledPanels(story);
+      ls.misses = 0;
+      ls.orderMisses = 0;
+      ls.wrong = -1;
       ls.say = storyTalk.LINES.orderAsk;
       render();
-      speech.speakSeq([intro, ls.say].filter(Boolean));
+      speech.speakSeq([intro, ls.say, lsPickLine(ls, story)].filter(Boolean));
       return;
     }
     if (step.type === "listen") {
@@ -1764,7 +1778,7 @@
     if (!cur || !cur.step) return;
     const { ls, story, step } = cur;
     if (step.type === "order") {
-      if (ls.phase === "order") speech.speak(storyTalk.LINES.orderAsk);
+      if (ls.phase === "order") speech.speak(lsPickLine(ls, story));
       return;
     }
     clearTimeout(lsTimer);
@@ -1811,8 +1825,8 @@
     runLsStep();
   }
 
-  // 排排看: four empty numbered spots on top; the shuffled pictures below. Tapping a
-  // picture puts it in the next spot.
+  // 排排看: four empty numbered spots on top; the shuffled pictures below. Bobo says the
+  // next picture's sentence; tapping that picture puts it in the next spot.
   function renderStoryOrder(story, ls) {
     const answered = ls.phase === "feedback";
     const left = (ls.order || []).filter((index) => !ls.placed.includes(index));
@@ -1835,7 +1849,7 @@
         ` : `<p class="lead ls-say">${esc(ls.say)}</p>`}
         <div class="ls-pick">
           ${left.map((index) => `
-            <button type="button" class="ls-pick-card" data-act="ls-place" data-index="${index}" aria-label="一張圖" ${answered ? "disabled" : ""}>
+            <button type="button" class="ls-pick-card${index === ls.wrong ? " wrong" : ""}" data-act="ls-place" data-index="${index}" aria-label="一張圖" ${answered ? "disabled" : ""}>
               <img src="${esc(story.panels[index].img)}" alt="">
             </button>
           `).join("")}

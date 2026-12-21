@@ -48,19 +48,13 @@ test("a picture story is put in order first, then told picture by picture, nothi
   assert.equal(talk.stepModel(story, steps[2]), story.panels[1].text);
 });
 
-test("排排看: right goes on, a first wrong order is tried again, then put in order together", () => {
-  const right = talk.judgeOrder([0, 1, 2, 3], 0);
-  assert.equal(right.level, "got-it");
-  assert.equal(right.then, "next");
-  assert.equal(right.own, true);
-  const first = talk.judgeOrder([1, 0, 2, 3], 0);
-  assert.equal(first.then, "again");
-  assert.equal(first.line, talk.LINES.orderAgain);
-  const second = talk.judgeOrder([3, 2, 1, 0], 1);
-  assert.equal(second.then, "next");
-  assert.equal(second.own, false);
-  assert.equal(second.line, talk.LINES.orderShow);
-  assert.equal(talk.judgeOrder([0, 1, 2, 3], 1).own, false);
+test("排排看, 聽一句找一張: the right picture goes in, a wrong one hears the sentence again, then it is shown", () => {
+  const right = talk.judgePick(1, 1, 0);
+  assert.deepEqual([right.right, right.then], [true, "place"]);
+  const first = talk.judgePick(1, 3, 0);
+  assert.deepEqual([first.right, first.then, first.line], [false, "again", talk.LINES.pickWrong]);
+  const second = talk.judgePick(1, 2, 1);
+  assert.deepEqual([second.right, second.then, second.line], [false, "show", talk.LINES.pickShow]);
 });
 
 test("telling a picture: who and what is enough, a miss gets a question, the second miss is said together", () => {
