@@ -119,7 +119,7 @@
 
   // 家庭碼同步 (js/sync.js). Screens where nothing is half-done, so new data from another device can be shown.
   const syncLib = window.BOBO.sync;
-  const SYNC_SAFE = new Set(["who", "home", "stickers", "nest", "shop", "collection", "games", "parent", "stories", "family", "zhuyin"]);
+  const SYNC_SAFE = new Set(["who", "home", "stickers", "nest", "shop", "collection", "parent", "stories", "family", "zhuyin"]);
   let syncEngine = null;
 
   function typingNow() {
@@ -371,10 +371,11 @@
   // Lines written for 波波, said by the pet the child chose. The spoken versions are already
   // recorded; screens show the same words so what a child hears matches what a parent reads.
   function petLine(text) {
+    if (Array.isArray(text)) return text.map(petLine);
     const who = currentPet();
     if (who.id === "bobo" && !who.custom) return text;
     const generic = {
-      "我是波波。今天有五個小任務。準備好就開始。": speakPet("hello"),
+      "我是波波。今天有六個小任務。準備好就開始。": speakPet("hello"),
       "今天的練習做完了。想再玩，就按再練一輪。": petsApi.lines.dayDone,
       "又練完一輪了。你真的很認真。": petsApi.lines.extraDone,
       "我們再練一輪。這次換新的題目。": petsApi.lines.extraStart,
@@ -395,7 +396,12 @@
       "今天有五個小任務。第一個，跟波波說。第二個，找出來。第三個，說一說。第四個，看圖說故事。最後一個，再玩兩個音。": "今天有五個小任務。第一個，跟我說。第二個，找出來。第三個，說一說。第四個，看圖說故事。最後一個，再玩兩個音。",
       "今天有五個小任務。第一個，跟波波說。第二個，找出來。第三個，說一說。第四個，聽故事再說。最後一個，再玩兩個音。": "今天有五個小任務。第一個，跟我說。第二個，找出來。第三個，說一說。第四個，聽故事再說。最後一個，再玩兩個音。",
     };
-    return generic[text] || text;
+    if (generic[text]) return generic[text];
+    // The plan line (「今天有六個小任務。第一個，跟波波說。…」, the 小遊戲 can be in four places)
+    // and 「第四個小任務。看圖片，說給波波聽。」 are recorded both ways too.
+    if (/^今天有.個小任務。/.test(text)) return text.replace("跟波波說", "跟我說");
+    if (/^第.個小任務。看圖片，說給波波聽。$/.test(text)) return text.replace("說給波波聽", "說給我聽");
+    return text;
   }
 
   // Words on screen that name the friend. Item prompts that say 「說給波波聽」 keep their
@@ -556,6 +562,7 @@
   function resolveItem(kind, id) {
     if (kind === "articulation") return data.wordsById[id] || null;
     if (kind === "story") return talkStory(id);
+    if (kind === "game") return daily.GAMES.find((game) => game.id === id) || null;
     if (kind === "comprehension") return data.comprehensionById[id] || null;
     return data.expressionById[id] || null;
   }
@@ -720,7 +727,6 @@
       "zhuyin-play": renderZhuyinPlay,
       "confirm-clear": renderConfirmClear,
       nest: renderNest,
-      games: renderGames,
       shop: renderShop,
       gacha: renderGacha,
       collection: renderCollection,
@@ -951,9 +957,8 @@
     const done = S.plan.tasks.filter((task) => task.done).length;
     const fruit = fruitCount();
     const tiles = [
-      // No 故事 tile: 看圖說故事 and 聽故事再說 come in 說話練習; the 聽故事 reward stories open
-      // from the day-done screen.
-      ["games", "game", "小遊戲", !gate.ok, " wide full"],
+      // No 故事 or 小遊戲 tile: 看圖說故事, 聽故事再說 and the small games come in 說話練習; the
+      // 聽故事 reward stories open from the day-done screen.
       ["shop", "shop", "商店", false, ""],
       ["gacha", "gacha", "扭蛋", !gate.ok, ""],
       ["collection", "album", "收藏", false, ""],
@@ -1013,7 +1018,7 @@
       const cls = index < S.session.index ? "on" : index === S.session.index ? "now" : "";
       return `<i class="${cls}"></i>`;
     }).join("");
-    return `<div class="progress"><span>小任務 ${taskIndex + 1} / 4</span><span class="dots">${dots}</span></div>`;
+    return `<div class="progress"><span>小任務 ${taskIndex + 1} / ${S.plan.tasks.length}</span><span class="dots">${dots}</span></div>`;
   }
 
   function renderIntro() {
@@ -2705,8 +2710,8 @@
         <button type="button" class="btn btn-ghost" data-act="rechoose-pet">換一隻好朋友</button>
       </section>
       <section class="card" style="padding:14px">
-        <h2>遊戲與扭蛋每日次數</h2>
-        <p>小遊戲和扭蛋今天一共可以玩 ${playLimit() === 0 ? "不限次數" : `${playLimit()} 次`}。先做過一個小任務才可以玩。</p>
+        <h2>扭蛋每日次數</h2>
+        <p>扭蛋今天可以玩 ${playLimit() === 0 ? "不限次數" : `${playLimit()} 次`}。先做過一個小任務才可以玩。小遊戲在說話練習裡，每一輪一個，不算在這裡。</p>
         <div class="filters">
           ${[[3, "3 次"], [5, "5 次"], [10, "10 次"], [0, "不限"]].map(([id, label]) => `
             <button type="button" class="chip ${playLimit() === id ? "on" : ""}" data-act="play-limit" data-id="${id}">${label}</button>
@@ -2716,7 +2721,7 @@
       ${renderLevelSettings()}
       <section class="card" style="padding:14px">
         <h2>這陣子想多練的聲音</h2>
-        <p>一天還是五個小任務。選了聲音之後，跟波波說的詞會從那裡挑。沒有選的話，波波會看孩子比較常沒說到的音。每天換一組，做完還可以再練。</p>
+        <p>一天還是六個小任務。選了聲音之後，跟波波說的詞會從那裡挑。沒有選的話，波波會看孩子比較常沒說到的音。每天換一組，做完還可以再練。</p>
         ${S.plan.tasks.some((task) => task.done || task.cursor) ? `<p>今天已經開始了，新選的聲音從明天開始。</p>` : ""}
         <p class="whisper">這是家裡的練習，不是評估，也不能代替語言治療師。</p>
         <button type="button" class="chip ${S.meta.focusMode !== "pick" ? "on" : ""}" data-act="focus-auto">跟著孩子需要的音</button>
@@ -2749,7 +2754,7 @@
         <h2>關於</h2>
         <p class="disclaimer">${esc(data.disclaimer)}</p>
         ${data.tips.map((tip) => `<p>${esc(tip)}</p>`).join("")}
-        <p>每天五個小任務，大約十分鐘。每一天、每個小朋友的題目都不一樣。做完還可以再練一輪，不限次數。再練的貼紙和食物會少一點，已經拿到的不會少。</p>
+        <p>每天六個小任務，其中一個是小遊戲，大約十分鐘。每一天、每個小朋友的題目都不一樣。做完還可以再練一輪，不限次數。再練的貼紙和食物會少一點，已經拿到的不會少。</p>
       </section>
     `;
   }
@@ -3012,6 +3017,14 @@
       S.session = null;
       S.restAsk = false;
       openListenStory(items[0].id, task.id, task.speak);
+      if (!speakNow) speech.cancel();
+      return;
+    }
+    if (task.kind === "game") {
+      // 小遊戲: one whole game is the task.
+      S.session = null;
+      S.restAsk = false;
+      startGame(items[0].id, task);
       if (!speakNow) speech.cancel();
       return;
     }
@@ -3509,16 +3522,15 @@
       chime("got");
       return;
     }
-    if (act === "games" || act === "gacha") {
+    if (act === "gacha") {
       const gate = capsuleApi.playGate(S.rewards, S.plan.date, taskStarted(), playLimit());
-      if (!gate.ok && act === "gacha") {
+      if (!gate.ok) {
         speech.speak(gate.reason === "limit" ? petsApi.lines.enough : petsApi.lines.needTask);
         return;
       }
-      S.route = act === "gacha" ? "gacha" : "games";
+      S.route = "gacha";
       render();
-      if (act === "gacha") speech.speak(petsApi.lines.spin);
-      else if (!gate.ok) speech.speak(gate.reason === "limit" ? petsApi.lines.enough : petsApi.lines.needTask);
+      speech.speak(petsApi.lines.spin);
       return;
     }
     if (act === "shop") { S.route = "shop"; S.shopRoom = ""; render(); speech.speak(shopLine()); return; }
@@ -3644,7 +3656,6 @@
       }
       return;
     }
-    if (act === "play") { startGame(el.dataset.id); return; }
     if (act === "hear-again") {
       const round = petsApi.listenRounds[S.game.step];
       speech.speak(round.say);
@@ -3659,7 +3670,7 @@
       store.saveMeta(S.meta);
       S.route = "home";
       render();
-      speech.speak("我是波波。今天有五個小任務。準備好就開始。");
+      speech.speak("我是波波。今天有六個小任務。準備好就開始。");
       return;
     }
     if (act === "home" || act === "rest-yes") {
@@ -3673,10 +3684,7 @@
     }
     if (act === "start-day") { onStartDay(); return; }
     if (act === "hear-plan") {
-      const names = ["第一個", "第二個", "第三個", "第四個", "第五個"];
-      const count = ["", "一", "兩", "三", "四", "五"][S.plan.tasks.length] || "五";
-      const line = S.plan.tasks.map((task, index) => `${index === S.plan.tasks.length - 1 ? "最後一個" : names[index]}，${task.title}。`).join("");
-      speech.speak(`今天有${count}個小任務。${line}`);
+      speech.speak(daily.planLine(S.plan.tasks.map((task) => task.title)));
       return;
     }
     if (act === "begin") { enterPrompt(true); return; }
@@ -3873,54 +3881,68 @@
     return shuffleCards([{ say: round.say, emoji: round.emoji }].concat(round.wrong));
   }
 
+  // A game finished in 說話練習 counts as a small task, with the same rewards and the same
+  // 「你好棒」 screen as the others, and the next small task starts by itself.
   function finishGame() {
-    const food = grantFood(`game-${S.plan.date}-${S.rewards.gamePlays}`);
+    const game = S.game;
     S.game = null;
-    S.route = "nest";
-    S.nestBite = food.text;
-    render();
-    speech.speak(food.text);
-    chime("task");
-  }
-
-  function startGame(kind) {
-    const gate = capsuleApi.playGate(S.rewards, S.plan.date, taskStarted(), playLimit());
-    if (!gate.ok) {
-      S.route = "games";
+    const task = game && game.taskId && S.plan ? S.plan.tasks.find((item) => item.id === game.taskId) : null;
+    if (!task) {
+      S.route = "home";
       render();
-      if (gate.reason === "limit") speech.speak(petsApi.lines.enough);
       return;
     }
-    if (S.rewards.gameDate !== S.plan.date) {
-      S.rewards.gameDate = S.plan.date;
-      S.rewards.gamePlays = 0;
+    const sess = baseSession({ mode: "daily", taskId: task.id, kind: "game", title: task.title, phase: "reward" });
+    S.session = sess;
+    S.route = "session";
+    S.restAsk = false;
+    task.done = true;
+    task.cursor = task.itemIds.length;
+    store.saveDaily(S.plan);
+    const round = S.plan.round || 0;
+    if (round > 0) {
+      grant(`task|${S.plan.date}|r${round}|${task.id}`, Math.max(2, 6 - round));
+    } else {
+      sess.sticker = grantSticker(task.id);
+      grant(`task|${S.plan.date}|r0|${task.id}`, XP_TASK);
+      grantFood(`task-${task.id}`);
     }
-    S.rewards.gamePlays += 1;
-    store.saveRewards(S.rewards);
+    render();
+    const cheer = speech.speak(sess.pendingLevel ? "你好棒！波波升級了！" : "你好棒，完成一個小任務了。");
+    chime("task");
+    carryOn(sess, "reward", cheer, REWARD_DELAY, continueAfterReward);
+  }
+
+  // The small games run only as a task of 說話練習 now (TY, 2026-12-21: 拿掉遊戲鈕), so they
+  // do not count toward the parent's daily cap, which is for 扭蛋 alone.
+  function startGame(kind, task) {
+    const intro = [task && task.speak, petsApi.gameStart[kind]].filter(Boolean);
+    const taskId = task ? task.id : "";
     if (kind === "listen") {
-      S.game = { kind, step: 0, order: listenOrder(petsApi.listenRounds[0]), note: "" };
+      S.game = { kind, step: 0, order: listenOrder(petsApi.listenRounds[0]), note: "", taskId };
       S.route = "game";
       render();
-      speech.speak(petsApi.listenRounds[0].say);
+      speech.speak(intro.concat(petsApi.listenRounds[0].say));
       return;
     }
     if (kind === "jump") {
       const short = data.words.filter((item) => !item.sentence);
       const word = short[Math.floor(Math.random() * short.length)];
-      S.game = { kind, step: 0, word: word.text };
+      S.game = { kind, step: 0, word: word.text, taskId };
       S.route = "game";
       render();
-      speech.speak(petsApi.lines.sayThis);
-      speech.speak(word.text);
+      speech.speak(intro.concat(petsApi.lines.sayThis, word.text));
       return;
     }
-    const pair = petsApi.foods.slice(0, 2);
+    // Two of the snacks, a different pair each time.
+    const pair = shuffleCards(petsApi.foods).slice(0, 2);
     const cards = shuffleCards(pair.concat(pair)).map((food) => ({
       text: food.text, emoji: food.emoji, up: false, done: false,
     }));
-    S.game = { kind: "match", cards, lock: false };
+    S.game = { kind: "match", cards, lock: false, taskId };
     S.route = "game";
     render();
+    speech.speak(intro);
   }
 
   function pickHeard(say) {
@@ -4375,31 +4397,8 @@
             <button type="button" class="food" data-act="feed" data-id="${esc(food.id)}">
               <b>${food.emoji}</b><span>${esc(food.text)}</span><small>${S.rewards.basket[food.id]}</small>
             </button>
-          `).join("") : `<p class="whisper">點心籃還是空的。做完小任務或小遊戲，就會有水果。</p>`}
+          `).join("") : `<p class="whisper">點心籃還是空的。做完小任務，就會有水果。</p>`}
         </div>
-        <button type="button" class="btn btn-ghost" data-act="home">回首頁</button>
-      </div>
-    `;
-  }
-
-  function renderGames() {
-    const started = taskStarted();
-    const gate = capsuleApi.playGate(S.rewards, S.plan.date, started, playLimit());
-    return `
-      <div data-screen="games" class="view">
-        <h1>小遊戲</h1>
-        <p class="whisper">和小扭蛋合在一起，今天可以玩 ${gate.limit === 0 ? "很多次" : `${gate.limit} 次`}。先做過一個小任務。玩完會得到食物。</p>
-        ${gate.reason === "task" ? `<p class="lead">先做完一個小任務，再來玩。</p>` : ""}
-        ${gate.reason === "limit" ? `<p class="lead">今天玩夠囉，明天見。</p>` : ""}
-        <button type="button" class="area-card" data-act="play" data-id="listen" ${gate.ok ? "" : "disabled"}>
-          <span class="area-emoji">${icons.svg("speaker")}</span><span><strong>聽聽看找圖</strong><small>聽一個詞，點對的圖</small></span>
-        </button>
-        <button type="button" class="area-card" data-act="play" data-id="jump" ${gate.ok ? "" : "disabled"}>
-          <span class="area-emoji">${icons.svg("mic")}</span><span><strong>說對就跳</strong><small>說出詞，牠就往前跳</small></span>
-        </button>
-        <button type="button" class="area-card" data-act="play" data-id="match" ${gate.ok ? "" : "disabled"}>
-          <span class="area-emoji">${icons.svg("cards")}</span><span><strong>翻牌配對</strong><small>翻開會念，找出一樣的</small></span>
-        </button>
         <button type="button" class="btn btn-ghost" data-act="home">回首頁</button>
       </div>
     `;
@@ -4407,7 +4406,7 @@
 
   function renderGame() {
     const game = S.game;
-    if (!game) return renderGames();
+    if (!game) return renderHome();
     if (game.kind === "listen") {
       const round = petsApi.listenRounds[game.step];
       const cards = game.order.map((item) => `

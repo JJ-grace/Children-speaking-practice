@@ -1,0 +1,163 @@
+// Walk through the 小遊戲 task of 說話練習 in a simulated phone (jsdom), for each of the three
+// games: the day goes straight into the game, the game ends with the usual 你好棒 screen and
+// rewards, and the last small task starts by itself. Home has no 小遊戲 tile.
+// Needs jsdom: npm install --prefix /tmp/jsd jsdom@24 (or set JSDOM_PATH).
+// Run: node tests/game-walk.cjs            (GAME=listen|jump|match picks one; default all three)
+const fs = require("fs");
+const path = require("path");
+const { execFileSync } = require("child_process");
+
+if (!process.env.GAME) {
+  let failed = false;
+  ["listen", "jump", "match"].forEach((game) => {
+    try {
+      process.stdout.write(execFileSync(process.execPath, [__filename], { env: Object.assign({}, process.env, { GAME: game }) }));
+    } catch (err) {
+      process.stdout.write(err.stdout || "");
+      failed = true;
+    }
+  });
+  process.exit(failed ? 1 : 0);
+}
+
+const { JSDOM } = require(process.env.JSDOM_PATH || "/tmp/jsd/node_modules/jsdom");
+const repo = path.join(__dirname, "..");
+const html = fs.readFileSync(path.join(repo, "index.html"), "utf8");
+const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
+const manifest = JSON.parse(fs.readFileSync(path.join(repo, "audio/manifest.json"), "utf8"));
+const GAME = process.env.GAME;
+
+const kid = "k1abc-xyz123";
+const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ""), { url: "https://example.test/", runScripts: "outside-only", pretendToBeVisual: true });
+const w = dom.window;
+const spoken = [];
+const missing = [];
+w.fetch = async (url) => (String(url).includes("manifest.json")
+  ? { ok: true, status: 200, json: async () => manifest }
+  : { ok: false, status: 404, json: async () => ({}), text: async () => "" });
+w.HTMLMediaElement.prototype.play = function play() {
+  const src = this.src || "";
+  const text = Object.keys(manifest.byText).find((key) => src.endsWith(manifest.byText[key]));
+  if (text) spoken.push(text);
+  setTimeout(() => this.dispatchEvent(new w.Event("ended")), 5);
+  return Promise.resolve();
+};
+w.HTMLMediaElement.prototype.pause = () => {};
+Object.defineProperty(w, "crypto", { value: globalThis.crypto });
+w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder;
+w.console.error = (...a) => console.log("[page error]", ...a);
+w.localStorage.setItem("bobo.profiles.v1", JSON.stringify({ activeId: kid, profiles: [{ id: kid, name: "小明", avatar: "🍊", color: "#F4A261" }] }));
+w.localStorage.setItem(`bobo.meta.v1.${kid}`, JSON.stringify({ helloSeen: true, petChosen: true, petId: "bobo" }));
+const dataNode = require(path.join(repo, "js", "data.js"));
+const dailyNode = require(path.join(repo, "js", "daily.js"));
+const plan = dailyNode.makePractice(dailyNode.taipeiToday(), dataNode, { profileId: kid });
+const gameTask = plan.tasks.find((task) => task.kind === "game");
+gameTask.itemIds = [GAME];
+plan.tasks.forEach((task) => {
+  if (task.kind === "game" || task.id === "say2") return;
+  task.done = true;
+  task.cursor = task.itemIds.length;
+});
+plan.usedIds = plan.tasks.flatMap((task) => task.itemIds);
+w.localStorage.setItem(`bobo.daily.v1.${kid}`, JSON.stringify(plan));
+for (const src of scripts) w.eval(fs.readFileSync(path.join(repo, src), "utf8"));
+const appMissing = [];
+const origOnMissing = w.BOBO.speech.onMissingClip;
+w.BOBO.speech.onMissingClip = (fn) => origOnMissing((chunks) => { missing.push(...chunks); if (fn) fn(chunks); });
+let heard = () => "";
+w.BOBO.speech.recognitionSupported = () => true;
+w.BOBO.speech.listen = () => new Promise((resolve) => setTimeout(() => resolve({ ok: true, transcript: heard() }), 20));
+
+const doc = w.document;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const screen = () => doc.getElementById("app").textContent.replace(/\s+/g, " ");
+const q = (sel) => doc.querySelector(sel);
+function click(sel) {
+  const el = typeof sel === "string" ? q(sel) : sel;
+  if (!el) throw new Error(`no ${sel}. Screen: ${screen().slice(0, 300)}`);
+  el.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+}
+function check(ok, msg) { console.log(`${ok ? "PASS" : "FAIL"} [${GAME}] ${msg}`); if (!ok) process.exitCode = 1; }
+async function until(fn, ms = 8000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) { if (fn()) return true; await sleep(20); }
+  return false;
+}
+const game = () => q('[data-screen="game"]');
+
+(async () => {
+  await sleep(200);
+  click(`[data-act="use-profile"][data-id="${kid}"]`);
+  await sleep(100);
+  check(!q('[data-act="games"]') && !/小遊戲/.test(q(".home-tiles").textContent), "home has no 小遊戲 tile");
+  check(doc.querySelectorAll(".home-tiles .tile").length === 3, "three small tiles left: 商店, 扭蛋, 收藏");
+  check(doc.querySelectorAll(".cta-stars i").length === 6, "home shows six stars for six small tasks");
+  click('[data-act="start-day"]');
+  check(await until(() => game() && game().dataset.game === GAME), "說話練習 goes straight into the game");
+  const at = plan.tasks.indexOf(gameTask);
+  const ordinal = `${dailyNode.ORDINALS[at]}小任務。`;
+  const start = w.BOBO.pets.gameStart[GAME];
+  check(await until(() => spoken.includes(ordinal) && spoken.includes(start)), `the pet says 「${ordinal}」 and 「${start}」`);
+  check(!q('[data-act="parent"]') && !/做到了/.test(screen()), "no grown-up button");
+  if (GAME === "listen") {
+    const rounds = w.BOBO.pets.listenRounds;
+    for (let i = 0; i < rounds.length; i += 1) {
+      await until(() => screen().includes(`第 ${i + 1} / ${rounds.length} 題`));
+      const wrong = [...doc.querySelectorAll('[data-act="hear-pick"]')].find((el) => el.dataset.say !== rounds[i].say);
+      if (i === 0) {
+        click(wrong);
+        check(screen().includes("再聽一次"), "a wrong picture: 再聽一次");
+      }
+      click([...doc.querySelectorAll('[data-act="hear-pick"]')].find((el) => el.dataset.say === rounds[i].say));
+    }
+  } else if (GAME === "jump") {
+    const word = q(".word").textContent;
+    heard = () => word;
+    for (let i = 0; i < 3; i += 1) {
+      await until(() => screen().includes(`跳 ${i} / 3`));
+      click('[data-act="jump-say"]');
+      await until(() => !game() || screen().includes(`跳 ${i + 1} / 3`), 3000);
+    }
+  } else {
+    // Flip like a child with a good memory: remember what each card showed.
+    const seen = {};
+    const cardAt = (i) => q(`[data-act="flip"][data-i="${i}"]`);
+    const label = (i) => (cardAt(i) && cardAt(i).querySelector("small") ? cardAt(i).querySelector("small").textContent : "");
+    for (let turn = 0; turn < 12 && game(); turn += 1) {
+      const open = [...doc.querySelectorAll('[data-act="flip"]:not([disabled])')].map((el) => Number(el.dataset.i));
+      const known = Object.entries(seen).find(([, list]) => list.filter((i) => open.includes(i)).length === 2);
+      let a1;
+      let a2;
+      if (known) [a1, a2] = known[1];
+      else {
+        a1 = open.find((i) => !Object.values(seen).flat().includes(i));
+        click(cardAt(a1));
+        const t = label(a1);
+        (seen[t] = seen[t] || []).push(a1);
+        a2 = (seen[t].find((i) => i !== a1 && open.includes(i)));
+        if (a2 === undefined) a2 = open.find((i) => i !== a1 && !Object.values(seen).flat().includes(i));
+        click(cardAt(a2));
+        if (game()) {
+          const t2 = label(a2);
+          if (t2 && !(seen[t2] || []).includes(a2)) (seen[t2] = seen[t2] || []).push(a2);
+        }
+        await sleep(800);
+        continue;
+      }
+      click(cardAt(a1));
+      click(cardAt(a2));
+      await sleep(50);
+    }
+  }
+  check(await until(() => q('[data-screen="reward"]')), "the game ends with the 你好棒 screen of a small task");
+  const cheers = ["你好棒，完成一個小任務了。", "你好棒！波波升級了！"];
+  check(await until(() => spoken.some((line) => cheers.includes(line))), "the pet cheers as after any small task");
+  const saved = JSON.parse(w.localStorage.getItem(`bobo.daily.v1.${kid}`));
+  check(saved.tasks.find((task) => task.kind === "game").done, "the game task is done in today's plan");
+  const rewards = JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`) || "{}");
+  check(Object.keys(rewards.granted || {}).some((key) => key.includes("|game")), "it gives the small-task rewards (sticker and growth)");
+  check(!(rewards.gamePlays > 0), "it does not use up the parent's daily 扭蛋 count");
+  check(await until(() => spoken.some((line) => line.startsWith("最後一個小任務。")), 12000), "說話練習 goes on to the last small task by itself");
+  check(missing.length === 0, `every line has a recording${missing.length ? `: ${missing.join(" / ")}` : ""}`);
+  process.exit(process.exitCode || 0);
+})().catch((err) => { console.log("FAIL", GAME, err.message); process.exit(1); });

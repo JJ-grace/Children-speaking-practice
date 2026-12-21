@@ -26,7 +26,7 @@
   ];
 
   const lines = {
-    helloGeneric: "我是你的好朋友。今天有五個小任務。準備好就開始。",
+    helloGeneric: "我是你的好朋友。今天有六個小任務。準備好就開始。",
     dayDone: "今天的練習做完了。想再玩，就按再練一輪。",
     extraStart: "我們再練一輪。這次換新的題目。",
     extraDone: "又練完一輪了。你真的很認真。",
@@ -68,8 +68,15 @@
     round: "這一組玩完了。",
   };
 
+  // What the friend says when a 小遊戲 starts in 說話練習, after 「第三個小任務。」.
+  const gameStart = {
+    listen: "我們來玩聽聽看找圖。聽一個詞，點對的圖。",
+    jump: "我們來玩說對就跳。說對了，我就往前跳。",
+    match: "我們來玩翻牌配對。翻開會念，找出一樣的。",
+  };
+
   function helloLine(name, custom) {
-    if (!custom && name) return `我是${name}。今天有五個小任務。準備好就開始。`;
+    if (!custom && name) return `我是${name}。今天有六個小任務。準備好就開始。`;
     return lines.helloGeneric;
   }
 
@@ -124,6 +131,7 @@
     foods,
     lines,
     helloLine,
+    gameStart,
     listenRounds,
     FULL_MAX,
     GAME_LIMIT,

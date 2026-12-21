@@ -54,7 +54,7 @@ Object.values(patterns.cues).forEach((cue) => add(cue.child));
   "後來呢？",
   "第一個小任務。跟波波說兩句。",
   "最後一個小任務。再跟波波說兩句。",
-  "我是波波。今天有五個小任務。準備好就開始。",
+  "我是波波。今天有六個小任務。準備好就開始。",
   "今天有五個小任務。第一個，跟波波說。第二個，找出來。第三個，說一說。第四個，看圖說故事。最後一個，再玩兩個音。",
   "今天有五個小任務。第一個，跟波波說。第二個，找出來。第三個，說一說。第四個，聽故事再說。最後一個，再玩兩個音。",
   "對了！就是這個。",
@@ -148,6 +148,34 @@ data.stories.forEach((story) => story.pages.forEach((page) => add(page.text)));
 storyTalk.lines(data.listenStories).forEach((line) => add(line));
 storyTalk.lines(data.pictureStories).forEach((line) => add(line));
 add("第四個小任務。");
+// 小遊戲 in 說話練習 (see daily.placeGame): it can be the 2nd to the 5th task, so the tasks
+// after it say a later place, and the plan line has four shapes for each kind of story.
+{
+  const daily = require("../js/daily.js");
+  const base = [
+    { id: "say1", title: "跟波波說" },
+    { id: "find", title: "找出來" },
+    { id: "tell", title: "說一說" },
+    { id: "story", title: "" },
+    { id: "say2", title: "再玩兩個音" },
+  ];
+  ["看圖說故事", "聽故事再說"].forEach((storyTitle) => {
+    for (let at = 1; at < base.length; at += 1) {
+      const tasks = base.map((task) => Object.assign({}, task, task.id === "story" ? { title: storyTitle } : {}));
+      tasks.splice(at, 0, { id: "game", title: "小遊戲" });
+      const plan = daily.planLine(tasks.map((task) => task.title));
+      add(plan);
+      add(plan.replace("跟波波說", "跟我說"));
+      tasks.forEach((task, index) => {
+        if (index === 0 || index === tasks.length - 1) return;
+        const line = `${daily.ORDINALS[index]}小任務。${daily.TASK_LINES[task.id]}`;
+        add(line);
+        if (line.includes("說給波波聽")) add(line.replace("說給波波聽", "說給我聽"));
+      });
+    }
+  });
+  Object.values(pets.gameStart).forEach((line) => add(line));
+}
 zhuyin.lines().forEach((line) => add(line, zhuyin.spoken(line)));
 ["一個", "兩個", "三個", "四個", "幾個"].forEach((count) => {
   data.groups.forEach((group) => add(`${group.hint}。我們來玩${count}詞。`));
