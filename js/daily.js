@@ -158,6 +158,8 @@
 
   // Parent settings: 0 means "auto" (follow the child), otherwise a fixed level.
   // Listening (picture choices) goes up to 4, the challenge level; speaking up to 3.
+  // say1, find, tell, story, say2.
+  const TASK_COUNT = 5;
   const MAX_LISTEN = 4;
   const MAX_SPEAK = 3;
 
@@ -189,6 +191,55 @@
       counts[word.focus] = (counts[word.focus] || 0) + 1;
     });
     return Object.keys(counts).sort((a, b) => counts[b] - counts[a]).slice(0, 3);
+  }
+
+  // 看圖說故事 and 聽故事再說: one story a round, after 說一說. Every story has a difficulty
+  // (1 簡單, 2 中等, 3 困難) and the stories at the speaking level are used: about 7 picture
+  // stories and 6 to 8 listen stories each, taking turns. They are taken one each day
+  // (STORY_STEP apart, so a further round the same day gets the next one), so a child sees
+  // every story of the level before any comes back: 12 to 15 stories means none repeats
+  // within a week. The turn starts at a place set by the profile.
+  function storyLevel(story) {
+    return Number(story.difficulty || story.level) || 1;
+  }
+
+  function storyPool(data, level) {
+    const byLevel = (list) => {
+      const exact = list.filter((story) => storyLevel(story) === level);
+      return (exact.length ? exact : list.filter((story) => storyLevel(story) <= level))
+        .slice().sort((x, y) => (x.id < y.id ? -1 : 1));
+    };
+    const picture = byLevel(data.pictureStories || []);
+    const heard = byLevel(data.listenStories || []);
+    const out = [];
+    for (let i = 0; i < Math.max(picture.length, heard.length); i += 1) {
+      if (picture[i]) out.push(picture[i]);
+      if (heard[i]) out.push(heard[i]);
+    }
+    return out;
+  }
+
+  function gcd(a, b) {
+    return b ? gcd(b, a % b) : a;
+  }
+
+  function dayNumber(dateStr) {
+    const bits = String(dateStr || "").split("-").map(Number);
+    if (bits.length !== 3 || bits.some((n) => !Number.isFinite(n))) return 0;
+    return Math.floor(Date.UTC(bits[0], bits[1] - 1, bits[2]) / 86400000);
+  }
+
+  function pickStory(data, dateStr, level, round, profileId, avoid) {
+    const pool = storyPool(data, level);
+    if (!pool.length) return null;
+    const step = [3, 4, 5, 7, 2, 1].find((n) => gcd(n, pool.length) === 1) || 1;
+    const start = hashString(`${profileId || ""}|story`) % pool.length;
+    const at = start + dayNumber(dateStr) * step + (Number(round) || 0);
+    for (let k = 0; k < pool.length; k += 1) {
+      const story = pool[(at + k) % pool.length];
+      if (!avoid || !avoid.has(story.id)) return story;
+    }
+    return pool[at % pool.length];
   }
 
   function makePractice(dateStr, data, options) {
@@ -286,6 +337,7 @@
     if (brought()) pickOpts.missedIds = [];
     const expr = pickKind(freshKeys(data.expression, 2), 2, rng, sayLevel, recent, avoid, Boolean(speakPick), pickOpts);
     const hardArt = art.some((word) => (word.difficulty || 1) >= 3);
+    const story = pickStory(data, dateStr, Math.min(3, sayLevel), round, profileId, avoid);
     return {
       date: dateStr,
       celebrated: false,
@@ -329,6 +381,16 @@
           done: false,
           cursor: 0,
         },
+        story ? {
+          id: "story",
+          kind: "story",
+          title: story.kind === "listen" ? "聽故事再說" : "看圖說故事",
+          speak: "第四個小任務。",
+          icon: "📖",
+          itemIds: [story.id],
+          done: false,
+          cursor: 0,
+        } : null,
         {
           id: "say2",
           kind: "articulation",
@@ -339,7 +401,7 @@
           done: false,
           cursor: 0,
         },
-      ],
+      ].filter(Boolean),
     };
   }
 
@@ -509,7 +571,7 @@
     const started = saved && Array.isArray(saved.tasks) && saved.tasks.some((task) => task.done || task.cursor);
     const key = focusKey(opts);
     if (
-      saved && saved.date === date && Array.isArray(saved.tasks) && saved.tasks.length === 4
+      saved && saved.date === date && Array.isArray(saved.tasks) && saved.tasks.length === TASK_COUNT
       && (started || (saved.round || 0) > 0 || ((saved.focusKey || "") === key && (saved.levelKey || "L0S0") === levelKey(opts)))
     ) return saved;
     const plan = makePractice(date, data, opts);
@@ -531,6 +593,10 @@
     choiceOrder,
     MAX_LISTEN,
     MAX_SPEAK,
+    TASK_COUNT,
+    storyLevel,
+    storyPool,
+    pickStory,
     recentIds,
     historyInfo,
     nextRound,

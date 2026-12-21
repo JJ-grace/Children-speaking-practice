@@ -54,8 +54,9 @@ Object.values(patterns.cues).forEach((cue) => add(cue.child));
   "後來呢？",
   "第一個小任務。跟波波說兩句。",
   "最後一個小任務。再跟波波說兩句。",
-  "我是波波。今天有四個小任務。準備好就開始。",
-  "今天有四個小任務。第一個，跟波波說。第二個，找出來。第三個，說一說。最後一個，再玩兩個音。",
+  "我是波波。今天有五個小任務。準備好就開始。",
+  "今天有五個小任務。第一個，跟波波說。第二個，找出來。第三個，說一說。第四個，看圖說故事。最後一個，再玩兩個音。",
+  "今天有五個小任務。第一個，跟波波說。第二個，找出來。第三個，說一說。第四個，聽故事再說。最後一個，再玩兩個音。",
   "對了！就是這個。",
   "波波告訴你，是這個。",
   "好棒！你做到了！",
@@ -119,7 +120,8 @@ Object.values(patterns.cues).forEach((cue) => add(cue.child));
   "第三個小任務。看圖片，說給我聽。",
   "最後一個小任務。再跟我說兩個詞。",
   "看圖片，說給我聽。一共四題。",
-  "今天有四個小任務。第一個，跟我說。第二個，找出來。第三個，說一說。最後一個，再玩兩個音。",
+  "今天有五個小任務。第一個，跟我說。第二個，找出來。第三個，說一說。第四個，看圖說故事。最後一個，再玩兩個音。",
+  "今天有五個小任務。第一個，跟我說。第二個，找出來。第三個，說一說。第四個，聽故事再說。最後一個，再玩兩個音。",
   "好棒！聽到了！",
   "聽到你說的話了。",
   "肚子",
@@ -144,6 +146,8 @@ data.expression.forEach((item) => {
 add(require("../js/flow.js").MODEL_LEAD);
 data.stories.forEach((story) => story.pages.forEach((page) => add(page.text)));
 storyTalk.lines(data.listenStories).forEach((line) => add(line));
+storyTalk.lines(data.pictureStories).forEach((line) => add(line));
+add("第四個小任務。");
 zhuyin.lines().forEach((line) => add(line, zhuyin.spoken(line)));
 ["一個", "兩個", "三個", "四個", "幾個"].forEach((count) => {
   data.groups.forEach((group) => add(`${group.hint}。我們來玩${count}詞。`));

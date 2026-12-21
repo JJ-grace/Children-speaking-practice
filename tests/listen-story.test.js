@@ -193,7 +193,7 @@ test("every story line is in the recording list", () => {
 
 test("the story screen has no grown-up button", () => {
   const app = fs.readFileSync(path.join(root, "js", "app.js"), "utf8");
-  const start = app.indexOf("// ---------- 聽故事再說 ----------");
+  const start = app.indexOf("// ---------- 聽故事再說・看圖說故事 ----------");
   const end = app.indexOf("function storyLockText");
   assert.ok(start > 0 && end > start);
   const part = app.slice(start, end);

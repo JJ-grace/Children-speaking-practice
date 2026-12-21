@@ -3,18 +3,24 @@ const assert = require("node:assert/strict");
 const data = require("../js/data.js");
 const { makePractice, weekKey, formatTaipei, practiceLevel, nextRound } = require("../js/daily.js");
 
-test("a day is four short tasks and eight items", () => {
+test("a day is five short tasks: eight items and one story", () => {
   const plan = makePractice("2026-12-16", data);
-  assert.equal(plan.tasks.length, 4);
+  assert.equal(plan.tasks.length, 5);
   assert.deepEqual(plan.tasks.map((task) => task.kind), [
     "articulation",
     "comprehension",
     "expression",
+    "story",
     "articulation",
   ]);
-  const count = plan.tasks.reduce((sum, task) => sum + task.itemIds.length, 0);
+  const items = plan.tasks.filter((task) => task.kind !== "story");
+  const count = items.reduce((sum, task) => sum + task.itemIds.length, 0);
   assert.equal(count, 8);
-  plan.tasks.forEach((task) => assert.equal(task.itemIds.length, 2));
+  items.forEach((task) => assert.equal(task.itemIds.length, 2));
+  const story = plan.tasks[3];
+  assert.equal(story.itemIds.length, 1);
+  assert.ok(data.pictureStoriesById[story.itemIds[0]] || data.listenStoriesById[story.itemIds[0]]);
+  assert.match(story.title, /^(看圖說故事|聽故事再說)$/);
   const ids = plan.tasks.flatMap((task) => task.itemIds);
   assert.equal(new Set(ids).size, ids.length);
 });
@@ -102,7 +108,7 @@ test("a day never asks the same answer twice, across 4 rounds (TY: 題目會一�
       plan.usedIds = plan.tasks.flatMap((t) => t.itemIds);
       const seen = new Map();
       for (let r = 0; r < 4; r += 1) {
-        plan.tasks.flatMap((t) => t.itemIds).forEach((id) => {
+        plan.tasks.filter((t) => t.kind !== "story").flatMap((t) => t.itemIds).forEach((id) => {
           const k = key(id);
           assert.ok(!seen.has(k) || seen.get(k) === id, `${k} twice on day ${day} (${seen.get(k)}, ${id})`);
           seen.set(k, id);
@@ -158,7 +164,8 @@ test("two rounds a day for a week never repeat an item, at every level (TY: 是�
       const opts = () => Object.assign({ profileId: "w", recentIds: d.recentIds(history) }, d.historyInfo(history), base);
       let plan = d.makePractice(date, D, opts());
       for (let round = 0; round < 2; round += 1) {
-        plan.tasks.forEach((task) => task.itemIds.forEach((id) => {
+        // Stories take turns on their own (see the story test below).
+        plan.tasks.filter((task) => task.kind !== "story").forEach((task) => task.itemIds.forEach((id) => {
           const key = `${task.kind}|${id}`;
           assert.ok(!seen.has(key), `${JSON.stringify(base)}: ${key} again on day ${day}`);
           seen.add(key);
@@ -168,5 +175,39 @@ test("two rounds a day for a week never repeat an item, at every level (TY: 是�
         plan = d.nextRound(plan, D, opts());
       }
     }
+  });
+});
+
+test("one story a day: none comes back within a week at any level, and a second round gets another", () => {
+  const D = require("../js/data.js");
+  const d = require("../js/daily.js");
+  [{}, { speakLevel: 1 }, { speakLevel: 2 }, { speakLevel: 3 }, { level: 2 }, { level: 3 }].forEach((base) => {
+    ["a", "b", ""].forEach((profileId) => {
+      const seen = [];
+      for (let day = 1; day <= 7; day += 1) {
+        const date = `2027-08-${String(day).padStart(2, "0")}`;
+        const plan = d.makePractice(date, D, Object.assign({ profileId }, base));
+        const story = plan.tasks.find((task) => task.kind === "story").itemIds[0];
+        assert.ok(!seen.includes(story), `${JSON.stringify(base)} ${profileId}: ${story} again on day ${day}`);
+        seen.push(story);
+        plan.usedIds = plan.tasks.flatMap((task) => task.itemIds);
+        const again = d.nextRound(plan, D, base);
+        const second = again.tasks.find((task) => task.kind === "story").itemIds[0];
+        assert.notEqual(second, story, `${date}: the second round tells another story`);
+      }
+    });
+  });
+});
+
+test("the story pool matches the speaking level: picture and listen stories of that difficulty", () => {
+  const D = require("../js/data.js");
+  const d = require("../js/daily.js");
+  [1, 2, 3].forEach((level) => {
+    const pool = d.storyPool(D, level);
+    const pics = pool.filter((story) => story.kind === "picture");
+    assert.ok(pics.length >= 6);
+    pool.forEach((story) => assert.equal(story.difficulty, level, story.id));
+    assert.ok(pool.filter((story) => story.kind === "listen").length >= 6);
+    assert.ok(pool.length >= 8, "more stories than days in a week");
   });
 });

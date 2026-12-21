@@ -1,0 +1,125 @@
+// Walk through the story task of 說話練習 in a simulated phone (jsdom): 看圖說故事
+// (排排看, then tell each picture) and 聽故事再說, then on to the last small task.
+// Needs jsdom: npm install --prefix /tmp/jsd jsdom@24 (or set JSDOM_PATH). Run: node tests/story-walk.cjs
+// The phone has no microphone here: speech.listen is replaced by one that "hears" the
+// answer the walk picks for the symbol on screen.
+const fs = require("fs");
+const path = require("path");
+const { JSDOM } = require(process.env.JSDOM_PATH || "/tmp/jsd/node_modules/jsdom");
+const repo = process.argv[2] || path.join(__dirname, "..");
+const html = fs.readFileSync(path.join(repo, "index.html"), "utf8");
+const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
+const manifest = JSON.parse(fs.readFileSync(path.join(repo, "audio/manifest.json"), "utf8"));
+
+const kid = "k1abc-xyz123";
+const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ""), { url: "https://example.test/", runScripts: "outside-only", pretendToBeVisual: true });
+const w = dom.window;
+const spoken = [];
+w.fetch = async (url) => (String(url).includes("manifest.json")
+  ? { ok: true, status: 200, json: async () => manifest }
+  : { ok: false, status: 404, json: async () => ({}), text: async () => "" });
+w.HTMLMediaElement.prototype.play = function play() {
+  const src = this.src || "";
+  const text = Object.keys(manifest.byText).find((key) => src.endsWith(manifest.byText[key]));
+  if (text) spoken.push(text);
+  setTimeout(() => this.dispatchEvent(new w.Event("ended")), 5);
+  return Promise.resolve();
+};
+w.HTMLMediaElement.prototype.pause = () => {};
+Object.defineProperty(w, "crypto", { value: globalThis.crypto });
+w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder;
+w.console.error = (...a) => console.log("[page error]", ...a);
+w.localStorage.setItem("bobo.profiles.v1", JSON.stringify({ activeId: kid, profiles: [{ id: kid, name: "小明", avatar: "🍊", color: "#F4A261" }] }));
+w.localStorage.setItem(`bobo.meta.v1.${kid}`, JSON.stringify({ helloSeen: true, petChosen: true, petId: "bobo" }));
+const dataNode = require(path.join(repo, "js", "data.js"));
+const dailyNode = require(path.join(repo, "js", "daily.js"));
+const STORY = process.env.STORY || "pic-camp";
+function todayPlan(storyId) {
+  const plan = dailyNode.makePractice(dailyNode.taipeiToday(), dataNode, { profileId: kid });
+  plan.tasks.forEach((task) => {
+    if (task.kind === "story") {
+      task.itemIds = [storyId];
+      task.title = dataNode.pictureStoriesById[storyId] ? "看圖說故事" : "聽故事再說";
+    } else if (task.id !== "say2") {
+      task.done = true;
+      task.cursor = task.itemIds.length;
+    }
+  });
+  plan.usedIds = plan.tasks.flatMap((task) => task.itemIds);
+  return plan;
+}
+w.localStorage.setItem(`bobo.daily.v1.${kid}`, JSON.stringify(todayPlan(STORY)));
+for (const src of scripts) w.eval(fs.readFileSync(path.join(repo, src), "utf8"));
+let answer = () => "";
+let listens = 0;
+w.BOBO.speech.recognitionSupported = () => true;
+w.BOBO.speech.listen = () => new Promise((resolve) => {
+  listens += 1;
+  setTimeout(() => resolve({ ok: true, transcript: answer() }), 30);
+});
+
+const doc = w.document;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const screen = () => doc.getElementById("app").textContent.replace(/\s+/g, " ");
+const q = (sel) => doc.querySelector(sel);
+function click(sel) {
+  const el = q(sel);
+  if (!el) throw new Error(`no ${sel}. Screen: ${screen().slice(0, 300)}`);
+  el.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+}
+function check(ok, msg) { console.log(`${ok ? "PASS" : "FAIL"} ${msg}`); if (!ok) process.exitCode = 1; }
+async function until(fn, ms = 8000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) { if (fn()) return true; await sleep(20); }
+  return false;
+}
+const ls = () => q('[data-screen="listen-story"]');
+const stepType = () => (ls() || {}).dataset?.step;
+const phase = () => (ls() || {}).dataset?.phase;
+const story = dataNode.pictureStoriesById[STORY];
+
+(async () => {
+  await sleep(200);
+  click(`[data-act="use-profile"][data-id="${kid}"]`);
+  await sleep(100);
+  check(!q('.home-tiles [data-act="stories"]'), "home has no 故事 tile: the talking stories come in 說話練習");
+  click('[data-act="start-day"]');
+  if (!story) {
+    // 聽故事再說 (STORY=kite): the same task starts by reading the first picture.
+    check(await until(() => stepType() === "listen"), "說話練習 goes straight to 聽故事再說: the pet reads first");
+    check(await until(() => spoken.includes("我們來聽故事。看圖片，聽波波說。")) && spoken.includes("第四個小任務。"), "the pet says it is the 4th small task");
+    process.exit(process.exitCode || 0);
+  }
+  check(await until(() => stepType() === "order"), "說話練習 goes straight to the story task: 排排看 first");
+  check(doc.querySelectorAll(".ls-slot").length === 4 && doc.querySelectorAll(".ls-pick-card").length === 4, "four numbered spots and four pictures to tap");
+  check(!q('[data-act="parent"]') && !/做到了/.test(screen()), "no grown-up button");
+  await until(() => spoken.includes("點圖片，排成故事的順序。"));
+  check(spoken.includes("第四個小任務。") && spoken.includes("我們來看圖說故事。先把圖片排好順序。"), "the pet says it is the 4th small task and how to play");
+  // Wrong order first.
+  const tapImg = (n) => {
+    const card = [...doc.querySelectorAll(".ls-pick-card")].find((el) => Number(el.dataset.index) === n);
+    card.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  };
+  [3, 2, 1, 0].forEach(tapImg);
+  check(phase() === "feedback" && screen().includes("差一點點"), "a wrong order: 差一點點，我們再排一次。");
+  check(await until(() => phase() === "order" && doc.querySelectorAll(".ls-pick-card").length === 4), "the pictures come back to try again");
+  [0, 1, 2, 3].forEach(tapImg);
+  check(screen().includes("排對了"), "the right order: 排對了！");
+  check(await until(() => stepType() === "tell"), "then the child tells the pictures");
+  for (let i = 0; i < 4; i += 1) {
+    answer = () => (i === 1 ? "嗯" : story.panels[i].text);
+    const ok = await until(() => q(".ls-scene") && q(".ls-scene").getAttribute("src") === story.panels[i].img && phase() === "listening", 15000);
+    check(ok, `picture ${i + 1} listens by itself`);
+    if (i === 1) {
+      // A miss gets a hint; then the child tells it.
+      await until(() => phase() === "feedback", 6000);
+      answer = () => story.panels[1].text;
+    }
+  }
+  check(await until(() => phase() === "done", 30000), "the story ends with stars");
+  check(spoken.some((line) => line.startsWith("再想一想") || line.startsWith("說多一點點")), "a picture the child could not tell gets a hint first");
+  const saved = JSON.parse(w.localStorage.getItem(`bobo.daily.v1.${kid}`));
+  check(saved.tasks.find((task) => task.id === "story").done, "the story task is done in today's plan");
+  check(await until(() => q('[data-screen="session"]') || /再玩兩個音|再跟/.test(screen()), 12000), "說話練習 goes on to the last small task by itself");
+  process.exit(process.exitCode || 0);
+})().catch((err) => { console.log("FAIL", err.message); process.exit(1); });

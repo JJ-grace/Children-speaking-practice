@@ -108,7 +108,6 @@
   const eventsApi = window.BOBO.events;
   const reportApi = window.BOBO.report;
   const capsuleApi = window.BOBO.capsule;
-  const narrativeApi = window.BOBO.narrative;
   const storyTalk = window.BOBO.storyTalk;
   const zhuyinApi = window.BOBO.zhuyin;
   const asrCheck = window.BOBO.asrCheck;
@@ -375,7 +374,7 @@
     const who = currentPet();
     if (who.id === "bobo" && !who.custom) return text;
     const generic = {
-      "我是波波。今天有四個小任務。準備好就開始。": speakPet("hello"),
+      "我是波波。今天有五個小任務。準備好就開始。": speakPet("hello"),
       "今天的練習做完了。想再玩，就按再練一輪。": petsApi.lines.dayDone,
       "又練完一輪了。你真的很認真。": petsApi.lines.extraDone,
       "我們再練一輪。這次換新的題目。": petsApi.lines.extraStart,
@@ -393,7 +392,8 @@
       "第三個小任務。看圖片，說給波波聽。": "第三個小任務。看圖片，說給我聽。",
       "最後一個小任務。再跟波波說兩個詞。": "最後一個小任務。再跟我說兩個詞。",
       "看圖片，說給波波聽。一共四題。": "看圖片，說給我聽。一共四題。",
-      "今天有四個小任務。第一個，跟波波說。第二個，找出來。第三個，說一說。最後一個，再玩兩個音。": "今天有四個小任務。第一個，跟我說。第二個，找出來。第三個，說一說。最後一個，再玩兩個音。",
+      "今天有五個小任務。第一個，跟波波說。第二個，找出來。第三個，說一說。第四個，看圖說故事。最後一個，再玩兩個音。": "今天有五個小任務。第一個，跟我說。第二個，找出來。第三個，說一說。第四個，看圖說故事。最後一個，再玩兩個音。",
+      "今天有五個小任務。第一個，跟波波說。第二個，找出來。第三個，說一說。第四個，聽故事再說。最後一個，再玩兩個音。": "今天有五個小任務。第一個，跟我說。第二個，找出來。第三個，說一說。第四個，聽故事再說。最後一個，再玩兩個音。",
     };
     return generic[text] || text;
   }
@@ -555,6 +555,7 @@
 
   function resolveItem(kind, id) {
     if (kind === "articulation") return data.wordsById[id] || null;
+    if (kind === "story") return talkStory(id);
     if (kind === "comprehension") return data.comprehensionById[id] || null;
     return data.expressionById[id] || null;
   }
@@ -714,7 +715,6 @@
       stickers: renderStickers,
       stories: renderStories,
       story: renderStory,
-      picture: renderPicture,
       "listen-story": renderListenStory,
       zhuyin: renderZhuyin,
       "zhuyin-play": renderZhuyinPlay,
@@ -951,8 +951,9 @@
     const done = S.plan.tasks.filter((task) => task.done).length;
     const fruit = fruitCount();
     const tiles = [
-      ["stories", "book", "故事", false, " wide"],
-      ["games", "game", "小遊戲", !gate.ok, " wide"],
+      // No 故事 tile: 看圖說故事 and 聽故事再說 come in 說話練習; the 聽故事 reward stories open
+      // from the day-done screen.
+      ["games", "game", "小遊戲", !gate.ok, " wide full"],
       ["shop", "shop", "商店", false, ""],
       ["gacha", "gacha", "扭蛋", !gate.ok, ""],
       ["collection", "album", "收藏", false, ""],
@@ -1354,17 +1355,6 @@
     return `
       <div data-screen="stories" class="view">
         <h1>小故事</h1>
-        <h2>聽故事再說</h2>
-        <p class="whisper">先聽${esc(currentPet().name)}說故事，回答問題，再一張一張說回來。</p>
-        ${(data.listenStories || []).map((story) => `
-          <button type="button" class="story-card ls-card" data-act="ls-open" data-id="${esc(story.id)}">
-            <img class="ls-thumb" src="${esc(story.panels[0].img)}" alt="" loading="lazy">
-            <span>
-              <strong>${esc(story.title)}</strong>
-              <small>${story.panels.length} 張圖・${story.questions.length} 個問題</small>
-            </span>
-          </button>
-        `).join("")}
         <h2>聽故事</h2>
         <p class="whisper">故事是玩完之後的獎勵。點開來，${esc(currentPet().name)}會念。</p>
         ${data.stories.map((story) => {
@@ -1383,44 +1373,6 @@
     `;
   }
 
-  function currentTale() {
-    return (data.pictureStories || []).find((story) => S.tale && story.id === S.tale.id) || null;
-  }
-
-  function renderPicture() {
-    const story = currentTale();
-    if (!story || !S.tale) return renderStories();
-    const orderMode = S.tale.mode === "order";
-    const shown = orderMode ? S.tale.order.map((index) => story.panels[index]) : story.panels;
-    const highlight = S.tale.result && S.tale.result.missingIndex;
-    return `
-      <div data-screen="picture" class="view" data-mode="${orderMode ? "order" : "tell"}">
-        <p class="whisper">${esc(story.title)}</p>
-        <div class="panel-row">
-          ${(orderMode ? S.tale.placed : shown).map((panel, index) => {
-            const source = orderMode ? story.panels[panel] : panel;
-            const on = !orderMode && highlight === index;
-            return `<div class="panel-card${on ? " on" : ""}"><span>${source.emoji}</span></div>`;
-          }).join("")}
-        </div>
-        ${orderMode ? `
-          <p class="lead">${S.tale.result && S.tale.result.correct ? "順序對了，你好棒。" : "點圖片，排成故事。"}</p>
-          <div class="panel-row">
-            ${S.tale.order.map((index) => `
-              <button type="button" class="panel-card" data-act="place-panel" data-index="${index}" aria-label="第${index + 1}格">${story.panels[index].emoji}</button>
-            `).join("")}
-          </div>
-          <button type="button" class="btn btn-ghost" data-act="picture-order" data-id="${esc(story.id)}">再排一次</button>
-        ` : `
-          <p class="lead">${S.tale.result ? esc(S.tale.result.praise) : "看圖片，說一個小故事。"}</p>
-          ${S.tale.result && S.tale.result.level !== "got-it" ? `<p class="prompt">${esc(S.tale.result.prompt)}</p>` : ""}
-          <button type="button" class="btn btn-primary" data-act="tell-listen">${ico("🎤", "我來說")}</button>
-          <button type="button" class="btn btn-ghost" data-act="tell-stop">我說完了</button>
-        `}
-      </div>
-    `;
-  }
-
   function renderConsent() {
     const on = analyticsApi.consented();
     return `
@@ -1434,52 +1386,22 @@
     `;
   }
 
-  function openPicture(id, mode) {
-    const story = (data.pictureStories || []).find((item) => item.id === id);
-    if (!story) return;
-    const indexes = story.panels.map((_, index) => index);
-    S.tale = {
-      id,
-      mode,
-      order: mode === "order" ? narrativeApi.shuffle(indexes) : indexes,
-      placed: [],
-      result: null,
-    };
-    S.route = "picture";
-    render();
-    speech.speak(mode === "order" ? "把圖片排成故事的順序。" : "看圖片，說一個小故事。");
-  }
-
-  function finishTell(transcript) {
-    const story = currentTale();
-    if (!story) return;
-    const result = narrativeApi.scoreTell(story, transcript || "");
-    S.tale.result = result;
-    if (result.level === "got-it") giveCoins(3);
-    eventsApi.record({
-      itemId: story.id,
-      category: "expression",
-      focus: "",
-      attempt: 1,
-      level: result.level,
-      date: S.plan ? S.plan.date : "",
-      round: S.plan && S.plan.round ? S.plan.round : 0,
-    });
-    analyticsApi.flush();
-    render();
-    speech.speak(result.level === "got-it" ? "你把看到的都說到了。" : `${result.praise}${result.prompt}`);
-  }
-
-  // ---------- 聽故事再說 ----------
-  // The child listens to a picture story, answers three questions, then tells it back one
-  // picture at a time. Bobo listens by himself after each prompt, judges what the phone
+  // ---------- 聽故事再說・看圖說故事 ----------
+  // Both run inside 說話練習 as one daily task (daily.js), not from a button of their own.
+  // 聽故事再說: the child listens to a picture story, answers three questions, then tells it back one
+  // picture at a time. 看圖說故事: nothing is read first; the child puts the four pictures
+  // in order (排排看), then tells them one by one. Bobo listens by himself after each prompt, judges what the phone
   // heard and carries the child on: a hint, then a model sentence to repeat, then praise
   // and the next step. No adult button is needed at any point.
+
+  function talkStory(id) {
+    return data.listenStoriesById[id] || data.pictureStoriesById[id] || null;
+  }
 
   function currentLs() {
     const ls = S.ls;
     if (!ls) return null;
-    const story = data.listenStoriesById[ls.id];
+    const story = talkStory(ls.id);
     if (!story) return null;
     return { ls, story, step: ls.steps[ls.at] || null };
   }
@@ -1495,13 +1417,90 @@
       && !(S.meta && S.meta.autoListen === false);
   }
 
-  function openListenStory(id) {
-    const story = data.listenStoriesById[id];
+  // `taskId` is the daily task this story belongs to; finishing it finishes that task.
+  function openListenStory(id, taskId, intro) {
+    const story = talkStory(id);
     if (!story) return;
     clearTimeout(lsTimer);
-    S.ls = { id, steps: storyTalk.steps(story), at: 0, attempts: 0, phase: "play", say: "", heard: "", log: [], ticket: 0 };
+    S.ls = {
+      id, steps: storyTalk.steps(story), at: 0, attempts: 0, phase: "play", say: "", heard: "", log: [], ticket: 0,
+      taskId: taskId || "", placed: [], order: [],
+    };
     S.route = "listen-story";
-    runLsStep(storyTalk.LINES.start);
+    const start = story.kind === "picture" ? storyTalk.LINES.pictureStart : storyTalk.LINES.start;
+    runLsStep([intro, start].filter(Boolean).join(""));
+  }
+
+  // 排排看: the four pictures shuffled, never already in story order.
+  function shuffledPanels(story) {
+    const ids = story.panels.map((_, index) => index);
+    for (let tries = 0; tries < 8; tries += 1) {
+      const order = narrativeShuffle(ids);
+      if (order.some((id, index) => id !== index)) return order;
+    }
+    return ids.slice().reverse();
+  }
+
+  function narrativeShuffle(list) {
+    const copy = list.slice();
+    for (let i = copy.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function lsPlace(index) {
+    const cur = currentLs();
+    if (!cur || !cur.step || cur.step.type !== "order") return;
+    const { ls, story } = cur;
+    if (ls.phase !== "order" || ls.placed.includes(index)) return;
+    speech.unlock();
+    ls.placed.push(index);
+    if (ls.placed.length < story.panels.length) {
+      render();
+      return;
+    }
+    const judged = storyTalk.judgeOrder(ls.placed, ls.attempts);
+    if (judged.then === "again") ls.attempts += 1;
+    ls.phase = "feedback";
+    ls.level = judged.level;
+    ls.say = judged.line;
+    if (judged.then === "next") {
+      ls.placed = story.panels.map((_, i) => i);
+      ls.log.push({ type: "order", own: judged.own });
+      eventsApi.record({
+        itemId: `${story.id}-order`,
+        category: "story",
+        focus: "",
+        attempt: ls.attempts + 1,
+        level: judged.level === "got-it" ? "got-it" : "try",
+        date: S.plan ? S.plan.date : "",
+        round: S.plan && S.plan.round ? S.plan.round : 0,
+      });
+    }
+    if (judged.level === "got-it") giveCoins(1);
+    render();
+    chime(judged.level === "got-it" ? "got" : "try");
+    clearTimeout(lsTimer);
+    ls.ticket += 1;
+    const ticket = ls.ticket;
+    const played = speech.speak(judged.line);
+    Promise.resolve(played).then(() => {
+      lsTimer = setTimeout(() => {
+        if (!lsAlive(ls, ticket)) return;
+        if (judged.then === "next") {
+          ls.at += 1;
+          runLsStep();
+          return;
+        }
+        ls.placed = [];
+        ls.order = shuffledPanels(story);
+        ls.phase = "order";
+        ls.say = storyTalk.LINES.orderAsk;
+        render();
+      }, judged.then === "next" ? SELF_ADVANCE_DELAY : 600);
+    });
   }
 
   function runLsStep(lead) {
@@ -1526,6 +1525,15 @@
     // The first time Bobo stops mid-story, say once how 接下去 works.
     if (step.type === "fill" && !ls.steps.slice(0, ls.at).some((item) => item.type === "fill")) {
       intro = storyTalk.LINES.fillLead;
+    }
+    if (step.type === "order") {
+      ls.phase = "order";
+      ls.placed = [];
+      ls.order = shuffledPanels(story);
+      ls.say = storyTalk.LINES.orderAsk;
+      render();
+      speech.speakSeq([intro, ls.say].filter(Boolean));
+      return;
     }
     if (step.type === "listen") {
       ls.phase = "play";
@@ -1700,15 +1708,52 @@
     ls.result = storyTalk.stars(ls.log);
     giveCoins(3);
     analyticsApi.flush();
+    const task = ls.taskId && S.plan ? S.plan.tasks.find((item) => item.id === ls.taskId) : null;
+    if (task && !task.done) finishStoryTask(task);
     render();
     chime("task");
-    speech.speak(storyTalk.LINES.done);
+    const played = speech.speak(storyTalk.LINES.done);
+    if (!task) return;
+    // In 說話練習 the next small task starts by itself, as after any other task.
+    const ticket = ls.ticket;
+    Promise.resolve(played).then(() => {
+      lsTimer = setTimeout(() => {
+        if (!lsAlive(ls, ticket) || S.restAsk || S.parentCheck) return;
+        lsContinue();
+      }, REWARD_DELAY);
+    });
+  }
+
+  // The same rewards a daily task gives when its last item is done (see advance()).
+  function finishStoryTask(task) {
+    task.done = true;
+    task.cursor = task.itemIds.length;
+    store.saveDaily(S.plan);
+    const round = S.plan.round || 0;
+    if (round > 0) {
+      grant(`task|${S.plan.date}|r${round}|${task.id}`, Math.max(2, 6 - round));
+    } else {
+      grantSticker(task.id);
+      grant(`task|${S.plan.date}|r0|${task.id}`, XP_TASK);
+      grantFood(`task-${task.id}`);
+    }
+  }
+
+  function lsContinue() {
+    clearTimeout(lsTimer);
+    speech.cancel();
+    S.ls = null;
+    continueAfterReward();
   }
 
   function lsAgain() {
     const cur = currentLs();
     if (!cur || !cur.step) return;
     const { ls, story, step } = cur;
+    if (step.type === "order") {
+      if (ls.phase === "order") speech.speak(storyTalk.LINES.orderAsk);
+      return;
+    }
     clearTimeout(lsTimer);
     ls.ticket += 1;
     const ticket = ls.ticket;
@@ -1753,6 +1798,40 @@
     runLsStep();
   }
 
+  // 排排看: four empty numbered spots on top; the shuffled pictures below. Tapping a
+  // picture puts it in the next spot.
+  function renderStoryOrder(story, ls) {
+    const answered = ls.phase === "feedback";
+    const left = (ls.order || []).filter((index) => !ls.placed.includes(index));
+    return `
+      <div data-screen="listen-story" class="view ls" data-phase="${esc(ls.phase)}" data-step="order">
+        <p class="whisper">${esc(story.title)}・排排看</p>
+        <div class="ls-slots">
+          ${story.panels.map((_, slot) => {
+            const index = ls.placed[slot];
+            return index === undefined
+              ? `<span class="ls-slot"><b>${slot + 1}</b></span>`
+              : `<span class="ls-slot filled"><img src="${esc(story.panels[index].img)}" alt="第${slot + 1}格"></span>`;
+          }).join("")}
+        </div>
+        ${answered ? `
+          <div class="feedback ls-feedback" data-level="${esc(ls.level || "")}">
+            ${ls.level === "got-it" ? confetti() : ""}
+            <span class="feedback-say">${esc(ls.say)}</span>
+          </div>
+        ` : `<p class="lead ls-say">${esc(ls.say)}</p>`}
+        <div class="ls-pick">
+          ${left.map((index) => `
+            <button type="button" class="ls-pick-card" data-act="ls-place" data-index="${index}" aria-label="一張圖" ${answered ? "disabled" : ""}>
+              <img src="${esc(story.panels[index].img)}" alt="">
+            </button>
+          `).join("")}
+        </div>
+        ${answered ? "" : `<button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔊", "再聽一次")}</button>`}
+      </div>
+    `;
+  }
+
   function renderListenStory() {
     const cur = currentLs();
     if (!cur) return renderStories();
@@ -1766,14 +1845,19 @@
           <div class="ls-strip">${story.panels.map((panel) => `<img src="${esc(panel.img)}" alt="">`).join("")}</div>
           <p class="lead">故事說完了！你是說故事高手！</p>
           <p class="ls-stars" aria-label="自己說到 ${res.own} 個">${Array.from({ length: res.total }, (_, index) => `<i class="${index < res.own ? "on" : ""}"></i>`).join("")}</p>
-          <button type="button" class="btn btn-primary" data-act="ls-open" data-id="${esc(story.id)}">${ico("🔁", "再玩一次")}</button>
-          <button type="button" class="btn btn-ghost" data-act="stories">回故事</button>
+          ${ls.taskId ? `
+            <button type="button" class="btn btn-primary" data-act="ls-continue">${ico("➡️", "繼續")}</button>
+          ` : `
+            <button type="button" class="btn btn-primary" data-act="ls-open" data-id="${esc(story.id)}">${ico("🔁", "再玩一次")}</button>
+            <button type="button" class="btn btn-ghost" data-act="stories">回故事</button>
+          `}
         </div>
       `;
     }
+    if (step.type === "order") return renderStoryOrder(story, ls);
     const panelIndex = step.panel;
     const panel = story.panels[panelIndex];
-    const STAGES = { listen: "聽故事", fill: "接下去", tell: "換你說", share: "說說你自己" };
+    const STAGES = { listen: "聽故事", fill: "接下去", tell: "換你說", share: "說說你自己", order: "排排看" };
     const stage = step.type === "ask" ? `問題 ${step.index + 1}／${story.questions.length}` : STAGES[step.type] || "換你說";
     const cards = step.type === "tell" ? storyTalk.kindCards(panel, ls.hit) : [];
     const listening = ls.phase === "listening";
@@ -2620,7 +2704,7 @@
       ${renderLevelSettings()}
       <section class="card" style="padding:14px">
         <h2>這陣子想多練的聲音</h2>
-        <p>一天還是四個小任務。選了聲音之後，跟波波說的詞會從那裡挑。沒有選的話，波波會看孩子比較常沒說到的音。每天換一組，做完還可以再練。</p>
+        <p>一天還是五個小任務。選了聲音之後，跟波波說的詞會從那裡挑。沒有選的話，波波會看孩子比較常沒說到的音。每天換一組，做完還可以再練。</p>
         ${S.plan.tasks.some((task) => task.done || task.cursor) ? `<p>今天已經開始了，新選的聲音從明天開始。</p>` : ""}
         <p class="whisper">這是家裡的練習，不是評估，也不能代替語言治療師。</p>
         <button type="button" class="chip ${S.meta.focusMode !== "pick" ? "on" : ""}" data-act="focus-auto">跟著孩子需要的音</button>
@@ -2653,7 +2737,7 @@
         <h2>關於</h2>
         <p class="disclaimer">${esc(data.disclaimer)}</p>
         ${data.tips.map((tip) => `<p>${esc(tip)}</p>`).join("")}
-        <p>每天四個小任務，大約五到十分鐘。每一天、每個小朋友的題目都不一樣。做完還可以再練一輪，不限次數。再練的貼紙和食物會少一點，已經拿到的不會少。</p>
+        <p>每天五個小任務，大約十分鐘。每一天、每個小朋友的題目都不一樣。做完還可以再練一輪，不限次數。再練的貼紙和食物會少一點，已經拿到的不會少。</p>
       </section>
     `;
   }
@@ -2909,6 +2993,14 @@
         return;
       }
       startTask(next, speakNow);
+      return;
+    }
+    if (task.kind === "story") {
+      // 看圖說故事 or 聽故事再說: one whole story is the task.
+      S.session = null;
+      S.restAsk = false;
+      openListenStory(items[0].id, task.id, task.speak);
+      if (!speakNow) speech.cancel();
       return;
     }
     S.session = baseSession({
@@ -3555,7 +3647,7 @@
       store.saveMeta(S.meta);
       S.route = "home";
       render();
-      speech.speak("我是波波。今天有四個小任務。準備好就開始。");
+      speech.speak("我是波波。今天有五個小任務。準備好就開始。");
       return;
     }
     if (act === "home" || act === "rest-yes") {
@@ -3569,8 +3661,10 @@
     }
     if (act === "start-day") { onStartDay(); return; }
     if (act === "hear-plan") {
-      const line = S.plan.tasks.map((task, index) => `${["第一個", "第二個", "第三個", "最後一個"][index]}，${task.title}。`).join("");
-      speech.speak(`今天有四個小任務。${line}`);
+      const names = ["第一個", "第二個", "第三個", "第四個", "第五個"];
+      const count = ["", "一", "兩", "三", "四", "五"][S.plan.tasks.length] || "五";
+      const line = S.plan.tasks.map((task, index) => `${index === S.plan.tasks.length - 1 ? "最後一個" : names[index]}，${task.title}。`).join("");
+      speech.speak(`今天有${count}個小任務。${line}`);
       return;
     }
     if (act === "begin") { enterPrompt(true); return; }
@@ -3698,6 +3792,8 @@
     if (act === "ls-stop") { speech.stopListen(); return; }
     if (act === "ls-again") { lsAgain(); return; }
     if (act === "ls-next") { lsNext(); return; }
+    if (act === "ls-place") { lsPlace(Number(el.dataset.index)); return; }
+    if (act === "ls-continue") { lsContinue(); return; }
     if (act === "zhuyin") { openZhuyinList(); return; }
     if (act === "zy-open") { openZhuyin(); return; }
     if (act === "zy-level") { setZyLevel(el.dataset.id); return; }
@@ -3708,55 +3804,6 @@
     if (act === "zy-next") { zyNext(); return; }
     if (act === "zy-card") { zyPick(el.dataset.sym); return; }
     if (act === "zy-word") { zySayWord(); return; }
-    if (act === "picture-tell" || act === "picture-order") {
-      openPicture(el.dataset.id, act === "picture-order" ? "order" : "tell");
-      return;
-    }
-    if (act === "tell-listen") {
-      speech.unlock();
-      S.tale.listening = true;
-      render();
-      speech.listen({ ms: 20000, long: true, onPartial(text) {
-        const node = document.querySelector("[data-caption]");
-        if (node && text) node.textContent = text;
-      } }).then((result) => {
-        if (!S.tale) return;
-        S.tale.listening = false;
-        finishTell(result && result.ok ? result.transcript : "");
-      });
-      return;
-    }
-    if (act === "tell-stop") { speech.stopListen(); return; }
-    if (act === "place-panel") {
-      const index = Number(el.dataset.index);
-      if (!S.tale || S.tale.placed.includes(index)) return;
-      S.tale.placed.push(index);
-      S.tale.order = S.tale.order.filter((item) => item !== index);
-      if (S.tale.placed.length === currentTale().panels.length) {
-        const scored = narrativeApi.scoreOrder(S.tale.placed);
-        S.tale.result = scored;
-        if (scored.correct) {
-          giveCoins(3);
-          speech.speak("順序對了，你好棒。");
-        } else {
-          speech.speak("這一格再看看。");
-          S.tale.placed = [];
-          S.tale.order = narrativeApi.shuffle(currentTale().panels.map((_, i) => i));
-        }
-        eventsApi.record({
-          itemId: S.tale.id,
-          category: "expression",
-          focus: "",
-          attempt: 1,
-          level: scored.correct ? "got-it" : "try",
-          date: S.plan ? S.plan.date : "",
-          round: 0,
-        });
-        analyticsApi.flush();
-      }
-      render();
-      return;
-    }
     if (act === "analytics-toggle") {
       analyticsApi.setConsent(!analyticsApi.consented());
       render();
