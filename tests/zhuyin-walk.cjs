@@ -207,5 +207,8 @@ const bigSym = () => (q(".zy-big") || {}).textContent;
   click(`.zy-spell[data-sym="${asked.sym}"]`);
   await sleep(30);
   check(phase() === "feedback" && !!q(".zy-spell.ok"), "the right spelling is marked");
+  const box = JSON.parse(w.localStorage.getItem("bobo.analytics.v1") || "{}");
+  const day = Object.values(box.days || {})[0];
+  check(!!day && day.counts.zhuyin > 0, "注音 answers count in today's anonymous summary");
   process.exit();
 })();
