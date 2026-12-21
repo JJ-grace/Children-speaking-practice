@@ -1477,6 +1477,7 @@
     if (judged.then === "next") {
       ls.placed = story.panels.map((_, i) => i);
       ls.log.push({ type: "order", own: judged.own });
+      ls.stepLogged = true;
       eventsApi.record({
         itemId: `${story.id}-order`,
         category: "story",
@@ -1522,6 +1523,7 @@
     ls.heard = "";
     ls.micNote = "";
     ls.hit = [];
+    ls.stepLogged = false;
     if (!step) {
       finishLs();
       return;
@@ -1602,7 +1604,7 @@
           if (node && text) node.textContent = text;
         },
       };
-      if (step.type === "tell" || step.type === "share") {
+      if (step.type === "tell" || step.type === "share" || step.type === "quiz") {
         opts.ms = 15000;
         opts.long = true;
       }
@@ -1654,12 +1656,16 @@
     if (step.type === "ask") judged = storyTalk.judgeAnswer(story.questions[step.index], transcript, opts);
     else if (step.type === "fill") judged = storyTalk.judgeAnswer(story.fills[step.index], transcript, opts);
     else if (step.type === "share") judged = storyTalk.judgeShare(transcript, opts);
+    else if (step.type === "quiz") judged = storyTalk.judgeQuiz(story.panels[step.panel], transcript, opts);
     else judged = storyTalk.judgeTell(story.panels[step.panel], transcript, opts);
     if (step.type === "tell") ls.hit = judged.hit || [];
     if (judged.level !== "got-it") ls.attempts += 1;
+    // A story never waits on a grown-up: when the microphone only needs a tap, the child
+    // tries again with 我來說; when it cannot be used, the pet says the sentence and goes on.
     const self = flowApi.selfPacedStep(judged.level, ls.attempts, {
       reason: reason || undefined,
-      canListen: lsCanAutoListen(),
+      canListen: lsCanAutoListen() || speech.recognitionSupported(),
+      retryAfter: flowApi.STORY_RETRY_AFTER,
     });
     const reply = storyTalk.respond(story, step, judged, ls.attempts, self);
     ls.heard = judged.heard;
@@ -1669,6 +1675,7 @@
     ls.level = judged.level;
     if (reply.then !== "listen") {
       ls.log.push({ type: step.type, own: reply.own });
+      ls.stepLogged = true;
       eventsApi.record({
         itemId: `${story.id}-${step.type}-${step.type === "ask" || step.type === "fill" ? step.index + 1 : step.panel + 1}`,
         category: "story",
@@ -1685,10 +1692,9 @@
     ls.ticket += 1;
     const ticket = ls.ticket;
     const played = speech.speak(reply.line);
-    if (reply.then === "wait") return;
     Promise.resolve(played).then(() => {
       if (!lsAlive(ls, ticket)) return;
-      if (reply.then === "next") {
+      if (reply.then === "next" || reply.then === "wait") {
         lsTimer = setTimeout(() => {
           if (!lsAlive(ls, ticket)) return;
           ls.at += 1;
@@ -1798,7 +1804,7 @@
     const { ls, step } = cur;
     clearTimeout(lsTimer);
     speech.cancel();
-    if (step && step.type !== "listen" && ls.phase !== "feedback") {
+    if (step && step.type !== "listen" && !ls.stepLogged) {
       // Moving on without a heard answer still keeps the record honest: not on their own.
       ls.log.push({ type: step.type, own: false });
     }
@@ -1835,7 +1841,10 @@
             </button>
           `).join("")}
         </div>
-        ${answered ? "" : `<button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔊", "再聽一次")}</button>`}
+        ${answered ? (ls.level === "got-it" ? `<button type="button" class="btn btn-primary ls-big" data-act="ls-next">${ico("➡️", "下一個")}</button>` : "") : `
+          <button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔊", "再聽一次")}</button>
+          <button type="button" class="btn btn-tiny" data-act="ls-next">${ico("➡️", "下一個")}</button>
+        `}
       </div>
     `;
   }
@@ -1865,7 +1874,7 @@
     if (step.type === "order") return renderStoryOrder(story, ls);
     const panelIndex = step.panel;
     const panel = story.panels[panelIndex];
-    const STAGES = { listen: "聽故事", fill: "接下去", tell: "換你說", share: "說說你自己", order: "排排看" };
+    const STAGES = { listen: "聽故事", fill: "接下去", tell: "換你說", share: "說說你自己", order: "排排看", quiz: "問題" };
     const stage = step.type === "ask" ? `問題 ${step.index + 1}／${story.questions.length}` : STAGES[step.type] || "換你說";
     const cards = step.type === "tell" ? storyTalk.kindCards(panel, ls.hit) : [];
     const listening = ls.phase === "listening";
@@ -1902,9 +1911,12 @@
           <button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔊", "再聽一次")}</button>
         ` : listening ? `
           <button type="button" class="btn btn-gold mic-live ls-big" data-act="ls-stop">${ico("🎤", "我說完了")}</button>
+        ` : ls.phase === "feedback" && ls.level === "got-it" ? `
+          <button type="button" class="btn btn-primary ls-big" data-act="ls-next">${ico("➡️", "下一個")}</button>
         ` : `
           <button type="button" class="btn btn-primary ls-big" data-act="ls-mic">${ico("🎤", "我來說")}</button>
           <button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔊", "再聽一次")}</button>
+          <button type="button" class="btn btn-tiny" data-act="ls-next">${ico("➡️", "下一個")}</button>
         `}
       </div>
     `;

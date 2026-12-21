@@ -88,11 +88,24 @@ const story = dataNode.pictureStoriesById[STORY];
     // 聽故事再說 (STORY=kite): the same task starts by reading the first picture.
     check(await until(() => stepType() === "listen"), "說話練習 goes straight to 聽故事再說: the pet reads first");
     check(await until(() => spoken.includes("我們來聽故事。看圖片，聽波波說。")) && spoken.some((line) => /^第[四五]個小任務。$/.test(line)), "the pet says which small task it is");
+    // 聽完回答問題: each picture is read, then one question about it; 8 steps in all.
+    const ls = dataNode.listenStoriesById[STORY];
+    for (let i = 0; i < 4; i += 1) {
+      answer = () => (i === 2 ? "嗯" : ls.panels[i].text);
+      check(await until(() => stepType() === "quiz" && phase() === "listening" && q(".ls-scene").getAttribute("src") === ls.panels[i].img, 20000), `picture ${i + 1}: read, then its question`);
+      check(spoken.includes(ls.panels[i].hint), `picture ${i + 1} asks: ${ls.panels[i].hint}`);
+      if (i === 2) {
+        check(await until(() => spoken.includes(ls.panels[3].text), 25000) && spoken.includes(ls.panels[2].text), "a question missed twice is said together, then the story goes on");
+      }
+    }
+    check(await until(() => phase() === "done", 30000), "the story ends after the 4 pictures and their questions");
+    check(!spoken.some((line) => line === "故事說完了。換你回答問題囉。" || line === "現在換你當說故事的人。一張一張說給波波聽。"), "no separate question round and no telling back from the start");
     process.exit(process.exitCode || 0);
   }
   check(await until(() => stepType() === "order"), "說話練習 goes straight to the story task: 排排看 first");
   check(doc.querySelectorAll(".ls-slot").length === 4 && doc.querySelectorAll(".ls-pick-card").length === 4, "four numbered spots and four pictures to tap");
   check(!q('[data-act="parent"]') && !/做到了/.test(screen()), "no grown-up button");
+  check(!!q('[data-act="ls-next"]') && /下一個/.test(q('[data-act="ls-next"]').textContent), "排排看 has a 下一個 button (TY: 看圖說故事沒有下一個的鈕)");
   await until(() => spoken.includes("點圖片，排成故事的順序。"));
   check(spoken.some((line) => /^第[四五]個小任務。$/.test(line)) && spoken.includes("我們來看圖說故事。先把圖片排好順序。"), "the pet says which small task it is and how to play");
   // Wrong order first.
@@ -105,19 +118,32 @@ const story = dataNode.pictureStoriesById[STORY];
   check(await until(() => phase() === "order" && doc.querySelectorAll(".ls-pick-card").length === 4), "the pictures come back to try again");
   [0, 1, 2, 3].forEach(tapImg);
   check(screen().includes("排對了"), "the right order: 排對了！");
+  check(!!q('.btn-primary[data-act="ls-next"]'), "the right order shows a big 下一個 at once");
   check(await until(() => stepType() === "tell"), "then the child tells the pictures");
+  check(await until(() => phase() === "prompt" && !!q('[data-act="ls-next"]'), 6000), "telling a picture has a 下一個 button too");
   for (let i = 0; i < 4; i += 1) {
-    answer = () => (i === 1 ? "嗯" : story.panels[i].text);
+    answer = () => (i === 1 || i === 2 ? "嗯" : story.panels[i].text);
     const ok = await until(() => q(".ls-scene") && q(".ls-scene").getAttribute("src") === story.panels[i].img && phase() === "listening", 15000);
     check(ok, `picture ${i + 1} listens by itself`);
+    if (i === 0) {
+      check(await until(() => phase() === "feedback", 6000) && !!q('.btn-primary[data-act="ls-next"]') && !q('[data-act="ls-mic"]') && !q('[data-act="ls-again"]'),
+        "a right answer shows only a big 下一個 (TY: 答對的時候，應該要馬上跳出下一題的鈕)");
+    }
     if (i === 1) {
       // A miss gets a hint; then the child tells it.
       await until(() => phase() === "feedback", 6000);
       answer = () => story.panels[1].text;
     }
+    if (i === 2) {
+      // Not caught twice: the pet guides twice, then says it together and goes on.
+      const moved = await until(() => q(".ls-scene") && q(".ls-scene").getAttribute("src") === story.panels[3].img, 20000);
+      const together = spoken.findIndex((line, k) => line === "沒關係，我們一起說：" && spoken[k + 1] === story.panels[2].text);
+      check(moved && together > 0, "a picture not caught twice is said together, then the story goes on (引導兩次就好)");
+    }
   }
   check(await until(() => phase() === "done", 30000), "the story ends with stars");
-  check(spoken.some((line) => line.startsWith("再想一想") || line.startsWith("說多一點點")), "a picture the child could not tell gets a hint first");
+  check(doc.querySelectorAll(".ls-stars i").length === 5, "five stars to earn: 排排看 and four pictures");
+  check(spoken.includes(story.panels[1].hint), "a picture the child could not tell gets a question about it first (TY: 引導要用問問題的)");
   const saved = JSON.parse(w.localStorage.getItem(`bobo.daily.v1.${kid}`));
   check(saved.tasks.find((task) => task.id === "story").done, "the story task is done in today's plan");
   check(await until(() => q('[data-screen="session"]') || /再玩兩個音|再跟/.test(screen()), 12000), "說話練習 goes on to the last small task by itself");
