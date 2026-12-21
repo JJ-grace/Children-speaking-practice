@@ -707,6 +707,9 @@
   }
 
   function render() {
+    // 匿名使用摘要: today's row goes out on the home screen and after each small task. flush()
+    // sends nothing when the row has not changed.
+    if (S.route === "home" || (S.route === "session" && S.session && S.session.phase === "reward")) analyticsApi.flush();
     const app = document.getElementById("app");
     const views = {
       who: renderWho,
@@ -1384,11 +1387,12 @@
     const on = analyticsApi.consented();
     return `
       <section class="card" style="padding:14px" data-screen="consent">
-        <h2>匿名練習紀錄</h2>
-        <p>預設是關掉的。打開之後，這支手機會送出：做了哪一題、哪一個音、有沒有說對、日期，還有兩組看不出是誰的編號。</p>
-        <p>不會送出名字，不會送出孩子說的話，也不會送出錄音。</p>
-        <p>這是為了以後知道哪些題目比較需要多練。可以隨時關掉。紀錄留在這支手機，沒有網路時會等一下再送。</p>
-        <button type="button" class="chip ${on ? "on" : ""}" data-act="analytics-toggle">${on ? "已打開，點一下關掉" : "願意匿名分享"}</button>
+        <h2>匿名使用摘要</h2>
+        <p>預設是打開的，不想分享可以在這裡關掉。</p>
+        <p>打開時，這支手機每天只送一筆摘要：日期、app 版本、今天說話練習、故事、認識注音和小遊戲各做了幾題，還有兩組看不出是誰的編號（一組代表這支手機，一組代表小朋友）。</p>
+        <p>不會送名字、孩子說的話或錄音。摘要裡也沒有是哪一題、幾點練的。</p>
+        <p>這是為了知道有多少小朋友在用。打開 app、做完一個小任務、回到首頁時會更新今天那一筆；沒有網路時先留在手機，下次再送。</p>
+        <button type="button" class="chip ${on ? "on" : ""}" data-act="analytics-toggle">${on ? "已打開，點一下關掉" : "已關掉，點一下打開"}</button>
       </section>
     `;
   }
@@ -3913,6 +3917,15 @@
       render();
       return;
     }
+    eventsApi.record({
+      itemId: `game-${game.kind}`,
+      category: "minigame",
+      focus: "",
+      attempt: 1,
+      level: "got-it",
+      date: S.plan.date,
+      round: S.plan.round || 0,
+    });
     const sess = baseSession({ mode: "daily", taskId: task.id, kind: "game", title: task.title, phase: "reward" });
     S.session = sess;
     S.route = "session";

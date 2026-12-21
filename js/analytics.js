@@ -4,18 +4,27 @@
   root.BOBO = root.BOBO || {};
   root.BOBO.analytics = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
-  const ENDPOINT = "https://txwludwjmknmowukiqyy.supabase.co/rest/v1/practice_events";
+  // 匿名使用摘要 (TY 2026-12-21: 預設打開，「不用送每題的細節」).
+  // Each phone sends one row per child per day: a random phone id, a random child id, the date,
+  // the app version and how many items of each kind were done. No names, no words, no audio,
+  // no question ids and no time of day. The same row is updated when more is done that day.
+  const ENDPOINT = "https://txwludwjmknmowukiqyy.supabase.co/rest/v1/rpc/usage_report";
   const API_KEY = "sb_publishable_2JIo3-4mb5KcoQTZW4VZLg_CG6bsPw5";
-  const VERSION = "1.0.0";
-  const KEYS = ["device_id", "profile_id", "app_version", "item_id", "category", "target_sound", "attempt", "result", "correct", "round_type", "practice_date"];
-  const CATEGORIES = ["articulation", "comprehension", "expression", "game"];
-  const RESULTS = ["got-it", "close", "try", "none"];
-  const SOUNDS = {
-    zh: "ㄓ", ch: "ㄔ", sh: "ㄕ", r: "ㄖ", z: "ㄗ", c: "ㄘ", s: "ㄙ",
-    j: "ㄐ", q: "ㄑ", x: "ㄒ", g: "ㄍ", k: "ㄎ", f: "ㄈ", h: "ㄏ",
-    l: "ㄌ", n: "ㄋ", nasal: "ㄣ／ㄥ", tone: "聲調",
-    p: "ㄆ", b: "ㄅ", m: "ㄇ", d: "ㄉ", t: "ㄊ",
+  const VERSION = "2.0.0";
+  const KINDS = ["speech", "story", "zhuyin", "minigame"];
+  // 說話練習's own areas all count as speech; story = 看圖說故事／聽故事再說, zhuyin = 認識注音,
+  // minigame = the small games inside 說話練習.
+  const KIND_OF = {
+    articulation: "speech",
+    comprehension: "speech",
+    expression: "speech",
+    game: "speech",
+    story: "story",
+    zhuyin: "zhuyin",
+    minigame: "minigame",
   };
+  const KEEP_DAYS = 7;
+  const MAX_COUNT = 2000;
 
   function uuid(rng) {
     const random = typeof rng === "function" ? rng : Math.random;
@@ -24,15 +33,6 @@
     bytes[8] = (bytes[8] % 64) + 128;
     const hex = bytes.map((value) => value.toString(16).padStart(2, "0")).join("");
     return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-  }
-
-  function taipeiHour(now) {
-    const parts = new Intl.DateTimeFormat("en-US", {
-      timeZone: "Asia/Taipei",
-      hour: "2-digit",
-      hourCycle: "h23",
-    }).formatToParts(now || new Date());
-    return parts.find((part) => part.type === "hour").value;
   }
 
   function taipeiDate(now) {
@@ -52,55 +52,24 @@
     return Date.UTC(bits[0], bits[1] - 1, bits[2]) / 86400000;
   }
 
-  function dateOk(practiceDate, today) {
-    const a = dayNumber(practiceDate);
-    const b = dayNumber(today);
-    if (a == null || b == null) return false;
-    return a >= b - 7 && a <= b + 1;
+  function kindOf(category) {
+    return KIND_OF[String(category || "")] || null;
   }
 
-  function soundOf(focus) {
-    const raw = String(focus || "");
-    if (!raw) return null;
-    if (SOUNDS[raw]) return SOUNDS[raw];
-    if (raw.length <= 16) return raw;
-    return null;
-  }
-
-  function toRow(event, ctx) {
-    const itemId = String((event && event.itemId) || "");
-    if (!/^[A-Za-z0-9_.:-]{1,64}$/.test(itemId)) return null;
-    const category = String((event && event.category) || "");
-    if (!CATEGORIES.includes(category)) return null;
-    const result = String((event && event.level) || "");
-    if (!RESULTS.includes(result)) return null;
-    const attempt = Math.max(1, Number(event && event.attempt) || 1);
-    if (attempt > 10) return null;
-    const today = ctx.today;
-    const practiceDate = String((event && event.date) || today || "");
-    if (!dateOk(practiceDate, today)) return null;
-    const roundType = (event && (event.round > 0 || event.source === "extra")) ? "extra" : "daily";
-    const row = {
-      device_id: ctx.deviceId,
-      profile_id: ctx.profileId,
-      app_version: VERSION,
-      item_id: itemId,
-      category,
-      target_sound: soundOf(event && event.focus),
-      attempt,
-      result,
-      correct: result === "got-it",
-      round_type: roundType,
-      practice_date: practiceDate,
+  // What leaves the phone for one day: only these keys.
+  function toReport(day) {
+    const counts = day.counts || {};
+    const n = (kind) => Math.min(MAX_COUNT, Math.max(0, Number(counts[kind]) || 0));
+    return {
+      p_device: day.deviceId,
+      p_profile: day.profileId,
+      p_date: day.date,
+      p_version: VERSION,
+      p_speech: n("speech"),
+      p_story: n("story"),
+      p_zhuyin: n("zhuyin"),
+      p_minigame: n("minigame"),
     };
-    KEYS.forEach((key) => { if (!Object.prototype.hasOwnProperty.call(row, key)) row[key] = null; });
-    return row;
-  }
-
-  function sameKeys(rows) {
-    if (!rows.length) return true;
-    const first = Object.keys(rows[0]).join("|");
-    return rows.every((row) => Object.keys(row).join("|") === first && KEYS.every((key) => Object.prototype.hasOwnProperty.call(row, key)));
   }
 
   function createAnalytics(deps) {
@@ -117,81 +86,102 @@
         const raw = storage.getItem(KEY);
         const saved = raw ? JSON.parse(raw) : null;
         if (saved && typeof saved === "object") {
-          saved.queue = Array.isArray(saved.queue) ? saved.queue : [];
-          saved.profiles = saved.profiles && typeof saved.profiles === "object" ? saved.profiles : {};
-          saved.consented = Boolean(saved.consented);
-          saved.sentHour = saved.sentHour || "";
-          saved.sentCount = Number(saved.sentCount) || 0;
-          if (!saved.deviceId) saved.deviceId = uuid(random);
-          return saved;
+          // On unless a parent turned it off. Saves from before this have no `choice`: a saved
+          // `consented: true` was a parent's yes; a saved `consented: false` was the old default
+          // and cannot be told apart from a later 「關掉」, so it is read as never chosen (on).
+          const choice = saved.choice === "on" || saved.choice === "off" ? saved.choice : (saved.consented ? "on" : "");
+          return {
+            choice,
+            deviceId: saved.deviceId || uuid(random),
+            profiles: saved.profiles && typeof saved.profiles === "object" ? saved.profiles : {},
+            // The old per-question queue (saved.queue) is dropped: nothing per question is sent now.
+            days: saved.days && typeof saved.days === "object" ? saved.days : {},
+          };
         }
       } catch (err) { /* keep a fresh box */ }
-      return { consented: false, deviceId: uuid(random), profiles: {}, queue: [], sentHour: "", sentCount: 0 };
-    }
-
-    function save(state) {
-      try { storage.setItem(KEY, JSON.stringify(state)); } catch (err) { /* full storage stays silent */ }
+      return { choice: "", deviceId: uuid(random), profiles: {}, days: {} };
     }
 
     let state = load();
+
+    function save() {
+      try { storage.setItem(KEY, JSON.stringify(state)); } catch (err) { /* full storage stays silent */ }
+    }
+
+    save();
+
+    const consented = () => state.choice !== "off";
+
+    function trim(date) {
+      const todayNum = dayNumber(date);
+      Object.keys(state.days).forEach((key) => {
+        const num = dayNumber(state.days[key] && state.days[key].date);
+        if (num == null || todayNum == null || num < todayNum - KEEP_DAYS) delete state.days[key];
+      });
+    }
+
+    // The row for this child today. It is made when the app is opened, so a child who only
+    // looks around is counted too.
+    function today() {
+      if (!consented() || !profileKey || !state.profiles[profileKey]) return null;
+      const date = taipeiDate(now());
+      const profileId = state.profiles[profileKey];
+      const key = `${profileId}|${date}`;
+      if (!state.days[key]) {
+        state.days[key] = {
+          deviceId: state.deviceId,
+          profileId,
+          date,
+          counts: { speech: 0, story: 0, zhuyin: 0, minigame: 0 },
+          seen: {},
+          change: 1,
+          sent: 0,
+        };
+        trim(date);
+        save();
+      }
+      return state.days[key];
+    }
 
     function noteProfile(localId) {
       profileKey = String(localId || "");
       if (!profileKey) return "";
       if (!state.profiles[profileKey]) {
         state.profiles[profileKey] = uuid(random);
-        save(state);
+        save();
       }
+      today();
       return state.profiles[profileKey];
     }
 
     function setConsent(on) {
-      state.consented = Boolean(on);
-      if (!state.consented) state.queue = [];
-      save(state);
-      if (state.consented) flush();
+      state.choice = on ? "on" : "off";
+      if (!on) state.days = {};
+      save();
+      if (on) {
+        today();
+        flush();
+      }
     }
 
-    function trim(today) {
-      const todayNum = dayNumber(today);
-      state.queue = state.queue.filter((item) => {
-        const queued = dayNumber(String(item.queuedAt || "").slice(0, 10));
-        const practice = dayNumber(item.row && item.row.practice_date);
-        const stamp = practice == null ? queued : practice;
-        return stamp != null && todayNum != null && stamp >= todayNum - 7;
-      }).slice(-200);
-    }
-
+    // One more item of a kind. The same item twice in a day counts once. The item id stays on
+    // this phone only, to tell repeats apart; it is never sent.
     function enqueue(event) {
-      if (!state.consented || !profileKey) return null;
-      const row = toRow(event, {
-        deviceId: state.deviceId,
-        profileId: state.profiles[profileKey],
-        today: taipeiDate(now()),
-      });
-      if (!row || !state.profiles[profileKey]) return null;
-      state.queue.push({ row, queuedAt: taipeiDate(now()) });
-      trim(taipeiDate(now()));
-      save(state);
-      return row;
+      const kind = kindOf(event && event.category);
+      if (!kind) return null;
+      const day = today();
+      if (!day) return null;
+      const item = `${kind}:${String((event && event.itemId) || "").slice(0, 80)}`;
+      if (day.seen[item]) return day.counts;
+      day.seen[item] = 1;
+      day.counts[kind] = Math.min(MAX_COUNT, (day.counts[kind] || 0) + 1);
+      day.change += 1;
+      save();
+      return day.counts;
     }
 
-    function flush() {
-      if (!state.consented || sending || !fetchImpl) return Promise.resolve(false);
-      const today = taipeiDate(now());
-      trim(today);
-      const hour = `${today}T${taipeiHour(now())}`;
-      if (state.sentHour !== hour) {
-        state.sentHour = hour;
-        state.sentCount = 0;
-      }
-      const room = Math.max(0, 300 - state.sentCount);
-      const batch = state.queue.slice(0, Math.min(20, room)).map((item) => item.row);
-      if (!batch.length || !sameKeys(batch)) {
-        save(state);
-        return Promise.resolve(false);
-      }
-      sending = true;
+    function send(day) {
+      const change = day.change;
       return Promise.resolve(fetchImpl(ENDPOINT, {
         method: "POST",
         headers: {
@@ -200,21 +190,37 @@
           "Content-Type": "application/json",
           Prefer: "return=minimal",
         },
-        body: JSON.stringify(batch.length === 1 ? batch[0] : batch),
+        body: JSON.stringify(toReport(day)),
       })).then((response) => {
-        sending = false;
-        if (response && response.ok) {
-          state.queue = state.queue.slice(batch.length);
-          state.sentCount += batch.length;
-          save(state);
-          return true;
-        }
-        save(state);
-        return false;
-      }).catch(() => {
-        sending = false;
-        return false;
+        if (!(response && response.ok)) return false;
+        day.sent = change;
+        save();
+        return true;
       });
+    }
+
+    // Sends every day row (today's and any earlier one that could not go out) that changed since
+    // it was last sent. Rows stay on the phone when offline and go out on a later try.
+    function flush() {
+      if (!consented() || sending || !fetchImpl) return Promise.resolve(false);
+      today();
+      trim(taipeiDate(now()));
+      const waiting = Object.keys(state.days)
+        .map((key) => state.days[key])
+        .filter((day) => day && day.sent !== day.change)
+        .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      if (!waiting.length) return Promise.resolve(false);
+      sending = true;
+      let ok = true;
+      return waiting.reduce((chain, day) => chain.then(() => (ok ? send(day).then((done) => { ok = done; }) : null)), Promise.resolve())
+        .then(() => {
+          sending = false;
+          return ok;
+        })
+        .catch(() => {
+          sending = false;
+          return false;
+        });
     }
 
     function install(events) {
@@ -224,12 +230,13 @@
     return {
       endpoint: ENDPOINT,
       setConsent,
-      consented: () => state.consented,
+      consented,
+      choice: () => state.choice,
       noteProfile,
       enqueue,
       flush,
       install,
-      queue: () => state.queue.map((item) => item.row),
+      days: () => Object.keys(state.days).map((key) => toReport(state.days[key])),
       deviceId: () => state.deviceId,
     };
   }
@@ -237,12 +244,12 @@
   return {
     ENDPOINT,
     API_KEY,
-    KEYS,
+    VERSION,
+    KINDS,
     uuid,
     taipeiDate,
-    toRow,
-    sameKeys,
+    kindOf,
+    toReport,
     createAnalytics,
-    soundOf,
   };
 });
