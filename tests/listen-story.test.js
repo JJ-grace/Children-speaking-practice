@@ -134,7 +134,7 @@ test("sharing has no wrong answer: anything heard is thanked, silence gets one m
   assert.deepEqual(talk.stars([{ type: "share", own: false }, { type: "fill", own: true }]), { own: 1, total: 1, coins: 4 });
 });
 
-test("telling back: the idea cards light up, and 說多一點點 asks about what is missing", () => {
+test("telling back: the idea cards light up, and the hint is a question about the picture", () => {
   const panel = kite.panels[0]; // who, who, what, where
   const judged = talk.judgeTell(panel, "風箏", opts);
   assert.equal(judged.level, "close");
@@ -142,27 +142,29 @@ test("telling back: the idea cards light up, and 說多一點點 asks about what
   assert.deepEqual(cards.map((card) => [card.label, card.on]), [["誰", false], ["在哪裡", false], ["發生什麼", true]]);
   assert.equal(talk.missingAsk(panel, judged), "這張圖裡有誰？");
   const reply = talk.respond(kite, { type: "tell", panel: 0 }, judged, 1, flow.selfPacedStep("close", 1, { canListen: true }));
-  assert.equal(reply.line, "說多一點點。這張圖裡有誰？");
+  assert.equal(reply.line, kite.panels[0].hint);
+  assert.match(reply.line, /？$/);
 });
 
-test("a child alone is carried on: hint, then Bobo's model, then praise and next", () => {
+test("a child alone is carried on: a question, then said together and next (TY: 挑戰兩次就往下)", () => {
   const step = { type: "tell", panel: 1 };
   const miss = { level: "close" };
   const run = (attempts, reason) => talk.respond(kite, step, miss, attempts,
-    flow.selfPacedStep(miss.level, attempts, { reason, canListen: true }));
+    flow.selfPacedStep(miss.level, attempts, { reason, canListen: true, retryAfter: flow.STORY_RETRY_AFTER }));
 
   const first = run(1);
   assert.equal(first.then, "listen");
-  assert.match(first.line, /說多一點點/);
+  assert.equal(first.line, kite.panels[1].hint);
 
   const second = run(2);
-  assert.equal(second.then, "listen");
-  assert.equal(second.modeled, true);
-  assert.ok(second.line.endsWith(kite.panels[1].text));
+  assert.equal(second.then, "next");
+  assert.equal(second.line, `${talk.LINES.together}${kite.panels[1].text}`);
 
-  const third = run(3);
-  assert.equal(third.then, "next");
-  assert.ok(third.line.endsWith(kite.panels[1].text));
+  // A question in 聽故事再說 also goes on after two tries.
+  const ask = { type: "ask", index: 0, panel: 0 };
+  const asked = talk.respond(kite, ask, { level: "try" }, 2,
+    flow.selfPacedStep("try", 2, { canListen: true, retryAfter: flow.STORY_RETRY_AFTER }));
+  assert.equal(asked.then, "next");
 
   const right = talk.respond(kite, step, { level: "got-it" }, 0, flow.selfPacedStep("got-it", 0));
   assert.deepEqual([right.then, right.own], ["next", true]);

@@ -63,7 +63,7 @@ test("排排看: right goes on, a first wrong order is tried again, then put in 
   assert.equal(talk.judgeOrder([0, 1, 2, 3], 1).own, false);
 });
 
-test("telling a picture: who and what is enough, one word gets a hint, a miss gets the model", () => {
+test("telling a picture: who and what is enough, a miss gets a question, the second miss is said together", () => {
   const story = data.pictureStoriesById["pic-camp"];
   const panel = story.panels[2];
   assert.equal(talk.judgeTell(panel, "颳大風，帳篷倒了，熊貓好害怕", opts).level, "got-it");
@@ -72,9 +72,10 @@ test("telling a picture: who and what is enough, one word gets a hint, a miss ge
   const step = { type: "tell", panel: 2 };
   const hint = talk.respond(story, step, close, 1, { then: "retry" });
   assert.equal(hint.then, "listen");
-  assert.match(hint.line, /^說多一點點。/);
-  const model = talk.respond(story, step, talk.judgeTell(panel, "嗯", opts), 2, { then: "retry" });
-  assert.equal(model.line, `${talk.LINES.repeat}${panel.text}`);
+  assert.equal(hint.line, "晚上颳起大風，帳篷怎麼了？熊貓覺得怎麼樣？");
+  const together = talk.respond(story, step, talk.judgeTell(panel, "嗯", opts), 2, { then: "advance", effort: true });
+  assert.equal(together.line, `${talk.LINES.together}${panel.text}`);
+  assert.equal(together.then, "next");
 });
 
 test("every picture-story line is recorded", () => {
@@ -92,4 +93,31 @@ test("the stories page has no 聽故事再說 button; both kinds run inside 說�
   const end = app.indexOf("function", start + 30);
   assert.doesNotMatch(app.slice(start, end), /ls-open/);
   assert.match(app, /task\.kind === "story"/);
+});
+
+test("a story guides twice when the phone did not catch it, then goes on (TY: 沒聽清楚時，引導兩次就好)", () => {
+  const flow = require("../js/flow.js");
+  const story = data.pictureStoriesById["pic-camp"];
+  const step = { type: "tell", panel: 0 };
+  const limit = { retryAfter: flow.STORY_RETRY_AFTER };
+  const missed = talk.judgeTell(story.panels[0], "", opts);
+  // First miss: a hint, then the microphone opens again.
+  const first = talk.respond(story, step, missed, 1, flow.selfPacedStep(missed.level, 1, limit));
+  assert.equal(first.then, "listen");
+  // Second miss: the sentence is said together and the story goes on.
+  const second = talk.respond(story, step, missed, 2, flow.selfPacedStep(missed.level, 2, limit));
+  assert.equal(second.then, "next");
+  assert.equal(second.line, `${talk.LINES.together}${story.panels[0].text}`);
+  // Other speaking items keep their own limit.
+  assert.equal(flow.selfPacedStep("try", 2).then, "retry");
+});
+
+test("every picture of every story has a hint question", () => {
+  const all = data.pictureStories.concat(data.listenStories);
+  assert.equal(all.length, 40);
+  all.forEach((story) => story.panels.forEach((panel, i) => {
+    assert.match(panel.hint || "", /？$/, `${story.id} ${i + 1}`);
+  }));
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, "audio", "manifest.json"), "utf8")).byText;
+  talk.lines(data.listenStories).forEach((line) => assert.ok(manifest[line], line));
 });

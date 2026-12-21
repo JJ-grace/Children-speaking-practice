@@ -109,7 +109,7 @@ const story = dataNode.pictureStoriesById[STORY];
   check(await until(() => stepType() === "tell"), "then the child tells the pictures");
   check(await until(() => phase() === "prompt" && !!q('[data-act="ls-next"]'), 6000), "telling a picture has a 下一個 button too");
   for (let i = 0; i < 4; i += 1) {
-    answer = () => (i === 1 ? "嗯" : story.panels[i].text);
+    answer = () => (i === 1 || i === 2 ? "嗯" : story.panels[i].text);
     const ok = await until(() => q(".ls-scene") && q(".ls-scene").getAttribute("src") === story.panels[i].img && phase() === "listening", 15000);
     check(ok, `picture ${i + 1} listens by itself`);
     if (i === 1) {
@@ -117,10 +117,16 @@ const story = dataNode.pictureStoriesById[STORY];
       await until(() => phase() === "feedback", 6000);
       answer = () => story.panels[1].text;
     }
+    if (i === 2) {
+      // Not caught twice: the pet guides twice, then says it together and goes on.
+      const moved = await until(() => q(".ls-scene") && q(".ls-scene").getAttribute("src") === story.panels[3].img, 20000);
+      const together = spoken.findIndex((line, k) => line === "沒關係，我們一起說：" && spoken[k + 1] === story.panels[2].text);
+      check(moved && together > 0, "a picture not caught twice is said together, then the story goes on (引導兩次就好)");
+    }
   }
   check(await until(() => phase() === "done", 30000), "the story ends with stars");
   check(doc.querySelectorAll(".ls-stars i").length === 5, "five stars to earn: 排排看 and four pictures");
-  check(spoken.some((line) => line.startsWith("再想一想") || line.startsWith("說多一點點")), "a picture the child could not tell gets a hint first");
+  check(spoken.includes(story.panels[1].hint), "a picture the child could not tell gets a question about it first (TY: 引導要用問問題的)");
   const saved = JSON.parse(w.localStorage.getItem(`bobo.daily.v1.${kid}`));
   check(saved.tasks.find((task) => task.id === "story").done, "the story task is done in today's plan");
   check(await until(() => q('[data-screen="session"]') || /再玩兩個音|再跟/.test(screen()), 12000), "說話練習 goes on to the last small task by itself");

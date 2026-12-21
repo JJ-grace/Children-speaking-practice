@@ -21,10 +21,10 @@
     return { lines: line, screen: kind === "articulation" ? (it.text || "") : line, model: false };
   }
 
-  function retryPlan(level, attempts) {
+  function retryPlan(level, attempts, limit) {
     const n = Number(attempts) || 0;
     if (level === "got-it") return { primary: "next", effort: false };
-    if (n >= RETRY_AFTER) return { primary: "next", effort: true };
+    if (n >= (Number(limit) || RETRY_AFTER)) return { primary: "next", effort: true };
     return { primary: "retry", effort: false };
   }
 
@@ -86,6 +86,9 @@
     "start-failed",
   ];
 
+  // Stories (看圖說故事, 聽故事再說) guide twice: a hint after the first miss, then the
+  // second miss ends the step with the sentence said together (TY: 沒聽清楚時，引導兩次就好).
+  const STORY_RETRY_AFTER = 2;
   // What happens after a spoken answer was judged, so a child can practise alone.
   // Shared by every speaking activity (word, picture talk, and stories built on them).
   //   advance: say the line, then go on to the next item by itself
@@ -93,7 +96,7 @@
   //   wait:    say the line and leave the buttons (the microphone cannot be used)
   function selfPacedStep(level, attempts, opts) {
     const o = opts || {};
-    const plan = retryPlan(level, attempts);
+    const plan = retryPlan(level, attempts, o.retryAfter);
     if (level === "got-it") return { then: "advance", effort: false };
     if (plan.effort) return { then: "advance", effort: true };
     if (o.reason && HARD_FAIL_REASONS.includes(o.reason)) return { then: "wait", effort: false };
@@ -118,6 +121,7 @@
     selfPacedStep,
     HARD_FAIL_REASONS,
     RETRY_AFTER,
+    STORY_RETRY_AFTER,
     retryPlan,
     barFor,
     parentTab,

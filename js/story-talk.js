@@ -217,14 +217,18 @@
       return { line: `${LINES.together}${model}`, then: "next", own: false, effort: true };
     }
     if (attempts <= 1) {
-      // First miss: a hint, then the same question again.
+      // First miss: a hint, then the same question again. A told picture is guided by a
+      // question about it (TY: 「小狗不小心撞到桌子，蛋糕怎麼樣了？」), written per picture.
+      const panel = story.panels[step.panel] || {};
+      if (step.type === "tell" && panel.hint) return { line: panel.hint, then: "listen", own: false };
       if (step.type === "tell" && result.level === "close") {
         const ask = missingAsk(story.panels[step.panel], result);
         return { line: ask ? `${LINES.moreLead}${ask}` : LINES.more, then: "listen", own: false };
       }
       return { line: `${LINES.think}${stepPrompt(story, step)}`, then: "listen", own: false };
     }
-    // Second miss: Bobo says the sentence, the child says it back.
+    // Only reached with a retry limit above 2: Bobo says the sentence, the child says it back.
+    // Stories use flow.STORY_RETRY_AFTER (2), so a second miss ends the step above instead.
     return { line: `${LINES.repeat}${model}`, then: "listen", own: false, modeled: true };
   }
 
@@ -255,6 +259,7 @@
       out.add(story.title);
       story.panels.forEach((panel, i) => {
         out.add(panel.text);
+        if (panel.hint) out.add(panel.hint);
         out.add(`第${NUMBERS[i]}張，發生什麼事？`);
       });
       (story.questions || []).forEach((q) => {

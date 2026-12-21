@@ -1651,9 +1651,12 @@
     else judged = storyTalk.judgeTell(story.panels[step.panel], transcript, opts);
     if (step.type === "tell") ls.hit = judged.hit || [];
     if (judged.level !== "got-it") ls.attempts += 1;
+    // A story never waits on a grown-up: when the microphone only needs a tap, the child
+    // tries again with 我來說; when it cannot be used, the pet says the sentence and goes on.
     const self = flowApi.selfPacedStep(judged.level, ls.attempts, {
       reason: reason || undefined,
-      canListen: lsCanAutoListen(),
+      canListen: lsCanAutoListen() || speech.recognitionSupported(),
+      retryAfter: flowApi.STORY_RETRY_AFTER,
     });
     const reply = storyTalk.respond(story, step, judged, ls.attempts, self);
     ls.heard = judged.heard;
@@ -1680,10 +1683,9 @@
     ls.ticket += 1;
     const ticket = ls.ticket;
     const played = speech.speak(reply.line);
-    if (reply.then === "wait") return;
     Promise.resolve(played).then(() => {
       if (!lsAlive(ls, ticket)) return;
-      if (reply.then === "next") {
+      if (reply.then === "next" || reply.then === "wait") {
         lsTimer = setTimeout(() => {
           if (!lsAlive(ls, ticket)) return;
           ls.at += 1;
