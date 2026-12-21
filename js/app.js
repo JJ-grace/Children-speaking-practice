@@ -2368,6 +2368,9 @@
     // On 選字卡 the words of a miss (「再找找ㄅ」) stay unwritten, so the child finds the card by
     // listening, not by matching the shape in the sentence.
     const answered = zy.phase === "feedback" || zy.phase === "wait";
+    // Right answer: a big 下一題 at once, like the stories (TY: 答對的時候沒有下一題可以按). The
+    // round still goes on by itself after the pet's line, for a child who waits.
+    const gotIt = zy.phase === "feedback" && zy.level === "got-it";
     let body;
     if (step.type === "find") {
       body = `
@@ -2440,6 +2443,7 @@
             <span class="feedback-say">${esc(zy.say)}</span>
           </div>
         ` : tapStep ? "" : `<p class="lead ls-say">${esc(zy.say)}</p>`}
+        ${gotIt ? `<button type="button" class="btn btn-primary ls-big zy-skip" data-act="zy-next">${ico("➡️", "下一題")}</button>` : ""}
         ${answered && zy.micNote ? `<p class="caption">${esc(petText(zy.micNote))}</p>` : ""}
         ${zy.heard ? `<p class="heard">${esc(currentPet().name)}聽到：「${esc(zy.heard)}」</p>` : ""}
         ${listening ? `
@@ -2456,7 +2460,7 @@
           <button type="button" class="btn btn-primary ls-big" data-act="zy-mic">${ico("🎤", "我來說")}</button>
           <button type="button" class="btn btn-ghost" data-act="zy-again">${ico("🔊", "再聽一次")}</button>
         `}
-        ${zy.phase === "feedback" && zy.level === "got-it" ? "" : `
+        ${gotIt ? "" : `
           <button type="button" class="btn ${zy.phase === "wait" ? "btn-primary ls-big" : "btn-ghost"} zy-skip" data-act="zy-next">${ico("⏭️", "下一題")}</button>
         `}
       </div>

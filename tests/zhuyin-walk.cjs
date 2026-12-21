@@ -101,6 +101,7 @@ const bigSym = () => (q(".zy-big") || {}).textContent;
   click(`.zy-card[data-sym="${want}"]`);
   await sleep(30);
   check(phase() === "feedback" && q(".zy-card.ok"), "right card is marked");
+  check(!!q('.btn-primary[data-act="zy-next"]'), "a right answer shows a big 下一題 at once (TY: 答對的時候沒有下一題可以按)");
   for (let i = 0; i < 3; i += 1) {
     await until(() => stepType() === "find" && phase() === "prompt" && target() !== want, 8000);
     want = target();
