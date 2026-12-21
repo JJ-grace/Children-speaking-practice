@@ -295,14 +295,67 @@ test("each level keeps its own stars; 簡單 keeps the box it always had", () =>
   assert.equal(zy.starsKey(), "zhuyin");
 });
 
-test("every level line is recorded, and the 注音 screen has the level chips", () => {
+test("the child picks no 玩法 or 難度; 家長 sets the 認識注音 level (TY: 難度改成家長控制)", () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "../audio/manifest.json"), "utf8")).byText;
-  zy.LEVELS.forEach((level) => assert.ok(manifest[level.say], level.say));
-  [zy.LINES.startFind, zy.LINES.think].forEach((line) => assert.ok(manifest[line], line));
+  [zy.LINES.pick, zy.LINES.startFind, zy.LINES.think, zy.LINES.startPic, zy.LINES.startSym].forEach((line) => assert.ok(manifest[line], line));
+  assert.equal(zy.LINES.pick, "我們來認識注音！準備好了，就按開始。");
   const src = fs.readFileSync(path.join(__dirname, "../js/app.js"), "utf8");
   const screen = src.slice(src.indexOf("function renderZhuyin()"), src.indexOf("function zyPicture"));
-  assert.match(screen, /data-act="zy-level"/);
-  assert.match(src, /act === "zy-level"/);
+  assert.doesNotMatch(screen, /zy-level|zy-mode/);
+  const settings = src.slice(src.indexOf("function renderLevelSettings()"), src.indexOf("function yesterdayOf"));
+  assert.match(settings, /chips\("zy-pick-level"/);
+  assert.match(src, /act === "zy-pick-level"/);
+});
+
+test("a round mixes every kind of question at random (TY: 注音的玩法，也改成random出題)", () => {
+  for (let i = 0; i < 200; i += 1) {
+    [1, 2, 3].forEach((level) => {
+      const round = zy.pickRound(level, undefined, []);
+      const steps = zy.randomSteps(round, undefined, level, []);
+      const types = steps.map((s) => s.type);
+      const middle = steps.filter((s) => !["meet", "say"].includes(s.type));
+      assert.equal(types.filter((t) => t === "meet").length, level === 1 ? 4 : 0);
+      assert.equal(types.filter((t) => t === "say").length, 4);
+      assert.deepEqual(types.slice(-4), ["say", "say", "say", "say"]);
+      assert.equal(middle.length, level === 1 ? 4 : 8);
+      middle.forEach((s) => assert.ok(zy.KINDS[level].includes(s.type), `${level} ${s.type}`));
+      if (level === 1) assert.ok(middle.every((s) => s.type === "find" || s.type === "sym2pic"), "簡單 has no spelling to read");
+      else {
+        assert.equal(new Set(middle.map((s) => s.type)).size, 4, "all four kinds");
+        round.syms.forEach((sym) => {
+          const mine = middle.filter((s) => s.sym === sym).map((s) => s.type);
+          assert.equal(new Set(mine).size, 2, `${sym}: two different questions`);
+        });
+      }
+      for (let k = 1; k < steps.length; k += 1) {
+        if (steps[k].type !== "meet" && steps[k - 1].type !== "meet") assert.notEqual(steps[k].sym, steps[k - 1].sym, "no symbol twice in a row");
+      }
+      const picKeys = middle.filter((s) => s.key).map((s) => s.key);
+      assert.equal(new Set(picKeys).size, picKeys.length, "a picture word once a round");
+      middle.filter((s) => s.type === "find").forEach((s) => {
+        assert.ok(s.cards.includes(s.sym));
+        assert.equal(new Set(s.cards).size, level === 1 ? 4 : 6, `${level} 選字卡 cards`);
+      });
+      middle.filter((s) => s.key).forEach((s) => assert.ok(s.cards.includes(s.key)));
+    });
+  }
+  const pic = { type: "sym2pic", sym: "ㄅ" };
+  assert.equal(zy.partLead({ type: "find", sym: "ㄆ" }, pic), zy.LINES.startPic, "a new kind of question says how it goes");
+  assert.equal(zy.partLead({ type: "spell", sym: "ㄆ" }, { type: "pic2sym", sym: "ㄅ" }), zy.LINES.startSym);
+});
+
+test("自動: two good rounds move the level up, a hard round moves it down (TY: 預設是自動根據答題狀況升級難度)", () => {
+  const good = (level) => ({ level, right: 11, total: 12 });
+  const bad = (level) => ({ level, right: 3, total: 12 });
+  assert.equal(zy.nextAutoLevel(1, [good(1)]), 1);
+  assert.equal(zy.nextAutoLevel(1, [good(1), good(1)]), 2);
+  assert.equal(zy.nextAutoLevel(2, [good(1), good(2)]), 2, "two rounds at the new level first");
+  assert.equal(zy.nextAutoLevel(2, [good(2), good(2)]), 3);
+  assert.equal(zy.nextAutoLevel(3, [good(3), good(3)]), 3);
+  assert.equal(zy.nextAutoLevel(2, [good(2), bad(2)]), 1);
+  assert.equal(zy.nextAutoLevel(1, [bad(1)]), 1);
+  assert.deepEqual(zy.roundScore([{ type: "meet", own: true }, { type: "find", own: true }, { type: "say", own: false }], 2), { level: 2, right: 1, total: 2 });
+  assert.equal(zy.addRound(Array(10).fill(good(1)), bad(1)).length, 10);
 });
 
 test("a round mixes symbols from all 37, preferring ones not yet said alone (no group to pick)", () => {
@@ -379,8 +432,6 @@ test("認識注音 has 下一題 on every question and moves on quickly", () => 
 
 test("玩法: 看注音選圖片 and 看圖片選注音 rounds", () => {
   const z = require("../js/zhuyin.js");
-  assert.deepEqual(z.MODES.map((m) => m.id), ["mix", "sym2pic", "pic2sym"]);
-  assert.equal(z.modeOf("nope").id, "mix");
   const round = z.pickRound(2, () => 0.3, []);
   const pics = z.modeSteps(round, () => 0.3, 2, "sym2pic");
   assert.equal(pics.length, 4);
