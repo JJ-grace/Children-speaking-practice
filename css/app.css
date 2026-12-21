@@ -832,6 +832,9 @@ details summary { font-weight: 800; cursor: pointer; }
 }
 .ls-pick-card img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
 .ls-pick-card:active { transform: translateY(2px); box-shadow: none; }
+/* 聽一句找一張: a wrong tap shakes once. */
+.ls-pick-card.wrong { animation: ls-shake 0.35s ease; }
+@keyframes ls-shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 .ls-pick-card[disabled] { opacity: 0.5; }
 
 /* Three picture answers sit in one row instead of 2 + 1. */

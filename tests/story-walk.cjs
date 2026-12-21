@@ -106,18 +106,26 @@ const story = dataNode.pictureStoriesById[STORY];
   check(doc.querySelectorAll(".ls-slot").length === 4 && doc.querySelectorAll(".ls-pick-card").length === 4, "four numbered spots and four pictures to tap");
   check(!q('[data-act="parent"]') && !/做到了/.test(screen()), "no grown-up button");
   check(!!q('[data-act="ls-next"]') && /下一個/.test(q('[data-act="ls-next"]').textContent), "排排看 has a 下一個 button (TY: 看圖說故事沒有下一個的鈕)");
-  await until(() => spoken.includes("點圖片，排成故事的順序。"));
+  await until(() => spoken.includes("聽波波說，點那一張圖。"));
+  check(await until(() => spoken.includes(story.panels[0].text)), "聽一句找一張: the pet says the first picture's sentence (TY picked 聽一句找一張)");
   check(spoken.some((line) => /^第[四五]個小任務。$/.test(line)) && spoken.includes("我們來看圖說故事。先把圖片排好順序。"), "the pet says which small task it is and how to play");
-  // Wrong order first.
   const tapImg = (n) => {
     const card = [...doc.querySelectorAll(".ls-pick-card")].find((el) => Number(el.dataset.index) === n);
     card.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
   };
-  [3, 2, 1, 0].forEach(tapImg);
-  check(phase() === "feedback" && screen().includes("差一點點"), "a wrong order: 差一點點，我們再排一次。");
-  check(await until(() => phase() === "order" && doc.querySelectorAll(".ls-pick-card").length === 4), "the pictures come back to try again");
-  [0, 1, 2, 3].forEach(tapImg);
-  check(screen().includes("排對了"), "the right order: 排對了！");
+  const filled = () => doc.querySelectorAll(".ls-slot.filled").length;
+  // Picture 1: a wrong tap hears the sentence again, then the right one goes in spot 1.
+  tapImg(2);
+  check(filled() === 0 && spoken.includes("不是這一張，再聽一次。") && q(".ls-pick-card.wrong"), "a wrong picture: 不是這一張，再聽一次。 and the sentence again");
+  tapImg(0);
+  check(filled() === 1 && await until(() => spoken.includes(story.panels[1].text), 4000), "the right picture goes in spot 1, then the next sentence");
+  // Picture 2: two wrong taps and the pet shows it (two tries, then on).
+  tapImg(3);
+  tapImg(2);
+  check(filled() === 2 && spoken.includes("是這一張。"), "two wrong taps: 是這一張。 and it is put in spot 2");
+  tapImg(2);
+  tapImg(3);
+  check(screen().includes("排對了") && [...doc.querySelectorAll(".ls-slot.filled img")].map((img) => img.getAttribute("src")).join() === story.panels.map((p) => p.img).join(), "all four in story order: 排對了！");
   check(!!q('.btn-primary[data-act="ls-next"]'), "the right order shows a big 下一個 at once");
   check(await until(() => stepType() === "tell"), "then the child tells the pictures");
   check(await until(() => phase() === "prompt" && !!q('[data-act="ls-next"]'), 6000), "telling a picture has a 下一個 button too");
