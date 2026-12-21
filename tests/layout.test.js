@@ -55,3 +55,17 @@ test("on short screens (iPhone SE) the home buttons get shorter so the page fits
   // plus the smallest picture, stays within an iPhone SE's Safari height (about 548px).
   assert.ok(72 + 18 + 76 + 66 + 72 + 3 * 8 + 200 <= 548);
 });
+
+test("a question fits on one iPhone screen: 再聽一次 sits beside 下一題 and pictures shrink with the screen height (TY: 按鈕無法在一個頁面完整顯示，要上下拉)", () => {
+  const fs = require("fs");
+  const path = require("path");
+  const src = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
+  const zy = src.slice(src.indexOf("function zyActions"), src.indexOf("function storyLockText"));
+  assert.match(zy, /btn-row zy-row/, "注音: 再聽一次 and 下一題 in one row");
+  assert.match(src, /<div class="zy-hero">/, "注音: the symbol and its picture side by side");
+  const story = src.slice(src.indexOf("function renderListenStory"), src.indexOf("function openZhuyinList"));
+  assert.ok((story.match(/btn-row zy-row/g) || []).length >= 3, "stories: the small buttons share a row");
+  ["\\.zy-big \\{ width: min\\(168px, 26svh\\)", "\\.zy-pic-pick \\{ min-height: min\\(112px, 16svh\\)", "\\.stage \\{ width: min\\(78vw, 260px, 28svh\\)", "\\.ls-scene \\{ width: min\\(100%, calc\\(26svh"].forEach((rule) => {
+    assert.match(css, new RegExp(rule), rule);
+  });
+});

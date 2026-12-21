@@ -1505,3 +1505,78 @@ body {
   .home-tiles .tile { min-height: 72px; }
   .home-tiles .tile .ico { width: 40px; height: 40px; }
 }
+
+/* ---------- Questions fit on one screen ----------
+   TY: 回答問題時，按鈕無法在一個頁面完整顯示，要上下拉. Pictures, cards and the big symbol
+   shrink with the screen's height (svh: the height Safari leaves between its bars), and
+   再聽一次 sits beside 下一題, so every button of a question shows without scrolling. */
+
+/* Shared: a row of two small buttons, the big button on one line. */
+.zy-row .btn { min-height: min(60px, 9.5svh); flex-direction: row; gap: 6px; padding: 6px 8px; font-size: 1.1rem; }
+.zy-row .btn .btn-ico { font-size: 1.3rem; }
+.zy-row-go { grid-template-columns: 1fr 1.5fr; }
+.zy-row-go .btn-primary { font-size: 1.3rem; }
+.ls .ls-big, .zy .ls-big { min-height: min(64px, 10svh); flex-direction: row; gap: 8px; }
+.zy-listen { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.ls .listen-cue, .zy .listen-cue { width: 64px; height: 64px; margin: 0 auto; }
+.ls .listen-cue .ico, .zy .listen-cue .ico { width: 38px; height: 38px; }
+.ls .heard, .zy .heard { font-size: 1rem; }
+.feedback { padding: 10px 12px; }
+.replay-hint { margin-top: 2px; }
+
+/* 認識注音 */
+.zy.view { gap: 6px; }
+.zy .progress { justify-content: space-between; gap: 8px; line-height: 1.2; }
+.zy .progress .whisper { font-size: 0.95rem; }
+.zy .ls-say { min-height: 0; font-size: 1.25rem; }
+.zy .feedback { padding: 8px 12px; }
+.zy .feedback-say { font-size: 1.45rem; }
+.zy .caption { font-size: 1.15rem; }
+.zy[data-phase="feedback"] .lead:not(.ls-say) { display: none; }
+.zy[data-phase="listening"] .zy-skip { min-height: 52px; flex-direction: row; gap: 6px; }
+.zy-hero { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.zy-hero .zy-big { margin: 4px 0 8px; width: min(140px, 22svh); height: min(140px, 22svh); font-size: min(92px, 14.5svh); flex: none; }
+.zy-hero .zy-pic { margin: 4px 0 8px; flex-direction: column; gap: 2px; padding: 6px 12px; }
+.zy-hero .zy-pic-img { width: min(100px, 15.5svh); height: min(100px, 15.5svh); }
+.zy-hero .zy-pic-word { font-size: 1.25rem; }
+.zy-big { width: min(168px, 26svh); height: min(168px, 26svh); font-size: min(112px, 17svh); margin: 4px auto 8px; }
+.zy[data-step="pic2sym"] .zy-pic, .zy[data-step="spell"] .zy-pic { margin: 2px auto; padding: 4px 10px; }
+.zy[data-step="pic2sym"] .zy-pic-img, .zy[data-step="spell"] .zy-pic-img { width: min(96px, 12svh); height: min(96px, 12svh); }
+.zy-word-spell { font-size: min(52px, 7svh); padding: 8px 18px; margin: 4px auto; }
+.zy-cards, .zy-pics { margin: 2px 0 4px; gap: 10px; }
+.zy-card { min-height: min(128px, 19svh); font-size: min(80px, 12svh); }
+.zy-cards.n5 .zy-card, .zy-cards.n6 .zy-card { min-height: min(104px, 15svh); font-size: min(64px, 10svh); }
+.zy-pics.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.zy-pics.n3 .zy-pic-pick:last-child { grid-column: auto; width: auto; }
+.zy-pic-pick { min-height: min(112px, 16svh); padding: 6px; }
+.zy-pic-pick .zy-pic-img { width: min(96px, 13svh); height: min(96px, 13svh); }
+.zy-spells { margin: 2px 0 4px; gap: 8px; }
+.zy-spell { min-height: min(60px, 8svh); font-size: min(1.75rem, 5svh); padding: 4px 12px; }
+.zy-spell span { white-space: nowrap; }
+.zy-known { margin: 4px 0 6px; }
+
+/* 聽故事再說・看圖說故事 */
+.ls { gap: 8px; }
+.ls-scene { width: min(100%, calc(26svh * 4 / 3)); }
+.ls-strip img { width: min(22%, calc(5svh * 4 / 3)); }
+.ls .ls-say { font-size: 1.25rem; min-height: 0; }
+.ls .feedback { padding: 8px 12px; }
+.ls .feedback-say { font-size: 1.3rem; line-height: 1.3; }
+.ls-kinds { margin: 0; gap: 6px; }
+.ls-kind { padding: 4px 10px; white-space: nowrap; }
+.ls-slots { width: min(100%, calc(34svh * 4 / 3)); margin: 0 auto; }
+.ls-pick { width: min(100%, calc(30svh * 4 / 3)); margin: 0 auto; }
+.ls-pick-card { min-height: 0; }
+
+/* 說話練習 and its listening game */
+.stage { width: min(78vw, 260px, 28svh); }
+[data-phase="feedback"] .stage,
+[data-phase="listening"] .stage { width: min(46vw, 168px, 21svh); }
+.stage span { font-size: min(6.4rem, 15svh); }
+[data-phase="feedback"] .stage span,
+[data-phase="listening"] .stage span { font-size: min(4.2rem, 10svh); }
+.dock .btn-primary { min-height: min(84px, 12svh); flex-direction: row; gap: 8px; }
+.dock .btn-row .btn { min-height: min(64px, 9svh); flex-direction: row; gap: 6px; padding: 6px 8px; }
+.dock .btn-row .btn-ico { font-size: 1.3rem; }
+.choice-grid .choice { min-height: min(148px, 22svh); }
+.choice-grid .choice b { font-size: min(64px, 9svh); }

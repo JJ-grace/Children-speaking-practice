@@ -1862,8 +1862,10 @@
           `).join("")}
         </div>
         ${answered ? (ls.level === "got-it" ? `<button type="button" class="btn btn-primary ls-big" data-act="ls-next">${ico("➡️", "下一個")}</button>` : "") : `
-          <button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔊", "再聽一次")}</button>
-          <button type="button" class="btn btn-tiny" data-act="ls-next">${ico("➡️", "下一個")}</button>
+          <div class="btn-row zy-row">
+            <button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔊", "再聽一次")}</button>
+            <button type="button" class="btn btn-ghost" data-act="ls-next">${ico("➡️", "下一個")}</button>
+          </div>
         `}
       </div>
     `;
@@ -1919,24 +1921,30 @@
         ` : ""}
         ${answered && ls.micNote ? `<p class="caption">${esc(petText(ls.micNote))}</p>` : ""}
         ${ls.heard ? `<p class="heard">${esc(currentPet().name)}聽到：「${esc(ls.heard)}」</p>` : ""}
-        ${listening ? `
-          <div class="listen-cue" aria-hidden="true">${icons.svg("mic")}</div>
-          <p class="caption" data-caption role="status">${esc(ls.autoListening ? "換你說了！" : `${currentPet().name}在聽…`)}</p>
-        ` : ""}
         ${step.type === "listen" ? `
-          <button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔁", "再聽一次")}</button>
-          <button type="button" class="btn btn-ghost" data-act="ls-next">${ico("➡️", "下一張")}</button>
+          <div class="btn-row zy-row">
+            <button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔁", "再聽一次")}</button>
+            <button type="button" class="btn btn-ghost" data-act="ls-next">${ico("➡️", "下一張")}</button>
+          </div>
         ` : ls.phase === "wait" ? `
-          <button type="button" class="btn btn-primary ls-big" data-act="ls-next">${ico("➡️", "下一個")}</button>
-          <button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔊", "再聽一次")}</button>
+          <div class="btn-row zy-row zy-row-go">
+            <button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔊", "再聽一次")}</button>
+            <button type="button" class="btn btn-primary ls-big" data-act="ls-next">${ico("➡️", "下一個")}</button>
+          </div>
         ` : listening ? `
+          <div class="zy-listen">
+            <div class="listen-cue" aria-hidden="true">${icons.svg("mic")}</div>
+            <p class="caption" data-caption role="status">${esc(ls.autoListening ? "換你說了！" : `${currentPet().name}在聽…`)}</p>
+          </div>
           <button type="button" class="btn btn-gold mic-live ls-big" data-act="ls-stop">${ico("🎤", "我說完了")}</button>
         ` : ls.phase === "feedback" && ls.level === "got-it" ? `
           <button type="button" class="btn btn-primary ls-big" data-act="ls-next">${ico("➡️", "下一個")}</button>
         ` : `
           <button type="button" class="btn btn-primary ls-big" data-act="ls-mic">${ico("🎤", "我來說")}</button>
-          <button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔊", "再聽一次")}</button>
-          <button type="button" class="btn btn-tiny" data-act="ls-next">${ico("➡️", "下一個")}</button>
+          <div class="btn-row zy-row">
+            <button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔊", "再聽一次")}</button>
+            <button type="button" class="btn btn-ghost" data-act="ls-next">${ico("➡️", "下一個")}</button>
+          </div>
         `}
       </div>
     `;
@@ -2395,15 +2403,16 @@
         </div>
       `;
     } else {
-      body = `
-        <button type="button" class="zy-big" data-act="zy-again" aria-label="注音 ${esc(step.sym)}，再聽一次">${esc(step.sym)}</button>
-        ${step.type === "meet" || zy.pic ? zyPicture(step.sym, true) : ""}
-      `;
+      // The symbol and its picture word side by side, so the buttons stay on the screen
+      // (TY: 按鈕無法在一個頁面完整顯示，要上下拉).
+      const big = `<button type="button" class="zy-big" data-act="zy-again" aria-label="注音 ${esc(step.sym)}，再聽一次">${esc(step.sym)}</button>`;
+      body = step.type === "meet" || zy.pic
+        ? `<div class="zy-hero">${big}${zyPicture(step.sym, true)}</div>`
+        : big;
     }
     return `
       <div data-screen="zhuyin-play" class="view zy" data-phase="${esc(zy.phase)}" data-step="${esc(step.type)}">
-        <p class="whisper">注音・${esc(STAGES[step.type])}</p>
-        <div class="progress"><span class="dots">${dots}</span></div>
+        <div class="progress"><span class="whisper">注音・${esc(STAGES[step.type])}</span><span class="dots">${dots}</span></div>
         ${body}
         ${answered && zy.say ? `
           <div class="feedback ls-feedback" data-level="${esc(zy.level || "")}">
@@ -2411,28 +2420,35 @@
             <span class="feedback-say">${esc(zy.say)}</span>
           </div>
         ` : tapStep ? "" : `<p class="lead ls-say">${esc(zy.say)}</p>`}
-        ${gotIt ? `<button type="button" class="btn btn-primary ls-big zy-skip" data-act="zy-next">${ico("➡️", "下一題")}</button>` : ""}
         ${answered && zy.micNote ? `<p class="caption">${esc(petText(zy.micNote))}</p>` : ""}
         ${zy.heard ? `<p class="heard">${esc(currentPet().name)}聽到：「${esc(zy.heard)}」</p>` : ""}
-        ${listening ? `
-          <div class="listen-cue" aria-hidden="true">${icons.svg("mic")}</div>
-          <p class="caption" data-caption role="status">${esc(zy.autoListening ? "換你說了！" : `${currentPet().name}在聽…`)}</p>
-        ` : ""}
-        ${tapStep ? `
-          <button type="button" class="btn btn-ghost" data-act="zy-again">${ico("🔊", "再聽一次")}</button>
-        ` : zy.phase === "wait" ? `
-          <button type="button" class="btn btn-ghost" data-act="zy-again">${ico("🔊", "再聽一次")}</button>
-        ` : listening ? `
-          <button type="button" class="btn btn-gold mic-live ls-big" data-act="zy-stop">${ico("🎤", "我說完了")}</button>
-        ` : zy.phase === "feedback" ? "" : `
-          <button type="button" class="btn btn-primary ls-big" data-act="zy-mic">${ico("🎤", "我來說")}</button>
-          <button type="button" class="btn btn-ghost" data-act="zy-again">${ico("🔊", "再聽一次")}</button>
-        `}
-        ${gotIt ? "" : `
-          <button type="button" class="btn ${zy.phase === "wait" ? "btn-primary ls-big" : "btn-ghost"} zy-skip" data-act="zy-next">${ico("⏭️", "下一題")}</button>
-        `}
+        ${zyActions(zy, tapStep, gotIt, listening)}
       </div>
     `;
+  }
+
+  // The buttons under a 注音 question. 再聽一次 and 下一題 share one row, so a whole question
+  // fits on an iPhone without scrolling (TY: 按鈕無法在一個頁面完整顯示，要上下拉). A right
+  // answer makes 下一題 the big button at once (TY: 答對的時候沒有下一題可以按).
+  function zyActions(zy, tapStep, gotIt, listening) {
+    const again = `<button type="button" class="btn btn-ghost" data-act="zy-again">${ico("🔊", "再聽一次")}</button>`;
+    const next = (big) => (gotIt
+      ? `<button type="button" class="btn btn-primary ls-big zy-skip" data-act="zy-next">${ico("➡️", "下一題")}</button>`
+      : `<button type="button" class="btn ${big ? "btn-primary ls-big" : "btn-ghost"} zy-skip" data-act="zy-next">${ico("⏭️", "下一題")}</button>`);
+    const row = (inner, wide) => `<div class="btn-row zy-row${wide ? " zy-row-go" : ""}">${inner}</div>`;
+    if (tapStep || zy.phase === "wait") return row(again + next(gotIt || zy.phase === "wait"), gotIt || zy.phase === "wait");
+    if (listening) {
+      return `
+        <div class="zy-listen">
+          <div class="listen-cue" aria-hidden="true">${icons.svg("mic")}</div>
+          <p class="caption" data-caption role="status">${esc(zy.autoListening ? "換你說了！" : `${currentPet().name}在聽…`)}</p>
+        </div>
+        <button type="button" class="btn btn-gold mic-live ls-big" data-act="zy-stop">${ico("🎤", "我說完了")}</button>
+        ${next(false)}
+      `;
+    }
+    if (zy.phase === "feedback") return next(gotIt);
+    return `<button type="button" class="btn btn-primary ls-big" data-act="zy-mic">${ico("🎤", "我來說")}</button>${row(again + next(false))}`;
   }
 
   function storyLockText(storyId) {
