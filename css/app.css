@@ -1207,17 +1207,24 @@ body {
 .room-btn small { display: inline-flex; align-items: center; gap: 2px; color: var(--soft); font-weight: 800; }
 .room-btn small .ico { width: 18px; height: 18px; }
 .room-btn.shut b { color: var(--soft); }
-/* Page dots under the home picture: one per place, the current one long and coral. */
-.room-dots { display: flex; justify-content: center; gap: 2px; margin: -6px 0 -8px; }
-.room-dot {
-  width: 44px; height: 30px; padding: 0;
-  border: 0; background: transparent;
+/* ＞ / ＜ on the edges of the home picture: a round white button, half its width over the
+   picture's edge so it covers little of the room. */
+.room-arrow {
+  position: absolute; top: 50%; z-index: 2;
+  width: 48px; height: 48px; margin-top: -40px; padding: 0;
+  border: 1.5px solid #eadbc6; border-radius: 50%;
+  background: rgba(255, 253, 248, 0.95);
+  box-shadow: 0 3px 0 rgba(78, 46, 18, 0.08);
   display: grid; place-items: center;
+  color: var(--teal);
+  touch-action: manipulation;
 }
-.room-dot i { display: grid; place-items: center; width: 12px; height: 12px; border-radius: 999px; background: #e2cfb6; transition: width 0.2s; }
-.room-dot.on i { width: 28px; background: var(--teal); }
-.room-dot.shut i { width: 18px; height: 18px; background: transparent; }
-.room-dot.shut i .ico { width: 18px; height: 18px; }
+.room-arrow.next { right: -8px; }
+.room-arrow.prev { left: -8px; }
+.room-arrow i { font-style: normal; font-size: 2.4rem; font-weight: 900; line-height: 1; margin-top: -5px; }
+.room-arrow:active { transform: scale(0.94); }
+.room-arrow-lock { position: absolute; right: -4px; bottom: -4px; width: 22px; height: 22px; }
+.room-arrow-lock .ico { width: 22px; height: 22px; }
 /* 商店, level 1: folder tabs. The open tab is the same paper as the panel and joins it;
    the other tab sits back, smaller and darker, so the two levels never look alike. */
 .shop-tabs { display: flex; align-items: flex-end; gap: 8px; margin-top: 6px; padding: 0 6px; }

@@ -978,8 +978,8 @@
           <button type="button" class="feed-badge" data-act="nest" aria-label="餵${esc(pet.name)}${fruit ? `，有 ${fruit} 個水果` : ""}">
             ${icons.svg("apple")}${fruit ? `<b class="feed-count">${fruit}</b>` : ""}
           </button>
+          ${roomArrow()}
         </div>
-        ${roomDots()}
         <button type="button" class="home-cta" data-act="${action.act}" aria-label="${esc(action.label)}，今天做完 ${done} / ${S.plan.tasks.length} 個小任務">
           ${icons.svg(icons.forEmoji(action.icon) || "star")}
           <span class="cta-text">
@@ -4283,20 +4283,19 @@
     chime("got");
   }
 
-  // Small dots under the home picture, one for each place, like pages: they show where the
-  // friend is and that the picture can be swiped. They sit under the picture, never on it.
-  // A dot can also be tapped (a shut 院子 dot goes to the shop, as in the friend's home).
-  function roomDots() {
-    const here = capsuleApi.currentRoom(S.rewards);
-    return `
-      <div class="room-dots" role="group" aria-label="左右滑，換房間或院子">
-        ${capsuleApi.ROOMS.map((room) => {
-          const open = capsuleApi.roomOpen(S.rewards, room.id);
-          const on = here === room.id;
-          return `<button type="button" class="room-dot${on ? " on" : ""}${open ? "" : " shut"}" data-act="go-room" data-id="${esc(room.id)}" aria-pressed="${on ? "true" : "false"}" aria-label="${esc(room.name)}${open ? "" : "，還沒打開"}"><i>${open ? "" : icons.svg("lock")}</i></button>`;
-        }).join("")}
-      </div>
-    `;
+  // A round ＞ on the right edge of the home picture goes to the next place (院子), and a ＜ on
+  // the left edge comes back. A shut 院子 shows a small lock on its ＞ and takes the child to
+  // the shop to open it, like the 院子 button in the friend's home. Swiping still works.
+  function roomArrow() {
+    const order = capsuleApi.ROOMS.map((room) => room.id);
+    const at = order.indexOf(capsuleApi.currentRoom(S.rewards));
+    const arrow = (room, side) => {
+      const open = capsuleApi.roomOpen(S.rewards, room.id);
+      return `<button type="button" class="room-arrow ${side}${open ? "" : " shut"}" data-act="go-room" data-id="${esc(room.id)}" aria-label="去${esc(room.name)}${open ? "" : "，還沒打開"}"><i aria-hidden="true">${side === "next" ? "›" : "‹"}</i>${open ? "" : `<span class="room-arrow-lock">${icons.svg("lock")}</span>`}</button>`;
+    };
+    const prev = at > 0 ? capsuleApi.ROOMS[at - 1] : null;
+    const next = capsuleApi.ROOMS[at + 1] || null;
+    return `${prev ? arrow(prev, "prev") : ""}${next ? arrow(next, "next") : ""}`;
   }
 
   // Swipe the home picture left or right to go to the next place. Swiping to a shut 院子
