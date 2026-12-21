@@ -3,26 +3,83 @@ const assert = require("node:assert/strict");
 const data = require("../js/data.js");
 const { makePractice, weekKey, formatTaipei, practiceLevel, nextRound } = require("../js/daily.js");
 
-test("a day is five short tasks: eight items and one story", () => {
+test("a day is six short tasks: eight items, one story and one small game", () => {
   const plan = makePractice("2026-12-16", data);
-  assert.equal(plan.tasks.length, 5);
-  assert.deepEqual(plan.tasks.map((task) => task.kind), [
+  assert.equal(plan.tasks.length, 6);
+  const talk = plan.tasks.filter((task) => task.kind !== "game");
+  assert.deepEqual(talk.map((task) => task.kind), [
     "articulation",
     "comprehension",
     "expression",
     "story",
     "articulation",
   ]);
-  const items = plan.tasks.filter((task) => task.kind !== "story");
+  const items = plan.tasks.filter((task) => task.kind !== "story" && task.kind !== "game");
   const count = items.reduce((sum, task) => sum + task.itemIds.length, 0);
   assert.equal(count, 8);
   items.forEach((task) => assert.equal(task.itemIds.length, 2));
-  const story = plan.tasks[3];
+  const story = talk[3];
   assert.equal(story.itemIds.length, 1);
   assert.ok(data.pictureStoriesById[story.itemIds[0]] || data.listenStoriesById[story.itemIds[0]]);
   assert.match(story.title, /^(看圖說故事|聽故事再說)$/);
   const ids = plan.tasks.flatMap((task) => task.itemIds);
   assert.equal(new Set(ids).size, ids.length);
+});
+
+test("the small game comes once a round, somewhere between the first and the last task (TY: 小遊戲也隨機放到練習說話中)", () => {
+  const daily = require("../js/daily.js");
+  const places = new Set();
+  const games = new Set();
+  for (let day = 1; day <= 28; day += 1) {
+    for (const profileId of ["an", "bo"]) {
+      let plan = makePractice(`2027-02-${String(day).padStart(2, "0")}`, data, { profileId });
+      for (let round = 0; round < 2; round += 1) {
+        const at = plan.tasks.findIndex((task) => task.kind === "game");
+        const game = plan.tasks[at];
+        assert.equal(plan.tasks.filter((task) => task.kind === "game").length, 1);
+        assert.ok(at >= 1 && at <= plan.tasks.length - 2, `game at ${at}`);
+        assert.equal(plan.tasks[0].id, "say1");
+        assert.equal(plan.tasks[plan.tasks.length - 1].id, "say2");
+        assert.equal(game.title, "小遊戲");
+        assert.equal(game.itemIds.length, 1);
+        assert.ok(daily.gameName(game.itemIds[0]), game.itemIds[0]);
+        places.add(at);
+        games.add(game.itemIds[0]);
+        // Each task says its own place when it starts.
+        plan.tasks.forEach((task, index) => {
+          if (index === 0) assert.match(task.speak, /^第一個小任務。/);
+          else if (index === plan.tasks.length - 1) assert.match(task.speak, /^最後一個小任務。/);
+          else assert.ok(task.speak.startsWith(`${daily.ORDINALS[index]}小任務。`), `${task.id}: ${task.speak}`);
+        });
+        plan.usedIds = plan.tasks.flatMap((task) => task.itemIds);
+        plan = nextRound(plan, data, { profileId });
+      }
+    }
+  }
+  assert.deepEqual(Array.from(places).sort(), [1, 2, 3, 4]);
+  assert.deepEqual(Array.from(games).sort(), ["jump", "listen", "match"]);
+});
+
+test("every line a day can say is recorded, wherever the game is", () => {
+  const daily = require("../js/daily.js");
+  const manifest = require("../audio/manifest.json").byText;
+  const fs = require("fs");
+  const path = require("path");
+  const pets = require("../js/pets.js");
+  for (let day = 1; day <= 28; day += 1) {
+    const plan = makePractice(`2027-02-${String(day).padStart(2, "0")}`, data, { profileId: "an" });
+    const lines = plan.tasks.map((task) => task.speak).concat(daily.planLine(plan.tasks.map((task) => task.title)));
+    lines.forEach((line) => {
+      const src = manifest[line];
+      assert.ok(src, line);
+      assert.ok(fs.existsSync(path.join(__dirname, "..", src)), src);
+      const mine = line.replace("跟波波說", "跟我說").replace("說給波波聽", "說給我聽");
+      assert.ok(manifest[mine], mine);
+    });
+  }
+  Object.values(pets.gameStart).forEach((line) => assert.ok(manifest[line], line));
+  pets.pets.forEach((pet) => assert.ok(manifest[pets.helloLine(pet.name, false)], pet.name));
+  assert.match(pets.helloLine("波波", false), /六個小任務/);
 });
 
 test("each day and each child gets a different set", () => {
@@ -60,15 +117,14 @@ test("recent words are left out and another round uses different items", () => {
   plan.tasks.filter((task) => task.kind === "articulation").flatMap((task) => task.itemIds).forEach((id) => {
     assert.ok(keep.has(id), id);
   });
+  // The game is one of three, so it may be the same game again; only the items are checked.
+  const asked = (p) => p.tasks.filter((task) => task.kind !== "game").map((task) => task.itemIds);
   const extra = nextRound(plan, data, { profileId: "an", level: 1, recentIds: recent });
   assert.equal(extra.round, 1);
   assert.equal(extra.extra, true);
-  assert.notDeepEqual(
-    plan.tasks.map((task) => task.itemIds),
-    extra.tasks.map((task) => task.itemIds),
-  );
-  const used = new Set(plan.tasks.flatMap((task) => task.itemIds));
-  extra.tasks.flatMap((task) => task.itemIds).forEach((id) => assert.equal(used.has(id), false, id));
+  assert.notDeepEqual(asked(plan), asked(extra));
+  const used = new Set(asked(plan).flat());
+  asked(extra).flat().forEach((id) => assert.equal(used.has(id), false, id));
 });
 
 test("enough successes raise the difficulty for the next set", () => {
@@ -108,7 +164,7 @@ test("a day never asks the same answer twice, across 4 rounds (TY: 題目會一�
       plan.usedIds = plan.tasks.flatMap((t) => t.itemIds);
       const seen = new Map();
       for (let r = 0; r < 4; r += 1) {
-        plan.tasks.filter((t) => t.kind !== "story").flatMap((t) => t.itemIds).forEach((id) => {
+        plan.tasks.filter((t) => t.kind !== "story" && t.kind !== "game").flatMap((t) => t.itemIds).forEach((id) => {
           const k = key(id);
           assert.ok(!seen.has(k) || seen.get(k) === id, `${k} twice on day ${day} (${seen.get(k)}, ${id})`);
           seen.set(k, id);
@@ -164,8 +220,8 @@ test("two rounds a day for a week never repeat an item, at every level (TY: 是�
       const opts = () => Object.assign({ profileId: "w", recentIds: d.recentIds(history) }, d.historyInfo(history), base);
       let plan = d.makePractice(date, D, opts());
       for (let round = 0; round < 2; round += 1) {
-        // Stories take turns on their own (see the story test below).
-        plan.tasks.filter((task) => task.kind !== "story").forEach((task) => task.itemIds.forEach((id) => {
+        // Stories take turns on their own (see the story test below); the game is one of three.
+        plan.tasks.filter((task) => task.kind !== "story" && task.kind !== "game").forEach((task) => task.itemIds.forEach((id) => {
           const key = `${task.kind}|${id}`;
           assert.ok(!seen.has(key), `${JSON.stringify(base)}: ${key} again on day ${day}`);
           seen.add(key);
@@ -210,4 +266,17 @@ test("the story pool matches the speaking level: picture and listen stories of t
     assert.ok(pool.filter((story) => story.kind === "listen").length >= 6);
     assert.ok(pool.length >= 8, "more stories than days in a week");
   });
+});
+
+test("a five-task day that was already started is kept; an untouched one gets the game", () => {
+  const { loadToday } = require("../js/daily.js");
+  const now = new Date("2027-02-03T02:00:00Z");
+  const old = makePractice("2027-02-03", data, { profileId: "an" });
+  const five = Object.assign({}, old, { tasks: old.tasks.filter((task) => task.kind !== "game") });
+  five.tasks[0] = Object.assign({}, five.tasks[0], { done: true, cursor: 2 });
+  let saved = five;
+  const store = { loadHistory: () => [], loadDaily: () => saved, saveDaily: (plan) => { saved = plan; } };
+  assert.equal(loadToday(data, store, now, { profileId: "an" }).tasks.length, 5);
+  saved = Object.assign({}, five, { tasks: five.tasks.map((task) => Object.assign({}, task, { done: false, cursor: 0 })) });
+  assert.equal(loadToday(data, store, now, { profileId: "an" }).tasks.length, 6);
 });

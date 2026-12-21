@@ -78,7 +78,7 @@ test("extra rounds keep the picked level and do not repeat today's questions", (
   const ids = second.tasks.find((task) => task.kind === "comprehension").itemIds;
   ids.forEach((id) => {
     assert.equal(diffOf(data.comprehension, id), 4);
-    assert.ok(!first.tasks[1].itemIds.includes(id));
+    assert.ok(!first.tasks.find((task) => task.kind === "comprehension").itemIds.includes(id));
   });
 });
 
@@ -119,9 +119,11 @@ test("each child remembers their own difficulty settings and today's plan follow
   const auto = daily.loadToday(data, box, now, {});
   const picked = daily.loadToday(data, box, now, { listenLevel: 4 });
   assert.notEqual(auto.levelKey, picked.levelKey);
-  picked.tasks[1].itemIds.forEach((id) => assert.equal(diffOf(data.comprehension, id), 4));
+  // The small game can be the second task, so find the picture task by its id.
+  const find = (plan) => plan.tasks.find((task) => task.id === "find");
+  find(picked).itemIds.forEach((id) => assert.equal(diffOf(data.comprehension, id), 4));
   picked.tasks[0].cursor = 1;
   box.saveDaily(picked);
   const later = daily.loadToday(data, box, now, {});
-  assert.deepEqual(later.tasks[1].itemIds, picked.tasks[1].itemIds, "a started day stays the same");
+  assert.deepEqual(find(later).itemIds, find(picked).itemIds, "a started day stays the same");
 });

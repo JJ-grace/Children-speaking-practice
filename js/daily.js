@@ -158,8 +158,8 @@
 
   // Parent settings: 0 means "auto" (follow the child), otherwise a fixed level.
   // Listening (picture choices) goes up to 4, the challenge level; speaking up to 3.
-  // say1, find, tell, story, say2.
-  const TASK_COUNT = 5;
+  // say1, find, tell, story, say2, and one 小遊戲 somewhere between say1 and say2.
+  const TASK_COUNT = 6;
   const MAX_LISTEN = 4;
   const MAX_SPEAK = 3;
 
@@ -240,6 +240,63 @@
       if (!avoid || !avoid.has(story.id)) return story;
     }
     return pool[at % pool.length];
+  }
+
+  // TY (2026-12-21): 「小遊戲也隨機放到練習說話中 拿掉遊戲鈕」. One of the three small games
+  // is a small task of its own in every round, at a place between the first and the last
+  // task, so it comes as a break in the talking. Which game and where are fixed for the round
+  // (the same seed as the rest), and differ from day to day and child to child.
+  const GAMES = [
+    { id: "listen", name: "聽聽看找圖" },
+    { id: "jump", name: "說對就跳" },
+    { id: "match", name: "翻牌配對" },
+  ];
+  const ORDINALS = ["第一個", "第二個", "第三個", "第四個", "第五個"];
+
+  // Each task says its place when it starts (「第三個小任務。…」), so the lines follow the
+  // order after the game goes in. The first and the last keep their own lines.
+  const TASK_LINES = {
+    find: "聽一聽，找出圖片。",
+    tell: "看圖片，說給波波聽。",
+    story: "",
+    game: "",
+  };
+
+  function placeGame(tasks, seed) {
+    if (tasks.length < 2) return tasks;
+    const rng = mulberry32(hashString(`${seed}|game`));
+    const game = GAMES[Math.floor(rng() * GAMES.length)];
+    const at = 1 + Math.floor(rng() * (tasks.length - 1));
+    const out = tasks.slice();
+    out.splice(at, 0, {
+      id: "game",
+      kind: "game",
+      title: "小遊戲",
+      speak: "",
+      icon: "🎲",
+      itemIds: [game.id],
+      done: false,
+      cursor: 0,
+    });
+    out.forEach((task, index) => {
+      if (index === 0 || index === out.length - 1) return;
+      if (TASK_LINES[task.id] === undefined) return;
+      task.speak = `${ORDINALS[index]}小任務。${TASK_LINES[task.id]}`;
+    });
+    return out;
+  }
+
+  // 「今天有六個小任務。第一個，跟波波說。…最後一個，再玩兩個音。」, said by 聽今天要做什麼.
+  function planLine(titles) {
+    const list = titles || [];
+    const count = ["", "一", "兩", "三", "四", "五", "六"][list.length] || String(list.length);
+    const parts = list.map((title, index) => `${index === list.length - 1 ? "最後一個" : ORDINALS[index]}，${title}。`);
+    return `今天有${count}個小任務。${parts.join("")}`;
+  }
+
+  function gameName(id) {
+    const game = GAMES.find((item) => item.id === id);
+    return game ? game.name : "";
   }
 
   function makePractice(dateStr, data, options) {
@@ -350,7 +407,7 @@
       speakLevel: speakPick,
       levelKey: lvKey,
       extra: round > 0,
-      tasks: [
+      tasks: placeGame([
         {
           id: "say1",
           kind: "articulation",
@@ -401,7 +458,7 @@
           done: false,
           cursor: 0,
         },
-      ].filter(Boolean),
+      ].filter(Boolean), seed),
     };
   }
 
@@ -570,9 +627,12 @@
     const saved = store.loadDaily();
     const started = saved && Array.isArray(saved.tasks) && saved.tasks.some((task) => task.done || task.cursor);
     const key = focusKey(opts);
+    // A day that was already started keeps its tasks, also one made before the game was
+    // added (five tasks): the child carries on, and the next round has the game.
+    if (saved && saved.date === date && Array.isArray(saved.tasks) && (started || (saved.round || 0) > 0)) return saved;
     if (
       saved && saved.date === date && Array.isArray(saved.tasks) && saved.tasks.length === TASK_COUNT
-      && (started || (saved.round || 0) > 0 || ((saved.focusKey || "") === key && (saved.levelKey || "L0S0") === levelKey(opts)))
+      && (saved.focusKey || "") === key && (saved.levelKey || "L0S0") === levelKey(opts)
     ) return saved;
     const plan = makePractice(date, data, opts);
     plan.usedIds = plan.tasks.flatMap((task) => task.itemIds);
@@ -594,6 +654,11 @@
     MAX_LISTEN,
     MAX_SPEAK,
     TASK_COUNT,
+    GAMES,
+    ORDINALS,
+    TASK_LINES,
+    planLine,
+    gameName,
     storyLevel,
     storyPool,
     pickStory,
