@@ -21,3 +21,26 @@ test("every page that scrolls has 回家 in that bar", () => {
     assert.equal(flow.barFor(route).left, "home", route);
   }
 });
+
+// TY (2026-12-21): 檢查所有需要講話錄音的地方是否都是顯示黃色麥克風 一樣的設計.
+// Every place that opens the microphone shows, while it listens, the yellow microphone with
+// rings (.listen-cue), a live caption, and the gold 「我說完了」 button that stops it.
+test("every screen that listens shows the same yellow microphone and 「我說完了」", () => {
+  const fs = require("fs");
+  const path = require("path");
+  const src = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
+  const stops = ["stop-listen", "ls-stop", "zy-stop", "check-stop", "jump-stop"];
+  stops.forEach((act) => {
+    const at = src.indexOf(`data-act="${act}"`);
+    assert.ok(at > 0, act);
+    const before = src.slice(Math.max(0, at - 900), at);
+    assert.match(before, /class="listen-cue"/, `${act}: yellow microphone`);
+    assert.match(before, /data-caption role="status"/, `${act}: caption`);
+    const button = src.slice(src.lastIndexOf("<button", at), src.indexOf("</button>", at));
+    assert.match(button, /btn-gold mic-live/, `${act}: gold button`);
+    assert.match(button, /我說完了/, `${act}: 我說完了`);
+  });
+  // Each place that calls speech.listen has one of those stop buttons.
+  const listens = (src.match(/speech\.listen\(/g) || []).length;
+  assert.equal(listens, stops.length, "a new place that listens needs the same design");
+});
