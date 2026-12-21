@@ -320,13 +320,18 @@
         speakLevel: [0, 1, 2, 3].includes(saved.speakLevel) ? saved.speakLevel : 0,
         // 認識注音: best stars per group ({ "zy-1": 3 }).
         zhuyin: saved.zhuyin && typeof saved.zhuyin === "object" && !Array.isArray(saved.zhuyin) ? saved.zhuyin : {},
-        // 認識注音's level (1 簡單, 2 中等, 3 困難) and the best stars of 中等 and 困難.
+        // 認識注音's level the child picked before levels moved to 家長 (where 自動 starts), and
+        // the best stars of 中等 and 困難.
         zhuyinLevel: [1, 2, 3].includes(saved.zhuyinLevel) ? saved.zhuyinLevel : 1,
         zhuyin2: saved.zhuyin2 && typeof saved.zhuyin2 === "object" && !Array.isArray(saved.zhuyin2) ? saved.zhuyin2 : {},
         zhuyin3: saved.zhuyin3 && typeof saved.zhuyin3 === "object" && !Array.isArray(saved.zhuyin3) ? saved.zhuyin3 : {},
+        // 認識注音's level set by a parent (0 自動, 1–3), the level 自動 is at, and the last rounds'
+        // first-try counts it goes by ({ level, right, total }).
+        zhuyinLevelPick: [0, 1, 2, 3].includes(saved.zhuyinLevelPick) ? saved.zhuyinLevelPick : 0,
+        zhuyinAuto: [1, 2, 3].includes(saved.zhuyinAuto) ? saved.zhuyinAuto : 0,
+        zhuyinRounds: Array.isArray(saved.zhuyinRounds) ? saved.zhuyinRounds.filter((row) => row && [1, 2, 3].includes(row.level)
+          && Number.isFinite(row.right) && Number.isFinite(row.total)).slice(-10) : [],
         // Symbols the child has said alone in 認識注音 (new rounds lean toward the others).
-        // How 認識注音 is played: mix, sym2pic (看注音選圖片) or pic2sym (看圖片選注音).
-        zhuyinMode: ["mix", "sym2pic", "pic2sym"].includes(saved.zhuyinMode) ? saved.zhuyinMode : "mix",
         zhuyinKnown: Array.isArray(saved.zhuyinKnown) ? saved.zhuyinKnown.filter((sym) => typeof sym === "string").slice(0, 60) : [],
         // Picture words 認識注音 asked lately (keys, oldest first), so new rounds ask others.
         zhuyinWords: Array.isArray(saved.zhuyinWords) ? saved.zhuyinWords.filter((key) => typeof key === "string").slice(-200) : [],

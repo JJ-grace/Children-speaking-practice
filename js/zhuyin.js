@@ -353,11 +353,11 @@
   //   picHint: on 自己說, the first miss shows the picture word (else 「再想一想」)
   const LEVELS = [
     { id: 1, name: "簡單", meet: true, extra: "", cards: 0, showAt: 2, picHint: true,
-      note: "先聽我念、跟著說，再找注音卡，最後自己說。", say: "簡單：先聽我念，再一起找、一起說。" },
+      note: "先聽我念、跟著說，再找注音卡，最後自己說。" },
     { id: 2, name: "中等", meet: false, extra: "review", cards: 6, showAt: 2, picHint: true,
-      note: "不先念，直接找注音卡，還會出現學過的注音。", say: "中等：直接找注音卡，卡片比較多。" },
+      note: "不先念，直接找注音卡，還會出現學過的注音。" },
     { id: 3, name: "困難", meet: false, extra: "alike", cards: 6, showAt: 3, picHint: false,
-      note: "卡片長得很像，說不出來時不給圖片提示。", say: "困難：卡片長得很像，要自己想一想。" },
+      note: "卡片長得很像，說不出來時不給圖片提示。" },
   ];
   const LEVELS_BY_ID = {};
   LEVELS.forEach((level) => { LEVELS_BY_ID[level.id] = level; });
@@ -377,7 +377,7 @@
   const LINES = {
     // The 注音 screen: the child picks a way to play and a level; the symbols come at random
     // (TY, 2026-12-21: 沒得選注音 是亂數選的).
-    pick: "我們來認識注音！選一個玩法和難度，再按開始。",
+    pick: "我們來認識注音！準備好了，就按開始。",
     start: "我們來認識注音。先聽一聽，跟我說。",
     startFind: "我們來玩注音。聽一聽，找出注音卡。",
     think: "再想一想，說說看。",
@@ -397,18 +397,6 @@
     startSym: "看圖片，找出對的注音。",
   };
 
-  // How a round is played; the child picks it on the 注音 screen (TY, 2026-12-20: 讓小朋友可以
-  // 選玩法 看注音選圖片 看圖片選注音). mix is the round with every kind of question.
-  const MODES = [
-    { id: "mix", name: "混合", icon: "🔀", say: "全部混在一起玩。" },
-    { id: "sym2pic", name: "看注音選圖片", icon: "🖼️", say: LINES.startPic },
-    { id: "pic2sym", name: "看圖片選注音", icon: "🔤", say: LINES.startSym },
-  ];
-  const MODES_BY_ID = {};
-  MODES.forEach((mode) => { MODES_BY_ID[mode.id] = mode; });
-  function modeOf(id) {
-    return MODES_BY_ID[id] || MODES[0];
-  }
 
   const isThis = (sym) => `這是${sym}。`;
   const keyLine = (sym) => `${sym}，${BY_SYM[sym].word}的${sym}。`;
@@ -420,7 +408,7 @@
 
   // Every line the unit says, for the recording inventory.
   function lines() {
-    const out = Object.values(LINES).concat(LEVELS.map((level) => level.say), MODES.map((mode) => mode.say));
+    const out = Object.values(LINES);
     SYMBOLS.forEach(({ sym, word }) => {
       out.push(isThis(sym), keyLine(sym), repeatLine(sym), whereLine(sym), findAgain(sym), hereLine(sym), hintLine(sym), word);
     });
@@ -498,6 +486,8 @@
     const deck = [sym];
     Array.from(ALIKE[sym] || "").forEach((other) => { if (deck.length < max && !deck.includes(other)) deck.push(other); });
     shuffle(round.syms, rng).forEach((other) => { if (deck.length < max && !deck.includes(other)) deck.push(other); });
+    // When the look-alikes are already in the round, other symbols fill the deck up.
+    shuffle(SYMBOLS.map((row) => row.sym), rng).forEach((other) => { if (deck.length < max && !deck.includes(other)) deck.push(other); });
     return shuffle(deck, rng);
   }
 
@@ -570,7 +560,7 @@
   // question to one the child has not had lately. Cards are picture keys.
   function modeSteps(round, rng, levelId, modeId, recent) {
     const level = levelOf(levelId);
-    const mode = modeOf(modeId);
+    const mode = { id: modeId === "sym2pic" || modeId === "pic2sym" ? modeId : "mix" };
     if (mode.id === "mix") return mixedSteps(round, rng, level.id);
     const n = (PIC_CHOICES[level.id] || 3) - 1;
     return shuffle(round.syms, rng).map((sym) => {
@@ -586,6 +576,96 @@
         cards: shuffle([target].concat(otherWords(target, n, level, rng)), rng).map((entry) => entry.key),
       };
     });
+  }
+
+  // TY (2026-12-21): 「注音的玩法，也改成random出題，不自己選玩法」. A round mixes every kind of
+  // question the level allows: 簡單 meets each symbol, then one question each (選字卡 or
+  // 看注音選圖片, both said aloud, since a 簡單 child cannot read spellings yet), then says each
+  // alone; 中等 and 困難 ask two different questions for each symbol out of 選字卡, 聽詞語選注音,
+  // 看注音選圖片 and 看圖片選注音, then say each alone. The kinds are dealt round-robin so each
+  // comes up about as often, and the same symbol never comes twice in a row.
+  const KINDS = { 1: ["find", "sym2pic"], 2: ["find", "spell", "sym2pic", "pic2sym"], 3: ["find", "spell", "sym2pic", "pic2sym"] };
+
+  function oneStep(type, sym, round, level, rng, recent) {
+    if (type === "find") return { type, sym, cards: mixedCards(sym, round, level, rng) };
+    if (type === "spell") return Object.assign({ type, sym, word: BY_SYM[sym].word }, spellChoices(sym, rng));
+    const n = (PIC_CHOICES[level.id] || 3) - 1;
+    const target = pickWord(sym, rng, recent);
+    recent.push(target.key);
+    return {
+      type,
+      sym,
+      key: target.key,
+      word: target.word,
+      pic: target.pic,
+      spell: target.spell,
+      quiet: type === "sym2pic" && level.id > 1,
+      cards: shuffle([target].concat(otherWords(target, n, level, rng)), rng).map((entry) => entry.key),
+    };
+  }
+
+  // Put the steps in an order where no symbol follows itself (after `before`, the step ahead).
+  function spread(list, rng, before) {
+    const left = shuffle(list, rng);
+    const out = [];
+    let last = before ? before.sym : "";
+    // The symbol with the most steps left goes first, so the last ones are never all the same.
+    const count = (sym) => left.filter((step) => step.sym === sym).length;
+    while (left.length) {
+      const most = Math.max(...left.filter((step) => step.sym !== last).map((step) => count(step.sym)), 0);
+      let at = left.findIndex((step) => step.sym !== last && count(step.sym) === most);
+      if (at < 0) at = 0;
+      const [step] = left.splice(at, 1);
+      out.push(step);
+      last = step.sym;
+    }
+    return out;
+  }
+
+  function randomSteps(round, rng, levelId, recent) {
+    const level = levelOf(levelId);
+    const seen = (Array.isArray(recent) ? recent : []).slice();
+    const meet = level.meet ? round.syms.map((sym) => ({ type: "meet", sym })) : [];
+    const kinds = shuffle(KINDS[level.id] || KINDS[2], rng);
+    const per = level.id === 1 ? 1 : 2;
+    const asked = [];
+    shuffle(round.syms, rng).forEach((sym, index) => {
+      for (let j = 0; j < per; j += 1) {
+        const type = kinds[(index * per + j) % kinds.length];
+        asked.push(oneStep(type, sym, round, level, rng, seen));
+      }
+    });
+    const middle = spread(asked, rng, meet[meet.length - 1]);
+    const say = spread(round.syms.map((sym) => ({ type: "say", sym })), rng, middle[middle.length - 1]);
+    return meet.concat(middle, say);
+  }
+
+  // TY (2026-12-21): 「難度改成家長控制，預設是自動根據答題狀況升級難度」. In 自動, each round
+  // counts the questions right on the first try (meeting a symbol does not count). Two rounds
+  // in a row at a level with 80% or more move it up one; a round under 40% moves it down one,
+  // so a child who is stuck is not left there.
+  const AUTO_UP = 0.8;
+  const AUTO_DOWN = 0.4;
+  const AUTO_KEEP = 10;
+
+  function roundScore(log, levelId) {
+    const rows = (log || []).filter((row) => row && row.type !== "meet");
+    return { level: levelOf(levelId).id, right: rows.filter((row) => row.own).length, total: rows.length };
+  }
+
+  function nextAutoLevel(current, rounds) {
+    const level = levelOf(current).id;
+    const list = Array.isArray(rounds) ? rounds : [];
+    const rate = (row) => (row && row.total ? row.right / row.total : 0);
+    const latest = list[list.length - 1];
+    if (latest && latest.level === level && level > 1 && rate(latest) < AUTO_DOWN) return level - 1;
+    const lastTwo = list.slice(-2);
+    if (level < 3 && lastTwo.length === 2 && lastTwo.every((row) => row.level === level && rate(row) >= AUTO_UP)) return level + 1;
+    return level;
+  }
+
+  function addRound(rounds, score) {
+    return (Array.isArray(rounds) ? rounds : []).concat([score]).slice(-AUTO_KEEP);
   }
 
   // The picture keys a round showed as answers, added to the child's recent list (meta.zhuyinWords).
@@ -662,8 +742,8 @@
 
   function partLead(prev, step) {
     if (!step) return "";
-    if (!prev && step.type === "sym2pic") return LINES.startPic;
-    if (!prev && step.type === "pic2sym") return LINES.startSym;
+    if ((!prev || prev.type !== step.type) && step.type === "sym2pic") return LINES.startPic;
+    if ((!prev || prev.type !== step.type) && step.type === "pic2sym") return LINES.startSym;
     if (!prev) return step.type === "meet" ? LINES.start : LINES.startFind;
     if (prev.type !== step.type && step.type === "find") return LINES.toFind;
     if (prev.type !== step.type && step.type === "say") return LINES.toSay;
@@ -742,7 +822,7 @@
     const total = group ? group.syms.length : 0;
     // A picture round has nothing to say: its stars are the symbols found on the first tap.
     const rows = log || [];
-    const kind = rows.some((row) => row.type === "sym2pic" || row.type === "pic2sym") ? ["sym2pic", "pic2sym"] : ["say"];
+    const kind = rows.some((row) => row.type === "say") ? ["say"] : ["sym2pic", "pic2sym"];
     const own = rows.filter((row) => kind.includes(row.type) && row.own).length;
     return { own: Math.min(own, total), total };
   }
@@ -780,9 +860,12 @@
     LEVELS,
     ALIKE,
     ROUND,
-    MODES,
-    modeOf,
     modeSteps,
+    randomSteps,
+    KINDS,
+    roundScore,
+    nextAutoLevel,
+    addRound,
     MORE,
     WORDS,
     WORDS_BY_KEY,

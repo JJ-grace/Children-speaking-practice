@@ -465,6 +465,9 @@
         <p><strong>說話題</strong>（跟波波說、說一說）</p>
         <div class="filters">${chips("speak-level", speak, daily.MAX_SPEAK)}</div>
         <p class="whisper">簡單：跟波波說一個詞。中等：說短短的詞和短句。困難：跟波波說一到兩句完整的話，說一說會問為什麼、請孩子把故事說下去。發音還在練的孩子，可以先留在自動。</p>
+        <p><strong>認識注音</strong></p>
+        <div class="filters">${chips("zy-pick-level", Number(S.meta.zhuyinLevelPick) || 0, 3)}</div>
+        <p class="whisper">自動：一開始是簡單，連續兩輪大多答對就升一級，答錯很多就降一級。${(Number(S.meta.zhuyinLevelPick) || 0) ? "" : `現在是「${esc(zhuyinApi.levelOf(zyLevel()).name)}」。`}簡單先聽波波念、跟著說；中等直接找注音卡、看注音找圖片；困難的選項長得很像。</p>
         ${taskStarted() || (S.plan && S.plan.round > 0) ? `<p>今天已經開始了，新的難度從「再練一輪」或明天開始。</p>` : ""}
       </section>
     `;
@@ -1955,35 +1958,16 @@
     speech.speak(zhuyinApi.LINES.pick);
   }
 
+  // The level: a parent's pick in 家長 (meta.zhuyinLevelPick 1–3), or 自動 (0, the default),
+  // which follows how the child answers (meta.zhuyinAuto). A level the child picked before
+  // levels moved to 家長 (meta.zhuyinLevel) is where 自動 starts.
+  function zyAuto() {
+    return !(Number(S.meta && S.meta.zhuyinLevelPick) > 0);
+  }
+
   function zyLevel() {
-    return zhuyinApi.levelOf(S.meta && S.meta.zhuyinLevel).id;
-  }
-
-  // The level chips on the 注音 screen. The pet says what the level is like, for a child
-  // who cannot read the words yet.
-  function setZyLevel(id) {
-    const level = zhuyinApi.levelOf(id);
-    S.meta.zhuyinLevel = level.id;
-    store.saveMeta(S.meta);
-    render();
-    speech.cancel();
-    speech.unlock();
-    speech.speak(level.say);
-  }
-
-  // The 玩法 chips: 混合, 看注音選圖片, 看圖片選注音. The pet says each one aloud.
-  function setZyMode(id) {
-    const mode = zhuyinApi.modeOf(id);
-    S.meta.zhuyinMode = mode.id;
-    store.saveMeta(S.meta);
-    render();
-    speech.cancel();
-    speech.unlock();
-    speech.speak(mode.say);
-  }
-
-  function zyMode() {
-    return zhuyinApi.modeOf(S.meta && S.meta.zhuyinMode).id;
+    if (!zyAuto()) return zhuyinApi.levelOf(S.meta.zhuyinLevelPick).id;
+    return zhuyinApi.levelOf(S.meta && (S.meta.zhuyinAuto || S.meta.zhuyinLevel)).id;
   }
 
   // Questions answered by a tap (no microphone).
@@ -2008,7 +1992,7 @@
     clearTimeout(zyTimer);
     const level = zyLevel();
     const group = zhuyinApi.pickRound(level, undefined, S.meta && S.meta.zhuyinKnown);
-    S.zy = { id: group.id, group, level, mode: zyMode(), steps: zhuyinApi.modeSteps(group, undefined, level, zyMode(), S.meta && S.meta.zhuyinWords), at: 0, attempts: 0, wrongs: 0, phase: "prompt", say: "", heard: "", log: [], ticket: 0 };
+    S.zy = { id: group.id, group, level, steps: zhuyinApi.randomSteps(group, undefined, level, S.meta && S.meta.zhuyinWords), at: 0, attempts: 0, wrongs: 0, phase: "prompt", say: "", heard: "", log: [], ticket: 0 };
     S.route = "zhuyin-play";
     runZyStep();
   }
@@ -2244,6 +2228,8 @@
     S.meta.zhuyinKnown = Array.from(known);
     // Picture words shown as answers, so the next rounds ask other ones first.
     S.meta.zhuyinWords = zhuyinApi.seenWords(S.meta.zhuyinWords, zy.steps);
+    S.meta.zhuyinRounds = zhuyinApi.addRound(S.meta.zhuyinRounds, zhuyinApi.roundScore(zy.log, zy.level));
+    if (zyAuto()) S.meta.zhuyinAuto = zhuyinApi.nextAutoLevel(zy.level, S.meta.zhuyinRounds);
     store.saveMeta(S.meta);
     giveCoins(3);
     analyticsApi.flush();
@@ -2303,25 +2289,7 @@
     return `
       <div data-screen="zhuyin" class="view">
         <h1>認識注音</h1>
-        <p class="zy-label">玩法</p>
-        <div class="zy-modes" role="radiogroup" aria-label="玩法">
-          ${zhuyinApi.MODES.map((row) => `
-            <button type="button" class="zy-mode ${row.id === zyMode() ? "on" : ""}" data-act="zy-mode" data-id="${row.id}" role="radio" aria-checked="${row.id === zyMode()}">
-              <span aria-hidden="true">${row.icon}</span>
-              <span>${esc(row.name)}</span>
-            </button>
-          `).join("")}
-        </div>
-        <p class="zy-label">難度</p>
-        <div class="zy-levels" role="radiogroup" aria-label="難度">
-          ${zhuyinApi.LEVELS.map((row) => `
-            <button type="button" class="zy-level ${row.id === level.id ? "on" : ""}" data-act="zy-level" data-id="${row.id}" role="radio" aria-checked="${row.id === level.id}">
-              <span class="zy-bars" aria-hidden="true">${[1, 2, 3].map((n) => `<i class="${n <= row.id ? "on" : ""}"></i>`).join("")}</span>
-              <span>${esc(row.name)}</span>
-            </button>
-          `).join("")}
-        </div>
-        <p class="whisper">${esc(level.note)}</p>
+        <p class="whisper">難度：${esc(level.name)}${zyAuto() ? "（自動）" : ""}。家長可以在「家長」裡改難度。</p>
         <button type="button" class="btn btn-primary ls-big zy-start" data-act="zy-open">${ico("▶️", "開始")}</button>
         <p class="zy-known" aria-label="自己說過 ${known.length} 個注音，共 ${zhuyinApi.SYMBOLS.length} 個">${zhuyinApi.SYMBOLS.map((row) => `<b class="${known.includes(row.sym) ? "on" : ""}">${esc(row.sym)}</b>`).join("")}</p>
         <button type="button" class="btn btn-ghost" data-act="home">回首頁</button>
@@ -3768,6 +3736,12 @@
       render();
       return;
     }
+    if (act === "zy-pick-level") {
+      S.meta.zhuyinLevelPick = Math.max(0, Math.min(3, Number(el.dataset.id) || 0));
+      store.saveMeta(S.meta);
+      render();
+      return;
+    }
     if (act === "listen-level" || act === "speak-level") {
       const value = Number(el.dataset.id) || 0;
       if (act === "listen-level") S.meta.listenLevel = Math.max(0, Math.min(daily.MAX_LISTEN, value));
@@ -3849,8 +3823,6 @@
     if (act === "ls-continue") { lsContinue(); return; }
     if (act === "zhuyin") { openZhuyinList(); return; }
     if (act === "zy-open") { openZhuyin(); return; }
-    if (act === "zy-level") { setZyLevel(el.dataset.id); return; }
-    if (act === "zy-mode") { setZyMode(el.dataset.id); return; }
     if (act === "zy-mic") { zyListen(false); return; }
     if (act === "zy-stop") { speech.stopListen(); return; }
     if (act === "zy-again") { zyAgain(); return; }
