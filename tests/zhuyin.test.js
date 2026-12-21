@@ -494,11 +494,14 @@ test("圖片詞: eight picture words per symbol (seven for ㄦ), each drawn, spe
   const z = require("../js/zhuyin.js");
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "../audio/manifest.json"), "utf8"));
   const clips = manifest.byText;
-  assert.equal(z.WORDS.length, 37 * 8 - 1);
+  assert.equal(z.WORDS.length, 37 * 8);
   assert.equal(new Set(z.WORDS.map((w) => w.key)).size, z.WORDS.length, "one picture per word");
   assert.equal(new Set(z.WORDS.map((w) => w.word)).size, z.WORDS.length, "no word twice");
   assert.equal(new Set(z.WORDS.map((w) => w.spell)).size, z.WORDS.length, "no spelling twice");
-  z.SYMBOLS.forEach((row) => assert.equal(z.WORDS_OF[row.sym].length, row.sym === "ㄦ" ? 7 : 8, row.sym));
+  // ㄦ has 7; ㄍ has 9 since 蝸牛 (ㄍㄨㄚ ㄋㄧㄡˊ in Taiwan, TY) moved there from ㄨ.
+  z.SYMBOLS.forEach((row) => assert.equal(z.WORDS_OF[row.sym].length, { ㄦ: 7, ㄍ: 9 }[row.sym] || 8, row.sym));
+  assert.equal(z.WORDS_BY_KEY.snail.spell, "ㄍㄨㄚ ㄋㄧㄡˊ");
+  assert.equal(z.WORDS_BY_KEY.snail.sym, "ㄍ");
   const zhuyin = /^[\u3105-\u3129][\u3105-\u3129]*[ˊˇˋ˙]?$/;
   z.WORDS.forEach((w) => {
     const syllables = w.spell.split(" ");

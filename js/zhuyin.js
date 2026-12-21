@@ -128,6 +128,8 @@
     ㄍ: [
       ["鼓", "drum", "ㄍㄨˇ"], ["公車", "bus", "ㄍㄨㄥ ㄔㄜ"], ["鍋子", "pot", "ㄍㄨㄛ ㄗ˙"],
       ["骨頭", "bone", "ㄍㄨˇ ㄊㄡ˙"], ["果汁", "juice", "ㄍㄨㄛˇ ㄓ"], ["高麗菜", "cabbage", "ㄍㄠ ㄌㄧˊ ㄘㄞˋ"],
+      // 蝸 is read ㄍㄨㄚ in Taiwan (TY: 是ㄍㄨㄚ牛), so 蝸牛 is a ㄍ word, not a ㄨ one.
+      ["蝸牛", "snail", "ㄍㄨㄚ ㄋㄧㄡˊ"],
       ["罐頭", "can", "ㄍㄨㄢˋ ㄊㄡ˙"],
     ],
     ㄎ: [
@@ -196,7 +198,7 @@
       ["洋蔥", "onion", "ㄧㄤˊ ㄘㄨㄥ"],
     ],
     ㄨ: [
-      ["碗", "bowl", "ㄨㄢˇ"], ["襪子", "socks", "ㄨㄚˋ ㄗ˙"], ["蝸牛", "snail", "ㄨㄛ ㄋㄧㄡˊ"],
+      ["碗", "bowl", "ㄨㄢˇ"], ["襪子", "socks", "ㄨㄚˋ ㄗ˙"], ["瓦斯爐", "gas-stove", "ㄨㄚˇ ㄙ ㄌㄨˊ"],
       ["娃娃", "doll", "ㄨㄚˊ ㄨㄚ˙"], ["王冠", "crown", "ㄨㄤˊ ㄍㄨㄢ"], ["圍巾", "scarf", "ㄨㄟˊ ㄐㄧㄣ"],
       ["烏鴉", "crow", "ㄨ ㄧㄚ"],
     ],
@@ -294,7 +296,7 @@
     ["peach", "apple"], ["egg", "chicken"], ["bowl", "cup"], ["toast", "sandwich"], ["bird", "chicken"],
     ["bird", "rooster"], ["goose", "chicken"], ["calendar", "book"], ["mountain", "sea"], ["leaf", "tree"],
     ["zebra", "horse"], ["unicorn", "horse"], ["zebra", "unicorn"], ["tomato", "apple"], ["tomato", "strawberry"], ["slippers", "shoes"],
-    ["slippers", "socks"], ["baby-bottle", "milk"], ["pot", "bowl"], ["pot", "cup"], ["pigeon", "bird"], ["pigeon", "goose"],
+    ["slippers", "socks"], ["baby-bottle", "milk"], ["pot", "bowl"], ["pot", "cup"], ["gas-stove", "pot"], ["pigeon", "bird"], ["pigeon", "goose"],
     ["pigeon", "crow"], ["crow", "bird"], ["owl", "bird"], ["peacock", "bird"], ["duck", "goose"], ["duck", "chicken"],
     ["swan", "goose"], ["swan", "duck"], ["swan", "pigeon"], ["granny", "auntie"], ["granny", "dad"], ["grandpa", "dad"],
     ["grandpa", "granny"], ["big-sister", "auntie"], ["big-sister", "girl"], ["big-brother", "boy"], ["girl", "children"], ["boy", "children"],
