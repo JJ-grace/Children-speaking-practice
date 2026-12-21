@@ -127,7 +127,9 @@
   };
 
   const LINES = {
-    pick: "選一組注音來玩。",
+    // The 注音 screen: the child picks a way to play and a level; the symbols come at random
+    // (TY, 2026-12-21: 沒得選注音 是亂數選的).
+    pick: "我們來認識注音！選一個玩法和難度，再按開始。",
     start: "我們來認識注音。先聽一聽，跟我說。",
     startFind: "我們來玩注音。聽一聽，找出注音卡。",
     think: "再想一想，說說看。",
