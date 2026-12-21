@@ -2619,11 +2619,13 @@
         ${hint ? `<p>故意說錯：說成 <strong class="zhuyin">${esc(hint)}</strong></p>` : ""}
         <div class="mark-row">
           <button type="button" class="btn btn-tiny" data-act="check-play">${ico("🔊", "聽示範")}</button>
-          ${st.listening
-            ? `<button type="button" class="btn btn-gold mic-live" data-act="check-stop">${ico("🎤", "說完了")}</button>`
-            : `<button type="button" class="btn btn-primary" data-act="check-listen">${ico("🎤", st.app ? "再聽一次" : "開始聽")}</button>`}
+          ${st.listening ? "" : `<button type="button" class="btn btn-primary" data-act="check-listen">${ico("🎤", st.app ? "再聽一次" : "開始聽")}</button>`}
         </div>
-        ${st.listening ? `<p class="caption" data-caption role="status">在聽…</p>` : ""}
+        ${st.listening ? `
+          <div class="listen-cue" aria-hidden="true">${icons.svg("mic")}</div>
+          <p class="caption" data-caption role="status">${esc(currentPet().name)}在聽…</p>
+          <button type="button" class="btn btn-gold mic-live" data-act="check-stop">${ico("🎤", "我說完了")}</button>
+        ` : ""}
         ${st.app ? `
           <p class="check-result" data-app="${esc(st.app)}">手機聽到：「${esc(st.heard || "（沒有）")}」<br>判斷：<strong>${esc(CHECK_APP[st.app] || st.app)}</strong></p>
         ` : ""}
