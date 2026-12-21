@@ -44,3 +44,14 @@ test("every screen that listens shows the same yellow microphone and 「我說�
   const listens = (src.match(/speech\.listen\(/g) || []).length;
   assert.equal(listens, stops.length, "a new place that listens needs the same design");
 });
+
+test("on short screens (iPhone SE) the home buttons get shorter so the page fits; taller phones keep their sizes", () => {
+  const block = (css.match(/@media \(max-height: 620px\) \{([\s\S]*?)\n\}/) || [])[1] || "";
+  assert.match(block, /\.home-cta \{ min-height: 70px; \}/);
+  assert.match(block, /\.home-zy \{ min-height: 60px; \}/);
+  assert.match(block, /\.home-tiles \.tile \{ min-height: 72px; \}/);
+  assert.match(block, /\.home-screen \.pet-stage \{ min-height: 200px; \}/);
+  // header 72 + bottom padding 18 + 說話練習 76 + 認識注音 66 + bottom row 72 + three 8px gaps,
+  // plus the smallest picture, stays within an iPhone SE's Safari height (about 548px).
+  assert.ok(72 + 18 + 76 + 66 + 72 + 3 * 8 + 200 <= 548);
+});

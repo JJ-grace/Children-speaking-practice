@@ -1486,3 +1486,22 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .pet-stage.slide-left, .pet-stage.slide-right, .pet-stage.slide-nudge { animation: none; }
 }
+
+/* Short screens (iPhone SE in Safari is about 548px tall): the home page fits without
+   scrolling. 說話練習, 認識注音 and the bottom row get shorter and the gaps smaller; taller
+   phones (iPhone 15 is about 659px) keep the sizes above. */
+@media (max-height: 620px) {
+  .home-screen { gap: 8px; }
+  .home-screen .pet-stage { min-height: 200px; }
+  .home-cta { min-height: 70px; }
+  .home-cta > .ico { width: 46px; height: 46px; }
+  .cta-text b { font-size: 1.35rem; }
+  .cta-stars i { width: 16px; height: 16px; }
+  .home-zy { min-height: 60px; }
+  .home-zy > .ico { width: 44px; height: 44px; border-radius: 14px; }
+  .zy-cta-text b { font-size: 1.3rem; }
+  .zy-cta-syms { font-size: 0.95rem; }
+  .home-tiles { gap: 8px; }
+  .home-tiles .tile { min-height: 72px; }
+  .home-tiles .tile .ico { width: 40px; height: 40px; }
+}
