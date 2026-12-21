@@ -70,6 +70,7 @@
   let modelTimer = null;
   let lsTimer = null;
   let zyTimer = null;
+  let swipedAt = 0; // when the home picture was last swiped (ms), so that swipe is not also a tap
   const AUTO_LISTEN_DELAY = 350;
   const LISTEN_CHIME_MS = 450;
   const SELF_ADVANCE_DELAY = 1400;
@@ -930,10 +931,11 @@
   }
 
   // Two big buttons under the friend's home: 房間 and 院子. A shut 院子 shows a lock and its price.
-  function roomSwitch() {
+  // compact: the small version in the corner of the home picture.
+  function roomSwitch(compact) {
     const here = capsuleApi.currentRoom(S.rewards);
     return `
-      <div class="room-switch" role="group" aria-label="去哪裡">
+      <div class="room-switch${compact ? " room-switch-mini" : ""}" role="group" aria-label="去哪裡">
         ${capsuleApi.ROOMS.map((room) => {
           const open = capsuleApi.roomOpen(S.rewards, room.id);
           const on = here === room.id;
@@ -966,7 +968,7 @@
     return `
       <div data-screen="home" class="view home-screen">
         <div class="pet-stage-wrap">
-          <button type="button" class="pet-stage ${roomClass()}" data-act="pet-tap" aria-label="拍拍${esc(pet.name)}，去牠的家">
+          <button type="button" class="pet-stage ${roomClass()}${S.roomSlide ? ` slide-${S.roomSlide}` : ""}" data-act="pet-tap" data-swipe="room" aria-label="拍拍${esc(pet.name)}，去牠的家。左右滑可以換房間或院子">
             ${roomInner()}
             <span class="pet-tag"><b>${esc(pet.name)}</b><span>${esc(level.name)}</span></span>
             <div class="bobo-wrap float">${petArt(S.petMood || "happy")}</div>
@@ -974,6 +976,7 @@
           <button type="button" class="feed-badge" data-act="nest" aria-label="餵${esc(pet.name)}${fruit ? `，有 ${fruit} 個水果` : ""}">
             ${icons.svg("apple")}${fruit ? `<b class="feed-count">${fruit}</b>` : ""}
           </button>
+          ${roomSwitch(true)}
         </div>
         <button type="button" class="home-cta" data-act="${action.act}" aria-label="${esc(action.label)}，今天做完 ${done} / ${S.plan.tasks.length} 個小任務">
           ${icons.svg(icons.forEmoji(action.icon) || "star")}
@@ -3365,6 +3368,8 @@
   function onClick(event) {
     const el = event.target.closest("[data-act]");
     if (!el || !document.getElementById("app").contains(el)) return;
+    // A swipe on the home picture is not also a tap that opens the friend's home.
+    if (swipedAt && Date.now() - swipedAt < 600 && el.dataset.swipe) { swipedAt = 0; return; }
     ensureAudio();
     if (speech.unlock) speech.unlock();
     if (speech.refreshVoices) speech.refreshVoices();
@@ -4219,6 +4224,30 @@
     chime("got");
   }
 
+  // Swipe the home picture left or right to go to the next place. Swiping to a shut 院子
+  // only shakes the picture and says how to open it; it never leaves the home screen.
+  function swipeRoom(step) {
+    const order = capsuleApi.ROOMS.map((room) => room.id);
+    const next = order[order.indexOf(capsuleApi.currentRoom(S.rewards)) + step];
+    if (!next) return;
+    const result = capsuleApi.goRoom(S.rewards, next);
+    if (result.did === "shut") {
+      S.roomSlide = "nudge";
+      render();
+      S.roomSlide = "";
+      speech.speak(petsApi.lines.yardShut);
+      return;
+    }
+    if (result.did !== "moved") return;
+    S.rewards = result.rewards;
+    store.saveRewards(S.rewards);
+    S.roomSlide = step > 0 ? "left" : "right";
+    render();
+    S.roomSlide = "";
+    speech.speak(next === "yard" ? petsApi.lines.goYard : petsApi.lines.goRoom);
+    chime("got");
+  }
+
   // 房間 / 院子 under the friend's home. A shut 院子 takes the child to the shop to open it.
   function goRoom(id) {
     const result = capsuleApi.goRoom(S.rewards, id);
@@ -4481,6 +4510,21 @@
         render();
       }, 650);
     });
+    let swipeStart = null;
+    document.addEventListener("pointerdown", (event) => {
+      const stage = event.target.closest('[data-swipe="room"]');
+      swipeStart = stage ? { x: event.clientX, y: event.clientY } : null;
+    });
+    document.addEventListener("pointerup", (event) => {
+      if (!swipeStart) return;
+      const dx = event.clientX - swipeStart.x;
+      const dy = event.clientY - swipeStart.y;
+      swipeStart = null;
+      if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      swipedAt = Date.now();
+      swipeRoom(dx < 0 ? 1 : -1);
+    });
+    document.addEventListener("pointercancel", () => { swipeStart = null; });
     document.addEventListener("pointerup", () => { clearTimeout(holdTimer); });
     document.addEventListener("pointercancel", () => { clearTimeout(holdTimer); });
     document.addEventListener("click", onClick);

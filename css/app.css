@@ -1204,6 +1204,27 @@ body {
 .room-btn small { display: inline-flex; align-items: center; gap: 2px; color: var(--soft); font-weight: 800; }
 .room-btn small .ico { width: 18px; height: 18px; }
 .room-btn.shut b { color: var(--soft); }
+/* The same two buttons, small, in the top-right corner of the home picture. */
+.room-switch-mini {
+  position: absolute; top: 10px; right: 10px; z-index: 2;
+  margin: 0; gap: 4px; padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 253, 248, 0.92);
+  border: 1.5px solid #eadbc6;
+}
+.room-switch-mini .room-btn {
+  flex: none; min-height: 44px; padding: 2px 12px 2px 6px; gap: 4px;
+  border-radius: 999px; border: 0; box-shadow: none; background: transparent;
+  font-size: 0.95rem;
+}
+.room-switch-mini .room-btn.on { border: 0; background: var(--teal); color: #fff; }
+.room-switch-mini .room-btn .ico, .room-switch-mini .room-btn .room-btn-art { width: 28px; height: 28px; }
+.room-switch-mini .room-btn small, .room-switch-mini .room-btn b { display: none; }
+.room-switch-mini .room-btn { padding: 2px 8px; }
+.room-switch-mini .room-btn.shut::after {
+  content: ""; width: 16px; height: 16px; margin-left: -2px;
+  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M22 28 v-6 a10 10 0 0 1 20 0 v6' fill='none' stroke='%237b5a45' stroke-width='3.4'/%3E%3Crect x='16' y='28' width='32' height='24' rx='6' fill='%23f6c453' stroke='%237b5a45' stroke-width='3.4'/%3E%3C/svg%3E");
+}
 /* 商店, level 1: folder tabs. The open tab is the same paper as the panel and joins it;
    the other tab sits back, smaller and darker, so the two levels never look alike. */
 .shop-tabs { display: flex; align-items: flex-end; gap: 8px; margin-top: 6px; padding: 0 6px; }
@@ -1451,4 +1472,17 @@ body {
 .ls[data-phase="order"] .ls-slot.filled::after {
   content: ""; position: absolute; left: 1%; top: 1.3%; width: 11%; aspect-ratio: 1;
   border-radius: 50%; background: #fff; border: 2px solid #8a6a55; box-sizing: border-box;
+}
+
+/* Swipe the home picture to change place: it slides in from the side it came from. A shut
+   院子 only shakes. pan-y keeps the page scrolling up and down while left/right is a swipe. */
+.home-screen .pet-stage[data-swipe="room"] { touch-action: pan-y; }
+.pet-stage.slide-left { animation: room-in-left 0.35s ease-out; }
+.pet-stage.slide-right { animation: room-in-right 0.35s ease-out; }
+.pet-stage.slide-nudge { animation: room-nudge 0.4s ease-in-out; }
+@keyframes room-in-left { from { transform: translateX(18%); opacity: 0.3; } to { transform: none; opacity: 1; } }
+@keyframes room-in-right { from { transform: translateX(-18%); opacity: 0.3; } to { transform: none; opacity: 1; } }
+@keyframes room-nudge { 0%, 100% { transform: none; } 30% { transform: translateX(-12px); } 60% { transform: translateX(8px); } }
+@media (prefers-reduced-motion: reduce) {
+  .pet-stage.slide-left, .pet-stage.slide-right, .pet-stage.slide-nudge { animation: none; }
 }
