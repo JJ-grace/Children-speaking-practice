@@ -931,11 +931,10 @@
   }
 
   // Two big buttons under the friend's home: 房間 and 院子. A shut 院子 shows a lock and its price.
-  // compact: the small version in the corner of the home picture.
-  function roomSwitch(compact) {
+  function roomSwitch() {
     const here = capsuleApi.currentRoom(S.rewards);
     return `
-      <div class="room-switch${compact ? " room-switch-mini" : ""}" role="group" aria-label="去哪裡">
+      <div class="room-switch" role="group" aria-label="去哪裡">
         ${capsuleApi.ROOMS.map((room) => {
           const open = capsuleApi.roomOpen(S.rewards, room.id);
           const on = here === room.id;
@@ -976,8 +975,8 @@
           <button type="button" class="feed-badge" data-act="nest" aria-label="餵${esc(pet.name)}${fruit ? `，有 ${fruit} 個水果` : ""}">
             ${icons.svg("apple")}${fruit ? `<b class="feed-count">${fruit}</b>` : ""}
           </button>
-          ${roomSwitch(true)}
         </div>
+        ${roomDots()}
         <button type="button" class="home-cta" data-act="${action.act}" aria-label="${esc(action.label)}，今天做完 ${done} / ${S.plan.tasks.length} 個小任務">
           ${icons.svg(icons.forEmoji(action.icon) || "star")}
           <span class="cta-text">
@@ -4222,6 +4221,22 @@
     render();
     speech.speak(petsApi.lines.yardOpen);
     chime("got");
+  }
+
+  // Small dots under the home picture, one for each place, like pages: they show where the
+  // friend is and that the picture can be swiped. They sit under the picture, never on it.
+  // A dot can also be tapped (a shut 院子 dot goes to the shop, as in the friend's home).
+  function roomDots() {
+    const here = capsuleApi.currentRoom(S.rewards);
+    return `
+      <div class="room-dots" role="group" aria-label="左右滑，換房間或院子">
+        ${capsuleApi.ROOMS.map((room) => {
+          const open = capsuleApi.roomOpen(S.rewards, room.id);
+          const on = here === room.id;
+          return `<button type="button" class="room-dot${on ? " on" : ""}${open ? "" : " shut"}" data-act="go-room" data-id="${esc(room.id)}" aria-pressed="${on ? "true" : "false"}" aria-label="${esc(room.name)}${open ? "" : "，還沒打開"}"><i>${open ? "" : icons.svg("lock")}</i></button>`;
+        }).join("")}
+      </div>
+    `;
   }
 
   // Swipe the home picture left or right to go to the next place. Swiping to a shut 院子

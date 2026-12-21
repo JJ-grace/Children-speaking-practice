@@ -216,12 +216,13 @@ test("the shop has two levels that look different: folder tabs, then pictures of
   assert.match(tap, /speech\.speak\(shopLine\(\)\)/, "the friend says where the child is");
 });
 
-test("on the home screen the child swipes the picture, or taps the small 房間 / 院子 buttons, to change place", () => {
+test("on the home screen the child swipes the picture to change place; dots under it show where", () => {
   const src = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
   const css = fs.readFileSync(path.join(__dirname, "..", "css", "app.css"), "utf8");
   const home = src.slice(src.indexOf("function renderHome()"), src.indexOf("function renderHome()") + 3000);
   assert.match(home, /data-swipe="room"/);
-  assert.match(home, /roomSwitch\(true\)/);
+  assert.match(home, /roomDots\(\)/);
+  assert.doesNotMatch(home.slice(home.indexOf("pet-stage-wrap"), home.indexOf("roomDots()")), /roomSwitch|room-dot/, "nothing sits on the picture");
   const swipe = src.slice(src.indexOf("function swipeRoom("), src.indexOf("function goRoom("));
   assert.match(swipe, /did === "shut"/, "a shut 院子 is not entered by a swipe");
   assert.doesNotMatch(swipe, /S\.route = "shop"/, "a swipe never leaves the home screen");
