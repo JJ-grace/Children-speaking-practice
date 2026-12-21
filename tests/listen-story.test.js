@@ -71,14 +71,35 @@ test("questions are judged by the accepted words", () => {
   assert.equal(talk.judgeAnswer(q, "", opts).level, "none");
 });
 
-test("listen to every picture (finishing two sentences), three questions, tell every picture, then share", () => {
-  const types = talk.steps(kite).map((step) => step.type);
-  assert.deepEqual(types, [
-    "listen", "listen", "fill", "listen", "listen", "fill",
-    "ask", "ask", "ask",
-    "tell", "tell", "tell", "tell",
-    "share",
-  ]);
+test("listen to a picture, answer one question about it, next picture: 8 steps (TY picked 聽完回答問題)", () => {
+  const steps = talk.steps(kite);
+  assert.deepEqual(steps.map((step) => step.type), ["listen", "quiz", "listen", "quiz", "listen", "quiz", "listen", "quiz"]);
+  assert.deepEqual(steps.filter((step) => step.type === "quiz").map((step) => step.panel), [0, 1, 2, 3]);
+  assert.equal(talk.stepPrompt(kite, steps[1]), kite.panels[0].hint);
+});
+
+test("a picture's question is answered by something from the picture that the question did not say", () => {
+  const cake = data.listenStoriesById.cake;
+  const panel = cake.panels[1]; // 小狗不小心撞到桌子，蛋糕怎麼樣了？
+  assert.equal(panel.hint, "小狗不小心撞到桌子，蛋糕怎麼樣了？");
+  assert.equal(talk.judgeQuiz(panel, "蛋糕歪掉了", opts).level, "got-it");
+  assert.equal(talk.judgeQuiz(panel, "小狗撞到桌子", opts).level, "try");
+  assert.equal(talk.judgeQuiz(panel, "", opts).level, "none");
+  const step = { type: "quiz", panel: 1 };
+  const right = talk.respond(cake, step, { level: "got-it" }, 0, flow.selfPacedStep("got-it", 0));
+  assert.equal(right.line, `${talk.LINES.gotAnswer}${panel.text}`);
+  const limit = { canListen: true, retryAfter: flow.STORY_RETRY_AFTER };
+  const first = talk.respond(cake, step, { level: "try" }, 1, flow.selfPacedStep("try", 1, limit));
+  assert.equal(first.then, "listen");
+  assert.ok(first.line.endsWith(panel.hint));
+  const second = talk.respond(cake, step, { level: "try" }, 2, flow.selfPacedStep("try", 2, limit));
+  assert.deepEqual([second.then, second.line], ["next", `${talk.LINES.together}${panel.text}`]);
+});
+
+test("every picture's question can be answered by its own sentence", () => {
+  data.listenStories.forEach((story) => story.panels.forEach((panel, i) => {
+    assert.equal(talk.judgeQuiz(panel, panel.text, opts).level, "got-it", `${story.id} ${i + 1}: ${panel.hint}`);
+  }));
 });
 
 test("every story has two sentences to finish and one question about the child", () => {

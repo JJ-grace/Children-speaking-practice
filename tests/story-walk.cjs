@@ -88,6 +88,18 @@ const story = dataNode.pictureStoriesById[STORY];
     // 聽故事再說 (STORY=kite): the same task starts by reading the first picture.
     check(await until(() => stepType() === "listen"), "說話練習 goes straight to 聽故事再說: the pet reads first");
     check(await until(() => spoken.includes("我們來聽故事。看圖片，聽波波說。")) && spoken.includes("第四個小任務。"), "the pet says it is the 4th small task");
+    // 聽完回答問題: each picture is read, then one question about it; 8 steps in all.
+    const ls = dataNode.listenStoriesById[STORY];
+    for (let i = 0; i < 4; i += 1) {
+      answer = () => (i === 2 ? "嗯" : ls.panels[i].text);
+      check(await until(() => stepType() === "quiz" && phase() === "listening" && q(".ls-scene").getAttribute("src") === ls.panels[i].img, 20000), `picture ${i + 1}: read, then its question`);
+      check(spoken.includes(ls.panels[i].hint), `picture ${i + 1} asks: ${ls.panels[i].hint}`);
+      if (i === 2) {
+        check(await until(() => spoken.includes(ls.panels[3].text), 25000) && spoken.includes(ls.panels[2].text), "a question missed twice is said together, then the story goes on");
+      }
+    }
+    check(await until(() => phase() === "done", 30000), "the story ends after the 4 pictures and their questions");
+    check(!spoken.some((line) => line === "故事說完了。換你回答問題囉。" || line === "現在換你當說故事的人。一張一張說給波波聽。"), "no separate question round and no telling back from the start");
     process.exit(process.exitCode || 0);
   }
   check(await until(() => stepType() === "order"), "說話練習 goes straight to the story task: 排排看 first");

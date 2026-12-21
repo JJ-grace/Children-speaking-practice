@@ -145,8 +145,10 @@
     return kind ? kind.ask : "";
   }
 
-  // The order of a story: listen to each picture (finishing a sentence after some of
-  // them), three questions, tell each picture, then one question about the child.
+  // The order of a story. 聽故事再說 (TY's pick, 2026-12-21: 聽完回答問題): Bobo reads a
+  // picture, then asks one question about it (the picture's hint), and on to the next
+  // picture: 8 steps. The older steps (接下去, three questions, telling back from the start,
+  // 說說你自己) are no longer used; their judging stays for anyone who calls them.
   function steps(story) {
     const list = [];
     if (story.kind === "picture") {
@@ -155,16 +157,24 @@
       (story.panels || []).forEach((_, i) => list.push({ type: "tell", panel: i }));
       return list;
     }
-    (story.panels || []).forEach((_, i) => {
+    (story.panels || []).forEach((panel, i) => {
       list.push({ type: "listen", panel: i });
-      (story.fills || []).forEach((fill, k) => {
-        if (fill.panel === i) list.push({ type: "fill", index: k, panel: i });
-      });
+      if (panel.hint) list.push({ type: "quiz", panel: i });
     });
-    (story.questions || []).forEach((q, i) => list.push({ type: "ask", index: i, panel: q.panel || 0 }));
-    (story.panels || []).forEach((_, i) => list.push({ type: "tell", panel: i }));
-    if (story.share) list.push({ type: "share", panel: (story.panels || []).length - 1 });
     return list;
+  }
+
+  // The question about one picture just read: right when the child says something from
+  // the picture that the question did not already say (「小狗不小心撞到桌子，蛋糕怎麼樣了？」
+  // → 歪掉). Repeating the question's own words is not an answer.
+  function judgeQuiz(panel, transcript, opts) {
+    const o = opts || {};
+    const heard = clean(transcript, o.normalize);
+    if (!heard) return { level: "none", heard };
+    const asked = strip(panel.hint || "");
+    const groups = (panel.keys || []).filter((group) => !group.some((word) => asked.includes(strip(word))));
+    const pool = groups.length ? groups : (panel.keys || []);
+    return { level: pool.some((group) => hasAny(heard, group, o.phones)) ? "got-it" : "try", heard };
   }
 
   function stepModel(story, step) {
@@ -179,6 +189,7 @@
     if (step.type === "fill") return story.fills[step.index].prompt;
     if (step.type === "share") return story.share.ask;
     if (step.type === "order") return LINES.orderAsk;
+    if (step.type === "quiz") return story.panels[step.panel].hint;
     if (step.type === "tell") return `第${NUMBERS[step.panel] || step.panel + 1}張，發生什麼事？`;
     return story.panels[step.panel].text;
   }
@@ -193,7 +204,7 @@
     const s = self || {};
     if (result.level === "got-it") {
       // A right answer is said back as a whole sentence (an expansion of what the child said).
-      if (step.type === "ask") return { line: `${LINES.gotAnswer}${model}`, then: "next", own: attempts === 0 };
+      if (step.type === "ask" || step.type === "quiz") return { line: `${LINES.gotAnswer}${model}`, then: "next", own: attempts === 0 };
       if (step.type === "fill") return { line: `${LINES.gotFill}${model}`, then: "next", own: attempts === 0 };
       if (step.type === "share") return { line: `${LINES.shareThanks}${model}`, then: "next", own: true };
       return { line: LINES.gotTell, then: "next", own: attempts === 0 };
@@ -245,7 +256,7 @@
   // Stars at the end: one for each question or picture the child got before Bobo modeled it.
   function stars(log) {
     const rows = log || [];
-    const scored = rows.filter((row) => row.type === "ask" || row.type === "tell" || row.type === "fill" || row.type === "order");
+    const scored = rows.filter((row) => ["ask", "tell", "fill", "order", "quiz"].includes(row.type));
     const own = scored.filter((row) => row.own).length;
     return { own, total: scored.length, coins: own + (scored.length ? 3 : 0) };
   }
@@ -289,6 +300,7 @@
     judgeAnswer,
     judgeShare,
     judgeTell,
+    judgeQuiz,
     judgeOrder,
     kindCards,
     missingAsk,

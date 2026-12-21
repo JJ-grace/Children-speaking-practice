@@ -1596,7 +1596,7 @@
           if (node && text) node.textContent = text;
         },
       };
-      if (step.type === "tell" || step.type === "share") {
+      if (step.type === "tell" || step.type === "share" || step.type === "quiz") {
         opts.ms = 15000;
         opts.long = true;
       }
@@ -1648,6 +1648,7 @@
     if (step.type === "ask") judged = storyTalk.judgeAnswer(story.questions[step.index], transcript, opts);
     else if (step.type === "fill") judged = storyTalk.judgeAnswer(story.fills[step.index], transcript, opts);
     else if (step.type === "share") judged = storyTalk.judgeShare(transcript, opts);
+    else if (step.type === "quiz") judged = storyTalk.judgeQuiz(story.panels[step.panel], transcript, opts);
     else judged = storyTalk.judgeTell(story.panels[step.panel], transcript, opts);
     if (step.type === "tell") ls.hit = judged.hit || [];
     if (judged.level !== "got-it") ls.attempts += 1;
@@ -1865,7 +1866,7 @@
     if (step.type === "order") return renderStoryOrder(story, ls);
     const panelIndex = step.panel;
     const panel = story.panels[panelIndex];
-    const STAGES = { listen: "聽故事", fill: "接下去", tell: "換你說", share: "說說你自己", order: "排排看" };
+    const STAGES = { listen: "聽故事", fill: "接下去", tell: "換你說", share: "說說你自己", order: "排排看", quiz: "問題" };
     const stage = step.type === "ask" ? `問題 ${step.index + 1}／${story.questions.length}` : STAGES[step.type] || "換你說";
     const cards = step.type === "tell" ? storyTalk.kindCards(panel, ls.hit) : [];
     const listening = ls.phase === "listening";
