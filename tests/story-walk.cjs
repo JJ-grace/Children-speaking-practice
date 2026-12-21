@@ -93,6 +93,7 @@ const story = dataNode.pictureStoriesById[STORY];
   check(await until(() => stepType() === "order"), "說話練習 goes straight to the story task: 排排看 first");
   check(doc.querySelectorAll(".ls-slot").length === 4 && doc.querySelectorAll(".ls-pick-card").length === 4, "four numbered spots and four pictures to tap");
   check(!q('[data-act="parent"]') && !/做到了/.test(screen()), "no grown-up button");
+  check(!!q('[data-act="ls-next"]') && /下一個/.test(q('[data-act="ls-next"]').textContent), "排排看 has a 下一個 button (TY: 看圖說故事沒有下一個的鈕)");
   await until(() => spoken.includes("點圖片，排成故事的順序。"));
   check(spoken.includes("第四個小任務。") && spoken.includes("我們來看圖說故事。先把圖片排好順序。"), "the pet says it is the 4th small task and how to play");
   // Wrong order first.
@@ -106,6 +107,7 @@ const story = dataNode.pictureStoriesById[STORY];
   [0, 1, 2, 3].forEach(tapImg);
   check(screen().includes("排對了"), "the right order: 排對了！");
   check(await until(() => stepType() === "tell"), "then the child tells the pictures");
+  check(await until(() => phase() === "prompt" && !!q('[data-act="ls-next"]'), 6000), "telling a picture has a 下一個 button too");
   for (let i = 0; i < 4; i += 1) {
     answer = () => (i === 1 ? "嗯" : story.panels[i].text);
     const ok = await until(() => q(".ls-scene") && q(".ls-scene").getAttribute("src") === story.panels[i].img && phase() === "listening", 15000);
@@ -117,6 +119,7 @@ const story = dataNode.pictureStoriesById[STORY];
     }
   }
   check(await until(() => phase() === "done", 30000), "the story ends with stars");
+  check(doc.querySelectorAll(".ls-stars i").length === 5, "five stars to earn: 排排看 and four pictures");
   check(spoken.some((line) => line.startsWith("再想一想") || line.startsWith("說多一點點")), "a picture the child could not tell gets a hint first");
   const saved = JSON.parse(w.localStorage.getItem(`bobo.daily.v1.${kid}`));
   check(saved.tasks.find((task) => task.id === "story").done, "the story task is done in today's plan");

@@ -1469,6 +1469,7 @@
     if (judged.then === "next") {
       ls.placed = story.panels.map((_, i) => i);
       ls.log.push({ type: "order", own: judged.own });
+      ls.stepLogged = true;
       eventsApi.record({
         itemId: `${story.id}-order`,
         category: "story",
@@ -1514,6 +1515,7 @@
     ls.heard = "";
     ls.micNote = "";
     ls.hit = [];
+    ls.stepLogged = false;
     if (!step) {
       finishLs();
       return;
@@ -1661,6 +1663,7 @@
     ls.level = judged.level;
     if (reply.then !== "listen") {
       ls.log.push({ type: step.type, own: reply.own });
+      ls.stepLogged = true;
       eventsApi.record({
         itemId: `${story.id}-${step.type}-${step.type === "ask" || step.type === "fill" ? step.index + 1 : step.panel + 1}`,
         category: "story",
@@ -1790,7 +1793,7 @@
     const { ls, step } = cur;
     clearTimeout(lsTimer);
     speech.cancel();
-    if (step && step.type !== "listen" && ls.phase !== "feedback") {
+    if (step && step.type !== "listen" && !ls.stepLogged) {
       // Moving on without a heard answer still keeps the record honest: not on their own.
       ls.log.push({ type: step.type, own: false });
     }
@@ -1827,7 +1830,10 @@
             </button>
           `).join("")}
         </div>
-        ${answered ? "" : `<button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔊", "再聽一次")}</button>`}
+        ${answered ? "" : `
+          <button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔊", "再聽一次")}</button>
+          <button type="button" class="btn btn-tiny" data-act="ls-next">${ico("➡️", "下一個")}</button>
+        `}
       </div>
     `;
   }
@@ -1897,6 +1903,7 @@
         ` : `
           <button type="button" class="btn btn-primary ls-big" data-act="ls-mic">${ico("🎤", "我來說")}</button>
           <button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔊", "再聽一次")}</button>
+          <button type="button" class="btn btn-tiny" data-act="ls-next">${ico("➡️", "下一個")}</button>
         `}
       </div>
     `;
