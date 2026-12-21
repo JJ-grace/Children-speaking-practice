@@ -106,12 +106,17 @@ const story = dataNode.pictureStoriesById[STORY];
   check(await until(() => phase() === "order" && doc.querySelectorAll(".ls-pick-card").length === 4), "the pictures come back to try again");
   [0, 1, 2, 3].forEach(tapImg);
   check(screen().includes("排對了"), "the right order: 排對了！");
+  check(!!q('.btn-primary[data-act="ls-next"]'), "the right order shows a big 下一個 at once");
   check(await until(() => stepType() === "tell"), "then the child tells the pictures");
   check(await until(() => phase() === "prompt" && !!q('[data-act="ls-next"]'), 6000), "telling a picture has a 下一個 button too");
   for (let i = 0; i < 4; i += 1) {
     answer = () => (i === 1 || i === 2 ? "嗯" : story.panels[i].text);
     const ok = await until(() => q(".ls-scene") && q(".ls-scene").getAttribute("src") === story.panels[i].img && phase() === "listening", 15000);
     check(ok, `picture ${i + 1} listens by itself`);
+    if (i === 0) {
+      check(await until(() => phase() === "feedback", 6000) && !!q('.btn-primary[data-act="ls-next"]') && !q('[data-act="ls-mic"]') && !q('[data-act="ls-again"]'),
+        "a right answer shows only a big 下一個 (TY: 答對的時候，應該要馬上跳出下一題的鈕)");
+    }
     if (i === 1) {
       // A miss gets a hint; then the child tells it.
       await until(() => phase() === "feedback", 6000);

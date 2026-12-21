@@ -1832,7 +1832,7 @@
             </button>
           `).join("")}
         </div>
-        ${answered ? "" : `
+        ${answered ? (ls.level === "got-it" ? `<button type="button" class="btn btn-primary ls-big" data-act="ls-next">${ico("➡️", "下一個")}</button>` : "") : `
           <button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔊", "再聽一次")}</button>
           <button type="button" class="btn btn-tiny" data-act="ls-next">${ico("➡️", "下一個")}</button>
         `}
@@ -1902,6 +1902,8 @@
           <button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔊", "再聽一次")}</button>
         ` : listening ? `
           <button type="button" class="btn btn-gold mic-live ls-big" data-act="ls-stop">${ico("🎤", "我說完了")}</button>
+        ` : ls.phase === "feedback" && ls.level === "got-it" ? `
+          <button type="button" class="btn btn-primary ls-big" data-act="ls-next">${ico("➡️", "下一個")}</button>
         ` : `
           <button type="button" class="btn btn-primary ls-big" data-act="ls-mic">${ico("🎤", "我來說")}</button>
           <button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔊", "再聽一次")}</button>
