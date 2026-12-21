@@ -439,15 +439,15 @@ test("玩法: a tap in a picture question, and its stars", () => {
   assert.deepEqual(z.stars(log, { syms: ["ㄅ", "ㄆ", "ㄇ", "ㄈ"] }), { own: 2, total: 4 });
 });
 
-test("圖片詞: three picture words per symbol, each drawn, spelled with the symbol in its first syllable, and recorded", () => {
+test("圖片詞: eight picture words per symbol (seven for ㄦ), each drawn, spelled with the symbol in its first syllable, and recorded", () => {
   const z = require("../js/zhuyin.js");
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "../audio/manifest.json"), "utf8"));
   const clips = manifest.byText;
-  assert.equal(z.WORDS.length, 37 * 3);
+  assert.equal(z.WORDS.length, 37 * 8 - 1);
   assert.equal(new Set(z.WORDS.map((w) => w.key)).size, z.WORDS.length, "one picture per word");
   assert.equal(new Set(z.WORDS.map((w) => w.word)).size, z.WORDS.length, "no word twice");
   assert.equal(new Set(z.WORDS.map((w) => w.spell)).size, z.WORDS.length, "no spelling twice");
-  z.SYMBOLS.forEach((row) => assert.equal(z.WORDS_OF[row.sym].length, 3, row.sym));
+  z.SYMBOLS.forEach((row) => assert.equal(z.WORDS_OF[row.sym].length, row.sym === "ㄦ" ? 7 : 8, row.sym));
   const zhuyin = /^[\u3105-\u3129][\u3105-\u3129]*[ˊˇˋ˙]?$/;
   z.WORDS.forEach((w) => {
     const syllables = w.spell.split(" ");
@@ -465,15 +465,15 @@ test("圖片詞: a round asks words the child has not had lately", () => {
   const round = { id: "mix", syms: ["ㄅ", "ㄆ", "ㄇ", "ㄈ"], title: "" };
   let recent = [];
   const asked = { ㄅ: [], ㄆ: [], ㄇ: [], ㄈ: [] };
-  for (let i = 0; i < 3; i += 1) {
+  for (let i = 0; i < 8; i += 1) {
     const steps = z.modeSteps(round, undefined, 2, "sym2pic", recent);
     steps.forEach((step) => asked[step.sym].push(step.key));
     recent = z.seenWords(recent, steps);
   }
-  Object.entries(asked).forEach(([sym, keys]) => assert.equal(new Set(keys).size, 3, `${sym}: ${keys}`));
+  Object.entries(asked).forEach(([sym, keys]) => assert.equal(new Set(keys).size, 8, `${sym}: ${keys}`));
   // All three seen: the one seen longest ago comes back.
   const oldest = recent.find((key) => z.WORDS_BY_KEY[key].sym === "ㄅ");
   assert.equal(z.pickWord("ㄅ", undefined, recent).key, oldest);
-  assert.ok(z.seenWords(Array.from({ length: 200 }, () => "dad"), []).length <= 80);
+  assert.ok(z.seenWords(z.WORDS.map((w) => w.key), []).length <= 200);
   assert.deepEqual(z.seenWords(["nope", "dad"], [{ key: "crab" }, { key: "dad" }]), ["crab", "dad"]);
 });

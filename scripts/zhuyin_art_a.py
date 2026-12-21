@@ -14,7 +14,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from word_art import INK, LINE, SKIN, THIN, pet, rasterize, shadow, sheet, sparkle, svg_doc  # noqa: E402,F401
 from zhuyin_art import BLUSH, EYE, OUT, face  # noqa: E402,F401
-from word_art import board_eraser  # noqa: E402  板擦, drawn for 說話練習
+from word_art import bamboo_shoot, board_eraser, plastic_bag, scallion  # noqa: E402  drawn for 說話練習
 
 
 def _brow(cx, cy, s=1.0, gap=26):
@@ -369,8 +369,33 @@ def box():
     return shadow(205, 352, 150, 12) + right + front + inside + label + lid + sparkle(70, 90, 0.8)
 
 
+def shaved_ice():
+    """刨冰: a glass bowl of shaved ice with strawberry syrup, mango cubes and red beans."""
+    mound = (f'<path d="M92 236 C86 160 140 104 200 102 C262 104 316 160 308 236 Z" fill="#fbfdff" {LINE}/>'
+             '<path d="M126 196 q10 -40 40 -58 M232 132 q30 14 44 46" fill="none" stroke="#d9ecf8" stroke-width="7" stroke-linecap="round"/>')
+    syrup = (f'<path d="M140 118 C170 100 236 98 262 120 C272 140 250 150 246 170 C240 186 226 170 222 190 C218 206 200 196 198 178 '
+             f'C196 160 176 172 168 186 C160 198 146 186 150 168 C154 150 128 140 140 118 Z" fill="#f48f9b" {THIN}/>'
+             '<path d="M170 118 q18 -8 40 -6" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".7"/>')
+    mango = "".join(f'<rect x="{x}" y="{y}" width="30" height="28" rx="7" fill="#f6c453" stroke="{INK}" stroke-width="3.5" transform="rotate({r} {x + 15} {y + 14})"/>'
+                    for x, y, r in [(108, 200, -12), (252, 196, 14), (186, 208, 4)])
+    beans = "".join(f'<ellipse cx="{x}" cy="{y}" rx="9" ry="7" fill="#a0453f" stroke="{INK}" stroke-width="2.5"/>'
+                    for x, y in [(160, 216), (230, 222), (146, 230), (274, 230), (210, 230)])
+    bowl = (f'<path d="M70 232 H330 C326 300 270 336 200 336 C130 336 74 300 70 232 Z" fill="#cfe9fb" {LINE}/>'
+            '<path d="M100 252 q20 50 70 64" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".75"/>'
+            f'<path d="M160 334 h80 v16 h-80 Z" fill="#a9d2f1" {THIN}/>')
+    spoon = (f'<path d="M286 150 L338 64" stroke="{INK}" stroke-width="13" stroke-linecap="round"/>'
+             '<path d="M286 150 L338 64" stroke="#f9b7c6" stroke-width="6" stroke-linecap="round"/>')
+    return shadow(200, 352, 110, 10) + spoon + mound + syrup + beans + mango + bowl + face(200, 284, 0.8) + sparkle(70, 110, 0.8) + sparkle(344, 200, 0.6, "#8fc3ea")
+
+
+def panda():
+    """熊貓: the painted panda friend."""
+    return shadow(200, 352, 100, 12) + pet("panda-happy", 200, 364, 320)
+
+
 ART = {
-    "board-eraser": board_eraser,
+    "board-eraser": board_eraser, "scallion": scallion, "bamboo-shoot": bamboo_shoot, "plastic-bag": plastic_bag,
+    "shaved-ice": shaved_ice, "panda": panda,
     "dad": dad, "grapes": grapes, "crab": crab, "hat": hat, "bee": bee, "pineapple": pineapple,
     "kite": kite, "cake": cake, "earth": earth, "spoon": spoon, "toast": toast, "pumpkin": pumpkin,
     "lemon": lemon, "candle": candle, "mouse": mouse, "snake": snake, "box": box,
