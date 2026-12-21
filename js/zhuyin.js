@@ -79,6 +79,77 @@
   const BY_SYM = {};
   SYMBOLS.forEach((row) => { BY_SYM[row.sym] = row; });
 
+  // More picture words for 看注音選圖片 and 看圖片選注音 (TY, 2026-12-21: 太少了 多錄一些題目
+  // 可以參考難發音的詞彙). Two more per symbol, most of them from the 說話練習 banks; the
+  // symbol is in the first syllable of each, as with the first word. pic: drawn in the same
+  // 繪本風 by scripts/zhuyin_art_a.py … _d.py. Each word: [word, pic, spelling].
+  const MORE = {
+    ㄅ: [["爸爸", "dad", "ㄅㄚˋ ㄅㄚ˙"], ["板擦", "board-eraser", "ㄅㄢˇ ㄘㄚ"]],
+    ㄆ: [["葡萄", "grapes", "ㄆㄨˊ ㄊㄠˊ"], ["螃蟹", "crab", "ㄆㄤˊ ㄒㄧㄝˋ"]],
+    ㄇ: [["帽子", "hat", "ㄇㄠˋ ㄗ˙"], ["蜜蜂", "bee", "ㄇㄧˋ ㄈㄥ"]],
+    ㄈ: [["鳳梨", "pineapple", "ㄈㄥˋ ㄌㄧˊ"], ["風箏", "kite", "ㄈㄥ ㄓㄥ"]],
+    ㄉ: [["蛋糕", "cake", "ㄉㄢˋ ㄍㄠ"], ["地球", "earth", "ㄉㄧˋ ㄑㄧㄡˊ"]],
+    ㄊ: [["湯匙", "spoon", "ㄊㄤ ㄔˊ"], ["吐司", "toast", "ㄊㄨˇ ㄙ"]],
+    ㄋ: [["南瓜", "pumpkin", "ㄋㄢˊ ㄍㄨㄚ"], ["檸檬", "lemon", "ㄋㄧㄥˊ ㄇㄥˊ"]],
+    ㄌ: [["蠟燭", "candle", "ㄌㄚˋ ㄓㄨˊ"], ["老鼠", "mouse", "ㄌㄠˇ ㄕㄨˇ"]],
+    ㄍ: [["鼓", "drum", "ㄍㄨˇ"], ["公車", "bus", "ㄍㄨㄥ ㄔㄜ"]],
+    ㄎ: [["褲子", "pants", "ㄎㄨˋ ㄗ˙"], ["卡車", "truck", "ㄎㄚˇ ㄔㄜ"]],
+    ㄏ: [["蝴蝶", "butterfly", "ㄏㄨˊ ㄉㄧㄝˊ"], ["花", "flower", "ㄏㄨㄚ"]],
+    ㄐ: [["剪刀", "scissors", "ㄐㄧㄢˇ ㄉㄠ"], ["腳踏車", "bicycle", "ㄐㄧㄠˇ ㄊㄚˋ ㄔㄜ"]],
+    ㄑ: [["青蛙", "frog", "ㄑㄧㄥ ㄨㄚ"], ["鉛筆", "pencil", "ㄑㄧㄢ ㄅㄧˇ"]],
+    ㄒ: [["香蕉", "banana", "ㄒㄧㄤ ㄐㄧㄠ"], ["鞋子", "shoes", "ㄒㄧㄝˊ ㄗ˙"]],
+    ㄓ: [["章魚", "octopus", "ㄓㄤ ㄩˊ"], ["蜘蛛", "spider", "ㄓ ㄓㄨ"]],
+    ㄔ: [["長頸鹿", "giraffe", "ㄔㄤˊ ㄐㄧㄥˇ ㄌㄨˋ"], ["船", "ship", "ㄔㄨㄢˊ"]],
+    ㄕ: [["書", "book", "ㄕㄨ"], ["樹", "tree", "ㄕㄨˋ"]],
+    ㄖ: [["肉粽", "zongzi", "ㄖㄡˋ ㄗㄨㄥˋ"], ["日曆", "calendar", "ㄖˋ ㄌㄧˋ"]],
+    ㄗ: [["足球", "soccer-ball", "ㄗㄨˊ ㄑㄧㄡˊ"], ["鑽石", "diamond", "ㄗㄨㄢˋ ㄕˊ"]],
+    ㄘ: [["彩虹", "rainbow", "ㄘㄞˇ ㄏㄨㄥˊ"], ["磁鐵", "magnet", "ㄘˊ ㄊㄧㄝˇ"]],
+    ㄙ: [["松鼠", "squirrel", "ㄙㄨㄥ ㄕㄨˇ"], ["三明治", "sandwich", "ㄙㄢ ㄇㄧㄥˊ ㄓˋ"]],
+    ㄧ: [["椅子", "chair", "ㄧˇ ㄗ˙"], ["眼鏡", "glasses", "ㄧㄢˇ ㄐㄧㄥˋ"]],
+    ㄨ: [["碗", "bowl", "ㄨㄢˇ"], ["襪子", "socks", "ㄨㄚˋ ㄗ˙"]],
+    ㄩ: [["月亮", "moon", "ㄩㄝˋ ㄌㄧㄤˋ"], ["雲", "cloud", "ㄩㄣˊ"]],
+    ㄚ: [["馬", "horse", "ㄇㄚˇ"], ["喇叭", "trumpet", "ㄌㄚˇ ㄅㄚ˙"]],
+    ㄛ: [["蘑菇", "mushroom", "ㄇㄛˊ ㄍㄨ"], ["魔法棒", "wand", "ㄇㄛˊ ㄈㄚˇ ㄅㄤˋ"]],
+    ㄜ: [["蛇", "snake", "ㄕㄜˊ"], ["盒子", "box", "ㄏㄜˊ ㄗ˙"]],
+    ㄝ: [["椰子", "coconut", "ㄧㄝˊ ㄗ˙"], ["茄子", "eggplant", "ㄑㄧㄝˊ ㄗ˙"]],
+    ㄞ: [["筷子", "chopsticks", "ㄎㄨㄞˋ ㄗ˙"], ["海", "sea", "ㄏㄞˇ"]],
+    ㄟ: [["貝殼", "shell", "ㄅㄟˋ ㄎㄜˊ"], ["水", "water", "ㄕㄨㄟˇ"]],
+    ㄠ: [["鳥", "bird", "ㄋㄧㄠˇ"], ["桃子", "peach", "ㄊㄠˊ ㄗ˙"]],
+    ㄡ: [["牛", "cow", "ㄋㄧㄡˊ"], ["樓梯", "stairs", "ㄌㄡˊ ㄊㄧ"]],
+    ㄢ: [["蛋", "egg", "ㄉㄢˋ"], ["山", "mountain", "ㄕㄢ"]],
+    ㄣ: [["枕頭", "pillow", "ㄓㄣˇ ㄊㄡ˙"], ["信封", "envelope", "ㄒㄧㄣˋ ㄈㄥ"]],
+    ㄤ: [["羊", "sheep", "ㄧㄤˊ"], ["房子", "house", "ㄈㄤˊ ㄗ˙"]],
+    ㄥ: [["星星", "stars", "ㄒㄧㄥ ㄒㄧㄥ"], ["熊", "bear", "ㄒㄩㄥˊ"]],
+    ㄦ: [["耳機", "headphones", "ㄦˇ ㄐㄧ"], ["耳環", "earrings", "ㄦˇ ㄏㄨㄢˊ"]],
+  };
+
+  // Every picture word, the first one of each symbol (its key line, 冰淇淋的ㄅ) and MORE.
+  // key: the picture's name, which is unique.
+  const WORDS = [];
+  const WORDS_BY_KEY = {};
+  SYMBOLS.forEach(({ sym, word, pic }) => {
+    [{ word, pic, spell: SPELL[word] }].concat((MORE[sym] || []).map(([w, p, sp]) => ({ word: w, pic: p, spell: sp })))
+      .forEach((row, index) => {
+        const entry = { key: row.pic, sym, word: row.word, pic: row.pic, spell: row.spell, first: index === 0 };
+        WORDS.push(entry);
+        WORDS_BY_KEY[entry.key] = entry;
+        if (!SPELL[row.word]) SPELL[row.word] = row.spell;
+      });
+  });
+  const WORDS_OF = {};
+  WORDS.forEach((entry) => { (WORDS_OF[entry.sym] = WORDS_OF[entry.sym] || []).push(entry); });
+
+  // Pictures that look alike enough that they never stand side by side as choices.
+  const LOOK_ALIKE = [
+    ["wand", "stars"], ["moon", "banana"], ["earth", "soccer-ball"], ["hat", "helmet"], ["shoes", "socks"],
+    ["bus", "truck"], ["bus", "car"], ["truck", "car"], ["ship", "sea"], ["sheep", "cloud"], ["mouse", "cat"],
+    ["peach", "apple"], ["egg", "chicken"], ["bowl", "cup"], ["toast", "sandwich"], ["bird", "chicken"],
+    ["bird", "rooster"], ["goose", "chicken"], ["calendar", "book"], ["mountain", "sea"], ["leaf", "tree"],
+  ];
+  function lookAlike(a, b) {
+    return LOOK_ALIKE.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+  }
+
   // Groups follow where the sound is made, the order Taiwan's first grade teaches them.
   const GROUPS = [
     { id: "zy-1", syms: ["ㄅ", "ㄆ", "ㄇ", "ㄈ"] },
@@ -176,6 +247,7 @@
     SYMBOLS.forEach(({ sym, word }) => {
       out.push(isThis(sym), keyLine(sym), repeatLine(sym), whereLine(sym), findAgain(sym), hereLine(sym), hintLine(sym), word);
     });
+    WORDS.forEach((entry) => { if (!entry.first) out.push(entry.word); });
     return out;
   }
 
@@ -279,21 +351,35 @@
   // How many choices a picture question shows, by level.
   const PIC_CHOICES = { 1: 3, 2: 3, 3: 4 };
 
-  // Does the first syllable of `owner`'s picture word have the sound of `sym`? 冰淇淋
-  // (ㄅㄧㄥ) has ㄧ in it, so ㄧ and the 冰淇淋 picture can't stand side by side as a wrong pair.
-  function sounds(owner, sym) {
-    const first = String(SPELL[BY_SYM[owner].word] || "").split(" ")[0];
-    return first.includes(sym);
+  // Does the first syllable of a picture word have the sound of `sym`? 冰淇淋 (ㄅㄧㄥ) has ㄧ in
+  // it, so the 冰淇淋 picture can't stand beside the ㄧ question as a wrong choice.
+  function firstHas(entry, sym) {
+    return String(entry.spell || "").split(" ")[0].includes(sym);
   }
 
-  // Other symbols to show beside `sym`: look-alikes first on 困難, else any other symbols, never
-  // one whose picture word (sym2pic) or whose sound in the asked word (pic2sym) would also be right.
-  function others(sym, n, level, rng, type) {
-    const fits = (other) => other !== sym && (type === "sym2pic" ? !sounds(other, sym) : !sounds(sym, other));
+  // The picture word asked for `sym` this time: one the child has not seen lately (recent:
+  // picture keys, oldest first), else the one seen longest ago (TY: 讓一輪換不同的詞).
+  function pickWord(sym, rng, recent) {
+    const list = WORDS_OF[sym] || [];
+    const seen = Array.isArray(recent) ? recent : [];
+    const fresh = list.filter((entry) => !seen.includes(entry.key));
+    if (fresh.length) return shuffle(fresh, rng)[0];
+    return list.slice().sort((a, b) => seen.indexOf(a.key) - seen.indexOf(b.key))[0];
+  }
+
+  // Wrong choices beside `target`: words of other symbols (their look-alikes first on 困難),
+  // none with the asked symbol in its first syllable, the same spelling, or a look-alike picture.
+  function otherWords(target, n, level, rng) {
+    const syms = [];
+    if (level.extra === "alike") Array.from(ALIKE[target.sym] || "").forEach((other) => syms.push(other));
+    shuffle(SYMBOLS.map((row) => row.sym), rng).forEach((other) => { if (!syms.includes(other)) syms.push(other); });
     const out = [];
-    if (level.extra === "alike") Array.from(ALIKE[sym] || "").forEach((other) => { if (out.length < n && fits(other)) out.push(other); });
-    shuffle(SYMBOLS.map((row) => row.sym), rng).forEach((other) => {
-      if (out.length < n && fits(other) && !out.includes(other)) out.push(other);
+    syms.forEach((other) => {
+      if (out.length >= n || other === target.sym) return;
+      const pick = shuffle(WORDS_OF[other] || [], rng).find((entry) => !firstHas(entry, target.sym)
+        && entry.spell !== target.spell && entry.word !== target.word
+        && [target].concat(out).every((shown) => !lookAlike(shown.pic, entry.pic)));
+      if (pick) out.push(pick);
     });
     return out;
   }
@@ -303,27 +389,47 @@
   // read it (再聽一次 says it).
   // 看圖片選注音 (pic2sym): a picture and its word are given, the child taps its whole
   // spelling among other words' spellings (TY: 看圖片選注音也是).
-  function modeSteps(round, rng, levelId, modeId) {
+  // Each symbol has three picture words; recent (picture keys, oldest first) steers each
+  // question to one the child has not had lately. Cards are picture keys.
+  function modeSteps(round, rng, levelId, modeId, recent) {
     const level = levelOf(levelId);
     const mode = modeOf(modeId);
     if (mode.id === "mix") return mixedSteps(round, rng, level.id);
     const n = (PIC_CHOICES[level.id] || 3) - 1;
-    return shuffle(round.syms, rng).map((sym) => ({
-      type: mode.id,
-      sym,
-      word: BY_SYM[sym].word,
-      spell: mode.id === "sym2pic" ? SPELL[BY_SYM[sym].word] : "",
-      quiet: mode.id === "sym2pic" && level.id > 1,
-      cards: shuffle([sym].concat(others(sym, n, level, rng, mode.id)), rng),
-    }));
+    return shuffle(round.syms, rng).map((sym) => {
+      const target = pickWord(sym, rng, recent);
+      return {
+        type: mode.id,
+        sym,
+        key: target.key,
+        word: target.word,
+        pic: target.pic,
+        spell: target.spell,
+        quiet: mode.id === "sym2pic" && level.id > 1,
+        cards: shuffle([target].concat(otherWords(target, n, level, rng)), rng).map((entry) => entry.key),
+      };
+    });
+  }
+
+  // The picture keys a round showed as answers, added to the child's recent list (meta.zhuyinWords).
+  const RECENT_WORDS = 80;
+  function seenWords(recent, steps) {
+    const out = (Array.isArray(recent) ? recent : []).filter((key) => WORDS_BY_KEY[key]);
+    (steps || []).forEach((step) => {
+      if (!step || !step.key) return;
+      const at = out.indexOf(step.key);
+      if (at >= 0) out.splice(at, 1);
+      out.push(step.key);
+    });
+    return out.slice(-RECENT_WORDS);
   }
 
   // A tap in a picture question. Right: say the symbol with its picture word. Wrong: say it
   // again (or the word again); at showAt the right choice lights up with the symbol's line.
   function pickPic(step, tapped, wrongs, levelId) {
-    const sym = step.sym;
+    const sym = step.key || step.sym;
     const showAt = levelOf(levelId).showAt;
-    const word = BY_SYM[sym].word;
+    const word = step.word || BY_SYM[step.sym].word;
     if (step.type === "sym2pic") {
       if (tapped === sym) return { ok: true, lines: [LINES.right, word], coin: wrongs === 0, then: "next" };
       if (wrongs + 1 >= showAt) return { ok: false, lines: [word], hint: true, then: "wait" };
@@ -337,7 +443,7 @@
   // What 再聽一次 says: the prompt, or for a quiet 看注音 question the word itself.
   function againLines(step) {
     if (!step) return [];
-    if (step.type === "sym2pic") return [BY_SYM[step.sym].word];
+    if (step.type === "sym2pic") return [step.word || BY_SYM[step.sym].word];
     return stepPrompt(step);
   }
 
@@ -372,8 +478,8 @@
     if (step.type === "meet") return [isThis(step.sym), keyLine(step.sym), repeatLine(step.sym)];
     if (step.type === "find") return [whereLine(step.sym)];
     if (step.type === "spell") return [step.word];
-    if (step.type === "sym2pic") return step.quiet ? [] : [BY_SYM[step.sym].word];
-    if (step.type === "pic2sym") return [BY_SYM[step.sym].word];
+    if (step.type === "sym2pic") return step.quiet ? [] : [step.word || BY_SYM[step.sym].word];
+    if (step.type === "pic2sym") return [step.word || BY_SYM[step.sym].word];
     return [LINES.sayAsk];
   }
 
@@ -500,6 +606,13 @@
     MODES,
     modeOf,
     modeSteps,
+    MORE,
+    WORDS,
+    WORDS_BY_KEY,
+    WORDS_OF,
+    pickWord,
+    lookAlike,
+    seenWords,
     pickPic,
     againLines,
     pickRound,

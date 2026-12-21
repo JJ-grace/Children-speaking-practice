@@ -4,6 +4,8 @@
 Same 繪本風 as scripts/word_art.py (soft pastel fills, warm-brown line); 貓咪、狗、恐龍、兔子
 are the painted friends from img/pets. Writes one square WebP per picture to img/zhuyin/.
 It only runs on a developer's computer. Needs what word_art.py needs.
+The two more picture words of each symbol (看注音選圖片 / 看圖片選注音) are drawn by
+scripts/zhuyin_art_a.py … zhuyin_art_d.py the same way.
 
     python3 scripts/zhuyin_art.py                    # every picture
     python3 scripts/zhuyin_art.py tiger              # one picture

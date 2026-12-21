@@ -328,6 +328,8 @@
         // How 認識注音 is played: mix, sym2pic (看注音選圖片) or pic2sym (看圖片選注音).
         zhuyinMode: ["mix", "sym2pic", "pic2sym"].includes(saved.zhuyinMode) ? saved.zhuyinMode : "mix",
         zhuyinKnown: Array.isArray(saved.zhuyinKnown) ? saved.zhuyinKnown.filter((sym) => typeof sym === "string").slice(0, 60) : [],
+        // Picture words 認識注音 asked lately (keys, oldest first), so new rounds ask others.
+        zhuyinWords: Array.isArray(saved.zhuyinWords) ? saved.zhuyinWords.filter((key) => typeof key === "string").slice(-80) : [],
       };
     }
 
