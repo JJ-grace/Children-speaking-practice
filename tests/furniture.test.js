@@ -215,3 +215,16 @@ test("the shop has two levels that look different: folder tabs, then pictures of
   const tap = src.slice(src.indexOf('act === "shop-tab"'), src.indexOf('act === "open-room"'));
   assert.match(tap, /speech\.speak\(shopLine\(\)\)/, "the friend says where the child is");
 });
+
+test("on the home screen the child swipes the picture, or taps the small 房間 / 院子 buttons, to change place", () => {
+  const src = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
+  const css = fs.readFileSync(path.join(__dirname, "..", "css", "app.css"), "utf8");
+  const home = src.slice(src.indexOf("function renderHome()"), src.indexOf("function renderHome()") + 3000);
+  assert.match(home, /data-swipe="room"/);
+  assert.match(home, /roomSwitch\(true\)/);
+  const swipe = src.slice(src.indexOf("function swipeRoom("), src.indexOf("function goRoom("));
+  assert.match(swipe, /did === "shut"/, "a shut 院子 is not entered by a swipe");
+  assert.doesNotMatch(swipe, /S\.route = "shop"/, "a swipe never leaves the home screen");
+  assert.match(src, /el\.dataset\.swipe\) \{ swipedAt = 0; return; \}/, "a swipe is not also a tap");
+  assert.match(css, /\[data-swipe="room"\] \{ touch-action: pan-y; \}/);
+});
