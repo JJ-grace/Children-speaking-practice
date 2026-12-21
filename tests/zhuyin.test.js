@@ -387,19 +387,20 @@ test("玩法: 看注音選圖片 and 看圖片選注音 rounds", () => {
   pics.forEach((step) => {
     assert.equal(step.type, "sym2pic");
     assert.equal(step.cards.length, 3);
-    assert.ok(step.cards.includes(step.sym));
+    assert.ok(step.cards.includes(step.key));
+    assert.equal(z.WORDS_BY_KEY[step.key].sym, step.sym, "the answer is one of the symbol's picture words");
     assert.equal(step.quiet, true, "中等 reads the spelling, the word is not said");
-    assert.equal(step.spell, z.SPELL[z.BY_SYM[step.sym].word], "the whole word's spelling is shown");
+    assert.equal(step.spell, z.SPELL[step.word], "the whole word's spelling is shown");
   });
   assert.deepEqual(z.stepPrompt(pics[0]), []);
-  assert.deepEqual(z.againLines(pics[0]), [z.BY_SYM[pics[0].sym].word]);
+  assert.deepEqual(z.againLines(pics[0]), [pics[0].word]);
   assert.equal(z.partLead(null, pics[0]), "看注音，找出對的圖片。");
   const easy = z.modeSteps(round, () => 0.3, 1, "sym2pic");
-  assert.deepEqual(z.stepPrompt(easy[0]), [z.BY_SYM[easy[0].sym].word], "簡單 hears the word");
+  assert.deepEqual(z.stepPrompt(easy[0]), [easy[0].word], "簡單 hears the word");
   const syms = z.modeSteps(round, () => 0.3, 3, "pic2sym");
   syms.forEach((step) => {
     assert.equal(step.cards.length, 4);
-    assert.deepEqual(z.stepPrompt(step), [z.BY_SYM[step.sym].word]);
+    assert.deepEqual(z.stepPrompt(step), [step.word]);
   });
   assert.equal(z.partLead(null, syms[0]), "看圖片，找出對的注音。");
   assert.equal(z.modeSteps(round, () => 0.3, 2, "mix").some((step) => step.type === "find"), true);
@@ -407,27 +408,72 @@ test("玩法: 看注音選圖片 and 看圖片選注音 rounds", () => {
 
 test("玩法: no wrong choice that would also be right", () => {
   const z = require("../js/zhuyin.js");
-  const first = (owner) => z.SPELL[z.BY_SYM[owner].word].split(" ")[0];
-  for (let i = 0; i < 200; i += 1) {
+  const first = (key) => z.WORDS_BY_KEY[key].spell.split(" ")[0];
+  for (let i = 0; i < 300; i += 1) {
     for (const mode of ["sym2pic", "pic2sym"]) {
-      z.modeSteps(z.pickRound(3, undefined, []), undefined, 3, mode).forEach((step) => {
-        step.cards.filter((card) => card !== step.sym).forEach((card) => {
-          if (mode === "sym2pic") assert.ok(!first(card).includes(step.sym), `${card}'s picture also has ${step.sym}`);
-          else assert.ok(!first(step.sym).includes(card), `${z.BY_SYM[step.sym].word} also has ${card}`);
+      for (const level of [1, 2, 3]) {
+        z.modeSteps(z.pickRound(level, undefined, []), undefined, level, mode).forEach((step) => {
+          assert.equal(new Set(step.cards).size, step.cards.length);
+          assert.equal(new Set(step.cards.map((key) => z.WORDS_BY_KEY[key].spell)).size, step.cards.length, "spellings differ");
+          step.cards.filter((card) => card !== step.key).forEach((card) => {
+            assert.ok(!first(card).includes(step.sym), `${z.WORDS_BY_KEY[card].word}'s word also has ${step.sym}`);
+            assert.notEqual(z.WORDS_BY_KEY[card].sym, step.sym);
+          });
+          step.cards.forEach((a) => step.cards.forEach((b) => assert.ok(a === b || !z.lookAlike(a, b), `${a} beside ${b}`)));
         });
-      });
+      }
     }
   }
 });
 
 test("玩法: a tap in a picture question, and its stars", () => {
   const z = require("../js/zhuyin.js");
-  const step = { type: "pic2sym", sym: "ㄅ", cards: ["ㄅ", "ㄆ", "ㄇ"] };
-  const word = z.BY_SYM["ㄅ"].word;
-  assert.deepEqual(z.pickPic(step, "ㄅ", 0, 2), { ok: true, lines: ["對了！", word], coin: true, then: "next" });
-  assert.deepEqual(z.pickPic(step, "ㄆ", 0, 2).lines, ["我們再聽一次。", word]);
-  assert.deepEqual(z.pickPic(step, "ㄆ", 1, 2), { ok: false, lines: ["是這一個，看看它的注音。"], hint: true, then: "wait" });
-  assert.deepEqual(z.pickPic({ type: "sym2pic", sym: "ㄅ" }, "ㄆ", 0, 3).lines, ["我們再聽一次。", word]);
+  const step = { type: "pic2sym", sym: "ㄅ", key: "dad", word: "爸爸", cards: ["dad", "grapes", "hat"] };
+  const word = "爸爸";
+  assert.deepEqual(z.pickPic(step, "dad", 0, 2), { ok: true, lines: ["對了！", word], coin: true, then: "next" });
+  assert.deepEqual(z.pickPic(step, "grapes", 0, 2).lines, ["我們再聽一次。", word]);
+  assert.deepEqual(z.pickPic(step, "grapes", 1, 2), { ok: false, lines: ["是這一個，看看它的注音。"], hint: true, then: "wait" });
+  assert.deepEqual(z.pickPic(Object.assign({}, step, { type: "sym2pic" }), "hat", 0, 3).lines, ["我們再聽一次。", word]);
+  assert.equal(z.pickPic(Object.assign({}, step, { type: "sym2pic" }), "ㄅ", 0, 3).ok, false, "a symbol is not a picture");
   const log = [{ type: "pic2sym", own: true }, { type: "pic2sym", own: false }, { type: "pic2sym", own: true }];
   assert.deepEqual(z.stars(log, { syms: ["ㄅ", "ㄆ", "ㄇ", "ㄈ"] }), { own: 2, total: 4 });
+});
+
+test("圖片詞: three picture words per symbol, each drawn, spelled with the symbol in its first syllable, and recorded", () => {
+  const z = require("../js/zhuyin.js");
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "../audio/manifest.json"), "utf8"));
+  const clips = manifest.byText;
+  assert.equal(z.WORDS.length, 37 * 3);
+  assert.equal(new Set(z.WORDS.map((w) => w.key)).size, z.WORDS.length, "one picture per word");
+  assert.equal(new Set(z.WORDS.map((w) => w.word)).size, z.WORDS.length, "no word twice");
+  assert.equal(new Set(z.WORDS.map((w) => w.spell)).size, z.WORDS.length, "no spelling twice");
+  z.SYMBOLS.forEach((row) => assert.equal(z.WORDS_OF[row.sym].length, 3, row.sym));
+  const zhuyin = /^[\u3105-\u3129][\u3105-\u3129]*[ˊˇˋ˙]?$/;
+  z.WORDS.forEach((w) => {
+    const syllables = w.spell.split(" ");
+    assert.equal(syllables.length, Array.from(w.word).length, `${w.word} ${w.spell}`);
+    syllables.forEach((syl) => assert.match(syl, zhuyin, `${w.word} ${syl}`));
+    assert.ok(syllables[0].includes(w.sym), `${w.word} starts with ${w.sym}`);
+    assert.ok(fs.statSync(path.join(__dirname, "../img/zhuyin", `${w.pic}.webp`)).size > 2000, w.pic);
+    assert.ok(clips[w.word], `${w.word} is recorded`);
+  });
+  assert.ok(z.lines().includes("螃蟹"), "the new words are in the recording list");
+});
+
+test("圖片詞: a round asks words the child has not had lately", () => {
+  const z = require("../js/zhuyin.js");
+  const round = { id: "mix", syms: ["ㄅ", "ㄆ", "ㄇ", "ㄈ"], title: "" };
+  let recent = [];
+  const asked = { ㄅ: [], ㄆ: [], ㄇ: [], ㄈ: [] };
+  for (let i = 0; i < 3; i += 1) {
+    const steps = z.modeSteps(round, undefined, 2, "sym2pic", recent);
+    steps.forEach((step) => asked[step.sym].push(step.key));
+    recent = z.seenWords(recent, steps);
+  }
+  Object.entries(asked).forEach(([sym, keys]) => assert.equal(new Set(keys).size, 3, `${sym}: ${keys}`));
+  // All three seen: the one seen longest ago comes back.
+  const oldest = recent.find((key) => z.WORDS_BY_KEY[key].sym === "ㄅ");
+  assert.equal(z.pickWord("ㄅ", undefined, recent).key, oldest);
+  assert.ok(z.seenWords(Array.from({ length: 200 }, () => "dad"), []).length <= 80);
+  assert.deepEqual(z.seenWords(["nope", "dad"], [{ key: "crab" }, { key: "dad" }]), ["crab", "dad"]);
 });
