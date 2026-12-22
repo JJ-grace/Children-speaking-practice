@@ -36,3 +36,14 @@ test("a week summary counts practice days and the time between tries", () => {
   assert.equal(time.days, 2);
   assert.equal(time.minutes, 9);
 });
+
+test("the parent's 沒答對的題目 list shows sentences without a zhuyin line", () => {
+  const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../js/app.js"), "utf8");
+  const start = src.indexOf("function missCards(");
+  const body = src.slice(start, src.indexOf("function renderReport(", start));
+  assert.ok(start > 0);
+  assert.doesNotMatch(body, /targetZhuyin/);
+  assert.doesNotMatch(body, /class="zhuyin"/);
+  assert.match(body, /data-act="replay-item"/);
+  assert.match(body, /data-act="focus-miss"/);
+});

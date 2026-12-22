@@ -787,6 +787,8 @@ details summary { font-weight: 800; cursor: pointer; }
 .miss-card { margin: 8px 0; padding: 10px 12px; border-radius: 16px; background: #fff; box-shadow: var(--shadow); }
 .zhuyin { font-size: 1.25rem; letter-spacing: 0.04em; }
 .zhuyin span { color: var(--teal-dark, #24584e); font-weight: 800; }
+.miss-pattern { margin: 4px 0; }
+.miss-pattern span { color: var(--teal-dark, #24584e); font-weight: 800; letter-spacing: 0.04em; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
