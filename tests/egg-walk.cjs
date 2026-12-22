@@ -84,7 +84,7 @@ const rewards = () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`
     return until(() => spoken.includes(eggs.careLines[id]));
   };
   check(await give("nest"), "a 鳥窩: 「蛋坐進鳥窩了。」");
-  check(!!q(".hatch-nest") && q(".egg-bar").getAttribute("aria-valuenow") === "30", "the nest is under the egg and the bar is at 30");
+  check(!!q(".hatch-nest") && !!q(".hatch-nest-front") && q(".egg-bar").getAttribute("aria-valuenow") === "30", "the nest is drawn behind and in front of the egg; the bar is at 30");
   await give("lamp");
   await give("blanket");
   check(!!q(".hatch-lamp") && !!q(".hatch-blanket") && q(".egg-bar").getAttribute("aria-valuenow") === "60", "lamp and blanket show; bar at 60");

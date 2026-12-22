@@ -4545,6 +4545,7 @@
         ${used.nest ? eggArt.svg("nest", "egg-piece hatch-nest") : eggArt.svg("straw", "egg-piece hatch-straw")}
         ${egg && !(S.hatching && S.hatching.phase === "out") ? eggArt.svg("egg", `egg-piece hatch-egg${shake || pct >= 70 ? " wobble" : ""}`) : ""}
         ${egg && used.blanket ? eggArt.svg("blanket", "egg-piece hatch-blanket") : ""}
+        ${used.nest ? eggArt.svg("nest-front", "egg-piece hatch-nest-front") : ""}
       </span>
       ${waiting.map((b, i) => `<span class="hatch-baby hb-${i}" aria-hidden="true">${babyArt(b, "happy")}</span>`).join("")}
     `;

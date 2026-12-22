@@ -181,3 +181,26 @@ test("the 孵蛋房間 is a place on the home picture after the first egg", () =
   assert.match(order, /eggsApi\.hatchOpen\(S\.rewards\)\) list\.push\("hatch"\)/);
   assert.match(read("index.html"), /js\/eggs\.js[\s\S]*js\/egg-art\.js[\s\S]*js\/app\.js/);
 });
+
+test("the egg sits inside the nest: nest back behind it, only the nest's front over its bottom (TY: 蛋跑到籃子後面了)", () => {
+  const css = read("css/app.css");
+  const rule = (sel) => {
+    const m = css.match(new RegExp(`(^|\\n)${sel.replace(/[.~ ]/g, (c) => (c === " " ? "\\s+" : `\\${c}`))}\\s*\\{([^}]*)\\}`));
+    assert.ok(m, sel);
+    return m[2];
+  };
+  const z = (sel) => Number(rule(sel).match(/z-index:\s*(\d+)/)[1]);
+  const bottom = (sel) => Number(rule(sel).match(/bottom:\s*([\d.]+)%/)[1]);
+  assert.match(rule(".hatch-spot"), /aspect-ratio:\s*110 \/ 150/, "the spot keeps one shape on every screen");
+  assert.ok(z(".hatch-nest") < z(".hatch-egg") && z(".hatch-egg") < z(".hatch-nest-front"));
+  assert.ok(z(".hatch-blanket") < z(".hatch-nest-front"), "a blanket tucks into the nest");
+  // In the nest's picture (110 x 44) the front rim is at y 20: the egg's bottom must be below it
+  // (inside the bowl) but no more than 10 units, so most of the egg shows.
+  const spotH = 150;
+  const eggBottomY = 44 - (bottom(".hatch-nest ~ .hatch-egg") / 100) * spotH;
+  assert.ok(eggBottomY > 20 && eggBottomY < 30, `egg bottom at nest y ${eggBottomY.toFixed(1)}`);
+  const src = read("js/app.js");
+  const scene = src.slice(src.indexOf("function hatchScene("), src.indexOf("function nestNeighbour("));
+  assert.ok(scene.indexOf('"nest-front"') > scene.indexOf('"egg"'), "the nest's front is drawn after the egg");
+  assert.ok(require("../js/egg-art.js").names.includes("nest-front"));
+});
