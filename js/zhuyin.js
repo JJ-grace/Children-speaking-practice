@@ -587,6 +587,8 @@
   // 看注音選圖片 and 看圖片選注音, then say each alone. The kinds are dealt round-robin so each
   // comes up about as often, and the same symbol never comes twice in a row.
   const KINDS = { 1: ["find", "sym2pic"], 2: ["find", "spell", "sym2pic", "pic2sym"], 3: ["find", "spell", "sym2pic", "pic2sym"] };
+  // 中等/困難: the question pairs of a round (3 看注音選圖片, 3 看圖片選注音, 1 選字卡, 1 聽詞語選注音).
+  const MIX_PAIRS = [["sym2pic", "pic2sym"], ["sym2pic", "pic2sym"], ["sym2pic", "find"], ["pic2sym", "spell"]];
 
   function oneStep(type, sym, round, level, rng, recent) {
     if (type === "find") return { type, sym, cards: mixedCards(sym, round, level, rng) };
@@ -628,14 +630,15 @@
     const level = levelOf(levelId);
     const seen = (Array.isArray(recent) ? recent : []).slice();
     const meet = level.meet ? round.syms.map((sym) => ({ type: "meet", sym })) : [];
-    const kinds = shuffle(KINDS[level.id] || KINDS[2], rng);
-    const per = level.id === 1 ? 1 : 2;
+    // Picture questions come up most (TY: 增加選圖片 或是 圖片選注音的出現率): 簡單 asks
+    // three 看注音選圖片 and one 選字卡; 中等/困難 give each symbol two different questions,
+    // six of the eight with pictures.
+    const pairs = level.id === 1
+      ? shuffle([["find"], ["sym2pic"], ["sym2pic"], ["sym2pic"]], rng)
+      : shuffle(MIX_PAIRS.map((pair) => shuffle(pair, rng)), rng);
     const asked = [];
     shuffle(round.syms, rng).forEach((sym, index) => {
-      for (let j = 0; j < per; j += 1) {
-        const type = kinds[(index * per + j) % kinds.length];
-        asked.push(oneStep(type, sym, round, level, rng, seen));
-      }
+      pairs[index % pairs.length].forEach((type) => asked.push(oneStep(type, sym, round, level, rng, seen)));
     });
     const middle = spread(asked, rng, meet[meet.length - 1]);
     const say = spread(round.syms.map((sym) => ({ type: "say", sym })), rng, middle[middle.length - 1]);
