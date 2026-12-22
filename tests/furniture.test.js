@@ -248,3 +248,13 @@ test("the shop asks once before spending coins: 點心, a new piece, or opening 
   assert.match(sheet, /data-act="buy-yes"/);
   assert.match(sheet, /data-act="buy-no"/);
 });
+
+test("買 and 不要 differ by colour and symbol, not only by words", () => {
+  const src = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
+  const css = fs.readFileSync(path.join(__dirname, "..", "css", "app.css"), "utf8");
+  const sheet = src.slice(src.indexOf("function renderBuyAsk("), src.indexOf("function shopRoomPicked("));
+  assert.match(sheet, /class="buy-yes"[^>]*>\$\{BUY_YES\}/);
+  assert.match(sheet, /class="buy-no"[^>]*>\$\{BUY_NO\}/);
+  const bg = (cls) => (css.match(new RegExp(`\\.buy-btns \\.${cls} \\{ background: (#[0-9a-f]{6})`)) || [])[1];
+  assert.ok(bg("buy-yes") && bg("buy-no") && bg("buy-yes") !== bg("buy-no"));
+});

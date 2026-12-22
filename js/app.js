@@ -4242,6 +4242,10 @@
     speech.speak(kind === "room" ? petsApi.lines.askOpenRoom : petsApi.lines.askBuy);
   }
 
+  // 買 and 不要 must be told apart without reading: green with a big tick, red with a big cross.
+  const BUY_YES = `<svg class="buy-sym" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M10 25 L20 35 L39 13" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const BUY_NO = `<svg class="buy-sym" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M13 13 L35 35 M35 13 L13 35" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>`;
+
   function renderBuyAsk() {
     const ask = S.buyAsk;
     const thing = buyThing(ask.kind, ask.id);
@@ -4254,8 +4258,8 @@
           <b class="buy-name">${esc(thing.name)}</b>
           <p class="buy-price">${icons.svg("coin")}${thing.price}</p>
           <div class="buy-btns">
-            <button type="button" class="btn btn-ghost buy-no" data-act="buy-no">不要</button>
-            <button type="button" class="btn btn-primary buy-yes" data-act="buy-yes">${icons.svg("coin")}${yes}</button>
+            <button type="button" class="buy-no" data-act="buy-no" aria-label="不要">${BUY_NO}<span>不要</span></button>
+            <button type="button" class="buy-yes" data-act="buy-yes" aria-label="${yes}">${BUY_YES}<span>${yes}</span></button>
           </div>
         </div>
       </div>
