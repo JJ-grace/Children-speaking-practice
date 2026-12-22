@@ -117,7 +117,28 @@
         placed: {},
         rooms: [],
         room: "home",
+        eggs: [],
+        eggCare: {},
+        hatched: [],
+        petHome: {},
       };
+    }
+
+    function plainCounts(box) {
+      const out = {};
+      if (!box || typeof box !== "object" || Array.isArray(box)) return out;
+      Object.keys(box).forEach((key) => {
+        const n = Math.max(0, Math.floor(Number(box[key]) || 0));
+        if (n) out[key] = n;
+      });
+      return out;
+    }
+
+    function plainMap(box) {
+      const out = {};
+      if (!box || typeof box !== "object" || Array.isArray(box)) return out;
+      Object.keys(box).forEach((key) => { if (typeof box[key] === "string") out[key] = box[key]; });
+      return out;
     }
 
     function normalizeRewards(saved) {
@@ -148,6 +169,10 @@
         placed: raw.placed && typeof raw.placed === "object" && !Array.isArray(raw.placed) ? Object.assign({}, raw.placed) : {},
         rooms: Array.isArray(raw.rooms) ? raw.rooms.filter((id) => typeof id === "string") : [],
         room: typeof raw.room === "string" && raw.room ? raw.room : "home",
+        eggs: Array.isArray(raw.eggs) ? raw.eggs.filter((id) => typeof id === "string") : [],
+        eggCare: plainCounts(raw.eggCare),
+        hatched: Array.isArray(raw.hatched) ? raw.hatched.filter((id) => typeof id === "string") : [],
+        petHome: plainMap(raw.petHome),
       };
     }
 

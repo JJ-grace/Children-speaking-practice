@@ -30,9 +30,9 @@
 
   const REWARDS = {
     cnt: ["xp", "coins", "coinsEarned", "coinsSpent", "care"],
-    cmap: ["basket"],
+    cmap: ["basket", "eggCare"],
     max: ["levelCelebrated"],
-    set: ["stickers", "ownedOutfits", "stamps", "capsules", "furniture", "rooms"],
+    set: ["stickers", "ownedOutfits", "stamps", "capsules", "furniture", "rooms", "eggs", "hatched"],
     flags: ["granted"],
     lww: {
       outfit: { outfit: "" },
@@ -43,6 +43,7 @@
       decor: { decor: "" },
       placed: { placed: {} },
       room: { room: "home" },
+      petHome: { petHome: {} },
     },
   };
 

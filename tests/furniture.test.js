@@ -226,8 +226,13 @@ test("on the home screen a ＞ / ＜ on the picture changes place, and swiping s
   const arrow = src.slice(src.indexOf("function roomArrow("), src.indexOf("function swipeRoom("));
   assert.match(arrow, /data-act="go-room"/);
   const swipe = src.slice(src.indexOf("function swipeRoom("), src.indexOf("function goRoom("));
-  assert.match(swipe, /did === "shut"/, "a shut 院子 is not entered by a swipe");
-  assert.doesNotMatch(swipe, /S\.route = "shop"/, "a swipe never leaves the home screen");
+  assert.match(swipe, /goPlace\(next, "swipe"\)/);
+  // A shut place: a swipe only nudges the picture; a tap on the arrow goes to the shop.
+  const go = src.slice(src.indexOf("function goPlace("), src.indexOf("function swipeRoom("));
+  const shut = go.slice(go.indexOf("if (!placeOpen(id))"), go.indexOf("const order = places();"));
+  const bySwipe = shut.slice(shut.indexOf('if (how === "swipe")'), shut.indexOf("} else {"));
+  assert.match(bySwipe, /S\.roomSlide = "nudge"/, "a shut 院子 is not entered by a swipe");
+  assert.doesNotMatch(bySwipe, /S\.route = "shop"/, "a swipe never leaves the home screen");
   assert.match(src, /el\.dataset\.swipe\) \{ swipedAt = 0; return; \}/, "a swipe is not also a tap");
   assert.match(css, /\[data-swipe="room"\] \{ touch-action: pan-y; \}/);
 });
