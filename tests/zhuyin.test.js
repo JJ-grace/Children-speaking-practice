@@ -490,16 +490,16 @@ test("玩法: a tap in a picture question, and its stars", () => {
   assert.deepEqual(z.stars(log, { syms: ["ㄅ", "ㄆ", "ㄇ", "ㄈ"] }), { own: 2, total: 4 });
 });
 
-test("圖片詞: eight picture words per symbol (seven for ㄦ), each drawn, spelled with the symbol in its first syllable, and recorded", () => {
+test("圖片詞: eighteen picture words per symbol (nine for ㄦ), each drawn, spelled with the symbol in its first syllable, and recorded", () => {
   const z = require("../js/zhuyin.js");
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "../audio/manifest.json"), "utf8"));
   const clips = manifest.byText;
-  assert.equal(z.WORDS.length, 37 * 8);
+  assert.equal(z.WORDS.length, 37 * 18 - 9 + 1);
   assert.equal(new Set(z.WORDS.map((w) => w.key)).size, z.WORDS.length, "one picture per word");
   assert.equal(new Set(z.WORDS.map((w) => w.word)).size, z.WORDS.length, "no word twice");
   assert.equal(new Set(z.WORDS.map((w) => w.spell)).size, z.WORDS.length, "no spelling twice");
-  // ㄦ has 7; ㄍ has 9 since 蝸牛 (ㄍㄨㄚ ㄋㄧㄡˊ in Taiwan, TY) moved there from ㄨ.
-  z.SYMBOLS.forEach((row) => assert.equal(z.WORDS_OF[row.sym].length, { ㄦ: 7, ㄍ: 9 }[row.sym] || 8, row.sym));
+  // ㄦ has 9; ㄍ has 19 since 蝸牛 (ㄍㄨㄚ ㄋㄧㄡˊ in Taiwan, TY) moved there from ㄨ.
+  z.SYMBOLS.forEach((row) => assert.equal(z.WORDS_OF[row.sym].length, { ㄦ: 9, ㄍ: 19 }[row.sym] || 18, row.sym));
   assert.equal(z.WORDS_BY_KEY.snail.spell, "ㄍㄨㄚ ㄋㄧㄡˊ");
   assert.equal(z.WORDS_BY_KEY.snail.sym, "ㄍ");
   const zhuyin = /^[\u3105-\u3129][\u3105-\u3129]*[ˊˇˋ˙]?$/;
@@ -512,6 +512,8 @@ test("圖片詞: eight picture words per symbol (seven for ㄦ), each drawn, spe
     assert.ok(clips[w.word], `${w.word} is recorded`);
   });
   assert.ok(z.lines().includes("螃蟹"), "the new words are in the recording list");
+  assert.ok(z.lines().includes("鞭炮"), "the third batch is in the recording list");
+  assert.ok(z.lookAlike("fishing-rod", "fishing-pole"), "釣魚竿 and 魚竿 never side by side");
 });
 
 test("圖片詞: a round asks words the child has not had lately", () => {
@@ -519,12 +521,12 @@ test("圖片詞: a round asks words the child has not had lately", () => {
   const round = { id: "mix", syms: ["ㄅ", "ㄆ", "ㄇ", "ㄈ"], title: "" };
   let recent = [];
   const asked = { ㄅ: [], ㄆ: [], ㄇ: [], ㄈ: [] };
-  for (let i = 0; i < 8; i += 1) {
+  for (let i = 0; i < 18; i += 1) {
     const steps = z.modeSteps(round, undefined, 2, "sym2pic", recent);
     steps.forEach((step) => asked[step.sym].push(step.key));
     recent = z.seenWords(recent, steps);
   }
-  Object.entries(asked).forEach(([sym, keys]) => assert.equal(new Set(keys).size, 8, `${sym}: ${keys}`));
+  Object.entries(asked).forEach(([sym, keys]) => assert.equal(new Set(keys).size, 18, `${sym}: ${keys}`));
   // All three seen: the one seen longest ago comes back.
   const oldest = recent.find((key) => z.WORDS_BY_KEY[key].sym === "ㄅ");
   assert.equal(z.pickWord("ㄅ", undefined, recent).key, oldest);

@@ -14,7 +14,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from word_art import INK, LINE, SKIN, THIN, pet, rasterize, shadow, sheet, sparkle, svg_doc  # noqa: E402,F401
 from zhuyin_art import BLUSH, EYE, OUT, face  # noqa: E402,F401
-from word_art import bamboo_shoot, board_eraser, plastic_bag, scallion  # noqa: E402  drawn for 說話練習
+from word_art import bamboo_shoot, board_eraser, fish_bone, plastic_bag, scallion, temple  # noqa: E402  drawn for 說話練習
 
 
 def _brow(cx, cy, s=1.0, gap=26):
@@ -394,7 +394,7 @@ def panda():
 
 
 ART = {
-    "board-eraser": board_eraser, "scallion": scallion, "bamboo-shoot": bamboo_shoot, "plastic-bag": plastic_bag,
+    "board-eraser": board_eraser, "scallion": scallion, "bamboo-shoot": bamboo_shoot, "plastic-bag": plastic_bag, "temple": temple, "fish-bone": fish_bone,
     "shaved-ice": shaved_ice, "panda": panda,
     "dad": dad, "grapes": grapes, "crab": crab, "hat": hat, "bee": bee, "pineapple": pineapple,
     "kite": kite, "cake": cake, "earth": earth, "spoon": spoon, "toast": toast, "pumpkin": pumpkin,
