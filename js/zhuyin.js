@@ -84,10 +84,11 @@
   // each (2026-12-22: 每個注音再增加10個圖), then up to twenty more each (2026-12-22: 再多做20個):
   // about 35 per symbol (fewer where drawable words a child knows run out: ㄖ 26, ㄦ 11). Then words from
   // 一年級首冊/一上 課本 (TY: 把單詞盡量放到注音題目中) and words the two dictionaries spell differently,
-  // shown as 簡編本 has them (TY: 不一樣的用簡編本). The symbol is in the first syllable of each, as
+  // shown as 簡編本 has them (TY: 不一樣的用簡編本). Then the new words on his child's speech
+  // therapist's ㄣ word sheet (TY: 增加單字). The symbol is in the first syllable of each, as
   // with the first word. Spellings of the third batch were looked up in 教育部 簡編本 (or 重編本
   // where 簡編本 lacks the word); words the two give differently were left out. pic: drawn in
-  // the same 繪本風 by scripts/zhuyin_art_a.py … _x.py and _aa.py … _ap.py, _ba.py and _bb.py. Each word: [word, pic, spelling].
+  // the same 繪本風 by scripts/zhuyin_art_a.py … _x.py and _aa.py … _ap.py, _ba.py, _bb.py and _ca.py. Each word: [word, pic, spelling].
   const MORE = {
     ㄅ: [
       ["爸爸", "dad", "ㄅㄚˋ ㄅㄚ˙"], ["板擦", "board-eraser", "ㄅㄢˇ ㄘㄚ"], ["鼻子", "nose", "ㄅㄧˊ ㄗ˙"],
@@ -320,6 +321,7 @@
       ["香瓜", "oriental-melon", "ㄒㄧㄤ ㄍㄨㄚ"], ["西洋棋", "chess", "ㄒㄧ ㄧㄤˊ ㄑㄧˊ"], ["洗衣粉", "laundry-powder", "ㄒㄧˇ ㄧ ㄈㄣˇ"],
       ["喜餅", "wedding-cookies", "ㄒㄧˇ ㄅㄧㄥˇ"],
       ["喜鵲", "magpie", "ㄒㄧˇ ㄑㄩㄝˋ"],
+      ["細菌", "germs", "ㄒㄧˋ ㄐㄩㄣˋ"],
     ],
     ㄓ: [
       ["章魚", "octopus", "ㄓㄤ ㄩˊ"], ["蜘蛛", "spider", "ㄓ ㄓㄨ"], ["竹子", "bamboo", "ㄓㄨˊ ㄗ˙"],
@@ -445,6 +447,7 @@
       ["螢幕", "screen", "ㄧㄥˊ ㄇㄨˋ"], ["牙線", "floss", "ㄧㄚˊ ㄒㄧㄢˋ"], ["羊毛", "wool", "ㄧㄤˊ ㄇㄠˊ"],
       ["油燈", "oil-lamp", "ㄧㄡˊ ㄉㄥ"], ["洗髮精", "shampoo", "ㄒㄧˇ ㄈㄚˇ ㄐㄧㄥ"], ["戲院", "theater", "ㄒㄧˋ ㄩㄢˋ"],
       ["枇杷", "loquat", "ㄆㄧˊ ㄆㄚˊ"],
+      ["寄信", "mailing-letter", "ㄐㄧˋ ㄒㄧㄣˋ"],
     ],
     ㄨ: [
       ["碗", "bowl", "ㄨㄢˇ"], ["襪子", "socks", "ㄨㄚˋ ㄗ˙"], ["瓦斯爐", "gas-stove", "ㄨㄚˇ ㄙ ㄌㄨˊ"],
@@ -494,6 +497,7 @@
       ["畫架", "easel", "ㄏㄨㄚˋ ㄐㄧㄚˋ"], ["發糕", "fa-gao", "ㄈㄚ ㄍㄠ"], ["假髮", "wig", "ㄐㄧㄚˇ ㄈㄚˇ"],
       ["馬蹄", "horse-hoof", "ㄇㄚˇ ㄊㄧˊ"], ["大提琴", "cello", "ㄉㄚˋ ㄊㄧˊ ㄑㄧㄣˊ"], ["榨汁機", "juicer", "ㄓㄚˋ ㄓ ㄐㄧ"],
       ["下巴", "chin", "ㄒㄧㄚˋ ㄅㄚ"],
+      ["打針", "injection", "ㄉㄚˇ ㄓㄣ"],
     ],
     ㄛ: [
       ["蘑菇", "mushroom", "ㄇㄛˊ ㄍㄨ"], ["魔法棒", "wand", "ㄇㄛˊ ㄈㄚˇ ㄅㄤˋ"], ["摩托車", "scooter", "ㄇㄛˊ ㄊㄨㄛ ㄔㄜ"],
@@ -574,6 +578,7 @@
       ["圍牆", "wall", "ㄨㄟˊ ㄑㄧㄤˊ"], ["飛蛾", "moth", "ㄈㄟ ㄜˊ"], ["水晶", "crystal", "ㄕㄨㄟˇ ㄐㄧㄥ"],
       ["水草", "water-weed", "ㄕㄨㄟˇ ㄘㄠˇ"],
       ["尾巴", "tail", "ㄨㄟˇ ㄅㄚ"],
+      ["灰塵", "dust", "ㄏㄨㄟ ㄔㄣˊ"],
     ],
     ㄠ: [
       ["鳥", "bird", "ㄋㄧㄠˇ"], ["桃子", "peach", "ㄊㄠˊ ㄗ˙"], ["貓頭鷹", "owl", "ㄇㄠ ㄊㄡˊ ㄧㄥ"],
@@ -622,6 +627,7 @@
       ["扮家家酒", "playing-house", "ㄅㄢˋ ㄐㄧㄚ ㄐㄧㄚ ㄐㄧㄡˇ"], ["反光鏡", "convex-mirror", "ㄈㄢˇ ㄍㄨㄤ ㄐㄧㄥˋ"], ["顯微鏡", "microscope", "ㄒㄧㄢˇ ㄨㄟˊ ㄐㄧㄥˋ"],
       ["轉椅", "swivel-chair", "ㄓㄨㄢˇ ㄧˇ"], ["傳單", "flyer", "ㄔㄨㄢˊ ㄉㄢ"], ["餐廳", "restaurant", "ㄘㄢ ㄊㄧㄥ"],
       ["棉花", "cotton", "ㄇㄧㄢˊ ㄏㄨㄚ"], ["轉盤", "spinner", "ㄓㄨㄢˇ ㄆㄢˊ"], ["山谷", "valley", "ㄕㄢ ㄍㄨˇ"],
+      ["冠軍", "champion", "ㄍㄨㄢˋ ㄐㄩㄣ"],
     ],
     ㄣ: [
       ["枕頭", "pillow", "ㄓㄣˇ ㄊㄡ˙"], ["信封", "envelope", "ㄒㄧㄣˋ ㄈㄥ"], ["盆栽", "potted-plant", "ㄆㄣˊ ㄗㄞ"],
@@ -638,6 +644,7 @@
       ["銀杏", "ginkgo", "ㄧㄣˊ ㄒㄧㄥˋ"], ["溫室", "greenhouse", "ㄨㄣ ㄕˋ"], ["粉餅", "powder-compact", "ㄈㄣˇ ㄅㄧㄥˇ"],
       ["偵探", "detective", "ㄓㄣ ㄊㄢˋ"], ["文鳥", "java-sparrow", "ㄨㄣˊ ㄋㄧㄠˇ"], ["運動會", "sports-day", "ㄩㄣˋ ㄉㄨㄥˋ ㄏㄨㄟˋ"],
       ["餛飩", "wonton", "ㄏㄨㄣˊ ㄉㄨㄣˋ"],
+      ["奔跑", "running-fast", "ㄅㄣ ㄆㄠˇ"], ["唇膏", "lip-balm", "ㄔㄨㄣˊ ㄍㄠ"], ["人參", "ginseng", "ㄖㄣˊ ㄕㄣ"],
     ],
     ㄤ: [
       ["羊", "sheep", "ㄧㄤˊ"], ["房子", "house", "ㄈㄤˊ ㄗ˙"], ["鋼琴", "piano", "ㄍㄤ ㄑㄧㄣˊ"],
@@ -654,6 +661,7 @@
       ["洋芋片", "potato-chips", "ㄧㄤˊ ㄩˋ ㄆㄧㄢˋ"], ["獎狀", "certificate", "ㄐㄧㄤˇ ㄓㄨㄤˋ"], ["相簿", "photo-album", "ㄒㄧㄤˋ ㄅㄨˋ"],
       ["香爐", "incense-burner", "ㄒㄧㄤ ㄌㄨˊ"], ["香包", "scented-sachet", "ㄒㄧㄤ ㄅㄠ"], ["長袍", "robe", "ㄔㄤˊ ㄆㄠˊ"],
       ["糖葫蘆", "candied-hawthorn", "ㄊㄤˊ ㄏㄨˊ ㄌㄨˊ"], ["廣場", "plaza", "ㄍㄨㄤˇ ㄔㄤˇ"],
+      ["黃金", "gold-bars", "ㄏㄨㄤˊ ㄐㄧㄣ"],
     ],
     ㄥ: [
       ["星星", "stars", "ㄒㄧㄥ ㄒㄧㄥ"], ["熊", "bear", "ㄒㄩㄥˊ"], ["鈴鐺", "bell", "ㄌㄧㄥˊ ㄉㄤ"],
@@ -961,6 +969,12 @@
     ["magpie", "crow"], ["magpie", "bird"], ["magpie", "java-sparrow"], ["desk", "table"], ["desk", "dining-table"], ["cliff", "mountain"],
     ["cliff", "cave"], ["banknotes", "gold-coin"], ["banknotes", "wallet"], ["raccoon", "bear"], ["raccoon", "cat"], ["mudskipper", "fish"],
     ["mudskipper", "frog"], ["valley", "mountain"], ["valley", "river"],
+    // 2026-12-22 語言治療師的ㄣ詞表
+    ["running-fast", "race"], ["running-fast", "running-track"], ["running-fast", "sports-day"], ["lip-balm", "lipstick"], ["lip-balm", "mouth"], ["champion", "trophy"],
+    ["champion", "gold-medal"], ["champion", "medal"], ["dust", "cloud"], ["dust", "table"], ["ginseng", "carrot"], ["ginseng", "daikon"],
+    ["ginseng", "burdock"], ["mailing-letter", "post-box"], ["mailing-letter", "envelope"], ["mailing-letter", "mailbox"], ["mailing-letter", "mail-carrier"], ["germs", "monster"],
+    ["germs", "microscope"], ["germs", "magnifying-glass"], ["injection", "syringe"], ["injection", "nurse"], ["injection", "doctor"], ["gold-bars", "gold-ingot"],
+    ["gold-bars", "gold-coin"], ["gold-bars", "treasure"], ["gold-bars", "brick"],
   ];
   const LOOK_ALIKE_SET = new Set();
   LOOK_ALIKE.forEach(([x, y]) => { LOOK_ALIKE_SET.add(x + "|" + y); LOOK_ALIKE_SET.add(y + "|" + x); });
