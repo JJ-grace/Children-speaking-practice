@@ -85,10 +85,11 @@
   // about 35 per symbol (fewer where drawable words a child knows run out: ㄖ 26, ㄦ 11). Then words from
   // 一年級首冊/一上 課本 (TY: 把單詞盡量放到注音題目中) and words the two dictionaries spell differently,
   // shown as 簡編本 has them (TY: 不一樣的用簡編本). Then the new words on his child's speech
-  // therapist's ㄣ word sheet (TY: 增加單字). The symbol is in the first syllable of each, as
+  // therapist's ㄣ word sheet (TY: 增加單字). Then actions and colours from a 小一常用詞 list TY picked
+  // from (顏色畫得出來吧). The symbol is in the first syllable of each, as
   // with the first word. Spellings of the third batch were looked up in 教育部 簡編本 (or 重編本
   // where 簡編本 lacks the word); words the two give differently were left out. pic: drawn in
-  // the same 繪本風 by scripts/zhuyin_art_a.py … _x.py and _aa.py … _ap.py, _ba.py, _bb.py and _ca.py. Each word: [word, pic, spelling].
+  // the same 繪本風 by scripts/zhuyin_art_a.py … _x.py and _aa.py … _ap.py, _ba.py, _bb.py, _ca.py and _da.py. Each word: [word, pic, spelling].
   const MORE = {
     ㄅ: [
       ["爸爸", "dad", "ㄅㄚˋ ㄅㄚ˙"], ["板擦", "board-eraser", "ㄅㄢˇ ㄘㄚ"], ["鼻子", "nose", "ㄅㄧˊ ㄗ˙"],
@@ -123,6 +124,7 @@
       ["泡菜", "kimchi", "ㄆㄠˋ ㄘㄞˋ"], ["平交道", "railway-crossing", "ㄆㄧㄥˊ ㄐㄧㄠ ㄉㄠˋ"], ["蒲扇", "palm-leaf-fan", "ㄆㄨˊ ㄕㄢˋ"],
       ["皮影戲", "shadow-puppets", "ㄆㄧˊ ㄧㄥˇ ㄒㄧˋ"],
       ["屁股", "bottom", "ㄆㄧˋ ㄍㄨˇ"],
+      ["爬山", "hiking", "ㄆㄚˊ ㄕㄢ"],
     ],
     ㄇ: [
       ["帽子", "hat", "ㄇㄠˋ ㄗ˙"], ["蜜蜂", "bee", "ㄇㄧˋ ㄈㄥ"], ["麥克風", "microphone", "ㄇㄞˋ ㄎㄜˋ ㄈㄥ"],
@@ -220,6 +222,7 @@
       ["鋁箔包", "juice-box", "ㄌㄩˇ ㄅㄛˊ ㄅㄠ"], ["蘆筍", "asparagus", "ㄌㄨˊ ㄙㄨㄣˇ"], ["螺絲起子", "screwdriver", "ㄌㄨㄛˊ ㄙ ㄑㄧˇ ㄗ˙"],
       ["錄音機", "tape-recorder", "ㄌㄨˋ ㄧㄣ ㄐㄧ"], ["羚羊", "antelope", "ㄌㄧㄥˊ ㄧㄤˊ"], ["李子", "plum", "ㄌㄧˇ ㄗ˙"],
       ["蘆葦", "reeds", "ㄌㄨˊ ㄨㄟˇ"],
+      ["藍色", "color-blue", "ㄌㄢˊ ㄙㄜˋ"],
     ],
     ㄍ: [
       ["鼓", "drum", "ㄍㄨˇ"], ["公車", "bus", "ㄍㄨㄥ ㄔㄜ"], ["鍋子", "pot", "ㄍㄨㄛ ㄗ˙"],
@@ -253,6 +256,7 @@
       ["擴音器", "megaphone", "ㄎㄨㄛˋ ㄧㄣ ㄑㄧˋ"], ["開飲機", "water-dispenser", "ㄎㄞ ㄧㄣˇ ㄐㄧ"], ["開罐器", "can-opener", "ㄎㄞ ㄍㄨㄢˋ ㄑㄧˋ"],
       ["快遞", "courier", "ㄎㄨㄞˋ ㄉㄧˋ"], ["康乃馨", "carnation", "ㄎㄤ ㄋㄞˇ ㄒㄧㄣ"], ["快艇", "speedboat", "ㄎㄨㄞˋ ㄊㄧㄥˇ"],
       ["烤雞", "roast-chicken", "ㄎㄠˇ ㄐㄧ"], ["昆蟲", "insects", "ㄎㄨㄣ ㄔㄨㄥˊ"],
+      ["哭泣", "crying", "ㄎㄨ ㄑㄧˋ"],
     ],
     ㄏ: [
       ["蝴蝶", "butterfly", "ㄏㄨˊ ㄉㄧㄝˊ"], ["花", "flower", "ㄏㄨㄚ"], ["河馬", "hippo", "ㄏㄜˊ ㄇㄚˇ"],
@@ -270,6 +274,7 @@
       ["徽章", "badge", "ㄏㄨㄟ ㄓㄤ"], ["滑翔翼", "hang-glider", "ㄏㄨㄚˊ ㄒㄧㄤˊ ㄧˋ"], ["花環", "flower-garland", "ㄏㄨㄚ ㄏㄨㄢˊ"],
       ["烘碗機", "dish-dryer", "ㄏㄨㄥ ㄨㄢˇ ㄐㄧ"],
       ["葫蘆", "gourd", "ㄏㄨˊ ㄌㄨˊ"], ["灰姑娘", "cinderella", "ㄏㄨㄟ ㄍㄨ ㄋㄧㄤ˙"],
+      ["黑色", "color-black", "ㄏㄟ ㄙㄜˋ"],
     ],
     ㄐ: [
       ["剪刀", "scissors", "ㄐㄧㄢˇ ㄉㄠ"], ["腳踏車", "bicycle", "ㄐㄧㄠˇ ㄊㄚˋ ㄔㄜ"], ["橘子", "mandarin", "ㄐㄩˊ ㄗ˙"],
@@ -356,6 +361,7 @@
       ["觸角", "antennae", "ㄔㄨˋ ㄐㄧㄠˇ"], ["敞篷車", "convertible", "ㄔㄤˇ ㄆㄥˊ ㄔㄜ"],
       ["城市", "city", "ㄔㄥˊ ㄕˋ"],
       ["抽屜", "drawer", "ㄔㄡ ㄊㄧˋ"],
+      ["吃飯", "eating-rice", "ㄔ ㄈㄢˋ"],
     ],
     ㄕ: [
       ["書", "book", "ㄕㄨ"], ["樹", "tree", "ㄕㄨˋ"], ["沙發", "sofa", "ㄕㄚ ㄈㄚ"],
@@ -448,6 +454,7 @@
       ["油燈", "oil-lamp", "ㄧㄡˊ ㄉㄥ"], ["洗髮精", "shampoo", "ㄒㄧˇ ㄈㄚˇ ㄐㄧㄥ"], ["戲院", "theater", "ㄒㄧˋ ㄩㄢˋ"],
       ["枇杷", "loquat", "ㄆㄧˊ ㄆㄚˊ"],
       ["寄信", "mailing-letter", "ㄐㄧˋ ㄒㄧㄣˋ"],
+      ["洗手", "washing-hands", "ㄒㄧˇ ㄕㄡˇ"],
     ],
     ㄨ: [
       ["碗", "bowl", "ㄨㄢˇ"], ["襪子", "socks", "ㄨㄚˋ ㄗ˙"], ["瓦斯爐", "gas-stove", "ㄨㄚˇ ㄙ ㄌㄨˊ"],
@@ -481,6 +488,7 @@
       ["園丁", "gardener", "ㄩㄢˊ ㄉㄧㄥ"], ["圓桌", "round-table", "ㄩㄢˊ ㄓㄨㄛ"], ["玉", "jade", "ㄩˋ"],
       ["魚餌", "bait", "ㄩˊ ㄦˇ"], ["浴室", "bathroom", "ㄩˋ ㄕˋ"],
       ["運動場", "sports-field", "ㄩㄣˋ ㄉㄨㄥˋ ㄔㄤˇ"],
+      ["綠色", "color-green", "ㄌㄩˋ ㄙㄜˋ"],
     ],
     ㄚ: [
       ["馬", "horse", "ㄇㄚˇ"], ["喇叭", "trumpet", "ㄌㄚˇ ㄅㄚ"], ["叉子", "fork", "ㄔㄚ ㄗ˙"],
@@ -546,6 +554,7 @@
       ["鐵板燒", "teppanyaki", "ㄊㄧㄝˇ ㄅㄢˇ ㄕㄠ"], ["疊羅漢", "human-pyramid", "ㄉㄧㄝˊ ㄌㄨㄛˊ ㄏㄢˋ"], ["雀斑", "freckles", "ㄑㄩㄝˋ ㄅㄢ"],
       ["雪地", "snowfield", "ㄒㄩㄝˇ ㄉㄧˋ"], ["協力車", "tandem-bike", "ㄒㄧㄝˊ ㄌㄧˋ ㄔㄜ"], ["野薑花", "ginger-lily", "ㄧㄝˇ ㄐㄧㄤ ㄏㄨㄚ"],
       ["野豬", "wild-boar", "ㄧㄝˇ ㄓㄨ"],
+      ["寫字", "writing", "ㄒㄧㄝˇ ㄗˋ"],
     ],
     ㄞ: [
       ["筷子", "chopsticks", "ㄎㄨㄞˋ ㄗ˙"], ["海", "sea", "ㄏㄞˇ"], ["白菜", "bok-choy", "ㄅㄞˊ ㄘㄞˋ"],
@@ -561,6 +570,7 @@
       ["白蘿蔔", "daikon", "ㄅㄞˊ ㄌㄨㄛˊ ㄅㄛ˙"], ["海報", "poster", "ㄏㄞˇ ㄅㄠˋ"], ["篩子", "sieve", "ㄕㄞ ㄗ˙"],
       ["百合", "lily", "ㄅㄞˇ ㄏㄜˊ"], ["百葉窗", "window-blinds", "ㄅㄞˇ ㄧㄝˋ ㄔㄨㄤ"], ["百貨公司", "department-store", "ㄅㄞˇ ㄏㄨㄛˋ ㄍㄨㄥ ㄙ"],
       ["排水溝", "drain-ditch", "ㄆㄞˊ ㄕㄨㄟˇ ㄍㄡ"], ["麥穗", "wheat-ear", "ㄇㄞˋ ㄙㄨㄟˋ"], ["太陽餅", "sun-cake", "ㄊㄞˋ ㄧㄤˊ ㄅㄧㄥˇ"],
+      ["白色", "color-white", "ㄅㄞˊ ㄙㄜˋ"],
     ],
     ㄟ: [
       ["貝殼", "shell", "ㄅㄟˋ ㄎㄜˊ"], ["水", "water", "ㄕㄨㄟˇ"], ["背包", "backpack", "ㄅㄟ ㄅㄠ"],
@@ -579,6 +589,7 @@
       ["水草", "water-weed", "ㄕㄨㄟˇ ㄘㄠˇ"],
       ["尾巴", "tail", "ㄨㄟˇ ㄅㄚ"],
       ["灰塵", "dust", "ㄏㄨㄟ ㄔㄣˊ"],
+      ["睡覺", "sleeping", "ㄕㄨㄟˋ ㄐㄧㄠˋ"],
     ],
     ㄠ: [
       ["鳥", "bird", "ㄋㄧㄠˇ"], ["桃子", "peach", "ㄊㄠˊ ㄗ˙"], ["貓頭鷹", "owl", "ㄇㄠ ㄊㄡˊ ㄧㄥ"],
@@ -662,6 +673,7 @@
       ["香爐", "incense-burner", "ㄒㄧㄤ ㄌㄨˊ"], ["香包", "scented-sachet", "ㄒㄧㄤ ㄅㄠ"], ["長袍", "robe", "ㄔㄤˊ ㄆㄠˊ"],
       ["糖葫蘆", "candied-hawthorn", "ㄊㄤˊ ㄏㄨˊ ㄌㄨˊ"], ["廣場", "plaza", "ㄍㄨㄤˇ ㄔㄤˇ"],
       ["黃金", "gold-bars", "ㄏㄨㄤˊ ㄐㄧㄣ"],
+      ["黃色", "color-yellow", "ㄏㄨㄤˊ ㄙㄜˋ"],
     ],
     ㄥ: [
       ["星星", "stars", "ㄒㄧㄥ ㄒㄧㄥ"], ["熊", "bear", "ㄒㄩㄥˊ"], ["鈴鐺", "bell", "ㄌㄧㄥˊ ㄉㄤ"],
@@ -678,6 +690,7 @@
       ["蘋果派", "apple-pie", "ㄆㄧㄥˊ ㄍㄨㄛˇ ㄆㄞˋ"], ["風浪板", "windsurf-board", "ㄈㄥ ㄌㄤˋ ㄅㄢˇ"], ["風向袋", "windsock", "ㄈㄥ ㄒㄧㄤˋ ㄉㄞˋ"],
       ["鐘樓", "clock-tower", "ㄓㄨㄥ ㄌㄡˊ"], ["城牆", "city-wall", "ㄔㄥˊ ㄑㄧㄤˊ"], ["乘客", "passengers", "ㄔㄥˊ ㄎㄜˋ"],
       ["停車場", "parking-lot", "ㄊㄧㄥˊ ㄔㄜ ㄔㄤˇ"],
+      ["紅色", "color-red", "ㄏㄨㄥˊ ㄙㄜˋ"],
     ],
     ㄦ: [
       ["耳機", "headphones", "ㄦˇ ㄐㄧ"], ["耳環", "earrings", "ㄦˇ ㄏㄨㄢˊ"], ["耳罩", "earmuffs", "ㄦˇ ㄓㄠˋ"],
@@ -975,6 +988,10 @@
     ["ginseng", "burdock"], ["mailing-letter", "post-box"], ["mailing-letter", "envelope"], ["mailing-letter", "mailbox"], ["mailing-letter", "mail-carrier"], ["germs", "monster"],
     ["germs", "microscope"], ["germs", "magnifying-glass"], ["injection", "syringe"], ["injection", "nurse"], ["injection", "doctor"], ["gold-bars", "gold-ingot"],
     ["gold-bars", "gold-coin"], ["gold-bars", "treasure"], ["gold-bars", "brick"],
+    // 2026-12-22 小一常用詞
+    ["hiking", "mountain"], ["hiking", "cliff"], ["hiking", "running-fast"], ["sleeping", "bed"], ["sleeping", "quilt"], ["sleeping", "sleeping-bag"],
+    ["sleeping", "pajamas"], ["eating-rice", "rice-bowl"], ["eating-rice", "bowl"], ["eating-rice", "chopsticks"], ["washing-hands", "faucet"], ["washing-hands", "soap"],
+    ["washing-hands", "hand"], ["writing", "pencil"], ["writing", "notebook"], ["writing", "desk"], ["writing", "student"], ["crying", "smiley-face"],
   ];
   const LOOK_ALIKE_SET = new Set();
   LOOK_ALIKE.forEach(([x, y]) => { LOOK_ALIKE_SET.add(x + "|" + y); LOOK_ALIKE_SET.add(y + "|" + x); });
