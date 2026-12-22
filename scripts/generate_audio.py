@@ -76,8 +76,20 @@ REREAD = {"ㄅ": 2, "ㄆ": 2}
 # Words the voice reads differently from the zhuyin the app shows. The voice is given a
 # character with only the shown reading in its place; the screen keeps the real word.
 # 乳酪: the voice said ㄖㄨˇ ㄌㄠˋ, the app shows ㄖㄨˇ ㄌㄨㄛˋ (TY heard it, 2026-12-22); 洛 is only ㄌㄨㄛˋ.
+# The other eight were found by comparing the voice with stand-in characters, checked against
+# 簡編本 and 重編本, and TY chose to re-record them (重錄且改高麗菜, 2026-12-22).
 # Lines with one of these get a new clip name, so a phone that kept the old file fetches the new one.
-READ_AS = {"乳酪": "乳洛"}
+READ_AS = {
+    "乳酪": "乳洛",
+    "歌仔戲": "歌紫戲",  # voice said ㄗㄞˇ; ㄍㄜ ㄗˇ ㄒㄧˋ
+    "彈珠": "蛋珠",  # voice said ㄊㄢˊ; ㄉㄢˋ ㄓㄨ
+    "音樂盒": "音月盒",  # voice said ㄌㄜˋ; ㄧㄣ ㄩㄝˋ ㄏㄜˊ
+    "耳塞": "耳腮",  # voice said ㄙㄞˋ; ㄦˇ ㄙㄞ
+    "水獺": "水榻",  # voice said ㄊㄚˇ; ㄕㄨㄟˇ ㄊㄚˋ
+    "浣熊": "碗熊",  # voice said ㄏㄨㄢˋ; ㄨㄢˇ ㄒㄩㄥˊ (簡編本)
+    "咖哩": "咖里",  # voice said ㄌㄧ; ㄎㄚ ㄌㄧˇ
+    "長毛象": "常毛象",  # voice said ㄓㄤˇ; ㄔㄤˊ ㄇㄠˊ ㄒㄧㄤˋ
+}
 
 
 def read_as(spoken: str) -> str:
