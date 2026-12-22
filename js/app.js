@@ -4524,14 +4524,20 @@
     const pct = eggsApi.progress(S.rewards, egg);
     const waiting = eggsApi.babies(S.rewards, capsuleApi.roomOpen(S.rewards, "yard")).filter((b) => b.where === "hatch").slice(-3);
     const shake = S.hatching && S.hatching.phase === "wiggle";
+    // The egg rocks gently from 50 % and hard from 75 % (and while it opens).
+    const rock = shake || pct >= 75 ? " wobble" : pct >= 50 ? " wobble-soft" : "";
+    const marks = eggsApi.stagesAt(pct).map((id) => eggArt.svg(id, `egg-in egg-${id}`)).join("");
     return `
       <span class="hatch-floor" aria-hidden="true"></span>
       ${ROOM_WINDOW}
       ${used.lamp ? eggArt.svg("lamp", "egg-piece hatch-lamp") : ""}
       ${used.music ? eggArt.svg("music", "egg-piece hatch-music") : ""}
       <span class="hatch-spot${S.eggPop ? ` pop-${esc(S.eggPop)}` : ""}" aria-hidden="true">
+        ${egg && used.stars ? eggArt.svg("stars", "egg-piece hatch-stars") : ""}
+        ${egg && used.pillow ? eggArt.svg("pillow", "egg-piece hatch-pillow") : ""}
         ${used.nest ? eggArt.svg("nest", "egg-piece hatch-nest") : eggArt.svg("straw", "egg-piece hatch-straw")}
-        ${egg && !(S.hatching && S.hatching.phase === "out") ? `<span class="egg-piece hatch-egg${shake || pct >= 70 ? " wobble" : ""}">${eggArt.svg("egg", "egg-in")}${used.blanket ? eggArt.svg("hat", "egg-in hatch-hat") : ""}</span>` : ""}
+        ${egg && !(S.hatching && S.hatching.phase === "out") ? `<span class="egg-piece hatch-egg${rock}">${eggArt.svg("egg", "egg-in")}${marks}${used.blanket ? eggArt.svg("hat", "egg-in hatch-hat") : ""}</span>` : ""}
+        ${S.eggGain ? `<b class="egg-gain">+${S.eggGain}%</b>` : ""}
         ${used.nest ? eggArt.svg("nest-front", "egg-piece hatch-nest-front") : ""}
       </span>
       ${waiting.map((b, i) => `<span class="hatch-baby hb-${i}" aria-hidden="true">${babyArt(b, "happy")}</span>`).join("")}
@@ -4547,12 +4553,14 @@
 
   function careButtons() {
     const egg = eggsApi.currentEgg(S.rewards);
+    const given = egg ? eggsApi.careCounts(S.rewards, egg) : {};
+    // Each thing goes to an egg once: one already given is grey with a big green ✓ in place of its price.
     return `
       <div class="care-row" role="group" aria-label="照顧蛋">
         ${eggsApi.CARE.map((item) => `
-          <button type="button" class="care-btn${egg ? "" : " off"}" data-act="care" data-id="${esc(item.id)}" aria-label="${esc(item.name)}，${item.price} 枚金幣">
+          <button type="button" class="care-btn${egg ? "" : " off"}${given[item.id] ? " given" : ""}" data-act="care" data-id="${esc(item.id)}" aria-label="${esc(item.name)}，${given[item.id] ? "已經給蛋了" : `${item.price} 枚金幣`}">
             ${eggArt.svg(item.art || item.id, "care-art")}
-            <small>${icons.svg("coin")}${item.price}</small>
+            ${given[item.id] ? `<i class="care-check" aria-hidden="true">${BUY_YES}</i>` : `<small>${icons.svg("coin")}${item.price}</small>`}
           </button>
         `).join("")}
       </div>
@@ -4662,6 +4670,7 @@
     const egg = eggsApi.currentEgg(S.rewards);
     if (!egg) { speech.speak(eggsApi.lines.needEgg); return; }
     if (eggsApi.progress(S.rewards, egg) >= eggsApi.FULL) { if (S.route !== "hatch") S.route = "hatch"; render(); startHatch(); return; }
+    if (eggsApi.careCounts(S.rewards, egg)[id]) { speech.speak(eggsApi.lines.careDone); return; }
     askBuy("care", id);
   }
 
@@ -4683,13 +4692,16 @@
     const result = eggsApi.careEgg(S.rewards, id);
     if (result.did === "none") { render(); speech.speak(eggsApi.lines.needEgg); return; }
     if (result.did === "short") { render(); speech.speak(petsApi.lines.needCoins); return; }
+    if (result.did === "given") { render(); speech.speak(eggsApi.lines.careDone); return; }
     if (result.did === "unknown") { render(); return; }
     S.rewards = result.rewards;
     store.saveRewards(S.rewards);
     S.eggPop = id;
+    S.eggGain = result.gain;
     render();
     S.eggPop = "";
-    speech.speak(eggsApi.careLines[id]);
+    S.eggGain = 0;
+    speech.speak(result.stage ? [eggsApi.careLines[id], eggsApi.stageLines[result.stage]] : eggsApi.careLines[id]);
     chime("got");
     if (result.did === "ready") {
       clearTimeout(S.hatchTimer);
