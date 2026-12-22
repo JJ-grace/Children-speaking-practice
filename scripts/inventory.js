@@ -1,6 +1,7 @@
 const data = require("../js/data.js");
 const pets = require("../js/pets.js");
 const capsule = require("../js/capsule.js");
+const eggs = require("../js/eggs.js");
 const storyTalk = require("../js/story-talk.js");
 const zhuyin = require("../js/zhuyin.js");
 const patterns = globalThis.BOBO.patterns;
@@ -131,6 +132,7 @@ Object.values(patterns.cues).forEach((cue) => add(cue.child));
 
 pets.pets.forEach((pet) => add(pets.helloLine(pet.name, false)));
 Object.values(pets.lines).forEach((text) => add(text));
+eggs.allLines().forEach((text) => add(text));
 capsule.items.forEach((item) => add(`開出了${item.name}。`));
 pets.foods.forEach((food) => add(food.text));
 pets.listenRounds.forEach((round) => {

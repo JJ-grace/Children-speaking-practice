@@ -1613,3 +1613,200 @@ body {
 .buy-btns .buy-no { background: #e2655f; box-shadow: 0 5px 0 #c24c47; }
 .buy-btns .buy-yes:active, .buy-btns .buy-no:active { transform: translateY(3px); box-shadow: none; }
 .buy-btns .buy-sym { width: 48px; height: 48px; }
+
+/* ---------- 孵蛋 (TY, 2026-12-22) ----------
+   孵蛋房間: a warm room with straw, the egg, and what the child gave it. The bar under the
+   picture fills as the egg is looked after; when it is full the egg opens. */
+.room-stage.room-hatch, .home-screen .pet-stage.room-stage.room-hatch { background: linear-gradient(#fff3df, #fde2c2); }
+.hatch-floor {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 30%;
+  background: #f3d7a4;
+  border-top: 3px solid #e4bd80;
+}
+.hatch-spot {
+  position: absolute; left: 50%; bottom: 8%; z-index: 1;
+  width: 46%; max-width: 180px; height: 74%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.hatch-spot .egg-piece { position: absolute; left: 50%; height: auto; transform: translateX(-50%); }
+.hatch-straw { bottom: 0; width: 100%; z-index: 1; }
+.hatch-nest { bottom: 0; width: 100%; z-index: 3; }
+.hatch-egg { bottom: 9%; width: 50%; z-index: 2; transform-origin: 50% 95%; }
+.hatch-nest ~ .hatch-egg { bottom: 18%; }
+.hatch-egg.wobble { animation: egg-rock 1.6s ease-in-out infinite; }
+.hatch-blanket { bottom: 9%; width: 66%; z-index: 4; }
+.room-hatch > .hatch-lamp { position: absolute; left: 5%; bottom: 22%; width: 12%; max-width: 46px; height: auto; z-index: 1; }
+.room-hatch > .hatch-music { position: absolute; left: 18%; bottom: 7%; width: 14%; max-width: 54px; height: auto; z-index: 2; }
+.hatch-baby { position: absolute; z-index: 2; width: 22%; max-width: 84px; }
+.hatch-baby.hb-0 { right: 5%; bottom: 26%; }
+.hatch-baby.hb-1 { right: 24%; bottom: 38%; width: 18%; }
+.hatch-baby.hb-2 { left: 20%; bottom: 34%; width: 18%; }
+.hatch-spot[class*="pop-"] .hatch-egg { animation: egg-hop 0.6s ease-out; }
+.hatch-spot.pop-blanket .hatch-blanket,
+.hatch-spot.pop-nest .hatch-nest { animation: piece-pop 0.5s ease-out; }
+.room-hatch > .hatch-lamp, .room-hatch > .hatch-music { animation: pop-in 0.5s ease-out; }
+@keyframes egg-rock { 0%, 100% { transform: translateX(-50%) rotate(0); } 25% { transform: translateX(-50%) rotate(-7deg); } 75% { transform: translateX(-50%) rotate(7deg); } }
+@keyframes piece-pop { 0% { transform: translateX(-50%) scale(0.4); opacity: 0; } 100% { transform: translateX(-50%); opacity: 1; } }
+@keyframes egg-hop { 0%, 100% { transform: translateX(-50%) translateY(0); } 40% { transform: translateX(-50%) translateY(-14%) scale(1.06); } }
+
+.hatch-tag { align-items: center; padding: 5px 12px 5px 8px; }
+.hatch-tag .tag-egg { width: 22px; height: 28px; }
+.egg-bar {
+  position: relative; display: block; flex: 1;
+  height: 24px; overflow: hidden;
+  border-radius: 999px;
+  background: #f1e5d2;
+  border: 1.5px solid #e0c9a6;
+}
+.egg-bar i {
+  position: absolute; left: 0; top: 0; bottom: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f6c453, #f48f9b);
+  transition: width 0.6s ease-out;
+}
+.egg-bar.full i { animation: pulse 1.2s ease-in-out infinite; }
+.egg-bar.mini { flex: none; width: 74px; height: 12px; }
+.egg-bar-wrap { display: flex; align-items: center; gap: 6px; padding: 0 4px; }
+.egg-bar-wrap .bar-egg { width: 30px; height: 38px; flex: none; }
+
+.hatch-screen { gap: 10px; min-height: calc(100dvh - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+.hatch-screen .hatch-stage { flex: 1; min-height: 210px; }
+.care-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.care-btn {
+  min-height: 92px; padding: 6px 2px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  border: 1.5px solid #eadbc6; border-radius: 20px;
+  background: #fff; box-shadow: 0 4px 0 rgba(78, 46, 18, 0.06);
+  font: inherit; color: var(--ink);
+  touch-action: manipulation;
+}
+.care-btn:active { transform: translateY(2px); box-shadow: none; }
+.care-btn .care-art { width: 56px; height: 50px; }
+.care-btn small { display: inline-flex; align-items: center; gap: 2px; font-size: 1.05rem; font-weight: 800; }
+.care-btn small .ico { width: 22px; height: 22px; }
+.care-btn.off { opacity: 0.45; }
+.egg-buy, .egg-now {
+  min-height: 92px; width: 100%;
+  display: flex; align-items: center; justify-content: center; gap: 14px;
+  border: 2.5px solid #f0c77c; border-radius: 24px;
+  background: #fff7e3; box-shadow: 0 5px 0 #f0d9a6;
+  font: inherit; color: var(--ink);
+  touch-action: manipulation;
+}
+.egg-buy:active, .egg-now:active { transform: translateY(3px); box-shadow: none; }
+.egg-buy .egg-buy-art, .egg-now .egg-buy-art { width: 60px; height: 78px; }
+.egg-buy b { display: inline-flex; align-items: center; gap: 4px; font-size: 1.6rem; }
+.egg-buy b .ico { width: 34px; height: 34px; }
+.egg-buy.big { min-height: 120px; }
+.egg-buy.big .egg-buy-art { width: 76px; height: 98px; animation: soft-bounce 2.4s ease-in-out infinite; }
+.egg-now .egg-bar.mini { width: 120px; height: 16px; }
+.shop-eggs { display: grid; gap: 12px; }
+.go-hatch-btn .btn-ico { width: 34px; height: 34px; }
+
+.baby-row { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; -webkit-overflow-scrolling: touch; }
+.baby-card {
+  flex: none; width: 84px; padding: 4px;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  border: 1.5px solid #eadbc6; border-radius: 20px; background: #fff;
+}
+.baby-card.in-yard { background: #eef8e9; }
+.baby-card.rare { border: 2.5px solid #f0b429; }
+.baby-pic { width: 66px; height: 66px; padding: 0; border: 0; background: none; }
+.baby-pic .pet-art img { width: 66px; }
+.baby-move {
+  position: relative; width: 100%; min-height: 44px; padding: 2px;
+  display: grid; place-items: center;
+  border: 0; border-radius: 14px;
+  touch-action: manipulation;
+}
+.baby-move.to-yard { background: #cdeec0; box-shadow: 0 3px 0 #a8d59a; }
+.baby-move.to-hatch { background: #f8e2b8; box-shadow: 0 3px 0 #e8c584; }
+.baby-move.shut { opacity: 0.6; }
+.baby-move .move-art { width: 34px; height: 34px; }
+.move-lock { position: absolute; right: 4px; bottom: 2px; width: 20px; height: 20px; }
+.move-lock .ico { width: 20px; height: 20px; }
+.baby-album {
+  flex: none; width: 64px; align-self: stretch;
+  display: grid; place-items: center;
+  border: 1.5px solid #eadbc6; border-radius: 20px; background: #fff;
+}
+.baby-album .ico { width: 42px; height: 42px; }
+.nest-baby { position: absolute; right: 6%; bottom: 9%; z-index: 2; width: 26%; max-width: 96px; }
+.home-screen .pet-stage .baby-wrap { width: min(168px, 25dvh, 46vw); }
+
+/* The egg opens: it rocks, the shell flies off and the baby jumps out. */
+.hatch-overlay { place-items: center; background: rgba(44, 36, 28, 0.55); }
+.hatch-show {
+  position: relative; overflow: hidden;
+  width: min(330px, 92vw);
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 26px 18px 18px;
+  border-radius: 30px; background: var(--card);
+}
+.hatch-big-egg { width: 150px; height: 195px; transform-origin: 50% 92%; animation: egg-shake 0.22s ease-in-out infinite alternate; }
+@keyframes egg-shake { from { transform: rotate(-9deg) scale(1); } to { transform: rotate(9deg) scale(1.04); } }
+.hatch-glow {
+  position: absolute; left: 50%; top: 34%; width: 300px; height: 300px; margin: -150px 0 0 -150px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 244, 214, 0.95), rgba(255, 244, 214, 0) 65%);
+  animation: pop-in 0.6s ease-out;
+}
+.hatch-shell { position: relative; z-index: 2; height: auto; }
+.hatch-shell.top { width: 110px; animation: shell-fly 0.9s ease-out forwards; }
+.hatch-shell.bottom { width: 120px; margin-top: -54px; }
+.hatch-baby-big { position: relative; z-index: 1; width: 170px; margin-top: -30px; animation: baby-pop 0.7s cubic-bezier(0.2, 1.4, 0.4, 1); }
+@keyframes shell-fly { 0% { transform: none; opacity: 1; } 100% { transform: translate(90px, -40px) rotate(70deg); opacity: 0; } }
+@keyframes baby-pop { 0% { transform: translateY(60%) scale(0.3); } 100% { transform: none; } }
+.hatch-name { position: relative; z-index: 2; font-size: 1.7rem; color: #4a3a2e; }
+.hatch-where { position: relative; z-index: 2; }
+.hatch-where .move-art { width: 44px; height: 44px; }
+.hatch-ok {
+  position: relative; z-index: 2;
+  width: 100%; min-height: 84px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border: 0; border-radius: 24px; color: #fff;
+  background: #3fa66b; box-shadow: 0 5px 0 #2d8553;
+  font: inherit; font-size: 1.05rem; font-weight: 800;
+}
+.hatch-ok:active { transform: translateY(3px); box-shadow: none; }
+.hatch-ok .buy-sym { width: 46px; height: 46px; }
+/* An egg-only friend: gold light, turning rays and a star before its name. */
+.hatch-overlay.rare .hatch-show { background: radial-gradient(circle at 50% 36%, #fff8d6, #fde9a6 62%, #fbd982); box-shadow: 0 0 46px rgba(246, 211, 107, 0.9); }
+.hatch-overlay.rare .hatch-glow {
+  background: repeating-conic-gradient(rgba(255, 255, 255, 0.55) 0 12deg, rgba(255, 255, 255, 0) 12deg 30deg);
+  -webkit-mask: radial-gradient(circle, #000 30%, transparent 68%);
+  mask: radial-gradient(circle, #000 30%, transparent 68%);
+  animation: rays 6s linear infinite;
+}
+@keyframes rays { to { transform: rotate(360deg); } }
+.hatch-overlay.rare .hatch-name { color: #a8650f; }
+
+/* 寵物圖鑑 in 收藏冊 */
+.pet-album h2 { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 1.15rem; }
+.pet-album h2 .ico { width: 30px; height: 30px; }
+.pet-album h2 small { margin-left: auto; color: var(--soft); font-size: 1rem; }
+.album-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.album-cell {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center;
+  padding: 4px 2px 6px;
+  border: 1.5px solid #eadbc6; border-radius: 16px; background: #fff;
+  font-size: 0.8rem; font-weight: 800; color: #4a3a2e;
+}
+.album-cell img { width: 100%; height: auto; }
+.album-cell.missing img { filter: brightness(0); opacity: 0.2; }
+.album-cell.missing span { color: #b8a896; }
+.album-cell.rare { border: 2px solid #f0b429; background: #fffaea; }
+.album-star { position: absolute; top: 2px; right: 5px; color: #f0b429; font-style: normal; font-size: 1rem; }
+
+@media (max-height: 620px) {
+  .hatch-screen .hatch-stage { min-height: 150px; }
+  .care-btn { min-height: 80px; }
+  .care-btn .care-art { width: 46px; height: 42px; }
+  .egg-buy.big { min-height: 100px; }
+  .baby-pic, .baby-pic .pet-art img { width: 56px; height: 56px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hatch-egg.wobble, .hatch-big-egg, .hatch-overlay.rare .hatch-glow, .egg-buy.big .egg-buy-art { animation: none; }
+}
