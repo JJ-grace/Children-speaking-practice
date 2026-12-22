@@ -60,6 +60,25 @@
     shopYardShut: "院子還沒打開。按下面的金幣，就可以打開。",
     askBuy: "要買這個嗎？",
     askOpenRoom: "要用金幣打開院子嗎？",
+    goBeach: "我們去海邊玩。",
+    goForest: "我們去森林玩。",
+    goSnow: "我們去雪地玩。",
+    beachOpen: "海邊打開了！我們去海邊玩。",
+    forestOpen: "森林打開了！我們去森林玩。",
+    snowOpen: "雪地打開了！我們去雪地玩。",
+    beachShut: "海邊還沒打開。去商店，用金幣打開海邊。",
+    forestShut: "森林還沒打開。去商店，用金幣打開森林。",
+    snowShut: "雪地還沒打開。去商店，用金幣打開雪地。",
+    shopBeach: "這裡買東西，布置海邊。",
+    shopForest: "這裡買東西，布置森林。",
+    shopSnow: "這裡買東西，布置雪地。",
+    shopBeachShut: "海邊還沒打開。按下面的金幣，就可以打開。",
+    shopForestShut: "森林還沒打開。按下面的金幣，就可以打開。",
+    shopSnowShut: "雪地還沒打開。按下面的金幣，就可以打開。",
+    askOpenBeach: "要用金幣打開海邊嗎？",
+    askOpenForest: "要用金幣打開森林嗎？",
+    askOpenSnow: "要用金幣打開雪地嗎？",
+    roomMap: "這是全部的家。點一個地方，就去那裡。",
     needTask: "先做一個小任務，再來玩。",
     homePractice: "說話練習，點星星開始。",
     homeTreasure: "打開今天的寶盒吧。",
@@ -76,6 +95,21 @@
     jump: "我們來玩說對就跳。說對了，我就往前跳。",
     match: "我們來玩翻牌配對。翻開會念，找出一樣的。",
   };
+
+  // What the friend says about each place: go there, it just opened, it is still shut, the shop's
+  // part for it, the shop when it is shut, and the confirm card for opening it.
+  const ROOM_KEYS = {
+    home: { go: "goRoom", shop: "shopRoom" },
+    yard: { go: "goYard", open: "yardOpen", shut: "yardShut", shop: "shopYard", shopShut: "shopYardShut", ask: "askOpenRoom" },
+    beach: { go: "goBeach", open: "beachOpen", shut: "beachShut", shop: "shopBeach", shopShut: "shopBeachShut", ask: "askOpenBeach" },
+    forest: { go: "goForest", open: "forestOpen", shut: "forestShut", shop: "shopForest", shopShut: "shopForestShut", ask: "askOpenForest" },
+    snow: { go: "goSnow", open: "snowOpen", shut: "snowShut", shop: "shopSnow", shopShut: "shopSnowShut", ask: "askOpenSnow" },
+  };
+
+  function roomLine(room, kind) {
+    const keys = ROOM_KEYS[room] || {};
+    return lines[keys[kind]] || "";
+  }
 
   function helloLine(name, custom) {
     if (!custom && name) return `我是${name}。今天有六個小任務。準備好就開始。`;
@@ -133,6 +167,7 @@
     foods,
     lines,
     helloLine,
+    roomLine,
     gameStart,
     listenRounds,
     FULL_MAX,

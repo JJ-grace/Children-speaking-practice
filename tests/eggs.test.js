@@ -205,7 +205,10 @@ test("buying an egg or a thing for it goes through the shop's confirm card; butt
   assert.match(care, /care-check[^`]*\$\{BUY_YES\}/);
   assert.match(care, /icons\.svg\("coin"\)/);
   const row = src.slice(src.indexOf("function babyRow("), src.indexOf("function renderHatch("));
-  assert.match(row, /"go-yard" : "go-hatch"/);
+  assert.match(row, /placeIcon\(b\.where/, "the move button shows where the baby lives");
+  const pick = src.slice(src.indexOf("function renderMovePick("), src.indexOf("function renderRoomMap("));
+  assert.match(pick, /placeIcon\(id/);
+  assert.match(pick, /class="buy-no"[^>]*>\$\{BUY_NO\}/, "closing is the red ✗");
   const show = src.slice(src.indexOf("function renderHatching("), src.indexOf("function shopEggs("));
   assert.match(show, /class="buy-yes hatch-ok"[^>]*>\$\{BUY_YES\}/);
 });
@@ -243,4 +246,28 @@ test("the egg sits inside the nest: nest back behind it, only the nest's front o
   const scene = src.slice(src.indexOf("function hatchScene("), src.indexOf("function nestNeighbour("));
   assert.ok(scene.indexOf('"nest-front"') > scene.indexOf('"egg"'), "the nest's front is drawn after the egg");
   assert.ok(require("../js/egg-art.js").names.includes("nest-front"));
+});
+
+test("babies live in 院子、海邊、森林、雪地, one in each; moving into a full place swaps the two (TY: 有幾個房間 就可以養幾個寵物)", () => {
+  const open = ["yard", "beach", "forest"];
+  let r = rich();
+  const where = [];
+  for (let i = 0; i < 4; i += 1) {
+    r = careToFull(eggs.buyEgg(r).rewards);
+    const out = eggs.hatch(r, { openRooms: open, rng: () => 0.5 });
+    where.push(out.where);
+    r = Object.assign(out.rewards, { coins: 1000 });
+  }
+  assert.deepEqual(where, ["yard", "beach", "forest", "hatch"], "each new baby takes the next empty open place, then waits");
+  // The waiting baby moves into 海邊: the one there goes to the 孵蛋房間.
+  let m = eggs.moveBaby(r, "egg-4", "beach", open);
+  assert.equal(m.did, "moved");
+  assert.equal(m.swapped.egg, "egg-2");
+  assert.deepEqual(eggs.babies(m.rewards, open).map((b) => b.where), ["yard", "hatch", "forest", "beach"]);
+  // 院子's baby moves into 森林: the two swap places.
+  m = eggs.moveBaby(m.rewards, "egg-1", "forest", open);
+  assert.deepEqual(eggs.babies(m.rewards, open).map((b) => b.where), ["forest", "hatch", "yard", "beach"]);
+  assert.equal(eggs.moveBaby(m.rewards, "egg-2", "snow", open).did, "shut", "雪地 is not open");
+  assert.equal(eggs.babyIn(m.rewards, "yard", open).egg, "egg-3");
+  assert.equal(eggs.moveLine("snow"), "寶寶搬到雪地了。");
 });

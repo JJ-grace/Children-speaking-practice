@@ -67,6 +67,10 @@
     goHatch: "我們去孵蛋房間。",
     wiggle: "蛋在動了！",
     toYard: "寶寶搬到院子了。",
+    toBeach: "寶寶搬到海邊了。",
+    toForest: "寶寶搬到森林了。",
+    toSnow: "寶寶搬到雪地了。",
+    pickPlace: "寶寶要搬去哪裡？",
     waitHatch: "寶寶先住在孵蛋房間。",
     backHatch: "寶寶回孵蛋房間了。",
     album: "這是寵物圖鑑。灰灰的，還沒有孵出來。",
@@ -241,8 +245,24 @@
     return pool[Math.min(pool.length - 1, Math.floor(roll() * pool.length))];
   }
 
-  // Hatch the egg whose bar is full. The baby moves into 院子 when 院子 is open and has no baby
-  // yet; otherwise it stays in the 孵蛋房間.
+  // The places a baby can live in, besides the 孵蛋房間, in order. 房間 is the first friend's.
+  const BABY_ROOMS = ["yard", "beach", "forest", "snow"];
+  const MOVE_LINE = { yard: "toYard", beach: "toBeach", forest: "toForest", snow: "toSnow", hatch: "backHatch" };
+
+  function moveLine(to) {
+    return lines[MOVE_LINE[to]] || "";
+  }
+
+  // open: the places that are open now (an array of ids). Older callers pass true/false for 院子.
+  function openList(open) {
+    if (open === true) return ["yard"];
+    if (open === false) return [];
+    if (Array.isArray(open)) return open.filter((id) => BABY_ROOMS.includes(id));
+    return BABY_ROOMS.slice();
+  }
+
+  // Hatch the egg whose bar is full. The baby moves into the first open place that has no baby
+  // yet (院子, 海邊, 森林, 雪地); otherwise it stays in the 孵蛋房間.
   //   result.did: "hatched" | "not-ready"
   function hatch(rewards, opts) {
     const o = opts || {};
@@ -251,49 +271,63 @@
     const baby = pickBaby(collected(rewards, o.firstPet), o.rng);
     const hatched = (Array.isArray(rewards.hatched) ? rewards.hatched : []).concat(`${egg}:${baby.id}`);
     const next = Object.assign({}, rewards, { hatched });
+    const open = openList(o.openRooms != null ? o.openRooms : Boolean(o.yardOpen));
+    const taken = new Set(babies(next, open).map((b) => b.where));
+    const free = open.find((id) => !taken.has(id));
     let where = "hatch";
-    if (o.yardOpen && !yardBaby(next, true)) {
-      where = "yard";
-      next.petHome = Object.assign({}, rewards.petHome || {}, { [egg]: "yard" });
+    if (free) {
+      where = free;
+      next.petHome = Object.assign({}, rewards.petHome || {}, { [egg]: free });
     }
     return { did: "hatched", rewards: next, egg, baby, where };
   }
 
-  // Every baby, oldest first: { egg, id, name, rare, where }. Only one baby lives in 院子; if two
-  // phones each moved one there, the newer one stays and the other is in the 孵蛋房間.
-  function babies(rewards, yardOpen) {
+  // Every baby, oldest first: { egg, id, name, rare, where }. One baby lives in each place; if two
+  // phones each moved one into the same place, the newer move stays and the other is in the
+  // 孵蛋房間. A place that is not open (yet, on this phone) shows no baby.
+  function babies(rewards, open) {
     const map = hatchedMap(rewards);
     const homes = (rewards && rewards.petHome) || {};
+    const ok = openList(open);
     const list = eggList(rewards).filter((egg) => map[egg]).map((egg) => {
       const spec = babyById(map[egg]);
       return { egg, id: spec.id, name: spec.name, rare: Boolean(spec.rare), where: "hatch" };
     });
-    if (yardOpen !== false) {
-      const inYard = list.filter((b) => homes[b.egg] === "yard");
-      if (inYard.length) inYard[inYard.length - 1].where = "yard";
-    }
+    ok.forEach((room) => {
+      const inRoom = list.filter((b) => homes[b.egg] === room);
+      if (inRoom.length) inRoom[inRoom.length - 1].where = room;
+    });
     return list;
   }
 
-  function yardBaby(rewards, yardOpen) {
-    return babies(rewards, yardOpen).find((b) => b.where === "yard") || null;
+  function babyIn(rewards, room, open) {
+    return babies(rewards, open).find((b) => b.where === room) || null;
   }
 
-  // Move a baby to 院子 (the baby there goes to the 孵蛋房間) or back to the 孵蛋房間.
-  //   result.did: "moved" | "here" | "shut" | "unknown"
-  function moveBaby(rewards, eggId, to, yardOpen) {
-    const baby = babies(rewards, yardOpen).find((b) => b.egg === eggId);
-    if (!baby || (to !== "yard" && to !== "hatch")) return { did: "unknown", rewards };
-    if (to === "yard" && !yardOpen) return { did: "shut", rewards, baby };
+  function yardBaby(rewards, yardOpen) {
+    return babyIn(rewards, "yard", yardOpen);
+  }
+
+  // Move a baby to a place or back to the 孵蛋房間. The baby already in that place swaps with it:
+  // it goes where the moving baby was.
+  //   result.did: "moved" | "here" | "shut" | "unknown"; result.swapped: the other baby, if any.
+  function moveBaby(rewards, eggId, to, open) {
+    const ok = openList(open);
+    const list = babies(rewards, ok);
+    const baby = list.find((b) => b.egg === eggId);
+    if (!baby || (to !== "hatch" && !BABY_ROOMS.includes(to))) return { did: "unknown", rewards };
+    if (to !== "hatch" && !ok.includes(to)) return { did: "shut", rewards, baby };
     if (baby.where === to) return { did: "here", rewards, baby };
     const petHome = Object.assign({}, rewards.petHome || {});
-    if (to === "yard") {
-      Object.keys(petHome).forEach((egg) => { if (petHome[egg] === "yard") delete petHome[egg]; });
-      petHome[eggId] = "yard";
-    } else {
-      delete petHome[eggId];
+    const other = to === "hatch" ? null : list.find((b) => b.where === to);
+    if (other) {
+      if (baby.where === "hatch") delete petHome[other.egg];
+      else petHome[other.egg] = baby.where;
     }
-    return { did: "moved", rewards: Object.assign({}, rewards, { petHome }), baby };
+    Object.keys(petHome).forEach((egg) => { if (egg !== eggId && petHome[egg] === to && (!other || egg !== other.egg)) delete petHome[egg]; });
+    if (to === "hatch") delete petHome[eggId];
+    else petHome[eggId] = to;
+    return { did: "moved", rewards: Object.assign({}, rewards, { petHome }), baby, swapped: other || null };
   }
 
   return {
@@ -324,7 +358,10 @@
     collected,
     pickBaby,
     hatch,
+    BABY_ROOMS,
+    moveLine,
     babies,
+    babyIn,
     yardBaby,
     moveBaby,
   };
