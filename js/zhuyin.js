@@ -86,10 +86,11 @@
   // 一年級首冊/一上 課本 (TY: 把單詞盡量放到注音題目中) and words the two dictionaries spell differently,
   // shown as 簡編本 has them (TY: 不一樣的用簡編本). Then the new words on his child's speech
   // therapist's ㄣ word sheet (TY: 增加單字). Then actions and colours from a 小一常用詞 list TY picked
-  // from (顏色畫得出來吧). The symbol is in the first syllable of each, as
+  // from (顏色畫得出來吧). Then 媽媽、弟弟、妹妹、奶奶 as one family portrait with the asked person ringed
+  // (TY: 加這 4 個). The symbol is in the first syllable of each, as
   // with the first word. Spellings of the third batch were looked up in 教育部 簡編本 (or 重編本
   // where 簡編本 lacks the word); words the two give differently were left out. pic: drawn in
-  // the same 繪本風 by scripts/zhuyin_art_a.py … _x.py and _aa.py … _ap.py, _ba.py, _bb.py, _ca.py, _da.py and _db.py. Each word: [word, pic, spelling].
+  // the same 繪本風 by scripts/zhuyin_art_a.py … _x.py and _aa.py … _ap.py, _ba.py, _bb.py, _ca.py, _da.py, _db.py and _ea.py. Each word: [word, pic, spelling].
   const MORE = {
     ㄅ: [
       ["爸爸", "dad", "ㄅㄚˋ ㄅㄚ˙"], ["板擦", "board-eraser", "ㄅㄢˇ ㄘㄚ"], ["鼻子", "nose", "ㄅㄧˊ ㄗ˙"],
@@ -142,6 +143,7 @@
       ["麵團", "dough", "ㄇㄧㄢˋ ㄊㄨㄢˊ"], ["明信片", "postcard", "ㄇㄧㄥˊ ㄒㄧㄣˋ ㄆㄧㄢˋ"], ["牡蠣", "oyster", "ㄇㄨˇ ㄌㄧˋ"],
       ["牡丹", "peony", "ㄇㄨˇ ㄉㄢ"],
       ["玫瑰", "rose", "ㄇㄟˊ ㄍㄨㄟ"],
+      ["媽媽", "family-mom", "ㄇㄚ ㄇㄚ˙"],
     ],
     ㄈ: [
       ["鳳梨", "pineapple", "ㄈㄥˋ ㄌㄧˊ"], ["風箏", "kite", "ㄈㄥ ㄓㄥ"], ["番茄", "tomato", "ㄈㄢ ㄑㄧㄝˊ"],
@@ -174,6 +176,7 @@
       ["打氣筒", "air-pump", "ㄉㄚˇ ㄑㄧˋ ㄊㄨㄥˇ"], ["肚臍", "belly-button", "ㄉㄨˋ ㄑㄧˊ"], ["電線桿", "utility-pole", "ㄉㄧㄢˋ ㄒㄧㄢˋ ㄍㄢˇ"],
       ["杜鵑花", "azalea", "ㄉㄨˋ ㄐㄩㄢ ㄏㄨㄚ"], ["打字機", "typewriter", "ㄉㄚˇ ㄗˋ ㄐㄧ"], ["緞帶", "ribbon", "ㄉㄨㄢˋ ㄉㄞˋ"],
       ["電扶梯", "escalator", "ㄉㄧㄢˋ ㄈㄨˊ ㄊㄧ"],
+      ["弟弟", "family-little-brother", "ㄉㄧˋ ㄉㄧ˙"],
     ],
     ㄊ: [
       ["湯匙", "spoon", "ㄊㄤ ㄔˊ"], ["吐司", "toast", "ㄊㄨˇ ㄙ"], ["太陽", "sun", "ㄊㄞˋ ㄧㄤˊ"],
@@ -206,6 +209,7 @@
       ["濃湯", "corn-soup", "ㄋㄨㄥˊ ㄊㄤ"], ["糯米", "sticky-rice", "ㄋㄨㄛˋ ㄇㄧˇ"], ["牛舌餅", "ox-tongue-pastry", "ㄋㄧㄡˊ ㄕㄜˊ ㄅㄧㄥˇ"],
       ["牛蒡", "burdock", "ㄋㄧㄡˊ ㄅㄤˋ"], ["捏麵人", "dough-figurine", "ㄋㄧㄝ ㄇㄧㄢˋ ㄖㄣˊ"],
       ["泥鰍", "loach", "ㄋㄧˊ ㄑㄧㄡ"], ["農場", "farm", "ㄋㄨㄥˊ ㄔㄤˇ"], ["牛仔褲", "jeans", "ㄋㄧㄡˊ ㄗㄞˇ ㄎㄨˋ"],
+      ["奶奶", "family-grandma", "ㄋㄞˇ ㄋㄞ˙"],
     ],
     ㄌ: [
       ["蠟燭", "candle", "ㄌㄚˋ ㄓㄨˊ"], ["老鼠", "mouse", "ㄌㄠˇ ㄕㄨˇ"], ["籃子", "basket", "ㄌㄢˊ ㄗ˙"],
@@ -593,6 +597,7 @@
       ["尾巴", "tail", "ㄨㄟˇ ㄅㄚ"],
       ["灰塵", "dust", "ㄏㄨㄟ ㄔㄣˊ"],
       ["睡覺", "sleeping", "ㄕㄨㄟˋ ㄐㄧㄠˋ"],
+      ["妹妹", "family-little-sister", "ㄇㄟˋ ㄇㄟ˙"],
     ],
     ㄠ: [
       ["鳥", "bird", "ㄋㄧㄠˇ"], ["桃子", "peach", "ㄊㄠˊ ㄗ˙"], ["貓頭鷹", "owl", "ㄇㄠ ㄊㄡˊ ㄧㄥ"],
@@ -997,6 +1002,7 @@
     ["sleeping", "pajamas"], ["eating-rice", "rice-bowl"], ["eating-rice", "bowl"], ["eating-rice", "chopsticks"], ["washing-hands", "faucet"], ["washing-hands", "soap"],
     ["washing-hands", "hand"], ["writing", "pencil"], ["writing", "notebook"], ["writing", "desk"], ["writing", "student"], ["crying", "smiley-face"],
     ["three", "two"], ["three", "four"], ["three", "eight"], ["fire", "campfire"], ["fire", "torch"], ["fire", "fireplace"], ["fire", "volcano"], ["high-jump", "diving"], ["high-jump", "vaulting-box"], ["high-jump", "jump-rope"], ["drawing", "painter"], ["drawing", "writing"], ["drawing", "crayons"],
+    ["family-mom", "family-little-brother"], ["family-mom", "family-little-sister"], ["family-mom", "family-grandma"], ["family-little-brother", "family-little-sister"], ["family-little-brother", "family-grandma"], ["family-little-sister", "family-grandma"], ["family-mom", "dad"], ["family-mom", "children"], ["family-mom", "twins"], ["family-mom", "grandpa"], ["family-mom", "big-brother"], ["family-mom", "big-sister"], ["family-little-brother", "dad"], ["family-little-brother", "children"], ["family-little-brother", "twins"], ["family-little-brother", "grandpa"], ["family-little-brother", "big-brother"], ["family-little-brother", "big-sister"], ["family-little-sister", "dad"], ["family-little-sister", "children"], ["family-little-sister", "twins"], ["family-little-sister", "grandpa"], ["family-little-sister", "big-brother"], ["family-little-sister", "big-sister"], ["family-grandma", "dad"], ["family-grandma", "children"], ["family-grandma", "twins"], ["family-grandma", "grandpa"], ["family-grandma", "big-brother"], ["family-grandma", "big-sister"], ["family-mom", "auntie"], ["family-mom", "son"], ["family-grandma", "granny"], ["family-little-brother", "boy"], ["family-little-brother", "son"], ["family-little-sister", "girl"], ["family-grandma", "auntie"]
   ];
   const LOOK_ALIKE_SET = new Set();
   LOOK_ALIKE.forEach(([x, y]) => { LOOK_ALIKE_SET.add(x + "|" + y); LOOK_ALIKE_SET.add(y + "|" + x); });

@@ -494,14 +494,17 @@ test("圖片詞: about thirty-six picture words per symbol (eleven for ㄦ), eac
   const z = require("../js/zhuyin.js");
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "../audio/manifest.json"), "utf8"));
   const clips = manifest.byText;
-  assert.equal(z.WORDS.length, 1365);
+  assert.equal(z.WORDS.length, 1369);
   assert.equal(new Set(z.WORDS.map((w) => w.key)).size, z.WORDS.length, "one picture per word");
   assert.equal(new Set(z.WORDS.map((w) => w.word)).size, z.WORDS.length, "no word twice");
   assert.equal(new Set(z.WORDS.map((w) => w.spell)).size, z.WORDS.length, "no spelling twice");
   // Batch four (再多做20個) gave each symbol up to 20 more; some ran out of words a child knows.
   // ㄍ has one extra since 蝸牛 (ㄍㄨㄚ ㄋㄧㄡˊ in Taiwan, TY) moved there from ㄨ.
-  z.SYMBOLS.forEach((row) => assert.equal(z.WORDS_OF[row.sym].length, { ㄅ: 38, ㄆ: 39, ㄇ: 38, ㄊ: 38, ㄋ: 35, ㄌ: 38, ㄍ: 38, ㄎ: 36, ㄏ: 40, ㄐ: 39, ㄑ: 38, ㄒ: 39, ㄓ: 40, ㄔ: 38, ㄕ: 40, ㄖ: 26, ㄗ: 32, ㄘ: 38, ㄧ: 39, ㄨ: 40, ㄚ: 39, ㄛ: 39, ㄜ: 35, ㄝ: 35, ㄟ: 40, ㄠ: 38, ㄢ: 40, ㄣ: 40, ㄤ: 39, ㄦ: 12 }[row.sym] || 37, row.sym));
+  z.SYMBOLS.forEach((row) => assert.equal(z.WORDS_OF[row.sym].length, { ㄅ: 38, ㄆ: 39, ㄇ: 39, ㄉ: 38, ㄊ: 38, ㄋ: 36, ㄌ: 38, ㄍ: 38, ㄎ: 36, ㄏ: 40, ㄐ: 39, ㄑ: 38, ㄒ: 39, ㄓ: 40, ㄔ: 38, ㄕ: 40, ㄖ: 26, ㄗ: 32, ㄘ: 38, ㄧ: 39, ㄨ: 40, ㄚ: 39, ㄛ: 39, ㄜ: 35, ㄝ: 35, ㄟ: 41, ㄠ: 38, ㄢ: 40, ㄣ: 40, ㄤ: 39, ㄦ: 12 }[row.sym] || 37, row.sym));
   assert.equal(z.WORDS_BY_KEY.snail.spell, "ㄍㄨㄚ ㄋㄧㄡˊ");
+  // 稱謂 (TY: 加這 4 個): one family portrait, the asked person ringed; never two of them side by side.
+  assert.equal(z.WORDS_BY_KEY["family-mom"].spell, "ㄇㄚ ㄇㄚ˙");
+  assert.ok(z.lookAlike("family-mom", "family-grandma") && z.lookAlike("family-little-sister", "girl"));
   assert.equal(z.WORDS_BY_KEY.snail.sym, "ㄍ");
   const zhuyin = /^[\u3105-\u3129][\u3105-\u3129]*[ˊˇˋ˙]?$/;
   z.WORDS.forEach((w) => {
