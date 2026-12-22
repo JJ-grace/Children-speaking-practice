@@ -333,7 +333,10 @@
       const kept = list.filter((item) => !usedKeys.has(keyOf(item)));
       return kept.length >= count * 2 ? kept : list;
     };
-    let words = freshKeys(data.words, 4);
+    // The 認識注音 picture words (picture: true) are picked on their own below, so the hand-made
+    // sound bank keeps two of the four words and one of the two 說一說 items every round.
+    const bankWords = data.words.filter((word) => !word.picture);
+    let words = freshKeys(bankWords, 4);
     let focusFresh = [];
     if (focus.length) {
       const chosen = words.filter((word) => focus.includes(word.focus));
@@ -383,6 +386,20 @@
     }
     art.splice(4);
     art.forEach((item) => usedKeys.add(keyOf(item)));
+    // TY (2026-12-22): 「說話練習也可以用注音的圖片 增加說話練習的詞彙」. One picture word in each
+    // 跟波波說 task, after the bank word: the bank's first two (the featured and the missed ones)
+    // stay. Not at the parent-picked hard level, which is whole sentences.
+    const withPictures = speakPick !== MAX_SPEAK;
+    const picLevel = Math.min(2, speakPick || level);
+    if (withPictures) {
+      const pics = pickPictures(data.words.filter((word) => word.picture), 2, picLevel, focus, rng, recent, avoid, usedKeys, pickOpts, Boolean(speakPick));
+      if (pics.length) {
+        const kept = art.slice(0, 4 - pics.length);
+        pics.forEach((item) => usedKeys.add(keyOf(item)));
+        const mixed = pics.length === 2 ? [kept[0], pics[0], kept[1], pics[1]] : kept.slice(0, 1).concat(pics, kept.slice(1));
+        art.splice(0, art.length, ...mixed);
+      }
+    }
     // One missed item a round at most, so a hard one comes back without the round feeling
     // like a replay.
     const brought = () => [art, comp0].flat().some((item) => item && (opts.missedIds || []).includes(item.id));
@@ -392,7 +409,13 @@
     comp.forEach((item) => usedKeys.add(keyOf(item)));
     comp0 = comp;
     if (brought()) pickOpts.missedIds = [];
-    const expr = pickKind(freshKeys(data.expression, 2), 2, rng, sayLevel, recent, avoid, Boolean(speakPick), pickOpts);
+    let expr = pickKind(freshKeys(data.expression.filter((item) => !item.picture), 2), 2, rng, sayLevel, recent, avoid, Boolean(speakPick), pickOpts);
+    // One 「這是什麼？」 picture to name in 說一說, after the bank's question.
+    if (withPictures) {
+      expr.forEach((item) => usedKeys.add(keyOf(item)));
+      const named = pickPictures(data.expression.filter((item) => item.picture), 1, picLevel, focus, rng, recent, avoid, usedKeys, pickOpts, Boolean(speakPick));
+      if (named.length) expr = [expr[0], named[0]].filter(Boolean);
+    }
     const hardArt = art.some((word) => (word.difficulty || 1) >= 3);
     const story = pickStory(data, dateStr, Math.min(3, sayLevel), round, profileId, avoid);
     return {
@@ -460,6 +483,40 @@
         },
       ].filter(Boolean), seed),
     };
+  }
+
+  // Picture words (跟波波說) or pictures to name (說一說) for one round: never asked or asked
+  // longest ago first (a missed one comes back), at or below the level (at it, when a parent
+  // picked the level), with the parent's focus
+  // sounds when there are enough of them, from different sound groups, and none whose word was
+  // already met today.
+  function pickPictures(list, count, level, focus, rng, recent, avoid, usedKeys, opts, exact) {
+    if (!list.length) return [];
+    const keyOf = opts && opts.keyOf;
+    const fresh = (pool) => pool.filter((item) => !keyOf || !usedKeys.has(keyOf(item)));
+    let base = fresh(list);
+    if (focus && focus.length) {
+      const chosen = base.filter((item) => focus.includes(item.focus));
+      if (chosen.filter((item) => !recent.has(item.id) && !avoid.has(item.id)).length >= count) base = chosen;
+    }
+    const wide = exact ? exactPool(base, count, level, recent, avoid) : narrowPool(base, count, level, recent, avoid);
+    const pool = stalePool(wide, count, rng, opts);
+    const picked = [];
+    const groups = new Set();
+    const keys = new Set();
+    const take = (item, anyGroup) => {
+      if (picked.length >= count || picked.includes(item)) return;
+      const key = keyOf ? keyOf(item) : item.id;
+      if (keys.has(key) || (!anyGroup && groups.has(item.group))) return;
+      picked.push(item);
+      keys.add(key);
+      groups.add(item.group);
+    };
+    const missed = opts && opts.seenRank ? pool.find((item) => (opts.missedIds || []).includes(item.id)) : null;
+    if (missed) take(missed);
+    shuffle(pool, rng).forEach((item) => take(item));
+    shuffle(pool, rng).forEach((item) => take(item, true));
+    return picked;
   }
 
   function pickKind(list, count, rng, level, recent, avoid, exact, opts) {
@@ -665,5 +722,6 @@
     recentIds,
     historyInfo,
     nextRound,
+    pickPictures,
   };
 });

@@ -846,9 +846,11 @@
     return result.added;
   }
 
-  // pic: a drawn picture in img/words, for words that have no matching emoji.
+  // pic: a drawn picture in img/words, for words that have no matching emoji, or a path under
+  // img/ such as zhuyin/zebra for the 認識注音 picture words used in 說話練習.
   function stage(emoji, tint, extraClass, pic) {
-    const art = pic ? `<img class="word-pic" src="img/words/${esc(pic)}.webp" alt="" draggable="false">` : emoji;
+    const src = pic && pic.includes("/") ? `img/${pic}.webp` : `img/words/${pic}.webp`;
+    const art = pic ? `<img class="word-pic" src="${esc(src)}" alt="" draggable="false">` : emoji;
     return `<div class="stage${extraClass || ""}" style="--tint:${esc(tint || "#F8D3C4")}"><span aria-hidden="true">${art}</span></div>`;
   }
 
@@ -2616,7 +2618,7 @@
   // 辨識測試: the parent checks how often the phone's recognition agrees with their own ear.
   // Judged exactly like the daily 跟我說 practice (judge.judgeWord with the word list).
   function checkWords() {
-    if (!S.checkWords) S.checkWords = asrCheck.pickWords(data.words, asrCheck.WORDS, window.BOBO.patterns.cues);
+    if (!S.checkWords) S.checkWords = asrCheck.pickWords(data.words.filter((item) => !item.picture), asrCheck.WORDS, window.BOBO.patterns.cues);
     return S.checkWords;
   }
 

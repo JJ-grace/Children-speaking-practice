@@ -38,7 +38,7 @@ test("吐司 and 種菜 keep their Taiwan readings", () => {
 });
 
 test("every drawn word picture is in img/words", () => {
-  const drawn = data.words.filter((word) => word.pic);
+  const drawn = data.words.filter((word) => word.pic && !word.picture);
   assert.ok(drawn.length >= 18);
   drawn.forEach((word) => {
     assert.equal(word.emoji, "", word.text);

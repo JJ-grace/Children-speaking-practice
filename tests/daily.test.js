@@ -109,9 +109,11 @@ test("each week includes one Taiwan vocabulary word", () => {
 });
 
 test("recent words are left out and another round uses different items", () => {
-  // Level 1 only draws difficulty-1 words, so keep the last eight of those fresh.
-  const easyIds = data.words.filter((word) => (word.difficulty || 1) === 1).map((word) => word.id);
-  const keep = new Set(easyIds.slice(-8));
+  // Level 1 only draws difficulty-1 words, so keep the last eight of those fresh, from the
+  // hand-made bank and from the 認識注音 picture words.
+  const easy = (picture) => data.words.filter((word) => (word.difficulty || 1) === 1 && Boolean(word.picture) === picture)
+    .map((word) => word.id).slice(-8);
+  const keep = new Set(easy(false).concat(easy(true)));
   const recent = data.words.map((word) => word.id).filter((id) => !keep.has(id));
   const plan = makePractice("2026-12-16", data, { profileId: "an", recentIds: recent, level: 1 });
   plan.tasks.filter((task) => task.kind === "articulation").flatMap((task) => task.itemIds).forEach((id) => {
