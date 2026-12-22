@@ -73,6 +73,29 @@ TOKEN = re.compile(r"\{(~[\u3105-\u3129]|[a-z]+)\}")
 # name, so a phone that kept the old file fetches the new one. Raise the number on each change.
 # ㄅㄆ: read through 玻坡 at first, then as the symbols themselves (TY's pick, 2026-12-20).
 REREAD = {"ㄅ": 2, "ㄆ": 2}
+# Words the voice reads differently from the zhuyin the app shows. The voice is given a
+# character with only the shown reading in its place; the screen keeps the real word.
+# 乳酪: the voice said ㄖㄨˇ ㄌㄠˋ, the app shows ㄖㄨˇ ㄌㄨㄛˋ (TY heard it, 2026-12-22); 洛 is only ㄌㄨㄛˋ.
+# The other eight were found by comparing the voice with stand-in characters, checked against
+# 簡編本 and 重編本, and TY chose to re-record them (重錄且改高麗菜, 2026-12-22).
+# Lines with one of these get a new clip name, so a phone that kept the old file fetches the new one.
+READ_AS = {
+    "乳酪": "乳洛",
+    "歌仔戲": "歌紫戲",  # voice said ㄗㄞˇ; ㄍㄜ ㄗˇ ㄒㄧˋ
+    "彈珠": "蛋珠",  # voice said ㄊㄢˊ; ㄉㄢˋ ㄓㄨ
+    "音樂盒": "音月盒",  # voice said ㄌㄜˋ; ㄧㄣ ㄩㄝˋ ㄏㄜˊ
+    "耳塞": "耳腮",  # voice said ㄙㄞˋ; ㄦˇ ㄙㄞ
+    "水獺": "水榻",  # voice said ㄊㄚˇ; ㄕㄨㄟˇ ㄊㄚˋ
+    "浣熊": "碗熊",  # voice said ㄏㄨㄢˋ; ㄨㄢˇ ㄒㄩㄥˊ (簡編本)
+    "咖哩": "咖里",  # voice said ㄌㄧ; ㄎㄚ ㄌㄧˇ
+    "長毛象": "常毛象",  # voice said ㄓㄤˇ; ㄔㄤˊ ㄇㄠˊ ㄒㄧㄤˋ
+}
+
+
+def read_as(spoken: str) -> str:
+    for word, said in READ_AS.items():
+        spoken = spoken.replace(word, said)
+    return spoken
 
 
 def clip_name(text: str, spoken: str = "") -> str:
@@ -83,6 +106,8 @@ def clip_name(text: str, spoken: str = "") -> str:
     reread = "".join(f"{ch}{rev}" for ch, rev in sorted(REREAD.items()) if ch in text)
     if reread:
         key = f"reread-{reread}:{key}"
+    if any(word in text for word in READ_AS):
+        key = f"read-as-v1:{key}"
     if TOKEN.search(spoken or ""):
         key = f"held-slow-v1:{text}" if "{~" in spoken else f"syllable-v1:{text}"
         # v2: cut by the voice's word timings, not voiced stretches (see word_spans). A line
@@ -552,7 +577,7 @@ async def main() -> None:
     pending = []
     for row in rows:
         text = row["text"]
-        spoken = row.get("spoken") or text
+        spoken = read_as(row.get("spoken") or text)
         name = clip_name(text, spoken)
         dest = CLIP_DIR / name
         by_text[text] = f"audio/clips/{name}"
