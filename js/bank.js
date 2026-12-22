@@ -92,7 +92,7 @@
     w("sh-tree", "樹", "🌳", "retro", "sh", "initial", "sh-s", [syl("樹", "ㄕ", "ㄨ", 4)]),
     w("sh-lion", "獅子", "🦁", "retro", "sh", "initial", "sh-s", [syl("獅", "ㄕ", "", 1), syl("子", "ㄗ", "", 5)]),
     w("sh-mouse", "老鼠", "🐭", "retro", "sh", "medial", "sh-s", [syl("老", "ㄌ", "ㄠ", 3), syl("鼠", "ㄕ", "ㄨ", 3)]),
-    w("sh-rock", "石頭", "🪨", "retro", "sh", "initial", "sh-s", [syl("石", "ㄕ", "", 2), syl("頭", "ㄊ", "ㄡ", 2)]),
+    w("sh-rock", "石頭", "🪨", "retro", "sh", "initial", "sh-s", [syl("石", "ㄕ", "", 2), syl("頭", "ㄊ", "ㄡ", 5)]),
     w("sh-brush", "刷牙", "🪥", "retro", "sh", "initial", "sh-s", [syl("刷", "ㄕ", "ㄨㄚ", 1), syl("牙", "", "ㄧㄚ", 2)]),
     w("sh-ten", "十", "🔟", "retro", "sh", "initial", "sh-s", [syl("十", "ㄕ", "", 2)]),
 
@@ -104,7 +104,7 @@
     w("r-ball", "牛肉麵", "🍜", "retro", "r", "medial", "r-l", [syl("牛", "ㄋ", "ㄧㄡ", 2), syl("肉", "ㄖ", "ㄡ", 4), syl("麵", "ㄇ", "ㄧㄢ", 4)]),
     w("r-water", "熱水", "☕", "retro", "r", "initial", "r-l", [syl("熱", "ㄖ", "ㄜ", 4), syl("水", "ㄕ", "ㄨㄟ", 3)]),
 
-    w("z-mouth", "嘴巴", "👄", "dental", "z", "initial", "z-d", [syl("嘴", "ㄗ", "ㄨㄟ", 3), syl("巴", "ㄅ", "ㄚ", 5)]),
+    w("z-mouth", "嘴巴", "👄", "dental", "z", "initial", "z-d", [syl("嘴", "ㄗ", "ㄨㄟ", 3), syl("巴", "ㄅ", "ㄚ", 1)]),
     w("z-walk", "走路", "🚶", "dental", "z", "initial", "z-d", [syl("走", "ㄗ", "ㄡ", 3), syl("路", "ㄌ", "ㄨ", 4)]),
     w("z-purple", "紫色", "🟣", "dental", "z", "initial", "z-d", [syl("紫", "ㄗ", "", 3), syl("色", "ㄙ", "ㄜ", 4)]),
     w("z-ball", "足球", "⚽", "dental", "z", "initial", "z-d", [syl("足", "ㄗ", "ㄨ", 2), syl("球", "ㄑ", "ㄧㄡ", 2)]),
@@ -179,7 +179,7 @@
     w("l-green", "綠色", "🟢", "dtnl", "l", "initial", "l-n", [syl("綠", "ㄌ", "ㄩ", 4), syl("色", "ㄙ", "ㄜ", 4)]),
     w("l-six", "六", "6️⃣", "dtnl", "l", "initial", "l-n", [syl("六", "ㄌ", "ㄧㄡ", 4)]),
     w("l-road", "路", "🛣️", "dtnl", "l", "initial", "l-n", [syl("路", "ㄌ", "ㄨ", 4)]),
-    w("l-horn", "喇叭", "📢", "dtnl", "l", "initial", "l-n", [syl("喇", "ㄌ", "ㄚ", 1), syl("叭", "ㄅ", "ㄚ", 5)]),
+    w("l-horn", "喇叭", "📢", "dtnl", "l", "initial", "l-n", [syl("喇", "ㄌ", "ㄚ", 3), syl("叭", "ㄅ", "ㄚ", 1)]),
     w("l-pear", "梨", "🍐", "dtnl", "l", "initial", "l-n", [syl("梨", "ㄌ", "ㄧ", 2)]),
     w("l-two", "兩", "✌️", "dtnl", "l", "initial", "l-n", [syl("兩", "ㄌ", "ㄧㄤ", 3)]),
 
