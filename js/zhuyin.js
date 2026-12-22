@@ -82,10 +82,12 @@
   // More picture words for 看注音選圖片 and 看圖片選注音 (TY, 2026-12-21: 太少了 多錄一些題目
   // 可以參考難發音的詞彙), then five more each (2026-12-22: 我想要更多、多加5個), then ten more
   // each (2026-12-22: 每個注音再增加10個圖), then up to twenty more each (2026-12-22: 再多做20個):
-  // about 35 per symbol (fewer where drawable words a child knows run out: ㄖ 26, ㄦ 11). The symbol is in the first syllable of each, as
+  // about 35 per symbol (fewer where drawable words a child knows run out: ㄖ 26, ㄦ 11). Then words from
+  // 一年級首冊/一上 課本 (TY: 把單詞盡量放到注音題目中) and words the two dictionaries spell differently,
+  // shown as 簡編本 has them (TY: 不一樣的用簡編本). The symbol is in the first syllable of each, as
   // with the first word. Spellings of the third batch were looked up in 教育部 簡編本 (or 重編本
   // where 簡編本 lacks the word); words the two give differently were left out. pic: drawn in
-  // the same 繪本風 by scripts/zhuyin_art_a.py … _x.py and _aa.py … _ap.py. Each word: [word, pic, spelling].
+  // the same 繪本風 by scripts/zhuyin_art_a.py … _x.py and _aa.py … _ap.py, _ba.py and _bb.py. Each word: [word, pic, spelling].
   const MORE = {
     ㄅ: [
       ["爸爸", "dad", "ㄅㄚˋ ㄅㄚ˙"], ["板擦", "board-eraser", "ㄅㄢˇ ㄘㄚ"], ["鼻子", "nose", "ㄅㄧˊ ㄗ˙"],
@@ -102,6 +104,7 @@
       ["便利商店", "convenience-store", "ㄅㄧㄢˋ ㄌㄧˋ ㄕㄤ ㄉㄧㄢˋ"], ["壁爐", "fireplace", "ㄅㄧˋ ㄌㄨˊ"], ["布袋戲", "glove-puppet-show", "ㄅㄨˋ ㄉㄞˋ ㄒㄧˋ"],
       ["筆袋", "pencil-case", "ㄅㄧˇ ㄉㄞˋ"], ["寶石", "gemstone", "ㄅㄠˇ ㄕˊ"], ["布告欄", "bulletin-board", "ㄅㄨˋ ㄍㄠˋ ㄌㄢˊ"],
       ["布袋", "cloth-sack", "ㄅㄨˋ ㄉㄞˋ"],
+      ["薄荷", "mint", "ㄅㄛˋ ㄏㄜˊ"],
     ],
     ㄆ: [
       ["葡萄", "grapes", "ㄆㄨˊ ㄊㄠˊ"], ["螃蟹", "crab", "ㄆㄤˊ ㄒㄧㄝˋ"], ["披薩", "pizza", "ㄆㄧ ㄙㄚˋ"],
@@ -118,6 +121,7 @@
       ["排骨", "pork-ribs", "ㄆㄞˊ ㄍㄨˇ"], ["皮尺", "tape-measure", "ㄆㄧˊ ㄔˇ"], ["平衡木", "balance-beam", "ㄆㄧㄥˊ ㄏㄥˊ ㄇㄨˋ"],
       ["泡菜", "kimchi", "ㄆㄠˋ ㄘㄞˋ"], ["平交道", "railway-crossing", "ㄆㄧㄥˊ ㄐㄧㄠ ㄉㄠˋ"], ["蒲扇", "palm-leaf-fan", "ㄆㄨˊ ㄕㄢˋ"],
       ["皮影戲", "shadow-puppets", "ㄆㄧˊ ㄧㄥˇ ㄒㄧˋ"],
+      ["屁股", "bottom", "ㄆㄧˋ ㄍㄨˇ"],
     ],
     ㄇ: [
       ["帽子", "hat", "ㄇㄠˋ ㄗ˙"], ["蜜蜂", "bee", "ㄇㄧˋ ㄈㄥ"], ["麥克風", "microphone", "ㄇㄞˋ ㄎㄜˋ ㄈㄥ"],
@@ -134,6 +138,7 @@
       ["木屐", "wooden-clogs", "ㄇㄨˋ ㄐㄧ"], ["馬卡龍", "macaron", "ㄇㄚˇ ㄎㄚˇ ㄌㄨㄥˊ"], ["麵粉", "flour", "ㄇㄧㄢˋ ㄈㄣˇ"],
       ["麵團", "dough", "ㄇㄧㄢˋ ㄊㄨㄢˊ"], ["明信片", "postcard", "ㄇㄧㄥˊ ㄒㄧㄣˋ ㄆㄧㄢˋ"], ["牡蠣", "oyster", "ㄇㄨˇ ㄌㄧˋ"],
       ["牡丹", "peony", "ㄇㄨˇ ㄉㄢ"],
+      ["玫瑰", "rose", "ㄇㄟˊ ㄍㄨㄟ"],
     ],
     ㄈ: [
       ["鳳梨", "pineapple", "ㄈㄥˋ ㄌㄧˊ"], ["風箏", "kite", "ㄈㄥ ㄓㄥ"], ["番茄", "tomato", "ㄈㄢ ㄑㄧㄝˊ"],
@@ -182,6 +187,7 @@
       ["通心粉", "macaroni", "ㄊㄨㄥ ㄒㄧㄣ ㄈㄣˇ"], ["天橋", "footbridge", "ㄊㄧㄢ ㄑㄧㄠˊ"], ["天線", "antenna", "ㄊㄧㄢ ㄒㄧㄢˋ"],
       ["亭子", "pavilion", "ㄊㄧㄥˊ ㄗ˙"], ["甜不辣", "tempura-fishcake", "ㄊㄧㄢˊ ㄅㄨˋ ㄌㄚˋ"], ["投手", "pitcher", "ㄊㄡˊ ㄕㄡˇ"],
       ["天牛", "longhorn-beetle", "ㄊㄧㄢ ㄋㄧㄡˊ"],
+      ["彈塗魚", "mudskipper", "ㄊㄢˊ ㄊㄨˊ ㄩˊ"],
     ],
     ㄋ: [
       ["南瓜", "pumpkin", "ㄋㄢˊ ㄍㄨㄚ"], ["檸檬", "lemon", "ㄋㄧㄥˊ ㄇㄥˊ"], ["鬧鐘", "alarm-clock", "ㄋㄠˋ ㄓㄨㄥ"],
@@ -196,6 +202,7 @@
       ["奶昔", "milkshake", "ㄋㄞˇ ㄒㄧˊ"], ["年夜飯", "new-year-dinner", "ㄋㄧㄢˊ ㄧㄝˋ ㄈㄢˋ"], ["農田", "farm-field", "ㄋㄨㄥˊ ㄊㄧㄢˊ"],
       ["濃湯", "corn-soup", "ㄋㄨㄥˊ ㄊㄤ"], ["糯米", "sticky-rice", "ㄋㄨㄛˋ ㄇㄧˇ"], ["牛舌餅", "ox-tongue-pastry", "ㄋㄧㄡˊ ㄕㄜˊ ㄅㄧㄥˇ"],
       ["牛蒡", "burdock", "ㄋㄧㄡˊ ㄅㄤˋ"], ["捏麵人", "dough-figurine", "ㄋㄧㄝ ㄇㄧㄢˋ ㄖㄣˊ"],
+      ["泥鰍", "loach", "ㄋㄧˊ ㄑㄧㄡ"], ["農場", "farm", "ㄋㄨㄥˊ ㄔㄤˇ"], ["牛仔褲", "jeans", "ㄋㄧㄡˊ ㄗㄞˇ ㄎㄨˋ"],
     ],
     ㄌ: [
       ["蠟燭", "candle", "ㄌㄚˋ ㄓㄨˊ"], ["老鼠", "mouse", "ㄌㄠˇ ㄕㄨˇ"], ["籃子", "basket", "ㄌㄢˊ ㄗ˙"],
@@ -261,6 +268,7 @@
       ["火把", "torch", "ㄏㄨㄛˇ ㄅㄚˇ"], ["紅豆", "red-beans", "ㄏㄨㄥˊ ㄉㄡˋ"], ["蝗蟲", "locust", "ㄏㄨㄤˊ ㄔㄨㄥˊ"],
       ["徽章", "badge", "ㄏㄨㄟ ㄓㄤ"], ["滑翔翼", "hang-glider", "ㄏㄨㄚˊ ㄒㄧㄤˊ ㄧˋ"], ["花環", "flower-garland", "ㄏㄨㄚ ㄏㄨㄢˊ"],
       ["烘碗機", "dish-dryer", "ㄏㄨㄥ ㄨㄢˇ ㄐㄧ"],
+      ["葫蘆", "gourd", "ㄏㄨˊ ㄌㄨˊ"], ["灰姑娘", "cinderella", "ㄏㄨㄟ ㄍㄨ ㄋㄧㄤ˙"],
     ],
     ㄐ: [
       ["剪刀", "scissors", "ㄐㄧㄢˇ ㄉㄠ"], ["腳踏車", "bicycle", "ㄐㄧㄠˇ ㄊㄚˋ ㄔㄜ"], ["橘子", "mandarin", "ㄐㄩˊ ㄗ˙"],
@@ -277,6 +285,7 @@
       ["教堂", "church", "ㄐㄧㄠˋ ㄊㄤˊ"], ["教室", "classroom", "ㄐㄧㄠˋ ㄕˋ"], ["腳趾", "toes", "ㄐㄧㄠˇ ㄓˇ"],
       ["救生員", "lifeguard", "ㄐㄧㄡˋ ㄕㄥ ㄩㄢˊ"], ["巨人", "giant", "ㄐㄩˋ ㄖㄣˊ"], ["轎子", "sedan-chair", "ㄐㄧㄠˋ ㄗ˙"],
       ["菊花", "chrysanthemum", "ㄐㄩˊ ㄏㄨㄚ"],
+      ["機場", "airport", "ㄐㄧ ㄔㄤˇ"], ["鋸子", "saw", "ㄐㄩˋ ㄗ˙"],
     ],
     ㄑ: [
       ["青蛙", "frog", "ㄑㄧㄥ ㄨㄚ"], ["鉛筆", "pencil", "ㄑㄧㄢ ㄅㄧˇ"], ["企鵝", "penguin", "ㄑㄧˋ ㄜˊ"],
@@ -293,6 +302,7 @@
       ["七巧板", "tangram", "ㄑㄧ ㄑㄧㄠˇ ㄅㄢˇ"], ["曲棍球", "field-hockey", "ㄑㄩ ㄍㄨㄣˋ ㄑㄧㄡˊ"], ["泉水", "spring-water", "ㄑㄩㄢˊ ㄕㄨㄟˇ"],
       ["球衣", "sports-jersey", "ㄑㄧㄡˊ ㄧ"], ["蕎麥麵", "soba-noodles", "ㄑㄧㄠˊ ㄇㄞˋ ㄇㄧㄢˋ"], ["簽字筆", "marker-pen", "ㄑㄧㄢ ㄗˋ ㄅㄧˇ"],
       ["潛望鏡", "periscope", "ㄑㄧㄢˊ ㄨㄤˋ ㄐㄧㄥˋ"],
+      ["騎士", "knight", "ㄑㄧˊ ㄕˋ"],
     ],
     ㄒ: [
       ["香蕉", "banana", "ㄒㄧㄤ ㄐㄧㄠ"], ["鞋子", "shoes", "ㄒㄧㄝˊ ㄗ˙"], ["蝦子", "shrimp", "ㄒㄧㄚ ㄗ˙"],
@@ -309,6 +319,7 @@
       ["行星", "planet-saturn", "ㄒㄧㄥˊ ㄒㄧㄥ"], ["漩渦", "whirlpool", "ㄒㄩㄢˊ ㄨㄛ"], ["吸盤", "suction-cup", "ㄒㄧ ㄆㄢˊ"],
       ["香瓜", "oriental-melon", "ㄒㄧㄤ ㄍㄨㄚ"], ["西洋棋", "chess", "ㄒㄧ ㄧㄤˊ ㄑㄧˊ"], ["洗衣粉", "laundry-powder", "ㄒㄧˇ ㄧ ㄈㄣˇ"],
       ["喜餅", "wedding-cookies", "ㄒㄧˇ ㄅㄧㄥˇ"],
+      ["喜鵲", "magpie", "ㄒㄧˇ ㄑㄩㄝˋ"],
     ],
     ㄓ: [
       ["章魚", "octopus", "ㄓㄤ ㄩˊ"], ["蜘蛛", "spider", "ㄓ ㄓㄨ"], ["竹子", "bamboo", "ㄓㄨˊ ㄗ˙"],
@@ -325,6 +336,7 @@
       ["柱子", "pillar", "ㄓㄨˋ ㄗ˙"], ["珠子", "beads", "ㄓㄨ ㄗ˙"], ["制服", "school-uniform", "ㄓˋ ㄈㄨˊ"],
       ["紙扇", "paper-fan", "ㄓˇ ㄕㄢˋ"], ["指揮棒", "baton", "ㄓˇ ㄏㄨㄟ ㄅㄤˋ"], ["指紋", "fingerprint", "ㄓˇ ㄨㄣˊ"],
       ["雉雞", "pheasant", "ㄓˋ ㄐㄧ"],
+      ["指甲", "fingernail", "ㄓˇ ㄐㄧㄚˇ"], ["芝麻", "sesame", "ㄓ ㄇㄚˊ"], ["磚頭", "brick", "ㄓㄨㄢ ㄊㄡ˙"],
     ],
     ㄔ: [
       ["長頸鹿", "giraffe", "ㄔㄤˊ ㄐㄧㄥˇ ㄌㄨˋ"], ["船", "ship", "ㄔㄨㄢˊ"], ["城堡", "castle", "ㄔㄥˊ ㄅㄠˇ"],
@@ -341,6 +353,7 @@
       ["櫥窗", "shop-window", "ㄔㄨˊ ㄔㄨㄤ"], ["長城", "great-wall", "ㄔㄤˊ ㄔㄥˊ"], ["嫦娥", "change", "ㄔㄤˊ ㄜˊ"],
       ["觸角", "antennae", "ㄔㄨˋ ㄐㄧㄠˇ"], ["敞篷車", "convertible", "ㄔㄤˇ ㄆㄥˊ ㄔㄜ"],
       ["城市", "city", "ㄔㄥˊ ㄕˋ"],
+      ["抽屜", "drawer", "ㄔㄡ ㄊㄧˋ"],
     ],
     ㄕ: [
       ["書", "book", "ㄕㄨ"], ["樹", "tree", "ㄕㄨˋ"], ["沙發", "sofa", "ㄕㄚ ㄈㄚ"],
@@ -356,6 +369,8 @@
       ["收銀機", "cash-register", "ㄕㄡ ㄧㄣˊ ㄐㄧ"], ["生菜", "lettuce", "ㄕㄥ ㄘㄞˋ"], ["沙子", "sand", "ㄕㄚ ㄗ˙"],
       ["書籤", "bookmark", "ㄕㄨ ㄑㄧㄢ"], ["壽桃", "longevity-peach-bun", "ㄕㄡˋ ㄊㄠˊ"], ["燒餅", "sesame-flatbread", "ㄕㄠ ㄅㄧㄥˇ"],
       ["樹枝", "branch", "ㄕㄨˋ ㄓ"], ["十字路口", "crossroads", "ㄕˊ ㄗˋ ㄌㄨˋ ㄎㄡˇ"], ["試管", "test-tube", "ㄕˋ ㄍㄨㄢˇ"],
+      ["燒賣", "shumai", "ㄕㄠ ㄇㄞˋ"], ["市場", "market", "ㄕˋ ㄔㄤˇ"], ["書桌", "desk", "ㄕㄨ ㄓㄨㄛ"],
+      ["山崖", "cliff", "ㄕㄢ ㄧㄞˊ"],
     ],
     ㄖ: [
       ["肉粽", "zongzi", "ㄖㄡˋ ㄗㄨㄥˋ"], ["日曆", "calendar", "ㄖˋ ㄌㄧˋ"], ["熱氣球", "hot-air-balloon", "ㄖㄜˋ ㄑㄧˋ ㄑㄧㄡˊ"],
@@ -398,6 +413,7 @@
       ["瓷器", "porcelain", "ㄘˊ ㄑㄧˋ"], ["裁判", "referee", "ㄘㄞˊ ㄆㄢˋ"], ["草叢", "bushes", "ㄘㄠˇ ㄘㄨㄥˊ"],
       ["蠶繭", "cocoon", "ㄘㄢˊ ㄐㄧㄢˇ"], ["糙米", "brown-rice", "ㄘㄠ ㄇㄧˇ"], ["刺繡", "embroidery", "ㄘˋ ㄒㄧㄡˋ"],
       ["餐巾", "napkin", "ㄘㄢ ㄐㄧㄣ"],
+      ["操場", "playground", "ㄘㄠ ㄔㄤˇ"],
     ],
     ㄙ: [
       ["松鼠", "squirrel", "ㄙㄨㄥ ㄕㄨˇ"], ["三明治", "sandwich", "ㄙㄢ ㄇㄧㄥˊ ㄓˋ"], ["鎖", "lock", "ㄙㄨㄛˇ"],
@@ -428,6 +444,7 @@
       ["鴨舌帽", "baseball-cap", "ㄧㄚ ㄕㄜˊ ㄇㄠˋ"], ["衣櫃", "wardrobe", "ㄧ ㄍㄨㄟˋ"], ["眼罩", "sleep-mask", "ㄧㄢˇ ㄓㄠˋ"],
       ["螢幕", "screen", "ㄧㄥˊ ㄇㄨˋ"], ["牙線", "floss", "ㄧㄚˊ ㄒㄧㄢˋ"], ["羊毛", "wool", "ㄧㄤˊ ㄇㄠˊ"],
       ["油燈", "oil-lamp", "ㄧㄡˊ ㄉㄥ"], ["洗髮精", "shampoo", "ㄒㄧˇ ㄈㄚˇ ㄐㄧㄥ"], ["戲院", "theater", "ㄒㄧˋ ㄩㄢˋ"],
+      ["枇杷", "loquat", "ㄆㄧˊ ㄆㄚˊ"],
     ],
     ㄨ: [
       ["碗", "bowl", "ㄨㄢˇ"], ["襪子", "socks", "ㄨㄚˋ ㄗ˙"], ["瓦斯爐", "gas-stove", "ㄨㄚˇ ㄙ ㄌㄨˊ"],
@@ -443,6 +460,8 @@
       ["烏骨雞", "silkie", "ㄨ ㄍㄨˇ ㄐㄧ"], ["碗粿", "rice-pudding", "ㄨㄢˇ ㄍㄨㄛˇ"], ["娃娃車", "school-bus-kids", "ㄨㄚˊ ㄨㄚ˙ ㄔㄜ"],
       ["蛙人", "frogman", "ㄨㄚ ㄖㄣˊ"], ["屋簷", "eaves", "ㄨ ㄧㄢˊ"], ["渡輪", "ferry", "ㄉㄨˋ ㄌㄨㄣˊ"],
       ["竹筒", "bamboo-tube", "ㄓㄨˊ ㄊㄨㄥˇ"], ["竹林", "bamboo-forest", "ㄓㄨˊ ㄌㄧㄣˊ"], ["豬籠草", "pitcher-plant", "ㄓㄨ ㄌㄨㄥˊ ㄘㄠˇ"],
+      ["狐狸", "fox", "ㄏㄨˊ ㄌㄧˊ"], ["牧場", "ranch", "ㄇㄨˋ ㄔㄤˇ"], ["醋", "vinegar", "ㄘㄨˋ"],
+      ["浣熊", "raccoon", "ㄨㄢˇ ㄒㄩㄥˊ"],
     ],
     ㄩ: [
       ["月亮", "moon", "ㄩㄝˋ ㄌㄧㄤˋ"], ["雲", "cloud", "ㄩㄣˊ"], ["玉米", "corn", "ㄩˋ ㄇㄧˇ"],
@@ -458,6 +477,7 @@
       ["雨刷", "wipers", "ㄩˇ ㄕㄨㄚ"], ["浴帽", "shower-cap", "ㄩˋ ㄇㄠˋ"], ["漁網", "fishing-net", "ㄩˊ ㄨㄤˇ"],
       ["園丁", "gardener", "ㄩㄢˊ ㄉㄧㄥ"], ["圓桌", "round-table", "ㄩㄢˊ ㄓㄨㄛ"], ["玉", "jade", "ㄩˋ"],
       ["魚餌", "bait", "ㄩˊ ㄦˇ"], ["浴室", "bathroom", "ㄩˋ ㄕˋ"],
+      ["運動場", "sports-field", "ㄩㄣˋ ㄉㄨㄥˋ ㄔㄤˇ"],
     ],
     ㄚ: [
       ["馬", "horse", "ㄇㄚˇ"], ["喇叭", "trumpet", "ㄌㄚˇ ㄅㄚ"], ["叉子", "fork", "ㄔㄚ ㄗ˙"],
@@ -473,6 +493,7 @@
       ["沙包", "beanbag", "ㄕㄚ ㄅㄠ"], ["柵欄", "picket-fence", "ㄓㄚˋ ㄌㄢˊ"], ["拔河", "tug-of-war", "ㄅㄚˊ ㄏㄜˊ"],
       ["畫架", "easel", "ㄏㄨㄚˋ ㄐㄧㄚˋ"], ["發糕", "fa-gao", "ㄈㄚ ㄍㄠ"], ["假髮", "wig", "ㄐㄧㄚˇ ㄈㄚˇ"],
       ["馬蹄", "horse-hoof", "ㄇㄚˇ ㄊㄧˊ"], ["大提琴", "cello", "ㄉㄚˋ ㄊㄧˊ ㄑㄧㄣˊ"], ["榨汁機", "juicer", "ㄓㄚˋ ㄓ ㄐㄧ"],
+      ["下巴", "chin", "ㄒㄧㄚˋ ㄅㄚ"],
     ],
     ㄛ: [
       ["蘑菇", "mushroom", "ㄇㄛˊ ㄍㄨ"], ["魔法棒", "wand", "ㄇㄛˊ ㄈㄚˇ ㄅㄤˋ"], ["摩托車", "scooter", "ㄇㄛˊ ㄊㄨㄛ ㄔㄜ"],
@@ -489,6 +510,7 @@
       ["橢圓形", "oval", "ㄊㄨㄛˇ ㄩㄢˊ ㄒㄧㄥˊ"], ["博物館", "museum", "ㄅㄛˊ ㄨˋ ㄍㄨㄢˇ"], ["捉迷藏", "hide-and-seek", "ㄓㄨㄛ ㄇㄧˊ ㄘㄤˊ"],
       ["茉莉花", "jasmine", "ㄇㄛˋ ㄌㄧˋ ㄏㄨㄚ"], ["桌布", "tablecloth", "ㄓㄨㄛ ㄅㄨˋ"], ["銼刀", "file-tool", "ㄘㄨㄛˋ ㄉㄠ"],
       ["臥室", "bedroom", "ㄨㄛˋ ㄕˋ"],
+      ["玻璃", "glass-pane", "ㄅㄛ ㄌㄧˊ"],
     ],
     ㄜ: [
       ["蛇", "snake", "ㄕㄜˊ"], ["盒子", "box", "ㄏㄜˊ ㄗ˙"], ["鴿子", "pigeon", "ㄍㄜ ㄗ˙"],
@@ -504,6 +526,7 @@
       ["車票", "train-ticket", "ㄔㄜ ㄆㄧㄠˋ"], ["車站", "train-station", "ㄔㄜ ㄓㄢˋ"], ["歌仔戲", "taiwanese-opera", "ㄍㄜ ㄗˇ ㄒㄧˋ"],
       ["車廂", "train-carriage", "ㄔㄜ ㄒㄧㄤ"], ["車牌", "license-plate", "ㄔㄜ ㄆㄞˊ"], ["垃圾車", "garbage-truck", "ㄌㄜˋ ㄙㄜˋ ㄔㄜ"],
       ["攝影機", "video-camera", "ㄕㄜˋ ㄧㄥˇ ㄐㄧ"],
+      ["核桃", "walnut", "ㄏㄜˊ ㄊㄠˊ"],
     ],
     ㄝ: [
       ["椰子", "coconut", "ㄧㄝˊ ㄗ˙"], ["茄子", "eggplant", "ㄑㄧㄝˊ ㄗ˙"], ["貼紙", "stickers", "ㄊㄧㄝ ㄓˇ"],
@@ -550,6 +573,7 @@
       ["水車", "waterwheel", "ㄕㄨㄟˇ ㄔㄜ"], ["錐子", "awl", "ㄓㄨㄟ ㄗ˙"], ["味噌湯", "miso-soup", "ㄨㄟˋ ㄘㄥ ㄊㄤ"],
       ["圍牆", "wall", "ㄨㄟˊ ㄑㄧㄤˊ"], ["飛蛾", "moth", "ㄈㄟ ㄜˊ"], ["水晶", "crystal", "ㄕㄨㄟˇ ㄐㄧㄥ"],
       ["水草", "water-weed", "ㄕㄨㄟˇ ㄘㄠˇ"],
+      ["尾巴", "tail", "ㄨㄟˇ ㄅㄚ"],
     ],
     ㄠ: [
       ["鳥", "bird", "ㄋㄧㄠˇ"], ["桃子", "peach", "ㄊㄠˊ ㄗ˙"], ["貓頭鷹", "owl", "ㄇㄠ ㄊㄡˊ ㄧㄥ"],
@@ -565,6 +589,7 @@
       ["保鮮盒", "food-container", "ㄅㄠˇ ㄒㄧㄢ ㄏㄜˊ"], ["鮑魚", "abalone", "ㄅㄠˋ ㄩˊ"], ["跳板", "diving-board", "ㄊㄧㄠˋ ㄅㄢˇ"],
       ["簫", "xiao-flute", "ㄒㄧㄠ"], ["校長", "principal", "ㄒㄧㄠˋ ㄓㄤˇ"], ["沼澤", "swamp", "ㄓㄠˇ ㄗㄜˊ"],
       ["炒麵", "fried-noodles", "ㄔㄠˇ ㄇㄧㄢˋ"], ["草蓆", "straw-mat", "ㄘㄠˇ ㄒㄧˊ"], ["草堆", "haystack", "ㄘㄠˇ ㄉㄨㄟ"],
+      ["鈔票", "banknotes", "ㄔㄠ ㄆㄧㄠˋ"],
     ],
     ㄡ: [
       ["牛", "cow", "ㄋㄧㄡˊ"], ["樓梯", "stairs", "ㄌㄡˊ ㄊㄧ"], ["溜滑梯", "slide", "ㄌㄧㄡ ㄏㄨㄚˊ ㄊㄧ"],
@@ -580,6 +605,7 @@
       ["豆芽", "bean-sprouts", "ㄉㄡˋ ㄧㄚˊ"], ["守門員", "goalkeeper", "ㄕㄡˇ ㄇㄣˊ ㄩㄢˊ"], ["手臂", "arm", "ㄕㄡˇ ㄅㄧˋ"],
       ["手帕", "handkerchief", "ㄕㄡˇ ㄆㄚˋ"], ["手鐲", "bangle", "ㄕㄡˇ ㄓㄨㄛˊ"], ["皺紋", "wrinkles", "ㄓㄡˋ ㄨㄣˊ"],
       ["手肘", "elbow", "ㄕㄡˇ ㄓㄡˇ"], ["留聲機", "gramophone", "ㄌㄧㄡˊ ㄕㄥ ㄐㄧ"], ["獸醫", "vet", "ㄕㄡˋ ㄧ"],
+      ["臭豆腐", "stinky-tofu", "ㄔㄡˋ ㄉㄡˋ ㄈㄨˇ"],
     ],
     ㄢ: [
       ["蛋", "egg", "ㄉㄢˋ"], ["山", "mountain", "ㄕㄢ"], ["扇子", "hand-fan", "ㄕㄢˋ ㄗ˙"],
@@ -595,6 +621,7 @@
       ["箭頭", "arrow-sign", "ㄐㄧㄢˋ ㄊㄡˊ"], ["鍊子", "chain", "ㄌㄧㄢˋ ㄗ˙"], ["店員", "shop-clerk", "ㄉㄧㄢˋ ㄩㄢˊ"],
       ["扮家家酒", "playing-house", "ㄅㄢˋ ㄐㄧㄚ ㄐㄧㄚ ㄐㄧㄡˇ"], ["反光鏡", "convex-mirror", "ㄈㄢˇ ㄍㄨㄤ ㄐㄧㄥˋ"], ["顯微鏡", "microscope", "ㄒㄧㄢˇ ㄨㄟˊ ㄐㄧㄥˋ"],
       ["轉椅", "swivel-chair", "ㄓㄨㄢˇ ㄧˇ"], ["傳單", "flyer", "ㄔㄨㄢˊ ㄉㄢ"], ["餐廳", "restaurant", "ㄘㄢ ㄊㄧㄥ"],
+      ["棉花", "cotton", "ㄇㄧㄢˊ ㄏㄨㄚ"], ["轉盤", "spinner", "ㄓㄨㄢˇ ㄆㄢˊ"], ["山谷", "valley", "ㄕㄢ ㄍㄨˇ"],
     ],
     ㄣ: [
       ["枕頭", "pillow", "ㄓㄣˇ ㄊㄡ˙"], ["信封", "envelope", "ㄒㄧㄣˋ ㄈㄥ"], ["盆栽", "potted-plant", "ㄆㄣˊ ㄗㄞ"],
@@ -610,6 +637,7 @@
       ["金針菇", "enoki", "ㄐㄧㄣ ㄓㄣ ㄍㄨ"], ["銀河", "milky-way", "ㄧㄣˊ ㄏㄜˊ"], ["音響", "speaker", "ㄧㄣ ㄒㄧㄤˇ"],
       ["銀杏", "ginkgo", "ㄧㄣˊ ㄒㄧㄥˋ"], ["溫室", "greenhouse", "ㄨㄣ ㄕˋ"], ["粉餅", "powder-compact", "ㄈㄣˇ ㄅㄧㄥˇ"],
       ["偵探", "detective", "ㄓㄣ ㄊㄢˋ"], ["文鳥", "java-sparrow", "ㄨㄣˊ ㄋㄧㄠˇ"], ["運動會", "sports-day", "ㄩㄣˋ ㄉㄨㄥˋ ㄏㄨㄟˋ"],
+      ["餛飩", "wonton", "ㄏㄨㄣˊ ㄉㄨㄣˋ"],
     ],
     ㄤ: [
       ["羊", "sheep", "ㄧㄤˊ"], ["房子", "house", "ㄈㄤˊ ㄗ˙"], ["鋼琴", "piano", "ㄍㄤ ㄑㄧㄣˊ"],
@@ -625,6 +653,7 @@
       ["香水", "perfume", "ㄒㄧㄤ ㄕㄨㄟˇ"], ["巷子", "alley", "ㄒㄧㄤˋ ㄗ˙"], ["躺椅", "deck-chair", "ㄊㄤˇ ㄧˇ"],
       ["洋芋片", "potato-chips", "ㄧㄤˊ ㄩˋ ㄆㄧㄢˋ"], ["獎狀", "certificate", "ㄐㄧㄤˇ ㄓㄨㄤˋ"], ["相簿", "photo-album", "ㄒㄧㄤˋ ㄅㄨˋ"],
       ["香爐", "incense-burner", "ㄒㄧㄤ ㄌㄨˊ"], ["香包", "scented-sachet", "ㄒㄧㄤ ㄅㄠ"], ["長袍", "robe", "ㄔㄤˊ ㄆㄠˊ"],
+      ["糖葫蘆", "candied-hawthorn", "ㄊㄤˊ ㄏㄨˊ ㄌㄨˊ"], ["廣場", "plaza", "ㄍㄨㄤˇ ㄔㄤˇ"],
     ],
     ㄥ: [
       ["星星", "stars", "ㄒㄧㄥ ㄒㄧㄥ"], ["熊", "bear", "ㄒㄩㄥˊ"], ["鈴鐺", "bell", "ㄌㄧㄥˊ ㄉㄤ"],
@@ -640,12 +669,14 @@
       ["冰雹", "hailstones", "ㄅㄧㄥ ㄅㄠˊ"], ["碰碰船", "bumper-boat", "ㄆㄥˋ ㄆㄥˋ ㄔㄨㄢˊ"],
       ["蘋果派", "apple-pie", "ㄆㄧㄥˊ ㄍㄨㄛˇ ㄆㄞˋ"], ["風浪板", "windsurf-board", "ㄈㄥ ㄌㄤˋ ㄅㄢˇ"], ["風向袋", "windsock", "ㄈㄥ ㄒㄧㄤˋ ㄉㄞˋ"],
       ["鐘樓", "clock-tower", "ㄓㄨㄥ ㄌㄡˊ"], ["城牆", "city-wall", "ㄔㄥˊ ㄑㄧㄤˊ"], ["乘客", "passengers", "ㄔㄥˊ ㄎㄜˋ"],
+      ["停車場", "parking-lot", "ㄊㄧㄥˊ ㄔㄜ ㄔㄤˇ"],
     ],
     ㄦ: [
       ["耳機", "headphones", "ㄦˇ ㄐㄧ"], ["耳環", "earrings", "ㄦˇ ㄏㄨㄢˊ"], ["耳罩", "earmuffs", "ㄦˇ ㄓㄠˋ"],
       ["二", "two", "ㄦˋ"], ["二胡", "erhu", "ㄦˋ ㄏㄨˊ"], ["兒童", "children", "ㄦˊ ㄊㄨㄥˊ"],
       ["耳塞", "earplugs", "ㄦˇ ㄙㄞ"], ["耳挖子", "ear-pick", "ㄦˇ ㄨㄚ ㄗ˙"],
       ["耳垂", "earlobe", "ㄦˇ ㄔㄨㄟˊ"], ["兒童樂園", "kids-amusement-park", "ㄦˊ ㄊㄨㄥˊ ㄌㄜˋ ㄩㄢˊ"],
+      ["兒子", "son", "ㄦˊ ㄗ˙"],
     ],
   };
 
@@ -913,6 +944,23 @@
     ["bouquet", "flower"], ["chinese-knot", "bow"], ["vine", "tree"], ["hailstones", "snowflake"], ["hailstones", "ice-cubes"], 
     ["bumper-boat", "swim-ring"], ["apple-pie", "cake"], ["apple-pie", "pizza"], ["windsurf-board", "sailboat"], ["windsurf-board", "skateboard"], ["windsock", "flag"],
     ["clock-tower", "tower"], ["clock-tower", "wall-clock"], ["passengers", "bus"], ["earlobe", "ear"], ["earlobe", "earrings"], ["kids-amusement-park", "slide"],
+    // 2026-12-22 一年級課本的詞、兩本字典不同的詞（用簡編本）
+    ["glass-pane", "window"], ["glass-pane", "mirror"], ["mint", "leaf"], ["mint", "spinach"], ["loquat", "mandarin"], ["loquat", "persimmon"],
+    ["rose", "flower"], ["rose", "carnation"], ["rose", "peony"],
+    ["cotton", "cloud"], ["cotton", "cotton-candy"], ["cotton", "white-cloud"], ["candied-hawthorn", "cherries"], ["candied-hawthorn", "meatballs"], ["walnut", "chestnut"],
+    ["walnut", "almond"], ["gourd", "pear"], ["gourd", "vase"], ["fox", "dog"], ["fox", "cat"], ["fox", "squirrel"],
+    ["loach", "eel"], ["loach", "fish"], ["chin", "mouth"], ["chin", "cheeks"], ["tail", "dog"], ["tail", "guide-dog"],
+    ["fingernail", "hand"], ["fingernail", "fingerprint"], ["fingernail", "finger"], ["sesame", "seeds"], ["sesame", "rice-bowl"], ["drawer", "cabinet"],
+    ["drawer", "wardrobe"], ["stinky-tofu", "tofu"], ["shumai", "xiaolongbao"], ["shumai", "steamer"], ["wonton", "dumplings"], ["wonton", "tangyuan"],
+    ["ranch", "farm"], ["ranch", "farm-field"], ["ranch", "cow"], ["farm", "barn"], ["farm", "farm-field"], ["parking-lot", "garage"],
+    ["parking-lot", "car"], ["airport", "plane"], ["market", "night-market"], ["market", "shop"], ["playground", "running-track"], ["playground", "sports-field"],
+    ["playground", "school"], ["sports-field", "running-track"], ["sports-field", "soccer-goal"], ["plaza", "fountain"], ["plaza", "pigeon"], ["plaza", "clock-tower"],
+    ["jeans", "pants"], ["jeans", "shorts"], ["knight", "armor"], ["knight", "horse"], ["knight", "prince"], ["saw", "axe"],
+    ["saw", "knife"], ["spinner", "ferris-wheel"], ["spinner", "palette"], ["cinderella", "princess"], ["cinderella", "fairy"], ["cinderella", "bride"],
+    ["son", "children"], ["son", "boy"], ["brick", "brick-wall"], ["brick", "blocks"], ["vinegar", "soy-sauce"], ["vinegar", "bottle"],
+    ["magpie", "crow"], ["magpie", "bird"], ["magpie", "java-sparrow"], ["desk", "table"], ["desk", "dining-table"], ["cliff", "mountain"],
+    ["cliff", "cave"], ["banknotes", "gold-coin"], ["banknotes", "wallet"], ["raccoon", "bear"], ["raccoon", "cat"], ["mudskipper", "fish"],
+    ["mudskipper", "frog"], ["valley", "mountain"], ["valley", "river"],
   ];
   const LOOK_ALIKE_SET = new Set();
   LOOK_ALIKE.forEach(([x, y]) => { LOOK_ALIKE_SET.add(x + "|" + y); LOOK_ALIKE_SET.add(y + "|" + x); });

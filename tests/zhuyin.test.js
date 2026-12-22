@@ -494,13 +494,13 @@ test("圖片詞: about thirty-six picture words per symbol (eleven for ㄦ), eac
   const z = require("../js/zhuyin.js");
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "../audio/manifest.json"), "utf8"));
   const clips = manifest.byText;
-  assert.equal(z.WORDS.length, 1298);
+  assert.equal(z.WORDS.length, 1340);
   assert.equal(new Set(z.WORDS.map((w) => w.key)).size, z.WORDS.length, "one picture per word");
   assert.equal(new Set(z.WORDS.map((w) => w.word)).size, z.WORDS.length, "no word twice");
   assert.equal(new Set(z.WORDS.map((w) => w.spell)).size, z.WORDS.length, "no spelling twice");
   // Batch four (再多做20個) gave each symbol up to 20 more; some ran out of words a child knows.
   // ㄍ has one extra since 蝸牛 (ㄍㄨㄚ ㄋㄧㄡˊ in Taiwan, TY) moved there from ㄨ.
-  z.SYMBOLS.forEach((row) => assert.equal(z.WORDS_OF[row.sym].length, { ㄋ: 32, ㄍ: 38, ㄎ: 35, ㄔ: 36, ㄕ: 36, ㄖ: 26, ㄗ: 32, ㄙ: 36, ㄧ: 36, ㄨ: 36, ㄩ: 35, ㄚ: 36, ㄜ: 34, ㄝ: 34, ㄞ: 36, ㄠ: 36, ㄡ: 36, ㄢ: 36, ㄣ: 36, ㄤ: 35, ㄥ: 35, ㄦ: 11 }[row.sym] || 37, row.sym));
+  z.SYMBOLS.forEach((row) => assert.equal(z.WORDS_OF[row.sym].length, { ㄅ: 38, ㄆ: 38, ㄇ: 38, ㄊ: 38, ㄋ: 35, ㄍ: 38, ㄎ: 35, ㄏ: 39, ㄐ: 39, ㄑ: 38, ㄒ: 38, ㄓ: 40, ㄕ: 40, ㄖ: 26, ㄗ: 32, ㄘ: 38, ㄙ: 36, ㄨ: 40, ㄩ: 36, ㄛ: 38, ㄜ: 35, ㄝ: 34, ㄞ: 36, ㄟ: 38, ㄢ: 39, ㄥ: 36, ㄦ: 12 }[row.sym] || 37, row.sym));
   assert.equal(z.WORDS_BY_KEY.snail.spell, "ㄍㄨㄚ ㄋㄧㄡˊ");
   assert.equal(z.WORDS_BY_KEY.snail.sym, "ㄍ");
   const zhuyin = /^[\u3105-\u3129][\u3105-\u3129]*[ˊˇˋ˙]?$/;
@@ -515,6 +515,9 @@ test("圖片詞: about thirty-six picture words per symbol (eleven for ㄦ), eac
   assert.ok(z.lines().includes("螃蟹"), "the new words are in the recording list");
   assert.ok(z.lines().includes("鞭炮"), "the third batch is in the recording list");
   assert.ok(z.lines().includes("爆米花"), "the fourth batch is in the recording list");
+  // TY 2026-12-22: 「不一樣的用簡編本」 — words the two dictionaries spell differently use 簡編本.
+  assert.equal(z.WORDS_BY_KEY.fox.spell, "ㄏㄨˊ ㄌㄧˊ");
+  assert.equal(z.WORDS_BY_KEY.market.spell, "ㄕˋ ㄔㄤˇ");
   assert.ok(z.lookAlike("bride", "groom") && z.lookAlike("groom", "bride"), "新娘 and 新郎 never side by side");
   assert.ok(z.lookAlike("fishing-rod", "fishing-pole"), "釣魚竿 and 魚竿 never side by side");
 });
@@ -530,9 +533,9 @@ test("圖片詞: a round asks words the child has not had lately", () => {
     recent = z.seenWords(recent, steps);
   }
   Object.entries(asked).forEach(([sym, keys]) => assert.equal(new Set(keys).size, 37, `${sym}: ${keys}`));
-  // All three seen: the one seen longest ago comes back.
-  const oldest = recent.find((key) => z.WORDS_BY_KEY[key].sym === "ㄅ");
-  assert.equal(z.pickWord("ㄅ", undefined, recent).key, oldest);
+  // All of ㄈ's 37 seen: the one seen longest ago comes back.
+  const oldest = recent.find((key) => z.WORDS_BY_KEY[key].sym === "ㄈ");
+  assert.equal(z.pickWord("ㄈ", undefined, recent).key, oldest);
   assert.ok(z.seenWords(z.WORDS.map((w) => w.key), []).length <= 200);
   assert.deepEqual(z.seenWords(["nope", "dad"], [{ key: "crab" }, { key: "dad" }]), ["crab", "dad"]);
 });
