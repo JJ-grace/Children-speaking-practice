@@ -33,10 +33,18 @@
       h: 30,
       svg: `<ellipse cx="55" cy="18" rx="52" ry="11" fill="#f2d48f" ${L}/><path d="M14 16 l10 -6 M30 22 l12 -8 M52 14 l10 6 M70 22 l10 -8 M86 14 l12 6" stroke="#d7ae5f" stroke-width="2.2" stroke-linecap="round"/>`,
     },
+    // The nest in two pieces so the egg sits inside it: the back (the bowl and its dark inside)
+    // goes behind the egg, the front (only the woven side below the front rim) goes over the
+    // bottom of the egg.
     nest: {
       w: 110,
       h: 44,
-      svg: `<path d="M4 14 C8 38 30 42 55 42 C80 42 102 38 106 14 Z" fill="#d9a066" ${L}/><path d="M4 14 C20 22 90 22 106 14 C100 8 10 8 4 14Z" fill="#b98447" ${L}/><path d="M12 24 q14 6 26 0 q14 6 26 0 q14 6 26 0 M18 33 q12 5 24 0 q12 5 24 0 q12 5 22 0" fill="none" stroke="#a5713a" stroke-width="2" stroke-linecap="round"/><path d="M98 12 l10 -6 M6 12 l-4 -7" stroke="#b98447" stroke-width="2.4" stroke-linecap="round"/>`,
+      svg: `<path d="M4 14 C8 38 30 42 55 42 C80 42 102 38 106 14 Z" fill="#d9a066" ${L}/><path d="M4 14 C20 22 90 22 106 14 C100 8 10 8 4 14Z" fill="#b98447" ${L}/><path d="M98 12 l10 -6 M6 12 l-4 -7" stroke="#b98447" stroke-width="2.4" stroke-linecap="round"/>`,
+    },
+    "nest-front": {
+      w: 110,
+      h: 44,
+      svg: `<path d="M4 14 C20 22 90 22 106 14 C102 38 80 42 55 42 C30 42 8 38 4 14Z" fill="#d9a066" ${L}/><path d="M12 26 q14 6 26 0 q14 6 26 0 q14 6 26 0 M18 34 q12 5 24 0 q12 5 24 0 q12 5 22 0" fill="none" stroke="#a5713a" stroke-width="2" stroke-linecap="round"/>`,
     },
     blanket: {
       w: 76,
