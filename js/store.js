@@ -95,6 +95,10 @@
       return {
         xp: 0,
         stickers: [],
+        stuck: [],
+        shiny: [],
+        shinyStuck: [],
+        stickerPages: [],
         granted: {},
         levelCelebrated: 1,
         outfit: "",
@@ -147,6 +151,11 @@
       return {
         xp: Number(raw.xp) || 0,
         stickers: Array.isArray(raw.stickers) ? raw.stickers : [],
+        // 貼紙本 (2026-12-22): stickers earned before it was there count as already stuck.
+        stuck: Array.isArray(raw.stuck) ? raw.stuck : (Array.isArray(raw.stickers) ? raw.stickers.slice() : []),
+        shiny: Array.isArray(raw.shiny) ? raw.shiny.filter((id) => typeof id === "string") : [],
+        shinyStuck: Array.isArray(raw.shinyStuck) ? raw.shinyStuck.filter((id) => typeof id === "string") : [],
+        stickerPages: Array.isArray(raw.stickerPages) ? raw.stickerPages.filter((id) => typeof id === "string") : [],
         granted: raw.granted && typeof raw.granted === "object" ? raw.granted : {},
         levelCelebrated: Number(raw.levelCelebrated) || 1,
         outfit: typeof raw.outfit === "string" ? raw.outfit : base.outfit,
