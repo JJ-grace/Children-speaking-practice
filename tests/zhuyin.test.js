@@ -423,7 +423,7 @@ test("聽詞語，選注音: 中等 and 困難 hear the picture word and pick it
 test("認識注音 has 下一題 on every question and moves on quickly", () => {
   const src = fs.readFileSync(path.join(__dirname, "../js/app.js"), "utf8");
   const play = src.slice(src.indexOf("function renderZhuyinPlay"), src.indexOf("function storyLockText"));
-  assert.match(play, /data-act="zy-next">\$\{ico\("⏭️", "下一題"\)\}/);
+  assert.match(play, /data-act="zy-next">\$\{ico\("➡️", "下一題"\)\}/);
   assert.match(src, /const ZY_ADVANCE_DELAY = 500;/);
   const list = src.slice(src.indexOf("function renderZhuyin()"), src.indexOf("function zyPicture"));
   assert.doesNotMatch(list, /zy-group/, "no group to pick");

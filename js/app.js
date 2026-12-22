@@ -2434,7 +2434,7 @@
     const again = `<button type="button" class="btn btn-ghost" data-act="zy-again">${ico("🔊", "再聽一次")}</button>`;
     const next = (big) => (gotIt
       ? `<button type="button" class="btn btn-primary ls-big zy-skip" data-act="zy-next">${ico("➡️", "下一題")}</button>`
-      : `<button type="button" class="btn ${big ? "btn-primary ls-big" : "btn-ghost"} zy-skip" data-act="zy-next">${ico("⏭️", "下一題")}</button>`);
+      : `<button type="button" class="btn ${big ? "btn-primary ls-big" : "btn-ghost"} zy-skip" data-act="zy-next">${ico("➡️", "下一題")}</button>`);
     const row = (inner, wide) => `<div class="btn-row zy-row${wide ? " zy-row-go" : ""}">${inner}</div>`;
     if (tapStep || zy.phase === "wait") return row(again + next(gotIt || zy.phase === "wait"), gotIt || zy.phase === "wait");
     if (listening) {
