@@ -58,6 +58,8 @@
     shopRoom: "這裡買東西，布置房間。",
     shopYard: "這裡買東西，布置院子。",
     shopYardShut: "院子還沒打開。按下面的金幣，就可以打開。",
+    askBuy: "要買這個嗎？",
+    askOpenRoom: "要用金幣打開院子嗎？",
     needTask: "先做一個小任務，再來玩。",
     homePractice: "說話練習，點星星開始。",
     homeTreasure: "打開今天的寶盒吧。",

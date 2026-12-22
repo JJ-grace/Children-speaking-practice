@@ -741,6 +741,7 @@
       family: renderFamily,
     };
     const view = views[S.route] || renderHome;
+    if (S.route !== "shop") S.buyAsk = null;
     try {
       app.dataset.voice = S.voiceStatus || "pending";
       const bare = S.route === "who" || S.route === "add-profile" || S.route === "family";
@@ -3549,10 +3550,28 @@
       speech.speak(petsApi.lines.spin);
       return;
     }
-    if (act === "shop") { S.route = "shop"; S.shopRoom = ""; render(); speech.speak(shopLine()); return; }
+    if (act === "shop") { S.route = "shop"; S.shopRoom = ""; S.buyAsk = null; render(); speech.speak(shopLine()); return; }
     if (act === "collection") { S.route = "collection"; render(); return; }
-    if (act === "buy") { buyShop(el.dataset.id); return; }
-    if (act === "decor") { tapDecor(el.dataset.id); return; }
+    if (act === "buy") { askBuy("food", el.dataset.id); return; }
+    if (act === "decor") {
+      const item = capsuleApi.furnitureById(el.dataset.id);
+      const owned = (S.rewards.furniture || []).includes(el.dataset.id);
+      const shut = item && !capsuleApi.roomOpen(S.rewards, capsuleApi.spotById(item.spot).room);
+      if (!item || owned || shut) tapDecor(el.dataset.id);
+      else askBuy("decor", el.dataset.id);
+      return;
+    }
+    if (act === "buy-no") { S.buyAsk = null; render(); return; }
+    if (act === "buy-yes") {
+      const ask = S.buyAsk;
+      S.buyAsk = null;
+      if (!ask) { render(); return; }
+      if (ask.kind === "food") buyShop(ask.id);
+      else if (ask.kind === "decor") tapDecor(ask.id);
+      else if (ask.kind === "room") openRoom(ask.id);
+      else render();
+      return;
+    }
     if (act === "shop-tab") {
       const next = el.dataset.id === "home" ? "home" : "food";
       if (next === S.shopTab) return;
@@ -3568,7 +3587,11 @@
       speech.speak(shopLine());
       return;
     }
-    if (act === "open-room") { openRoom(el.dataset.id); return; }
+    if (act === "open-room") {
+      if (capsuleApi.roomOpen(S.rewards, el.dataset.id)) openRoom(el.dataset.id);
+      else askBuy("room", el.dataset.id);
+      return;
+    }
     if (act === "go-room") { goRoom(el.dataset.id); return; }
     if (act === "spin") { spinCapsule(); return; }
     if (act === "equip") { equipCapsule(el.dataset.id); return; }
@@ -4181,6 +4204,60 @@
           `).join("") : shopRooms()}
         </div>
         <p class="whisper">這裡沒有真的錢。金幣不夠的話，再練習一下就夠囉。</p>
+      </div>
+      ${S.buyAsk ? renderBuyAsk() : ""}
+    `;
+  }
+
+  // 商店 asks once before coins are spent: a big picture of the thing, its price, and two
+  // buttons, 買 (or 打開 for 院子) and 不要. Putting up or taking down a thing already bought
+  // costs nothing, so it is not asked.
+  function buyThing(kind, id) {
+    if (kind === "food") {
+      const item = capsuleApi.shop.find((row) => row.id === id);
+      return item ? { name: item.name, price: item.price, art: `<b class="buy-emoji">${item.emoji}</b>` } : null;
+    }
+    if (kind === "decor") {
+      const item = capsuleApi.furnitureById(id);
+      if (!item) return null;
+      const art = item.spot === "wall" ? `<i class="swatch ${esc(item.art)}"></i>` : furnitureArt.svg(item.art, "buy-art");
+      return { name: item.name, price: item.price, art };
+    }
+    if (kind === "room") {
+      const room = capsuleApi.roomById(id);
+      return room ? { name: room.name, price: room.price, art: `<span class="pet-stage ${roomClass(room.id)} buy-room" aria-hidden="true">${roomInner(room.id)}</span>` } : null;
+    }
+    return null;
+  }
+
+  function askBuy(kind, id) {
+    const thing = buyThing(kind, id);
+    if (!thing) return;
+    if ((Number(S.rewards.coins) || 0) < thing.price) {
+      speech.speak(petsApi.lines.needCoins);
+      return;
+    }
+    S.buyAsk = { kind, id };
+    render();
+    speech.speak(kind === "room" ? petsApi.lines.askOpenRoom : petsApi.lines.askBuy);
+  }
+
+  function renderBuyAsk() {
+    const ask = S.buyAsk;
+    const thing = buyThing(ask.kind, ask.id);
+    if (!thing) return "";
+    const yes = ask.kind === "room" ? `打開${esc(thing.name)}` : "買";
+    return `
+      <div class="overlay buy-overlay">
+        <div class="sheet buy-sheet" role="dialog" aria-label="${ask.kind === "room" ? `要打開${esc(thing.name)}嗎` : `要買${esc(thing.name)}嗎`}">
+          <div class="buy-pic">${thing.art}</div>
+          <b class="buy-name">${esc(thing.name)}</b>
+          <p class="buy-price">${icons.svg("coin")}${thing.price}</p>
+          <div class="buy-btns">
+            <button type="button" class="btn btn-ghost buy-no" data-act="buy-no">不要</button>
+            <button type="button" class="btn btn-primary buy-yes" data-act="buy-yes">${icons.svg("coin")}${yes}</button>
+          </div>
+        </div>
       </div>
     `;
   }
