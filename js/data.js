@@ -494,6 +494,121 @@
     return (host.BOBO && host.BOBO.contentBatches) || [];
   }
 
+  function zhuyinApi() {
+    if (side.zhuyin) return side.zhuyin;
+    if (typeof require === "function") {
+      try { return require("./zhuyin.js"); } catch (err) { /* browser: loaded before data.js */ }
+    }
+    const host = typeof globalThis !== "undefined" ? globalThis : {};
+    return (host.BOBO && host.BOBO.zhuyin) || null;
+  }
+
+  // Picture words that stay in 認識注音 only: colour swatches and number cards (they show a
+  // symbol, not a thing), 喔喔 (the rooster's call, for ㄛ) and 兒子 (a mother holding her son).
+  const PICTURE_ONLY_ZHUYIN = new Set([
+    "color-red", "color-blue", "color-green", "color-yellow", "color-black", "color-white",
+    "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+    "rooster", "son",
+  ]);
+  // Fine to say after 波波, but not something a child can name from the picture alone, so they
+  // are left out of 「這是什麼？」: people known by who they are to the child (a man is 爸爸 or 叔叔),
+  // actions (他在做什麼, not 這是什麼) and things that are hard to tell from a drawing.
+  const NOT_FOR_NAMING = new Set([
+    "dad", "auntie", "granny", "grandpa", "big-brother", "big-sister", "baby", "girl", "boy",
+    "twins", "children",
+    "hiking", "crying", "skiing", "eating-rice", "writing", "sleeping", "washing-hands", "drawing",
+    "injection", "tug-of-war", "running-fast", "race", "diving", "high-jump", "mailing-letter",
+    "picnic", "hide-and-seek", "playing-house", "stilts", "juggling", "human-pyramid", "recycling",
+    "judo", "bbq", "courier",
+    "universe", "germs", "dust", "wrinkles", "freckles", "fingerprint", "footprints", "shadow",
+    "checkered",
+  ]);
+
+  const INITIAL_FOCUS = {
+    ㄅ: ["bpm", "b", "b-p"], ㄆ: ["bpm", "p", "p-b"], ㄇ: ["bpm", "m", ""], ㄈ: ["bpm", "f", "f-b"],
+    ㄉ: ["dtnl", "d", "d-g"], ㄊ: ["dtnl", "t", "t-k"], ㄋ: ["dtnl", "n", "n-l"], ㄌ: ["dtnl", "l", "l-n"],
+    ㄍ: ["gkh", "g", "g-d"], ㄎ: ["gkh", "k", "k-t"], ㄏ: ["gkh", "h", "h-k"],
+    ㄐ: ["jqx", "j", "j-z"], ㄑ: ["jqx", "q", "q-j"], ㄒ: ["jqx", "x", "x-j"],
+    ㄓ: ["retro", "zh", "zh-z"], ㄔ: ["retro", "ch", "ch-c"], ㄕ: ["retro", "sh", "sh-s"], ㄖ: ["retro", "r", "r-l"],
+    ㄗ: ["dental", "z", "z-d"], ㄘ: ["dental", "c", "c-s"], ㄙ: ["dental", "s", "s-d"],
+  };
+  const TONE_OF = { "ˊ": 2, "ˇ": 3, "ˋ": 4, "˙": 5 };
+
+  // "ㄅㄧㄥ ㄑㄧˊ" → syllables in the bank's shape; null if the spelling does not fit the word.
+  function spellSyllables(text, spell) {
+    const chars = Array.from(text || "");
+    const parts = String(spell || "").trim().split(/\s+/);
+    if (!chars.length || parts.length !== chars.length) return null;
+    const out = [];
+    for (let k = 0; k < parts.length; k += 1) {
+      let part = parts[k];
+      let t = 1;
+      Array.from("ˊˇˋ˙").forEach((mark) => {
+        if (part.includes(mark)) {
+          t = TONE_OF[mark];
+          part = part.split(mark).join("");
+        }
+      });
+      const i = INITIAL_FOCUS[part[0]] ? part[0] : "";
+      const f = part.slice(i.length);
+      if (!i && !f) return null;
+      out.push({ ch: chars[k], i, f, t });
+    }
+    return out;
+  }
+
+  function addPictureWords() {
+    const api = zhuyinApi();
+    const list = (api && api.WORDS) || [];
+    const haveText = new Set(words.map((item) => item.text));
+    const haveKeyword = new Set(expression.map((item) => item.keyword));
+    list.forEach((entry) => {
+      if (!entry || !entry.key || !entry.word || PICTURE_ONLY_ZHUYIN.has(entry.key)) return;
+      const syllables = spellSyllables(entry.word, entry.spell);
+      if (!syllables) return;
+      const head = INITIAL_FOCUS[syllables[0].i];
+      const firstFinal = syllables[0].f || "";
+      const group = head ? head[0] : "vowel";
+      const focus = head ? head[1] : (/[ㄣㄥ]$/.test(firstFinal) ? "nasal" : "tone");
+      const difficulty = syllables.length >= 3 ? 2 : 1;
+      const pic = `zhuyin/${entry.pic}`;
+      const shade = tint[group] || "#F8E3B0";
+      if (!haveText.has(entry.word)) {
+        haveText.add(entry.word);
+        words.push({
+          id: `pw-${entry.key}`,
+          text: entry.word,
+          pic,
+          tint: shade,
+          group,
+          focus,
+          position: "initial",
+          pattern: head ? head[2] : "",
+          difficulty,
+          syllables,
+          picture: true,
+        });
+      }
+      if (!NOT_FOR_NAMING.has(entry.key) && !haveKeyword.has(entry.word)) {
+        haveKeyword.add(entry.word);
+        expression.push({
+          id: `pn-${entry.key}`,
+          pic,
+          tint: shade,
+          speak: "這是什麼？說給波波聽。",
+          parent: `目標是說出「${entry.word}」。`,
+          keyword: entry.word,
+          accept: [entry.word],
+          model: entry.word,
+          difficulty,
+          focus,
+          syllables,
+          picture: true,
+        });
+      }
+    });
+  }
+
   contentBatches().forEach((batch) => {
     (batch.words || []).forEach((word) => {
       if (!word || !word.id || words.some((item) => item.id === word.id || item.text === word.text)) return;
@@ -507,6 +622,14 @@
       if (item && item.id && !expression.some((have) => have.id === item.id)) expression.push(item);
     });
   });
+
+  // TY (2026-12-22): 「說話練習也可以用注音的圖片 增加說話練習的詞彙」. The picture words of 認識注音
+  // (js/zhuyin.js, drawn in img/zhuyin/) join 說話練習 twice over: as 跟波波說 words
+  // (picture: true, 「跟我說：斑馬」) and, for things a child can name from the picture, as
+  // 說一說 items (「這是什麼？說給波波聽。」; a miss gets 「我說一次，你跟著說：斑馬」).
+  // daily.js keeps them to two of the four words and one of the two 說一說 items a round, so the
+  // hand-made sound bank still comes every day. A word already in the bank keeps its bank entry.
+  addPictureWords();
 
   words.forEach((word) => {
     if (!word.difficulty) word.difficulty = 1;
