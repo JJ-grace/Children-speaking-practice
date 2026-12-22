@@ -531,3 +531,23 @@ test("圖片詞: a round asks words the child has not had lately", () => {
   assert.ok(z.seenWords(z.WORDS.map((w) => w.key), []).length <= 200);
   assert.deepEqual(z.seenWords(["nope", "dad"], [{ key: "crab" }, { key: "dad" }]), ["crab", "dad"]);
 });
+
+test("picture questions come up most (TY: 增加選圖片 或是 圖片選注音的出現率)", () => {
+  const zy = require("../js/zhuyin.js");
+  [1, 2, 3].forEach((level) => {
+    for (let i = 0; i < 50; i += 1) {
+      const round = zy.pickRound(level, Math.random, []);
+      const types = zy.randomSteps(round, Math.random, level, []).map((s) => s.type).filter((t) => t !== "meet" && t !== "say");
+      const count = (t) => types.filter((x) => x === t).length;
+      if (level === 1) {
+        assert.equal(count("sym2pic"), 3, "簡單: three 看注音選圖片");
+        assert.equal(count("find"), 1, "簡單: one 選字卡");
+      } else {
+        assert.equal(count("sym2pic"), 3, `${level}: three 看注音選圖片`);
+        assert.equal(count("pic2sym"), 3, `${level}: three 看圖片選注音`);
+        assert.equal(count("find"), 1);
+        assert.equal(count("spell"), 1);
+      }
+    }
+  });
+});
