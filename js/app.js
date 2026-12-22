@@ -915,6 +915,36 @@
     const setup = capsuleApi.roomSetup(S.rewards);
     const art = (spot) => (setup[spot] ? furnitureArt.svg(setup[spot].art, `piece spot-${spot}`) : "");
     if (room === "hatch") return hatchScene();
+    if (room === "beach") {
+      return `
+        <span class="beach-sea" aria-hidden="true"></span>
+        <span class="beach-sand" aria-hidden="true"></span>
+        ${setup["beach-sky"] ? art("beach-sky") : furnitureArt.svg("cloud", "yard-cloud")}
+        ${art("beach-left")}
+        ${art("beach-right")}
+        ${art("beach-toy")}
+      `;
+    }
+    if (room === "forest") {
+      return `
+        <span class="forest-ground" aria-hidden="true"></span>
+        ${furnitureArt.svg("bush", "forest-bush back")}
+        ${art("forest-sky")}
+        ${setup["forest-left"] ? art("forest-left") : furnitureArt.svg("bush", "yard-bush")}
+        ${art("forest-right")}
+        ${art("forest-toy")}
+      `;
+    }
+    if (room === "snow") {
+      return `
+        <span class="snow-ground" aria-hidden="true"></span>
+        <span class="snow-flakes" aria-hidden="true"></span>
+        ${art("snow-sky")}
+        ${art("snow-left")}
+        ${art("snow-right")}
+        ${art("snow-toy")}
+      `;
+    }
     if (room === "yard") {
       return `
         <span class="yard-ground" aria-hidden="true"></span>
@@ -942,13 +972,22 @@
   function roomClass(roomId) {
     const room = roomId || capsuleApi.currentRoom(S.rewards);
     if (room === "hatch") return "room-stage room-hatch";
-    if (room === "yard") return "room-stage room-yard";
+    if (["yard", "beach", "forest", "snow"].includes(room)) return `room-stage room-${room}`;
     const setup = capsuleApi.roomSetup(S.rewards);
     const theme = S.rewards.decor ? ` room-${esc(S.rewards.decor)}` : "";
     return `room-stage${theme}${setup.wall ? ` ${esc(setup.wall.art)}` : ""}`;
   }
 
-  // Two big buttons under the friend's home: 房間 and 院子. A shut 院子 shows a lock and its price.
+  // A small picture for each place, used on the ＞ ＜ arrows, in 「全部的家」 and to move a baby.
+  function placeIcon(id, cls) {
+    const c = `place-ico ${cls || ""}`;
+    if (id === "home") return `<span class="${c}">${icons.svg("home")}</span>`;
+    if (id === "hatch") return `<span class="${c}">${eggArt.svg("go-hatch", "")}</span>`;
+    const art = { yard: "tree", beach: "parasol", forest: "pine", snow: "snowman" }[id];
+    return `<span class="${c}">${furnitureArt.svg(art, "")}</span>`;
+  }
+
+  // Big buttons under the friend's home, one for each place. A shut place shows a lock and its price.
   function roomSwitch() {
     const here = capsuleApi.currentRoom(S.rewards);
     return `
@@ -958,7 +997,7 @@
           const on = here === room.id;
           return `
             <button type="button" class="room-btn${on ? " on" : ""}${open ? "" : " shut"}" data-act="go-room" data-id="${esc(room.id)}" aria-pressed="${on ? "true" : "false"}" aria-label="${esc(room.name)}${open ? "" : `，還沒打開，${room.price} 枚金幣`}">
-              ${room.id === "yard" ? furnitureArt.svg("tree", "room-btn-art") : icons.svg("home")}
+              ${placeIcon(room.id, "room-btn-art")}
               <b>${esc(room.name)}</b>
               ${open ? "" : `<small>${icons.svg("lock")}${room.price}</small>`}
             </button>
@@ -984,22 +1023,25 @@
     ];
     const place = here();
     const waitingStickers = stickerBook.waitingCount(data, S.rewards);
-    const baby = place === "yard" ? eggsApi.yardBaby(S.rewards, true) : null;
+    const baby = eggsApi.BABY_ROOMS.includes(place) ? eggsApi.babyIn(S.rewards, place, openRooms()) : null;
+    let tag = `<b>${esc(pet.name)}</b><span>${esc(level.name)}</span>`;
+    let tagClass = "";
     let stage = `
             ${roomInner(place)}
-            <span class="pet-tag"><b>${esc(pet.name)}</b><span>${esc(level.name)}</span></span>
             <div class="bobo-wrap float">${petArt(S.petMood || "happy")}</div>`;
     let tap = `data-act="pet-tap" aria-label="拍拍${esc(pet.name)}，去牠的家。左右滑可以換地方"`;
     if (place === "hatch") {
       const egg = eggsApi.currentEgg(S.rewards);
       stage = `
-            ${roomInner(place)}
-            <span class="pet-tag hatch-tag">${eggArt.svg("egg", "tag-egg")}${egg ? eggBar("mini") : ""}</span>`;
+            ${roomInner(place)}`;
+      tag = `${eggArt.svg("egg", "tag-egg")}${egg ? eggBar("mini") : ""}`;
+      tagClass = " hatch-tag";
       tap = `data-act="hatch" aria-label="孵蛋房間，點一下進去"`;
     } else if (baby) {
+      tag = `<b>${esc(baby.name)}</b>`;
+      tagClass = baby.rare ? " rare" : "";
       stage = `
             ${roomInner(place)}
-            <span class="pet-tag${baby.rare ? " rare" : ""}"><b>${esc(baby.name)}</b></span>
             <div class="bobo-wrap float baby-wrap${S.babyJump === baby.egg ? " hop" : ""}">${babyArt(baby, S.babyJump === baby.egg ? "jump" : "happy")}</div>`;
       tap = `data-act="baby-tap" data-id="${esc(baby.egg)}" aria-label="${esc(baby.name)}"`;
     }
@@ -1008,6 +1050,7 @@
         <div class="pet-stage-wrap">
           <button type="button" class="pet-stage ${roomClass(place)}${S.roomSlide ? ` slide-${S.roomSlide}` : ""}" ${tap} data-swipe="room">${stage}
           </button>
+          <button type="button" class="pet-tag${tagClass}" data-act="room-map" aria-label="全部的家">${tag}<span class="tag-map" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
           <button type="button" class="feed-badge" data-act="nest" aria-label="餵${esc(pet.name)}${fruit ? `，有 ${fruit} 個水果` : ""}">
             ${icons.svg("apple")}${fruit ? `<b class="feed-count">${fruit}</b>` : ""}
           </button>
@@ -1039,6 +1082,7 @@
         </div>
         ${S.voiceNote ? `<p class="whisper">${esc(S.voiceNote)}</p>` : ""}
       </div>
+      ${S.roomMap ? renderRoomMap() : ""}
     `;
   }
 
@@ -3584,6 +3628,18 @@
     if (act === "care") { askCare(el.dataset.id); return; }
     if (act === "baby-move") { moveBaby(el.dataset.id, el.dataset.to); return; }
     if (act === "baby-tap") { tapBaby(el.dataset.id); return; }
+    if (act === "baby-where") { S.movePick = el.dataset.id; render(); speech.speak(eggsApi.lines.pickPlace); return; }
+    if (act === "move-close") { S.movePick = ""; render(); return; }
+    if (act === "room-map") { S.roomMap = true; render(); speech.speak(petsApi.lines.roomMap); return; }
+    if (act === "map-close") { S.roomMap = false; render(); return; }
+    if (act === "map-go") {
+      S.roomMap = false;
+      const id = el.dataset.id;
+      if (id === here()) { render(); return; }
+      goPlace(id, "tap");
+      if (S.route === "home" && here() !== id) render();
+      return;
+    }
     if (act === "hatch-ok") {
       clearTimeout(S.hatchTimer);
       S.hatching = null;
@@ -4277,7 +4333,7 @@
     }
     S.buyAsk = { kind, id };
     render();
-    speech.speak(kind === "room" ? petsApi.lines.askOpenRoom : petsApi.lines.askBuy);
+    speech.speak(kind === "room" ? petsApi.roomLine(id, "ask") : petsApi.lines.askBuy);
   }
 
   // 買 and 不要 must be told apart without reading: green with a big tick, red with a big cross.
@@ -4313,8 +4369,8 @@
     if (S.shopTab === "egg") return eggsApi.lines.shopEgg;
     if (S.shopTab !== "home") return petsApi.lines.shopFood;
     const room = shopRoomPicked();
-    if (!capsuleApi.roomOpen(S.rewards, room)) return petsApi.lines.shopYardShut;
-    return room === "yard" ? petsApi.lines.shopYard : petsApi.lines.shopRoom;
+    if (!capsuleApi.roomOpen(S.rewards, room)) return petsApi.roomLine(room, "shopShut");
+    return petsApi.roomLine(room, "shop");
   }
 
   // 布置家: pick 房間 or 院子 first, by a small picture of each place.
@@ -4391,19 +4447,30 @@
     store.saveRewards(S.rewards);
     S.petMood = "jump";
     render();
-    speech.speak(petsApi.lines.yardOpen);
+    speech.speak(petsApi.roomLine(id, "open"));
     chime("got");
   }
 
   // Where the home picture can be: 房間, 院子 once it is open, and the 孵蛋房間 once there is an
   // egg. A shut 院子 comes last, with a lock, so the arrow still shows it can be opened.
   function places() {
-    const yardOpen = capsuleApi.roomOpen(S.rewards, "yard");
+    // Open places in a fixed order (房間, 孵蛋房間, 院子, 海邊, 森林, 雪地), then the cheapest shut
+    // place with a lock, so the arrow still shows there is more to open. 「全部的家」 shows them all.
     const list = ["home"];
-    if (yardOpen) list.push("yard");
     if (eggsApi.hatchOpen(S.rewards)) list.push("hatch");
-    if (!yardOpen) list.push("yard");
+    const shut = [];
+    capsuleApi.ROOMS.forEach((room) => {
+      if (room.id === "home") return;
+      if (capsuleApi.roomOpen(S.rewards, room.id)) list.push(room.id);
+      else shut.push(room.id);
+    });
+    if (shut.length) list.push(shut[0]);
     return list;
+  }
+
+  // The places a baby can live in that are open now.
+  function openRooms() {
+    return eggsApi.BABY_ROOMS.filter((id) => capsuleApi.roomOpen(S.rewards, id));
   }
 
   function placeOpen(id) {
@@ -4431,7 +4498,7 @@
     const at = order.indexOf(here());
     const arrow = (id, side) => {
       const open = placeOpen(id);
-      return `<button type="button" class="room-arrow ${side}${open ? "" : " shut"}" data-act="go-room" data-id="${esc(id)}" aria-label="去${esc(placeName(id))}${open ? "" : "，還沒打開"}"><i aria-hidden="true">${side === "next" ? "›" : "‹"}</i>${open ? "" : `<span class="room-arrow-lock">${icons.svg("lock")}</span>`}</button>`;
+      return `<button type="button" class="room-arrow ${side}${open ? "" : " shut"}" data-act="go-room" data-id="${esc(id)}" aria-label="去${esc(placeName(id))}${open ? "" : "，還沒打開"}">${placeIcon(id, "arrow-ico")}<i aria-hidden="true">${side === "next" ? "›" : "‹"}</i>${open ? "" : `<span class="room-arrow-lock">${icons.svg("lock")}</span>`}</button>`;
     };
     const prev = at > 0 ? order[at - 1] : null;
     const next = order[at + 1] || null;
@@ -4441,7 +4508,7 @@
   // Go to a place. how: "tap" (an arrow or a button) or "swipe". A shut 院子 takes a tap to the
   // shop to open it; a swipe only shakes the picture and says how to open it.
   function goPlace(id, how) {
-    if (!["home", "yard", "hatch"].includes(id) || id === here()) return;
+    if (!(id === "hatch" || capsuleApi.roomById(id)) || id === here()) return;
     if (!placeOpen(id)) {
       if (id === "hatch") return;
       if (how === "swipe") {
@@ -4454,7 +4521,7 @@
         S.route = "shop";
         render();
       }
-      speech.speak(petsApi.lines.yardShut);
+      speech.speak(petsApi.roomLine(id, "shut"));
       return;
     }
     const order = places();
@@ -4465,7 +4532,7 @@
     S.roomSlide = how === "swipe" ? (step > 0 ? "left" : "right") : "";
     render();
     S.roomSlide = "";
-    speech.speak(id === "hatch" ? eggsApi.lines.goHatch : id === "yard" ? petsApi.lines.goYard : petsApi.lines.goRoom);
+    speech.speak(id === "hatch" ? eggsApi.lines.goHatch : petsApi.roomLine(id, "go"));
     chime("got");
   }
 
@@ -4485,7 +4552,7 @@
     const result = capsuleApi.tapFurniture(S.rewards, id);
     if (result.did === "unknown") return;
     if (result.did === "shut") {
-      speech.speak(petsApi.lines.yardShut);
+      speech.speak(petsApi.roomLine(capsuleApi.spotById(result.item.spot).room, "shut"));
       return;
     }
     if (result.did === "short") {
@@ -4522,7 +4589,7 @@
     const egg = eggsApi.currentEgg(S.rewards);
     const used = egg ? eggsApi.careCounts(S.rewards, egg) : {};
     const pct = eggsApi.progress(S.rewards, egg);
-    const waiting = eggsApi.babies(S.rewards, capsuleApi.roomOpen(S.rewards, "yard")).filter((b) => b.where === "hatch").slice(-3);
+    const waiting = eggsApi.babies(S.rewards, openRooms()).filter((b) => b.where === "hatch").slice(-3);
     const shake = S.hatching && S.hatching.phase === "wiggle";
     // The egg rocks gently from 50 % and hard from 75 % (and while it opens).
     const rock = shake || pct >= 75 ? " wobble" : pct >= 50 ? " wobble-soft" : "";
@@ -4546,8 +4613,9 @@
 
   // In the friend's home, a baby that lives in 院子 sits beside the friend there.
   function nestNeighbour() {
-    if (capsuleApi.currentRoom(S.rewards) !== "yard") return "";
-    const baby = eggsApi.yardBaby(S.rewards, true);
+    const room = capsuleApi.currentRoom(S.rewards);
+    if (!eggsApi.BABY_ROOMS.includes(room)) return "";
+    const baby = eggsApi.babyIn(S.rewards, room, openRooms());
     return baby ? `<span class="nest-baby" aria-hidden="true">${babyArt(baby, "happy")}</span>` : "";
   }
 
@@ -4577,26 +4645,81 @@
     `;
   }
 
-  // Every baby with one button that moves it: a tree to go to 院子, the egg's nest to come back.
+  // Every baby with one button that moves it. The button shows where the baby lives now; a tap
+  // opens big pictures of the places to choose from.
   function babyRow() {
-    const yardOpen = capsuleApi.roomOpen(S.rewards, "yard");
-    const list = eggsApi.babies(S.rewards, yardOpen);
+    const list = eggsApi.babies(S.rewards, openRooms());
     if (!list.length) return "";
     return `
       <div class="baby-row" role="group" aria-label="寶寶">
-        ${list.map((b) => {
-          const to = b.where === "yard" ? "hatch" : "yard";
-          const label = to === "yard" ? `${b.name}搬到院子` : `${b.name}回孵蛋房間`;
-          return `
-            <div class="baby-card${b.rare ? " rare" : ""}${b.where === "yard" ? " in-yard" : ""}">
+        ${list.map((b) => `
+            <div class="baby-card${b.rare ? " rare" : ""}${b.where !== "hatch" ? " in-room" : ""}">
               <button type="button" class="baby-pic" data-act="baby-tap" data-id="${esc(b.egg)}" aria-label="${esc(b.name)}">${babyArt(b, S.babyJump === b.egg ? "jump" : "happy")}</button>
-              <button type="button" class="baby-move to-${to}${to === "yard" && !yardOpen ? " shut" : ""}" data-act="baby-move" data-id="${esc(b.egg)}" data-to="${to}" aria-label="${esc(label)}${to === "yard" && !yardOpen ? "，院子還沒打開" : ""}">
-                ${eggArt.svg(to === "yard" ? "go-yard" : "go-hatch", "move-art")}${to === "yard" && !yardOpen ? `<span class="move-lock">${icons.svg("lock")}</span>` : ""}
+              <button type="button" class="baby-move" data-act="baby-where" data-id="${esc(b.egg)}" aria-label="${esc(b.name)}住在${esc(placeName(b.where))}，點一下換地方">
+                ${placeIcon(b.where, "move-art")}<span class="move-arrows" aria-hidden="true">⇄</span>
               </button>
             </div>
-          `;
-        }).join("")}
-        <button type="button" class="baby-album" data-act="collection" data-id="pets" aria-label="寵物圖鑑">${icons.svg("album")}</button>
+          `).join("")}
+        <button type="button" class="baby-album" data-act="collection" aria-label="寵物圖鑑">${icons.svg("album")}</button>
+      </div>
+    `;
+  }
+
+  // 寶寶要搬去哪裡: a big picture of each open place (with the baby living there, if any) and the
+  // 孵蛋房間. Shut places show a lock. Red ✗ closes it.
+  function renderMovePick() {
+    const egg = S.movePick;
+    const list = eggsApi.babies(S.rewards, openRooms());
+    const baby = list.find((b) => b.egg === egg);
+    if (!baby) return "";
+    const card = (id) => {
+      const open = id === "hatch" || capsuleApi.roomOpen(S.rewards, id);
+      const who = id === "hatch" ? null : list.find((b) => b.where === id);
+      const here = baby.where === id;
+      return `
+        <button type="button" class="place-card${here ? " here" : ""}${open ? "" : " shut"}" data-act="baby-move" data-id="${esc(egg)}" data-to="${esc(id)}" aria-label="${esc(placeName(id))}${open ? "" : "，還沒打開"}${who && !here ? `，${esc(who.name)}會換過來` : ""}">
+          <span class="pet-stage ${roomClass(id)} thumb-stage" aria-hidden="true">${id === "hatch" ? "" : roomInner(id)}${who ? `<span class="place-pet">${babyArt(who, "happy")}</span>` : ""}${open ? "" : `<span class="thumb-lock">${icons.svg("lock")}</span>`}</span>
+          <b>${placeIcon(id, "card-ico")}${esc(placeName(id))}</b>
+          ${here ? `<span class="thumb-check" aria-hidden="true">✓</span>` : ""}
+        </button>
+      `;
+    };
+    return `
+      <div class="overlay place-overlay">
+        <div class="sheet place-sheet" role="dialog" aria-label="${esc(baby.name)}要搬去哪裡">
+          <div class="place-head">${babyArt(baby, "happy")}</div>
+          <div class="place-grid">${eggsApi.BABY_ROOMS.map(card).join("")}${card("hatch")}</div>
+          <div class="buy-btns"><button type="button" class="buy-no" data-act="move-close" aria-label="不要搬">${BUY_NO}<span>不要</span></button></div>
+        </div>
+      </div>
+    `;
+  }
+
+  // 全部的家: every place, in order, with who lives there. A tap goes there; a shut place goes to
+  // the shop to open it. The place the child is in has a green frame.
+  function renderRoomMap() {
+    const list = eggsApi.babies(S.rewards, openRooms());
+    const now = here();
+    const ids = ["home"].concat(eggsApi.hatchOpen(S.rewards) ? ["hatch"] : []).concat(capsuleApi.ROOMS.filter((r) => r.id !== "home").map((r) => r.id));
+    return `
+      <div class="overlay place-overlay">
+        <div class="sheet place-sheet" role="dialog" aria-label="全部的家">
+          <div class="place-grid">
+            ${ids.map((id) => {
+              const open = placeOpen(id);
+              const room = capsuleApi.roomById(id);
+              const who = id === "home" ? "first" : list.find((b) => b.where === id);
+              const art = id === "hatch" ? "" : who === "first" ? `<span class="place-pet">${petArt("happy")}</span>` : who ? `<span class="place-pet">${babyArt(who, "happy")}</span>` : "";
+              return `
+                <button type="button" class="place-card${now === id ? " here" : ""}${open ? "" : " shut"}" data-act="map-go" data-id="${esc(id)}" aria-label="${esc(placeName(id))}${open ? "" : `，還沒打開，${room ? room.price : ""} 枚金幣`}">
+                  <span class="pet-stage ${roomClass(id)} thumb-stage" aria-hidden="true">${roomInner(id)}${art}${open ? "" : `<span class="thumb-lock">${icons.svg("lock")}</span>`}</span>
+                  <b>${placeIcon(id, "card-ico")}${esc(placeName(id))}${open || !room ? "" : `<small>${icons.svg("coin")}${room.price}</small>`}</b>
+                </button>
+              `;
+            }).join("")}
+          </div>
+          <div class="buy-btns"><button type="button" class="buy-no" data-act="map-close" aria-label="關起來">${BUY_NO}<span>關起來</span></button></div>
+        </div>
       </div>
     `;
   }
@@ -4610,6 +4733,7 @@
         ${babyRow()}
       </div>
       ${S.hatching ? renderHatching() : ""}
+      ${S.movePick ? renderMovePick() : ""}
       ${S.buyAsk ? renderBuyAsk() : ""}
     `;
   }
@@ -4629,7 +4753,7 @@
           <span class="hatch-baby-big">${babyArt(h.baby, "jump")}</span>
           ${eggArt.svg("egg-bottom", "hatch-shell bottom")}
           <b class="hatch-name">${h.baby.rare ? "★ " : ""}${esc(h.baby.name)}</b>
-          <span class="hatch-where" aria-hidden="true">${eggArt.svg(h.where === "yard" ? "go-yard" : "go-hatch", "move-art")}</span>
+          <span class="hatch-where" aria-hidden="true">${placeIcon(h.where, "move-art")}</span>
           <button type="button" class="buy-yes hatch-ok" data-act="hatch-ok" aria-label="好">${BUY_YES}<span>好</span></button>
         </div>
       </div>
@@ -4718,7 +4842,7 @@
     S.hatchTimer = setTimeout(() => {
       const result = eggsApi.hatch(S.rewards, {
         firstPet: currentPet().id,
-        yardOpen: capsuleApi.roomOpen(S.rewards, "yard"),
+        openRooms: openRooms(),
         rng: Math.random,
       });
       if (result.did !== "hatched") { S.hatching = null; render(); return; }
@@ -4730,27 +4854,27 @@
       speech.speak(eggsApi.hatchLine(result.baby));
       S.hatchTimer = setTimeout(() => {
         if (!S.hatching || S.hatching.baby !== result.baby) return;
-        speech.speak(result.where === "yard" ? eggsApi.lines.toYard : eggsApi.lines.waitHatch);
+        speech.speak(result.where === "hatch" ? eggsApi.lines.waitHatch : eggsApi.moveLine(result.where));
       }, 2600);
     }, 1700);
   }
 
   function moveBaby(egg, to) {
-    const yardOpen = capsuleApi.roomOpen(S.rewards, "yard");
-    const result = eggsApi.moveBaby(S.rewards, egg, to, yardOpen);
-    if (result.did === "shut") { goPlace("yard", "tap"); return; }
-    if (result.did !== "moved") return;
+    const result = eggsApi.moveBaby(S.rewards, egg, to, openRooms());
+    if (result.did === "shut") { S.movePick = ""; goPlace(to, "tap"); return; }
+    S.movePick = "";
+    if (result.did !== "moved") { render(); return; }
     S.rewards = result.rewards;
     store.saveRewards(S.rewards);
     S.babyJump = egg;
     render();
     S.babyJump = "";
-    speech.speak(to === "yard" ? eggsApi.lines.toYard : eggsApi.lines.backHatch);
+    speech.speak(eggsApi.moveLine(to));
     chime("got");
   }
 
   function tapBaby(egg) {
-    const baby = eggsApi.babies(S.rewards, capsuleApi.roomOpen(S.rewards, "yard")).find((b) => b.egg === egg);
+    const baby = eggsApi.babies(S.rewards, openRooms()).find((b) => b.egg === egg);
     if (!baby) return;
     S.babyJump = egg;
     render();

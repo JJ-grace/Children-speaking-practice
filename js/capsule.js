@@ -33,11 +33,16 @@
     { id: "shop-mango", kind: "food", ref: "mango", name: "芒果", emoji: "🥭", price: 10 },
   ];
 
-  // Places to decorate. 房間 is there from the start; 院子 opens once for ROOMS[1].price coins.
-  // 院子 is outdoors, so it shares no spot or piece with the room and looks different at once.
+  // Places to decorate. 房間 is there from the start; each other place opens once for its price.
+  // Each place has its own spots and pieces, so it looks different at once. One pet lives in each
+  // place (TY 2026-12-22: 房間要更多間 可以養更多寵物). The order here is the order on the home
+  // picture's ＞ ＜ and in 「全部的家」.
   const ROOMS = [
     { id: "home", name: "房間", price: 0 },
     { id: "yard", name: "院子", price: 60 },
+    { id: "beach", name: "海邊", price: 80 },
+    { id: "forest", name: "森林", price: 100 },
+    { id: "snow", name: "雪地", price: 120 },
   ];
 
   // Things to decorate the friend's room. Each sits in one fixed spot of a room, so a
@@ -57,6 +62,18 @@
     { id: "yard-right", name: "右邊", room: "yard" },
     { id: "lawn", name: "草地", room: "yard" },
     { id: "yard-toy", name: "小東西", room: "yard" },
+    { id: "beach-sky", name: "天空", room: "beach" },
+    { id: "beach-left", name: "左邊", room: "beach" },
+    { id: "beach-right", name: "右邊", room: "beach" },
+    { id: "beach-toy", name: "小東西", room: "beach" },
+    { id: "forest-sky", name: "天空", room: "forest" },
+    { id: "forest-left", name: "左邊", room: "forest" },
+    { id: "forest-right", name: "右邊", room: "forest" },
+    { id: "forest-toy", name: "小東西", room: "forest" },
+    { id: "snow-sky", name: "天空", room: "snow" },
+    { id: "snow-left", name: "左邊", room: "snow" },
+    { id: "snow-right", name: "右邊", room: "snow" },
+    { id: "snow-toy", name: "小東西", room: "snow" },
   ];
 
   const furniture = [
@@ -100,6 +117,42 @@
     { id: "y-bucket", spot: "yard-toy", art: "bucket", name: "小水桶", price: 10 },
     { id: "y-wateringcan", spot: "yard-toy", art: "wateringcan", name: "澆花器", price: 15 },
     { id: "y-mushroom", spot: "yard-toy", art: "mushroom", name: "小蘑菇", price: 10 },
+    { id: "b-sun", spot: "beach-sky", art: "sun", name: "太陽", price: 15 },
+    { id: "b-gull", spot: "beach-sky", art: "gull", name: "海鷗", price: 15 },
+    { id: "b-kite", spot: "beach-sky", art: "kite", name: "風箏", price: 20 },
+    { id: "b-parasol", spot: "beach-left", art: "parasol", name: "大陽傘", price: 25 },
+    { id: "b-surfboard", spot: "beach-left", art: "surfboard", name: "衝浪板", price: 30 },
+    { id: "b-palm", spot: "beach-left", art: "palm", name: "椰子樹", price: 40 },
+    { id: "b-deckchair", spot: "beach-right", art: "deckchair", name: "躺椅", price: 25 },
+    { id: "b-sandcastle", spot: "beach-right", art: "sandcastle", name: "沙堡", price: 30 },
+    { id: "b-boat", spot: "beach-right", art: "boat", name: "小帆船", price: 40 },
+    { id: "b-shell", spot: "beach-toy", art: "shell", name: "貝殼", price: 10 },
+    { id: "b-starfish", spot: "beach-toy", art: "starfish", name: "海星", price: 10 },
+    { id: "b-bucket", spot: "beach-toy", art: "bucket", name: "小水桶", price: 10 },
+    { id: "fo-bird", spot: "forest-sky", art: "bird", name: "小鳥", price: 15 },
+    { id: "fo-butterfly", spot: "forest-sky", art: "butterfly", name: "蝴蝶", price: 15 },
+    { id: "fo-moon", spot: "forest-sky", art: "moon", name: "月亮", price: 20 },
+    { id: "fo-pine", spot: "forest-left", art: "pine", name: "松樹", price: 30 },
+    { id: "fo-bigtree", spot: "forest-left", art: "tree", name: "大樹", price: 35 },
+    { id: "fo-treehouse", spot: "forest-left", art: "treehouse", name: "樹屋", price: 40 },
+    { id: "fo-logbench", spot: "forest-right", art: "logbench", name: "木頭椅", price: 25 },
+    { id: "fo-campfire", spot: "forest-right", art: "campfire", name: "營火", price: 30 },
+    { id: "fo-camptent", spot: "forest-right", art: "tent", name: "帳篷", price: 35 },
+    { id: "fo-flower", spot: "forest-toy", art: "flower", name: "小花", price: 10 },
+    { id: "fo-pinecone", spot: "forest-toy", art: "pinecone", name: "松果", price: 10 },
+    { id: "fo-shroom", spot: "forest-toy", art: "mushroom", name: "小蘑菇", price: 10 },
+    { id: "s-snowcloud", spot: "snow-sky", art: "snowcloud", name: "下雪的雲", price: 15 },
+    { id: "s-moon", spot: "snow-sky", art: "moon", name: "月亮", price: 20 },
+    { id: "s-aurora", spot: "snow-sky", art: "aurora", name: "極光", price: 30 },
+    { id: "s-snowman", spot: "snow-left", art: "snowman", name: "雪人", price: 30 },
+    { id: "s-xmastree", spot: "snow-left", art: "xmastree", name: "聖誕樹", price: 35 },
+    { id: "s-igloo", spot: "snow-left", art: "igloo", name: "冰屋", price: 40 },
+    { id: "s-stove", spot: "snow-right", art: "stove", name: "暖暖爐", price: 25 },
+    { id: "s-sled", spot: "snow-right", art: "sled", name: "雪橇", price: 30 },
+    { id: "s-rink", spot: "snow-right", art: "rink", name: "溜冰場", price: 35 },
+    { id: "s-snowball", spot: "snow-toy", art: "snowball", name: "雪球", price: 10 },
+    { id: "s-mittens", spot: "snow-toy", art: "mittens", name: "手套", price: 10 },
+    { id: "s-cocoa", spot: "snow-toy", art: "cocoa", name: "熱可可", price: 15 },
   ];
 
   function roomById(id) {

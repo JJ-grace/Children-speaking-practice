@@ -1989,3 +1989,104 @@ body {
   .book-tray { width: 104px; height: 72px; }
   .book-tray b { font-size: 2.6rem; }
 }
+
+/* ---------- 海邊、森林、雪地 (TY 2026-12-22: 房間要更多間 可以養更多寵物；家具還是賣一下) ---------- */
+.room-stage.room-beach, .home-screen .pet-stage.room-stage.room-beach { background: linear-gradient(#cfe8fb, #eaf6ff 52%); }
+.beach-sea {
+  position: absolute; left: 0; right: 0; bottom: 30%; height: 18%;
+  background: #8fd0ea;
+  box-shadow: inset 0 4px 0 #fff;
+}
+.beach-sand {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 30%;
+  background: #f7e1a8;
+  border-top: 3px solid #efcf86;
+}
+.room-stage.room-forest, .home-screen .pet-stage.room-stage.room-forest { background: linear-gradient(#e2f2da, #f2f9ec 70%); }
+.forest-ground {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 30%;
+  background: #b9dca3;
+  border-top: 3px solid #97c47f;
+}
+.forest-bush.back { position: absolute; right: 6%; bottom: 24%; width: 16%; max-width: 62px; height: auto; }
+.room-stage.room-snow, .home-screen .pet-stage.room-stage.room-snow { background: linear-gradient(#dbe6f7, #f1f5fc 70%); }
+.snow-ground {
+  position: absolute; left: -4%; right: -4%; bottom: 0; height: 32%;
+  background: #fff;
+  border-top: 3px solid #d3e0f0;
+  border-radius: 50% 50% 0 0 / 22% 22% 0 0;
+}
+.snow-flakes {
+  position: absolute; inset: 0 0 32% 0;
+  background-image: radial-gradient(circle, #fff 0 2.2px, transparent 2.6px), radial-gradient(circle, #fff 0 1.6px, transparent 2px);
+  background-size: 46px 40px, 30px 34px;
+  background-position: 6px 4px, 20px 18px;
+  opacity: 0.9;
+}
+.room-stage .spot-beach-sky, .room-stage .spot-forest-sky, .room-stage .spot-snow-sky { top: 6%; right: 8%; width: 17%; max-width: 66px; }
+.room-stage .spot-snow-sky.piece-aurora { top: 4%; right: 3%; width: 70%; max-width: 270px; }
+.room-stage .spot-snow-sky.piece-snowcloud, .room-stage .spot-beach-sky.piece-gull { width: 21%; max-width: 80px; }
+.room-stage .spot-beach-left, .room-stage .spot-forest-left, .room-stage .spot-snow-left { bottom: 16%; left: 3%; width: 25%; max-width: 100px; }
+.room-stage .spot-beach-left.piece-surfboard { width: 11%; max-width: 44px; }
+.room-stage .spot-snow-left.piece-igloo { width: 32%; max-width: 128px; }
+.room-stage .spot-beach-right, .room-stage .spot-forest-right, .room-stage .spot-snow-right { bottom: 14%; right: 3%; width: 28%; max-width: 112px; }
+.room-stage .spot-snow-right.piece-rink { bottom: 5%; right: 2%; width: 36%; max-width: 140px; }
+.room-stage .spot-snow-right.piece-stove { width: 17%; max-width: 66px; }
+.room-stage .spot-beach-toy, .room-stage .spot-forest-toy, .room-stage .spot-snow-toy { bottom: 5%; left: 70%; width: 10%; max-width: 42px; z-index: 3; }
+.room-stage .spot-snow-toy.piece-snowball, .room-stage .spot-snow-toy.piece-mittens { width: 13%; max-width: 52px; }
+
+/* A small picture for each place: on the arrows, in 「全部的家」 and to move a baby. */
+.place-ico { display: inline-grid; place-items: center; flex: none; }
+.place-ico svg { width: 100%; height: 100%; }
+.room-btn .place-ico { width: 30px; height: 30px; }
+/* The arrows show the place they go to, with a small ‹ › at the edge. */
+.room-arrow { width: 56px; height: 56px; margin-top: -44px; }
+.room-arrow .arrow-ico { width: 34px; height: 34px; }
+.room-arrow i { position: absolute; top: 50%; margin-top: -14px; font-size: 1.6rem; line-height: 1; color: var(--teal); }
+.room-arrow.next i { right: 1px; }
+.room-arrow.prev i { left: 1px; }
+.room-arrow.next .arrow-ico { margin-left: -6px; }
+.room-arrow.prev .arrow-ico { margin-right: -6px; }
+/* The name tag is a button: a tap opens 「全部的家」. Four small squares say there is more. */
+.pet-tag { font: inherit; cursor: pointer; touch-action: manipulation; }
+.home-screen .pet-stage-wrap > .pet-tag { position: absolute; top: 14px; left: 14px; z-index: 3; align-items: center; }
+.tag-map { display: inline-grid; grid-template-columns: 7px 7px; gap: 2px; margin-left: 4px; }
+.tag-map i { width: 7px; height: 7px; border-radius: 2px; background: var(--teal); opacity: 0.75; }
+/* 全部的家 and 寶寶要搬去哪裡: a grid of places. */
+.place-overlay { place-items: center; }
+.place-sheet { align-items: stretch; gap: 10px; max-height: calc(100dvh - 32px); overflow: auto; }
+.place-head { display: grid; place-items: center; }
+.place-head .pet-art { width: 72px; }
+.place-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.place-card {
+  position: relative;
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 4px; border: 1.5px solid #eadbc6; border-radius: 18px;
+  background: #fff; font: inherit; color: var(--ink);
+  touch-action: manipulation;
+}
+.place-card.here { border: 3px solid var(--teal); background: #e7f5f1; }
+.place-card .thumb-stage { position: relative; min-height: 0; height: 78px; padding: 0; border-radius: 14px; overflow: hidden; pointer-events: none; }
+.place-card.shut .thumb-stage > :not(.thumb-lock) { filter: grayscale(0.6) opacity(0.6); }
+.place-card .thumb-lock .ico { width: 34px; height: 34px; }
+.place-card b { display: inline-flex; align-items: center; justify-content: center; gap: 4px; font-size: 1rem; }
+.place-card b small { display: inline-flex; align-items: center; gap: 2px; color: var(--soft); font-size: 0.9rem; }
+.place-card b small .ico { width: 16px; height: 16px; }
+.place-card .card-ico { width: 24px; height: 24px; }
+.place-pet { position: absolute; left: 50%; bottom: 4px; width: 56px; transform: translateX(-50%); z-index: 2; }
+.place-sheet .buy-btns .buy-no { min-height: 70px; }
+/* The baby's move button: where it lives now, and ⇄. */
+.baby-card.in-room { background: #eef8e9; }
+.baby-move { background: #f8e2b8; box-shadow: 0 3px 0 #e8c584; display: flex; align-items: center; justify-content: center; gap: 2px; }
+.baby-move .move-art { width: 30px; height: 30px; }
+.move-arrows { font-size: 1.1rem; font-weight: 900; color: #7b5a45; }
+/* 商店 布置家: five places now, so the pictures scroll sideways. */
+.room-pick { overflow-x: auto; padding: 4px 2px 6px; -webkit-overflow-scrolling: touch; }
+.room-pick .room-thumb { flex: 0 0 112px; }
+/* 寵物的家: one small button for each place. */
+.room-switch { gap: 6px; flex-wrap: wrap; }
+.room-switch .room-btn { flex: 1 1 56px; min-height: 56px; flex-direction: column; gap: 2px; padding: 4px; font-size: 0.85rem; }
+@media (max-height: 620px) {
+  .place-card .thumb-stage { height: 62px; }
+  .place-sheet .buy-btns .buy-no { min-height: 60px; }
+}

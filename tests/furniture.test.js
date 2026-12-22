@@ -20,25 +20,57 @@ function freshStore() {
 const loadAs = (saved) => { const box = freshStore(); box.saveRewards(saved); return box.loadRewards(); };
 const rich = () => loadAs({ coins: 100 });
 
-test("the room has 24 pieces across 8 spots and 院子 16 across 6, each spot with at least two", () => {
+test("the room has 24 pieces across 8 spots, 院子 16 across 6, and 海邊、森林、雪地 12 across 4 each", () => {
   const count = (room) => cap.furniture.filter((f) => cap.spotById(f.spot).room === room).length;
-  assert.equal(cap.furniture.length, 40);
+  assert.equal(cap.furniture.length, 76);
   assert.equal(count("home"), 24);
   assert.equal(count("yard"), 16);
+  for (const room of ["beach", "forest", "snow"]) {
+    assert.equal(count(room), 12, room);
+    assert.equal(cap.spotsIn(room).length, 4, room);
+  }
   assert.equal(cap.spotsIn("home").length, 8);
   assert.equal(cap.spotsIn("yard").length, 6);
   const spots = cap.SPOTS.map((spot) => spot.id);
-  assert.equal(new Set(spots).size, 14);
+  assert.equal(new Set(spots).size, 26);
   for (const spot of spots) {
     assert.ok(cap.furniture.filter((f) => f.spot === spot).length >= 2, spot);
   }
   const ids = new Set(cap.furniture.map((f) => f.id));
-  assert.equal(ids.size, 40);
+  assert.equal(ids.size, 76);
   for (const f of cap.furniture) {
-    assert.ok(f.price > 0 && f.name, f.id);
+    assert.ok(f.price > 0 && f.price <= 40 && f.name, f.id);
     assert.ok(cap.spotById(f.spot), f.id);
     if (f.spot === "wall") continue;
     assert.match(art.svg(f.art), /<svg[^>]*viewBox/, `${f.art} has a drawing`);
+  }
+});
+
+test("海邊 80, 森林 100, 雪地 120 open like 院子, and each new spot has a place in the stylesheet (TY: 房間要更多間)", () => {
+  assert.deepEqual(cap.ROOMS.map((r) => [r.id, r.price]), [["home", 0], ["yard", 60], ["beach", 80], ["forest", 100], ["snow", 120]]);
+  const css = fs.readFileSync(path.join(__dirname, "..", "css", "app.css"), "utf8");
+  for (const room of ["beach", "forest", "snow"]) {
+    assert.match(css, new RegExp(`\\.room-stage\\.room-${room}`), room);
+    for (const spot of cap.spotsIn(room)) assert.match(css, new RegExp(`\\.room-stage \\.spot-${spot.id}[ ,]`), spot.id);
+    let r = loadAs({ coins: 500 });
+    const opened = cap.openRoom(r, room);
+    assert.equal(opened.did, "opened");
+    assert.equal(opened.rewards.coins, 500 - cap.roomById(room).price);
+    assert.equal(cap.currentRoom(opened.rewards), room);
+    r = opened.rewards;
+    const piece = cap.furniture.find((f) => cap.spotById(f.spot).room === room);
+    const bought = cap.tapFurniture(r, piece.id);
+    assert.equal(bought.did, "bought");
+    assert.equal(cap.roomSetup(bought.rewards)[piece.spot].id, piece.id);
+    assert.equal(cap.tapFurniture(loadAs({ coins: 500 }), piece.id).did, "shut", "a shut place sells nothing");
+  }
+  const pets = require("../js/pets.js");
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "audio", "manifest.json"), "utf8")).byText;
+  for (const room of ["yard", "beach", "forest", "snow"]) {
+    for (const kind of ["go", "open", "shut", "shop", "shopShut", "ask"]) {
+      const line = pets.roomLine(room, kind);
+      assert.ok(line && manifest[line], `${room} ${kind}`);
+    }
   }
 });
 
