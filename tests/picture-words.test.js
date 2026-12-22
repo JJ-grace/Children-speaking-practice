@@ -31,8 +31,8 @@ test("picture words come from 認識注音, drawn, spelled as there, and not twi
   assert.equal(data.words.find((word) => word.text === "老虎").id, "tiger");
 });
 
-test("colour swatches, number cards, 喔喔 and 兒子 stay in 認識注音; people and actions are not named", () => {
-  ["color-red", "two", "seven", "rooster", "son"].forEach((key) => {
+test("colour swatches, number cards, 喔喔, 兒子 and the family portrait stay in 認識注音; people and actions are not named", () => {
+  ["color-red", "two", "seven", "rooster", "son", "family-mom", "family-grandma"].forEach((key) => {
     assert.ok(!data.wordsById[`pw-${key}`], key);
     assert.ok(!data.expressionById[`pn-${key}`], key);
   });

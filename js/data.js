@@ -504,11 +504,13 @@
   }
 
   // Picture words that stay in 認識注音 only: colour swatches and number cards (they show a
-  // symbol, not a thing), 喔喔 (the rooster's call, for ㄛ) and 兒子 (a mother holding her son).
+  // symbol, not a thing), 喔喔 (the rooster's call, for ㄛ), 兒子 (a mother holding her son) and
+  // the family portrait whose ringed person is 媽媽、弟弟、妹妹 or 奶奶.
   const PICTURE_ONLY_ZHUYIN = new Set([
     "color-red", "color-blue", "color-green", "color-yellow", "color-black", "color-white",
     "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
     "rooster", "son",
+    "family-mom", "family-little-brother", "family-little-sister", "family-grandma",
   ]);
   // Fine to say after 波波, but not something a child can name from the picture alone, so they
   // are left out of 「這是什麼？」: people known by who they are to the child (a man is 爸爸 or 叔叔),
