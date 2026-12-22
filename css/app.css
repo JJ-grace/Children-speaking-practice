@@ -1586,3 +1586,6 @@ body {
 .zy .progress .whisper { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .zy .progress .dots { flex: none; gap: 4px; }
 .zy .progress .dots i { width: 10px; height: 10px; }
+/* Both buttons of a row are exactly as tall (TY: 再聽一次 和下一題 按鈕高度不同). */
+.zy-row { align-items: stretch; }
+.zy-row .btn { height: 100%; margin-bottom: 4px; }
