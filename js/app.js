@@ -2528,7 +2528,7 @@
       <article class="miss-card">
         <p><strong>${esc(item.target || "這一題")}</strong>　${esc(item.count)} 次</p>
         <p class="whisper">${item.lastDate ? esc(item.lastDate) : ""}${item.heard ? `　聽到：${esc(item.heard)}` : ""}</p>
-        ${item.targetZhuyin ? `<p class="zhuyin">${esc(item.targetZhuyin)}${item.pattern ? `　<span>${esc(item.pattern)}</span>` : ""}</p>` : ""}
+        ${item.pattern ? `<p class="miss-pattern">可能說成：<span>${esc(item.pattern)}</span></p>` : ""}
         <div class="mark-row">
           <button type="button" class="btn btn-tiny" data-act="replay-item" data-id="${esc(item.itemId)}" data-kind="${esc(item.area)}">再聽</button>
           ${item.focus ? `<button type="button" class="btn btn-tiny" data-act="focus-miss" data-id="${esc(item.focus)}">多練 ${esc(focusLabel(item.focus))}</button>` : ""}
