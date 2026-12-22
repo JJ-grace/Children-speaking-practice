@@ -184,7 +184,7 @@ test("old saves without rooms still load, in 房間", () => {
 test("the new 院子 sentences have HsiaoChen recordings", () => {
   const pets = require("../js/pets.js");
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "audio", "manifest.json"), "utf8")).byText;
-  for (const key of ["goYard", "goRoom", "yardOpen", "yardShut", "shopFood", "shopRoom", "shopYard", "shopYardShut"]) {
+  for (const key of ["goYard", "goRoom", "yardOpen", "yardShut", "shopFood", "shopRoom", "shopYard", "shopYardShut", "askBuy", "askOpenRoom"]) {
     const line = pets.lines[key];
     assert.ok(manifest[line], line);
     assert.ok(fs.statSync(path.join(__dirname, "..", manifest[line])).size > 400, line);
@@ -230,4 +230,21 @@ test("on the home screen a ＞ / ＜ on the picture changes place, and swiping s
   assert.doesNotMatch(swipe, /S\.route = "shop"/, "a swipe never leaves the home screen");
   assert.match(src, /el\.dataset\.swipe\) \{ swipedAt = 0; return; \}/, "a swipe is not also a tap");
   assert.match(css, /\[data-swipe="room"\] \{ touch-action: pan-y; \}/);
+});
+
+test("the shop asks once before spending coins: 點心, a new piece, or opening 院子", () => {
+  const src = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
+  const tap = src.slice(src.indexOf('act === "buy"'), src.indexOf('act === "shop-tab"'));
+  assert.match(tap, /askBuy\("food"/, "點心 asks first");
+  assert.match(tap, /askBuy\("decor"/, "a new piece asks first");
+  assert.match(tap, /owned \|\| shut\) tapDecor/, "a piece already bought is put up or away without asking");
+  assert.match(src, /askBuy\("room"/, "opening 院子 asks first");
+  const yes = tap.slice(tap.indexOf('act === "buy-yes"'));
+  assert.match(yes, /buyShop\(ask\.id\)/);
+  assert.match(yes, /tapDecor\(ask\.id\)/);
+  const ask = src.slice(src.indexOf("function askBuy("), src.indexOf("function renderBuyAsk("));
+  assert.match(ask, /needCoins/, "too few coins says so and shows no question");
+  const sheet = src.slice(src.indexOf("function renderBuyAsk("), src.indexOf("function shopRoomPicked("));
+  assert.match(sheet, /data-act="buy-yes"/);
+  assert.match(sheet, /data-act="buy-no"/);
 });

@@ -1589,3 +1589,18 @@ body {
 /* Both buttons of a row are exactly as tall (TY: 再聽一次 和下一題 按鈕高度不同). */
 .zy-row { align-items: stretch; }
 .zy-row .btn { height: 100%; margin-bottom: 4px; }
+
+/* 商店: asked once before coins are spent. Big picture, price, and two big buttons side by side. */
+.buy-overlay { place-items: center; }
+.buy-sheet { align-items: center; gap: 8px; padding: 20px 18px 18px; max-height: calc(100dvh - 32px); overflow: auto; }
+.buy-pic { display: grid; place-items: center; width: 150px; height: 120px; }
+.buy-pic .buy-art { width: 140px; height: 110px; }
+.buy-pic .swatch { display: block; width: 120px; height: 100px; border-radius: 18px; border: 1.5px solid var(--line); }
+.buy-pic .buy-emoji { font-size: 5rem; line-height: 1; }
+.buy-pic .buy-room { width: 150px; min-height: 0; height: 110px; padding: 0; border-radius: 18px; pointer-events: none; }
+.buy-name { font-size: 1.5rem; }
+.buy-price { margin: 0; display: inline-flex; align-items: center; gap: 4px; font-size: 1.3rem; font-weight: 800; }
+.buy-price .ico { width: 28px; height: 28px; }
+.buy-btns { display: flex; gap: 10px; width: 100%; margin-top: 6px; }
+.buy-btns .btn { flex: 1; min-height: 64px; font-size: 1.3rem; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.buy-btns .btn .ico { width: 28px; height: 28px; }
