@@ -111,6 +111,8 @@
   const capsuleApi = window.BOBO.capsule;
   const eggsApi = window.BOBO.eggs;
   const eggArt = window.BOBO.eggArt;
+  const stickerBook = window.BOBO.stickerBook;
+  const stickerArt = window.BOBO.stickerArt;
   const storyTalk = window.BOBO.storyTalk;
   const zhuyinApi = window.BOBO.zhuyin;
   const asrCheck = window.BOBO.asrCheck;
@@ -656,15 +658,15 @@
     if (bonus) grant(`bonus|${key}`, XP_BONUS);
   }
 
+  // The next sticker for the 貼紙本 (js/sticker-book.js): it waits there until the child sticks it.
   function grantSticker(taskId) {
     const key = `sticker|${S.plan.date}|${taskId}`;
     if (S.rewards.granted[key]) return null;
     S.rewards.granted[key] = true;
-    const owned = new Set(S.rewards.stickers);
-    const next = data.stickers.find((sticker) => !owned.has(sticker.id)) || null;
-    if (next) S.rewards.stickers.push(next.id);
+    const got = stickerBook.earn(data, S.rewards, key);
+    S.rewards = got.rewards;
     store.saveRewards(S.rewards);
-    return next;
+    return got.sticker ? Object.assign({ shiny: got.shiny }, got.sticker) : null;
   }
 
   function upsertRecord(fields) {
@@ -981,6 +983,7 @@
       ["collection", "album", "收藏", false, ""],
     ];
     const place = here();
+    const waitingStickers = stickerBook.waitingCount(data, S.rewards);
     const baby = place === "yard" ? eggsApi.yardBaby(S.rewards, true) : null;
     let stage = `
             ${roomInner(place)}
@@ -1026,10 +1029,11 @@
         </button>
         <div class="home-tiles">
           ${tiles.map(([act, icon, label, locked, size]) => `
-            <button type="button" class="tile${size}${locked ? " locked" : ""}" data-act="${act}" aria-label="${label}${locked ? "，先做完一個小任務" : ""}">
+            <button type="button" class="tile${size}${locked ? " locked" : ""}" data-act="${act}" aria-label="${label}${locked ? "，先做完一個小任務" : ""}${act === "collection" && waitingStickers ? `，有 ${waitingStickers} 張貼紙可以貼` : ""}">
               ${icons.svg(icon)}
               <span class="tile-label">${label}</span>
               ${locked ? `<span class="tile-lock">${icons.svg("lock")}</span>` : ""}
+              ${act === "collection" && waitingStickers ? `<b class="tile-badge" aria-hidden="true">${waitingStickers}</b>` : ""}
             </button>
           `).join("")}
         </div>
@@ -1247,7 +1251,7 @@
           <div class="bobo-wrap grow-${levelFor(S.rewards.xp).level}">${petArt("jump")}</div>
           <h1>你好棒</h1>
           <p class="prompt">完成一個小任務了。願意玩，就很棒。</p>
-          ${sticker ? `<div class="sticker pop"><b>${sticker.emoji}</b><span>${esc(sticker.name)}</span></div>` : `<p class="lead">${esc(currentPet().name)}好開心。</p>`}
+          ${sticker ? `<div class="sticker pop${sticker.shiny ? " shiny" : ""}"><b>${sticker.emoji}</b><span>${esc(sticker.name)}</span></div>` : `<p class="lead">${esc(currentPet().name)}好開心。</p>`}
           ${level ? `<p class="prompt">${esc(currentPet().name)}升級了！現在是${esc(level.name)}。</p>` : ""}
           ${level && level.storyId ? `<p class="whisper">新故事打開了。今天的小任務做完就可以聽。</p>` : ""}
           <button type="button" class="btn btn-primary" data-act="continue-reward">${more ? "繼續下一個" : "今天先到這裡"}</button>
@@ -1352,42 +1356,9 @@
     return `<button type="button" class="treasure" data-act="open-treasure" aria-label="打開今天的寶盒"><b>${icons.svg("capsule")}</b><span>打開今天的寶盒</span></button>`;
   }
 
+  // The old 貼紙本 address opens the 貼紙 tab of 收藏.
   function renderStickers() {
-    const owned = new Set(S.rewards.stickers);
-    const level = levelFor(S.rewards.xp);
-    const outfit = S.rewards.outfit;
-    return `
-      <div data-screen="stickers" class="view">
-        <h1>貼紙本</h1>
-        <div class="bobo-wrap grow-${level.level}">${petArt("happy", level.level)}</div>
-        <p class="lead">${esc(level.name)}</p>
-        <div class="level-track">
-          ${data.levels.map((item) => `<div class="level-pip ${S.rewards.xp >= item.xp ? "on" : ""}">${esc(item.name)}</div>`).join("")}
-        </div>
-        <h2>${esc(currentPet().name)}的衣服</h2>
-        <div class="outfit-row">
-          ${data.outfits.map((item) => {
-            const have = S.rewards.ownedOutfits.includes(item.id);
-            return `<button type="button" class="outfit ${have ? "" : "locked"} ${outfit === item.id ? "on" : ""}" data-act="wear" data-id="${esc(item.id)}" ${have ? "" : "disabled"}><b>${item.emoji}</b><span>${esc(item.name)}</span></button>`;
-          }).join("")}
-        </div>
-        <p class="whisper">做完小任務會拿到貼紙。衣服是玩完一天或${esc(currentPet().name)}長大時得到的。沒有的不會消失。</p>
-        ${data.albums.map((album) => `
-          <section class="album">
-            <h2>${esc(album.name)}</h2>
-            <div class="sticker-grid">
-              ${album.ids.map((id) => {
-                const sticker = data.stickersById[id];
-                if (!sticker) return "";
-                return owned.has(id)
-                  ? `<div class="sticker"><b>${sticker.emoji}</b><span>${esc(sticker.name)}</span></div>`
-                  : `<div class="sticker locked"><b>·</b><span>還沒有</span></div>`;
-              }).join("")}
-            </div>
-          </section>
-        `).join("")}
-      </div>
-    `;
+    return renderCollection("stickers");
   }
 
   function renderStories() {
@@ -3577,10 +3548,25 @@
       return;
     }
     if (act === "shop") { S.route = "shop"; S.shopRoom = ""; S.buyAsk = null; render(); speech.speak(shopLine()); return; }
-    if (act === "collection") {
+    if (act === "collection") { openCollection(el.dataset.id); return; }
+    if (act === "coll-tab") {
+      const next = COLL_TABS.includes(el.dataset.id) ? el.dataset.id : "pets";
+      if (S.route === "collection" && next === collTab()) return;
       S.route = "collection";
+      S.collTab = next;
+      if (next === "stickers") S.bookPage = null;
       render();
-      if (eggsApi.hatchOpen(S.rewards)) speech.speak(eggsApi.lines.album);
+      speech.speak(collLine(next));
+      return;
+    }
+    if (act === "stick") { stickNow(); return; }
+    if (act === "book-next") { closePageDone(); return; }
+    if (act === "book-page") {
+      const index = Number(el.dataset.id);
+      if (!Number.isInteger(index) || index < 0 || index >= data.stickerPages.length) return;
+      if (!stickerBook.pageOpen(data, S.rewards, index)) { speech.speak(stickerBook.lines.pageShut); return; }
+      S.bookPage = index;
+      render();
       return;
     }
     if (act === "buy") { askBuy("food", el.dataset.id); return; }
@@ -3886,7 +3872,7 @@
       return;
     }
     if (act === "parent") { S.parentCheck = false; S.route = "parent"; render(); return; }
-    if (act === "stickers") { S.route = "stickers"; render(); return; }
+    if (act === "stickers") { openCollection("stickers"); return; }
     if (act === "stories") {
       if (S.route === "listen-story") {
         clearTimeout(lsTimer);
@@ -4602,7 +4588,7 @@
             </div>
           `;
         }).join("")}
-        <button type="button" class="baby-album" data-act="collection" aria-label="寵物圖鑑">${icons.svg("album")}</button>
+        <button type="button" class="baby-album" data-act="collection" data-id="pets" aria-label="寵物圖鑑">${icons.svg("album")}</button>
       </div>
     `;
   }
@@ -4805,27 +4791,212 @@
     `;
   }
 
-  function renderCollection() {
-    const owned = new Set(S.rewards.capsules || []);
+  // 收藏 (TY, 2026-12-22: 寵物圖鑑、貼紙的區塊分區設計不太直覺): three big tabs on top that a child
+  // tells apart without reading, each with its own picture and colour: the friend's face
+  // (寵物圖鑑), a hat (衣服、帽子和布置) and a sticker (貼紙本). The open tab is bigger and the
+  // panel under it takes its colour.
+  const COLL_TABS = ["pets", "dress", "stickers"];
+
+  function collTab(force) {
+    if (COLL_TABS.includes(force)) return force;
+    return COLL_TABS.includes(S.collTab) ? S.collTab : "pets";
+  }
+
+  function renderCollection(force) {
+    const tab = collTab(force);
+    const pet = currentPet();
+    const waitingCount = stickerBook.waitingCount(data, S.rewards);
+    const tabBtn = (id, art, label) => `
+      <button type="button" class="coll-tab coll-tab-${id}${tab === id ? " on" : ""}" data-act="coll-tab" data-id="${id}" role="tab" aria-selected="${tab === id}" aria-label="${label}">
+        ${art}<b>${label}</b>
+        ${id === "stickers" && waitingCount ? `<i class="tile-badge" aria-hidden="true">${waitingCount}</i>` : ""}
+      </button>
+    `;
+    const body = tab === "dress" ? collDress() : tab === "stickers" ? collStickers() : collPets();
     return `
-      <div data-screen="collection" class="view">
-        <h1>收藏冊</h1>
-        ${petAlbum()}
-        <div class="collect-grid">
-          ${capsuleApi.items.map((item) => {
-            const have = owned.has(item.id);
-            const on = (item.kind === "hat" && S.rewards.outfit === item.id) || (item.kind === "decor" && S.rewards.decor === item.id);
-            return `
-              <button type="button" class="collect ${have ? "" : "locked"} ${on ? "on" : ""}" ${have && item.kind !== "sticker" ? `data-act="equip" data-id="${esc(item.id)}"` : "disabled"} aria-label="${have ? esc(item.name) : "還沒有"}">
-                <span class="glyph" aria-hidden="true">${item.emoji}</span>
-                <span>${have ? esc(item.name) : ""}</span>
-              </button>
-            `;
-          }).join("")}
+      <div data-screen="${force === "stickers" ? "stickers" : "collection"}" class="view coll-view">
+        <h1 class="sr-only">收藏</h1>
+        <div class="coll-tabs" role="tablist">
+          ${tabBtn("pets", `<img class="coll-face" src="${mascot.petSrc(pet.id, "happy")}" alt="" draggable="false">`, "寵物")}
+          ${tabBtn("dress", icons.svg("hat"), "帽子")}
+          ${tabBtn("stickers", icons.svg("sticker"), "貼紙")}
         </div>
-        <button type="button" class="btn btn-ghost" data-act="stickers">練習得到的貼紙</button>
+        <div class="coll-panel coll-panel-${tab}" role="tabpanel">${body}</div>
+      </div>
+      ${S.pageDone ? renderPageDone() : ""}
+    `;
+  }
+
+  function collPets() {
+    const level = levelFor(S.rewards.xp);
+    return `
+      ${petAlbum()}
+      <div class="level-track">
+        ${data.levels.map((item) => `<div class="level-pip ${S.rewards.xp >= item.xp ? "on" : ""}">${esc(item.name)}</div>`).join("")}
+      </div>
+      <p class="whisper">${esc(currentPet().name)}現在是${esc(level.name)}。</p>
+    `;
+  }
+
+  // 衣服 (from 寶盒) and 扭蛋 hats in one row, 扭蛋 decorations in another. Tap one to put it on.
+  function collDress() {
+    const owned = new Set(S.rewards.capsules || []);
+    const cell = (item, have, on, act) => `
+      <button type="button" class="collect ${have ? "" : "locked"} ${on ? "on" : ""}" ${have ? `data-act="${act}" data-id="${esc(item.id)}"` : "disabled"} aria-label="${have ? esc(item.name) : "還沒有"}">
+        <span class="glyph" aria-hidden="true">${item.emoji}</span>
+        <span>${have ? esc(item.name) : ""}</span>
+      </button>
+    `;
+    const wear = data.outfits.map((item) => cell(item, S.rewards.ownedOutfits.includes(item.id), S.rewards.outfit === item.id, "wear"))
+      .concat(capsuleApi.items.filter((item) => item.kind === "hat").map((item) => cell(item, owned.has(item.id), S.rewards.outfit === item.id, "equip")));
+    const decor = capsuleApi.items.filter((item) => item.kind === "decor").map((item) => cell(item, owned.has(item.id), S.rewards.decor === item.id, "equip"));
+    return `
+      <h2 class="coll-head">${icons.svg("hat")}穿在身上</h2>
+      <div class="collect-grid three">${wear.join("")}</div>
+      <h2 class="coll-head">${icons.svg("home")}布置</h2>
+      <div class="collect-grid three">${decor.join("")}</div>
+    `;
+  }
+
+  // 貼紙本: one picture at a time. A sticker waiting to be stuck sits in the tray under the
+  // picture and its place on the picture glows; tapping either sticks it.
+  function bookPageIndex() {
+    const max = data.stickerPages.length - 1;
+    const pick = Number.isInteger(S.bookPage) ? S.bookPage : stickerBook.startPage(data, S.rewards);
+    return Math.max(0, Math.min(max, pick));
+  }
+
+  function collStickers() {
+    const index = bookPageIndex();
+    const page = data.stickerPages[index];
+    const stuck = new Set(S.rewards.stuck || []);
+    const glow = new Set(S.rewards.shinyStuck || []);
+    const wait = stickerBook.waiting(data, S.rewards);
+    const count = stickerBook.pageCount(page, S.rewards);
+    const nextOpen = index < data.stickerPages.length - 1 && stickerBook.pageOpen(data, S.rewards, index + 1);
+    const lastPage = index >= data.stickerPages.length - 1;
+    const spots = page.spots.map((spot) => {
+      const at = `style="left:${spot.x}%;top:${spot.y}%"`;
+      if (wait && wait.item.id === spot.id) {
+        return `<button type="button" class="book-spot target${wait.shiny ? " shiny" : ""}" data-act="stick" ${at} aria-label="把${esc(spot.name)}貼在這裡"><b class="ghost">${spot.emoji}</b></button>`;
+      }
+      if (stuck.has(spot.id)) {
+        const pop = S.justStuck === spot.id ? " pop" : "";
+        return `<span class="book-spot on${glow.has(spot.id) ? " shiny" : ""}${pop}" ${at} aria-label="${esc(spot.name)}"><b>${spot.emoji}</b></span>`;
+      }
+      return `<span class="book-spot empty" ${at} aria-hidden="true"><b class="ghost">${spot.emoji}</b></span>`;
+    }).join("");
+    const capsuleStickers = capsuleApi.items.filter((item) => item.kind === "sticker");
+    const ownedCaps = new Set(S.rewards.capsules || []);
+    return `
+      <div class="book-page" aria-label="貼紙本第 ${index + 1} 頁，${esc(page.name)}">
+        ${stickerArt.scene(page.id)}
+        ${spots}
+      </div>
+      <div class="book-nav">
+        <button type="button" class="room-arrow book-arrow" data-act="book-page" data-id="${index - 1}" aria-label="上一頁" ${index === 0 ? "disabled" : ""}>＜</button>
+        <div class="book-mid">
+          <span class="book-dots" aria-label="第 ${index + 1} 頁，共 ${data.stickerPages.length} 頁">
+            ${data.stickerPages.map((row, i) => `<i class="${i === index ? "here" : ""}${stickerBook.pageCount(row, S.rewards) === row.ids.length ? " full" : ""}"></i>`).join("")}
+          </span>
+          <span class="book-count" aria-label="這一頁貼了 ${count} 張，共 ${page.ids.length} 張">
+            ${page.ids.map((id) => `<i class="${stuck.has(id) ? "on" : ""}"></i>`).join("")}
+            <span class="book-prize">${icons.svg("coin")}${stickerBook.PAGE_COINS}</span>
+          </span>
+        </div>
+        <button type="button" class="room-arrow book-arrow" data-act="book-page" data-id="${index + 1}" aria-label="${nextOpen ? "下一頁" : "下一頁還沒打開"}" ${lastPage ? "disabled" : ""}>＞${!lastPage && !nextOpen ? `<span class="room-arrow-lock">${icons.svg("lock")}</span>` : ""}</button>
+      </div>
+      ${wait ? `
+        <button type="button" class="book-tray${wait.shiny ? " shiny" : ""}" data-act="stick" aria-label="新貼紙${esc(wait.item.name)}，按一下貼上去">
+          <b>${wait.item.emoji}</b>
+          <span class="book-tap" aria-hidden="true">${icons.svg("wave")}</span>
+          ${waitingCountBadge()}
+        </button>
+      ` : `<p class="whisper">做完小任務，就會拿到貼紙。</p>`}
+      ${capsuleStickers.some((item) => ownedCaps.has(item.id)) ? `
+        <h2 class="coll-head">${icons.svg("capsule")}扭蛋貼紙</h2>
+        <div class="collect-grid three">
+          ${capsuleStickers.map((item) => `
+            <div class="collect ${ownedCaps.has(item.id) ? "" : "locked"}" aria-label="${ownedCaps.has(item.id) ? esc(item.name) : "還沒有"}">
+              <span class="glyph" aria-hidden="true">${item.emoji}</span>
+            </div>
+          `).join("")}
+        </div>
+      ` : ""}
+    `;
+  }
+
+  function waitingCountBadge() {
+    const n = stickerBook.waitingCount(data, S.rewards);
+    return n > 1 ? `<i class="tile-badge" aria-hidden="true">${n}</i>` : "";
+  }
+
+  // A full page: the friend jumps and gives the coins; the big arrow turns to the next page.
+  function renderPageDone() {
+    const done = S.pageDone;
+    return `
+      <div class="overlay">
+        <div class="sheet page-done" role="dialog" aria-label="這一頁貼滿了">
+          <div class="bobo-wrap">${petArt("jump")}</div>
+          <p class="page-done-prize">${icons.svg("coin")}<b>+${stickerBook.PAGE_COINS}</b></p>
+          <button type="button" class="btn btn-primary page-done-next" data-act="book-next" aria-label="${done.all ? "好" : "翻到下一頁"}">${icons.svg(done.all ? "star" : "next")}</button>
+        </div>
       </div>
     `;
+  }
+
+  function stickNow() {
+    const got = stickerBook.stick(data, S.rewards);
+    if (!got.sticker) return;
+    S.rewards = got.rewards;
+    store.saveRewards(S.rewards);
+    S.bookPage = data.stickerPages.findIndex((page) => page.id === got.sticker.page);
+    S.justStuck = got.sticker.id;
+    if (got.pageDone) {
+      giveCoins(stickerBook.PAGE_COINS);
+      S.pageDone = { page: got.pageDone.id, all: got.allDone };
+    }
+    render();
+    S.justStuck = "";
+    chime(got.pageDone ? "task" : "got");
+    speech.speak(got.pageDone ? stickerBook.lines.pageDone : stickerBook.lines.stuck);
+  }
+
+  function closePageDone() {
+    const done = S.pageDone;
+    S.pageDone = null;
+    if (!done) { render(); return; }
+    const index = data.stickerPages.findIndex((page) => page.id === done.page);
+    const wait = stickerBook.waiting(data, S.rewards);
+    if (done.all) {
+      render();
+      speech.speak(stickerBook.lines.allDone);
+      return;
+    }
+    if (index < data.stickerPages.length - 1 && stickerBook.pageOpen(data, S.rewards, index + 1)) S.bookPage = index + 1;
+    if (wait) S.bookPage = data.stickerPages.findIndex((page) => page.id === wait.item.page);
+    render();
+    speech.speak(stickerBook.lines.nextPage);
+  }
+
+  function collLine(tab) {
+    if (tab === "dress") return stickerBook.lines.dress;
+    if (tab === "stickers") {
+      const wait = stickerBook.waiting(data, S.rewards);
+      if (wait) return wait.shiny ? stickerBook.lines.freshShiny : stickerBook.lines.fresh;
+      return stickerBook.lines.book;
+    }
+    return eggsApi.hatchOpen(S.rewards) ? eggsApi.lines.album : stickerBook.lines.pets;
+  }
+
+  function openCollection(tab) {
+    S.route = "collection";
+    S.pageDone = null;
+    if (COLL_TABS.includes(tab)) S.collTab = tab;
+    else if (stickerBook.waitingCount(data, S.rewards)) S.collTab = "stickers";
+    if (S.collTab === "stickers") S.bookPage = null;
+    render();
+    speech.speak(collLine(collTab()));
   }
 
   function buyShop(id) {

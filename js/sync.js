@@ -32,7 +32,7 @@
     cnt: ["xp", "coins", "coinsEarned", "coinsSpent", "care"],
     cmap: ["basket", "eggCare"],
     max: ["levelCelebrated"],
-    set: ["stickers", "ownedOutfits", "stamps", "capsules", "furniture", "rooms", "eggs", "hatched"],
+    set: ["stickers", "stuck", "shiny", "shinyStuck", "stickerPages", "ownedOutfits", "stamps", "capsules", "furniture", "rooms", "eggs", "hatched"],
     flags: ["granted"],
     lww: {
       outfit: { outfit: "" },
