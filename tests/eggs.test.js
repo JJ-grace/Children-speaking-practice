@@ -167,7 +167,7 @@ test("buying an egg or a thing for it goes through the shop's confirm card; butt
   // Care buttons are pictures with a coin; moving a baby is a tree (院子) or a nest (孵蛋房間);
   // closing the hatch card is the green ✓.
   const care = src.slice(src.indexOf("function careButtons("), src.indexOf("function buyEggButton("));
-  assert.match(care, /eggArt\.svg\(item\.id/);
+  assert.match(care, /eggArt\.svg\(item\.art \|\| item\.id/);
   assert.match(care, /icons\.svg\("coin"\)/);
   const row = src.slice(src.indexOf("function babyRow("), src.indexOf("function renderHatch("));
   assert.match(row, /"go-yard" : "go-hatch"/);
@@ -193,7 +193,12 @@ test("the egg sits inside the nest: nest back behind it, only the nest's front o
   const bottom = (sel) => Number(rule(sel).match(/bottom:\s*([\d.]+)%/)[1]);
   assert.match(rule(".hatch-spot"), /aspect-ratio:\s*110 \/ 150/, "the spot keeps one shape on every screen");
   assert.ok(z(".hatch-nest") < z(".hatch-egg") && z(".hatch-egg") < z(".hatch-nest-front"));
-  assert.ok(z(".hatch-blanket") < z(".hatch-nest-front"), "a blanket tucks into the nest");
+  // 毛線帽 is part of the egg's box, so it rocks with the egg (TY: 毛毯看起來像口罩 → 毛線帽).
+  const scene0 = read("js/app.js");
+  const eggBox = scene0.slice(scene0.indexOf('<span class="egg-piece hatch-egg'), scene0.indexOf("</span>` : \"\"}", scene0.indexOf('<span class="egg-piece hatch-egg')));
+  assert.match(eggBox, /eggArt\.svg\("hat"/);
+  assert.equal(eggs.careById("blanket").name, "毛線帽");
+  assert.doesNotMatch(read("js/egg-art.js"), /\bblanket: \{/, "no more blanket drawing");
   // In the nest's picture (110 x 44) the front rim is at y 20: the egg's bottom must be below it
   // (inside the bowl) but no more than 10 units, so most of the egg shows.
   const spotH = 150;
