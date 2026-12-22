@@ -89,7 +89,7 @@
   // from (顏色畫得出來吧). The symbol is in the first syllable of each, as
   // with the first word. Spellings of the third batch were looked up in 教育部 簡編本 (or 重編本
   // where 簡編本 lacks the word); words the two give differently were left out. pic: drawn in
-  // the same 繪本風 by scripts/zhuyin_art_a.py … _x.py and _aa.py … _ap.py, _ba.py, _bb.py, _ca.py and _da.py. Each word: [word, pic, spelling].
+  // the same 繪本風 by scripts/zhuyin_art_a.py … _x.py and _aa.py … _ap.py, _ba.py, _bb.py, _ca.py, _da.py and _db.py. Each word: [word, pic, spelling].
   const MORE = {
     ㄅ: [
       ["爸爸", "dad", "ㄅㄚˋ ㄅㄚ˙"], ["板擦", "board-eraser", "ㄅㄢˇ ㄘㄚ"], ["鼻子", "nose", "ㄅㄧˊ ㄗ˙"],
@@ -437,6 +437,7 @@
       ["腮幫子", "cheeks", "ㄙㄞ ㄅㄤ ㄗ˙"], ["酸梅", "sour-plum", "ㄙㄨㄢ ㄇㄟˊ"], ["鬆緊帶", "elastic-band", "ㄙㄨㄥ ㄐㄧㄣˇ ㄉㄞˋ"],
       ["三腳架", "tripod", "ㄙㄢ ㄐㄧㄠˇ ㄐㄧㄚˋ"], ["酸辣湯", "hot-sour-soup", "ㄙㄨㄢ ㄌㄚˋ ㄊㄤ"], ["賽跑", "race", "ㄙㄞˋ ㄆㄠˇ"],
       ["速食店", "fast-food", "ㄙㄨˋ ㄕˊ ㄉㄧㄢˋ"], ["四合院", "courtyard-house", "ㄙˋ ㄏㄜˊ ㄩㄢˋ"], ["松針", "pine-needles", "ㄙㄨㄥ ㄓㄣ"],
+      ["三", "three", "ㄙㄢ"],
     ],
     ㄧ: [
       ["椅子", "chair", "ㄧˇ ㄗ˙"], ["眼鏡", "glasses", "ㄧㄢˇ ㄐㄧㄥˋ"], ["牙刷", "toothbrush", "ㄧㄚˊ ㄕㄨㄚ"],
@@ -506,6 +507,7 @@
       ["馬蹄", "horse-hoof", "ㄇㄚˇ ㄊㄧˊ"], ["大提琴", "cello", "ㄉㄚˋ ㄊㄧˊ ㄑㄧㄣˊ"], ["榨汁機", "juicer", "ㄓㄚˋ ㄓ ㄐㄧ"],
       ["下巴", "chin", "ㄒㄧㄚˋ ㄅㄚ"],
       ["打針", "injection", "ㄉㄚˇ ㄓㄣ"],
+      ["畫畫", "drawing", "ㄏㄨㄚˋ ㄏㄨㄚˋ"],
     ],
     ㄛ: [
       ["蘑菇", "mushroom", "ㄇㄛˊ ㄍㄨ"], ["魔法棒", "wand", "ㄇㄛˊ ㄈㄚˇ ㄅㄤˋ"], ["摩托車", "scooter", "ㄇㄛˊ ㄊㄨㄛ ㄔㄜ"],
@@ -523,6 +525,7 @@
       ["茉莉花", "jasmine", "ㄇㄛˋ ㄌㄧˋ ㄏㄨㄚ"], ["桌布", "tablecloth", "ㄓㄨㄛ ㄅㄨˋ"], ["銼刀", "file-tool", "ㄘㄨㄛˋ ㄉㄠ"],
       ["臥室", "bedroom", "ㄨㄛˋ ㄕˋ"],
       ["玻璃", "glass-pane", "ㄅㄛ ㄌㄧˊ"],
+      ["火", "fire", "ㄏㄨㄛˇ"],
     ],
     ㄜ: [
       ["蛇", "snake", "ㄕㄜˊ"], ["盒子", "box", "ㄏㄜˊ ㄗ˙"], ["鴿子", "pigeon", "ㄍㄜ ㄗ˙"],
@@ -606,6 +609,7 @@
       ["簫", "xiao-flute", "ㄒㄧㄠ"], ["校長", "principal", "ㄒㄧㄠˋ ㄓㄤˇ"], ["沼澤", "swamp", "ㄓㄠˇ ㄗㄜˊ"],
       ["炒麵", "fried-noodles", "ㄔㄠˇ ㄇㄧㄢˋ"], ["草蓆", "straw-mat", "ㄘㄠˇ ㄒㄧˊ"], ["草堆", "haystack", "ㄘㄠˇ ㄉㄨㄟ"],
       ["鈔票", "banknotes", "ㄔㄠ ㄆㄧㄠˋ"],
+      ["跳高", "high-jump", "ㄊㄧㄠˋ ㄍㄠ"],
     ],
     ㄡ: [
       ["牛", "cow", "ㄋㄧㄡˊ"], ["樓梯", "stairs", "ㄌㄡˊ ㄊㄧ"], ["溜滑梯", "slide", "ㄌㄧㄡ ㄏㄨㄚˊ ㄊㄧ"],
@@ -992,6 +996,7 @@
     ["hiking", "mountain"], ["hiking", "cliff"], ["hiking", "running-fast"], ["sleeping", "bed"], ["sleeping", "quilt"], ["sleeping", "sleeping-bag"],
     ["sleeping", "pajamas"], ["eating-rice", "rice-bowl"], ["eating-rice", "bowl"], ["eating-rice", "chopsticks"], ["washing-hands", "faucet"], ["washing-hands", "soap"],
     ["washing-hands", "hand"], ["writing", "pencil"], ["writing", "notebook"], ["writing", "desk"], ["writing", "student"], ["crying", "smiley-face"],
+    ["three", "two"], ["three", "four"], ["three", "eight"], ["fire", "campfire"], ["fire", "torch"], ["fire", "fireplace"], ["fire", "volcano"], ["high-jump", "diving"], ["high-jump", "vaulting-box"], ["high-jump", "jump-rope"], ["drawing", "painter"], ["drawing", "writing"], ["drawing", "crayons"],
   ];
   const LOOK_ALIKE_SET = new Set();
   LOOK_ALIKE.forEach(([x, y]) => { LOOK_ALIKE_SET.add(x + "|" + y); LOOK_ALIKE_SET.add(y + "|" + x); });

@@ -494,13 +494,13 @@ test("圖片詞: about thirty-six picture words per symbol (eleven for ㄦ), eac
   const z = require("../js/zhuyin.js");
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "../audio/manifest.json"), "utf8"));
   const clips = manifest.byText;
-  assert.equal(z.WORDS.length, 1361);
+  assert.equal(z.WORDS.length, 1365);
   assert.equal(new Set(z.WORDS.map((w) => w.key)).size, z.WORDS.length, "one picture per word");
   assert.equal(new Set(z.WORDS.map((w) => w.word)).size, z.WORDS.length, "no word twice");
   assert.equal(new Set(z.WORDS.map((w) => w.spell)).size, z.WORDS.length, "no spelling twice");
   // Batch four (再多做20個) gave each symbol up to 20 more; some ran out of words a child knows.
   // ㄍ has one extra since 蝸牛 (ㄍㄨㄚ ㄋㄧㄡˊ in Taiwan, TY) moved there from ㄨ.
-  z.SYMBOLS.forEach((row) => assert.equal(z.WORDS_OF[row.sym].length, { ㄅ: 38, ㄆ: 39, ㄇ: 38, ㄊ: 38, ㄋ: 35, ㄌ: 38, ㄍ: 38, ㄎ: 36, ㄏ: 40, ㄐ: 39, ㄑ: 38, ㄒ: 39, ㄓ: 40, ㄔ: 38, ㄕ: 40, ㄖ: 26, ㄗ: 32, ㄘ: 38, ㄙ: 36, ㄧ: 39, ㄨ: 40, ㄚ: 38, ㄛ: 38, ㄜ: 35, ㄝ: 35, ㄟ: 40, ㄢ: 40, ㄣ: 40, ㄤ: 39, ㄦ: 12 }[row.sym] || 37, row.sym));
+  z.SYMBOLS.forEach((row) => assert.equal(z.WORDS_OF[row.sym].length, { ㄅ: 38, ㄆ: 39, ㄇ: 38, ㄊ: 38, ㄋ: 35, ㄌ: 38, ㄍ: 38, ㄎ: 36, ㄏ: 40, ㄐ: 39, ㄑ: 38, ㄒ: 39, ㄓ: 40, ㄔ: 38, ㄕ: 40, ㄖ: 26, ㄗ: 32, ㄘ: 38, ㄧ: 39, ㄨ: 40, ㄚ: 39, ㄛ: 39, ㄜ: 35, ㄝ: 35, ㄟ: 40, ㄠ: 38, ㄢ: 40, ㄣ: 40, ㄤ: 39, ㄦ: 12 }[row.sym] || 37, row.sym));
   assert.equal(z.WORDS_BY_KEY.snail.spell, "ㄍㄨㄚ ㄋㄧㄡˊ");
   assert.equal(z.WORDS_BY_KEY.snail.sym, "ㄍ");
   const zhuyin = /^[\u3105-\u3129][\u3105-\u3129]*[ˊˇˋ˙]?$/;
@@ -520,6 +520,7 @@ test("圖片詞: about thirty-six picture words per symbol (eleven for ㄦ), eac
   assert.equal(z.WORDS_BY_KEY.market.spell, "ㄕˋ ㄔㄤˇ");
   assert.equal(z.WORDS_BY_KEY["running-fast"].sym, "ㄣ", "speech therapist ㄣ sheet words are in");
   assert.equal(z.WORDS_BY_KEY.sleeping.spell, "ㄕㄨㄟˋ ㄐㄧㄠˋ", "睡覺 as 簡編本 has it");
+  assert.equal(z.WORDS_BY_KEY.three.spell, "ㄙㄢ", "三 as 簡編本 has it");
   ["red", "yellow", "blue", "green", "white", "black"].forEach((c) => assert.ok(z.WORDS_BY_KEY["color-" + c], c));
   assert.ok(z.lookAlike("bride", "groom") && z.lookAlike("groom", "bride"), "新娘 and 新郎 never side by side");
   assert.ok(z.lookAlike("fishing-rod", "fishing-pole"), "釣魚竿 and 魚竿 never side by side");
