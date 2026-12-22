@@ -52,6 +52,40 @@
       h: 36,
       svg: `<path d="M10 25 C10 9 50 9 50 25 Z" fill="#f48f9b" ${L}/><path d="M7 25 H53 Q55 32 53 34 H7 Q5 32 7 25Z" fill="#f7b5c0" ${L}/><path d="M13 28 v4 M19 28 v4 M25 28 v4 M31 28 v4 M37 28 v4 M43 28 v4 M49 28 v4" stroke="#e98a9a" stroke-width="1.8" stroke-linecap="round"/><circle cx="30" cy="8" r="6" fill="#fff" ${L}/><path d="M18 15 q4 -3 8 -2 M34 13 q4 0 7 3" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/>`,
     },
+    // What the egg shows as its bar fills, drawn in the egg's own 60 x 78 box.
+    crack1: {
+      w: 60,
+      h: 78,
+      svg: `<path d="M44 46 l-5 6 5 4 -4 6" fill="none" ${L}/>`,
+    },
+    crack2: {
+      w: 60,
+      h: 78,
+      svg: `<path d="M8 40 l7 -3 4 5 6 -4 5 4 6 -5 5 4 7 -3 6 4" fill="none" ${L}/>`,
+    },
+    crack3: {
+      w: 60,
+      h: 78,
+      svg: `<path d="M16 50 l5 5 -4 5 4 5 M30 60 l-3 6 4 4 M48 34 l-4 3" fill="none" ${L}/>`,
+    },
+    // Two eyes peeking through a gap in the shell. They show no animal, so the baby stays a surprise.
+    peek: {
+      w: 60,
+      h: 78,
+      svg: `<path d="M10 38 l7 -5 6 5 7 -6 7 6 6 -6 7 5 0 10 -7 -4 -6 6 -7 -6 -7 6 -6 -6 -7 4Z" fill="#4a3a2e" stroke="#7b5a45" stroke-width="1.6" stroke-linejoin="round"/><circle cx="23" cy="42" r="4.6" fill="#fff"/><circle cx="23.8" cy="42.6" r="2.4" fill="#2c241c"/><circle cx="38" cy="42" r="4.6" fill="#fff"/><circle cx="38.8" cy="42.6" r="2.4" fill="#2c241c"/>`,
+    },
+    // 星星吊飾: three stars hanging over the egg.
+    stars: {
+      w: 70,
+      h: 56,
+      svg: `<path d="M35 0 V10 M8 10 H62 M12 10 V26 M35 10 V36 M58 10 V22" stroke="#c9a888" stroke-width="2" stroke-linecap="round"/><path d="M12 26 l3 6 6.6 1 -4.8 4.6 1.1 6.6 -5.9 -3.1 -5.9 3.1 1.1 -6.6 -4.8 -4.6 6.6 -1z" fill="#f6c453" ${L}/><path d="M35 36 l3 6 6.6 1 -4.8 4.6 1.1 6.6 -5.9 -3.1 -5.9 3.1 1.1 -6.6 -4.8 -4.6 6.6 -1z" fill="#f7b5c0" ${L}/><path d="M58 22 l3 6 6.6 1 -4.8 4.6 1.1 6.6 -5.9 -3.1 -5.9 3.1 1.1 -6.6 -4.8 -4.6 6.6 -1z" fill="#bcd7f5" ${L}/>`,
+    },
+    // 小枕頭: a soft yellow pillow with a star, behind the egg.
+    pillow: {
+      w: 60,
+      h: 62,
+      svg: `<path d="M6 30 C2 12 12 4 30 4 C48 4 58 12 54 30 C58 48 48 58 30 58 C12 58 2 48 6 30Z" fill="#fde7a8" ${L}/><path d="M14 14 q16 6 32 0 M14 46 q16 -6 32 0" stroke="#f0c96a" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M30 20 l3 6 6.5 1 -4.7 4.6 1.1 6.5 -5.9 -3.1 -5.9 3.1 1.1 -6.5 -4.7 -4.6 6.5 -1z" fill="#f6c453" stroke="#c9963a" stroke-width="1.6" stroke-linejoin="round"/>`,
+    },
     lamp: {
       w: 46,
       h: 86,

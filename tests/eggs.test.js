@@ -13,8 +13,8 @@ const rich = (extra) => Object.assign({ coins: 1000, coinsSpent: 0, eggs: [], eg
 function careToFull(r) {
   let rewards = r;
   let result;
-  for (let i = 0; i < 20; i += 1) {
-    result = eggs.careEgg(rewards, "blanket");
+  for (const item of eggs.CARE) {
+    result = eggs.careEgg(rewards, item.id);
     rewards = result.rewards;
     if (result.did === "ready") break;
   }
@@ -41,22 +41,54 @@ test("the 孵蛋房間 opens with the first egg", () => {
   assert.equal(eggs.hatchOpen(eggs.buyEgg(rich()).rewards), true);
 });
 
-test("things for the egg fill the bar, 1 coin per 1 %, no daily limit (TY: 買東西給蛋 進度條集滿就會孵出來)", () => {
+test("six things for the egg, each once per egg, add up to exactly 100 % (TY: 1和3)", () => {
   assert.equal(eggs.careEgg(rich(), "lamp").did, "none", "no egg yet");
+  assert.equal(eggs.CARE.length, 6);
+  assert.equal(eggs.CARE.reduce((sum, item) => sum + item.price, 0), 100);
+  eggs.CARE.forEach((item) => assert.equal(item.price, item.gain, "1 coin per 1 %"));
+  assert.deepEqual(eggs.CARE.map((item) => item.name), ["毛線帽", "音樂盒", "暖暖燈", "鳥窩", "星星吊飾", "小枕頭"]);
   let r = eggs.buyEgg(rich()).rewards;
-  eggs.CARE.forEach((item) => assert.equal(item.price, item.gain));
   r = eggs.careEgg(r, "nest").rewards;
   r = eggs.careEgg(r, "lamp").rewards;
   assert.equal(eggs.progress(r), 50);
-  r = eggs.careEgg(r, "lamp").rewards;
-  r = eggs.careEgg(r, "music").rewards;
+  const again = eggs.careEgg(r, "lamp");
+  assert.equal(again.did, "given", "the same thing twice for one egg is refused");
+  assert.equal(again.rewards.coins, r.coins, "and costs nothing");
+  ["blanket", "music", "stars"].forEach((id) => { r = eggs.careEgg(r, id).rewards; });
   assert.equal(eggs.progress(r), 85);
-  const last = eggs.careEgg(r, "music");
-  assert.equal(last.did, "ready");
+  const last = eggs.careEgg(r, "pillow");
+  assert.equal(last.did, "ready", "giving all six hatches the egg");
   assert.equal(eggs.progress(last.rewards), 100);
   assert.equal(last.rewards.coins, 1000 - 50 - 100);
-  assert.deepEqual(eggs.careCounts(last.rewards, "egg-1"), { nest: 1, lamp: 2, music: 2 });
-  assert.equal(eggs.careEgg(last.rewards, "blanket").rewards.coins, last.rewards.coins, "a full egg takes no more coins");
+  // The next egg can have all six again.
+  const next = eggs.buyEgg(eggs.hatch(last.rewards, { rng: () => 0.5 }).rewards).rewards;
+  assert.equal(eggs.careEgg(next, "lamp").did, "cared");
+});
+
+test("the egg shows how far along it is: cracks at 25, 50, 75 %, eyes peeking at 90 %", () => {
+  assert.deepEqual(eggs.stagesAt(0), []);
+  assert.deepEqual(eggs.stagesAt(24), []);
+  assert.deepEqual(eggs.stagesAt(25), ["crack1"]);
+  assert.deepEqual(eggs.stagesAt(75), ["crack1", "crack2", "crack3"]);
+  assert.deepEqual(eggs.stagesAt(90), ["crack1", "crack2", "crack3", "peek"]);
+  let r = eggs.buyEgg(rich()).rewards;
+  let out = eggs.careEgg(r, "nest"); // 0 -> 30
+  assert.equal(out.stage, "crack1");
+  assert.equal(out.gain, 30);
+  out = eggs.careEgg(out.rewards, "lamp"); // 30 -> 50
+  assert.equal(out.stage, "crack2");
+  out = eggs.careEgg(out.rewards, "stars"); // 50 -> 60
+  assert.equal(out.stage, "", "no new stage, no stage line");
+  out = eggs.careEgg(out.rewards, "pillow"); // 60 -> 75
+  assert.equal(out.stage, "crack3");
+  out = eggs.careEgg(out.rewards, "music"); // 75 -> 90
+  assert.equal(out.stage, "peek");
+  Object.values(eggs.stageLines).forEach((line) => assert.ok(eggs.allLines().includes(line)));
+  // An egg from before this change that got one thing twice still counts it, and can still be finished.
+  const old = rich({ eggs: ["egg-1"], eggCare: { "egg-1.lamp": 2, "egg-1.music": 2 } });
+  assert.equal(eggs.progress(old), 70);
+  assert.equal(eggs.careEgg(old, "lamp").did, "given");
+  assert.equal(eggs.careEgg(old, "nest").did, "ready");
 });
 
 test("no friend comes twice until all ten are collected; the first friend counts", () => {
@@ -168,6 +200,9 @@ test("buying an egg or a thing for it goes through the shop's confirm card; butt
   // closing the hatch card is the green ✓.
   const care = src.slice(src.indexOf("function careButtons("), src.indexOf("function buyEggButton("));
   assert.match(care, /eggArt\.svg\(item\.art \|\| item\.id/);
+  // A thing this egg already has: grey with the big green ✓ in place of its price.
+  assert.match(care, /given\[item\.id\] \? " given"/);
+  assert.match(care, /care-check[^`]*\$\{BUY_YES\}/);
   assert.match(care, /icons\.svg\("coin"\)/);
   const row = src.slice(src.indexOf("function babyRow("), src.indexOf("function renderHatch("));
   assert.match(row, /"go-yard" : "go-hatch"/);

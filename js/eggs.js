@@ -20,7 +20,9 @@
   const FULL = 100;
   const RARE_CHANCE = 0.2;
 
-  // Things for the egg. Each one is 1 coin per 1 %, so one hatch takes about 100 coins.
+  // Things for the egg. Each one is 1 coin per 1 %. TY (2026-12-22, 「1和3」): each thing can be
+  // given to an egg only once, and the six add up to exactly 100 %, so giving all six hatches it;
+  // the next egg can have them all again. The egg itself shows how far along it is (STAGES).
   const CARE = [
     // Was 小毛毯; TY (2026-12-22): 毛毯看起來像口罩 → 毛線帽. The id stays "blanket" so what
     // a child already gave an egg (and family sync) keeps counting.
@@ -28,6 +30,16 @@
     { id: "music", name: "音樂盒", price: 15, gain: 15 },
     { id: "lamp", name: "暖暖燈", price: 20, gain: 20 },
     { id: "nest", name: "鳥窩", price: 30, gain: 30 },
+    { id: "stars", name: "星星吊飾", price: 10, gain: 10 },
+    { id: "pillow", name: "小枕頭", price: 15, gain: 15 },
+  ];
+
+  // How the egg looks as the bar fills: cracks, then rocking, then eyes peeking out.
+  const STAGES = [
+    { at: 25, id: "crack1" },
+    { at: 50, id: "crack2" },
+    { at: 75, id: "crack3" },
+    { at: 90, id: "peek" },
   ];
 
   // Every friend an egg can give. The first seven are the friends a child can already pick;
@@ -58,6 +70,14 @@
     waitHatch: "寶寶先住在孵蛋房間。",
     backHatch: "寶寶回孵蛋房間了。",
     album: "這是寵物圖鑑。灰灰的，還沒有孵出來。",
+    careDone: "這個已經給蛋了，換別的吧。",
+  };
+
+  const stageLines = {
+    crack1: "蛋裂開一點點了！",
+    crack2: "裂痕變長了，蛋在搖一搖。",
+    crack3: "蛋搖得好用力，快要孵出來了！",
+    peek: "蛋裡面有眼睛在偷看！",
   };
 
   const careLines = {
@@ -65,6 +85,8 @@
     music: "音樂盒響了，蛋搖一搖。",
     lamp: "暖暖燈亮了，蛋好舒服。",
     nest: "蛋坐進鳥窩了。",
+    stars: "星星吊飾轉呀轉，蛋好開心。",
+    pillow: "蛋靠著小枕頭，好舒服。",
   };
 
   function hatchLine(baby) {
@@ -74,6 +96,7 @@
   function allLines() {
     return Object.values(lines)
       .concat(Object.values(careLines))
+      .concat(Object.values(stageLines))
       .concat(BABIES.map(hatchLine))
       .concat(BABIES.map((baby) => baby.name));
   }
@@ -162,20 +185,37 @@
   }
 
   // Give a thing to the egg.
-  //   result.did: "cared" | "ready" (the bar is full: hatch it) | "none" (no egg) | "short" | "unknown"
+  //   result.did: "cared" | "ready" (the bar is full: hatch it) | "given" (this egg already has
+  //   it) | "none" (no egg) | "short" | "unknown". result.stage: a stage reached by this gift.
   function careEgg(rewards, itemId) {
     const item = careById(itemId);
     if (!item) return { did: "unknown", rewards };
     const egg = currentEgg(rewards);
     if (!egg) return { did: "none", rewards, item };
-    if (progress(rewards, egg) >= FULL) return { did: "ready", rewards, item, egg };
+    const before = progress(rewards, egg);
+    if (before >= FULL) return { did: "ready", rewards, item, egg };
+    if (careCounts(rewards, egg)[item.id]) return { did: "given", rewards, item, egg };
     const paid = spend(rewards, item.price);
     if (!paid.ok) return { did: "short", rewards, short: paid.short, item };
     const eggCare = Object.assign({}, rewards.eggCare || {});
     const key = `${egg}.${item.id}`;
     eggCare[key] = (Number(eggCare[key]) || 0) + 1;
     const next = Object.assign({}, paid.rewards, { eggCare });
-    return { did: progress(next, egg) >= FULL ? "ready" : "cared", rewards: next, item, egg };
+    const after = progress(next, egg);
+    const reached = STAGES.filter((s) => before < s.at && after >= s.at);
+    return {
+      did: after >= FULL ? "ready" : "cared",
+      rewards: next,
+      item,
+      egg,
+      gain: after - before,
+      stage: reached.length ? reached[reached.length - 1].id : "",
+    };
+  }
+
+  // Every stage the egg has reached (for drawing it).
+  function stagesAt(pct) {
+    return STAGES.filter((s) => pct >= s.at).map((s) => s.id);
   }
 
   // Which friends this child has: the friend they picked, and every baby.
@@ -262,9 +302,12 @@
     FULL,
     RARE_CHANCE,
     CARE,
+    STAGES,
     BABIES,
     lines,
     careLines,
+    stageLines,
+    stagesAt,
     hatchLine,
     allLines,
     babyById,
