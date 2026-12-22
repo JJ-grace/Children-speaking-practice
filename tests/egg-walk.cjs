@@ -87,7 +87,7 @@ const rewards = () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`
   check(!!q(".hatch-nest") && !!q(".hatch-nest-front") && q(".egg-bar").getAttribute("aria-valuenow") === "30", "the nest is drawn behind and in front of the egg; the bar is at 30");
   await give("lamp");
   await give("blanket");
-  check(!!q(".hatch-lamp") && !!q(".hatch-blanket") && q(".egg-bar").getAttribute("aria-valuenow") === "60", "lamp and blanket show; bar at 60");
+  check(!!q(".hatch-lamp") && !!q(".hatch-egg .hatch-hat") && q(".egg-bar").getAttribute("aria-valuenow") === "60", "the lamp shows and the egg wears its 毛線帽; bar at 60");
   await give("lamp");
   check(!!q(".hatch-egg.wobble"), "past 70 the egg rocks");
   await give("music");

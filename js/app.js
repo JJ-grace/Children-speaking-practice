@@ -4271,7 +4271,7 @@
     }
     if (kind === "care") {
       const item = eggsApi.careById(id);
-      return item ? { name: item.name, price: item.price, art: eggArt.svg(item.id, "buy-art") } : null;
+      return item ? { name: item.name, price: item.price, art: eggArt.svg(item.art || item.id, "buy-art") } : null;
     }
     if (kind === "room") {
       const room = capsuleApi.roomById(id);
@@ -4543,8 +4543,7 @@
       ${used.music ? eggArt.svg("music", "egg-piece hatch-music") : ""}
       <span class="hatch-spot${S.eggPop ? ` pop-${esc(S.eggPop)}` : ""}" aria-hidden="true">
         ${used.nest ? eggArt.svg("nest", "egg-piece hatch-nest") : eggArt.svg("straw", "egg-piece hatch-straw")}
-        ${egg && !(S.hatching && S.hatching.phase === "out") ? eggArt.svg("egg", `egg-piece hatch-egg${shake || pct >= 70 ? " wobble" : ""}`) : ""}
-        ${egg && used.blanket ? eggArt.svg("blanket", "egg-piece hatch-blanket") : ""}
+        ${egg && !(S.hatching && S.hatching.phase === "out") ? `<span class="egg-piece hatch-egg${shake || pct >= 70 ? " wobble" : ""}">${eggArt.svg("egg", "egg-in")}${used.blanket ? eggArt.svg("hat", "egg-in hatch-hat") : ""}</span>` : ""}
         ${used.nest ? eggArt.svg("nest-front", "egg-piece hatch-nest-front") : ""}
       </span>
       ${waiting.map((b, i) => `<span class="hatch-baby hb-${i}" aria-hidden="true">${babyArt(b, "happy")}</span>`).join("")}
@@ -4564,7 +4563,7 @@
       <div class="care-row" role="group" aria-label="照顧蛋">
         ${eggsApi.CARE.map((item) => `
           <button type="button" class="care-btn${egg ? "" : " off"}" data-act="care" data-id="${esc(item.id)}" aria-label="${esc(item.name)}，${item.price} 枚金幣">
-            ${eggArt.svg(item.id, "care-art")}
+            ${eggArt.svg(item.art || item.id, "care-art")}
             <small>${icons.svg("coin")}${item.price}</small>
           </button>
         `).join("")}

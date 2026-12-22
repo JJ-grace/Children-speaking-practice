@@ -22,7 +22,9 @@
 
   // Things for the egg. Each one is 1 coin per 1 %, so one hatch takes about 100 coins.
   const CARE = [
-    { id: "blanket", name: "小毛毯", price: 10, gain: 10 },
+    // Was 小毛毯; TY (2026-12-22): 毛毯看起來像口罩 → 毛線帽. The id stays "blanket" so what
+    // a child already gave an egg (and family sync) keeps counting.
+    { id: "blanket", name: "毛線帽", art: "hat", price: 10, gain: 10 },
     { id: "music", name: "音樂盒", price: 15, gain: 15 },
     { id: "lamp", name: "暖暖燈", price: 20, gain: 20 },
     { id: "nest", name: "鳥窩", price: 30, gain: 30 },
@@ -59,7 +61,7 @@
   };
 
   const careLines = {
-    blanket: "蓋上小毛毯，暖暖的。",
+    blanket: "戴上毛線帽，暖暖的。",
     music: "音樂盒響了，蛋搖一搖。",
     lamp: "暖暖燈亮了，蛋好舒服。",
     nest: "蛋坐進鳥窩了。",

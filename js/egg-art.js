@@ -46,10 +46,11 @@
       h: 44,
       svg: `<path d="M4 14 C20 22 90 22 106 14 C102 38 80 42 55 42 C30 42 8 38 4 14Z" fill="#d9a066" ${L}/><path d="M12 26 q14 6 26 0 q14 6 26 0 q14 6 26 0 M18 34 q12 5 24 0 q12 5 24 0 q12 5 22 0" fill="none" stroke="#a5713a" stroke-width="2" stroke-linecap="round"/>`,
     },
-    blanket: {
-      w: 76,
-      h: 40,
-      svg: `<path d="M4 8 C20 2 56 2 72 8 L68 34 C50 40 26 40 8 34 Z" fill="#f7a8b8" ${L}/><path d="M12 14 H64 M10 24 H66" stroke="#fff" stroke-width="2.6" stroke-dasharray="4 5" stroke-linecap="round"/><path d="M8 34 l-2 5 M20 37 l-1 4 M38 38 v4 M56 37 l1 4 M68 34 l2 5" stroke="#7b5a45" stroke-width="2" stroke-linecap="round"/>`,
+    // A pink knit hat with a pom-pom, drawn 60 wide like the egg so it sits on the egg's top.
+    hat: {
+      w: 60,
+      h: 36,
+      svg: `<path d="M10 25 C10 9 50 9 50 25 Z" fill="#f48f9b" ${L}/><path d="M7 25 H53 Q55 32 53 34 H7 Q5 32 7 25Z" fill="#f7b5c0" ${L}/><path d="M13 28 v4 M19 28 v4 M25 28 v4 M31 28 v4 M37 28 v4 M43 28 v4 M49 28 v4" stroke="#e98a9a" stroke-width="1.8" stroke-linecap="round"/><circle cx="30" cy="8" r="6" fill="#fff" ${L}/><path d="M18 15 q4 -3 8 -2 M34 13 q4 0 7 3" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/>`,
     },
     lamp: {
       w: 46,

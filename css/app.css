@@ -1636,10 +1636,11 @@ body {
 .hatch-spot .egg-piece { position: absolute; left: 50%; height: auto; transform: translateX(-50%); }
 .hatch-straw { bottom: 0; width: 100%; z-index: 1; }
 .hatch-nest { bottom: 0; width: 100%; z-index: 1; }
-.hatch-egg { bottom: 6.7%; width: 50%; z-index: 2; transform-origin: 50% 95%; }
+.hatch-egg { display: block; bottom: 6.7%; width: 50%; aspect-ratio: 60 / 78; z-index: 2; transform-origin: 50% 95%; }
+.hatch-egg .egg-in { position: absolute; left: 0; top: 0; width: 100%; height: auto; }
+/* 毛線帽 sits on the egg's top and rocks with it. */
+.hatch-egg .hatch-hat { top: -8.5%; }
 .hatch-nest ~ .hatch-egg { bottom: 10.7%; }
-.hatch-blanket { bottom: 8%; width: 66%; z-index: 3; }
-.hatch-nest ~ .hatch-blanket { bottom: 11.5%; }
 .hatch-nest-front { bottom: 0; width: 100%; z-index: 4; }
 .hatch-egg.wobble { animation: egg-rock 1.6s ease-in-out infinite; }
 .room-hatch > .hatch-lamp { position: absolute; left: 5%; bottom: 22%; width: 12%; max-width: 46px; height: auto; z-index: 1; }
@@ -1649,7 +1650,7 @@ body {
 .hatch-baby.hb-1 { right: 24%; bottom: 38%; width: 18%; }
 .hatch-baby.hb-2 { left: 20%; bottom: 34%; width: 18%; }
 .hatch-spot[class*="pop-"] .hatch-egg { animation: egg-hop 0.6s ease-out; }
-.hatch-spot.pop-blanket .hatch-blanket,
+.hatch-spot.pop-blanket .hatch-hat { animation: pop-in 0.5s ease-out; }
 .hatch-spot.pop-nest .hatch-nest,
 .hatch-spot.pop-nest .hatch-nest-front { animation: piece-pop 0.5s ease-out; }
 .room-hatch > .hatch-lamp, .room-hatch > .hatch-music { animation: pop-in 0.5s ease-out; }
