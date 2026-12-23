@@ -10,7 +10,7 @@ const seq = (values) => { let i = 0; return () => values[i++ % values.length]; }
 const all = () => taigi.DECK_ORDER.flatMap((id) => taigi.DECKS[id].items);
 
 test("學台語 has 水果, 動物, 家人 and 數字, each card with a drawn picture (TY: 新增台語學習)", () => {
-  assert.deepEqual(taigi.DECK_ORDER, ["fruits", "animals", "family", "numbers"]);
+  assert.deepEqual(taigi.DECK_ORDER, ["fruits", "animals", "family", "numbers", "body", "colors", "vehicles", "zoo", "food", "home", "clothes", "nature"]);
   assert.ok(taigi.FRUITS.length >= 8 && taigi.ANIMALS.length >= 10 && taigi.FAMILY.length === 4);
   // TY: 「學英文 加上數字1-10的英文 台語也是」: 1 to 10, said the way one counts.
   assert.deepEqual(taigi.NUMBERS.map((row) => row.hua), ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]);
@@ -65,7 +65,33 @@ test("rounds take turns: 水果, then 動物, then 家人; three new cards in li
   assert.equal(p.next, "numbers");
   assert.deepEqual(taigi.pickRound(p, seq([0.3])).keys, ["一", "二", "三"]);
   p = taigi.finishRound(p, taigi.pickRound(p, seq([0.3])));
+  assert.equal(p.next, "body");
+  assert.deepEqual(taigi.pickRound(p, seq([0.3])).keys, ["頭毛", "目睭", "鼻"]);
+  ["body", "colors", "vehicles", "zoo", "food", "home", "clothes", "nature"].forEach((deck) => {
+    const round = taigi.pickRound(p, seq([0.3]));
+    assert.equal(round.deck, deck);
+    p = taigi.finishRound(p, round);
+  });
   assert.equal(p.next, "fruits");
+});
+
+test("8 more decks (TY: 「台語的題目好少」「全部 8 組」): 61 words, each with a picture and its own recording", () => {
+  const added = ["body", "colors", "vehicles", "zoo", "food", "home", "clothes", "nature"].flatMap((id) => taigi.DECKS[id].items);
+  assert.equal(added.length, 61);
+  assert.equal(all().length, 93);
+  added.forEach((row) => {
+    assert.ok(fs.existsSync(path.join(repo, "img", "zhuyin", `${row.pic}.webp`)), row.pic);
+    assert.ok(fs.existsSync(path.join(repo, "audio", "taigi", `${row.audio}.mp3`)), row.key);
+    assert.ok(manifest.gain[`audio/taigi/${row.audio}.mp3`] > 0, `gain ${row.key}`);
+    assert.ok(row.zh && row.lo && !/[【】\/]/.test(row.lo), row.key);
+  });
+  // The everyday (白話) readings, not the reading-style ones.
+  const lo = (key) => all().find((row) => row.key === key).lo;
+  assert.equal(lo("門"), "mn̂g");
+  assert.equal(lo("山"), "suann");
+  assert.equal(lo("花"), "hue");
+  const keys = all().map((row) => row.key);
+  assert.deepEqual(keys.filter((key, i) => keys.indexOf(key) !== i), []);
 });
 
 test("a round: hear each card twice, tap each picture, say each card", () => {
