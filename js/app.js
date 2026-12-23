@@ -479,7 +479,7 @@
         <p class="whisper">自動：一開始是簡單，連續兩輪大多答對就升一級，答錯很多就降一級。${(Number(S.meta.zhuyinLevelPick) || 0) ? "" : `現在是「${esc(zhuyinApi.levelOf(zyLevel()).name)}」。`}簡單先聽波波念、跟著說；中等直接找注音卡、看注音找圖片；困難的選項長得很像。</p>
         <p><strong>學英文</strong></p>
         <div class="filters">${chips("en-pick-level", Number(S.meta.englishLevelPick) || 0, 3)}</div>
-        <p class="whisper">跟認識注音一樣：自動從簡單開始，連續兩輪大多答對就升一級，答錯很多就降一級。${(Number(S.meta.englishLevelPick) || 0) ? "" : `現在是「${esc(englishApi.levelOf(enLevel()).name)}」。`}簡單先聽 Jenny 念、跟著說；中等直接找字母卡、看圖片找字母、找小寫；困難的選項長得很像。</p>
+        <p class="whisper">跟認識注音一樣：自動從簡單開始，連續兩輪大多答對就升一級，答錯很多就降一級。${(Number(S.meta.englishLevelPick) || 0) ? "" : `現在是「${esc(englishApi.levelOf(enLevel()).name)}」。`}問題都用中文問，Jenny 只念字母和數字。簡單：先跟著說，再從 2 張卡找、自己說；中等：3 張卡，數字會數一數；困難：4 張長得像的卡，還有找小寫。</p>
         ${taskStarted() || (S.plan && S.plan.round > 0) ? `<p>今天已經開始了，新的難度從做完以後再按「說話練習」或明天開始。</p>` : ""}
       </section>
     `;
@@ -2580,11 +2580,12 @@
   }
 
   // ---------- 學英文 ----------
-  // Built like 認識注音 (TY, 2026-12-23: 「我想要的是和學習注音一樣的」「用問題的方式學」): a round
-  // mixes 4 letters at random and asks questions about them (english.js randomSteps), then the
-  // child says each letter. The microphone opens by itself and listens in en-US; the child
-  // goes on alone (a picture hint, then the letter to repeat, then praise and on). The level is
-  // a parent's pick in 家長, 自動 by default.
+  // For a child whose first language is Chinese and who is just starting English (TY,
+  // 2026-12-23: 「英文問問題時 要用中文問…請用非母語一開始學英文的小朋友立場設計流程」): the pet asks
+  // in Chinese, Jenny says only the letter or number. A round is 3 letters in ABC order or 3
+  // numbers (they take turns): meet each one (這是 A，跟我說 A, the microphone listens), find
+  // each one (A 在哪裡？), then say each one. The microphone listens in en-US and the child goes
+  // on alone. The level is a parent's pick in 家長, 自動 by default (english.js).
 
   function openEnglishList() {
     clearTimeout(enTimer);
@@ -2609,7 +2610,7 @@
   }
 
   // Questions answered by a tap (no microphone).
-  const EN_TAP = ["find", "sym2pic", "pic2sym", "case", "sym2count", "count2sym"];
+  const EN_TAP = ["find", "case", "count"];
   const enTap = (step) => !!step && EN_TAP.includes(step.type);
 
   function currentEn() {
@@ -2629,8 +2630,8 @@
     const level = enLevel();
     // Letters and numbers take turns (TY: 學英文 加上數字1-10的英文).
     const deck = S.meta && S.meta.englishNext === "numbers" ? "numbers" : "letters";
-    const round = englishApi.pickRound(level, undefined, S.meta && S.meta.englishKnown, deck);
-    S.en = { round, roundLevel: level, steps: englishApi.randomSteps(round, undefined, level, S.meta && S.meta.englishWords), at: 0, attempts: 0, wrongs: 0, phase: "prompt", say: "", heard: "", log: [], ticket: 0 };
+    const round = englishApi.pickRound(deck, S.meta && S.meta.englishMet, S.meta && S.meta.englishKnown);
+    S.en = { round, roundLevel: level, steps: englishApi.steps(round, level), at: 0, attempts: 0, wrongs: 0, phase: "prompt", heard: "", log: [], ticket: 0 };
     S.route = "english-play";
     runEnStep();
   }
@@ -2751,7 +2752,7 @@
       reason: reason || undefined,
       canListen: lsCanAutoListen(),
     });
-    const reply = englishApi.respond(step, judged, en.attempts, self, en.roundLevel);
+    const reply = englishApi.respond(step, judged, en.attempts, self);
     en.heard = judged.heard;
     en.micNote = reason && OPEN_PARENT.has(reason) ? (FAIL_CHILD[reason] || "") : "";
     en.phase = reply.then === "wait" ? "wait" : "feedback";
@@ -2787,7 +2788,7 @@
     });
   }
 
-  // A tap on a card: a letter (找字母卡, 看圖片找字母), a picture (看字母找圖片) or a small letter (找小寫).
+  // A tap on a card: a letter or number (找一找, 數一數) or a small letter (找小寫).
   function enPick(value) {
     const cur = currentEn();
     if (!cur || !enTap(cur.step) || cur.en.phase === "feedback" || cur.en.phase === "done") return;
@@ -2798,10 +2799,8 @@
     const level = en.roundLevel;
     const res = step.type === "find" ? englishApi.pick(step, value, en.wrongs, level)
       : step.type === "case" ? englishApi.pickCase(step, value, en.wrongs, level)
-        : step.type === "sym2count" || step.type === "count2sym" ? englishApi.pickCount(step, value, en.wrongs, level)
-          : englishApi.pickPic(step, value, en.wrongs, level);
+        : englishApi.pickCount(step, value, en.wrongs, level);
     en.tapped = value;
-    en.say = res.lines.filter((line) => !line.startsWith(englishApi.EN)).join("");
     en.ticket += 1;
     const ticket = en.ticket;
     if (!res.ok) {
@@ -2839,30 +2838,15 @@
     const ticket = en.ticket;
     speech.cancel();
     speech.unlock();
-    if (enTap(step) || en.phase === "feedback") {
-      speech.speakSeq(englishApi.againLines(step));
+    if (enTap(step) || en.phase === "feedback" || en.phase === "wait") {
+      speech.speakSeq(enTap(step) ? englishApi.stepPrompt(step) : englishApi.againLines(step));
       return;
     }
-    // Once the pet has said the letter for the child, 再聽一次 says it again.
-    const lines = en.phase === "wait" || en.attempts >= 2
-      ? [englishApi.keyLine(step.sym)]
-      : englishApi.stepPrompt(step);
-    if (en.phase === "wait") {
-      speech.speakSeq(lines);
-      return;
-    }
+    // Once the child has missed, 再聽一次 says 「跟我說」 and the English again.
+    const lines = en.attempts >= 1 ? englishApi.againLines(step) : englishApi.stepPrompt(step);
     en.phase = "prompt";
     render();
     enSpeakThenListen(lines, en, ticket);
-  }
-
-  // A tap on the picture beside a letter: Jenny says its word.
-  function enSayWord() {
-    const cur = currentEn();
-    if (!cur || !cur.step || cur.en.phase === "listening") return;
-    speech.cancel();
-    speech.unlock();
-    speech.speak(englishApi.isNumber(cur.step.sym) ? englishApi.letterLine(cur.step.sym) : englishApi.wordLine(englishApi.BY_SYM[cur.step.sym]));
   }
 
   function enNext() {
@@ -2886,7 +2870,9 @@
     const known = new Set(S.meta.englishKnown || []);
     en.log.forEach((row) => { if (row.type === "say" && row.own && row.sym) known.add(row.sym); });
     S.meta.englishKnown = Array.from(known);
-    S.meta.englishWords = englishApi.seenWords(S.meta.englishWords, en.steps);
+    const met = new Set(S.meta.englishMet || []);
+    round.syms.forEach((sym) => met.add(sym));
+    S.meta.englishMet = Array.from(met);
     S.meta.englishRounds = englishApi.addRound(S.meta.englishRounds, englishApi.roundScore(en.log, en.roundLevel));
     if (enAuto()) S.meta.englishAuto = englishApi.nextAutoLevel(en.roundLevel, S.meta.englishRounds);
     S.meta.englishNext = englishApi.nextDeck(round.deck);
@@ -2897,21 +2883,21 @@
     speech.speak(round.deck === "numbers" ? englishApi.LINES.doneNum : englishApi.LINES.done);
   }
 
-  // A letter's card: the big capital, the small letter and its picture.
+  // A card: a letter (big capital, small letter, its hint picture) or a number's drawn card.
   function enCard(sym) {
     const row = englishApi.BY_SYM[sym];
     if (englishApi.isNumber(sym)) return `<img class="en-pic en-num-pic" src="img/zhuyin/${esc(row.pic)}.webp" alt="" draggable="false">`;
     return `<span class="en-letter">${esc(sym)}<small>${esc(sym.toLowerCase())}</small></span><img class="en-pic" src="img/zhuyin/${esc(row.pic)}.webp" alt="" draggable="false">`;
   }
 
-  // n things in a little grid, for the counting questions (no digits, no reading).
+  // n things in a little grid, for 數一數 (no digits, no reading).
   function enCount(n, item) {
     const things = Array.from({ length: Number(n) || 0 }, () => `<img src="img/zhuyin/${esc(item)}.webp" alt="" draggable="false">`).join("");
     return `<span class="en-count n${esc(String(n))}" aria-hidden="true">${things}</span>`;
   }
 
-  // The 學英文 page: 開始, and a card for every letter (TY: 每個字母都要有字卡). Letters the
-  // child has said alone are bright; every card opens big, and Jenny says it.
+  // The 學英文 page: 開始, and a card for every letter and number (TY: 每個字母都要有字卡).
+  // The ones the child has said alone are bright; every card opens big and Jenny says it.
   function renderEnglish() {
     const level = englishApi.levelOf(enLevel());
     const known = (S.meta && S.meta.englishKnown) || [];
@@ -2922,17 +2908,16 @@
         <p class="whisper">難度：${esc(level.name)}${enAuto() ? "（自動）" : ""}。家長可以在「家長」裡改難度。</p>
         <button type="button" class="btn btn-primary ls-big en-start" data-act="en-open">${ico("▶️", "開始")}</button>
         <div class="en-shelf" aria-label="自己說過 ${known.filter((sym) => !englishApi.isNumber(sym)).length} 個字母，共 26 個">${englishApi.SYMBOLS.map((row) => `
-          <button type="button" class="en-mini${known.includes(row.sym) ? " on" : ""}" data-act="en-look" data-sym="${esc(row.sym)}" aria-label="${esc(row.sym)}，${esc(row.word)}"><b>${esc(row.sym)}</b><img src="img/zhuyin/${esc(row.pic)}.webp" alt="" draggable="false"></button>`).join("")}
+          <button type="button" class="en-mini${known.includes(row.sym) ? " on" : ""}" data-act="en-look" data-sym="${esc(row.sym)}" aria-label="${esc(row.sym)}"><b>${esc(row.sym)}</b><img src="img/zhuyin/${esc(row.pic)}.webp" alt="" draggable="false"></button>`).join("")}
         </div>
         <div class="en-shelf en-shelf-num" aria-label="自己說過 ${known.filter((sym) => englishApi.isNumber(sym)).length} 個數字，共 10 個">${englishApi.NUMBERS.map((row) => `
-          <button type="button" class="en-mini en-mini-num${known.includes(row.sym) ? " on" : ""}" data-act="en-look" data-sym="${esc(row.sym)}" aria-label="${esc(row.sym)}，${esc(row.word)}"><img src="img/zhuyin/${esc(row.pic)}.webp" alt="" draggable="false"></button>`).join("")}
+          <button type="button" class="en-mini en-mini-num${known.includes(row.sym) ? " on" : ""}" data-act="en-look" data-sym="${esc(row.sym)}" aria-label="${esc(row.sym)}"><img src="img/zhuyin/${esc(row.pic)}.webp" alt="" draggable="false"></button>`).join("")}
         </div>
       </div>
       ${look ? `
       <div class="overlay">
         <div class="sheet en-look" role="dialog" aria-label="${esc(look.sym)}">
           <button type="button" class="en-card en-big" data-act="en-look-hear" aria-label="再聽一次">${enCard(look.sym)}</button>
-          <p class="en-word" aria-hidden="true">${esc(look.word)}</p>
           <div class="buy-btns">
             <button type="button" class="en-look-hear" data-act="en-look-hear" aria-label="再聽一次">${icons.svg("speaker")}<span>再聽一次</span></button>
             <button type="button" class="buy-no" data-act="en-look-close" aria-label="關起來">${BUY_NO}<span>關起來</span></button>
@@ -2948,15 +2933,7 @@
     render();
     speech.cancel();
     speech.unlock();
-    speech.speakSeq(englishApi.isNumber(sym) ? [englishApi.letterLine(sym)] : [englishApi.letterLine(sym), englishApi.keyLine(sym)]);
-  }
-
-  function enPicture(key, tappable) {
-    const row = englishApi.WORDS_BY_KEY[key] || englishApi.NUMBERS.find((num) => num.pic === key);
-    const inner = `<img class="zy-pic-img" src="img/zhuyin/${esc(row.pic)}.webp" alt="" draggable="false"><span class="zy-pic-word en-pic-word">${esc(row.word)}</span>`;
-    return tappable
-      ? `<button type="button" class="zy-pic" data-act="en-word" aria-label="${esc(row.word)}">${inner}</button>`
-      : `<div class="zy-pic">${inner}</div>`;
+    speech.speakSeq([englishApi.LINES.thisIs, englishApi.letterLine(sym)]);
   }
 
   function renderEnglishPlay() {
@@ -2977,9 +2954,8 @@
       `;
     }
     const num = englishApi.isNumber(step.sym);
-    const STAGES = { meet: "聽一聽，跟我說", find: num ? "聽英文，找數字卡" : "聽英文，找字母卡", sym2pic: "看字母，找圖片", pic2sym: "看圖片，找字母", case: "找小寫", say: num ? "看數字，自己說" : "看字母，自己說", sym2count: "看數字，找一樣多", count2sym: "數一數，有幾個" };
-    const tapStep = enTap(step);
-    const answer = step.type === "sym2pic" ? step.key : step.type === "case" ? step.right : step.sym;
+    const STAGES = { meet: num ? "認識新數字" : "認識新字母", find: "找一找", case: "找小寫", count: "數一數", say: "說一說" };
+    const answer = step.type === "case" ? step.right : step.sym;
     const mark = (choice) => [
       en.phase === "feedback" && choice === answer ? "ok" : "",
       en.hint && choice === answer && en.phase !== "feedback" ? "hinted" : "",
@@ -2989,50 +2965,27 @@
     const listening = en.phase === "listening";
     const answered = en.phase === "feedback" || en.phase === "wait";
     const gotIt = en.phase === "feedback" && en.level === "got-it";
-    const letterCards = (cards) => `
-        <div class="zy-cards en-cards n${cards.length}">
-          ${cards.map((value) => `<button type="button" class="zy-card en-letter-card ${mark(value)}" data-act="en-card" data-value="${esc(value)}" aria-label="${num ? "數字卡" : "字母卡"} ${esc(value)}">${esc(value)}</button>`).join("")}
+    const cards = (list) => `
+        <div class="zy-cards en-cards n${list.length}">
+          ${list.map((value) => `<button type="button" class="zy-card en-letter-card ${mark(value)}" data-act="en-card" data-value="${esc(value)}" aria-label="${esc(value)}">${esc(value)}</button>`).join("")}
         </div>`;
-    const big = `<button type="button" class="zy-big en-big-letter" data-act="en-again" aria-label="${num ? "數字" : "字母"} ${esc(step.sym)}，再聽一次">${esc(step.sym)}</button>`;
+    const big = `<button type="button" class="zy-big en-big-letter" data-act="en-again" aria-label="${esc(step.sym)}，再聽一次">${esc(step.sym)}</button>`;
     let body;
     if (step.type === "find") {
-      body = `<p class="lead">聽一聽，是哪一張？</p>${letterCards(step.cards)}`;
-    } else if (step.type === "sym2count") {
-      body = `
-        ${big}
-        <p class="lead">哪一組有這麼多？</p>
-        <div class="zy-pics en-count-picks n${step.cards.length}">
-          ${step.cards.map((value) => `<button type="button" class="zy-pic-pick ${mark(value)}" data-act="en-card" data-value="${esc(value)}" aria-label="${esc(value)} 個">${enCount(value, step.item)}</button>`).join("")}
-        </div>
-      `;
-    } else if (step.type === "count2sym") {
+      body = `<p class="lead en-ask">${esc(step.sym)} 在哪裡？</p>${cards(step.cards)}`;
+    } else if (step.type === "case") {
+      body = `${big}<p class="lead en-ask">小寫的在哪裡？</p>${cards(step.cards)}`;
+    } else if (step.type === "count") {
       body = `
         <button type="button" class="zy-pic en-pic-ask en-count-ask" data-act="en-again" aria-label="數一數，再聽一次">${enCount(step.sym, step.item)}</button>
-        <p class="lead">數一數，有幾個？</p>
-        ${letterCards(step.cards)}
-      `;
-    } else if (step.type === "case") {
-      body = `${big}<p class="lead">哪一個是小寫？</p>${letterCards(step.cards)}`;
-    } else if (step.type === "sym2pic") {
-      body = `
-        ${big}
-        <p class="lead">哪一張圖是這個字母開頭的？</p>
-        <div class="zy-pics n${step.cards.length}">
-          ${step.cards.map((key) => {
-            const row = englishApi.WORDS_BY_KEY[key];
-            return `<button type="button" class="zy-pic-pick ${mark(key)}" data-act="en-card" data-value="${esc(key)}" aria-label="圖片 ${esc(row.word)}"><img class="zy-pic-img" src="img/zhuyin/${esc(row.pic)}.webp" alt="" draggable="false"></button>`;
-          }).join("")}
-        </div>
-      `;
-    } else if (step.type === "pic2sym") {
-      body = `
-        <button type="button" class="zy-pic en-pic-ask" data-act="en-again" aria-label="${esc(step.word)}，再聽一次"><img class="zy-pic-img" src="img/zhuyin/${esc(step.pic)}.webp" alt="" draggable="false"><span class="zy-pic-word en-pic-word">${esc(step.word)}</span></button>
-        <p class="lead">它是哪一個字母開頭的？</p>
-        ${letterCards(step.cards)}
+        <p class="lead en-ask">有幾個？</p>
+        ${cards(step.cards)}
       `;
     } else {
+      // meet: the whole card (letter and its hint picture, or the number card); say: the
+      // letter alone, with the card back after a miss.
       body = step.type === "meet" || en.pic
-        ? `<div class="zy-hero">${big}${enPicture(englishApi.BY_SYM[step.sym].pic, true)}</div>`
+        ? `<button type="button" class="en-card en-big" data-act="en-again" aria-label="${esc(step.sym)}，再聽一次">${enCard(step.sym)}</button>`
         : big;
     }
     return `
@@ -3042,7 +2995,7 @@
         ${gotIt ? `<div class="feedback ls-feedback" data-level="got-it">${confetti()}</div>` : ""}
         ${answered && en.micNote ? `<p class="caption">${esc(petText(en.micNote))}</p>` : ""}
         ${en.heard ? `<p class="heard">${esc(currentPet().name)}聽到：「${esc(en.heard)}」</p>` : ""}
-        ${enActions(en, tapStep, gotIt, listening)}
+        ${enActions(en, enTap(step), gotIt, listening)}
       </div>
     `;
   }
@@ -4948,7 +4901,6 @@
     if (act === "en-again") { enAgain(); return; }
     if (act === "en-next") { enNext(); return; }
     if (act === "en-card") { enPick(el.dataset.value); return; }
-    if (act === "en-word") { enSayWord(); return; }
     if (act === "en-look") { enLook(el.dataset.sym); return; }
     if (act === "en-look-hear") { if (S.enLook) enLook(S.enLook); return; }
     if (act === "en-look-close") { S.enLook = null; speech.cancel(); render(); return; }

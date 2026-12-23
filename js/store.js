@@ -378,7 +378,8 @@
         englishKnown: Array.isArray(saved.englishKnown) ? saved.englishKnown.filter((sym) => typeof sym === "string").slice(0, 36) : [],
         // Letters and numbers take turns: the deck of the next round.
         englishNext: saved.englishNext === "numbers" ? "numbers" : "letters",
-        englishWords: Array.isArray(saved.englishWords) ? saved.englishWords.filter((key) => typeof key === "string").slice(-60) : [],
+        // The letters and numbers met in a round (new rounds go on in ABC and 1–10 order).
+        englishMet: Array.isArray(saved.englishMet) ? saved.englishMet.filter((sym) => typeof sym === "string").slice(0, 36) : [],
       };
     }
 
