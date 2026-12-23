@@ -2160,3 +2160,72 @@ body {
   .place-pet { width: 44px; }
   .place-sheet .buy-btns .buy-no { min-height: 60px; }
 }
+
+/* 聽音打地鼠 (TY, 2026-12-23): three holes in a row, a mole pops up holding a picture,
+   a bar under the holes runs out while they are up. Fits an iPhone SE (320 px wide). */
+[data-game="mole"] { gap: 10px; }
+[data-game="mole"] h1 { margin: 0; }
+.mole-stars { display: flex; justify-content: center; gap: 6px; font-size: 1.9rem; line-height: 1; }
+.mole-stars i { font-style: normal; color: #d9cbb8; }
+.mole-stars i.hit { color: var(--gold); text-shadow: 0 2px 0 #c98b0e; }
+.mole-stars i.help { color: #b9ad9e; }
+.mole-stars i.now { color: #e9a93a; animation: mole-star 1s ease-in-out infinite; }
+@keyframes mole-star { 50% { transform: scale(1.2); } }
+.mole-field {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-items: end;
+  padding: 14px 6px 6px; border-radius: 26px; background: linear-gradient(#bfe3a6, #8fc874);
+}
+.mole-hole {
+  position: relative; height: 188px; padding: 0; border: 0; background: none; overflow: hidden;
+  font: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.mole-pop {
+  position: absolute; left: 4px; right: 4px; bottom: 22px; height: 160px;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  transform: translateY(105%);
+}
+/* The screen is drawn anew on each change, so the moves are keyframes, not transitions:
+   .rise only on the first draw after the moles come up. */
+.mole-hole.up .mole-pop { transform: translateY(0); animation: mole-bob 1.4s ease-in-out infinite; }
+.mole-hole.up.rise .mole-pop { animation: mole-rise 0.28s cubic-bezier(0.3, 1.5, 0.5, 1), mole-bob 1.4s ease-in-out 0.3s infinite; }
+.mole-hole.hit .mole-pop { transform: translateY(18%) scaleY(0.88); animation: mole-squash 0.16s ease-out; }
+.mole-hole.dizzy .mole-pop { transform: translateY(72%) rotate(-8deg); animation: mole-sink 0.35s ease-in; }
+@keyframes mole-rise { from { transform: translateY(105%); } to { transform: translateY(0); } }
+@keyframes mole-squash { from { transform: translateY(0); } }
+@keyframes mole-sink { from { transform: translateY(0); } }
+@keyframes mole-bob { 50% { transform: translateY(-4px); } }
+.mole-sign {
+  width: min(82px, 100%); aspect-ratio: 1; border-radius: 18px; background: var(--tint, #F8E3B0);
+  border: 3px solid #fff; box-shadow: 0 3px 0 rgba(78, 46, 18, 0.18);
+  display: flex; align-items: center; justify-content: center; overflow: hidden; margin-bottom: -6px; z-index: 1;
+}
+.mole-sign img { width: 92%; height: 92%; object-fit: contain; }
+.mole-emoji { font-size: 50px; line-height: 1; }
+.mole-art { width: min(84px, 100%); display: block; }
+.mole-dirt {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 36px; border-radius: 50% 50% 14px 14px / 70% 70% 14px 14px;
+  background: radial-gradient(ellipse at 50% 30%, #6b4426 0 42%, #9a6a3f 43%);
+}
+.mole-hole.help .mole-sign { border-color: var(--gold); box-shadow: 0 0 0 5px rgba(240, 180, 41, 0.55); animation: mole-glow 0.9s ease-in-out infinite; }
+@keyframes mole-glow { 50% { box-shadow: 0 0 0 10px rgba(240, 180, 41, 0.25); } }
+.mole-boom { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); font-size: 44px; animation: mole-boom 0.5s ease-out; }
+@keyframes mole-boom { from { transform: translateX(-50%) scale(0.3); opacity: 0; } }
+.mole-time { height: 16px; border-radius: 999px; background: #eadfd2; overflow: hidden; }
+.mole-time i {
+  display: block; height: 100%; width: 100%; border-radius: inherit; transform-origin: left center;
+  background: #2fb36b; animation-name: mole-time; animation-timing-function: linear; animation-fill-mode: forwards;
+}
+@keyframes mole-time {
+  0% { transform: scaleX(1); background: #2fb36b; }
+  60% { background: #f0b429; }
+  100% { transform: scaleX(0); background: #e4572e; }
+}
+@media (max-height: 620px) {
+  .mole-hole { height: 160px; }
+  .mole-pop { height: 136px; }
+  .mole-sign { width: min(70px, 100%); }
+  .mole-art { width: min(70px, 100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mole-hole.up .mole-pop, .mole-hole.up.rise .mole-pop, .mole-stars i.now { animation: none; }
+}

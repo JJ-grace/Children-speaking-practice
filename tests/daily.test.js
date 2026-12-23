@@ -57,7 +57,7 @@ test("the small game comes once a round, somewhere between the first and the las
     }
   }
   assert.deepEqual(Array.from(places).sort(), [1, 2, 3, 4]);
-  assert.deepEqual(Array.from(games).sort(), ["jump", "listen", "match"]);
+  assert.deepEqual(Array.from(games).sort(), ["jump", "listen", "match", "mole"]);
 });
 
 test("every line a day can say is recorded, wherever the game is", () => {

@@ -1,15 +1,15 @@
 // Walk through the 小遊戲 task of 說話練習 in a simulated phone (jsdom), for each of the three
-// games: the day goes straight into the game, the game ends with the usual 你好棒 screen and
+// games (and 打地鼠): the day goes straight into the game, the game ends with the usual 你好棒 screen and
 // rewards, and the last small task starts by itself. Home has no 小遊戲 tile.
 // Needs jsdom: npm install --prefix /tmp/jsd jsdom@24 (or set JSDOM_PATH).
-// Run: node tests/game-walk.cjs            (GAME=listen|jump|match picks one; default all three)
+// Run: node tests/game-walk.cjs            (GAME=listen|jump|match|mole picks one; default all four)
 const fs = require("fs");
 const path = require("path");
 const { execFileSync } = require("child_process");
 
 if (!process.env.GAME) {
   let failed = false;
-  ["listen", "jump", "match"].forEach((game) => {
+  ["listen", "jump", "match", "mole"].forEach((game) => {
     try {
       process.stdout.write(execFileSync(process.execPath, [__filename], { env: Object.assign({}, process.env, { GAME: game }) }));
     } catch (err) {
@@ -127,6 +127,41 @@ const game = () => q('[data-screen="game"]');
       }
       await until(() => !game() || screen().includes(`跳 ${i + 1} / 3`), 3000);
     }
+  } else if (GAME === "mole") {
+    const g = () => w.BOBO && game() ? game().dataset.phase : "";
+    const rightHole = () => {
+      const target = [...doc.querySelectorAll('[data-act="mole-tap"]')];
+      const word = spoken.filter((line) => w.BOBO.moles.GROUPS.flat().includes(line)).pop();
+      return target.find((el) => el.getAttribute("aria-label") === word);
+    };
+    check(await until(() => g() === "up"), "the moles come up after the pet says the word");
+    check(doc.querySelectorAll('[data-game="mole"] .mole-hole.up').length === 3, "three moles, each holding a picture");
+    check(!!q(".mole-time.run i"), "a bar runs out while the moles are up");
+    check(!!q('[data-act="mole-again"] .btn-ico'), "再聽一次 has the speaker icon");
+    // Round 1: a wrong mole, then the time runs out: the pet shows the right one.
+    const wrong = [...doc.querySelectorAll('[data-act="mole-tap"]')].find((el) => el !== rightHole());
+    click(wrong);
+    check(await until(() => spoken.includes(w.BOBO.pets.lines.moleWrong)) && wrong.classList.contains("dizzy") === false
+      && q(`[data-act="mole-tap"][data-i="${wrong.dataset.i}"]`).classList.contains("dizzy"), "a wrong mole ducks: 「不是這隻。」");
+    check(doc.querySelectorAll(".mole-hole.up").length === 2, "the other two stay up");
+    check(await until(() => g() === "help", 9000), "the second miss (time out): the pet shows the right mole");
+    check(doc.querySelectorAll(".mole-hole.up").length === 1 && !!q(".mole-hole.help"), "only the right mole is up, glowing");
+    check(await until(() => spoken.includes("波波告訴你，是這個。")), "「波波告訴你，是這個。」");
+    click(q(".mole-hole.help"));
+    check(await until(() => q(".mole-stars i.help")), "a round done with help gets a grey star");
+    // Round 2: the time runs out once, the pet says the word again, then a hit.
+    check(await until(() => g() === "up", 6000), "round 2 comes up");
+    check(await until(() => spoken.includes(w.BOBO.pets.lines.moleAway), 9000), "time out: 「地鼠跑掉了，再聽一次。」");
+    check(await until(() => g() === "up", 6000), "the moles come up again");
+    click(rightHole());
+    check(await until(() => spoken.includes(w.BOBO.pets.lines.moleHit)) && !!q(".mole-hole.hit"), "a hit: 「打到了！」 and the mole is bonked");
+    for (let round = 3; round <= 5; round += 1) {
+      check(await until(() => g() === "up", 6000), `round ${round} comes up`);
+      click(rightHole());
+      await until(() => g() !== "up", 3000);
+    }
+    const marks = JSON.stringify([...doc.querySelectorAll(".mole-stars i")].map((el) => el.className));
+    check(!game() || doc.querySelectorAll(".mole-stars i.hit").length === 4, `four gold stars and one grey ${marks}`);
   } else {
     // Flip like a child with a good memory: remember what each card showed.
     const seen = {};

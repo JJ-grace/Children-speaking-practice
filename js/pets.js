@@ -46,6 +46,9 @@
     jump: "跳過去了！",
     found: "找到了！",
     match: "配對成功！",
+    moleHit: "打到了！",
+    moleWrong: "不是這隻。",
+    moleAway: "地鼠跑掉了，再聽一次。",
     enough: "今天玩夠囉，明天見。",
     spin: "扭蛋轉一轉。",
     dup: "你已經有這個了，換成金幣，也好開心。",
@@ -118,6 +121,7 @@
     listen: "我們來玩聽聽看找圖。聽一個詞，點對的圖。",
     jump: "我們來玩說對就跳。說對了，我就往前跳。",
     match: "我們來玩翻牌配對。翻開會念，找出一樣的。",
+    mole: "我們來玩打地鼠。聽我說，打對的地鼠。",
   };
 
   // What the friend says about each place: go there, it just opened, it is still shut, the shop's
