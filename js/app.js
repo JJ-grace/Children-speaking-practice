@@ -1520,7 +1520,7 @@
       <section class="card" style="padding:14px" data-screen="consent">
         <h2>匿名使用摘要</h2>
         <p>預設是打開的，不想分享可以在這裡關掉。</p>
-        <p>打開時，這支手機每天只送一筆摘要：日期、app 版本、今天說話練習、故事、認識注音和小遊戲各做了幾題，還有兩組看不出是誰的編號（一組代表這支手機，一組代表小朋友）。</p>
+        <p>打開時，這支手機每天只送一筆摘要：日期、app 版本、今天說話練習、故事、認識注音、小遊戲、學英文和學台語各做了幾題，還有兩組看不出是誰的編號（一組代表這支手機，一組代表小朋友）。</p>
         <p>不會送名字、孩子說的話或錄音。摘要裡也沒有是哪一題、幾點練的。</p>
         <p>這是為了知道有多少小朋友在用。打開 app、做完一個小任務、回到首頁時會更新今天那一筆；沒有網路時先留在手機，下次再送。</p>
         <button type="button" class="chip ${on ? "on" : ""}" data-act="analytics-toggle">${on ? "已打開，點一下關掉" : "已關掉，點一下打開"}</button>
@@ -2133,11 +2133,26 @@
     runZyStep();
   }
 
+  // Every step the child has passed is kept at once (TY: 檢查每個紀錄方式是否一致): the picture
+  // words shown and the symbols said alone, so a refresh in the middle of a round does not
+  // bring them back. The round's score for 自動 still waits for the whole round.
+  function zyKeep(zy) {
+    const from = zy.kept || 0;
+    if (!S.meta || zy.at <= from) return;
+    const known = new Set(S.meta.zhuyinKnown || []);
+    zy.log.forEach((row) => { if (row.type === "say" && row.own && row.sym) known.add(row.sym); });
+    S.meta.zhuyinKnown = Array.from(known);
+    S.meta.zhuyinWords = zhuyinApi.seenWords(S.meta.zhuyinWords, zy.steps.slice(from, zy.at));
+    zy.kept = zy.at;
+    store.saveMeta(S.meta);
+  }
+
   function runZyStep() {
     const cur = currentZy();
     if (!cur) return;
     const { zy, step } = cur;
     clearTimeout(zyTimer);
+    zyKeep(zy);
     zy.ticket += 1;
     const ticket = zy.ticket;
     zy.attempts = 0;
@@ -2636,11 +2651,39 @@
     runEnStep();
   }
 
+  // Like 認識注音 (zyKeep): each letter or number is kept as met once a step with it is
+  // passed, and the ones said alone as known, so a refresh goes on with the next ones.
+  function enKeep(en) {
+    const from = en.kept || 0;
+    if (!S.meta || en.at <= from) return;
+    const known = new Set(S.meta.englishKnown || []);
+    en.log.forEach((row) => { if (row.type === "say" && row.own && row.sym) known.add(row.sym); });
+    S.meta.englishKnown = Array.from(known);
+    const met = new Set(S.meta.englishMet || []);
+    en.steps.slice(from, en.at).forEach((step) => { if (step && step.sym) met.add(step.sym); });
+    S.meta.englishMet = Array.from(met);
+    en.steps.slice(from, en.at).forEach((step) => {
+      if (!step || !step.sym) return;
+      eventsApi.record({
+        itemId: `${en.round.deck}-${step.type}-${step.sym}`,
+        category: "english",
+        focus: step.sym,
+        attempt: 1,
+        level: "",
+        date: S.plan ? S.plan.date : "",
+        round: S.plan && S.plan.round ? S.plan.round : 0,
+      });
+    });
+    en.kept = en.at;
+    store.saveMeta(S.meta);
+  }
+
   function runEnStep() {
     const cur = currentEn();
     if (!cur) return;
     const { en, step } = cur;
     clearTimeout(enTimer);
+    enKeep(en);
     en.ticket += 1;
     const ticket = en.ticket;
     en.attempts = 0;
@@ -3516,6 +3559,32 @@
     `;
   }
 
+  // 認識注音、學英文、學台語: what this child has met and said so far (TY 2026-12-24: 家長紀錄要算進去).
+  // Read from the same record the units use, which is kept after every question and goes
+  // to the other phones with the 家庭碼.
+  function renderLearnProgress() {
+    const meta = S.meta || {};
+    const count = (list, pool) => (Array.isArray(list) ? list : []).filter((item) => pool.includes(item)).length;
+    const zySyms = zhuyinApi.SYMBOLS.map((row) => row.sym);
+    const zyWords = Array.isArray(meta.zhuyinWords) ? meta.zhuyinWords.length : 0;
+    const enLetters = englishApi.LETTERS;
+    const enNumbers = englishApi.NUMBER_SYMS;
+    const met = meta.englishMet || [];
+    const said = meta.englishKnown || [];
+    const tw = taigiApi.cleanProgress(meta.taigi);
+    const twMet = taigiApi.DECK_ORDER.reduce((sum, deck) => sum + tw[deck].length, 0);
+    const twAll = taigiApi.DECK_ORDER.reduce((sum, deck) => sum + taigiApi.DECKS[deck].items.length, 0);
+    const twDecks = taigiApi.DECK_ORDER.map((deck) => `${taigiApi.DECKS[deck].name} ${tw[deck].length}/${taigiApi.DECKS[deck].items.length}`).join("、");
+    return `
+      <section class="card" style="padding:14px" data-learn-progress>
+        <h2>注音・英文・台語</h2>
+        <p><strong>認識注音</strong>　自己說過 ${count(meta.zhuyinKnown, zySyms)} / ${zySyms.length} 個注音，看過 ${zyWords} 個圖片詞。${bar(count(meta.zhuyinKnown, zySyms) / zySyms.length)}</p>
+        <p><strong>學英文</strong>　認識 ${count(met, enLetters)} / ${enLetters.length} 個字母、${count(met, enNumbers)} / ${enNumbers.length} 個數字，自己說過 ${count(said, enLetters.concat(enNumbers))} 個。${bar((count(met, enLetters) + count(met, enNumbers)) / (enLetters.length + enNumbers.length))}</p>
+        <p><strong>學台語</strong>　認識 ${twMet} / ${twAll} 張卡（${esc(twDecks)}）。${bar(twAll ? twMet / twAll : 0)}</p>
+      </section>
+    `;
+  }
+
   function renderParentReport() {
     const rows = store.loadHistory().filter((row) => S.historyFilter === "all" || row.area === S.historyFilter).slice(0, 30);
     const time = reportApi.practiceTime(store.loadHistory(), S.plan.date);
@@ -3527,6 +3596,7 @@
         <p>${esc(level.name)}。貼紙 ${S.rewards.stickers.length} 張。金幣 ${S.rewards.coins || 0}。</p>
         <p>${S.plan.tasks.map((task) => `${task.title}${task.done ? " ✓" : ""}`).join("、")}</p>
       </section>
+      ${renderLearnProgress()}
       ${renderReport()}
       <h2>練習紀錄</h2>
       <div class="filters" role="tablist">

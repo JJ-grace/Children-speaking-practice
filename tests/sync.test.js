@@ -412,3 +412,52 @@ test("a device that left and joins again does not count its coins twice", async 
   assert.equal(coinsOf(b, kid.id), 13);
   assert.equal(coinsOf(a, kid.id), 13);
 });
+
+// TY 2026-12-24: 「檢查每個紀錄方式是否一致」. What a child met in 認識注音, 學英文 and 學台語
+// is put together from both devices, never covered by the one that saved last.
+test("the same child learns on two devices: 注音、英文、台語 lists are put together", async () => {
+  const server = fakeServer();
+  const a = device(server);
+  const kid = addKid(a, "小明", 0);
+  const code = await a.sync.create();
+  const b = device(server);
+  await b.sync.join(code, {});
+
+  a.store.setActive(kid.id);
+  const ma = a.store.loadMeta();
+  ma.englishMet = ["A", "B", "C"]; ma.englishKnown = ["A"]; ma.zhuyinKnown = ["ㄅ"]; ma.zhuyinWords = ["apple"];
+  ma.taigi = { next: "animals", fruits: ["蘋果"], animals: [], family: [], numbers: [] };
+  a.store.saveMeta(ma);
+  b.store.setActive(kid.id);
+  const mb = b.store.loadMeta();
+  mb.englishMet = ["A", "D"]; mb.englishKnown = ["D"]; mb.zhuyinKnown = ["ㄆ"]; mb.zhuyinWords = ["cat"];
+  mb.taigi = { next: "fruits", fruits: ["香蕉"], animals: ["狗"], family: [], numbers: [] };
+  b.store.saveMeta(mb);
+
+  await a.sync.syncNow();
+  await b.sync.syncNow();
+  await a.sync.syncNow();
+  for (const dev of [a, b]) {
+    dev.store.setActive(kid.id);
+    const m = dev.store.loadMeta();
+    assert.deepEqual(m.englishMet.slice().sort(), ["A", "B", "C", "D"]);
+    assert.deepEqual(m.englishKnown.slice().sort(), ["A", "D"]);
+    assert.deepEqual(m.zhuyinKnown.slice().sort(), ["ㄅ", "ㄆ"]);
+    assert.deepEqual(m.zhuyinWords.slice().sort(), ["apple", "cat"]);
+    assert.deepEqual(m.taigi.fruits.slice().sort(), ["蘋果", "香蕉"]);
+    assert.deepEqual(m.taigi.animals, ["狗"]);
+  }
+});
+
+test("reading the settings keeps every unit's record, 學台語's too", () => {
+  const store = createStore(memoryBox());
+  store.ensureProfiles();
+  const kid = store.addProfile("小明", "🍊");
+  store.setActive(kid.id);
+  const meta = store.loadMeta();
+  meta.taigi = { next: "animals", fruits: ["蘋果"] };
+  store.saveMeta(meta);
+  assert.deepEqual(store.loadMeta().taigi, { next: "animals", fruits: ["蘋果"] });
+  store.saveMeta(store.loadMeta());
+  assert.deepEqual(store.loadMeta().taigi, { next: "animals", fruits: ["蘋果"] });
+});
