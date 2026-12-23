@@ -3331,7 +3331,8 @@
 
   const twPic = (entry) => `<img class="en-pic" src="img/zhuyin/${esc(entry.pic)}.webp" alt="" draggable="false">`;
   // Under a big card: the 漢字 and 台羅, small, for the grown-up beside the child.
-  const twWord = (entry) => `<p class="en-word tw-word" aria-hidden="true">${esc(entry.key)}<small>${esc(entry.lo)}</small></p>`;
+  // Big blue line: the 華語 word (芒果). Small line: the 台語 word and its 台羅 (檨仔 suāinn-á), or just 台羅 when it's the same word (狗 káu).
+  const twWord = (entry) => `<p class="en-word tw-word" aria-hidden="true">${esc(entry.zh)}<small>${esc(entry.key === entry.zh ? entry.lo : `${entry.key} ${entry.lo}`)}</small></p>`;
 
   // The 學台語 page: 開始, and every card of every deck. Cards met in a round are bright;
   // the others are pale but can be opened too: a tap shows the big card and its 台語.
