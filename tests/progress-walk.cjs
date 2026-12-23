@@ -104,6 +104,19 @@ function boot(saved) {
   await sleep(200);
   check(JSON.stringify(p.meta().zhuyinWords || []) === JSON.stringify(kept), "they are still there after a refresh");
 
+  // 學台語: a card shown, then its questions count in today's summary as 學英文's do.
+  p.click('[data-act="taigi"]');
+  p.click('[data-act="tw-open"]');
+  await sleep(300);
+  for (let i = 0; i < 3; i += 1) {
+    if (p.q('[data-act="tw-next"]')) p.click('[data-act="tw-next"]');
+    await sleep(200);
+  }
+  const box = JSON.parse(p.w.localStorage.getItem("bobo.analytics.v1") || "{}");
+  const today = Object.values(box.days || {}).sort((x, y) => String(y.date).localeCompare(String(x.date)))[0];
+  check(!!today && today.counts.english > 0, `學英文 counts in today's anonymous summary (${today && today.counts.english})`);
+  check(!!today && today.counts.taigi > 0, `學台語 counts in today's anonymous summary (${today && today.counts.taigi})`);
+
   // 家長: 注音・英文・台語 progress (TY 2026-12-24: 家長紀錄要算進去).
   const btn = p.doc.createElement("button");
   btn.dataset.act = "parent";
@@ -113,7 +126,7 @@ function boot(saved) {
   const card = p.q("[data-learn-progress]");
   const text = card ? card.textContent.replace(/\s+/g, " ") : "";
   check(/學英文 認識 1 \/ 26 個字母/.test(text), `家長 shows 學英文 (${text.slice(0, 160)})`);
-  check(/學台語 認識 1 \/ \d+ 張卡/.test(text), "家長 shows 學台語");
+  check(/學台語 認識 4 \/ 32 張卡（水果 1\/8、動物 3\/10/.test(text), "家長 shows 學台語, per deck");
   check(/認識注音 自己說過 \d+ \/ 37 個注音，看過 \d+ 個圖片詞/.test(text), "家長 shows 認識注音");
   process.exit(process.exitCode || 0);
 })().catch((err) => { console.log("FAIL", err.message); process.exit(1); });

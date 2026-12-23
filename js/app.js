@@ -3113,11 +3113,32 @@
     }, delay);
   }
 
+  // Each 學台語 question passed counts once in today's anonymous summary, as 學英文 (enKeep)
+  // and 認識注音 do. The cards met are kept when they are shown (taigiApi.meetCard).
+  function twCount(tw) {
+    const from = tw.counted || 0;
+    if (tw.at <= from) return;
+    tw.steps.slice(from, tw.at).forEach((step) => {
+      if (!step || !step.key) return;
+      eventsApi.record({
+        itemId: `${step.deck}-${step.type}-${step.key}`,
+        category: "taigi",
+        focus: "",
+        attempt: 1,
+        level: "",
+        date: S.plan ? S.plan.date : "",
+        round: S.plan && S.plan.round ? S.plan.round : 0,
+      });
+    });
+    tw.counted = tw.at;
+  }
+
   function runTwStep() {
     const cur = currentTw();
     if (!cur) return;
     const { tw, step } = cur;
     clearTimeout(twTimer);
+    twCount(tw);
     tw.ticket += 1;
     const ticket = tw.ticket;
     tw.attempts = 0;
