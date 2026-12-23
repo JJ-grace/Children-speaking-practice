@@ -86,14 +86,19 @@ async function playRound(opts) {
         answer = () => "banana";
         check(await until(() => spoken.includes("看看圖片。") && !!q(".zy-hero img"), 8000), "a missed letter: 看看圖片。 and its picture");
       }
-      answer = () => here.toLowerCase();
+      answer = () => (/^[0-9]+$/.test(here) ? E().BY_SYM[here].word : here.toLowerCase());
       if (phase === "wait") tap(q('[data-act="en-mic"]'));
       await until(() => !play() || step() !== kind || (q(".en-big-letter") && q(".en-big-letter").textContent.trim() !== here) || play().dataset.phase === "done", 8000);
       continue;
     }
     await sleep(40);
     let right = "";
-    if (kind === "find") right = lastEnglish(/^en:Where is [A-Z]\?$/).slice(-2, -1);
+    if (kind === "find") {
+      const said = lastEnglish(/^en:Where is [A-Za-z]+\?$/).slice("en:Where is ".length, -1);
+      right = /^[A-Z]$/.test(said) ? said : String(E().NUMBERS.findIndex((row) => row.word === said) + 1);
+    }
+    if (kind === "sym2count") right = sym;
+    if (kind === "count2sym") right = String(q(".en-count-ask .en-count").children.length);
     if (kind === "case") right = sym.toLowerCase();
     if (kind === "sym2pic") right = [...doc.querySelectorAll('[data-act="en-card"]')].map((b) => b.dataset.value).find((key) => E().WORDS_BY_KEY[key].sym === sym);
     if (kind === "pic2sym") right = E().WORDS_BY_KEY[[...Object.keys(E().WORDS_BY_KEY)].find((key) => q(".en-pic-ask img").getAttribute("src").endsWith(`/${key}.webp`))].sym;
@@ -120,7 +125,7 @@ async function playRound(opts) {
   check(!!q('.home-learn > .home-cta') && !!q('.home-learn [data-act="zhuyin"]') && !!q('.home-learn [data-act="english"] .ico-abc'), "home: 說話練習, 認識注音 and 學英文 (ABC blocks) two to a row");
   click('[data-act="english"]');
   check(!!q('[data-screen="english"] [data-act="en-open"]'), "the 學英文 screen has a big 開始");
-  const minis = [...doc.querySelectorAll('[data-screen="english"] .en-mini')];
+  const minis = [...doc.querySelectorAll('[data-screen="english"] .en-mini:not(.en-mini-num)')];
   check(minis.length === 26 && minis.every((b) => b.querySelector("img")), "26 letter cards, each with its picture");
   q('.en-mini[data-sym="Z"]').dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
   check(!!q(".en-look .en-big .en-letter") && q(".en-look .en-big img").getAttribute("src") === "img/zhuyin/zebra.webp", "a tap on Z opens its big card");
@@ -154,6 +159,16 @@ async function playRound(opts) {
   check(await until(() => !!step() && step() !== "meet"), "中等 goes straight to the questions");
   const mid = await playRound({});
   check(mid.includes("say") && mid.filter((kind) => kind !== "say").length >= 3, `中等 mixes the questions (${mid.join(", ")})`);
+  // The next round: numbers, as letters and numbers take turns (TY: 學英文 加上數字1-10的英文).
+  check(meta().englishNext === "letters", "letters, then numbers, then letters again");
+  click('[data-act="english"]');
+  await sleep(50);
+  check(doc.querySelectorAll(".en-mini-num").length === 10, "the 學英文 page has a card for each number 1–10");
+  click('[data-act="en-open"]');
+  check(await until(() => !!step()), "the next round starts");
+  const third = await playRound({});
+  check(third.includes("say"), `third round (${third.join(", ")})`);
+  check((meta().englishKnown || []).some((sym) => /^[0-9]+$/.test(sym)), "numbers said alone are kept");
   const missing = spoken.filter((line) => !manifest.byText[line]);
   check(!missing.length, `every line is recorded${missing.length ? `: ${missing.slice(0, 5).join(" | ")}` : ""}`);
   process.exit(process.exitCode || 0);

@@ -375,7 +375,9 @@
         englishAuto: [1, 2, 3].includes(saved.englishAuto) ? saved.englishAuto : 0,
         englishRounds: Array.isArray(saved.englishRounds) ? saved.englishRounds.filter((row) => row && [1, 2, 3].includes(row.level)
           && Number.isFinite(row.right) && Number.isFinite(row.total)).slice(-10) : [],
-        englishKnown: Array.isArray(saved.englishKnown) ? saved.englishKnown.filter((sym) => typeof sym === "string").slice(0, 26) : [],
+        englishKnown: Array.isArray(saved.englishKnown) ? saved.englishKnown.filter((sym) => typeof sym === "string").slice(0, 36) : [],
+        // Letters and numbers take turns: the deck of the next round.
+        englishNext: saved.englishNext === "numbers" ? "numbers" : "letters",
         englishWords: Array.isArray(saved.englishWords) ? saved.englishWords.filter((key) => typeof key === "string").slice(-60) : [],
       };
     }
