@@ -88,7 +88,8 @@ const game = () => q('[data-screen="game"]');
 
 (async () => {
   await sleep(200);
-  click(`[data-act="use-profile"][data-id="${kid}"]`);
+  // One child: the app opens straight into that child's home (TY, 2026-12-23).
+  if (!w.document.querySelector('[data-screen="home"]')) throw new Error("one child should open straight into home");
   await sleep(100);
   check(!q('[data-act="games"]') && !/小遊戲/.test(q(".home-tiles").textContent), "home has no 小遊戲 tile");
   check(doc.querySelectorAll(".home-tiles .tile").length === 3, "three small tiles left: 商店, 扭蛋, 收藏");

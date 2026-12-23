@@ -62,9 +62,8 @@ function check(ok, msg) { console.log(`${ok ? "PASS" : "FAIL"} ${msg}`); if (!ok
   };
   const A = device("A", seed);
   await sleep(300);
-  check(text(A).includes("小明"), "A shows 小明 on who screen");
-  check(text(A).includes("輸入家庭碼"), "A who screen offers the family code button");
-  click(A, `[data-act="use-profile"][data-id="${kid}"]`);
+  // One child on A: the app opens straight into 小明's home (TY, 2026-12-23).
+  check(!!A.doc.querySelector('[data-screen="home"]') && text(A).includes("小明"), "A opens straight into 小明's home");
   await sleep(100);
   act(A, "parent");
   click(A, '[data-act="parent-tab"][data-id="settings"]');
@@ -80,6 +79,8 @@ function check(ok, msg) { console.log(`${ok ? "PASS" : "FAIL"} ${msg}`); if (!ok
 
   const B = device("B", {});
   await sleep(300);
+  check(!!B.doc.querySelector('[data-screen="welcome"] [data-act="guest-start"]'), "B (new phone) opens on the welcome page with ▶ 開始玩");
+  check(!!B.doc.querySelector('[data-screen="welcome"] [data-act="family"]'), "B welcome page offers the family code button");
   click(B, '[data-act="family"]');
   await sleep(50);
   B.doc.querySelector("[data-family-input]").value = code.toLowerCase().replace(/-/g, " ");

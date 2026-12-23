@@ -60,7 +60,8 @@ const bigSym = () => (q(".zy-big") || {}).textContent;
 
 (async () => {
   await sleep(200);
-  click(`[data-act="use-profile"][data-id="${kid}"]`);
+  // One child: the app opens straight into that child's home (TY, 2026-12-23).
+  if (!w.document.querySelector('[data-screen="home"]')) throw new Error("one child should open straight into home");
   await sleep(100);
   check(!!q('.home-zy[data-act="zhuyin"]'), "home has its own 認識注音 button");
   check(!q('.home-tiles [data-act="zhuyin"]'), "認識注音 is not one of the small tiles");

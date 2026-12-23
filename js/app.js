@@ -129,7 +129,7 @@
 
   // 家庭碼同步 (js/sync.js). Screens where nothing is half-done, so new data from another device can be shown.
   const syncLib = window.BOBO.sync;
-  const SYNC_SAFE = new Set(["who", "home", "stickers", "nest", "shop", "hatch", "collection", "parent", "stories", "family", "zhuyin", "english", "taigi"]);
+  const SYNC_SAFE = new Set(["who", "welcome", "home", "stickers", "nest", "shop", "hatch", "collection", "parent", "stories", "family", "zhuyin", "english", "taigi"]);
   let syncEngine = null;
 
   function typingNow() {
@@ -145,7 +145,7 @@
   function onSyncRemote(keys) {
     const active = store.activeProfile();
     if (!active) {
-      if (S.route !== "who" && S.route !== "family") {
+      if (S.route !== "who" && S.route !== "welcome" && S.route !== "family") {
         S.route = "who";
         S.rewards = store.defaultRewards();
         S.meta = store.loadMeta();
@@ -730,6 +730,7 @@
     const app = document.getElementById("app");
     const views = {
       who: renderWho,
+      welcome: renderWelcome,
       "add-profile": renderAddProfile,
       "confirm-delete": renderConfirmDelete,
       "pick-pet": renderPickPet,
@@ -763,7 +764,7 @@
     if (S.route !== "shop" && S.route !== "hatch") S.buyAsk = null;
     try {
       app.dataset.voice = S.voiceStatus || "pending";
-      const bare = S.route === "who" || S.route === "add-profile" || S.route === "family";
+      const bare = S.route === "who" || S.route === "welcome" || S.route === "add-profile" || S.route === "family";
       const gate = S.parentCheck && S.route !== "parent"
         ? `<div class="overlay"><div class="sheet" role="dialog" aria-label="家長"><p>這是給爸爸媽媽的。請按住「家長」或⚙️。</p><button type="button" class="btn btn-primary" data-act="parent">我是家長</button><button type="button" class="btn btn-ghost" data-act="parent-close">回去玩</button></div></div>`
         : "";
@@ -4395,9 +4396,9 @@
     if (act === "who") {
       speech.stopListen();
       speech.cancel();
-      S.route = "who";
+      S.route = store.listProfiles().length ? "who" : "welcome";
       render();
-      speech.speak(petsApi.lines.who);
+      speech.speak(S.route === "who" ? petsApi.lines.who : petsApi.lines.welcome);
       return;
     }
     if (act === "use-profile") {
@@ -4420,10 +4421,19 @@
       render();
       return;
     }
+    if (act === "guest-start") {
+      const profile = store.listProfiles()[0] || store.addProfile("", store.AVATARS[0]);
+      if (!profile) return;
+      store.setActive(profile.id);
+      loadActiveChild();
+      render();
+      if (S.route === "pick-pet") speech.speak(petsApi.lines.pickPet);
+      return;
+    }
     if (act === "save-profile") {
       const input = document.querySelector("[data-child-name]");
-      const name = input && input.value.trim();
-      if (!name) return;
+      // No name is fine: the child is called 小朋友 until a parent changes it in 家長 → 設定.
+      const name = input ? input.value.trim() : "";
       const profile = store.addProfile(name, S.draftAvatar);
       if (!profile) return;
       if (S.profileReturn === "parent") {
@@ -4434,6 +4444,7 @@
       store.setActive(profile.id);
       loadActiveChild();
       render();
+      if (S.route === "pick-pet") speech.speak(petsApi.lines.pickPet);
       return;
     }
     if (act === "rename-profile") {
@@ -4454,7 +4465,7 @@
       store.deleteProfile(removing);
       S.deleteId = "";
       if (!store.listProfiles().length || wasActive) {
-        S.route = "who";
+        S.route = store.listProfiles().length ? "who" : "welcome";
         S.rewards = store.defaultRewards();
         S.meta = { helloSeen: false, focusMode: "auto", focusSounds: [], petId: "", petName: "", petChosen: false };
         S.plan = null;
@@ -4477,9 +4488,14 @@
       S.meta.petId = spec.id;
       S.meta.petName = input && input.value.trim() ? input.value.trim().slice(0, 6) : "";
       S.meta.petChosen = true;
+      // First time: go straight home and let the friend say hello there (the 嗨，我是… page
+      // was one more tap before playing).
+      const firstTime = !S.meta.helloSeen;
+      S.meta.helloSeen = true;
       store.saveMeta(S.meta);
-      S.route = S.meta.helloSeen ? "home" : "hello";
+      S.route = "home";
       render();
+      if (firstTime) speech.speak("我是波波。今天有六個小任務。準備好就開始。");
       return;
     }
     if (act === "nest") { S.route = "nest"; S.nestBite = ""; render(); return; }
@@ -5249,8 +5265,47 @@
     S.route = !S.meta.petChosen ? "pick-pet" : (S.meta.helloSeen ? "home" : "hello");
   }
 
+  // Which screen opens the app (TY, 2026-12-23, 做法 2): no child yet → the welcome page with
+  // one big ▶ 開始玩; one child → straight into that child's home; two or more → 是誰要玩呢？.
+  function firstRoute() {
+    const profiles = store.listProfiles();
+    if (!profiles.length) return "welcome";
+    if (profiles.length === 1) {
+      store.setActive(profiles[0].id);
+      return "child";
+    }
+    return "who";
+  }
+
+  const KEY_ICON = `<svg class="ico ico-key" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="20" cy="32" r="11" fill="#f6c453" stroke="#7b5a45" stroke-width="2.6"/><circle cx="20" cy="32" r="4" fill="#fffaf2" stroke="#7b5a45" stroke-width="2"/><path d="M31 32 H56 M48 32 V41 M40 32 V39" fill="none" stroke="#7b5a45" stroke-width="5" stroke-linecap="round"/><path d="M31 32 H56 M48 32 V41 M40 32 V39" fill="none" stroke="#f6c453" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+  const PLAY_ICON = `<svg class="ico ico-start" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="26" fill="#fff"/><path d="M26 19 L46 32 L26 45 Z" fill="#ec7650" stroke="#ec7650" stroke-width="3" stroke-linejoin="round"/></svg>`;
+  const PLUS_ICON = `<svg class="ico ico-plus" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="26" fill="#fff"/><path d="M32 18 V46 M18 32 H46" stroke="#ec7650" stroke-width="7" stroke-linecap="round"/></svg>`;
+  const CHECK_ICON = `<svg class="ico ico-check" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="26" fill="#fff"/><path d="M19 33 L28 42 L46 22" fill="none" stroke="#3fa66b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+  // A button with one of the drawings above in front of its words.
+  function icoBtn(svg, label) {
+    return `<span class="btn-ico" aria-hidden="true">${svg}</span><span class="btn-label">${esc(label)}</span>`;
+  }
+
+  // First open on a new phone: the friend, one big ▶ 開始玩 a child can press alone, and a white
+  // key button for a parent whose family already uses the app on another phone (家庭碼).
+  // 開始玩 makes a child named 小朋友; a parent changes the name later in 家長 → 設定.
+  function renderWelcome() {
+    return `
+      <div data-screen="welcome" class="view welcome">
+        <div class="bobo-wrap float">${petArt("cheer", 1)}</div>
+        <h1>嗨！我們一起玩說話</h1>
+        <button type="button" class="btn btn-primary btn-start" data-act="guest-start" aria-label="開始玩">${icoBtn(PLAY_ICON, "開始玩")}</button>
+        ${syncEngine && !syncEngine.status().on ? `<button type="button" class="btn btn-ghost btn-family" data-act="family" aria-label="家裡別台已經在用，輸入家庭碼">${icoBtn(KEY_ICON, "家裡別台已經在用")}</button>` : ""}
+        <p class="whisper">名字和頭像之後可以在「家長」裡改。</p>
+        <p class="disclaimer">${esc(data.disclaimer)}</p>
+      </div>
+    `;
+  }
+
   function renderWho() {
     const profiles = store.listProfiles();
+    if (!profiles.length) return renderWelcome();
     return `
       <div data-screen="who" class="view">
         <h1>是誰要玩呢？</h1>
@@ -5263,8 +5318,8 @@
             </button>
           `).join("")}
         </div>
-        ${profiles.length < store.MAX_PROFILES ? `<button type="button" class="btn btn-primary" data-act="add-profile" data-back="who">加一個小朋友</button>` : `<p class="whisper">最多四個小朋友。想換人，請爸爸媽媽在家長角落刪掉一個。</p>`}
-        ${syncEngine && !syncEngine.status().on ? `<button type="button" class="btn btn-ghost" data-act="family">家裡別台已經在用？輸入家庭碼</button>` : ""}
+        ${profiles.length < store.MAX_PROFILES ? `<button type="button" class="btn btn-primary" data-act="add-profile" data-back="who">${icoBtn(PLUS_ICON, "加一個小朋友")}</button>` : `<p class="whisper">最多四個小朋友。想換人，請爸爸媽媽在家長角落刪掉一個。</p>`}
+        ${syncEngine && !syncEngine.status().on ? `<button type="button" class="btn btn-ghost btn-family" data-act="family" aria-label="家裡別台已經在用，輸入家庭碼">${icoBtn(KEY_ICON, "家裡別台已經在用？輸入家庭碼")}</button>` : ""}
       </div>
     `;
   }
@@ -5275,15 +5330,15 @@
     return `
       <div data-screen="add-profile" class="view">
         <h1>新的小朋友</h1>
-        <label class="name-field">名字
-          <input data-child-name maxlength="6" value="${esc(S.draftName || "")}" placeholder="例如：安安">
+        <label class="name-field">名字（可以不填）
+          <input data-child-name maxlength="6" value="${esc(S.draftName || "")}" placeholder="小朋友">
         </label>
         <div class="avatar-row">
           ${avatars.map((avatar) => `
             <button type="button" class="avatar pick ${picked === avatar ? "on" : ""}" data-act="pick-avatar" data-avatar="${avatar}">${avatar}</button>
           `).join("")}
         </div>
-        <button type="button" class="btn btn-primary" data-act="save-profile">好了</button>
+        <button type="button" class="btn btn-ok" data-act="save-profile">${icoBtn(CHECK_ICON, "好了")}</button>
         <button type="button" class="btn btn-ghost" data-act="${S.profileReturn === "parent" ? "parent" : "who"}">先不要</button>
       </div>
     `;
@@ -5319,7 +5374,7 @@
         <label class="name-field">名字
           <input data-pet-name maxlength="6" value="${esc(S.meta.petName || "")}" placeholder="${esc((petsApi.pets.find((item) => item.id === chosen) || petsApi.pets[0]).name)}">
         </label>
-        <div class="sticky-cta"><button type="button" class="btn btn-primary" data-act="save-pet">就選牠</button></div>
+        <div class="sticky-cta"><button type="button" class="btn btn-ok" data-act="save-pet">${icoBtn(CHECK_ICON, "就選牠")}</button></div>
       </div>
     `;
   }
@@ -6410,7 +6465,8 @@
     S.meta = store.loadMeta();
     S.plan = null;
     S.memory = store.isMemory();
-    S.route = "who";
+    S.route = firstRoute();
+    if (S.route === "child") loadActiveChild();
     startSync();
     const rawSpeak = speech.speak.bind(speech);
     speech.speak = function speakWrapped(text) {
@@ -6488,6 +6544,7 @@
       const build = (buildMeta && buildMeta.getAttribute("content")) || "dev";
       speech.loadManifest(build === "dev" ? "audio/manifest.json" : `audio/manifest.json?v=${build}`).then(() => {
         if (S.route === "who") speech.speak(petsApi.lines.who);
+        else if (S.route === "welcome") speech.speak(petsApi.lines.welcome);
       });
     }
     if (speech.watchVoices) speech.watchVoices();

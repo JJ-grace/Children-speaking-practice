@@ -110,6 +110,8 @@
     homePractice: "說話練習，點星星開始。",
     homeTreasure: "打開今天的寶盒吧。",
     who: "是誰要玩呢？",
+    welcome: "按橘色的大按鈕，我們一起玩。",
+    pickPet: "選一隻好朋友，再按綠色的勾勾。",
     effort: "你很努力囉，我們下次再試。",
     sayThis: "跟我說這個。",
     look: "再看一看。",

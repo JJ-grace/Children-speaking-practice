@@ -80,7 +80,8 @@ const story = dataNode.pictureStoriesById[STORY];
 
 (async () => {
   await sleep(200);
-  click(`[data-act="use-profile"][data-id="${kid}"]`);
+  // One child: the app opens straight into that child's home (TY, 2026-12-23).
+  if (!w.document.querySelector('[data-screen="home"]')) throw new Error("one child should open straight into home");
   await sleep(100);
   check(!q('.home-tiles [data-act="stories"]'), "home has no 故事 tile: the talking stories come in 說話練習");
   click('[data-act="start-day"]');
