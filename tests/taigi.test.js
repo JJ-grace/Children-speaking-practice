@@ -9,9 +9,12 @@ const manifest = JSON.parse(fs.readFileSync(path.join(repo, "audio", "manifest.j
 const seq = (values) => { let i = 0; return () => values[i++ % values.length]; };
 const all = () => taigi.DECK_ORDER.flatMap((id) => taigi.DECKS[id].items);
 
-test("學台語 has 水果, 動物 and 家人, each card with a drawn picture (TY: 新增台語學習)", () => {
-  assert.deepEqual(taigi.DECK_ORDER, ["fruits", "animals", "family"]);
+test("學台語 has 水果, 動物, 家人 and 數字, each card with a drawn picture (TY: 新增台語學習)", () => {
+  assert.deepEqual(taigi.DECK_ORDER, ["fruits", "animals", "family", "numbers"]);
   assert.ok(taigi.FRUITS.length >= 8 && taigi.ANIMALS.length >= 10 && taigi.FAMILY.length === 4);
+  // TY: 「學英文 加上數字1-10的英文 台語也是」: 1 to 10, said the way one counts.
+  assert.deepEqual(taigi.NUMBERS.map((row) => row.hua), ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]);
+  assert.deepEqual(taigi.NUMBERS.map((row) => row.lo), ["it", "jī", "sann", "sì", "gōo", "la̍k", "tshit", "peh", "káu", "tsa̍p"]);
   all().forEach((row) => {
     assert.ok(fs.existsSync(path.join(repo, "img", "zhuyin", `${row.pic}.webp`)), row.pic);
     assert.ok(row.lo && row.hua, row.key);
@@ -56,6 +59,9 @@ test("rounds take turns: 水果, then 動物, then 家人; three new cards in li
   assert.deepEqual(r2.keys, ["狗", "貓", "雞"]);
   p = taigi.finishRound(p, r2);
   assert.equal(taigi.pickRound(p, seq([0.3])).deck, "family");
+  p = taigi.finishRound(p, taigi.pickRound(p, seq([0.3])));
+  assert.equal(p.next, "numbers");
+  assert.deepEqual(taigi.pickRound(p, seq([0.3])).keys, ["一", "二", "三"]);
   p = taigi.finishRound(p, taigi.pickRound(p, seq([0.3])));
   assert.equal(p.next, "fruits");
 });
