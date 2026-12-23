@@ -4505,7 +4505,7 @@
   // Where the home picture can be: 房間, 院子 once it is open, and the 孵蛋房間 once there is an
   // egg. A shut 院子 comes last, with a lock, so the arrow still shows it can be opened.
   function places() {
-    // Open places in a fixed order (房間, 孵蛋房間, 院子, 海邊, 森林, 雪地), then the cheapest shut
+    // Open places in their fixed order (房間, 孵蛋房間, 院子, 海邊 … 遊樂園), then the next shut
     // place with a lock, so the arrow still shows there is more to open. 「全部的家」 shows them all.
     const list = ["home"];
     if (eggsApi.hatchOpen(S.rewards)) list.push("hatch");

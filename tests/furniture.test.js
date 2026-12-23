@@ -46,8 +46,8 @@ test("the room has 24 pieces across 8 spots, 院子 16 across 6, and each other 
   }
 });
 
-test("海邊 80 … 遊樂園 200 open like 院子, and each new spot has a place in the stylesheet (TY: 房間要更多間, 再多幾個房間)", () => {
-  assert.deepEqual(cap.ROOMS.map((r) => [r.id, r.price]), [["home", 0], ["yard", 60], ["beach", 80], ["forest", 100], ["snow", 120], ["sea", 140], ["space", 160], ["candy", 180], ["fair", 200]]);
+test("院子 60 and every other place 80 open like 院子, and each new spot has a place in the stylesheet (TY: 房間要更多間, 再多幾個房間, 院子以外都 80 枚)", () => {
+  assert.deepEqual(cap.ROOMS.map((r) => [r.id, r.price]), [["home", 0], ["yard", 60], ["beach", 80], ["forest", 80], ["snow", 80], ["sea", 80], ["space", 80], ["candy", 80], ["fair", 80]]);
   const css = fs.readFileSync(path.join(__dirname, "..", "css", "app.css"), "utf8");
   for (const room of ["beach", "forest", "snow", "sea", "space", "candy", "fair"]) {
     assert.match(css, new RegExp(`\\.room-stage\\.room-${room}`), room);
