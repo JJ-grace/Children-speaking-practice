@@ -116,7 +116,8 @@ const rewards = () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`
   click('[data-act="home"], .home-back');
   await until(() => q('[data-screen="home"]'));
   check(!!q(".room-hatch"), "the home picture shows the 孵蛋房間 (that is where the child was)");
-  check(!!q('.room-arrow.prev[data-id="home"] .place-ico') && !!q('.room-arrow.next[data-id="yard"] .place-ico'), "the arrows show 房間 on the left and 院子 on the right (fixed order)");
+  check(!!q('.room-arrow.prev[data-id="home"]') && !!q('.room-arrow.next[data-id="yard"]'), "the arrows go to 房間 on the left and 院子 on the right (fixed order)");
+  check(!q('.room-arrow .place-ico') && !q('.room-arrow .ico') && /^[‹›]$/.test(q('.room-arrow.next').textContent.trim()), "the arrows are only ‹ › (TY: 保留< > 就好)");
   click('.room-arrow.next');
   check(await until(() => q(".room-yard") && q(".baby-wrap")), "＞ goes to 院子, where the baby lives");
   click('[data-act="room-map"]');

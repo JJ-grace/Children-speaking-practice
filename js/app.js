@@ -916,14 +916,16 @@
   function homeAction() {
     const done = S.plan.tasks.filter((task) => task.done).length;
     const allDone = done === S.plan.tasks.length;
-    // TY, 2026-12-23: 「第一個按鈕 繼續練習 改成 說話練習」: the same name before and after starting.
+    // TY, 2026-12-23: 「第一個按鈕 繼續練習 改成 說話練習」, then 「第一個鈕字還是沒有固定」: the
+    // first home button always says 說話練習. Its picture still shows what a tap does (a star, the
+    // treasure box once the day is done, a round arrow for another round).
     if (!allDone) {
       return { act: "start-day", icon: "⭐", label: "說話練習", speak: petsApi.lines.homePractice };
     }
     if (S.rewards.openedTreasure !== S.plan.date) {
-      return { act: "open-treasure", icon: "🎁", label: "打開寶盒", speak: petsApi.lines.homeTreasure };
+      return { act: "open-treasure", icon: "🎁", label: "說話練習", speak: petsApi.lines.homeTreasure };
     }
-    return { act: "extra-round", icon: "🔁", label: "再練一輪", speak: petsApi.lines.extraStart };
+    return { act: "extra-round", icon: "🔁", label: "說話練習", speak: petsApi.lines.extraStart };
   }
 
   // A small room for the friend, drawn in the same thin-line style as the story pictures.
@@ -5552,14 +5554,15 @@
   }
 
   // A round ＞ on the right edge of the home picture goes to the next place, and a ＜ on the
-  // left edge comes back. A shut 院子 shows a small lock on its ＞ and takes the child to the
-  // shop to open it, like the 院子 button in the friend's home. Swiping still works.
+  // left edge comes back: only the arrow, no picture or lock on it (TY, 2026-12-23: 「房間左右切
+  // 的鈕保留< > 就好，現在太亂了」). A shut 院子 still takes the child to the shop to open it,
+  // like the 院子 button in the friend's home. Swiping still works.
   function roomArrow() {
     const order = places();
     const at = order.indexOf(here());
     const arrow = (id, side) => {
       const open = placeOpen(id);
-      return `<button type="button" class="room-arrow ${side}${open ? "" : " shut"}" data-act="go-room" data-id="${esc(id)}" aria-label="去${esc(placeName(id))}${open ? "" : "，還沒打開"}">${placeIcon(id, "arrow-ico")}<i aria-hidden="true">${side === "next" ? "›" : "‹"}</i>${open ? "" : `<span class="room-arrow-lock">${icons.svg("lock")}</span>`}</button>`;
+      return `<button type="button" class="room-arrow ${side}${open ? "" : " shut"}" data-act="go-room" data-id="${esc(id)}" aria-label="去${esc(placeName(id))}${open ? "" : "，還沒打開"}"><i aria-hidden="true">${side === "next" ? "›" : "‹"}</i></button>`;
     };
     const prev = at > 0 ? order[at - 1] : null;
     const next = order[at + 1] || null;

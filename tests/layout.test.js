@@ -71,10 +71,14 @@ test("a question fits on one iPhone screen: 再聽一次 sits beside 下一題 a
 });
 
 // TY, 2026-12-23: 「第一個按鈕 繼續練習 改成 說話練習」.
-test("the first home button is called 說話練習 before and after the day's practice starts", () => {
+test("the first home button is always called 說話練習: before, during and after the day's practice", () => {
   const fs = require("fs");
   const path = require("path");
   const src = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
   assert.ok(!src.includes("\"繼續練習\""));
   assert.match(src, /act: "start-day", icon: "⭐", label: "說話練習"/);
+  // TY: 「第一個鈕字還是沒有固定」: also once the day is done (寶盒, another round).
+  const home = src.slice(src.indexOf("function homeAction()"), src.indexOf("function homeAction()") + 1200);
+  const labels = [...home.matchAll(/label: "([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(labels, ["說話練習", "說話練習", "說話練習"]);
 });
