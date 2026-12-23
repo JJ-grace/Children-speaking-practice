@@ -916,9 +916,9 @@
   function homeAction() {
     const done = S.plan.tasks.filter((task) => task.done).length;
     const allDone = done === S.plan.tasks.length;
-    const started = done > 0 || S.plan.tasks.some((task) => task.cursor);
+    // TY, 2026-12-23: 「第一個按鈕 繼續練習 改成 說話練習」: the same name before and after starting.
     if (!allDone) {
-      return { act: "start-day", icon: "⭐", label: started ? "繼續練習" : "說話練習", speak: petsApi.lines.homePractice };
+      return { act: "start-day", icon: "⭐", label: "說話練習", speak: petsApi.lines.homePractice };
     }
     if (S.rewards.openedTreasure !== S.plan.date) {
       return { act: "open-treasure", icon: "🎁", label: "打開寶盒", speak: petsApi.lines.homeTreasure };
@@ -1144,10 +1144,10 @@
             </span>
           </button>
           <button type="button" class="home-tw" data-act="taigi" aria-label="學台語">
-            <img class="ico" src="img/zhuyin/grandpa.webp" alt="" draggable="false">
+            ${icons.svg("taigi")}
             <span class="zy-cta-text">
               <b>學台語</b>
-              <span class="zy-cta-syms" aria-hidden="true">阿公</span>
+              <span class="zy-cta-syms" aria-hidden="true">Tâi-gí</span>
             </span>
           </button>
         </div>
