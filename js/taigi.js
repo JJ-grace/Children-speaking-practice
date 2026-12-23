@@ -23,7 +23,9 @@
   const CREDIT = "台語錄音：教育部《臺灣台語常用詞辭典》，CC BY-ND 3.0 臺灣";
 
   // [漢字, 台羅, 華語, picture, 詞目 id of the recording]
-  const row = (deck) => ([key, lo, hua, pic, audio]) => ({ key, lo, hua, pic, audio, deck });
+  // zh is the 華語 word shown big under the picture (TY, 2026-12-24: 「中間藍色字寫中文，例如芒果」);
+  // a number shows its 國字 (一 … 十), since the picture already shows the digit.
+  const row = (deck) => ([key, lo, hua, pic, audio]) => ({ key, lo, hua, zh: /^\d+$/.test(hua) ? key : hua, pic, audio, deck });
   const FRUITS = [
     ["弓蕉", "king-tsio", "香蕉", "banana", 529],
     ["蘋果", "phông-kó", "蘋果", "apple", 13020],

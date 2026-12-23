@@ -74,7 +74,7 @@ const bigKey = () => { const img = q(".tw-card.en-big img"); const pic = img && 
   check(minis.filter((b) => b.dataset.deck === "numbers").length === 10, "數字 1 to 10");
   check(/教育部《臺灣台語常用詞辭典》/.test(screen()), "the page credits the MOE dictionary");
   q('.tw-mini[data-deck="family"][data-key="阿公"]').dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
-  check(q(".tw-look .en-big img").getAttribute("src") === "img/zhuyin/grandpa.webp" && /阿公/.test(q(".tw-look .tw-word").textContent) && /a-kong/.test(q(".tw-look .tw-word").textContent), "a tap on 阿公 opens its big card with 漢字 and 台羅");
+  check(q(".tw-look .en-big img").getAttribute("src") === "img/zhuyin/grandpa.webp" && q(".tw-look .tw-word").firstChild.textContent === "爺爺" && q(".tw-look .tw-word small").textContent === "阿公 a-kong", "a tap on 阿公 opens its big card: 爺爺 big, 阿公 a-kong small");
   check(await until(() => spoken.includes("tw:阿公")), "the dictionary's 阿公 plays");
   check(volumes["tw:阿公"] === manifest.gain["audio/taigi/4508.mp3"] && volumes["tw:阿公"] < 1, `and plays quieter, at its own volume (${volumes["tw:阿公"]})`);
   click('[data-act="tw-look-close"]');

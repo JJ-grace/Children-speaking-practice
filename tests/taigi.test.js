@@ -14,6 +14,8 @@ test("學台語 has 水果, 動物, 家人 and 數字, each card with a drawn pi
   assert.ok(taigi.FRUITS.length >= 8 && taigi.ANIMALS.length >= 10 && taigi.FAMILY.length === 4);
   // TY: 「學英文 加上數字1-10的英文 台語也是」: 1 to 10, said the way one counts.
   assert.deepEqual(taigi.NUMBERS.map((row) => row.hua), ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]);
+  assert.deepEqual(taigi.NUMBERS.map((row) => row.zh), ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"]);
+  assert.equal(taigi.DECKS.fruits.items.find((row) => row.key === "檨仔").zh, "芒果");
   assert.deepEqual(taigi.NUMBERS.map((row) => row.lo), ["it", "jī", "sann", "sì", "gōo", "la̍k", "tshit", "peh", "káu", "tsa̍p"]);
   all().forEach((row) => {
     assert.ok(fs.existsSync(path.join(repo, "img", "zhuyin", `${row.pic}.webp`)), row.pic);
