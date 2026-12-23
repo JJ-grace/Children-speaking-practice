@@ -35,18 +35,19 @@
 
   // Places to decorate. 房間 is there from the start; each other place opens once for its price.
   // Each place has its own spots and pieces, so it looks different at once. One pet lives in each
-  // place (TY 2026-12-22: 房間要更多間 可以養更多寵物). The order here is the order on the home
+  // place (TY 2026-12-22: 房間要更多間 可以養更多寵物). 院子 60, every other place 80
+  // (TY 2026-12-23: 院子以外都 80 枚). The order here is the order on the home
   // picture's ＞ ＜ and in 「全部的家」.
   const ROOMS = [
     { id: "home", name: "房間", price: 0 },
     { id: "yard", name: "院子", price: 60 },
     { id: "beach", name: "海邊", price: 80 },
-    { id: "forest", name: "森林", price: 100 },
-    { id: "snow", name: "雪地", price: 120 },
-    { id: "sea", name: "海底", price: 140 },
-    { id: "space", name: "太空", price: 160 },
-    { id: "candy", name: "糖果屋", price: 180 },
-    { id: "fair", name: "遊樂園", price: 200 },
+    { id: "forest", name: "森林", price: 80 },
+    { id: "snow", name: "雪地", price: 80 },
+    { id: "sea", name: "海底", price: 80 },
+    { id: "space", name: "太空", price: 80 },
+    { id: "candy", name: "糖果屋", price: 80 },
+    { id: "fair", name: "遊樂園", price: 80 },
   ];
 
   // Things to decorate the friend's room. Each sits in one fixed spot of a room, so a

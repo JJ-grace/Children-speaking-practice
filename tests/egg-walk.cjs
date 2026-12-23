@@ -122,7 +122,7 @@ const rewards = () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`
   click('[data-act="room-map"]');
   check(await until(() => q(".place-sheet")) && doc.querySelectorAll(".place-card").length === 10, "the name tag opens 全部的家 with all ten places");
   check(!!q('.place-card.here[data-id="yard"]') && doc.querySelectorAll(".place-card.shut").length === 7, "院子 has the green frame; the seven other places are locked");
-  check(!!q('.place-card.shut[data-id="fair"] .lock-price') && q('.place-card.shut[data-id="fair"] .lock-price').textContent.includes("200") && !q('.place-card[data-id="fair"] b small'), "a locked place shows its lock and price (遊樂園 200) on the picture");
+  check(!!q('.place-card.shut[data-id="fair"] .lock-price') && q('.place-card.shut[data-id="fair"] .lock-price').textContent.includes("80") && !q('.place-card[data-id="fair"] b small'), "a locked place shows its lock and price (遊樂園 80) on the picture");
   check(await until(() => spoken.includes(w.BOBO.pets.lines.roomMap)), "「這是全部的家。點一個地方，就去那裡。」");
   click('[data-act="map-go"][data-id="beach"]');
   check(await until(() => q('[data-screen="shop"]') && q('.room-thumb.on[data-id="beach"]')), "a locked place goes to the shop, on that place");
@@ -162,7 +162,7 @@ const rewards = () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`
   const before = rewards().coins;
   click('[data-act="open-room"][data-id="sea"]');
   click('[data-act="buy-yes"]');
-  check(await until(() => spoken.includes(w.BOBO.pets.roomLine("sea", "open"))) && rewards().rooms.includes("sea") && rewards().coins === before - 140, "打開海底 for 140 coins");
+  check(await until(() => spoken.includes(w.BOBO.pets.roomLine("sea", "open"))) && rewards().rooms.includes("sea") && rewards().coins === before - 80, "打開海底 for 80 coins");
   check(doc.querySelectorAll('.decor-card').length === 12, "the shop sells 12 things for 海底");
   click('[data-act="decor"][data-id="u-coral"]');
   click('[data-act="buy-yes"]');
