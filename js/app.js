@@ -3361,7 +3361,7 @@
     const progress = taigiApi.cleanProgress(S.meta && S.meta.taigi);
     const shelf = (deck) => `<div class="en-shelf tw-shelf" aria-label="${esc(taigiApi.DECKS[deck].name)}，認識了 ${progress[deck].length} 個，共 ${taigiApi.DECKS[deck].items.length} 個">${taigiApi.DECKS[deck].items.map((entry) => {
       const on = progress[deck].includes(entry.key);
-      return `<button type="button" class="en-mini tw-mini${on ? " on" : ""}" data-act="tw-look" data-deck="${esc(deck)}" data-key="${esc(entry.key)}" aria-label="${esc(entry.hua)}"><img src="img/zhuyin/${esc(entry.pic)}.webp" alt="" draggable="false"></button>`;
+      return `<button type="button" class="en-mini tw-mini${on ? " on" : ""}" data-act="tw-look" data-deck="${esc(deck)}" data-key="${esc(entry.key)}" aria-label="${esc(entry.hua)}"><img src="img/zhuyin/${esc(entry.pic)}.webp" alt="" loading="lazy" decoding="async" draggable="false"></button>`;
     }).join("")}</div>`;
     const look = S.twLook && taigiApi.item(S.twLook.deck, S.twLook.key);
     return `
