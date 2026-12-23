@@ -1026,6 +1026,16 @@ details summary { font-weight: 800; cursor: pointer; }
 .home-en:active { transform: translateY(4px); box-shadow: 0 2px 0 #6c52b8; }
 .home-en > .ico { background: #fffdf8; border-radius: 16px; padding: 2px; }
 .home-en .zy-cta-syms { color: #efe8ff; }
+/* 學台語 (TY, 2026-12-23): blue with 阿公's face, the fourth cell of .home-learn. */
+.home-tw {
+  appearance: none; border: 0; width: 100%; min-height: 76px; border-radius: 26px;
+  background: #3f86c9; color: #fff; box-shadow: 0 6px 0 #2c69a6;
+  display: flex; align-items: center; justify-content: center;
+  font: inherit; touch-action: manipulation;
+}
+.home-tw:active { transform: translateY(4px); box-shadow: 0 2px 0 #2c69a6; }
+.home-tw > .ico { background: #fffdf8; border-radius: 16px; padding: 2px; object-fit: contain; }
+.home-tw .zy-cta-syms { color: #e3f0fc; letter-spacing: 0.12em; }
 
 .home-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
 .home-tiles .tile {
@@ -1525,6 +1535,7 @@ body {
   .zy-cta-syms { font-size: 0.95rem; }
   .home-learn { gap: 8px; }
   .home-en { min-height: 60px; }
+  .home-tw { min-height: 60px; }
   .home-learn > button > .ico { width: 38px; height: 38px; border-radius: 12px; }
   .home-learn .cta-text b, .home-learn .zy-cta-text b { font-size: 1.15rem; }
   .home-learn .cta-stars i { width: 11px; height: 11px; }
@@ -2296,4 +2307,34 @@ body {
   .en-big { min-height: 170px; }
   .en-big .en-pic { width: 116px; height: 116px; }
   .en-letter { font-size: 80px; }
+}
+
+/* 學台語: the 學英文 page and cards in blue; three shelves (水果, 動物, 家人). */
+.tw-shelf { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.tw-shelf .en-mini img { width: 38px; height: 38px; }
+.tw-shelf .en-mini.on { border-color: #a9cbea; }
+.tw-look-hear { background: #3f86c9; box-shadow: 0 5px 0 #2c69a6; }
+.tw-word { color: #3f86c9; }
+.tw-word small { display: block; font-size: 0.8rem; font-weight: 700; color: #8aa9c6; letter-spacing: 0.02em; }
+.tw .progress { justify-content: center; }
+.tw-card { display: flex; align-items: center; justify-content: center; border: 2px solid #eadbc6; border-radius: 24px; background: #fffdf8; box-shadow: 0 5px 0 #eadbc6; font: inherit; color: #2c69a6; }
+.tw-card.ok { border-color: var(--teal); background: #e7f6f1; box-shadow: 0 5px 0 #a9dcc8; }
+.tw-card.hinted { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(246, 196, 83, 0.5), 0 5px 0 #eadbc6; animation: soft-bounce 0.9s ease infinite; }
+.tw-card.miss { opacity: 0.55; }
+.tw-hear {
+  display: flex; align-items: center; justify-content: center; margin: 6px auto 8px;
+  width: 92px; height: 92px; border: 0; border-radius: 50%; background: #3f86c9; box-shadow: 0 5px 0 #2c69a6;
+}
+.tw-hear .ico { width: 58px; height: 58px; }
+.tw-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 8px 0 10px; }
+.tw-pick { min-height: 128px; padding: 6px; }
+.tw-pick .en-pic { width: 100%; max-width: 104px; height: auto; aspect-ratio: 1; }
+.tw-done-cards { display: flex; justify-content: center; gap: 8px; margin: 8px 0; }
+.tw-done-cards .tw-card { flex: 1; min-height: 120px; padding: 6px; }
+.tw-done-cards .en-pic { width: 64px; height: 64px; }
+.tw-credit { margin: 10px 4px 0; font-size: 0.72rem; line-height: 1.4; color: #a8998a; text-align: center; }
+@media (max-height: 620px) {
+  .tw-shelf .en-mini img { width: 32px; height: 32px; }
+  .tw-pick { min-height: 104px; }
+  .tw-hear { width: 76px; height: 76px; }
 }

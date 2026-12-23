@@ -5,6 +5,7 @@ const eggs = require("../js/eggs.js");
 const storyTalk = require("../js/story-talk.js");
 const zhuyin = require("../js/zhuyin.js");
 const english = require("../js/english.js");
+const taigi = require("../js/taigi.js");
 const patterns = globalThis.BOBO.patterns;
 
 const say = {
@@ -184,11 +185,15 @@ zhuyin.lines().forEach((line) => add(line, zhuyin.spoken(line)));
 // 學英文: the pet's Chinese lines, and the English ones (en:…, recorded in Jenny).
 english.lines().forEach((line) => add(line));
 english.englishLines().forEach((line) => add(line));
+// 學台語: the pet's Chinese lines. The 台語 words (tw:…) are not recorded here: they are the
+// MOE dictionary's own recordings, kept as they are in audio/taigi/ (see js/taigi.js).
+taigi.lines().forEach((line) => add(line));
 ["一個", "兩個", "三個", "四個", "幾個"].forEach((count) => {
   data.groups.forEach((group) => add(`${group.hint}。我們來玩${count}詞。`));
 });
 
-const list = Array.from(lines, ([text, spoken]) => ({ text, spoken }));
+const list = Array.from(lines, ([text, spoken]) => ({ text, spoken }))
+  .concat(taigi.taigiClips().map((clip) => ({ text: clip.text, src: clip.src })));
 if (require.main === module) {
   process.stdout.write(JSON.stringify(list, null, 2));
 }

@@ -426,6 +426,13 @@
     try { source.stop(0); } catch (err) { /* ignore */ }
   }
 
+  // 學台語's MOE recordings may not be re-levelled (CC BY-ND), so the manifest gives each one
+  // a playback volume (scripts/generate_audio.py "gain"); every other clip plays at 1.
+  function clipGain(src) {
+    const gain = manifest && manifest.gain && manifest.gain[src];
+    return typeof gain === "number" && gain > 0 && gain < 1 ? gain : 1;
+  }
+
   function playClip(src, token) {
     if (!useWebAudio()) return playClipElement(src, token);
     const ctx = audioContext();
@@ -447,7 +454,15 @@
         try {
           source = ctx.createBufferSource();
           source.buffer = buffer;
-          source.connect(ctx.destination);
+          const gain = clipGain(src);
+          if (gain < 1 && typeof ctx.createGain === "function") {
+            const node = ctx.createGain();
+            node.gain.value = gain;
+            source.connect(node);
+            node.connect(ctx.destination);
+          } else {
+            source.connect(ctx.destination);
+          }
           source.onended = () => finish(true);
           currentSource = source;
           source.start(0);
@@ -474,6 +489,7 @@
       };
       el.onended = () => finish(true);
       el.onerror = () => finish(false);
+      try { el.volume = clipGain(src); } catch (err) { /* ignore */ }
       el.src = src;
       try {
         const pending = el.play();
@@ -547,6 +563,8 @@
       if (clip.src) return playClip(clip.src, token).then((ok) => (ok ? rest() : false));
       // An English line (en:…) is only ever played from its recording, never by the Taiwan voice.
       if (String(clip.text).startsWith("en:")) return rest();
+      // Nor is a 台語 word (tw:…): only the dictionary's recording says it.
+      if (String(clip.text).startsWith("tw:")) return rest();
       if (!pickTaiwanVoice()) return rest();
       return speakTaiwan(clip.text, 0.88).then(() => rest());
     };

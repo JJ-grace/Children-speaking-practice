@@ -29,6 +29,11 @@ RATE = "-12%"
 ENGLISH_PREFIX = "en:"
 ENGLISH_VOICE = "en-US-JennyNeural"
 ENGLISH_RATE = "-15%"
+# 學台語: a line keyed "tw:<漢字>" is a MOE dictionary recording (audio/taigi/), never made
+# here. Its inventory row carries the file as "src", which goes into the manifest as it is.
+# The licence (CC BY-ND) does not let the file be re-levelled, so the manifest's "gain" gives
+# the playback volume that brings it to TARGET_LUFS instead (speech.js applies it).
+TAIGI_PREFIX = "tw:"
 ROOT = Path(__file__).resolve().parents[1]
 CLIP_DIR = ROOT / "audio" / "clips"
 MANIFEST = ROOT / "audio" / "manifest.json"
@@ -600,9 +605,16 @@ async def main() -> None:
     rows = json.loads(source.read_text(encoding="utf-8"))
     CLIP_DIR.mkdir(parents=True, exist_ok=True)
     by_text = {}
+    gains = {}
     pending = []
     for row in rows:
         text = row["text"]
+        if text.startswith(TAIGI_PREFIX):
+            if not row.get("src") or not (ROOT / row["src"]).exists():
+                raise SystemExit(f"missing 台語 recording for {text}: {row.get('src')}")
+            by_text[text] = row["src"]
+            gains[row["src"]] = round(10 ** ((TARGET_LUFS - loudness(ROOT / row["src"])) / 20), 3)
+            continue
         spoken = text if text.startswith(ENGLISH_PREFIX) else read_as(row.get("spoken") or text)
         name = clip_name(text, spoken)
         dest = CLIP_DIR / name
@@ -625,6 +637,7 @@ async def main() -> None:
         "voice": VOICE,
         "rate": RATE,
         "byText": by_text,
+        "gain": gains,
     }
     MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"wrote {MANIFEST} ({len(by_text)} clips)", flush=True)
