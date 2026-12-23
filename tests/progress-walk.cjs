@@ -126,7 +126,7 @@ function boot(saved) {
   const card = p.q("[data-learn-progress]");
   const text = card ? card.textContent.replace(/\s+/g, " ") : "";
   check(/學英文 認識 1 \/ 26 個字母/.test(text), `家長 shows 學英文 (${text.slice(0, 160)})`);
-  check(/學台語 認識 4 \/ 32 張卡（水果 1\/8、動物 3\/10/.test(text), "家長 shows 學台語, per deck");
-  check(/認識注音 自己說過 \d+ \/ 37 個注音，看過 \d+ 個圖片詞/.test(text), "家長 shows 認識注音");
+  check(/學台語 認識 4 \/ \d+ 張卡（水果 1\/8、動物 3\/10）/.test(text), "家長 shows 學台語, only the groups started");
+  check(/認識注音 會說 \d+ \/ 37 個注音・看過 \d+ 個圖片詞/.test(text), "家長 shows 認識注音");
   process.exit(process.exitCode || 0);
 })().catch((err) => { console.log("FAIL", err.message); process.exit(1); });
