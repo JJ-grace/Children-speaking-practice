@@ -47,6 +47,13 @@
     },
   };
 
+  // What a child has met or learned in 認識注音, 學英文 and 學台語: lists that only grow. Two
+  // devices' lists are put together (kept in the doc's s part as "meta:<key>" or
+  // "meta:<key>.<field>"), so one device's progress never covers the other's. The rest of
+  // meta (settings, levels, the last rounds' scores) stays last-change-wins.
+  const META_LISTS = ["zhuyinKnown", "zhuyinWords", "englishKnown", "englishMet"];
+  const META_LIST_FIELDS = { taigi: ["fruits", "animals", "family", "numbers"] };
+
   // ---------- small helpers ----------
 
   function canon(value) {
@@ -231,6 +238,23 @@
     if (kind === "meta") {
       const out = {};
       Object.keys(d.r).sort().forEach((key) => { out[key] = clone(d.r[key].v); });
+      const joined = (list, name) => {
+        const mine = Array.isArray(list) ? list.slice() : [];
+        const extra = Object.keys(d.s[name] || {}).filter((item) => !mine.includes(item));
+        return extra.length ? extra.concat(mine) : list;
+      };
+      META_LISTS.forEach((key) => {
+        const next = joined(out[key], `meta:${key}`);
+        if (next !== undefined) out[key] = next;
+      });
+      Object.keys(META_LIST_FIELDS).forEach((key) => {
+        META_LIST_FIELDS[key].forEach((field) => {
+          const name = `meta:${key}.${field}`;
+          if (!Object.keys(d.s[name] || {}).length) return;
+          const box = out[key] && typeof out[key] === "object" && !Array.isArray(out[key]) ? out[key] : {};
+          out[key] = Object.assign({}, box, { [field]: joined(box[field], name) });
+        });
+      });
       return out;
     }
     if (kind === "daily") return d.r.plan ? clone(d.r.plan.v) : null;
@@ -316,6 +340,20 @@
       Object.keys(plain).forEach((key) => {
         if (plain[key] === undefined) return;
         if (!d.r[key] || canon(d.r[key].v) !== canon(plain[key])) setReg(key, plain[key]);
+      });
+      const addAll = (list, name) => {
+        if (!Array.isArray(list)) return;
+        list.forEach((item) => {
+          if (typeof item !== "string") return;
+          d.s[name] = d.s[name] || {};
+          if (!own(d.s[name], item)) d.s[name][item] = 1;
+        });
+      };
+      META_LISTS.forEach((key) => addAll(plain[key], `meta:${key}`));
+      Object.keys(META_LIST_FIELDS).forEach((key) => {
+        const box = plain[key];
+        if (!box || typeof box !== "object" || Array.isArray(box)) return;
+        META_LIST_FIELDS[key].forEach((field) => addAll(box[field], `meta:${key}.${field}`));
       });
       return d;
     }

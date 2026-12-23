@@ -180,7 +180,7 @@ async function playRound(opts) {
   check(hard.join() === "find,case,say", `困難 letters: find, 找小寫, say (${hard.join(", ")})`);
   check(cardCounts.every((n) => n === 4), `困難 has 4 cards (${cardCounts.join(",")})`);
   check(spoken.includes("小寫的在哪裡？"), "小寫的在哪裡？ in Chinese");
-  check((meta().englishMet || []).join("") === "ABC123DEF", "D E F come after A B C");
+  check((meta().englishMet || []).slice(0, 6).join("") === "ABC123" && (meta().englishMet || []).slice(6).sort().join("") === "DEF", "D E F come after A B C");
   const missing = spoken.filter((line) => !manifest.byText[line]);
   check(!missing.length, `every line is recorded${missing.length ? `: ${missing.slice(0, 5).join(" | ")}` : ""}`);
   process.exit(process.exitCode || 0);

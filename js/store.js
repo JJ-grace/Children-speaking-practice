@@ -339,8 +339,11 @@
     }
 
     function loadMeta() {
-      const saved = (!activeId ? null : read(slot("meta"), null)) || {};
-      return {
+      const raw = (!activeId ? null : read(slot("meta"), null)) || {};
+      const saved = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+      // Fields not listed below (a new unit's progress, such as 學台語's meta.taigi) are kept as
+      // they were saved, so reading the settings never drops a unit's record.
+      return Object.assign({}, saved, {
         helloSeen: Boolean(saved.helloSeen),
         focusMode: saved.focusMode === "pick" ? "pick" : "auto",
         focusSounds: Array.isArray(saved.focusSounds) ? saved.focusSounds.filter(Boolean) : [],
@@ -382,7 +385,7 @@
         englishMet: Array.isArray(saved.englishMet) ? saved.englishMet.filter((sym) => typeof sym === "string").slice(0, 36) : [],
         // 學台語: the cards each deck has met and the deck of the next round (taigi.cleanProgress).
         taigi: saved.taigi && typeof saved.taigi === "object" && !Array.isArray(saved.taigi) ? saved.taigi : {},
-      };
+      });
     }
 
     function saveMeta(meta) {
