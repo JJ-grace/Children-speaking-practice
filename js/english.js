@@ -63,6 +63,16 @@
   const SYMBOLS = LETTERS.map((sym) => ({ sym, word: WORDS_OF[sym][0].word, pic: WORDS_OF[sym][0].pic }));
   const BY_SYM = {};
   SYMBOLS.forEach((row) => { BY_SYM[row.sym] = row; });
+  SYMBOLS.forEach((row) => { row.deck = "letters"; row.say = row.sym; });
+  // Numbers 1–10 (TY, 2026-12-23: 「學英文 加上數字1-10的英文」). A round is letters or numbers,
+  // taking turns. A number's card is its drawn picture in img/zhuyin/ (the digit with as many
+  // dots); counting questions show that many things (COUNT_ITEMS), so no reading is needed.
+  const NUMBER_WORDS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+  const NUMBERS = NUMBER_WORDS.map((word, index) => ({ sym: String(index + 1), word, pic: word, deck: "numbers", say: word }));
+  const NUMBER_SYMS = NUMBERS.map((row) => row.sym);
+  const COUNT_ITEMS = ["apple", "ball", "fish", "duck", "egg", "strawberry", "car", "flower", "cat", "sun"];
+  const isNumber = (sym) => NUMBER_SYMS.includes(String(sym));
+  NUMBERS.forEach((row) => { BY_SYM[row.sym] = row; });
   // The fruits TY asked for, all among the picture words.
   const FRUITS = ["apple", "banana", "cherries", "grapes", "lemon", "mango", "orange", "peach", "pear", "pineapple", "strawberry", "watermelon"];
 
@@ -111,18 +121,29 @@
     gotMeet: "好棒！你說到了！",
     effort: "你很努力囉！我們看下一個。",
     done: "這一組字母學會了！你好棒！",
+    startNum: "我們來學英文數字。先聽一聽，跟我說。",
+    startFindNum: "我們來玩英文數字。聽一聽，找出數字卡。",
+    toFindNum: "聽一聽，找出數字卡。",
+    startCount: "看數字，找出一樣多的那一組。",
+    startHowMany: "數一數，有幾個？",
+    toSayNum: "換你說。看到數字，用英文說出來。",
+    hintCount: "數一數圖片。",
+    doneNum: "這一組數字學會了！你好棒！",
     tap: "按下麥克風，說給我聽。",
   };
   const PRAISE = ["Good job!", "Great!", "Yes!"];
 
   // What Jenny says.
-  const letterLine = (sym) => en(sym);
-  const keyLine = (sym) => en(`${sym} is for ${BY_SYM[sym].word}.`);
+  // A letter is said by its name (A), a number by its word (three).
+  const sayOf = (sym) => (BY_SYM[sym] ? BY_SYM[sym].say : String(sym));
+  const letterLine = (sym) => en(sayOf(sym));
+  const keyLine = (sym) => (isNumber(sym) ? en(sayOf(sym)) : en(`${sym} is for ${BY_SYM[sym].word}.`));
   const wordIsFor = (entry) => en(`${entry.sym} is for ${entry.word}.`);
-  const isThis = (sym) => en(`This is ${sym}.`);
-  const whereLine = (sym) => en(`Where is ${sym}?`);
-  const hereLine = (sym) => en(`Here is ${sym}.`);
+  const isThis = (sym) => en(`This is ${sayOf(sym)}.`);
+  const whereLine = (sym) => en(`Where is ${sayOf(sym)}?`);
+  const hereLine = (sym) => en(`Here is ${sayOf(sym)}.`);
   const wordLine = (entry) => en(entry.word);
+  const HOW_MANY = en("How many?");
 
   function praise(rng) {
     const rand = typeof rng === "function" ? rng : Math.random;
@@ -139,6 +160,8 @@
     const add = (line) => { if (!out.includes(line)) out.push(line); };
     LETTERS.forEach((sym) => [letterLine(sym), keyLine(sym), isThis(sym), whereLine(sym), hereLine(sym)].forEach(add));
     WORDS.forEach((entry) => { add(wordLine(entry)); add(wordIsFor(entry)); });
+    NUMBER_SYMS.forEach((sym) => [letterLine(sym), isThis(sym), whereLine(sym), hereLine(sym)].forEach(add));
+    add(HOW_MANY);
     PRAISE.forEach((text) => add(en(text)));
     return out;
   }
@@ -162,28 +185,52 @@
   // A round takes 4 letters at random, mostly ones the child has not said alone yet, with one
   // known letter now and then so the child also reviews (like 認識注音).
   const ROUND = 4;
-  function pickRound(levelId, rng, known) {
+  // deck: "letters" (the default) or "numbers".
+  function pickRound(levelId, rng, known, deck) {
+    const kind = deck === "numbers" ? "numbers" : "letters";
+    const pool = kind === "numbers" ? NUMBER_SYMS : LETTERS;
     const seen = new Set(Array.isArray(known) ? known : []);
-    const fresh = shuffle(LETTERS.filter((sym) => !seen.has(sym)), rng);
-    const old = shuffle(LETTERS.filter((sym) => seen.has(sym)), rng);
+    const fresh = shuffle(pool.filter((sym) => !seen.has(sym)), rng);
+    const old = shuffle(pool.filter((sym) => seen.has(sym)), rng);
     const take = fresh.slice(0, Math.max(ROUND - Math.min(1, old.length), 0));
     const syms = take.concat(old).concat(fresh.slice(take.length)).slice(0, ROUND);
-    return { id: "mix", syms, title: syms.join("") };
+    return { id: "mix", deck: kind, syms, title: syms.join(" ") };
+  }
+
+  // Letters and numbers take turns (meta.englishNext).
+  function nextDeck(deck) {
+    return deck === "numbers" ? "letters" : "numbers";
+  }
+
+  // Numbers next to each one are the ones a child mixes up (困難's cards).
+  function nearNumbers(sym) {
+    const n = Number(sym);
+    return [n - 1, n + 1, n - 2, n + 2].filter((m) => m >= 1 && m <= 10).map(String);
   }
 
   // The cards of one 找字母卡 step: 簡單 the round's own letters; 中等 adds others to make 6;
   // 困難 puts the look-alikes beside the letter.
   function findCards(sym, round, level, rng) {
     const max = Math.max(level.cards || round.syms.length, round.syms.length);
+    const pool = isNumber(sym) ? NUMBER_SYMS : LETTERS;
     if (level.extra !== "alike") {
-      const others = shuffle(LETTERS.filter((other) => !round.syms.includes(other)), rng);
+      const others = shuffle(pool.filter((other) => !round.syms.includes(other)), rng);
       return shuffle(round.syms.concat(others).slice(0, max), rng);
     }
     const deck = [sym];
-    Array.from(ALIKE[sym] || "").forEach((other) => { if (deck.length < max && !deck.includes(other)) deck.push(other); });
+    const alike = isNumber(sym) ? nearNumbers(sym) : Array.from(ALIKE[sym] || "");
+    alike.forEach((other) => { if (deck.length < max && !deck.includes(other)) deck.push(other); });
     shuffle(round.syms, rng).forEach((other) => { if (deck.length < max && !deck.includes(other)) deck.push(other); });
-    shuffle(LETTERS, rng).forEach((other) => { if (deck.length < max && !deck.includes(other)) deck.push(other); });
+    shuffle(pool, rng).forEach((other) => { if (deck.length < max && !deck.includes(other)) deck.push(other); });
     return shuffle(deck, rng);
+  }
+
+  // Other numbers beside `sym` (困難: the ones next to it).
+  function otherNumbers(sym, n, level, rng) {
+    const out = [];
+    if (level.extra === "alike") nearNumbers(sym).forEach((other) => { if (out.length < n) out.push(other); });
+    shuffle(NUMBER_SYMS, rng).forEach((other) => { if (out.length < n && other !== sym && !out.includes(other)) out.push(other); });
+    return out;
   }
 
   // 找小寫: the small letter among others (困難: look-alikes).
@@ -240,9 +287,19 @@
   // 簡單 meets each letter first and asks one 找字母卡 and three 看字母找圖片 (the letter is said
   // aloud); 中等 and 困難 give each letter two different questions, most with pictures.
   const MIX_PAIRS = [["sym2pic", "pic2sym"], ["sym2pic", "pic2sym"], ["sym2pic", "find"], ["pic2sym", "case"]];
+  // Numbers:
+  //   find       聽英文，找數字卡      Jenny: Where is three?
+  //   sym2count  看數字，找一樣多      a big 3; the child taps the group of three things
+  //   count2sym  數一數，有幾個        a group of things; Jenny: How many? The child taps the number.
+  const NUM_PAIRS = [["sym2count", "count2sym"], ["count2sym", "find"], ["sym2count", "find"], ["count2sym", "sym2count"]];
 
   function oneStep(type, sym, round, level, rng, recent) {
     if (type === "find") return { type, sym, cards: findCards(sym, round, level, rng) };
+    if (type === "sym2count" || type === "count2sym") {
+      const n = (PIC_CHOICES[level.id] || 3) - 1;
+      const item = shuffle(COUNT_ITEMS, rng)[0];
+      return { type, sym, item, quiet: type === "sym2count" && level.id > 1, cards: shuffle([sym].concat(otherNumbers(sym, n, level, rng)), rng) };
+    }
     if (type === "case") return { type, sym, right: sym.toLowerCase(), cards: caseCards(sym, level, rng) };
     const n = (PIC_CHOICES[level.id] || 3) - 1;
     const target = pickWord(sym, rng, recent);
@@ -276,9 +333,11 @@
     const level = levelOf(levelId);
     const seen = (Array.isArray(recent) ? recent : []).slice();
     const meet = level.meet ? round.syms.map((sym) => ({ type: "meet", sym })) : [];
+    const numbers = round.deck === "numbers" || isNumber(round.syms[0]);
+    const easy = numbers ? [["find"], ["count2sym"], ["count2sym"], ["sym2count"]] : [["find"], ["sym2pic"], ["sym2pic"], ["sym2pic"]];
     const pairs = level.id === 1
-      ? shuffle([["find"], ["sym2pic"], ["sym2pic"], ["sym2pic"]], rng)
-      : shuffle(MIX_PAIRS.map((pair) => shuffle(pair, rng)), rng);
+      ? shuffle(easy, rng)
+      : shuffle((numbers ? NUM_PAIRS : MIX_PAIRS).map((pair) => shuffle(pair, rng)), rng);
     const asked = [];
     shuffle(round.syms, rng).forEach((sym, index) => {
       pairs[index % pairs.length].forEach((type) => asked.push(oneStep(type, sym, round, level, rng, seen)));
@@ -291,7 +350,10 @@
   // What the pet says before the child's turn.
   function stepPrompt(step) {
     if (!step) return [];
+    if (step.type === "meet" && isNumber(step.sym)) return [letterLine(step.sym), LINES.repeat, letterLine(step.sym)];
     if (step.type === "meet") return [letterLine(step.sym), keyLine(step.sym), LINES.repeat, letterLine(step.sym)];
+    if (step.type === "sym2count") return step.quiet ? [] : [letterLine(step.sym)];
+    if (step.type === "count2sym") return [HOW_MANY];
     if (step.type === "find") return [whereLine(step.sym)];
     if (step.type === "sym2pic") return step.quiet ? [] : [letterLine(step.sym)];
     if (step.type === "pic2sym") return [wordLine(WORDS_BY_KEY[step.key])];
@@ -303,6 +365,14 @@
   function partLead(prev, step) {
     if (!step) return "";
     const changed = !prev || prev.type !== step.type;
+    if (isNumber(step.sym)) {
+      if (changed && step.type === "sym2count") return LINES.startCount;
+      if (changed && step.type === "count2sym") return LINES.startHowMany;
+      if (!prev) return step.type === "meet" ? LINES.startNum : LINES.startFindNum;
+      if (changed && step.type === "find") return LINES.toFindNum;
+      if (changed && step.type === "say") return LINES.toSayNum;
+      return "";
+    }
     if (changed && step.type === "sym2pic") return LINES.startPic;
     if (changed && step.type === "pic2sym") return LINES.startSym;
     if (changed && step.type === "case") return LINES.toCase;
@@ -315,7 +385,7 @@
   // What 再聽一次 says.
   function againLines(step) {
     if (!step) return [];
-    if (step.type === "sym2pic") return [letterLine(step.sym)];
+    if (step.type === "sym2pic" || step.type === "sym2count") return [letterLine(step.sym)];
     return stepPrompt(step);
   }
 
@@ -339,10 +409,22 @@
     return String(text || "").toLowerCase().replace(/[^a-z' ]+/g, " ").split(/\s+/).filter(Boolean);
   }
 
+  const NUMBER_SOUNDS = {
+    1: ["one", "won", "wan", "1"], 2: ["two", "to", "too", "tu", "2"], 3: ["three", "tree", "free", "sri", "3"],
+    4: ["four", "for", "fore", "floor", "4"], 5: ["five", "fife", "fly", "hive", "5"], 6: ["six", "sicks", "sick", "sex", "sticks", "6"],
+    7: ["seven", "heaven", "7"], 8: ["eight", "ate", "hate", "8"], 9: ["nine", "line", "nein", "mine", "9"],
+    10: ["ten", "tan", "tin", "then", "10"],
+  };
+
   function judgeSay(sym, transcript, alternatives) {
     const heard = String(transcript || "").trim();
     const all = [heard].concat(Array.isArray(alternatives) ? alternatives : []).filter(Boolean);
     if (!BY_SYM[sym] || !all.length) return { level: heard ? "try" : "none", heard };
+    if (isNumber(sym)) {
+      const nums = NUMBER_SOUNDS[sym] || [];
+      const hit = all.some((text) => String(text).toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).some((w) => nums.includes(w)));
+      return { level: hit ? "got-it" : "try", heard };
+    }
     const sounds = LETTER_SOUNDS[sym] || [];
     const key = BY_SYM[sym].word;
     const got = all.some((text) => {
@@ -370,6 +452,7 @@
     if (self.then === "advance") return { lines: [isThis(sym), LINES.effort], then: "next", own: false, pic: true };
     if (self.then === "wait") return { lines: [isThis(sym), keyLine(sym)], then: "wait", own: false, pic: true };
     if (attempts <= 1 && !level.picHint) return { lines: [LINES.think], then: "listen", own: false, pic: false };
+    if (attempts <= 1 && isNumber(sym)) return { lines: [LINES.hintCount], then: "listen", own: false, pic: true };
     if (attempts <= 1) return { lines: [LINES.hintPic, wordLine(BY_SYM[sym])], then: "listen", own: false, pic: true };
     return { lines: [isThis(sym), LINES.repeat, letterLine(sym)], then: "listen", own: false, pic: true };
   }
@@ -391,6 +474,14 @@
     if (tapped === right) return { ok: true, lines: [praise(rng), wordIsFor(entry)], coin: wrongs === 0, then: "next" };
     if (wrongs + 1 >= showAt) return { ok: false, lines: step.type === "sym2pic" ? [letterLine(step.sym)] : [hereLine(step.sym)], hint: true, then: "wait" };
     return { ok: false, lines: [LINES.again].concat(step.type === "sym2pic" ? [letterLine(step.sym)] : [wordLine(entry)]), hint: false, then: "wait" };
+  }
+
+  // A tap in a counting question (看數字找一樣多: cards are counts; 數一數: numbers). Both are numbers.
+  function pickCount(step, tapped, wrongs, levelId, rng) {
+    const showAt = levelOf(levelId).showAt;
+    if (String(tapped) === step.sym) return { ok: true, lines: [praise(rng), letterLine(step.sym)], coin: wrongs === 0, then: "next" };
+    if (wrongs + 1 >= showAt) return { ok: false, lines: [hereLine(step.sym)], hint: true, then: "wait" };
+    return { ok: false, lines: [LINES.again, step.type === "count2sym" ? HOW_MANY : letterLine(step.sym)], hint: false, then: "wait" };
   }
 
   // A tap in 找小寫.
@@ -448,7 +539,7 @@
   }
 
   return {
-    EN, en, LETTERS, SYMBOLS, BY_SYM, WORDS, WORDS_BY_KEY, WORDS_OF, FRUITS, ALIKE, LOWER_ALIKE,
+    EN, en, LETTERS, SYMBOLS, NUMBERS, NUMBER_SYMS, COUNT_ITEMS, HOW_MANY, isNumber, sayOf, nextDeck, nearNumbers, pickCount, BY_SYM, WORDS, WORDS_BY_KEY, WORDS_OF, FRUITS, ALIKE, LOWER_ALIKE,
     LEVELS, levelOf, LINES, PRAISE, ROUND, MIX_PAIRS, PIC_CHOICES,
     letterLine, keyLine, wordIsFor, isThis, whereLine, hereLine, wordLine,
     lines, englishLines, shuffle, pickRound, findCards, caseCards, pickWord, otherWords, otherLetters,
