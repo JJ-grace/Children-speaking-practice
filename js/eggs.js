@@ -70,6 +70,10 @@
     toBeach: "寶寶搬到海邊了。",
     toForest: "寶寶搬到森林了。",
     toSnow: "寶寶搬到雪地了。",
+    toSea: "寶寶搬到海底了。",
+    toSpace: "寶寶搬到太空了。",
+    toCandy: "寶寶搬到糖果屋了。",
+    toFair: "寶寶搬到遊樂園了。",
     pickPlace: "寶寶要搬去哪裡？",
     waitHatch: "寶寶先住在孵蛋房間。",
     backHatch: "寶寶回孵蛋房間了。",
@@ -246,8 +250,8 @@
   }
 
   // The places a baby can live in, besides the 孵蛋房間, in order. 房間 is the first friend's.
-  const BABY_ROOMS = ["yard", "beach", "forest", "snow"];
-  const MOVE_LINE = { yard: "toYard", beach: "toBeach", forest: "toForest", snow: "toSnow", hatch: "backHatch" };
+  const BABY_ROOMS = ["yard", "beach", "forest", "snow", "sea", "space", "candy", "fair"];
+  const MOVE_LINE = { yard: "toYard", beach: "toBeach", forest: "toForest", snow: "toSnow", sea: "toSea", space: "toSpace", candy: "toCandy", fair: "toFair", hatch: "backHatch" };
 
   function moveLine(to) {
     return lines[MOVE_LINE[to]] || "";

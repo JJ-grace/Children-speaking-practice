@@ -33,7 +33,7 @@ w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder;
 w.console.error = (...a) => console.log("[page error]", ...a);
 w.localStorage.setItem("bobo.profiles.v1", JSON.stringify({ activeId: kid, profiles: [{ id: kid, name: "小明", avatar: "🍊", color: "#F4A261" }] }));
 w.localStorage.setItem(`bobo.meta.v1.${kid}`, JSON.stringify({ helloSeen: true, petChosen: true, petId: "cat" }));
-w.localStorage.setItem(`bobo.rewards.v1.${kid}`, JSON.stringify({ coins: 300, coinsEarned: 300, rooms: ["yard"], room: "home" }));
+w.localStorage.setItem(`bobo.rewards.v1.${kid}`, JSON.stringify({ coins: 500, coinsEarned: 500, rooms: ["yard"], room: "home" }));
 for (const src of scripts) w.eval(fs.readFileSync(path.join(repo, src), "utf8"));
 const origOnMissing = w.BOBO.speech.onMissingClip;
 w.BOBO.speech.onMissingClip = (fn) => origOnMissing((chunks) => { missing.push(...chunks); if (fn) fn(chunks); });
@@ -73,7 +73,7 @@ const rewards = () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`
   check(!!q(".buy-sheet .buy-yes .buy-sym") && !!q(".buy-sheet .buy-no .buy-sym"), "買 is the green ✓ and 不要 the red ✗");
   click('[data-act="buy-yes"]');
   check(await until(() => q('[data-screen="hatch"]')), "after 買 the 孵蛋房間 opens");
-  check(rewards().coins === 250 && rewards().eggs.includes("egg-1"), "50 coins spent, egg-1 bought");
+  check(rewards().coins === 450 && rewards().eggs.includes("egg-1"), "50 coins spent, egg-1 bought");
   check(await until(() => spoken.includes(eggs.lines.eggBought)), "「買到蛋了！蛋放在孵蛋房間。」");
   check(!!q(".hatch-stage .hatch-egg") && !!q(".egg-bar") && q(".egg-bar").getAttribute("aria-valuenow") === "0", "the egg sits on straw and the bar is empty");
 
@@ -99,7 +99,7 @@ const rewards = () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`
   await give("stars");
   check(!q(".hatch-egg .egg-peek") && !!q(".hatch-stars") && q(".egg-bar").getAttribute("aria-valuenow") === "85", "星星吊飾 hangs over the egg; at 85 % no eyes yet (they come at 90 %)");
   await give("music");
-  check(rewards().coins === 250 - 100, "exactly 100 coins for one hatch: the six things once each");
+  check(rewards().coins === 450 - 100, "exactly 100 coins for one hatch: the six things once each");
   check(await until(() => q(".hatch-overlay .hatch-big-egg"), 4000), "a full bar: the egg shakes on a big card");
   check(await until(() => spoken.includes(eggs.lines.wiggle)), "「蛋在動了！」");
   check(await until(() => q(".hatch-overlay .hatch-baby-big"), 4000), "the egg opens and a baby jumps out");
@@ -120,8 +120,9 @@ const rewards = () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`
   click('.room-arrow.next');
   check(await until(() => q(".room-yard") && q(".baby-wrap")), "＞ goes to 院子, where the baby lives");
   click('[data-act="room-map"]');
-  check(await until(() => q(".place-sheet")) && doc.querySelectorAll(".place-card").length === 6, "the name tag opens 全部的家 with all six places");
-  check(!!q('.place-card.here[data-id="yard"]') && doc.querySelectorAll(".place-card.shut").length === 3, "院子 has the green frame; 海邊、森林、雪地 are locked");
+  check(await until(() => q(".place-sheet")) && doc.querySelectorAll(".place-card").length === 10, "the name tag opens 全部的家 with all ten places");
+  check(!!q('.place-card.here[data-id="yard"]') && doc.querySelectorAll(".place-card.shut").length === 7, "院子 has the green frame; the seven other places are locked");
+  check(!!q('.place-card.shut[data-id="fair"] .lock-price') && q('.place-card.shut[data-id="fair"] .lock-price').textContent.includes("200") && !q('.place-card[data-id="fair"] b small'), "a locked place shows its lock and price (遊樂園 200) on the picture");
   check(await until(() => spoken.includes(w.BOBO.pets.lines.roomMap)), "「這是全部的家。點一個地方，就去那裡。」");
   click('[data-act="map-go"][data-id="beach"]');
   check(await until(() => q('[data-screen="shop"]') && q('.room-thumb.on[data-id="beach"]')), "a locked place goes to the shop, on that place");
@@ -150,6 +151,36 @@ const rewards = () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`
   check(await until(() => spoken.includes(eggs.lines.toBeach)) && rewards().petHome["egg-1"] === "beach", "the baby moves to 海邊");
   click('[data-act="baby-tap"]');
   check(await until(() => spoken.includes(baby.name)), "tapping the baby says its name");
+
+  // 海底 (TY 2026-12-23: 再多幾個房間 → 四個都做): open it from 全部的家, buy a piece, move the baby there.
+  click('[data-act="home"], .home-back');
+  await until(() => q('[data-screen="home"]'));
+  click('[data-act="room-map"]');
+  await until(() => q(".place-sheet"));
+  click('[data-act="map-go"][data-id="sea"]');
+  check(await until(() => q('[data-screen="shop"]') && q('.room-thumb.on[data-id="sea"]')), "locked 海底 goes to the shop, on 海底");
+  const before = rewards().coins;
+  click('[data-act="open-room"][data-id="sea"]');
+  click('[data-act="buy-yes"]');
+  check(await until(() => spoken.includes(w.BOBO.pets.roomLine("sea", "open"))) && rewards().rooms.includes("sea") && rewards().coins === before - 140, "打開海底 for 140 coins");
+  check(doc.querySelectorAll('.decor-card').length === 12, "the shop sells 12 things for 海底");
+  click('[data-act="decor"][data-id="u-coral"]');
+  click('[data-act="buy-yes"]');
+  check(await until(() => (rewards().owned || []).includes("u-coral") || JSON.stringify(rewards()).includes("u-coral")), "bought 珊瑚");
+  click('[data-act="home"], .home-back');
+  await until(() => q('[data-screen="home"]'));
+  check(!!q(".room-sea .sea-floor") && !!q(".room-sea .piece-coral.spot-sea-left"), "the home picture is 海底 with its sand and the coral on the left");
+  click('[data-act="room-map"]');
+  await until(() => q(".place-sheet"));
+  click('[data-act="map-go"][data-id="hatch"]');
+  await until(() => q(".room-hatch"));
+  click('[data-act="hatch"]');
+  await until(() => q('[data-screen="hatch"]'));
+  click('[data-act="baby-where"]');
+  await until(() => q(".place-sheet .place-head"));
+  check(doc.querySelectorAll(".place-sheet .place-card").length === 9 && !!q('.place-card.shut[data-to="fair"]'), "寶寶要搬去哪裡 shows all eight places and the 孵蛋房間; 遊樂園 is still locked");
+  click('[data-act="baby-move"][data-to="sea"]');
+  check(await until(() => spoken.includes(eggs.lines.toSea)) && rewards().petHome["egg-1"] === "sea", "the baby moves to 海底");
 
   click('[data-act="collection"]');
   check(await until(() => q(".pet-album")), "收藏冊 has a 寵物圖鑑");
