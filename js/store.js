@@ -380,6 +380,8 @@
         englishNext: saved.englishNext === "numbers" ? "numbers" : "letters",
         // The letters and numbers met in a round (new rounds go on in ABC and 1–10 order).
         englishMet: Array.isArray(saved.englishMet) ? saved.englishMet.filter((sym) => typeof sym === "string").slice(0, 36) : [],
+        // 學台語: the cards each deck has met and the deck of the next round (taigi.cleanProgress).
+        taigi: saved.taigi && typeof saved.taigi === "object" && !Array.isArray(saved.taigi) ? saved.taigi : {},
       };
     }
 

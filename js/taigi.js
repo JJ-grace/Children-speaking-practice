@@ -220,6 +220,14 @@
   }
 
   // After the round: the cards met are kept, and the next deck takes the next turn.
+  // A card counts as met once it has been shown (saved right away, so a reload mid-round
+  // starts on the next cards instead of the same ones).
+  function meetCard(progress, deck, key) {
+    const p = cleanProgress(progress);
+    if (!item(deck, key) || p[deck].includes(key)) return p;
+    return Object.assign({}, p, { [deck]: p[deck].concat([key]) });
+  }
+
   function finishRound(progress, round) {
     const p = cleanProgress(progress);
     const met = p[round.deck].slice();
@@ -231,6 +239,6 @@
   return {
     TW, tw, CREDIT, FRUITS, ANIMALS, FAMILY, NUMBERS, DECKS, DECK_ORDER, PER_ROUND, LINES, FIND_PRAISE, SAY_PRAISE, SAY_TRIES,
     item, cardLines, sayLine, lines, taigiClips, cleanProgress, pickRound, findChoices,
-    steps, stepLines, judgeSay, respond, pick, finishRound,
+    steps, stepLines, judgeSay, respond, pick, meetCard, finishRound,
   };
 });
