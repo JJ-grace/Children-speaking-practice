@@ -120,7 +120,8 @@ async function playRound(opts) {
 
 (async () => {
   await sleep(200);
-  click(`[data-act="use-profile"][data-id="${kid}"]`);
+  // One child: the app opens straight into that child's home (TY, 2026-12-23).
+  if (!w.document.querySelector('[data-screen="home"]')) throw new Error("one child should open straight into home");
   await sleep(100);
   check(!!q('.home-learn > .home-cta') && !!q('.home-learn [data-act="zhuyin"]') && !!q('.home-learn [data-act="english"] .ico-abc'), "home: 說話練習, 認識注音 and 學英文 (ABC blocks) two to a row");
   click('[data-act="english"]');

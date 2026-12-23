@@ -72,7 +72,8 @@ const pic = () => (q(".stage img.word-pic") || {}).getAttribute?.("src") || "";
 
 (async () => {
   await sleep(200);
-  click(`[data-act="use-profile"][data-id="${kid}"]`);
+  // One child: the app opens straight into that child's home (TY, 2026-12-23).
+  if (!w.document.querySelector('[data-screen="home"]')) throw new Error("one child should open straight into home");
   await sleep(100);
   click('[data-act="start-day"]');
   check(!say1[0].picture && say1[1].picture, `跟波波說: a bank word (${say1[0].text}), then a picture word (${say1[1].text})`);

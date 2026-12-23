@@ -60,7 +60,8 @@ const bigKey = () => { const img = q(".tw-card.en-big img"); const pic = img && 
 
 (async () => {
   await sleep(200);
-  click(`[data-act="use-profile"][data-id="${kid}"]`);
+  // One child: the app opens straight into that child's home (TY, 2026-12-23).
+  if (!w.document.querySelector('[data-screen="home"]')) throw new Error("one child should open straight into home");
   await sleep(100);
   const learn = [...doc.querySelectorAll(".home-learn > button")].map((b) => b.dataset.act);
   check(learn.length === 4 && learn[3] === "taigi", `home: four buttons two to a row, 學台語 fourth (${learn.join(", ")})`);

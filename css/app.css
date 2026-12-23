@@ -2345,3 +2345,20 @@ body {
   .tw-pick { min-height: 104px; }
   .tw-hear { width: 76px; height: 76px; }
 }
+
+/* ---------- 第一次打開 (TY, 2026-12-23, 做法 2) ----------
+   The welcome page: the friend, one big coral ▶ 開始玩 a child can press without reading, and a
+   white key button for a parent with a 家庭碼. Green ✓ buttons confirm (就選牠, 好了). */
+.welcome { align-items: center; text-align: center; gap: 14px; padding-top: 8px; }
+.welcome .bobo-wrap { width: min(200px, 30dvh, 52vw); }
+.welcome h1 { font-size: 1.7rem; }
+.btn-start, .btn-ok, .btn-family { flex-direction: row; gap: 12px; }
+.btn-start { min-height: 104px; font-size: 1.8rem; border-radius: 26px; }
+.btn-start .btn-ico .ico { width: 1.6em; height: 1.6em; }
+.btn-family { font-size: 1.05rem; color: var(--ink); }
+.btn-family .btn-ico .ico { width: 2em; height: 2em; }
+.btn-ok { background: #3fa66b; color: #fff; box-shadow: 0 5px 0 #2d8553; margin-bottom: 5px; min-height: 72px; font-size: 1.35rem; }
+.btn-ok:active { transform: translateY(3px); box-shadow: 0 2px 0 #2d8553; }
+.btn-ok .btn-ico .ico { width: 1.5em; height: 1.5em; }
+[data-screen="who"] .btn-primary { flex-direction: row; gap: 10px; }
+[data-screen="who"] .btn-primary .btn-ico .ico { width: 1.5em; height: 1.5em; }
