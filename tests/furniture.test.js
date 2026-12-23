@@ -20,24 +20,24 @@ function freshStore() {
 const loadAs = (saved) => { const box = freshStore(); box.saveRewards(saved); return box.loadRewards(); };
 const rich = () => loadAs({ coins: 100 });
 
-test("the room has 24 pieces across 8 spots, 院子 16 across 6, and 海邊、森林、雪地 12 across 4 each", () => {
+test("the room has 24 pieces across 8 spots, 院子 16 across 6, and each other place 12 across 4", () => {
   const count = (room) => cap.furniture.filter((f) => cap.spotById(f.spot).room === room).length;
-  assert.equal(cap.furniture.length, 76);
+  assert.equal(cap.furniture.length, 124);
   assert.equal(count("home"), 24);
   assert.equal(count("yard"), 16);
-  for (const room of ["beach", "forest", "snow"]) {
+  for (const room of ["beach", "forest", "snow", "sea", "space", "candy", "fair"]) {
     assert.equal(count(room), 12, room);
     assert.equal(cap.spotsIn(room).length, 4, room);
   }
   assert.equal(cap.spotsIn("home").length, 8);
   assert.equal(cap.spotsIn("yard").length, 6);
   const spots = cap.SPOTS.map((spot) => spot.id);
-  assert.equal(new Set(spots).size, 26);
+  assert.equal(new Set(spots).size, 42);
   for (const spot of spots) {
     assert.ok(cap.furniture.filter((f) => f.spot === spot).length >= 2, spot);
   }
   const ids = new Set(cap.furniture.map((f) => f.id));
-  assert.equal(ids.size, 76);
+  assert.equal(ids.size, 124);
   for (const f of cap.furniture) {
     assert.ok(f.price > 0 && f.price <= 40 && f.name, f.id);
     assert.ok(cap.spotById(f.spot), f.id);
@@ -46,16 +46,17 @@ test("the room has 24 pieces across 8 spots, 院子 16 across 6, and 海邊、�
   }
 });
 
-test("海邊 80, 森林 100, 雪地 120 open like 院子, and each new spot has a place in the stylesheet (TY: 房間要更多間)", () => {
-  assert.deepEqual(cap.ROOMS.map((r) => [r.id, r.price]), [["home", 0], ["yard", 60], ["beach", 80], ["forest", 100], ["snow", 120]]);
+test("海邊 80 … 遊樂園 200 open like 院子, and each new spot has a place in the stylesheet (TY: 房間要更多間, 再多幾個房間)", () => {
+  assert.deepEqual(cap.ROOMS.map((r) => [r.id, r.price]), [["home", 0], ["yard", 60], ["beach", 80], ["forest", 100], ["snow", 120], ["sea", 140], ["space", 160], ["candy", 180], ["fair", 200]]);
   const css = fs.readFileSync(path.join(__dirname, "..", "css", "app.css"), "utf8");
-  for (const room of ["beach", "forest", "snow"]) {
+  for (const room of ["beach", "forest", "snow", "sea", "space", "candy", "fair"]) {
     assert.match(css, new RegExp(`\\.room-stage\\.room-${room}`), room);
     for (const spot of cap.spotsIn(room)) assert.match(css, new RegExp(`\\.room-stage \\.spot-${spot.id}[ ,]`), spot.id);
     let r = loadAs({ coins: 500 });
     const opened = cap.openRoom(r, room);
     assert.equal(opened.did, "opened");
     assert.equal(opened.rewards.coins, 500 - cap.roomById(room).price);
+    assert.match(css, new RegExp(`\\.room-stage\\.room-${room}[ ,]`), `${room} has a background`);
     assert.equal(cap.currentRoom(opened.rewards), room);
     r = opened.rewards;
     const piece = cap.furniture.find((f) => cap.spotById(f.spot).room === room);
@@ -66,7 +67,7 @@ test("海邊 80, 森林 100, 雪地 120 open like 院子, and each new spot has 
   }
   const pets = require("../js/pets.js");
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "audio", "manifest.json"), "utf8")).byText;
-  for (const room of ["yard", "beach", "forest", "snow"]) {
+  for (const room of ["yard", "beach", "forest", "snow", "sea", "space", "candy", "fair"]) {
     for (const kind of ["go", "open", "shut", "shop", "shopShut", "ask"]) {
       const line = pets.roomLine(room, kind);
       assert.ok(line && manifest[line], `${room} ${kind}`);
@@ -294,4 +295,18 @@ test("買 and 不要 differ by colour and symbol, not only by words", () => {
   assert.match(sheet, /class="buy-no"[^>]*>\$\{BUY_NO\}/);
   const bg = (cls) => (css.match(new RegExp(`\\.buy-btns \\.${cls} \\{ background: (#[0-9a-f]{6})`)) || [])[1];
   assert.ok(bg("buy-yes") && bg("buy-no") && bg("buy-yes") !== bg("buy-no"));
+});
+
+test("全部的家 is three to a row and a shut place shows its price on the picture (fits an iPhone SE)", () => {
+  const css = fs.readFileSync(path.join(__dirname, "..", "css", "app.css"), "utf8");
+  const appJs = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
+  assert.match(css, /\.place-grid \{[^}]*grid-template-columns: repeat\(3,/);
+  assert.match(appJs, /class="lock-price">\$\{icons\.svg\("coin"\)\}\$\{room\.price\}/);
+  // iPhone SE: 516px for the sheet. Ten places = 4 rows of (4 + 54 + 4 + 20 + 4 + 3) + 3 gaps of 8,
+  // then 10 gap + 60 button + 36 padding.
+  const card = 4 + 54 + 4 + 20 + 4 + 3;
+  assert.ok(4 * card + 3 * 8 + 10 + 60 + 36 <= 516);
+  // The move picker: baby picture 72 + 10, then 3 rows of nine places.
+  assert.ok(72 + 10 + 3 * card + 2 * 8 + 10 + 60 + 36 <= 516);
+  assert.match(css, /\.room-switch \{[^}]*overflow-x: auto/);
 });

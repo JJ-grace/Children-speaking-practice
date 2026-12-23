@@ -756,10 +756,21 @@
         ? `<div class="overlay"><div class="sheet" role="dialog" aria-label="家長"><p>這是給爸爸媽媽的。請按住「家長」或⚙️。</p><button type="button" class="btn btn-primary" data-act="parent">我是家長</button><button type="button" class="btn btn-ghost" data-act="parent-close">回去玩</button></div></div>`
         : "";
       app.innerHTML = `${bare ? "" : topbar()}${banner()}${view()}${gate}`;
+      showChosenPlace(app);
     } catch (err) {
       app.textContent = "畫面沒有順利打開。請重新整理一次。";
       console.error(err);
     }
+  }
+
+  // Rows of places that slide sideways: start with the chosen one in view.
+  function showChosenPlace(app) {
+    app.querySelectorAll(".room-switch, .room-pick").forEach((row) => {
+      const on = row.querySelector(".on");
+      if (!on || row.scrollWidth <= row.clientWidth) return;
+      const shift = on.getBoundingClientRect().left - row.getBoundingClientRect().left;
+      row.scrollLeft = Math.max(0, row.scrollLeft + shift - 12);
+    });
   }
 
   const VOICE_NOTE = {
@@ -935,6 +946,43 @@
         ${art("forest-toy")}
       `;
     }
+    if (room === "sea") {
+      return `
+        <span class="sea-floor" aria-hidden="true"></span>
+        ${setup["sea-sky"] ? art("sea-sky") : furnitureArt.svg("bubbles", "sea-bubbles")}
+        ${art("sea-left")}
+        ${art("sea-right")}
+        ${art("sea-toy")}
+      `;
+    }
+    if (room === "space") {
+      return `
+        <span class="space-stars" aria-hidden="true"></span>
+        <span class="space-ground" aria-hidden="true"></span>
+        ${art("space-sky")}
+        ${art("space-left")}
+        ${art("space-right")}
+        ${art("space-toy")}
+      `;
+    }
+    if (room === "candy") {
+      return `
+        <span class="candy-ground" aria-hidden="true"></span>
+        ${setup["candy-sky"] ? art("candy-sky") : furnitureArt.svg("cottoncloud", "candy-cloud")}
+        ${art("candy-left")}
+        ${art("candy-right")}
+        ${art("candy-toy")}
+      `;
+    }
+    if (room === "fair") {
+      return `
+        <span class="fair-ground" aria-hidden="true"></span>
+        ${setup["fair-sky"] ? art("fair-sky") : furnitureArt.svg("cloud", "yard-cloud")}
+        ${art("fair-left")}
+        ${art("fair-right")}
+        ${art("fair-toy")}
+      `;
+    }
     if (room === "snow") {
       return `
         <span class="snow-ground" aria-hidden="true"></span>
@@ -969,10 +1017,13 @@
     `;
   }
 
+  // Places with their own picture (not the 房間 with wallpaper).
+  const OUTDOOR = ["yard", "beach", "forest", "snow", "sea", "space", "candy", "fair"];
+
   function roomClass(roomId) {
     const room = roomId || capsuleApi.currentRoom(S.rewards);
     if (room === "hatch") return "room-stage room-hatch";
-    if (["yard", "beach", "forest", "snow"].includes(room)) return `room-stage room-${room}`;
+    if (OUTDOOR.includes(room)) return `room-stage room-${room}`;
     const setup = capsuleApi.roomSetup(S.rewards);
     const theme = S.rewards.decor ? ` room-${esc(S.rewards.decor)}` : "";
     return `room-stage${theme}${setup.wall ? ` ${esc(setup.wall.art)}` : ""}`;
@@ -983,7 +1034,7 @@
     const c = `place-ico ${cls || ""}`;
     if (id === "home") return `<span class="${c}">${icons.svg("home")}</span>`;
     if (id === "hatch") return `<span class="${c}">${eggArt.svg("go-hatch", "")}</span>`;
-    const art = { yard: "tree", beach: "parasol", forest: "pine", snow: "snowman" }[id];
+    const art = { yard: "tree", beach: "parasol", forest: "pine", snow: "snowman", sea: "fish", space: "rocket", candy: "lolli", fair: "balloon" }[id];
     return `<span class="${c}">${furnitureArt.svg(art, "")}</span>`;
   }
 
@@ -4712,8 +4763,8 @@
               const art = id === "hatch" ? "" : who === "first" ? `<span class="place-pet">${petArt("happy")}</span>` : who ? `<span class="place-pet">${babyArt(who, "happy")}</span>` : "";
               return `
                 <button type="button" class="place-card${now === id ? " here" : ""}${open ? "" : " shut"}" data-act="map-go" data-id="${esc(id)}" aria-label="${esc(placeName(id))}${open ? "" : `，還沒打開，${room ? room.price : ""} 枚金幣`}">
-                  <span class="pet-stage ${roomClass(id)} thumb-stage" aria-hidden="true">${roomInner(id)}${art}${open ? "" : `<span class="thumb-lock">${icons.svg("lock")}</span>`}</span>
-                  <b>${placeIcon(id, "card-ico")}${esc(placeName(id))}${open || !room ? "" : `<small>${icons.svg("coin")}${room.price}</small>`}</b>
+                  <span class="pet-stage ${roomClass(id)} thumb-stage" aria-hidden="true">${roomInner(id)}${art}${open ? "" : `<span class="thumb-lock">${icons.svg("lock")}${room ? `<span class="lock-price">${icons.svg("coin")}${room.price}</span>` : ""}</span>`}</span>
+                  <b>${placeIcon(id, "card-ico")}${esc(placeName(id))}</b>
                 </button>
               `;
             }).join("")}
