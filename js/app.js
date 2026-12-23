@@ -386,7 +386,7 @@
     if (who.id === "bobo" && !who.custom) return text;
     const generic = {
       "我是波波。今天有六個小任務。準備好就開始。": speakPet("hello"),
-      "今天的練習做完了。想再玩，就按再練一輪。": petsApi.lines.dayDone,
+      "今天的練習做完了。想再玩，就按說話練習。": petsApi.lines.dayDone,
       "又練完一輪了。你真的很認真。": petsApi.lines.extraDone,
       "我們再練一輪。這次換新的題目。": petsApi.lines.extraStart,
       "你好棒！波波升級了！": petsApi.lines.levelUp,
@@ -480,7 +480,7 @@
         <p><strong>學英文</strong></p>
         <div class="filters">${chips("en-pick-level", Number(S.meta.englishLevelPick) || 0, 3)}</div>
         <p class="whisper">跟認識注音一樣：自動從簡單開始，連續兩輪大多答對就升一級，答錯很多就降一級。${(Number(S.meta.englishLevelPick) || 0) ? "" : `現在是「${esc(englishApi.levelOf(enLevel()).name)}」。`}簡單先聽 Jenny 念、跟著說；中等直接找字母卡、看圖片找字母、找小寫；困難的選項長得很像。</p>
-        ${taskStarted() || (S.plan && S.plan.round > 0) ? `<p>今天已經開始了，新的難度從「再練一輪」或明天開始。</p>` : ""}
+        ${taskStarted() || (S.plan && S.plan.round > 0) ? `<p>今天已經開始了，新的難度從做完以後再按「說話練習」或明天開始。</p>` : ""}
       </section>
     `;
   }
@@ -1402,6 +1402,8 @@
     `;
   }
 
+  // TY, 2026-12-23: 「要固定為說話練習」「那頁也改」: this page's button and lines say 說話練習 too,
+  // like the first home button; the round arrow still shows that it starts another round.
   function renderDayDone() {
     const level = levelFor(S.rewards.xp);
     return `
@@ -1409,9 +1411,9 @@
         <section class="hero">
           <div class="bobo-wrap grow-${level.level}">${petArt(S.rewards.openedTreasure === S.plan.date ? "jump" : "happy")}</div>
           <h1>${(S.plan.round || 0) > 0 ? "這一輪也做完了" : "今天的練習做完了"}</h1>
-          <p class="lead">${(S.plan.round || 0) > 0 ? "你真的很認真。想再玩，還可以再練一輪。" : `${esc(currentPet().name)}好開心。想再玩，就再練一輪。`}</p>
+          <p class="lead">${(S.plan.round || 0) > 0 ? "你真的很認真。想再玩，就按說話練習。" : `${esc(currentPet().name)}好開心。想再玩，就按說話練習。`}</p>
           ${renderTreasure()}
-          <button type="button" class="btn btn-primary" data-act="extra-round">${ico("🔁", "再練一輪")}</button>
+          <button type="button" class="btn btn-primary" data-act="extra-round">${ico("🔁", "說話練習")}</button>
           <button type="button" class="btn btn-ghost" data-act="stickers">${ico("📒", "看貼紙")}</button>
           <button type="button" class="btn btn-ghost" data-act="stories">聽故事</button>
           <button type="button" class="btn btn-tiny" data-act="replay-done">再聽一次</button>
@@ -4310,7 +4312,7 @@
         stampToday();
         giveCoins(capsuleApi.DAY_BONUS);
         render();
-        speech.speak("今天的練習做完了。想再玩，就按再練一輪。");
+        speech.speak("今天的練習做完了。想再玩，就按說話練習。");
         return;
       }
       render();
@@ -4751,7 +4753,7 @@
       return;
     }
     if (act === "replay-done") {
-      speech.speak((S.plan && S.plan.round > 0) ? "又練完一輪了。你真的很認真。" : "今天的練習做完了。想再玩，就按再練一輪。");
+      speech.speak((S.plan && S.plan.round > 0) ? "又練完一輪了。你真的很認真。" : "今天的練習做完了。想再玩，就按說話練習。");
       return;
     }
     if (act === "replay-story") {

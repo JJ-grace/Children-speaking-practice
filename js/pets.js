@@ -27,7 +27,7 @@
 
   const lines = {
     helloGeneric: "我是你的好朋友。今天有六個小任務。準備好就開始。",
-    dayDone: "今天的練習做完了。想再玩，就按再練一輪。",
+    dayDone: "今天的練習做完了。想再玩，就按說話練習。",
     extraStart: "我們再練一輪。這次換新的題目。",
     extraDone: "又練完一輪了。你真的很認真。",
     levelUp: "你好棒！升級了！",
