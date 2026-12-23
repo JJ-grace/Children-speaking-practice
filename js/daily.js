@@ -250,6 +250,8 @@
     { id: "listen", name: "聽聽看找圖" },
     { id: "jump", name: "說對就跳" },
     { id: "match", name: "翻牌配對" },
+    // TY (2026-12-23): 想要有點時間壓力的遊戲, answered by tapping (see moles.js).
+    { id: "mole", name: "打地鼠" },
   ];
   const ORDINALS = ["第一個", "第二個", "第三個", "第四個", "第五個"];
 

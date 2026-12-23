@@ -115,6 +115,7 @@
   const stickerArt = window.BOBO.stickerArt;
   const storyTalk = window.BOBO.storyTalk;
   const zhuyinApi = window.BOBO.zhuyin;
+  const molesApi = window.BOBO.moles;
   const asrCheck = window.BOBO.asrCheck;
   const analyticsApi = window.BOBO.analytics.createAnalytics({
     storage: window.localStorage,
@@ -3838,6 +3839,12 @@
       return;
     }
     if (act === "hear-pick") { pickHeard(el.dataset.say); return; }
+    if (act === "mole-tap") { moleTap(Number(el.dataset.i)); return; }
+    if (act === "mole-again") {
+      const game = S.game;
+      if (game && game.kind === "mole" && (game.phase === "up" || game.phase === "help")) speech.speak(game.rounds[game.step].target.text);
+      return;
+    }
     if (act === "jump-say") { jumpListen(); return; }
     if (act === "jump-stop") { speech.stopListen(); return; }
     if (act === "jump-help") { jumpStep(false); return; }
@@ -4115,6 +4122,15 @@
       speech.speak(intro.concat(petsApi.listenRounds[0].say));
       return;
     }
+    if (kind === "mole") {
+      S.game = {
+        kind, taskId, step: 0, tries: 0, misses: 0, ticket: 0, phase: "say", gone: [], marks: [],
+        rounds: molesApi.makeRounds(data.words, moleOptions()),
+      };
+      S.route = "game";
+      moleSay(S.game, intro);
+      return;
+    }
     if (kind === "jump") {
       const short = data.words.filter((item) => !item.sentence);
       const word = short[Math.floor(Math.random() * short.length)];
@@ -4199,6 +4215,109 @@
       }
       jumpMiss();
     });
+  }
+
+  // 聽音打地鼠 (TY, 2026-12-23): rounds of sound-alike words from moles.js; the sounds this
+  // child mixes up (「可能說成：ㄓ→ㄗ」 on the parent page) and the focus sounds come first.
+  function moleOptions() {
+    const pairs = [];
+    try {
+      currentReport().misses.forEach((item) => {
+        const found = /^([\u3105-\u3119])→([\u3105-\u3119])$/.exec(item.pattern || "");
+        if (found) pairs.push([found[1], found[2]]);
+      });
+    } catch (err) { /* no history yet */ }
+    return {
+      focusPairs: pairs,
+      focus: focusOptions().focus || [],
+      alike: zhuyinApi && zhuyinApi.lookAlike ? zhuyinApi.lookAlike : undefined,
+    };
+  }
+
+  // The pet says the word (after `before`, if any) with every mole down; when it has finished,
+  // the moles pop up and the time starts.
+  function moleSay(game, before) {
+    const ticket = ++game.ticket;
+    const round = game.rounds[game.step];
+    game.phase = "say";
+    game.gone = [];
+    render();
+    speech.speak([].concat(before || [], round.target.text)).then(() => {
+      if (S.game !== game || game.ticket !== ticket) return;
+      molePop(game);
+    });
+  }
+
+  function molePop(game) {
+    const ticket = ++game.ticket;
+    game.phase = "up";
+    game.upAt = Date.now();
+    game.window = molesApi.windowFor(game.step, game.tries);
+    render();
+    setTimeout(() => {
+      if (S.game !== game || game.ticket !== ticket || game.phase !== "up") return;
+      moleMiss(game, -1);
+    }, game.window * 1000);
+  }
+
+  // A wrong mole (index) or the time running out (-1). The first miss: a wrong mole ducks and the
+  // others stay up; time out hides them all and the pet says the word again, with a little more
+  // time. The second miss: the pet shows the right mole and the child taps it to go on.
+  function moleMiss(game, index) {
+    game.misses += 1;
+    const round = game.rounds[game.step];
+    if (game.misses >= molesApi.MISSES_BEFORE_HELP) {
+      game.ticket += 1;
+      game.phase = "help";
+      game.helpDrawn = false;
+      game.gone = [];
+      render();
+      speech.speak(["波波告訴你，是這個。", round.target.text]);
+      return;
+    }
+    if (index >= 0) {
+      game.gone.push(index);
+      render();
+      speech.speak(petsApi.lines.moleWrong);
+      return;
+    }
+    game.tries += 1;
+    moleSay(game, petsApi.lines.moleAway);
+  }
+
+  function moleTap(index) {
+    const game = S.game;
+    if (!game || game.kind !== "mole") return;
+    const round = game.rounds[game.step];
+    const mole = round && round.moles[index];
+    if (!mole) return;
+    const right = mole.text === round.target.text;
+    if (game.phase === "help") {
+      if (right) moleDone(game, index, false);
+      return;
+    }
+    if (game.phase !== "up" || game.gone.includes(index)) return;
+    if (right) moleDone(game, index, true);
+    else moleMiss(game, index);
+  }
+
+  // A hit gives a gold star; a round finished with help gives a grey one. Then the next word.
+  function moleDone(game, index, hit) {
+    const ticket = ++game.ticket;
+    game.phase = "hit";
+    game.hitAt = index;
+    game.marks.push(hit ? "hit" : "help");
+    render();
+    speech.speak(hit ? petsApi.lines.moleHit : petsApi.lines.found);
+    if (hit) chime("got");
+    setTimeout(() => {
+      if (S.game !== game || game.ticket !== ticket) return;
+      game.step += 1;
+      game.tries = 0;
+      game.misses = 0;
+      if (game.step >= game.rounds.length) { finishGame(); return; }
+      moleSay(game);
+    }, 1200);
   }
 
   function flipCard(index) {
@@ -5273,6 +5392,73 @@
     `;
   }
 
+  // A mole drawn in the app's picture-book style; state: "" (up), "hit" (eyes shut, bonked),
+  // "dizzy" (a wrong one, ducking).
+  function moleArt(state) {
+    const eyes = state === "hit"
+      ? `<path d="M33 42 q5 -5 10 0 M57 42 q5 -5 10 0" stroke="#3a2414" stroke-width="3" fill="none" stroke-linecap="round"/>`
+      : state === "dizzy"
+        ? `<path d="M33 37 l9 9 M42 37 l-9 9 M58 37 l9 9 M67 37 l-9 9" stroke="#3a2414" stroke-width="3" stroke-linecap="round"/>`
+        : `<circle cx="38" cy="41" r="5" fill="#3a2414"/><circle cx="62" cy="41" r="5" fill="#3a2414"/><circle cx="39.5" cy="39" r="1.6" fill="#fff"/><circle cx="63.5" cy="39" r="1.6" fill="#fff"/>`;
+    return `<svg class="mole-art" viewBox="0 0 100 92" aria-hidden="true">
+      <circle cx="24" cy="20" r="9" fill="#7a4e2d"/><circle cx="76" cy="20" r="9" fill="#7a4e2d"/>
+      <circle cx="24" cy="20" r="4.5" fill="#e8a7a0"/><circle cx="76" cy="20" r="4.5" fill="#e8a7a0"/>
+      <path d="M14 92 C12 40 26 14 50 14 C74 14 88 40 86 92 Z" fill="#8b5a34"/>
+      <path d="M28 92 C28 62 38 52 50 52 C62 52 72 62 72 92 Z" fill="#d9a877"/>
+      ${eyes}
+      <ellipse cx="50" cy="53" rx="9" ry="6.5" fill="#f08c98"/>
+      <ellipse cx="47.5" cy="51" rx="2.5" ry="1.6" fill="#fff" opacity=".7"/>
+      <circle cx="28" cy="56" r="5" fill="#f6b3a8" opacity=".55"/><circle cx="72" cy="56" r="5" fill="#f6b3a8" opacity=".55"/>
+      <path d="M44 62 q6 5 12 0" stroke="#3a2414" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    </svg>`;
+  }
+
+  function molePic(mole) {
+    if (!mole.pic) return `<span class="mole-emoji">${mole.emoji}</span>`;
+    const src = mole.pic.includes("/") ? `img/${mole.pic}.webp` : `img/words/${mole.pic}.webp`;
+    return `<img src="${esc(src)}" alt="" draggable="false">`;
+  }
+
+  function renderMoles(game) {
+    const round = game.rounds[game.step];
+    const stars = game.rounds.map((item, i) => {
+      const mark = game.marks[i];
+      return `<i class="${mark || (i === game.step ? "now" : "")}">${mark ? "★" : "☆"}</i>`;
+    }).join("");
+    const holes = round.moles.map((mole, i) => {
+      const right = mole.text === round.target.text;
+      let state = "down";
+      if (game.phase === "up") state = game.gone.includes(i) ? "dizzy" : "up";
+      if (game.phase === "help") state = right ? "up help" : "down";
+      if (game.phase === "hit") state = i === game.hitAt ? "hit" : "down";
+      const face = state === "hit" ? "hit" : state === "dizzy" ? "dizzy" : "";
+      if (state === "up" && Date.now() - (game.upAt || 0) < 250) state += " rise";
+      if (state === "up help" && !game.helpDrawn) state += " rise";
+      return `
+        <button type="button" class="mole-hole ${state}" data-act="mole-tap" data-i="${i}" aria-label="${esc(mole.text)}">
+          <span class="mole-pop">
+            <span class="mole-sign" style="--tint:${esc(mole.tint || "#F8E3B0")}">${molePic(mole)}</span>
+            ${moleArt(face)}
+          </span>
+          ${state === "hit" ? `<span class="mole-boom" aria-hidden="true">💥</span>` : ""}
+          <span class="mole-dirt" aria-hidden="true"></span>
+        </button>`;
+    }).join("");
+    if (game.phase === "help") game.helpDrawn = true;
+    const elapsed = game.phase === "up" ? Math.max(0, (Date.now() - game.upAt) / 1000) : 0;
+    return `
+      <div data-screen="game" data-game="mole" data-phase="${esc(game.phase)}" class="view">
+        <div class="mole-stars" aria-label="打到 ${game.marks.filter((m) => m === "hit").length} 隻">${stars}</div>
+        <h1>打地鼠</h1>
+        <div class="mole-field">${holes}</div>
+        <div class="mole-time ${game.phase === "up" ? "run" : ""}" aria-hidden="true">
+          ${game.phase === "up" ? `<i style="animation-duration:${game.window}s;animation-delay:-${elapsed.toFixed(2)}s"></i>` : ""}
+        </div>
+        <button type="button" class="btn btn-ghost" data-act="mole-again" ${game.phase === "up" || game.phase === "help" ? "" : "disabled"}>${ico("🔊", "再聽一次")}</button>
+      </div>
+    `;
+  }
+
   function renderGame() {
     const game = S.game;
     if (!game) return renderHome();
@@ -5292,6 +5478,7 @@
         </div>
       `;
     }
+    if (game.kind === "mole") return renderMoles(game);
     if (game.kind === "jump") {
       return `
         <div data-screen="game" data-game="jump" class="view">
