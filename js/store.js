@@ -379,6 +379,8 @@
         // Letters and numbers take turns: the deck of the next round.
         englishNext: saved.englishNext === "numbers" ? "numbers" : "letters",
         englishWords: Array.isArray(saved.englishWords) ? saved.englishWords.filter((key) => typeof key === "string").slice(-60) : [],
+        // 學台語: the cards each deck has met and the deck of the next round (taigi.cleanProgress).
+        taigi: saved.taigi && typeof saved.taigi === "object" && !Array.isArray(saved.taigi) ? saved.taigi : {},
       };
     }
 

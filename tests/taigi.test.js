@@ -92,3 +92,15 @@ test("iPhone cannot understand 台語: anything said counts, silence does not; t
   assert.equal(taigi.respond(step, { level: "try" }, 1, true).then, "next");
   assert.equal(taigi.respond(step, { level: "got-it" }, 0, true).own, true);
 });
+
+test("a card is kept as met as soon as it is shown, so a reload starts on new cards (TY: 重新整理後，題目又都重複了)", () => {
+  let p = taigi.meetCard(undefined, "fruits", "弓蕉");
+  assert.deepEqual(p.fruits, ["弓蕉"]);
+  assert.equal(p.next, "fruits");
+  p = taigi.meetCard(p, "fruits", "弓蕉");
+  assert.deepEqual(p.fruits, ["弓蕉"]);
+  assert.deepEqual(taigi.meetCard(p, "fruits", "不是詞").fruits, ["弓蕉"]);
+  assert.deepEqual(taigi.pickRound(p).keys, ["蘋果", "西瓜", "王梨"]);
+  const store = fs.readFileSync(path.join(repo, "js", "store.js"), "utf8");
+  assert.match(store, /taigi: saved\.taigi/, "store.loadMeta keeps meta.taigi");
+});

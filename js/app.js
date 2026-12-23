@@ -3135,6 +3135,10 @@
       return;
     }
     tw.phase = "prompt";
+    if (step.type === "meet") {
+      S.meta.taigi = taigiApi.meetCard(S.meta.taigi, step.deck, step.key);
+      store.saveMeta(S.meta);
+    }
     render();
     const played = speech.speakSeq(taigiApi.stepLines(tw.steps[tw.at - 1], step));
     if (twTap(step)) return;
