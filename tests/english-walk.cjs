@@ -1,7 +1,8 @@
-// Walk through 學英文 in a simulated phone (jsdom). It is built like 認識注音 (TY: 我想要的是和學習
-// 注音一樣的, 用問題的方式學): the purple 學英文 button on the home screen, a card for every letter on
-// the 學英文 page, then a 簡單 round (meet, 找字母卡, 看字母找圖片, say) and a 中等 round (看圖片找字母,
-// 找小寫 too), answered by tapping and by voice (en-US), with a wrong tap and a missed letter.
+// Walk through 學英文 in a simulated phone (jsdom), for a child just starting English (TY: 英文問問題時
+// 要用中文問…請用非母語一開始學英文的小朋友立場設計流程): the purple 學英文 button on the home screen, a
+// card for every letter, then a 簡單 round of A B C (meet, A 在哪裡？ with 2 cards, say), a 中等 round
+// of 1 2 3 (count), and a 困難 round of D E F (4 cards, 找小寫), answered by tapping and by voice
+// (en-US), with a wrong tap and a missed letter.
 // Needs jsdom: npm install --prefix /tmp/jsd jsdom@24 (or set JSDOM_PATH). Run: node tests/english-walk.cjs
 const fs = require("fs");
 const path = require("path");
@@ -65,18 +66,20 @@ const lastEnglish = (re) => { const hits = spoken.filter((line) => re.test(line)
 const tap = (el) => el.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
 
 // Answers whatever the screen asks, right away, until the round ends. Returns the kinds asked.
+let cardCounts = [];
 async function playRound(opts) {
   const o = opts || {};
   const kinds = [];
   let missedTap = false;
   let missedSay = false;
+  cardCounts = [];
   for (let guard = 0; guard < 80; guard += 1) {
     if (q('[data-screen="english-play"][data-phase="done"]')) return kinds;
     const kind = step();
     const phase = play() ? play().dataset.phase : "";
     if (!kind || phase === "feedback") { await sleep(30); continue; }
-    const big = q(".en-big-letter");
-    const sym = big ? big.textContent.trim() : "";
+    const big = q('.en-big-letter, .en-big[data-act="en-again"]');
+    const sym = big ? big.getAttribute("aria-label").split("，")[0] : "";
     if (kind === "meet" || kind === "say") {
       if (phase !== "prompt" && phase !== "wait") { await sleep(30); continue; }
       const here = sym;
@@ -84,24 +87,24 @@ async function playRound(opts) {
       if (kind === "say" && !missedSay && o.missSay) {
         missedSay = true;
         answer = () => "banana";
-        check(await until(() => spoken.includes("看看圖片。") && !!q(".zy-hero img"), 8000), "a missed letter: 看看圖片。 and its picture");
+        check(await until(() => spoken.slice(-2).join("|") === `跟我說|en:${here}` && !!q(".en-big .en-letter"), 8000), "a missed letter: 跟我說 and the letter again, with its card");
       }
       answer = () => (/^[0-9]+$/.test(here) ? E().BY_SYM[here].word : here.toLowerCase());
       if (phase === "wait") tap(q('[data-act="en-mic"]'));
-      await until(() => !play() || step() !== kind || (q(".en-big-letter") && q(".en-big-letter").textContent.trim() !== here) || play().dataset.phase === "done", 8000);
+      await until(() => !play() || step() !== kind || (q('.en-big-letter, .en-big[data-act="en-again"]') && q('.en-big-letter, .en-big[data-act="en-again"]').getAttribute("aria-label").split("，")[0] !== here) || play().dataset.phase === "done", 8000);
       continue;
     }
     await sleep(40);
     let right = "";
     if (kind === "find") {
-      const said = lastEnglish(/^en:Where is [A-Za-z]+\?$/).slice("en:Where is ".length, -1);
-      right = /^[A-Z]$/.test(said) ? said : String(E().NUMBERS.findIndex((row) => row.word === said) + 1);
+      const said = spoken[spoken.lastIndexOf("在哪裡？") - 1] || "";
+      check(/^en:/.test(said), `find: Jenny says it, then 在哪裡？ (${said})`);
+      const word = said.slice(3);
+      right = /^[A-Z]$/.test(word) ? word : String(E().NUMBERS.findIndex((row) => row.word === word) + 1);
     }
-    if (kind === "sym2count") right = sym;
-    if (kind === "count2sym") right = String(q(".en-count-ask .en-count").children.length);
+    if (kind === "count") right = String(q(".en-count-ask .en-count").children.length);
     if (kind === "case") right = sym.toLowerCase();
-    if (kind === "sym2pic") right = [...doc.querySelectorAll('[data-act="en-card"]')].map((b) => b.dataset.value).find((key) => E().WORDS_BY_KEY[key].sym === sym);
-    if (kind === "pic2sym") right = E().WORDS_BY_KEY[[...Object.keys(E().WORDS_BY_KEY)].find((key) => q(".en-pic-ask img").getAttribute("src").endsWith(`/${key}.webp`))].sym;
+    cardCounts.push(doc.querySelectorAll('[data-act="en-card"]').length);
     if (!kinds.includes(kind)) kinds.push(kind);
     const cards = [...doc.querySelectorAll('[data-act="en-card"]')];
     check(cards.some((b) => b.dataset.value === right), `${kind}: the right card is there (${right})`);
@@ -130,23 +133,25 @@ async function playRound(opts) {
   check(minis.length === 26 && minis.every((b) => b.querySelector("img")), "26 letter cards, each with its picture");
   q('.en-mini[data-sym="Z"]').dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
   check(!!q(".en-look .en-big .en-letter") && q(".en-look .en-big img").getAttribute("src") === "img/zhuyin/zebra.webp", "a tap on Z opens its big card");
-  check(await until(() => spoken.includes("en:Z is for zebra.")), "Jenny: Z is for zebra.");
+  check(await until(() => spoken.slice(-2).join("|") === "這是|en:Z"), "這是 Z (Jenny says only Z)");
   click('[data-act="en-look-close"]');
   check(!q(".en-look"), "關起來 closes it");
   check(await until(() => spoken.includes("我們來學英文！準備好了，就按開始。")), "the pet says its recorded line");
   const startCoins = coins();
   click('[data-act="en-open"]');
   check(await until(() => step() === "meet"), "簡單 starts by meeting the letters");
-  check(await until(() => spoken.some((line) => /^en:[A-Z] is for /.test(line))), "Jenny: … is for …");
+  check(await until(() => spoken.join("|").includes("我們來學英文字母。|這是|en:A|跟我說|en:A")), "我們來學英文字母。這是 A，跟我說 A");
   const easy = await playRound({ missSay: true });
-  check(["meet", "find", "sym2pic", "say"].every((kind) => easy.includes(kind)), `簡單 asks meet, 找字母卡, 看字母找圖片, say (${easy.join(", ")})`);
+  check(easy.join() === "meet,find,say", `簡單 asks meet, find, say (${easy.join(", ")})`);
+  check(cardCounts.every((n) => n === 2), `簡單 has 2 cards (${cardCounts.join(",")})`);
   check(langs.length > 0 && langs.every((lang) => lang === "en-US"), "the microphone listens in en-US");
   check(!!q('[data-phase="done"]') && spoken.includes("這一組字母學會了！你好棒！"), "the round ends with its line");
-  const known = meta().englishKnown || [];
-  check(known.length >= 3, `letters said alone are kept (${known.join("")})`);
+  check((meta().englishMet || []).join("") === "ABC", `A B C are met (${(meta().englishMet || []).join("")})`);
+  check((meta().englishKnown || []).length >= 2, `letters said alone are kept (${(meta().englishKnown || []).join("")})`);
   check(coins() > startCoins, `coins ${startCoins} -> ${coins()}`);
-  // 中等: a parent's pick in 家長.
-  // (the same button as in 家長 → 設定 → 題目難度 → 學英文)
+  check(spoken.includes("好棒！你說到了！"), "meeting a letter: the child repeats it and hears 好棒！你說到了！");
+  check(!spoken.some((line) => /^en:.* /.test(line)), "Jenny never says an English sentence");
+  // 中等: a parent's pick in 家長 (the same button as in 家長 → 設定 → 題目難度 → 學英文).
   const chip = doc.createElement("button");
   chip.dataset.act = "en-pick-level";
   chip.dataset.id = "2";
@@ -156,20 +161,26 @@ async function playRound(opts) {
   click('[data-act="english"]');
   await sleep(50);
   check(/中等/.test(q('[data-screen="english"] .whisper').textContent), "the 學英文 page shows 中等");
-  click('[data-act="en-open"]');
-  check(await until(() => !!step() && step() !== "meet"), "中等 goes straight to the questions");
-  const mid = await playRound({});
-  check(mid.includes("say") && mid.filter((kind) => kind !== "say").length >= 3, `中等 mixes the questions (${mid.join(", ")})`);
-  // The next round: numbers, as letters and numbers take turns (TY: 學英文 加上數字1-10的英文).
-  check(meta().englishNext === "letters", "letters, then numbers, then letters again");
-  click('[data-act="english"]');
-  await sleep(50);
   check(doc.querySelectorAll(".en-mini-num").length === 10, "the 學英文 page has a card for each number 1–10");
   click('[data-act="en-open"]');
-  check(await until(() => !!step()), "the next round starts");
-  const third = await playRound({});
-  check(third.includes("say"), `third round (${third.join(", ")})`);
-  check((meta().englishKnown || []).some((sym) => /^[0-9]+$/.test(sym)), "numbers said alone are kept");
+  check(await until(() => spoken.join("|").includes("我們來學英文數字。|這是|en:one|跟我說|en:one")), "numbers come next, from one");
+  const mid = await playRound({});
+  check(mid.join() === "meet,count,say", `中等 numbers: meet, 數一數, say (${mid.join(", ")})`);
+  check(cardCounts.every((n) => n === 3), `中等 has 3 cards (${cardCounts.join(",")})`);
+  check(spoken.includes("數一數，有幾個？"), "數一數，有幾個？ in Chinese");
+  check((meta().englishMet || []).join("") === "ABC123", "1 2 3 are met");
+  // 困難.
+  chip.dataset.id = "3";
+  doc.getElementById("app").appendChild(chip);
+  tap(chip);
+  click('[data-act="english"]');
+  click('[data-act="en-open"]');
+  check(await until(() => step() === "find"), "困難 goes straight to the questions");
+  const hard = await playRound({});
+  check(hard.join() === "find,case,say", `困難 letters: find, 找小寫, say (${hard.join(", ")})`);
+  check(cardCounts.every((n) => n === 4), `困難 has 4 cards (${cardCounts.join(",")})`);
+  check(spoken.includes("小寫的在哪裡？"), "小寫的在哪裡？ in Chinese");
+  check((meta().englishMet || []).join("") === "ABC123DEF", "D E F come after A B C");
   const missing = spoken.filter((line) => !manifest.byText[line]);
   check(!missing.length, `every line is recorded${missing.length ? `: ${missing.slice(0, 5).join(" | ")}` : ""}`);
   process.exit(process.exitCode || 0);
