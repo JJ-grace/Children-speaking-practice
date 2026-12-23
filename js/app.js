@@ -183,10 +183,10 @@
   }
 
   const SYNC_ERR = {
-    offline: "要連上網路才可以。請確認手機有網路，再試一次。",
-    nocrypto: "這個瀏覽器不能加密資料。請用 https 的網址打開，例如加到主畫面的那一個。",
-    badcode: "家庭碼是 12 個英文字母和數字，可以不打橫線。",
-    notfound: "找不到這組家庭碼。請對照第一台的「家長 → 設定 → 家庭同步」再輸入一次。",
+    offline: "要有網路才行，連上網再試一次。",
+    nocrypto: "這個瀏覽器不能加密。請用加到主畫面的那個（https）打開。",
+    badcode: "家庭碼是 12 個英文字母和數字，橫線可以不打。",
+    notfound: "找不到這組家庭碼。請對照第一台的「家長 → 設定」再輸入。",
     same: "兩個小朋友不能選同一個人。",
   };
 
@@ -198,8 +198,8 @@
   function syncLine(st) {
     const when = st.lastOk ? formatWhen(new Date(st.lastOk).toISOString()) : "";
     if (st.syncing) return "同步中…";
-    if (st.lastError === "offline") return "現在沒有連上網路。這台的改變先存著，連上網會自動補傳。";
-    if (st.lastError === "decrypt") return "有一份資料打不開。請按「現在同步」再試一次。";
+    if (st.lastError === "offline") return "沒有網路。改變先存著，連上網自動補傳。";
+    if (st.lastError === "decrypt") return "有資料打不開，請按「現在同步」。";
     if (st.lastError === "nocrypto") return SYNC_ERR.nocrypto;
     return when ? `上次同步：${when}` : "還沒同步過。";
   }
@@ -217,12 +217,12 @@
       return `
         <section class="card" style="padding:14px" data-sync="on">
           <h2>家庭同步</h2>
-          <p>這台已經加入家庭。用同一組家庭碼的手機或平板，會看到同樣的小朋友、金幣、貼紙、好朋友、家具和練習紀錄。</p>
+          <p>這台已加入家庭，資料和其他台共用。</p>
           <p class="family-code" data-family-code>${esc(st.code)}</p>
-          <p class="whisper">要讓另一台加入：在那台打開「家長 → 設定 → 家庭同步」，輸入這組家庭碼。家庭碼像鑰匙，只給家人。</p>
+          <p class="whisper">別台加入：在那台的「家長 → 設定」輸入這組碼。像鑰匙，只給家人。</p>
           <p class="whisper" role="status" data-sync-line>${esc(line)}</p>
           ${ui.step === "leave" ? `
-            <p>這台停止同步後，資料還留在這台，只是不再和其他台互通。其他台不受影響。</p>
+            <p>停止後資料留在這台，不再和其他台互通。其他台不受影響。</p>
             <button type="button" class="btn btn-primary" data-act="sync-leave-yes">停止同步</button>
             <button type="button" class="btn btn-ghost" data-act="sync-cancel">先不要</button>
           ` : `
@@ -239,8 +239,8 @@
       return `
         <section class="card" style="padding:14px" data-sync="pick">
           <h2>加入家庭</h2>
-          <p>家庭裡已經有：${ui.kids.length ? ui.kids.map((kid) => `${kid.avatar} ${esc(kid.name)}`).join("、") : "還沒有小朋友"}。</p>
-          <p>這台原本的小朋友要怎麼放？是同一個人就選他的名字：金幣、貼紙、練習紀錄會加在一起，名字、好朋友和設定用家庭裡的。</p>
+          <p>家庭裡有：${ui.kids.length ? ui.kids.map((kid) => `${kid.avatar} ${esc(kid.name)}`).join("、") : "還沒有小朋友"}。</p>
+          <p>這台的小朋友，是家庭裡的誰？選同一人：金幣、貼紙、紀錄會合併，名字和設定用家庭的。</p>
           ${locals.map((kid) => `
             <label class="name-field sync-pick">${kid.avatar} ${esc(kid.name)}
               <select data-same-as="${esc(kid.id)}">
@@ -249,7 +249,7 @@
               </select>
             </label>
           `).join("")}
-          ${back.length ? `<p class="whisper">${back.map((kid) => esc(kid.name)).join("、")}以前就在這個家庭裡，會改用家庭裡的資料。</p>` : ""}
+          ${back.length ? `<p class="whisper">${back.map((kid) => esc(kid.name)).join("、")}本來就在家庭裡，改用家庭的資料。</p>` : ""}
           ${error}
           <button type="button" class="btn btn-primary" data-act="sync-join">加入</button>
           <button type="button" class="btn btn-ghost" data-act="sync-cancel">先不要</button>
@@ -259,8 +259,8 @@
     return `
       <section class="card" style="padding:14px" data-sync="off">
         <h2>家庭同步</h2>
-        <p>家裡有好幾台手機或平板時，可以用同一組家庭碼，讓每一台看到同樣的小朋友、金幣、貼紙、好朋友、家具和練習紀錄。兩台可以同時給不同小朋友玩，也可以同一個小朋友換著玩。</p>
-        <p><strong>第一台：</strong>按「產生家庭碼」。這台現在的小朋友和紀錄會一起放上去。</p>
+        <p>多台手機、平板用同一組家庭碼，共用小朋友、金幣、貼紙、好朋友、家具和紀錄。</p>
+        <p><strong>第一台：</strong>按「產生家庭碼」，這台的資料一起帶上。</p>
         <button type="button" class="btn btn-ghost" data-act="sync-create">產生家庭碼</button>
         <p><strong>其他台：</strong>輸入第一台的家庭碼。</p>
         <label class="name-field">家庭碼
@@ -268,7 +268,7 @@
         </label>
         <button type="button" class="btn btn-ghost" data-act="sync-check">加入</button>
         ${error}
-        <p class="whisper">名字建議用小名或暱稱。資料在這台先用家庭碼加密才送出，伺服器只存加密後的內容，看不到名字和金幣。沒有網路時照常玩，連上網再補傳。</p>
+        <p class="whisper">名字建議用小名。資料先加密才送出，伺服器看不到內容。沒網路照常玩，連網後補傳。</p>
       </section>
     `;
   }
@@ -467,20 +467,20 @@
     return `
       <section class="card" style="padding:14px">
         <h2>題目難度</h2>
-        <p>聽懂題和說話題分開調。選「自動」時，孩子連續答對比較多，題目才會慢慢變難。</p>
+        <p>自動：答對多了才慢慢變難。</p>
         <p><strong>聽懂題</strong>（找出來、選圖片）</p>
         <div class="filters">${chips("listen-level", listen, daily.MAX_LISTEN)}</div>
-        <p class="whisper">挑戰：四張圖、錯的選項很接近，題目會問「哪一個不是」、要同時想兩件事、猜剛剛發生什麼，詞也比較難。</p>
+        <p class="whisper">挑戰：4 張很像的圖，會問「哪一個不是」、猜剛剛發生什麼。</p>
         <p><strong>說話題</strong>（跟波波說、說一說）</p>
         <div class="filters">${chips("speak-level", speak, daily.MAX_SPEAK)}</div>
-        <p class="whisper">簡單：跟波波說一個詞。中等：說短短的詞和短句。困難：跟波波說一到兩句完整的話，說一說會問為什麼、請孩子把故事說下去。發音還在練的孩子，可以先留在自動。</p>
+        <p class="whisper">簡單：一個詞。中等：短句。困難：一兩句完整的話、說為什麼。發音還在練，建議用自動。</p>
         <p><strong>認識注音</strong></p>
         <div class="filters">${chips("zy-pick-level", Number(S.meta.zhuyinLevelPick) || 0, 3)}</div>
-        <p class="whisper">自動：一開始是簡單，連續兩輪大多答對就升一級，答錯很多就降一級。${(Number(S.meta.zhuyinLevelPick) || 0) ? "" : `現在是「${esc(zhuyinApi.levelOf(zyLevel()).name)}」。`}簡單先聽波波念、跟著說；中等直接找注音卡、看注音找圖片；困難的選項長得很像。</p>
+        <p class="whisper">${(Number(S.meta.zhuyinLevelPick) || 0) ? "" : `現在：${esc(zhuyinApi.levelOf(zyLevel()).name)}。`}自動：連兩輪大多答對升一級，錯很多降一級。簡單：跟著念。中等：找注音卡、看注音找圖。困難：選項很像。</p>
         <p><strong>學英文</strong></p>
         <div class="filters">${chips("en-pick-level", Number(S.meta.englishLevelPick) || 0, 3)}</div>
-        <p class="whisper">跟認識注音一樣：自動從簡單開始，連續兩輪大多答對就升一級，答錯很多就降一級。${(Number(S.meta.englishLevelPick) || 0) ? "" : `現在是「${esc(englishApi.levelOf(enLevel()).name)}」。`}問題都用中文問，Jenny 只念字母和數字。簡單：先跟著說，再從 2 張卡找、自己說；中等：3 張卡，數字會數一數；困難：4 張長得像的卡，還有找小寫。</p>
-        ${taskStarted() || (S.plan && S.plan.round > 0) ? `<p>今天已經開始了，新的難度從做完以後再按「說話練習」或明天開始。</p>` : ""}
+        <p class="whisper">${(Number(S.meta.englishLevelPick) || 0) ? "" : `現在：${esc(englishApi.levelOf(enLevel()).name)}。`}自動同注音。簡單：跟著說、2 張卡找。中等：3 張卡、數一數。困難：4 張很像的卡、找小寫。</p>
+        ${taskStarted() || (S.plan && S.plan.round > 0) ? `<p>今天已開始，新難度從下一輪或明天起。</p>` : ""}
       </section>
     `;
   }
@@ -799,11 +799,11 @@
 
   function voiceHelp() {
     return `
-      <p>波波用事先錄好的台灣中文說話，不用另外下載美佳，也不會改用中國大陸的口音。</p>
-      <p>如果聽不到，請把 iPhone 側邊的靜音開關關掉，再按「再聽一次」。</p>
+      <p>聲音是錄好的台灣中文，不用下載。</p>
+      <p>聽不到：關掉 iPhone 側邊的靜音開關，再按「再聽一次」。</p>
       <details>
         <summary>某一句沒有錄音時</summary>
-        <p>只有那一句會改看手機裡有沒有中文（台灣）的聲音，例如 Meijia（美佳）。沒有的話，請把畫面上的大字念給孩子聽。不會改用中國大陸的聲音。</p>
+        <p>那一句用手機的台灣中文聲音（例如美佳）；沒有的話，請念畫面上的字。</p>
       </details>
     `;
   }
@@ -1519,10 +1519,9 @@
     return `
       <section class="card" style="padding:14px" data-screen="consent">
         <h2>匿名使用摘要</h2>
-        <p>預設是打開的，不想分享可以在這裡關掉。</p>
-        <p>打開時，這支手機每天只送一筆摘要：日期、app 版本、今天說話練習、故事、認識注音、小遊戲、學英文和學台語各做了幾題，還有兩組看不出是誰的編號（一組代表這支手機，一組代表小朋友）。</p>
-        <p>不會送名字、孩子說的話或錄音。摘要裡也沒有是哪一題、幾點練的。</p>
-        <p>這是為了知道有多少小朋友在用。打開 app、做完一個小任務、回到首頁時會更新今天那一筆；沒有網路時先留在手機，下次再送。</p>
+        <p>預設打開，可在這裡關掉。用來知道有多少小朋友在用。</p>
+        <p><strong>會送：</strong>每天一筆，日期、版本、各單元做了幾題，和兩組看不出是誰的編號。</p>
+        <p><strong>不送：</strong>名字、孩子說的話、錄音、哪一題、幾點練。</p>
         <button type="button" class="chip ${on ? "on" : ""}" data-act="analytics-toggle">${on ? "已打開，點一下關掉" : "已關掉，點一下打開"}</button>
       </section>
     `;
@@ -3536,7 +3535,7 @@
     return `
       <section class="card report" style="padding:14px">
         <h2>練習報告</h2>
-        <p class="whisper">只看這個小朋友、這支手機上的紀錄。第一次就對，和最後有對，分開算。</p>
+        <p class="whisper">只算這個小朋友。「第一次就對」和「最後有對」分開算。</p>
         <div class="filters">
           ${[["today", "今天"], ["week", "本週"], ["all", "全部"]].map(([id, label]) => `
             <button type="button" class="chip ${S.reportPeriod === id ? "on" : ""}" data-act="report-period" data-id="${id}">${label}</button>
@@ -3595,13 +3594,14 @@
     const tw = taigiApi.cleanProgress(meta.taigi);
     const twMet = taigiApi.DECK_ORDER.reduce((sum, deck) => sum + tw[deck].length, 0);
     const twAll = taigiApi.DECK_ORDER.reduce((sum, deck) => sum + taigiApi.DECKS[deck].items.length, 0);
-    const twDecks = taigiApi.DECK_ORDER.map((deck) => `${taigiApi.DECKS[deck].name} ${tw[deck].length}/${taigiApi.DECKS[deck].items.length}`).join("、");
+    // Only the groups this child has started, so 32 groups do not fill the card.
+    const twDecks = taigiApi.DECK_ORDER.filter((deck) => tw[deck].length).map((deck) => `${taigiApi.DECKS[deck].name} ${tw[deck].length}/${taigiApi.DECKS[deck].items.length}`).join("、");
     return `
       <section class="card" style="padding:14px" data-learn-progress>
         <h2>注音・英文・台語</h2>
-        <p><strong>認識注音</strong>　自己說過 ${count(meta.zhuyinKnown, zySyms)} / ${zySyms.length} 個注音，看過 ${zyWords} 個圖片詞。${bar(count(meta.zhuyinKnown, zySyms) / zySyms.length)}</p>
-        <p><strong>學英文</strong>　認識 ${count(met, enLetters)} / ${enLetters.length} 個字母、${count(met, enNumbers)} / ${enNumbers.length} 個數字，自己說過 ${count(said, enLetters.concat(enNumbers))} 個。${bar((count(met, enLetters) + count(met, enNumbers)) / (enLetters.length + enNumbers.length))}</p>
-        <p><strong>學台語</strong>　認識 ${twMet} / ${twAll} 張卡（${esc(twDecks)}）。${bar(twAll ? twMet / twAll : 0)}</p>
+        <p><strong>認識注音</strong>　會說 ${count(meta.zhuyinKnown, zySyms)} / ${zySyms.length} 個注音・看過 ${zyWords} 個圖片詞${bar(count(meta.zhuyinKnown, zySyms) / zySyms.length)}</p>
+        <p><strong>學英文</strong>　認識 ${count(met, enLetters)} / ${enLetters.length} 個字母・${count(met, enNumbers)} / ${enNumbers.length} 個數字・會說 ${count(said, enLetters.concat(enNumbers))} 個${bar((count(met, enLetters) + count(met, enNumbers)) / (enLetters.length + enNumbers.length))}</p>
+        <p><strong>學台語</strong>　認識 ${twMet} / ${twAll} 張卡${twDecks ? `（${esc(twDecks)}）` : ""}${bar(twAll ? twMet / twAll : 0)}</p>
       </section>
     `;
   }
@@ -3625,7 +3625,7 @@
           <button type="button" class="chip ${S.historyFilter === id ? "on" : ""}" data-act="filter" data-id="${id}">${label}</button>
         `).join("")}
       </div>
-      ${rows.length ? rows.map(renderHistoryCard).join("") : `<p class="whisper">還沒有練習紀錄。玩完一個小活動，這裡就會看到。</p>`}
+      ${rows.length ? rows.map(renderHistoryCard).join("") : `<p class="whisper">還沒有紀錄，玩完一個活動就會出現。</p>`}
     `;
   }
 
@@ -3655,12 +3655,12 @@
     return `
       <section class="card check-how" style="padding:14px">
         <h2>手機聽得準嗎？</h2>
-        <p>發音的分數，全靠手機把聲音轉成文字。這個測試看手機的判斷和你的耳朵差多少。這裡的紀錄不算進孩子的練習和表現。</p>
+        <p>比一比手機的判斷和你的耳朵。不算進孩子的紀錄。</p>
         <ol class="check-steps">
-          <li>到安靜的地方，手機離嘴巴大約一個手掌。</li>
-          <li>第一輪：請孩子照平常說每個詞（可以先按「聽示範」）。你用耳朵判斷孩子實際說對還是說錯。</li>
-          <li>第二輪：大人照「故意說成」的注音說錯，看手機會不會抓到。</li>
-          <li>每說一次，按「實際說對了」或「實際說錯了」。說對、說錯各 ${asrCheck.MIN_EACH} 次以上，下面就會出現結論。</li>
+          <li>安靜的地方，手機離嘴一個手掌。</li>
+          <li>孩子照平常說，你用耳朵判斷對錯。</li>
+          <li>大人照「故意說錯」的注音說，看手機抓不抓得到。</li>
+          <li>每說一次，按「實際說對了」或「實際說錯了」。對、錯各 ${asrCheck.MIN_EACH} 次就有結論。</li>
         </ol>
       </section>
       <section class="card check-word" style="padding:14px" data-check-word="${esc(word.id)}">
@@ -3686,7 +3686,7 @@
             <button type="button" class="btn btn-primary" data-act="check-mark" data-id="right">實際說對了</button>
             <button type="button" class="btn btn-ghost" data-act="check-mark" data-id="wrong">實際說錯了</button>
           </div>
-        ` : st.app === "none" ? `<p class="whisper">沒有收到聲音，這次不算。再按一次「再聽一次」。</p>` : ""}
+        ` : st.app === "none" ? `<p class="whisper">沒收到聲音，這次不算，按「再聽一次」。</p>` : ""}
         <div class="filters check-chips">
           ${words.map((item, index) => `<button type="button" class="chip ${index === st.index ? "on" : ""}" data-act="check-word" data-id="${index}">${esc(item.text)}${tries(item.id) ? `<small>${tries(item.id)}</small>` : ""}</button>`).join("")}
         </div>
@@ -3700,7 +3700,7 @@
         </table>
         <p>說錯卻算對：<strong>${asrCheck.pct(sum.falseAccept)}</strong>（${sum.wrongAccepted}／${sum.wrong}）。說對卻不算對：<strong>${asrCheck.pct(sum.falseReject)}</strong>（${sum.rightRejected}／${sum.right}）。</p>
         <p class="banner" data-verdict="${esc(sum.verdict.id)}">${esc(sum.verdict.text)}</p>
-        <p class="whisper">判斷標準：說錯卻算對在 ${asrCheck.pct(asrCheck.ACCEPT_OK)} 以下、說對卻不算對在 ${asrCheck.pct(asrCheck.REJECT_OK)} 以下，算可以參考；說錯卻算對到 ${asrCheck.pct(asrCheck.ACCEPT_BAD)} 以上，算不可信。這是這個小程式自己訂的，不是臨床標準。</p>
+        <p class="whisper">可參考：說錯卻算對 ${asrCheck.pct(asrCheck.ACCEPT_OK)} 以下、說對卻不算對 ${asrCheck.pct(asrCheck.REJECT_OK)} 以下。不可信：說錯卻算對 ${asrCheck.pct(asrCheck.ACCEPT_BAD)} 以上。這是 app 自訂，不是臨床標準。</p>
         ${trials.length ? `
           <button type="button" class="btn btn-ghost" data-act="check-copy">${st.copied ? "已複製" : "複製全部結果"}</button>
           ${st.confirmClear
@@ -3757,7 +3757,7 @@
       ${renderFamilySync()}
       <section class="card" style="padding:14px">
         <h2>好朋友</h2>
-        <p>現在是${esc(currentPet().blurb)}，名字叫${esc(currentPet().name)}。衣服每一隻都可以穿。</p>
+        <p>${esc(currentPet().blurb)}「${esc(currentPet().name)}」。衣服每隻都能穿。</p>
         <label class="name-field">名字
           <input data-pet-rename maxlength="6" value="${esc(S.meta.petName || "")}" placeholder="${esc(currentPet().defaultName)}" aria-label="好朋友的名字">
         </label>
@@ -3766,7 +3766,7 @@
       </section>
       <section class="card" style="padding:14px">
         <h2>扭蛋每日次數</h2>
-        <p>扭蛋今天可以玩 ${playLimit() === 0 ? "不限次數" : `${playLimit()} 次`}。先做過一個小任務才可以玩。小遊戲在說話練習裡，每一輪一個，不算在這裡。</p>
+        <p>每天 ${playLimit() === 0 ? "不限次數" : `${playLimit()} 次`}，先做完一個小任務才能玩。說話練習裡的小遊戲不算。</p>
         <div class="filters">
           ${[[3, "3 次"], [5, "5 次"], [10, "10 次"], [0, "不限"]].map(([id, label]) => `
             <button type="button" class="chip ${playLimit() === id ? "on" : ""}" data-act="play-limit" data-id="${id}">${label}</button>
@@ -3776,9 +3776,8 @@
       ${renderLevelSettings()}
       <section class="card" style="padding:14px">
         <h2>這陣子想多練的聲音</h2>
-        <p>一天還是六個小任務。選了聲音之後，跟波波說的詞會從那裡挑。沒有選的話，波波會看孩子比較常沒說到的音。每天換一組，做完還可以再練。</p>
-        ${S.plan.tasks.some((task) => task.done || task.cursor) ? `<p>今天已經開始了，新選的聲音從明天開始。</p>` : ""}
-        <p class="whisper">這是家裡的練習，不是評估，也不能代替語言治療師。</p>
+        <p>選了的音，「跟波波說」會從這裡出詞。沒選就練孩子常沒說到的音。</p>
+        ${S.plan.tasks.some((task) => task.done || task.cursor) ? `<p>今天已開始，明天起換。</p>` : ""}
         <button type="button" class="chip ${S.meta.focusMode !== "pick" ? "on" : ""}" data-act="focus-auto">跟著孩子需要的音</button>
         <div class="focus-grid">
           ${((window.BOBO.patterns && window.BOBO.patterns.focuses) || []).map((item) => `
@@ -3792,24 +3791,23 @@
       <section class="card" style="padding:14px">
         <h2>聲音</h2>
         ${voiceHelp()}
-        <p>題目念完，${esc(currentPet().name)}要不要自己開始聽：</p>
+        <p>題目念完後：</p>
         <div class="filters">
           <button type="button" class="chip ${S.meta.autoListen !== false ? "on" : ""}" data-act="auto-listen" data-id="on">念完自動聽</button>
           <button type="button" class="chip ${S.meta.autoListen === false ? "on" : ""}" data-act="auto-listen" data-id="off">按「我來說」才聽</button>
         </div>
-        <p class="whisper">自動聽的時候會先「叮咚」一聲，畫面出現大麥克風。孩子沒說話也沒關係，按「我來說」可以再說。</p>
-        <p>開始聽的時候，手機會用中文（台灣）聽一句話，不會改用中國大陸的聲音。轉成文字後，在這支手機裡和目標詞比對，包含聲母、韻母和聲調（聲調是從辨識出的字來看的）。</p>
-        <p>如果手機可以在裝置上辨識中文，聲音不會離開這支手機。如果不行，瀏覽器可能把這一句送到系統的語音服務（例如 Apple 或 Google），只為了轉成文字。</p>
-        <p>這個小程式沒有帳號，不會保存錄音。辨識出的文字留在這支手機；打開「家庭同步」的話，練習紀錄（包含辨識出的文字）會用家庭碼加密後，存到同步用的伺服器，只有輸入同一組家庭碼的裝置打得開。</p>
-        <p>孩子可以自己練：說對了波波會稱讚，再自己到下一題；沒說到，波波會再示範一次讓孩子再試，試三次就鼓勵一下、到下一題。麥克風不能用的時候，孩子聽示範、自己說，再按「下一個」。辨識聽錯的題目，可以在紀錄裡改成「做到了」。</p>
-        ${S.memory ? `<p class="banner">這個瀏覽器沒有把資料存下來。關掉頁面後，紀錄會不見。</p>` : ""}
+        <p class="whisper">自動聽會先「叮咚」，出現大麥克風。沒說到可按「我來說」再說。</p>
+        <p><strong>怎麼判斷：</strong>手機用台灣中文聽一句，轉成文字後在這支手機比對聲母、韻母、聲調。</p>
+        <p><strong>隱私：</strong>沒有帳號，不會保存錄音。手機不能自己辨識時，那一句可能送到 Apple 或 Google 轉文字。家庭同步的紀錄加密後才上傳。</p>
+        <p><strong>孩子自己練：</strong>沒說到，波波再示範；試三次就換下一題。辨識聽錯的題目，可在紀錄改成「做到了」。</p>
+        ${S.memory ? `<p class="banner">這個瀏覽器存不了資料，關掉頁面紀錄會不見。</p>` : ""}
       </section>
       ${renderConsent()}
       <section class="card" style="padding:14px">
         <h2>關於</h2>
         <p class="disclaimer">${esc(data.disclaimer)}</p>
         ${data.tips.map((tip) => `<p>${esc(tip)}</p>`).join("")}
-        <p>每天六個小任務，其中一個是小遊戲，大約十分鐘。每一天、每個小朋友的題目都不一樣。做完還可以再練一輪，不限次數。再練的貼紙和食物會少一點，已經拿到的不會少。</p>
+        <p>每天 6 個小任務（含 1 個小遊戲），約 10 分鐘。做完可以再練，再練的貼紙和食物少一點。</p>
       </section>
     `;
   }
@@ -3854,7 +3852,7 @@
     return `
       <div data-screen="confirm-clear" class="view">
         <h1>清除資料？</h1>
-        <p class="lead">會清掉這個小朋友的練習紀錄、貼紙和好朋友。其他小朋友還在。清掉就不能回復。</p>
+        <p class="lead">清掉這個小朋友的紀錄、貼紙和好朋友，不能復原。其他小朋友不受影響。</p>
         <button type="button" class="btn btn-ghost" data-act="parent">先保留</button>
         <button type="button" class="btn btn-primary" data-act="clear-yes">清除</button>
       </div>

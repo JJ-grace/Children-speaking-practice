@@ -99,18 +99,18 @@
 
   function verdict(s) {
     if (s.right < MIN_EACH || s.wrong < MIN_EACH) {
-      return { id: "need-more", text: `還不夠下結論：說對的和說錯的，各要至少 ${MIN_EACH} 次（現在 ${s.right} 和 ${s.wrong}）。` };
+      return { id: "need-more", text: `還不夠下結論：說對、說錯各要 ${MIN_EACH} 次（現在 ${s.right}、${s.wrong}）。` };
     }
     if (s.falseAccept >= ACCEPT_BAD) {
-      return { id: "untrusted", text: "說錯的詞，有一半以上被當成說對。發音的分數、「常沒說到的音」和波波的發音提示，在這支手機上都不可信。" };
+      return { id: "untrusted", text: "不可信：一半以上的說錯被當成說對。這支手機的發音分數、常沒說到的音、發音提示都不準。" };
     }
     if (s.falseAccept <= ACCEPT_OK && s.falseReject <= REJECT_OK) {
-      return { id: "usable", text: "說錯的詞大多會被抓到，說對的也大多會算對。發音的分數可以參考。" };
+      return { id: "usable", text: "可以參考：說錯大多抓得到，說對也大多算對。" };
     }
     if (s.falseAccept <= ACCEPT_OK) {
-      return { id: "strict", text: "說錯的詞大多會被抓到，但說對的也常不算對。孩子可能常被要求再說一次。" };
+      return { id: "strict", text: "偏嚴格：說錯大多抓得到，但說對也常不算對，孩子可能常要再說一次。" };
     }
-    return { id: "partly", text: "說錯的詞有不少被當成說對。發音的分數只能粗略參考，請以大人的耳朵為準。" };
+    return { id: "partly", text: "只能粗略參考：不少說錯被當成說對，請以你的耳朵為準。" };
   }
 
   function pct(x) {
