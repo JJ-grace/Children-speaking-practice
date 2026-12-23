@@ -1,0 +1,132 @@
+// Walk through a 學台語 round in a simulated phone (jsdom): the blue 學台語 button (阿公's face)
+// beside 學英文 on the home screen, three fruit cards heard (MOE dictionary recordings),
+// tapped (a wrong tap first) and said after the recording. iPhone cannot understand 台語,
+// so anything said counts; silence twice goes on with the effort line.
+// Needs jsdom: npm install --prefix /tmp/jsd jsdom@24 (or set JSDOM_PATH). Run: node tests/taigi-walk.cjs
+const fs = require("fs");
+const path = require("path");
+const { JSDOM } = require(process.env.JSDOM_PATH || "/tmp/jsd/node_modules/jsdom");
+const repo = process.argv[2] || path.join(__dirname, "..");
+const html = fs.readFileSync(path.join(repo, "index.html"), "utf8");
+const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
+const manifest = JSON.parse(fs.readFileSync(path.join(repo, "audio/manifest.json"), "utf8"));
+
+const kid = "k1abc-tw0001";
+const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ""), { url: "https://example.test/", runScripts: "outside-only", pretendToBeVisual: true });
+const w = dom.window;
+const spoken = [];
+const volumes = {};
+w.fetch = async (url) => (String(url).includes("manifest.json")
+  ? { ok: true, status: 200, json: async () => manifest }
+  : { ok: false, status: 404, json: async () => ({}), text: async () => "" });
+w.HTMLMediaElement.prototype.play = function play() {
+  const src = this.src || "";
+  const text = Object.keys(manifest.byText).find((key) => src.endsWith(manifest.byText[key]));
+  if (text) { spoken.push(text); volumes[text] = this.volume; }
+  setTimeout(() => this.dispatchEvent(new w.Event("ended")), 5);
+  return Promise.resolve();
+};
+w.HTMLMediaElement.prototype.pause = () => {};
+Object.defineProperty(w, "crypto", { value: globalThis.crypto });
+w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder;
+w.console.error = (...a) => console.log("[page error]", ...a);
+w.localStorage.setItem("bobo.profiles.v1", JSON.stringify({ activeId: kid, profiles: [{ id: kid, name: "小明", avatar: "🍊", color: "#F4A261" }] }));
+w.localStorage.setItem(`bobo.meta.v1.${kid}`, JSON.stringify({ helloSeen: true, petChosen: true, petId: "bobo" }));
+for (const src of scripts) w.eval(fs.readFileSync(path.join(repo, src), "utf8"));
+let answer = () => ({ ok: true, transcript: "講" });
+w.BOBO.speech.recognitionSupported = () => true;
+w.BOBO.speech.listen = () => new Promise((resolve) => setTimeout(() => resolve(answer()), 30));
+
+const doc = w.document;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const screen = () => doc.getElementById("app").textContent.replace(/\s+/g, " ");
+const q = (sel) => doc.querySelector(sel);
+function click(sel) {
+  const el = q(sel);
+  if (!el) throw new Error(`no ${sel}. Screen: ${screen().slice(0, 300)}`);
+  el.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+}
+function check(ok, msg) { console.log(`${ok ? "PASS" : "FAIL"} ${msg}`); if (!ok) process.exitCode = 1; }
+async function until(fn, ms = 8000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) { if (fn()) return true; await sleep(20); }
+  return false;
+}
+const play = () => q('[data-screen="taigi-play"]');
+const step = () => (play() ? play().dataset.step : "");
+const meta = () => JSON.parse(w.localStorage.getItem(`bobo.meta.v1.${kid}`) || "{}");
+const coins = () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`) || "{}").coins || 0;
+const bigKey = () => { const img = q(".tw-card.en-big img"); const pic = img && img.getAttribute("src").replace(/^img\/zhuyin\/|\.webp$/g, ""); const e = w.BOBO.taigi.FRUITS.find((r) => r.pic === pic); return e ? e.key : ""; };
+
+(async () => {
+  await sleep(200);
+  click(`[data-act="use-profile"][data-id="${kid}"]`);
+  await sleep(100);
+  const learn = [...doc.querySelectorAll(".home-learn > button")].map((b) => b.dataset.act);
+  check(learn.length === 4 && learn[3] === "taigi", `home: four buttons two to a row, 學台語 fourth (${learn.join(", ")})`);
+  check(q('.home-tw img.ico').getAttribute("src") === "img/zhuyin/grandpa.webp", "學台語 shows 阿公's face");
+  click('[data-act="taigi"]');
+  check(!!q('[data-screen="taigi"] [data-act="tw-open"]'), "the 學台語 screen has a big 開始");
+  const minis = [...doc.querySelectorAll('[data-screen="taigi"] .tw-mini')];
+  check(minis.length === 22 && minis.every((b) => b.querySelector("img")), "22 cards (水果, 動物, 家人), each with its picture");
+  check(/教育部《臺灣台語常用詞辭典》/.test(screen()), "the page credits the MOE dictionary");
+  q('.tw-mini[data-deck="family"][data-key="阿公"]').dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  check(q(".tw-look .en-big img").getAttribute("src") === "img/zhuyin/grandpa.webp" && /阿公/.test(q(".tw-look .tw-word").textContent) && /a-kong/.test(q(".tw-look .tw-word").textContent), "a tap on 阿公 opens its big card with 漢字 and 台羅");
+  check(await until(() => spoken.includes("tw:阿公")), "the dictionary's 阿公 plays");
+  check(volumes["tw:阿公"] === manifest.gain["audio/taigi/4508.mp3"] && volumes["tw:阿公"] < 1, `and plays quieter, at its own volume (${volumes["tw:阿公"]})`);
+  click('[data-act="tw-look-close"]');
+  check(!q(".tw-look"), "關起來 closes it");
+  check(await until(() => spoken.includes("我們來學台語！準備好了，就按開始。")), "the pet says its recorded line");
+  const startCoins = coins();
+  click('[data-act="tw-open"]');
+  for (const key of ["弓蕉", "蘋果", "西瓜"]) {
+    check(await until(() => step() === "meet" && bigKey() === key), `meet ${key}`);
+    check(await until(() => spoken.filter((l) => l === `tw:${key}`).length >= 2), `${key} said twice`);
+  }
+  check(spoken.includes("我們來學水果的台語。先聽一聽。"), "the pet starts with 我們來學水果的台語。");
+  check(await until(() => step() === "find", 15000), "then 聽台語，點圖片");
+  const lastWord = () => { const words = spoken.filter((l) => l.startsWith("tw:")); return words[words.length - 1].slice(3); };
+  for (let i = 0; i < 3; i += 1) {
+    check(await until(() => step() === "find" && !q(".tw-pick.ok")), `find ${i + 1}`);
+    await sleep(60);
+    const key = lastWord();
+    const cards = [...doc.querySelectorAll(".tw-pick")];
+    check(cards.length === 3 && cards.every((card) => card.querySelector("img")), "three pictures");
+    if (i === 0) {
+      cards.find((card) => card.dataset.key !== key).dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+      await sleep(40);
+      check(spoken.includes("再聽一次，找找看。"), "a wrong tap: 再聽一次，找找看。");
+      [...doc.querySelectorAll(".tw-pick")].find((card) => card.dataset.key !== key && !card.classList.contains("miss"))?.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+      await sleep(40);
+      check(!!q(`.tw-pick.hinted[data-key="${key}"]`), "a second wrong tap shows the picture");
+    }
+    q(`.tw-pick[data-key="${key}"]`).dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+    check(await until(() => !!q(".tw-pick.ok")), `tapped ${key}`);
+  }
+  check(await until(() => step() === "say", 15000), "then 跟著說台語");
+  check(spoken.includes("換你說。跟著說台語。"), "the pet says 換你說。跟著說台語。");
+  // 1st: says something (the phone writes Mandarin-ish words). 2nd: silence twice. 3rd: a
+  // voice the phone could not write ("no-match") after one silence.
+  let k = bigKey();
+  answer = () => ({ ok: true, transcript: "金咒" });
+  check(await until(() => q(".en-big.ok"), 15000), `said ${k}: anything heard counts`);
+  check(await until(() => step() === "say" && bigKey() !== k && !q(".en-big.ok"), 15000), "next card");
+  k = bigKey();
+  answer = () => ({ ok: false, reason: "no-speech" });
+  check(await until(() => spoken.includes("你很努力囉！我們看下一個。"), 20000), "silence twice: 你很努力囉！我們看下一個。");
+  check(await until(() => step() === "say" && bigKey() !== k, 15000), "goes on by itself");
+  let calls = 0;
+  answer = () => { calls += 1; return calls === 1 ? { ok: false, reason: "no-speech" } : { ok: false, reason: "no-match" }; };
+  check(await until(() => spoken.includes("再說一次。"), 15000), "silence: 再說一次。 and the 台語 again");
+  check(await until(() => q('[data-phase="done"]'), 20000), "a voice the phone cannot write counts; the round ends");
+  check(spoken.includes("這一組台語學會了！你好棒！"), "done line");
+  const m = meta().taigi || {};
+  check(JSON.stringify(m.fruits) === JSON.stringify(["弓蕉", "蘋果", "西瓜"]) && m.next === "animals", `three fruits kept; animals next (${JSON.stringify(m)})`);
+  check(coins() > startCoins, `coins ${startCoins} -> ${coins()}`);
+  const unrecorded = spoken.filter((line) => !manifest.byText[line]);
+  check(!unrecorded.length, "every line played is recorded");
+  click('[data-act="tw-open"]');
+  check(await until(() => step() === "meet" && q(".en-big img") && q(".en-big img").getAttribute("src") === "img/zhuyin/dog.webp"), "next round: animals, 狗 first");
+  check(await until(() => spoken.includes("我們來學動物的台語。先聽一聽。")), "the pet: 我們來學動物的台語。");
+  process.exit(process.exitCode || 0);
+})().catch((err) => { console.log("FAIL", err.message); process.exit(1); });

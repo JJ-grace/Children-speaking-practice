@@ -71,6 +71,7 @@
   let lsTimer = null;
   let zyTimer = null;
   let enTimer = null;
+  let twTimer = null;
   let swipedAt = 0; // when the home picture was last swiped (ms), so that swipe is not also a tap
   const AUTO_LISTEN_DELAY = 350;
   const LISTEN_CHIME_MS = 450;
@@ -117,6 +118,7 @@
   const storyTalk = window.BOBO.storyTalk;
   const zhuyinApi = window.BOBO.zhuyin;
   const englishApi = window.BOBO.english;
+  const taigiApi = window.BOBO.taigi;
   const molesApi = window.BOBO.moles;
   const asrCheck = window.BOBO.asrCheck;
   const analyticsApi = window.BOBO.analytics.createAnalytics({
@@ -127,7 +129,7 @@
 
   // 家庭碼同步 (js/sync.js). Screens where nothing is half-done, so new data from another device can be shown.
   const syncLib = window.BOBO.sync;
-  const SYNC_SAFE = new Set(["who", "home", "stickers", "nest", "shop", "hatch", "collection", "parent", "stories", "family", "zhuyin", "english"]);
+  const SYNC_SAFE = new Set(["who", "home", "stickers", "nest", "shop", "hatch", "collection", "parent", "stories", "family", "zhuyin", "english", "taigi"]);
   let syncEngine = null;
 
   function typingNow() {
@@ -745,6 +747,8 @@
       zhuyin: renderZhuyin,
       "zhuyin-play": renderZhuyinPlay,
       english: renderEnglish,
+      taigi: renderTaigi,
+      "taigi-play": renderTaigiPlay,
       "english-play": renderEnglishPlay,
       "confirm-clear": renderConfirmClear,
       nest: renderNest,
@@ -1137,6 +1141,13 @@
             <span class="zy-cta-text">
               <b>學英文</b>
               <span class="zy-cta-syms" aria-hidden="true">ABC</span>
+            </span>
+          </button>
+          <button type="button" class="home-tw" data-act="taigi" aria-label="學台語">
+            <img class="ico" src="img/zhuyin/grandpa.webp" alt="" draggable="false">
+            <span class="zy-cta-text">
+              <b>學台語</b>
+              <span class="zy-cta-syms" aria-hidden="true">阿公</span>
             </span>
           </button>
         </div>
@@ -3025,6 +3036,379 @@
     return `<button type="button" class="btn btn-primary ls-big" data-act="en-mic">${ico("🎤", "我來說")}</button>${row(again + next(false))}`;
   }
 
+  // ---------- 學台語 ----------
+  // TY, 2026-12-23: 「新增台語學習」. Same round as 學英文 (js/taigi.js): hear each card twice,
+  // tap each picture by its 台語, then say each card after the recording. Every 台語 word
+  // is a real person's recording from 教育部《臺灣台語常用詞辭典》. iPhone cannot understand
+  // 台語, so the microphone only checks that the child said something (taigi.judgeSay).
+
+  function openTaigiList() {
+    clearTimeout(twTimer);
+    speech.stopListen();
+    speech.cancel();
+    S.tw = null;
+    S.twLook = null;
+    S.route = "taigi";
+    render();
+    speech.speak(taigiApi.LINES.pick);
+  }
+
+  const twTap = (step) => !!step && step.type === "find";
+
+  function currentTw() {
+    const tw = S.tw;
+    if (!tw) return null;
+    return { tw, step: tw.steps[tw.at] || null };
+  }
+
+  function twAlive(tw, ticket) {
+    return S.route === "taigi-play" && S.tw === tw && tw.ticket === ticket
+      && document.visibilityState !== "hidden";
+  }
+
+  function openTaigi() {
+    clearTimeout(twTimer);
+    const progress = taigiApi.cleanProgress(S.meta && S.meta.taigi);
+    const round = taigiApi.pickRound(progress);
+    S.tw = { round, steps: taigiApi.steps(round, progress), at: 0, attempts: 0, wrongs: 0, phase: "prompt", tapped: "", hint: false, level: "", log: [], ticket: 0 };
+    S.route = "taigi-play";
+    runTwStep();
+  }
+
+  function twGoOn(tw, ticket, delay) {
+    twTimer = setTimeout(() => {
+      if (!twAlive(tw, ticket)) return;
+      tw.at += 1;
+      runTwStep();
+    }, delay);
+  }
+
+  function runTwStep() {
+    const cur = currentTw();
+    if (!cur) return;
+    const { tw, step } = cur;
+    clearTimeout(twTimer);
+    tw.ticket += 1;
+    const ticket = tw.ticket;
+    tw.attempts = 0;
+    tw.wrongs = 0;
+    tw.micNote = "";
+    tw.tapped = "";
+    tw.hint = false;
+    tw.level = "";
+    if (!step) {
+      finishTw();
+      return;
+    }
+    tw.phase = "prompt";
+    render();
+    const played = speech.speakSeq(taigiApi.stepLines(tw.steps[tw.at - 1], step));
+    if (twTap(step)) return;
+    if (step.type === "meet") {
+      // A new card is only heard: the round goes on by itself once it has been said twice.
+      Promise.resolve(played).then((done) => {
+        if (!done || !twAlive(tw, ticket)) return;
+        tw.phase = "feedback";
+        tw.level = "got-it";
+        render();
+        twGoOn(tw, ticket, SELF_ADVANCE_DELAY);
+      });
+      return;
+    }
+    twThenListen(played, tw, ticket, AUTO_LISTEN_DELAY);
+  }
+
+  function twThenListen(played, tw, ticket, delay) {
+    Promise.resolve(played).then(() => {
+      if (!twAlive(tw, ticket)) return;
+      if (!lsCanAutoListen()) {
+        tw.phase = "prompt";
+        render();
+        return;
+      }
+      twTimer = setTimeout(() => {
+        if (!twAlive(tw, ticket)) return;
+        twListen(true);
+      }, delay);
+    });
+  }
+
+  function twListen(auto) {
+    const cur = currentTw();
+    if (!cur || !cur.step || cur.step.type !== "say") return;
+    const { tw } = cur;
+    clearTimeout(twTimer);
+    tw.ticket += 1;
+    const ticket = tw.ticket;
+    speech.cancel();
+    if (!auto) speech.unlock();
+    tw.phase = "listening";
+    tw.autoListening = !!auto;
+    tw.micNote = "";
+    render();
+    const run = () => {
+      if (!twAlive(tw, ticket)) return;
+      speech.listen({}).then((result) => {
+        if (!twAlive(tw, ticket)) return;
+        onTwHeard(result, auto);
+      });
+    };
+    if (auto) {
+      chime("listen");
+      twTimer = setTimeout(run, LISTEN_CHIME_MS);
+    } else {
+      run();
+    }
+  }
+
+  function onTwHeard(result, auto) {
+    const cur = currentTw();
+    if (!cur) return;
+    const { tw } = cur;
+    const override = typeof window.__BOBO_HEARD === "string" ? window.__BOBO_HEARD : "";
+    if (override) {
+      judgeTw({ ok: true, transcript: override });
+      return;
+    }
+    noteMicMiss(result);
+    const reason = result && !result.ok ? (result.reason || "unsupported") : "";
+    if (reason && taigiApi.judgeSay(result).level !== "got-it" && auto && flowApi.autoListenMiss(reason) === "tap-first") {
+      S.autoBlocked = true;
+      tw.phase = "prompt";
+      render();
+      speech.speak(taigiApi.LINES.tap);
+      return;
+    }
+    judgeTw(result || { ok: false, reason: "unsupported" });
+  }
+
+  function judgeTw(result) {
+    const cur = currentTw();
+    if (!cur) return;
+    const { tw, step } = cur;
+    const judged = taigiApi.judgeSay(result);
+    const reason = result && !result.ok ? result.reason : "";
+    const hard = !!(reason && flowApi.HARD_FAIL_REASONS && flowApi.HARD_FAIL_REASONS.includes(reason));
+    const reply = taigiApi.respond(step, judged, tw.attempts, lsCanAutoListen() && !hard);
+    if (judged.level !== "got-it") tw.attempts += 1;
+    tw.micNote = judged.level !== "got-it" && reason && OPEN_PARENT.has(reason) ? (FAIL_CHILD[reason] || "") : "";
+    tw.phase = reply.then === "wait" ? "wait" : "feedback";
+    tw.level = judged.level;
+    if (reply.then !== "listen") tw.log.push({ type: "say", own: reply.own, key: step.key });
+    if (judged.level === "got-it" && reply.own) giveCoins(1);
+    render();
+    chime(judged.level === "got-it" ? "got" : "try");
+    tw.ticket += 1;
+    const ticket = tw.ticket;
+    const played = speech.speakSeq(reply.lines);
+    if (reply.then === "wait") return;
+    if (reply.then === "next") {
+      Promise.resolve(played).then(() => {
+        if (twAlive(tw, ticket)) twGoOn(tw, ticket, ZY_ADVANCE_DELAY);
+      });
+      return;
+    }
+    twThenListen(played, tw, ticket, SELF_RETRY_DELAY);
+  }
+
+  // A tap on a picture in 聽台語，點圖片 (no microphone).
+  function twPick(key) {
+    const cur = currentTw();
+    if (!cur || !twTap(cur.step) || cur.tw.phase === "feedback") return;
+    const { tw, step } = cur;
+    clearTimeout(twTimer);
+    speech.cancel();
+    speech.unlock();
+    const res = taigiApi.pick(step, key, tw.wrongs);
+    tw.tapped = key;
+    tw.ticket += 1;
+    const ticket = tw.ticket;
+    if (!res.ok) {
+      tw.wrongs += 1;
+      if (res.hint) tw.hint = true;
+      tw.level = "try";
+      render();
+      chime("try");
+      speech.speakSeq(res.lines);
+      return;
+    }
+    tw.phase = "feedback";
+    tw.level = "got-it";
+    tw.log.push({ type: "find", own: res.coin, key: step.key });
+    if (res.coin) giveCoins(1);
+    render();
+    chime("got");
+    // The 台語 once more after the praise, so the child hears the word with the picture.
+    const entry = taigiApi.item(step.deck, step.key);
+    Promise.resolve(speech.speakSeq(res.lines.concat([taigiApi.sayLine(entry)]))).then(() => {
+      if (twAlive(tw, ticket)) twGoOn(tw, ticket, ZY_ADVANCE_DELAY);
+    });
+  }
+
+  // 再聽一次, or a tap on the card: the 台語 is said again.
+  function twAgain() {
+    const cur = currentTw();
+    if (!cur || !cur.step) return;
+    const { tw, step } = cur;
+    if (tw.phase === "listening") return;
+    clearTimeout(twTimer);
+    tw.ticket += 1;
+    const ticket = tw.ticket;
+    speech.cancel();
+    speech.unlock();
+    const entry = taigiApi.item(step.deck, step.key);
+    if (step.type === "meet") {
+      Promise.resolve(speech.speakSeq(taigiApi.cardLines(entry))).then((done) => {
+        if (done && twAlive(tw, ticket)) twGoOn(tw, ticket, SELF_ADVANCE_DELAY);
+      });
+      return;
+    }
+    const played = speech.speakSeq([taigiApi.sayLine(entry)]);
+    if (twTap(step) || tw.phase === "wait" || tw.phase === "feedback") return;
+    tw.phase = "prompt";
+    render();
+    twThenListen(played, tw, ticket, AUTO_LISTEN_DELAY);
+  }
+
+  function twNext() {
+    const cur = currentTw();
+    if (!cur) return;
+    const { tw, step } = cur;
+    clearTimeout(twTimer);
+    speech.stopListen();
+    speech.cancel();
+    if (step && step.type !== "meet" && tw.phase !== "feedback" && tw.phase !== "wait") tw.log.push({ type: step.type, own: false, key: step.key });
+    tw.at += 1;
+    runTwStep();
+  }
+
+  function finishTw() {
+    const cur = currentTw();
+    if (!cur) return;
+    const { tw } = cur;
+    tw.phase = "done";
+    S.meta.taigi = taigiApi.finishRound(S.meta.taigi, tw.round);
+    store.saveMeta(S.meta);
+    giveCoins(3);
+    render();
+    chime("task");
+    speech.speak(taigiApi.LINES.done);
+  }
+
+  const twPic = (entry) => `<img class="en-pic" src="img/zhuyin/${esc(entry.pic)}.webp" alt="" draggable="false">`;
+  // Under a big card: the 漢字 and 台羅, small, for the grown-up beside the child.
+  const twWord = (entry) => `<p class="en-word tw-word" aria-hidden="true">${esc(entry.key)}<small>${esc(entry.lo)}</small></p>`;
+
+  // The 學台語 page: 開始, and every card of every deck. Cards met in a round are bright;
+  // the others are pale but can be opened too: a tap shows the big card and its 台語.
+  function renderTaigi() {
+    const progress = taigiApi.cleanProgress(S.meta && S.meta.taigi);
+    const shelf = (deck) => `<div class="en-shelf tw-shelf" aria-label="${esc(taigiApi.DECKS[deck].name)}，認識了 ${progress[deck].length} 個，共 ${taigiApi.DECKS[deck].items.length} 個">${taigiApi.DECKS[deck].items.map((entry) => {
+      const on = progress[deck].includes(entry.key);
+      return `<button type="button" class="en-mini tw-mini${on ? " on" : ""}" data-act="tw-look" data-deck="${esc(deck)}" data-key="${esc(entry.key)}" aria-label="${esc(entry.hua)}"><img src="img/zhuyin/${esc(entry.pic)}.webp" alt="" draggable="false"></button>`;
+    }).join("")}</div>`;
+    const look = S.twLook && taigiApi.item(S.twLook.deck, S.twLook.key);
+    return `
+      <div data-screen="taigi" class="view en-list tw-list">
+        <h1>學台語</h1>
+        <button type="button" class="btn btn-primary ls-big en-start tw-start" data-act="tw-open">${ico("▶️", "開始")}</button>
+        ${taigiApi.DECK_ORDER.map(shelf).join("")}
+        <p class="tw-credit">${esc(taigiApi.CREDIT)}</p>
+      </div>
+      ${look ? `
+      <div class="overlay">
+        <div class="sheet en-look tw-look" role="dialog" aria-label="${esc(look.hua)}">
+          <button type="button" class="en-card tw-card en-big" data-act="tw-look-hear" aria-label="再聽一次">${twPic(look)}</button>
+          ${twWord(look)}
+          <div class="buy-btns">
+            <button type="button" class="en-look-hear tw-look-hear" data-act="tw-look-hear" aria-label="再聽一次">${icons.svg("speaker")}<span>再聽一次</span></button>
+            <button type="button" class="buy-no" data-act="tw-look-close" aria-label="關起來">${BUY_NO}<span>關起來</span></button>
+          </div>
+        </div>
+      </div>` : ""}
+    `;
+  }
+
+  function twLook(deck, key) {
+    const entry = taigiApi.item(deck, key);
+    if (!entry) return;
+    S.twLook = { deck, key };
+    render();
+    speech.cancel();
+    speech.unlock();
+    speech.speakSeq([taigiApi.sayLine(entry)]);
+  }
+
+  function renderTaigiPlay() {
+    const cur = currentTw();
+    if (!cur) return renderTaigi();
+    const { tw, step } = cur;
+    if (tw.phase === "done" || !step) {
+      const own = tw.log.filter((row) => row.own).length;
+      const total = tw.log.length;
+      return `
+        <div data-screen="taigi-play" class="view zy tw" data-phase="done">
+          ${confetti()}
+          <div class="tw-done-cards">${tw.round.keys.map((key) => `<div class="en-card tw-card">${twPic(taigiApi.item(tw.round.deck, key))}</div>`).join("")}</div>
+          <p class="lead">${esc(taigiApi.LINES.done)}</p>
+          <p class="ls-stars" aria-label="自己做到 ${own} 個">${Array.from({ length: total }, (_, index) => `<i class="${index < own ? "on" : ""}"></i>`).join("")}</p>
+          <button type="button" class="btn btn-primary ls-big" data-act="tw-open">${ico("🔁", "再玩一次")}</button>
+          <button type="button" class="btn btn-ghost" data-act="home">${ico("🏠", "回首頁")}</button>
+        </div>
+      `;
+    }
+    const STAGES = { meet: "看一看，聽一聽", find: "聽台語，點圖片", say: "跟著說台語" };
+    const entry = taigiApi.item(step.deck, step.key);
+    const dots = tw.steps.map((_, index) => `<i class="${index < tw.at ? "on" : index === tw.at ? "now" : ""}"></i>`).join("");
+    const listening = tw.phase === "listening";
+    const gotIt = tw.phase === "feedback" && tw.level === "got-it";
+    let body;
+    if (step.type === "find") {
+      body = `
+        <button type="button" class="tw-hear" data-act="tw-again" aria-label="再聽一次">${icons.svg("speaker")}</button>
+        <div class="tw-cards">
+          ${step.cards.map((key) => {
+            const card = taigiApi.item(step.deck, key);
+            const cls = [
+              tw.phase === "feedback" && key === step.key ? "ok" : "",
+              tw.hint && key === step.key && tw.phase !== "feedback" ? "hinted" : "",
+              tw.tapped === key && key !== step.key ? "miss" : "",
+            ].filter(Boolean).join(" ");
+            return `<button type="button" class="en-card tw-card tw-pick ${cls}" data-act="tw-card" data-key="${esc(key)}" aria-label="${esc(card.hua)}">${twPic(card)}</button>`;
+          }).join("")}
+        </div>
+      `;
+    } else {
+      body = `<button type="button" class="en-card tw-card en-big ${gotIt && step.type === "say" ? "ok" : ""}" data-act="tw-again" aria-label="${esc(entry.hua)}，再聽一次">${twPic(entry)}</button>
+        ${twWord(entry)}`;
+    }
+    const again = `<button type="button" class="btn btn-ghost" data-act="tw-again">${ico("🔊", "再聽一次")}</button>`;
+    const next = (big) => `<button type="button" class="btn ${big ? "btn-primary ls-big" : "btn-ghost"} zy-skip" data-act="tw-next">${ico("➡️", "下一題")}</button>`;
+    const row = (inner, wide) => `<div class="btn-row zy-row${wide ? " zy-row-go" : ""}">${inner}</div>`;
+    let actions;
+    if (step.type === "meet") actions = row(again + next(gotIt), gotIt);
+    else if (twTap(step) || tw.phase === "wait") actions = row(again + next(gotIt || tw.phase === "wait"), gotIt || tw.phase === "wait");
+    else if (listening) {
+      actions = `
+        <div class="zy-listen">
+          <div class="listen-cue" aria-hidden="true">${icons.svg("mic")}</div>
+          <p class="caption" data-caption role="status">${esc(tw.autoListening ? "換你說了！" : `${currentPet().name}在聽…`)}</p>
+        </div>
+        <button type="button" class="btn btn-gold mic-live ls-big" data-act="tw-stop">${ico("🎤", "我說完了")}</button>
+      `;
+    } else if (tw.phase === "feedback") actions = next(gotIt);
+    else actions = `<button type="button" class="btn btn-primary ls-big" data-act="tw-mic">${ico("🎤", "我來說")}</button>${row(again + next(false))}`;
+    return `
+      <div data-screen="taigi-play" class="view zy tw" data-phase="${esc(tw.phase)}" data-step="${esc(step.type)}">
+        <div class="progress"><span class="whisper">台語・${esc(STAGES[step.type])}</span><span class="dots">${dots}</span></div>
+        ${body}
+        ${gotIt && step.type !== "meet" ? `<div class="feedback ls-feedback" data-level="got-it">${confetti()}</div>` : ""}
+        ${(tw.phase === "feedback" || tw.phase === "wait") && tw.micNote ? `<p class="caption">${esc(petText(tw.micNote))}</p>` : ""}
+        ${actions}
+      </div>
+    `;
+  }
+
   function storyLockText(storyId) {
     const level = data.levels.find((item) => item.storyId === storyId);
     if (!level || level.level <= 2) return "完成一個小任務就會打開。";
@@ -4499,6 +4883,16 @@
     if (act === "zy-card") { zyPick(el.dataset.sym); return; }
     if (act === "zy-word") { zySayWord(); return; }
     if (act === "english") { openEnglishList(); return; }
+    if (act === "taigi") { openTaigiList(); return; }
+    if (act === "tw-open") { S.twLook = null; openTaigi(); return; }
+    if (act === "tw-look") { twLook(el.dataset.deck, el.dataset.key); return; }
+    if (act === "tw-look-hear") { if (S.twLook) twLook(S.twLook.deck, S.twLook.key); return; }
+    if (act === "tw-look-close") { S.twLook = null; speech.cancel(); render(); return; }
+    if (act === "tw-mic") { twListen(false); return; }
+    if (act === "tw-stop") { speech.stopListen(); return; }
+    if (act === "tw-again") { twAgain(); return; }
+    if (act === "tw-next") { twNext(); return; }
+    if (act === "tw-card") { twPick(el.dataset.key); return; }
     if (act === "en-open") { openEnglish(); return; }
     if (act === "en-mic") { enListen(false); return; }
     if (act === "en-stop") { speech.stopListen(); return; }
