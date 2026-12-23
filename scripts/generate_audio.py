@@ -24,6 +24,11 @@ import edge_tts
 
 VOICE = "zh-TW-HsiaoChenNeural"
 RATE = "-12%"
+# 學英文: a line keyed "en:<text>" is English, recorded in an en-US voice (TY picked Jenny,
+# 2026-12-23), a little slower, at the same loudness as the Chinese lines.
+ENGLISH_PREFIX = "en:"
+ENGLISH_VOICE = "en-US-JennyNeural"
+ENGLISH_RATE = "-15%"
 ROOT = Path(__file__).resolve().parents[1]
 CLIP_DIR = ROOT / "audio" / "clips"
 MANIFEST = ROOT / "audio" / "manifest.json"
@@ -99,6 +104,9 @@ def read_as(spoken: str) -> str:
 
 
 def clip_name(text: str, spoken: str = "") -> str:
+    if text.startswith(ENGLISH_PREFIX):
+        digest = hashlib.sha1(f"en-jenny-v1:{text}".encode("utf-8")).hexdigest()[:12]
+        return f"{digest}.mp3"
     # Lines with a blank get their own name, so a clip recorded the old way (blank read
     # aloud) can never be picked up again, and browsers fetch the new file. The same goes
     # for lines with a retuned syllable.
@@ -198,8 +206,26 @@ def level(raw: Path, dest: Path) -> None:
         gain += off
 
 
+async def synthesize_english(text: str, dest: Path) -> None:
+    raw = dest.with_suffix(".raw.mp3")
+    last_error = None
+    for attempt in range(4):
+        try:
+            await edge_tts.Communicate(text, ENGLISH_VOICE, rate=ENGLISH_RATE).save(str(raw))
+            level(raw, dest)
+            raw.unlink(missing_ok=True)
+            return
+        except Exception as exc:  # noqa: BLE001 - retry transient voice errors
+            last_error = exc
+            await asyncio.sleep(1.5 * (attempt + 1))
+    raise RuntimeError(f"failed to synthesize {text!r}: {last_error}")
+
+
 async def synthesize(text: str, dest: Path) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
+    if text.startswith(ENGLISH_PREFIX):
+        await synthesize_english(text[len(ENGLISH_PREFIX):], dest)
+        return
     if TOKEN.search(text):
         await synthesize_joined(text, dest)
         return
@@ -577,7 +603,7 @@ async def main() -> None:
     pending = []
     for row in rows:
         text = row["text"]
-        spoken = read_as(row.get("spoken") or text)
+        spoken = text if text.startswith(ENGLISH_PREFIX) else read_as(row.get("spoken") or text)
         name = clip_name(text, spoken)
         dest = CLIP_DIR / name
         by_text[text] = f"audio/clips/{name}"

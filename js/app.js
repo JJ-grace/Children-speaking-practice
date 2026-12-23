@@ -70,6 +70,7 @@
   let modelTimer = null;
   let lsTimer = null;
   let zyTimer = null;
+  let enTimer = null;
   let swipedAt = 0; // when the home picture was last swiped (ms), so that swipe is not also a tap
   const AUTO_LISTEN_DELAY = 350;
   const LISTEN_CHIME_MS = 450;
@@ -115,6 +116,7 @@
   const stickerArt = window.BOBO.stickerArt;
   const storyTalk = window.BOBO.storyTalk;
   const zhuyinApi = window.BOBO.zhuyin;
+  const englishApi = window.BOBO.english;
   const molesApi = window.BOBO.moles;
   const asrCheck = window.BOBO.asrCheck;
   const analyticsApi = window.BOBO.analytics.createAnalytics({
@@ -125,7 +127,7 @@
 
   // 家庭碼同步 (js/sync.js). Screens where nothing is half-done, so new data from another device can be shown.
   const syncLib = window.BOBO.sync;
-  const SYNC_SAFE = new Set(["who", "home", "stickers", "nest", "shop", "hatch", "collection", "parent", "stories", "family", "zhuyin"]);
+  const SYNC_SAFE = new Set(["who", "home", "stickers", "nest", "shop", "hatch", "collection", "parent", "stories", "family", "zhuyin", "english"]);
   let syncEngine = null;
 
   function typingNow() {
@@ -739,6 +741,8 @@
       "listen-story": renderListenStory,
       zhuyin: renderZhuyin,
       "zhuyin-play": renderZhuyinPlay,
+      english: renderEnglish,
+      "english-play": renderEnglishPlay,
       "confirm-clear": renderConfirmClear,
       nest: renderNest,
       shop: renderShop,
@@ -1097,6 +1101,8 @@
             <div class="bobo-wrap float baby-wrap${S.babyJump === baby.egg ? " hop" : ""}">${babyArt(baby, S.babyJump === baby.egg ? "jump" : "happy")}</div>`;
       tap = `data-act="baby-tap" data-id="${esc(baby.egg)}" aria-label="${esc(baby.name)}"`;
     }
+    // TY, 2026-12-23: 「原本的兩個縮一半寬度 多放英文和台語」: 說話練習 and 認識注音 at half width,
+    // with 學英文 and 台語 beside them, two to a row (.home-learn), so the page is no taller.
     return `
       <div data-screen="home" class="view home-screen">
         <div class="pet-stage-wrap">
@@ -1108,20 +1114,29 @@
           </button>
           ${roomArrow()}
         </div>
-        <button type="button" class="home-cta" data-act="${action.act}" aria-label="${esc(action.label)}，今天做完 ${done} / ${S.plan.tasks.length} 個小任務">
-          ${icons.svg(icons.forEmoji(action.icon) || "star")}
-          <span class="cta-text">
-            <b>${esc(action.label)}</b>
-            <span class="cta-stars" aria-hidden="true">${S.plan.tasks.map((task) => `<i class="${task.done ? "on" : ""}"></i>`).join("")}</span>
-          </span>
-        </button>
-        <button type="button" class="home-zy" data-act="zhuyin" aria-label="認識注音">
-          ${icons.svg("zhuyin")}
-          <span class="zy-cta-text">
-            <b>認識注音</b>
-            <span class="zy-cta-syms" aria-hidden="true">ㄅ ㄆ ㄇ ㄈ</span>
-          </span>
-        </button>
+        <div class="home-learn">
+          <button type="button" class="home-cta" data-act="${action.act}" aria-label="${esc(action.label)}，今天做完 ${done} / ${S.plan.tasks.length} 個小任務">
+            ${icons.svg(icons.forEmoji(action.icon) || "star")}
+            <span class="cta-text">
+              <b>${esc(action.label)}</b>
+              <span class="cta-stars" aria-hidden="true">${S.plan.tasks.map((task) => `<i class="${task.done ? "on" : ""}"></i>`).join("")}</span>
+            </span>
+          </button>
+          <button type="button" class="home-zy" data-act="zhuyin" aria-label="認識注音">
+            ${icons.svg("zhuyin")}
+            <span class="zy-cta-text">
+              <b>認識注音</b>
+              <span class="zy-cta-syms" aria-hidden="true">ㄅㄆㄇ</span>
+            </span>
+          </button>
+          <button type="button" class="home-en" data-act="english" aria-label="學英文">
+            ${icons.svg("abc")}
+            <span class="zy-cta-text">
+              <b>學英文</b>
+              <span class="zy-cta-syms" aria-hidden="true">ABC</span>
+            </span>
+          </button>
+        </div>
         <div class="home-tiles">
           ${tiles.map(([act, icon, label, locked, size]) => `
             <button type="button" class="tile${size}${locked ? " locked" : ""}" data-act="${act}" aria-label="${label}${locked ? "，先做完一個小任務" : ""}${act === "collection" && waitingStickers ? `，有 ${waitingStickers} 張貼紙可以貼` : ""}">
@@ -2543,6 +2558,390 @@
     }
     if (zy.phase === "feedback") return next(gotIt);
     return `<button type="button" class="btn btn-primary ls-big" data-act="zy-mic">${ico("🎤", "我來說")}</button>${row(again + next(false))}`;
+  }
+
+  // ---------- 學英文 ----------
+  // TY, 2026-12-23: 「英文先用字母的字卡 和簡單的水果，語音用Jenny」. One round is one deck
+  // (letters and fruits take turns) and three cards: hear each card, tap each card by its
+  // English, then say each card after Jenny. Like 認識注音, the microphone opens by itself
+  // and the child goes on alone; it listens in en-US and is generous (english.js judgeSay).
+
+  function openEnglishList() {
+    clearTimeout(enTimer);
+    speech.stopListen();
+    speech.cancel();
+    S.en = null;
+    S.route = "english";
+    render();
+    speech.speak(englishApi.LINES.pick);
+  }
+
+  const enTap = (step) => !!step && step.type === "find";
+
+  function currentEn() {
+    const en = S.en;
+    if (!en) return null;
+    return { en, step: en.steps[en.at] || null };
+  }
+
+  function enAlive(en, ticket) {
+    return S.route === "english-play" && S.en === en && en.ticket === ticket
+      && document.visibilityState !== "hidden";
+  }
+
+  function openEnglish() {
+    clearTimeout(enTimer);
+    const progress = englishApi.cleanProgress(S.meta && S.meta.english);
+    const round = englishApi.pickRound(progress);
+    S.en = { round, steps: englishApi.steps(round, progress), at: 0, attempts: 0, wrongs: 0, phase: "prompt", heard: "", tapped: "", hint: false, level: "", log: [], ticket: 0 };
+    S.route = "english-play";
+    runEnStep();
+  }
+
+  function runEnStep() {
+    const cur = currentEn();
+    if (!cur) return;
+    const { en, step } = cur;
+    clearTimeout(enTimer);
+    en.ticket += 1;
+    const ticket = en.ticket;
+    en.attempts = 0;
+    en.wrongs = 0;
+    en.heard = "";
+    en.micNote = "";
+    en.tapped = "";
+    en.hint = false;
+    en.level = "";
+    if (!step) {
+      finishEn();
+      return;
+    }
+    en.phase = "prompt";
+    render();
+    const lines = englishApi.stepLines(en.steps[en.at - 1], step);
+    const played = speech.speakSeq(lines);
+    if (enTap(step)) return;
+    if (step.type === "meet") {
+      // A new card is only heard: the round goes on by itself once Jenny has said it twice.
+      Promise.resolve(played).then((done) => {
+        if (!done || !enAlive(en, ticket)) return;
+        en.phase = "feedback";
+        en.level = "got-it";
+        render();
+        enTimer = setTimeout(() => {
+          if (!enAlive(en, ticket)) return;
+          en.at += 1;
+          runEnStep();
+        }, SELF_ADVANCE_DELAY);
+      });
+      return;
+    }
+    enThenListen(played, en, ticket, AUTO_LISTEN_DELAY);
+  }
+
+  function enThenListen(played, en, ticket, delay) {
+    Promise.resolve(played).then(() => {
+      if (!enAlive(en, ticket)) return;
+      if (!lsCanAutoListen()) {
+        en.phase = "prompt";
+        render();
+        return;
+      }
+      enTimer = setTimeout(() => {
+        if (!enAlive(en, ticket)) return;
+        enListen(true);
+      }, delay);
+    });
+  }
+
+  function enListen(auto) {
+    const cur = currentEn();
+    if (!cur || !cur.step || cur.step.type !== "say") return;
+    const { en } = cur;
+    clearTimeout(enTimer);
+    en.ticket += 1;
+    const ticket = en.ticket;
+    speech.cancel();
+    if (!auto) speech.unlock();
+    en.phase = "listening";
+    en.autoListening = !!auto;
+    en.heard = "";
+    en.micNote = "";
+    render();
+    const run = () => {
+      if (!enAlive(en, ticket)) return;
+      speech.listen({
+        lang: "en-US",
+        onPartial(text) {
+          const node = document.querySelector("[data-caption]");
+          if (node && text) node.textContent = text;
+        },
+      }).then((result) => {
+        if (!enAlive(en, ticket)) return;
+        onEnHeard(result, auto);
+      });
+    };
+    if (auto) {
+      chime("listen");
+      enTimer = setTimeout(run, LISTEN_CHIME_MS);
+    } else {
+      run();
+    }
+  }
+
+  function onEnHeard(result, auto) {
+    const cur = currentEn();
+    if (!cur) return;
+    const { en } = cur;
+    const override = typeof window.__BOBO_HEARD === "string" ? window.__BOBO_HEARD : "";
+    if (override) {
+      judgeEn(override, [], null);
+      return;
+    }
+    noteMicMiss(result);
+    if (!result || !result.ok) {
+      const reason = (result && result.reason) || "unsupported";
+      if (auto && flowApi.autoListenMiss(reason) === "tap-first") {
+        S.autoBlocked = true;
+        en.phase = "prompt";
+        render();
+        speech.speak(englishApi.LINES.tap);
+        return;
+      }
+      judgeEn("", [], reason);
+      return;
+    }
+    judgeEn(result.transcript, result.alternatives, null);
+  }
+
+  function judgeEn(transcript, alternatives, reason) {
+    const cur = currentEn();
+    if (!cur) return;
+    const { en, step } = cur;
+    const judged = englishApi.judgeSay(step, transcript, alternatives);
+    const hard = !!(reason && flowApi.HARD_FAIL_REASONS && flowApi.HARD_FAIL_REASONS.includes(reason));
+    const reply = englishApi.respond(step, judged, en.attempts, lsCanAutoListen() && !hard);
+    if (judged.level !== "got-it") en.attempts += 1;
+    en.heard = judged.heard;
+    en.micNote = reason && OPEN_PARENT.has(reason) ? (FAIL_CHILD[reason] || "") : "";
+    en.phase = reply.then === "wait" ? "wait" : "feedback";
+    en.level = judged.level;
+    if (reply.then !== "listen") en.log.push({ type: "say", own: reply.own, key: step.key });
+    if (judged.level === "got-it" && reply.own) giveCoins(1);
+    render();
+    chime(judged.level === "got-it" ? "got" : "try");
+    en.ticket += 1;
+    const ticket = en.ticket;
+    const played = speech.speakSeq(reply.lines);
+    if (reply.then === "wait") return;
+    if (reply.then === "next") {
+      Promise.resolve(played).then(() => {
+        if (!enAlive(en, ticket)) return;
+        enTimer = setTimeout(() => {
+          if (!enAlive(en, ticket)) return;
+          en.at += 1;
+          runEnStep();
+        }, ZY_ADVANCE_DELAY);
+      });
+      return;
+    }
+    enThenListen(played, en, ticket, SELF_RETRY_DELAY);
+  }
+
+  // A tap on a card in 聽英文，點字卡 (no microphone).
+  function enPick(key) {
+    const cur = currentEn();
+    if (!cur || !enTap(cur.step) || cur.en.phase === "feedback") return;
+    const { en, step } = cur;
+    clearTimeout(enTimer);
+    speech.cancel();
+    speech.unlock();
+    const res = englishApi.pick(step, key, en.wrongs);
+    en.tapped = key;
+    en.ticket += 1;
+    const ticket = en.ticket;
+    if (!res.ok) {
+      en.wrongs += 1;
+      if (res.hint) en.hint = true;
+      en.level = "try";
+      render();
+      chime("try");
+      speech.speakSeq(res.lines);
+      return;
+    }
+    en.phase = "feedback";
+    en.level = "got-it";
+    en.log.push({ type: "find", own: res.coin, key: step.key });
+    if (res.coin) giveCoins(1);
+    render();
+    chime("got");
+    Promise.resolve(speech.speakSeq(res.lines)).then(() => {
+      if (!enAlive(en, ticket)) return;
+      enTimer = setTimeout(() => {
+        if (!enAlive(en, ticket)) return;
+        en.at += 1;
+        runEnStep();
+      }, ZY_ADVANCE_DELAY);
+    });
+  }
+
+  // 再聽一次, or a tap on the card: Jenny says the card again.
+  function enAgain() {
+    const cur = currentEn();
+    if (!cur || !cur.step) return;
+    const { en, step } = cur;
+    if (en.phase === "listening") return;
+    clearTimeout(enTimer);
+    en.ticket += 1;
+    const ticket = en.ticket;
+    speech.cancel();
+    speech.unlock();
+    const entry = englishApi.item(step.deck, step.key);
+    if (step.type === "meet") {
+      const played = speech.speakSeq(englishApi.cardLines(entry));
+      Promise.resolve(played).then((done) => {
+        if (!done || !enAlive(en, ticket)) return;
+        enTimer = setTimeout(() => {
+          if (!enAlive(en, ticket)) return;
+          en.at += 1;
+          runEnStep();
+        }, SELF_ADVANCE_DELAY);
+      });
+      return;
+    }
+    const played = speech.speakSeq([englishApi.sayLine(entry)]);
+    if (enTap(step) || en.phase === "wait" || en.phase === "feedback") return;
+    en.phase = "prompt";
+    render();
+    enThenListen(played, en, ticket, AUTO_LISTEN_DELAY);
+  }
+
+  function enNext() {
+    const cur = currentEn();
+    if (!cur) return;
+    const { en, step } = cur;
+    clearTimeout(enTimer);
+    speech.stopListen();
+    speech.cancel();
+    if (step && step.type !== "meet" && en.phase !== "feedback" && en.phase !== "wait") en.log.push({ type: step.type, own: false, key: step.key });
+    en.at += 1;
+    runEnStep();
+  }
+
+  function finishEn() {
+    const cur = currentEn();
+    if (!cur) return;
+    const { en } = cur;
+    en.phase = "done";
+    S.meta.english = englishApi.finishRound(S.meta.english, en.round);
+    store.saveMeta(S.meta);
+    giveCoins(3);
+    render();
+    chime("task");
+    speech.speak(englishApi.LINES.done);
+  }
+
+  // A card: a letter (big capital, small lowercase, its picture) or a fruit's picture.
+  function enCard(entry, opts) {
+    const o = opts || {};
+    const pic = `<img class="en-pic" src="img/zhuyin/${esc(entry.pic)}.webp" alt="" draggable="false">`;
+    if (entry.deck === "letters") {
+      if (o.letterOnly) return `<span class="en-letter">${esc(entry.key)}</span>`;
+      return `<span class="en-letter">${esc(entry.key)}<small>${esc(entry.key.toLowerCase())}</small></span>${pic}`;
+    }
+    return pic;
+  }
+
+  function renderEnglish() {
+    const progress = englishApi.cleanProgress(S.meta && S.meta.english);
+    const shelf = (deck) => {
+      const met = progress[deck];
+      return englishApi.DECKS[deck].items.map((entry) => {
+        const on = met.includes(entry.key);
+        const inner = deck === "letters" ? esc(entry.key) : `<img src="img/zhuyin/${esc(entry.pic)}.webp" alt="" draggable="false">`;
+        return `<b class="${on ? "on" : ""}">${inner}</b>`;
+      }).join("");
+    };
+    return `
+      <div data-screen="english" class="view en-list">
+        <h1>學英文</h1>
+        <button type="button" class="btn btn-primary ls-big en-start" data-act="en-open">${ico("▶️", "開始")}</button>
+        <p class="en-shelf en-shelf-letters" aria-label="認識了 ${progress.letters.length} 個字母，共 26 個">${shelf("letters")}</p>
+        <p class="en-shelf en-shelf-fruits" aria-label="認識了 ${progress.fruits.length} 種水果，共 ${englishApi.FRUITS.length} 種">${shelf("fruits")}</p>
+        <button type="button" class="btn btn-ghost" data-act="home">${ico("🏠", "回首頁")}</button>
+      </div>
+    `;
+  }
+
+  function renderEnglishPlay() {
+    const cur = currentEn();
+    if (!cur) return renderEnglish();
+    const { en, step } = cur;
+    if (en.phase === "done" || !step) {
+      const own = en.log.filter((row) => row.own).length;
+      const total = en.log.length;
+      return `
+        <div data-screen="english-play" class="view en" data-phase="done">
+          ${confetti()}
+          <div class="en-done-cards">${en.round.keys.map((key) => `<div class="en-card">${enCard(englishApi.item(en.round.deck, key))}</div>`).join("")}</div>
+          <p class="lead">${esc(englishApi.LINES.done)}</p>
+          <p class="ls-stars" aria-label="自己做到 ${own} 個">${Array.from({ length: total }, (_, index) => `<i class="${index < own ? "on" : ""}"></i>`).join("")}</p>
+          <button type="button" class="btn btn-primary ls-big" data-act="en-open">${ico("🔁", "再玩一次")}</button>
+          <button type="button" class="btn btn-ghost" data-act="home">${ico("🏠", "回首頁")}</button>
+        </div>
+      `;
+    }
+    const STAGES = { meet: "看一看，聽一聽", find: "聽英文，點字卡", say: "跟著說英文" };
+    const entry = englishApi.item(step.deck, step.key);
+    const dots = en.steps.map((_, index) => `<i class="${index < en.at ? "on" : index === en.at ? "now" : ""}"></i>`).join("");
+    const listening = en.phase === "listening";
+    const gotIt = en.phase === "feedback" && en.level === "got-it";
+    let body;
+    if (step.type === "find") {
+      body = `
+        <button type="button" class="en-hear" data-act="en-again" aria-label="再聽一次">${icons.svg("speaker")}</button>
+        <div class="en-cards">
+          ${step.cards.map((key) => {
+            const card = englishApi.item(step.deck, key);
+            const cls = [
+              en.phase === "feedback" && key === step.key ? "ok" : "",
+              en.hint && key === step.key && en.phase !== "feedback" ? "hinted" : "",
+              en.tapped === key && key !== step.key ? "miss" : "",
+            ].filter(Boolean).join(" ");
+            return `<button type="button" class="en-card en-pick ${cls}" data-act="en-card" data-key="${esc(key)}" aria-label="${esc(card.say)}">${enCard(card, { letterOnly: true })}</button>`;
+          }).join("")}
+        </div>
+      `;
+    } else {
+      body = `<button type="button" class="en-card en-big ${gotIt && step.type === "say" ? "ok" : ""}" data-act="en-again" aria-label="${esc(entry.say)}，再聽一次">${enCard(entry)}</button>
+        <p class="en-word" aria-hidden="true">${esc(entry.word)}</p>`;
+    }
+    const again = `<button type="button" class="btn btn-ghost" data-act="en-again">${ico("🔊", "再聽一次")}</button>`;
+    const next = (big) => `<button type="button" class="btn ${big ? "btn-primary ls-big" : "btn-ghost"} zy-skip" data-act="en-next">${ico("➡️", "下一題")}</button>`;
+    const row = (inner, wide) => `<div class="btn-row zy-row${wide ? " zy-row-go" : ""}">${inner}</div>`;
+    let actions;
+    if (step.type === "meet") actions = row(again + next(gotIt), gotIt);
+    else if (enTap(step) || en.phase === "wait") actions = row(again + next(gotIt || en.phase === "wait"), gotIt || en.phase === "wait");
+    else if (listening) {
+      actions = `
+        <div class="zy-listen">
+          <div class="listen-cue" aria-hidden="true">${icons.svg("mic")}</div>
+          <p class="caption" data-caption role="status">${esc(en.autoListening ? "換你說了！" : `${currentPet().name}在聽…`)}</p>
+        </div>
+        <button type="button" class="btn btn-gold mic-live ls-big" data-act="en-stop">${ico("🎤", "我說完了")}</button>
+      `;
+    } else if (en.phase === "feedback") actions = next(gotIt);
+    else actions = `<button type="button" class="btn btn-primary ls-big" data-act="en-mic">${ico("🎤", "我來說")}</button>${row(again + next(false))}`;
+    return `
+      <div data-screen="english-play" class="view zy en" data-phase="${esc(en.phase)}" data-step="${esc(step.type)}">
+        <div class="progress"><span class="whisper">英文・${esc(STAGES[step.type])}</span><span class="dots">${dots}</span></div>
+        ${body}
+        ${gotIt && step.type !== "meet" ? `<div class="feedback ls-feedback" data-level="got-it">${confetti()}</div>` : ""}
+        ${(en.phase === "feedback" || en.phase === "wait") && en.micNote ? `<p class="caption">${esc(petText(en.micNote))}</p>` : ""}
+        ${en.heard ? `<p class="heard">${esc(currentPet().name)}聽到：「${esc(en.heard)}」</p>` : ""}
+        ${actions}
+      </div>
+    `;
   }
 
   function storyLockText(storyId) {
@@ -4012,6 +4411,13 @@
     if (act === "zy-next") { zyNext(); return; }
     if (act === "zy-card") { zyPick(el.dataset.sym); return; }
     if (act === "zy-word") { zySayWord(); return; }
+    if (act === "english") { openEnglishList(); return; }
+    if (act === "en-open") { openEnglish(); return; }
+    if (act === "en-mic") { enListen(false); return; }
+    if (act === "en-stop") { speech.stopListen(); return; }
+    if (act === "en-again") { enAgain(); return; }
+    if (act === "en-next") { enNext(); return; }
+    if (act === "en-card") { enPick(el.dataset.key); return; }
     if (act === "analytics-toggle") {
       analyticsApi.setConsent(!analyticsApi.consented());
       render();

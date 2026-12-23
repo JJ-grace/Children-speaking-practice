@@ -369,6 +369,14 @@
         zhuyinKnown: Array.isArray(saved.zhuyinKnown) ? saved.zhuyinKnown.filter((sym) => typeof sym === "string").slice(0, 60) : [],
         // Picture words 認識注音 asked lately (keys, oldest first), so new rounds ask others.
         zhuyinWords: Array.isArray(saved.zhuyinWords) ? saved.zhuyinWords.filter((key) => typeof key === "string").slice(-200) : [],
+        // 學英文: whose turn it is (letters or fruits) and the cards met in each deck.
+        english: saved.english && typeof saved.english === "object" && !Array.isArray(saved.english)
+          ? {
+            next: saved.english.next === "fruits" ? "fruits" : "letters",
+            letters: Array.isArray(saved.english.letters) ? saved.english.letters.filter((key) => typeof key === "string").slice(0, 40) : [],
+            fruits: Array.isArray(saved.english.fruits) ? saved.english.fruits.filter((key) => typeof key === "string").slice(0, 40) : [],
+          }
+          : { next: "letters", letters: [], fruits: [] },
       };
     }
 
