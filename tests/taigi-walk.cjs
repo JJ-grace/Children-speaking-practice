@@ -69,7 +69,8 @@ const bigKey = () => { const img = q(".tw-card.en-big img"); const pic = img && 
   click('[data-act="taigi"]');
   check(!!q('[data-screen="taigi"] [data-act="tw-open"]'), "the 學台語 screen has a big 開始");
   const minis = [...doc.querySelectorAll('[data-screen="taigi"] .tw-mini')];
-  check(minis.length === 22 && minis.every((b) => b.querySelector("img")), "22 cards (水果, 動物, 家人), each with its picture");
+  check(minis.length === 32 && minis.every((b) => b.querySelector("img")), "32 cards (水果, 動物, 家人, 數字), each with its picture");
+  check(minis.filter((b) => b.dataset.deck === "numbers").length === 10, "數字 1 to 10");
   check(/教育部《臺灣台語常用詞辭典》/.test(screen()), "the page credits the MOE dictionary");
   q('.tw-mini[data-deck="family"][data-key="阿公"]').dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
   check(q(".tw-look .en-big img").getAttribute("src") === "img/zhuyin/grandpa.webp" && /阿公/.test(q(".tw-look .tw-word").textContent) && /a-kong/.test(q(".tw-look .tw-word").textContent), "a tap on 阿公 opens its big card with 漢字 and 台羅");
@@ -122,7 +123,7 @@ const bigKey = () => { const img = q(".tw-card.en-big img"); const pic = img && 
   check(await until(() => q('[data-phase="done"]'), 20000), "a voice the phone cannot write counts; the round ends");
   check(spoken.includes("這一組台語學會了！你好棒！"), "done line");
   const m = meta().taigi || {};
-  check(JSON.stringify(m.fruits) === JSON.stringify(["弓蕉", "蘋果", "西瓜"]) && m.next === "animals", `three fruits kept; animals next (${JSON.stringify(m)})`);
+  check(JSON.stringify(m.fruits) === JSON.stringify(["弓蕉", "蘋果", "西瓜"]) && m.next === "animals" && Array.isArray(m.numbers), `three fruits kept; animals next (${JSON.stringify(m)})`);
   check(coins() > startCoins, `coins ${startCoins} -> ${coins()}`);
   const unrecorded = spoken.filter((line) => !manifest.byText[line]);
   check(!unrecorded.length, "every line played is recorded");

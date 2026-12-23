@@ -52,13 +52,28 @@
     ["阿爸", "a-pah", "爸爸", "dad", 4558],
     ["阿母", "a-bú", "媽媽", "mom", 4524],
   ].map(row("family"));
+  // 數字 (TY, 2026-12-23: 「學英文 加上數字1-10的英文 台語也是」): the counting readings,
+  // 一 it, 二 jī … 八 peh … 十 tsa̍p, each the dictionary's recording of that one reading.
+  const NUMBERS = [
+    ["一", "it", "1", "one", 2],
+    ["二", "jī", "2", "two", 44],
+    ["三", "sann", "3", "three", 163],
+    ["四", "sì", "4", "four", 1408],
+    ["五", "gōo", "5", "five", 565],
+    ["六", "la̍k", "6", "six", 578],
+    ["七", "tshit", "7", "seven", 40],
+    ["八", "peh", "8", "eight", 49],
+    ["九", "káu", "9", "nine", 41],
+    ["十", "tsa̍p", "10", "ten", 54],
+  ].map(row("numbers"));
 
   const DECKS = {
     fruits: { id: "fruits", name: "水果", items: FRUITS },
     animals: { id: "animals", name: "動物", items: ANIMALS },
     family: { id: "family", name: "家人", items: FAMILY },
+    numbers: { id: "numbers", name: "數字", items: NUMBERS },
   };
-  const DECK_ORDER = ["fruits", "animals", "family"];
+  const DECK_ORDER = ["fruits", "animals", "family", "numbers"];
   const PER_ROUND = 3;
 
   const BY_KEY = {};
@@ -71,6 +86,7 @@
     startFruits: "我們來學水果的台語。先聽一聽。",
     startAnimals: "我們來學動物的台語。先聽一聽。",
     startFamily: "我們來學家人的台語。先聽一聽。",
+    startNumbers: "我們來學數字的台語。先聽一聽。",
     toFind: "聽一聽，是哪一張？",
     findAgain: "再聽一次，找找看。",
     here: "在這裡。",
@@ -80,7 +96,7 @@
     effort: "你很努力囉！我們看下一個。",
     done: "這一組台語學會了！你好棒！",
   };
-  const START = { fruits: LINES.startFruits, animals: LINES.startAnimals, family: LINES.startFamily };
+  const START = { fruits: LINES.startFruits, animals: LINES.startAnimals, family: LINES.startFamily, numbers: LINES.startNumbers };
   const FIND_PRAISE = ["對了！就是這個。", "答對了！"];
   const SAY_PRAISE = ["哇，說得真好！", "好棒！你說到了！"];
 
@@ -211,7 +227,7 @@
   }
 
   return {
-    TW, tw, CREDIT, FRUITS, ANIMALS, FAMILY, DECKS, DECK_ORDER, PER_ROUND, LINES, FIND_PRAISE, SAY_PRAISE, SAY_TRIES,
+    TW, tw, CREDIT, FRUITS, ANIMALS, FAMILY, NUMBERS, DECKS, DECK_ORDER, PER_ROUND, LINES, FIND_PRAISE, SAY_PRAISE, SAY_TRIES,
     item, cardLines, sayLine, lines, taigiClips, cleanProgress, pickRound, findChoices,
     steps, stepLines, judgeSay, respond, pick, finishRound,
   };

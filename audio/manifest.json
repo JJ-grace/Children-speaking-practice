@@ -6479,6 +6479,7 @@
     "我們來學水果的台語。先聽一聽。": "audio/clips/45ba6630dcf8.mp3",
     "我們來學動物的台語。先聽一聽。": "audio/clips/8ed0a8848de9.mp3",
     "我們來學家人的台語。先聽一聽。": "audio/clips/c76e4a588e7d.mp3",
+    "我們來學數字的台語。先聽一聽。": "audio/clips/b655cd2aee79.mp3",
     "聽一聽，是哪一張？": "audio/clips/205fcbaa014e.mp3",
     "再聽一次，找找看。": "audio/clips/311d01b3c759.mp3",
     "在這裡。": "audio/clips/fe776499308f.mp3",
@@ -6536,7 +6537,17 @@
     "tw:阿公": "audio/taigi/4508.mp3",
     "tw:阿媽": "audio/taigi/4621.mp3",
     "tw:阿爸": "audio/taigi/4558.mp3",
-    "tw:阿母": "audio/taigi/4524.mp3"
+    "tw:阿母": "audio/taigi/4524.mp3",
+    "tw:一": "audio/taigi/2.mp3",
+    "tw:二": "audio/taigi/44.mp3",
+    "tw:三": "audio/taigi/163.mp3",
+    "tw:四": "audio/taigi/1408.mp3",
+    "tw:五": "audio/taigi/565.mp3",
+    "tw:六": "audio/taigi/578.mp3",
+    "tw:七": "audio/taigi/40.mp3",
+    "tw:八": "audio/taigi/49.mp3",
+    "tw:九": "audio/taigi/41.mp3",
+    "tw:十": "audio/taigi/54.mp3"
   },
   "gain": {
     "audio/taigi/529.mp3": 0.531,
@@ -6560,6 +6571,16 @@
     "audio/taigi/4508.mp3": 0.531,
     "audio/taigi/4621.mp3": 0.479,
     "audio/taigi/4558.mp3": 0.417,
-    "audio/taigi/4524.mp3": 0.452
+    "audio/taigi/4524.mp3": 0.452,
+    "audio/taigi/2.mp3": 0.385,
+    "audio/taigi/44.mp3": 0.468,
+    "audio/taigi/163.mp3": 0.473,
+    "audio/taigi/1408.mp3": 0.363,
+    "audio/taigi/565.mp3": 0.447,
+    "audio/taigi/578.mp3": 0.389,
+    "audio/taigi/40.mp3": 0.324,
+    "audio/taigi/49.mp3": 0.327,
+    "audio/taigi/41.mp3": 0.367,
+    "audio/taigi/54.mp3": 0.335
   }
 }
