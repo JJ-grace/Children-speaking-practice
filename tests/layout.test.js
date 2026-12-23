@@ -29,7 +29,7 @@ test("every screen that listens shows the same yellow microphone and 「我說�
   const fs = require("fs");
   const path = require("path");
   const src = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
-  const stops = ["stop-listen", "ls-stop", "zy-stop", "check-stop", "jump-stop"];
+  const stops = ["stop-listen", "ls-stop", "zy-stop", "en-stop", "check-stop", "jump-stop"];
   stops.forEach((act) => {
     const at = src.indexOf(`data-act="${act}"`);
     assert.ok(at > 0, act);

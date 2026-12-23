@@ -252,10 +252,12 @@
     return reportVoice();
   }
 
-  function recognitionAttempts(canLocal) {
+  // lang: zh-TW for everything but 學英文, which listens in en-US.
+  function recognitionAttempts(canLocal, lang) {
+    const want = lang === "en-US" ? "en-US" : "zh-TW";
     const attempts = [];
-    if (canLocal) attempts.push({ lang: "zh-TW", local: true });
-    attempts.push({ lang: "zh-TW", local: false });
+    if (canLocal) attempts.push({ lang: want, local: true });
+    attempts.push({ lang: want, local: false });
     return attempts;
   }
 
@@ -543,6 +545,8 @@
       const clip = plan.clips[index];
       const rest = () => playFrom(index + 1);
       if (clip.src) return playClip(clip.src, token).then((ok) => (ok ? rest() : false));
+      // An English line (en:…) is only ever played from its recording, never by the Taiwan voice.
+      if (String(clip.text).startsWith("en:")) return rest();
       if (!pickTaiwanVoice()) return rest();
       return speakTaiwan(clip.text, 0.88).then(() => rest());
     };
@@ -597,7 +601,7 @@
           localSupport = false;
         }
       }
-      const attempts = recognitionAttempts(localSupport && !skipLocal);
+      const attempts = recognitionAttempts(localSupport && !skipLocal, options && options.lang);
       // Stop any prompt or chime first, so the microphone never opens over our own voice.
       stopSource();
       if (audioEl && !audioEl.paused) {

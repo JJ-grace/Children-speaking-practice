@@ -369,6 +369,14 @@
         zhuyinKnown: Array.isArray(saved.zhuyinKnown) ? saved.zhuyinKnown.filter((sym) => typeof sym === "string").slice(0, 60) : [],
         // Picture words 認識注音 asked lately (keys, oldest first), so new rounds ask others.
         zhuyinWords: Array.isArray(saved.zhuyinWords) ? saved.zhuyinWords.filter((key) => typeof key === "string").slice(-200) : [],
+        // 學英文, like 認識注音: the level a parent set (0 自動, 1–3), the level 自動 is at, the last
+        // rounds' first-try counts, the letters said alone, and the picture words asked lately.
+        englishLevelPick: [0, 1, 2, 3].includes(saved.englishLevelPick) ? saved.englishLevelPick : 0,
+        englishAuto: [1, 2, 3].includes(saved.englishAuto) ? saved.englishAuto : 0,
+        englishRounds: Array.isArray(saved.englishRounds) ? saved.englishRounds.filter((row) => row && [1, 2, 3].includes(row.level)
+          && Number.isFinite(row.right) && Number.isFinite(row.total)).slice(-10) : [],
+        englishKnown: Array.isArray(saved.englishKnown) ? saved.englishKnown.filter((sym) => typeof sym === "string").slice(0, 26) : [],
+        englishWords: Array.isArray(saved.englishWords) ? saved.englishWords.filter((key) => typeof key === "string").slice(-60) : [],
       };
     }
 

@@ -4,6 +4,7 @@ const capsule = require("../js/capsule.js");
 const eggs = require("../js/eggs.js");
 const storyTalk = require("../js/story-talk.js");
 const zhuyin = require("../js/zhuyin.js");
+const english = require("../js/english.js");
 const patterns = globalThis.BOBO.patterns;
 
 const say = {
@@ -180,6 +181,9 @@ add("第四個小任務。");
   Object.values(pets.gameStart).forEach((line) => add(line));
 }
 zhuyin.lines().forEach((line) => add(line, zhuyin.spoken(line)));
+// 學英文: the pet's Chinese lines, and the English ones (en:…, recorded in Jenny).
+english.lines().forEach((line) => add(line));
+english.englishLines().forEach((line) => add(line));
 ["一個", "兩個", "三個", "四個", "幾個"].forEach((count) => {
   data.groups.forEach((group) => add(`${group.hint}。我們來玩${count}詞。`));
 });
