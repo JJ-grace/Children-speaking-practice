@@ -70,7 +70,7 @@ const bigKey = () => { const img = q(".tw-card.en-big img"); const pic = img && 
   click('[data-act="taigi"]');
   check(!!q('[data-screen="taigi"] [data-act="tw-open"]'), "the 學台語 screen has a big 開始");
   const minis = [...doc.querySelectorAll('[data-screen="taigi"] .tw-mini')];
-  check(minis.length === 32 && minis.every((b) => b.querySelector("img")), "32 cards (水果, 動物, 家人, 數字), each with its picture");
+  check(minis.length === 93 && minis.every((b) => b.querySelector("img")), `93 cards in 12 decks, each with its picture (${minis.length})`);
   check(minis.filter((b) => b.dataset.deck === "numbers").length === 10, "數字 1 to 10");
   check(/教育部《臺灣台語常用詞辭典》/.test(screen()), "the page credits the MOE dictionary");
   q('.tw-mini[data-deck="family"][data-key="阿公"]').dispatchEvent(new w.MouseEvent("click", { bubbles: true }));

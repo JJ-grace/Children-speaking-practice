@@ -69,13 +69,101 @@
     ["十", "tsa̍p", "10", "ten", 54],
   ].map(row("numbers"));
 
+  // 8 more decks (TY, 2026-12-24: 「台語的題目好少」, then 「全部 8 組」): picture words the app
+  // already draws, each with the dictionary's recording of its everyday 白話 reading.
+  const BODY = [
+    ["頭毛", "thâu-mn̂g", "頭髮", "hair", 12041],
+    ["目睭", "ba̍k-tsiu", "眼睛", "eyes", 1975],
+    ["鼻", "phīnn", "鼻子", "nose", 10938],
+    ["耳仔", "hīnn-á", "耳朵", "ear", 2633],
+    ["喙", "tshuì", "嘴巴", "mouth", 8174],
+    ["齒", "khí", "牙齒", "tooth", 11570],
+    ["手", "tshiú", "手", "hand", 794],
+    ["跤", "kha", "腳", "foot", 10059],
+  ].map(row("body"));
+  const COLORS = [
+    ["紅色", "âng-sik", "紅色", "color-red", 5393],
+    ["黃色", "n̂g-sik", "黃色", "color-yellow", 9236],
+    ["綠色", "li̍k-sik", "綠色", "color-green", 10708],
+    ["藍色", "nâ-sik", "藍色", "color-blue", 12602],
+    ["烏色", "oo-sik", "黑色", "color-black", 6250],
+    ["白色", "pe̍h-sik", "白色", "color-white", 1893],
+  ].map(row("colors"));
+  const VEHICLES = [
+    ["火車", "hué-tshia", "火車", "train", 1242],
+    ["飛行機", "hue-lîng-ki", "飛機", "plane", 5591],
+    ["跤踏車", "kha-ta̍h-tshia", "腳踏車", "bicycle", 10126],
+    ["船", "tsûn", "船", "ship", 7784],
+    ["卡車", "khah-tshia", "卡車", "truck", 1478],
+    ["救護車", "kiù-hōo-tshia", "救護車", "ambulance", 7426],
+    ["計程車", "kè-thîng-tshia", "計程車", "taxi", 5537],
+  ].map(row("vehicles"));
+  const ZOO = [
+    ["羊", "iûnn", "羊", "sheep", 2588],
+    ["馬", "bé", "馬", "horse", 6798],
+    ["熊", "hîm", "熊", "bear", 10645],
+    ["虎", "hóo", "老虎", "tiger", 4482],
+    ["象", "tshiūnn", "大象", "elephant", 9033],
+    ["水雞", "tsuí-ke", "青蛙", "frog", 1192],
+    ["烏龜", "oo-ku", "烏龜", "turtle", 6323],
+    ["蝶仔", "ia̍h-á", "蝴蝶", "butterfly", 11357],
+    ["狗蟻", "káu-hiā", "螞蟻", "ant", 4367],
+    ["鳥鼠", "niáu-tshí", "老鼠", "mouse", 8129],
+  ].map(row("zoo"));
+  const FOOD = [
+    ["白飯", "pe̍h-pn̄g", "白飯", "rice-bowl", 1970],
+    ["麵", "mī", "麵條", "noodles", 13053],
+    ["卵", "nn̄g", "蛋", "egg", 2953],
+    ["麭", "pháng", "麵包", "bread", 13832],
+    ["糖仔", "thn̂g-á", "糖果", "candy", 14486],
+    ["牛奶", "gû-ling", "牛奶", "milk", 1228],
+    ["雞卵糕", "ke-nn̄g-ko", "蛋糕", "cake", 12682],
+    ["番麥", "huan-be̍h", "玉米", "corn", 8738],
+  ].map(row("food"));
+  const HOME = [
+    ["桌仔", "toh-á", "桌子", "table", 6101],
+    ["椅仔", "í-á", "椅子", "chair", 8492],
+    ["眠床", "bîn-tshn̂g", "床", "bed", 6389],
+    ["門", "mn̂g", "門", "door", 4495],
+    ["電視", "tiān-sī", "電視", "tv", 10326],
+    ["雨傘", "hōo-suànn", "傘", "umbrella", 4612],
+    ["齒抿仔", "khí-bín-á", "牙刷", "toothbrush", 11579],
+    ["冊", "tsheh", "書", "book", 1312],
+  ].map(row("home"));
+  const CLOTHES = [
+    ["衫", "sann", "衣服", "shirt", 5490],
+    ["褲", "khòo", "褲子", "pants", 11886],
+    ["鞋", "ê", "鞋子", "shoes", 11531],
+    ["帽仔", "bō-á", "帽子", "hat", 8327],
+    ["襪仔", "bue̍h-á", "襪子", "socks", 13118],
+    ["外套", "guā-thò", "外套", "coat", 1507],
+  ].map(row("clothes"));
+  const NATURE = [
+    ["日頭", "ji̍t-thâu", "太陽", "sun", 1168],
+    ["月娘", "gue̍h-niû", "月亮", "moon", 1012],
+    ["星", "tshenn", "星星", "stars", 4994],
+    ["雲", "hûn", "雲", "cloud", 9217],
+    ["雨", "hōo", "雨", "rain", 4497],
+    ["山", "suann", "山", "mountain", 198],
+    ["海", "hái", "海", "sea", 6155],
+    ["花", "hue", "花", "flower", 4426],
+  ].map(row("nature"));
+
   const DECKS = {
     fruits: { id: "fruits", name: "水果", items: FRUITS },
     animals: { id: "animals", name: "動物", items: ANIMALS },
     family: { id: "family", name: "家人", items: FAMILY },
     numbers: { id: "numbers", name: "數字", items: NUMBERS },
+    body: { id: "body", name: "身體", items: BODY },
+    colors: { id: "colors", name: "顏色", items: COLORS },
+    vehicles: { id: "vehicles", name: "交通工具", items: VEHICLES },
+    zoo: { id: "zoo", name: "更多動物", items: ZOO },
+    food: { id: "food", name: "吃的", items: FOOD },
+    home: { id: "home", name: "家裡的東西", items: HOME },
+    clothes: { id: "clothes", name: "穿的", items: CLOTHES },
+    nature: { id: "nature", name: "天空和大自然", items: NATURE },
   };
-  const DECK_ORDER = ["fruits", "animals", "family", "numbers"];
+  const DECK_ORDER = ["fruits", "animals", "family", "numbers", "body", "colors", "vehicles", "zoo", "food", "home", "clothes", "nature"];
   const PER_ROUND = 3;
 
   const BY_KEY = {};
@@ -89,6 +177,14 @@
     startAnimals: "我們來學動物的台語。先聽一聽。",
     startFamily: "我們來學家人的台語。先聽一聽。",
     startNumbers: "我們來學數字的台語。先聽一聽。",
+    startBody: "我們來學身體的台語。先聽一聽。",
+    startColors: "我們來學顏色的台語。先聽一聽。",
+    startVehicles: "我們來學交通工具的台語。先聽一聽。",
+    startZoo: "我們來學更多動物的台語。先聽一聽。",
+    startFood: "我們來學吃的東西的台語。先聽一聽。",
+    startHome: "我們來學家裡東西的台語。先聽一聽。",
+    startClothes: "我們來學穿的東西的台語。先聽一聽。",
+    startNature: "我們來學天空和大自然的台語。先聽一聽。",
     toFind: "聽一聽，是哪一張？",
     findAgain: "再聽一次，找找看。",
     here: "在這裡。",
@@ -98,7 +194,11 @@
     effort: "你很努力囉！我們看下一個。",
     done: "這一組台語學會了！你好棒！",
   };
-  const START = { fruits: LINES.startFruits, animals: LINES.startAnimals, family: LINES.startFamily, numbers: LINES.startNumbers };
+  const START = {
+    fruits: LINES.startFruits, animals: LINES.startAnimals, family: LINES.startFamily, numbers: LINES.startNumbers,
+    body: LINES.startBody, colors: LINES.startColors, vehicles: LINES.startVehicles, zoo: LINES.startZoo,
+    food: LINES.startFood, home: LINES.startHome, clothes: LINES.startClothes, nature: LINES.startNature,
+  };
   const FIND_PRAISE = ["對了！就是這個。", "答對了！"];
   const SAY_PRAISE = ["哇，說得真好！", "好棒！你說到了！"];
 
@@ -237,7 +337,7 @@
   }
 
   return {
-    TW, tw, CREDIT, FRUITS, ANIMALS, FAMILY, NUMBERS, DECKS, DECK_ORDER, PER_ROUND, LINES, FIND_PRAISE, SAY_PRAISE, SAY_TRIES,
+    TW, tw, CREDIT, FRUITS, ANIMALS, FAMILY, NUMBERS, BODY, COLORS, VEHICLES, ZOO, FOOD, HOME, CLOTHES, NATURE, DECKS, DECK_ORDER, PER_ROUND, LINES, FIND_PRAISE, SAY_PRAISE, SAY_TRIES,
     item, cardLines, sayLine, lines, taigiClips, cleanProgress, pickRound, findChoices,
     steps, stepLines, judgeSay, respond, pick, meetCard, finishRound,
   };
