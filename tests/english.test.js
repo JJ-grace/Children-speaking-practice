@@ -132,3 +132,25 @@ test("the cards met are kept per child", () => {
   const store = fs.readFileSync(path.join(repo, "js", "store.js"), "utf8");
   assert.match(store, /english: saved\.english/);
 });
+
+test("every letter has its own card with a picture on the 學英文 page, and a tap opens it with Jenny (TY: 每個字母都要有字卡)", () => {
+  const app = fs.readFileSync(path.join(repo, "js", "app.js"), "utf8");
+  const page = app.slice(app.indexOf("function renderEnglish()"), app.indexOf("function enLook"));
+  assert.match(page, /DECKS\[deck\]\.items\.map/, "all cards, not only the ones met");
+  assert.match(page, /data-act="en-look"[\s\S]*?<img src="img\/zhuyin\//, "each card has its picture");
+  assert.match(app, /act === "en-look"\) \{ enLook\(/);
+  assert.match(app, /function enLook[\s\S]*?speech\.speakSeq\(englishApi\.cardLines\(entry\)\)/);
+});
+
+test("taking turns with fruits, the letter rounds reach every letter A to Z", () => {
+  let p = english.cleanProgress(null);
+  const seen = [];
+  for (let i = 0; i < 18; i += 1) {
+    const round = english.pickRound(p, () => 0.5);
+    if (round.deck === "letters") seen.push(...round.keys);
+    p = english.finishRound(p, round);
+  }
+  assert.equal(seen.slice(0, 26).join(""), "ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+  assert.equal(p.letters.length, 26);
+  assert.equal(p.fruits.length, 12);
+});

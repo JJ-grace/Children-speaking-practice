@@ -2257,15 +2257,26 @@ body {
 
 /* 學英文 */
 .en-start { display: block; margin: 14px auto 12px; min-width: 60%; }
-.en-shelf { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 6px 0 10px; }
-.en-shelf b {
-  min-width: 2em; min-height: 2em; display: inline-flex; align-items: center; justify-content: center;
-  border-radius: 10px; background: #efe9e0; color: #cdbfae; font-size: 1.1rem; font-weight: 900;
+.en-shelf { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin: 4px 0 8px; }
+.en-shelf-fruits { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.en-mini {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  min-height: 58px; padding: 3px 2px; border: 2px solid #e6ddd0; border-radius: 12px; background: #f6f1ea;
+  font: inherit; color: #b9aa98; touch-action: manipulation;
 }
-.en-shelf b.on { background: #ece5ff; color: #6c52b8; }
-.en-shelf-fruits b { width: 44px; height: 44px; }
-.en-shelf-fruits b img { width: 36px; height: 36px; filter: grayscale(1); opacity: 0.35; }
-.en-shelf-fruits b.on img { filter: none; opacity: 1; }
+.en-mini b { font-size: 1.35rem; font-weight: 900; line-height: 1; font-family: "Arial Rounded MT Bold", "Avenir Next", system-ui, sans-serif; }
+.en-mini img { width: 30px; height: 30px; filter: grayscale(1); opacity: 0.45; }
+.en-shelf-fruits .en-mini img { width: 38px; height: 38px; }
+.en-mini.on { background: #fffdf8; border-color: #c9b8f2; color: #6c52b8; }
+.en-mini.on img { filter: none; opacity: 1; }
+.en-look .en-big { min-height: 220px; }
+.en-look-hear {
+  appearance: none; border: 0; border-radius: 22px; min-height: 72px; flex: 1;
+  background: #8a6fd6; color: #fff; box-shadow: 0 5px 0 #6c52b8; font: inherit; font-weight: 800;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.en-look-hear .ico { width: 40px; height: 40px; }
+.buy-btns .en-look-hear { min-height: 88px; flex-direction: column; gap: 2px; }
 .en .progress { justify-content: center; }
 .en-card {
   display: flex; align-items: center; justify-content: center; gap: 6px;
@@ -2299,4 +2310,7 @@ body {
   .en-letter { font-size: 80px; }
   .en-pick { min-height: 104px; }
   .en-hear { width: 76px; height: 76px; }
+  .en-mini { min-height: 50px; }
+  .en-mini img { width: 26px; height: 26px; }
+  .en-shelf-fruits .en-mini img { width: 32px; height: 32px; }
 }

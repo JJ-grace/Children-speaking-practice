@@ -2571,6 +2571,7 @@
     speech.stopListen();
     speech.cancel();
     S.en = null;
+    S.enLook = null;
     S.route = "english";
     render();
     speech.speak(englishApi.LINES.pick);
@@ -2852,25 +2853,46 @@
     return pic;
   }
 
+  // Every letter and every fruit has its own card on the 學英文 page (TY, 2026-12-23: 每個字母
+  // 都要有字卡). Cards met in a round are bright; the others are pale but can be opened too:
+  // a tap shows the big card and Jenny says it.
   function renderEnglish() {
     const progress = englishApi.cleanProgress(S.meta && S.meta.english);
-    const shelf = (deck) => {
-      const met = progress[deck];
-      return englishApi.DECKS[deck].items.map((entry) => {
-        const on = met.includes(entry.key);
-        const inner = deck === "letters" ? esc(entry.key) : `<img src="img/zhuyin/${esc(entry.pic)}.webp" alt="" draggable="false">`;
-        return `<b class="${on ? "on" : ""}">${inner}</b>`;
-      }).join("");
-    };
+    const shelf = (deck) => englishApi.DECKS[deck].items.map((entry) => {
+      const on = progress[deck].includes(entry.key);
+      const letter = deck === "letters" ? `<b>${esc(entry.key)}</b>` : "";
+      return `<button type="button" class="en-mini${on ? " on" : ""}" data-act="en-look" data-deck="${esc(deck)}" data-key="${esc(entry.key)}" aria-label="${esc(entry.deck === "letters" ? `${entry.key}，${entry.word}` : entry.word)}">${letter}<img src="img/zhuyin/${esc(entry.pic)}.webp" alt="" draggable="false"></button>`;
+    }).join("");
+    const look = S.enLook && englishApi.item(S.enLook.deck, S.enLook.key);
     return `
       <div data-screen="english" class="view en-list">
         <h1>學英文</h1>
         <button type="button" class="btn btn-primary ls-big en-start" data-act="en-open">${ico("▶️", "開始")}</button>
-        <p class="en-shelf en-shelf-letters" aria-label="認識了 ${progress.letters.length} 個字母，共 26 個">${shelf("letters")}</p>
-        <p class="en-shelf en-shelf-fruits" aria-label="認識了 ${progress.fruits.length} 種水果，共 ${englishApi.FRUITS.length} 種">${shelf("fruits")}</p>
-        <button type="button" class="btn btn-ghost" data-act="home">${ico("🏠", "回首頁")}</button>
+        <div class="en-shelf en-shelf-letters" aria-label="字母字卡，認識了 ${progress.letters.length} 個，共 26 個">${shelf("letters")}</div>
+        <div class="en-shelf en-shelf-fruits" aria-label="水果字卡，認識了 ${progress.fruits.length} 種，共 ${englishApi.FRUITS.length} 種">${shelf("fruits")}</div>
       </div>
+      ${look ? `
+      <div class="overlay">
+        <div class="sheet en-look" role="dialog" aria-label="${esc(look.deck === "letters" ? look.key : look.word)}">
+          <button type="button" class="en-card en-big" data-act="en-look-hear" aria-label="再聽一次">${enCard(look)}</button>
+          <p class="en-word" aria-hidden="true">${esc(look.word)}</p>
+          <div class="buy-btns">
+            <button type="button" class="en-look-hear" data-act="en-look-hear" aria-label="再聽一次">${icons.svg("speaker")}<span>再聽一次</span></button>
+            <button type="button" class="buy-no" data-act="en-look-close" aria-label="關起來">${BUY_NO}<span>關起來</span></button>
+          </div>
+        </div>
+      </div>` : ""}
     `;
+  }
+
+  function enLook(deck, key) {
+    const entry = englishApi.item(deck, key);
+    if (!entry) return;
+    S.enLook = { deck, key };
+    render();
+    speech.cancel();
+    speech.unlock();
+    speech.speakSeq(englishApi.cardLines(entry));
   }
 
   function renderEnglishPlay() {
@@ -4412,7 +4434,10 @@
     if (act === "zy-card") { zyPick(el.dataset.sym); return; }
     if (act === "zy-word") { zySayWord(); return; }
     if (act === "english") { openEnglishList(); return; }
-    if (act === "en-open") { openEnglish(); return; }
+    if (act === "en-open") { S.enLook = null; openEnglish(); return; }
+    if (act === "en-look") { enLook(el.dataset.deck, el.dataset.key); return; }
+    if (act === "en-look-hear") { if (S.enLook) enLook(S.enLook.deck, S.enLook.key); return; }
+    if (act === "en-look-close") { S.enLook = null; speech.cancel(); render(); return; }
     if (act === "en-mic") { enListen(false); return; }
     if (act === "en-stop") { speech.stopListen(); return; }
     if (act === "en-again") { enAgain(); return; }

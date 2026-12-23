@@ -66,6 +66,13 @@ const coins = () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`) 
   check(!!q('.home-learn > .home-cta') && !!q('.home-learn [data-act="zhuyin"]') && !!q('.home-learn [data-act="english"] .ico-abc'), "home: 說話練習, 認識注音 and 學英文 (ABC blocks) two to a row");
   click('[data-act="english"]');
   check(!!q('[data-screen="english"] [data-act="en-open"]'), "the 學英文 screen has a big 開始");
+  const minis = [...doc.querySelectorAll('[data-screen="english"] .en-mini')];
+  check(minis.filter((b) => b.dataset.deck === "letters").length === 26 && minis.every((b) => b.querySelector("img")), "26 letter cards (and the fruits), each with its picture");
+  q('.en-mini[data-deck="letters"][data-key="Z"]').dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  check(!!q(".en-look .en-big .en-letter") && q(".en-look .en-big img").getAttribute("src") === "img/zhuyin/zebra.webp", "a tap on Z opens its big card");
+  check(await until(() => spoken.includes("en:Z is for zebra.")), "Jenny: Z is for zebra.");
+  click('[data-act="en-look-close"]');
+  check(!q(".en-look"), "關起來 closes it");
   check(await until(() => spoken.includes("我們來學英文！準備好了，就按開始。")), "the pet says its recorded line");
   const startCoins = coins();
   click('[data-act="en-open"]');
