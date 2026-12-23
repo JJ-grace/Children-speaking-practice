@@ -1026,7 +1026,7 @@ details summary { font-weight: 800; cursor: pointer; }
 .home-en:active { transform: translateY(4px); box-shadow: 0 2px 0 #6c52b8; }
 .home-en > .ico { background: #fffdf8; border-radius: 16px; padding: 2px; }
 .home-en .zy-cta-syms { color: #efe8ff; }
-/* 學台語 (TY, 2026-12-23): blue with 阿公's face, the fourth cell of .home-learn. */
+/* 學台語 (TY, 2026-12-23): blue with a smiling Taiwan island, the fourth cell of .home-learn. */
 .home-tw {
   appearance: none; border: 0; width: 100%; min-height: 76px; border-radius: 26px;
   background: #3f86c9; color: #fff; box-shadow: 0 6px 0 #2c69a6;
@@ -1034,8 +1034,8 @@ details summary { font-weight: 800; cursor: pointer; }
   font: inherit; touch-action: manipulation;
 }
 .home-tw:active { transform: translateY(4px); box-shadow: 0 2px 0 #2c69a6; }
-.home-tw > .ico { background: #fffdf8; border-radius: 16px; padding: 2px; object-fit: contain; }
-.home-tw .zy-cta-syms { color: #e3f0fc; letter-spacing: 0.12em; }
+.home-tw > .ico { background: #fffdf8; border-radius: 16px; padding: 2px; }
+.home-tw .zy-cta-syms { color: #e3f0fc; letter-spacing: 0.04em; }
 
 .home-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
 .home-tiles .tile {

@@ -1,4 +1,4 @@
-// Walk through a 學台語 round in a simulated phone (jsdom): the blue 學台語 button (阿公's face)
+// Walk through a 學台語 round in a simulated phone (jsdom): the blue 學台語 button (a smiling Taiwan island)
 // beside 學英文 on the home screen, three fruit cards heard (MOE dictionary recordings),
 // tapped (a wrong tap first) and said after the recording. iPhone cannot understand 台語,
 // so anything said counts; silence twice goes on with the effort line.
@@ -64,7 +64,8 @@ const bigKey = () => { const img = q(".tw-card.en-big img"); const pic = img && 
   await sleep(100);
   const learn = [...doc.querySelectorAll(".home-learn > button")].map((b) => b.dataset.act);
   check(learn.length === 4 && learn[3] === "taigi", `home: four buttons two to a row, 學台語 fourth (${learn.join(", ")})`);
-  check(q('.home-tw img.ico').getAttribute("src") === "img/zhuyin/grandpa.webp", "學台語 shows 阿公's face");
+  check(!!q('.home-tw .ico-taigi') && !q('.home-tw img'), "學台語 shows the smiling Taiwan island, not 阿公 (TY: 台語是老人不太對吧)");
+  check(q('.home-learn > .home-cta b').textContent === "說話練習", "the first button says 說話練習");
   click('[data-act="taigi"]');
   check(!!q('[data-screen="taigi"] [data-act="tw-open"]'), "the 學台語 screen has a big 開始");
   const minis = [...doc.querySelectorAll('[data-screen="taigi"] .tw-mini')];

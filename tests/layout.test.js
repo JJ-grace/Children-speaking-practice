@@ -69,3 +69,12 @@ test("a question fits on one iPhone screen: 再聽一次 sits beside 下一題 a
     assert.match(css, new RegExp(rule), rule);
   });
 });
+
+// TY, 2026-12-23: 「第一個按鈕 繼續練習 改成 說話練習」.
+test("the first home button is called 說話練習 before and after the day's practice starts", () => {
+  const fs = require("fs");
+  const path = require("path");
+  const src = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
+  assert.ok(!src.includes("\"繼續練習\""));
+  assert.match(src, /act: "start-day", icon: "⭐", label: "說話練習"/);
+});
