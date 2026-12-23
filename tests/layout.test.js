@@ -82,3 +82,19 @@ test("the first home button is always called 說話練習: before, during and af
   const labels = [...home.matchAll(/label: "([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(labels, ["說話練習", "說話練習", "說話練習"]);
 });
+
+// TY, 2026-12-23: 「那頁也改」: the page after the day's practice says 說話練習 too, in its
+// button and in what the pet says, and the new line is recorded.
+test("the day-done page's button and line say 說話練習, recorded in HsiaoChen", () => {
+  const fs = require("fs");
+  const path = require("path");
+  const src = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
+  const page = src.slice(src.indexOf("function renderDayDone()"), src.indexOf("function renderDayDone()") + 1600);
+  assert.match(page, /data-act="extra-round">\$\{ico\("🔁", "說話練習"\)\}/);
+  assert.ok(!page.includes("再練一輪"));
+  const line = "今天的練習做完了。想再玩，就按說話練習。";
+  assert.equal(require("../js/pets.js").lines.dayDone, line);
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "audio", "manifest.json"), "utf8"));
+  assert.ok(manifest.byText[line] && fs.existsSync(path.join(__dirname, "..", manifest.byText[line])));
+  assert.ok(!manifest.byText["今天的練習做完了。想再玩，就按再練一輪。"]);
+});
