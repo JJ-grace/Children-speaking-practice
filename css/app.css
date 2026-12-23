@@ -1255,6 +1255,7 @@ body {
 .room-arrow.prev { left: -8px; }
 .room-arrow i { font-style: normal; font-size: 2.4rem; font-weight: 900; line-height: 1; margin-top: -5px; }
 .room-arrow:active { transform: scale(0.94); }
+/* The small lock on the sticker book's next-page arrow. */
 .room-arrow-lock { position: absolute; right: -4px; bottom: -4px; width: 22px; height: 22px; }
 .room-arrow-lock .ico { width: 22px; height: 22px; }
 /* 商店, level 1: folder tabs. The open tab is the same paper as the panel and joins it;
@@ -2134,18 +2135,10 @@ body {
 .room-stage .spot-space-toy.piece-helmet { width: 11%; max-width: 46px; }
 .room-stage .spot-fair-toy.piece-cottoncandy, .room-stage .spot-fair-toy.piece-pinwheel { width: 8%; max-width: 34px; }
 
-/* A small picture for each place: on the arrows, in 「全部的家」 and to move a baby. */
+/* A small picture for each place: in 「全部的家」 and to move a baby (not on the ‹ › arrows). */
 .place-ico { display: inline-grid; place-items: center; flex: none; }
 .place-ico svg { width: 100%; height: 100%; }
 .room-btn .place-ico { width: 30px; height: 30px; }
-/* The arrows show the place they go to, with a small ‹ › at the edge. */
-.room-arrow { width: 56px; height: 56px; margin-top: -44px; }
-.room-arrow .arrow-ico { width: 34px; height: 34px; }
-.room-arrow i { position: absolute; top: 50%; margin-top: -14px; font-size: 1.6rem; line-height: 1; color: var(--teal); }
-.room-arrow.next i { right: 1px; }
-.room-arrow.prev i { left: 1px; }
-.room-arrow.next .arrow-ico { margin-left: -6px; }
-.room-arrow.prev .arrow-ico { margin-right: -6px; }
 /* The name tag is a button: a tap opens 「全部的家」. Four small squares say there is more. */
 .pet-tag { font: inherit; cursor: pointer; touch-action: manipulation; }
 .home-screen .pet-stage-wrap > .pet-tag { position: absolute; top: 14px; left: 14px; z-index: 3; align-items: center; }
