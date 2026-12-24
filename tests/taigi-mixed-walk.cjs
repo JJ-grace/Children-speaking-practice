@@ -65,7 +65,7 @@ const metCount = () => { const p = T().cleanProgress(meta().taigi); return T().D
 async function playRound() {
   const out = { met: [], found: [], cards: [], kinds: [] };
   let at = "";
-  for (let guard = 0; guard < 900; guard += 1) {
+  for (let guard = 0; guard < 1600; guard += 1) {
     if (q('[data-screen="taigi-play"][data-phase="done"]')) return out;
     const now = String(doc.querySelectorAll(".dots .on").length);
     if (step() && now !== at) {
@@ -120,13 +120,13 @@ async function playRound() {
   check(/難度：困難/.test(screen()) && !/自動/.test(q('[data-screen="taigi"] .whisper').textContent), "the page shows 困難");
   // Of the eight words met, five were played in the last two rounds, so they wait and only 水果 is
   // left to review: two new words and one of 水果.
-  const knownHua = [].concat(...w.BOBO.taigi.DECK_ORDER.map((deck) => (meta().taigi[deck] || []).map((key) => w.BOBO.taigi.word(key).hua)));
+  const known = [].concat(...T().DECK_ORDER.map((deck) => meta().taigi[deck] || []));
   click('[data-act="tw-open"]');
   const hard = await playRound();
-  const back = hard.found.filter((hua) => knownHua.includes(hua));
-  check(hard.found.length === 3 && hard.met.length === 3 - back.length && hard.met.every((hua) => !knownHua.includes(hua)),
+  const back = hard.found.filter((key) => known.includes(key));
+  check(hard.found.length === 3 && hard.met.length === 3 - back.length && hard.met.every((key) => !known.includes(key)),
     `困難: only the new words are shown first (${hard.met.join()}), three are asked (${hard.found.join()})`);
-  check(back.length === 1 && ["香蕉", "蘋果", "西瓜"].includes(back[0]), `the word that comes back is not one just played (${back.join()})`);
+  check(back.length === 1 && ["弓蕉", "蘋果", "西瓜"].includes(back[0]) && !mid.found.concat(easy.found).includes(back[0]), `the word that comes back is not one just played (${back.join()})`);
   check(hard.cards.every((n) => n === 4), `困難 has 4 pictures (${hard.cards.join()})`);
   check(["弓蕉", "蘋果", "西瓜"].every((key) => meta().taigi.fruits.includes(key)) && metCount() === before + 4, "nothing met before is lost");
   const unrecorded = spoken.filter((line) => !manifest.byText[line]);
