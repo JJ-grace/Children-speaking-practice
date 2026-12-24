@@ -418,5 +418,6 @@
   return {
     IDEAS, KEYS: IDEAS.map((idea) => idea.key), LINES, lines, pics, make, ask, prompt, answer, miss, show, haveBlocks, clueLine, fact, fits,
     piles, blocksOf, picture, seenBlocks, turned, settle, PIECES, GROUPS, groupOf, colorOf, ANIMALS, CLUES, HIGH,
+    choose, same, shape, pic, piece, PATTERN_PICS, SHAPES, COLORS,
   };
 });

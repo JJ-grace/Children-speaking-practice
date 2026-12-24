@@ -124,7 +124,7 @@
   const mathArt = window.BOBO.mathArt;
   const exploreApi = window.BOBO.explore;
   const exploreArt = window.BOBO.exploreArt;
-  const logicApi = window.BOBO.logic;
+  const logicApi = window.BOBO.logicHard;
   const playedApi = window.BOBO.played;
   const wordGames = window.BOBO.wordGames;
   const molesApi = window.BOBO.moles;
@@ -3781,6 +3781,10 @@
   function mtSpec(spec, box) {
     if (spec.k === "shape") return mathArt.shape(spec.shape, spec.color);
     if (spec.k === "piece") return mathArt.piece(spec.cells, spec.color, box);
+    if (spec.k === "top") return mathArt.topView(spec.tops);
+    if (spec.k === "sheet") return mathArt.sheet(spec.cells);
+    if (spec.k === "paper") return mathArt.paper(spec.holes);
+    if (spec.k === "bars") return mathArt.bars(spec.n, spec.color, spec.max);
     return spec.n > 1 ? `<span class="mt-few n${spec.n}">${mtPic(spec.pic).repeat(spec.n)}</span>` : mtPic(spec.pic);
   }
 
@@ -3800,6 +3804,12 @@
       const art = open ? mathArt.apart(step.heights) : mathArt.pile(step.heights, logicApi.blocksOf(step.heights));
       return `<div class="mt-board mt-pile${open ? " open" : ""}">${art}</div>${ask}${digits()}`;
     }
+    if (step.type === "fill") {
+      // Shown whole with the missing one drawn in, or taken apart with the missing ones numbered.
+      const open = answered || mt.hint;
+      const art = step.teach || !open ? mathArt.box(step.heights, step.high, open) : mathArt.boxApart(step.heights, step.high);
+      return `<div class="mt-board mt-pile${open ? " open" : ""}">${art}</div>${ask}${digits()}`;
+    }
     const box = Math.max(...step.options.concat(step.piece || []).map((spec) => (spec.k === "piece" ? Math.max(...spec.cells.map(([x, y]) => Math.max(x, y))) + 1 : 0)), 3);
     const right = step.options[Number(step.right)];
     const hole = (spec) => (answered ? `<span class="mt-slot filled">${mtSpec(spec, box)}</span>` : "<span class=\"mt-slot ask\"><b>？</b></span>");
@@ -3808,7 +3818,36 @@
     if (step.type === "gap") {
       return `${ask}<div class="mt-table s${step.size}">${step.cells.map((spec, index) => (index === step.at ? hole(right) : `<span class="mt-slot">${mtSpec(spec, box)}</span>`)).join("")}</div>${options}`;
     }
-    if (step.type === "pattern") {
+    if (step.type === "sudo") {
+      return `${ask}<div class="mt-table s${step.size}">${step.cells.map((spec, index) => (index === step.at ? hole(right) : `<span class="mt-slot${spec ? "" : " empty"}">${spec ? mtSpec(spec, box) : ""}</span>`)).join("")}</div>${options}`;
+    }
+    if (step.type === "view") {
+      return `${ask}<div class="mt-board mt-pile mt-view"><span class="mt-view-bird" aria-hidden="true">${mtPic("bird")}<svg viewBox="0 0 24 24"><path d="M12 3 V19 M5 12 L12 20 L19 12" fill="none" stroke="#f0b429" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${mathArt.pile(step.heights, logicApi.blocksOf(step.heights))}</div>${options}`;
+    }
+    if (step.type === "over") {
+      const plus = "<svg class=\"mt-plus\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 4 V20 M4 12 H20\" fill=\"none\" stroke=\"#d9921a\" stroke-width=\"5\" stroke-linecap=\"round\"/></svg>";
+      const shown = answered ? `<span class="mt-over-one filled">${mtSpec(right)}</span>` : step.sheets.map((spec) => `<span class="mt-over-one">${mtSpec(spec)}</span>`).join(plus);
+      return `${ask}<div class="mt-over">${shown}</div>${options}`;
+    }
+    if (step.type === "fold") {
+      return `${ask}<div class="mt-over"><span class="mt-over-one big${answered ? " filled" : ""}">${answered ? mtSpec(right) : mathArt.paper(step.holes, true)}</span></div>${options}`;
+    }
+    if (step.type === "weigh") {
+      return `${ask}<div class="mt-scales n${step.scales.length}">${step.scales.map((scale) => mathArt.seesaw(scale.heavy, scale.light, scale.flip)).join("")}</div>${options}`;
+    }
+    if (step.type === "line") {
+      // Each clue is a small queue too, the bus in front, so nobody has to remember or read it.
+      const blank = "<i></i>";
+      const row = (clue) => {
+        const others = step.order.length - 1;
+        if (clue.is === "before") return `${mtPic(clue.a)}<b>…</b>${mtPic(clue.b)}`;
+        return clue.is === "first" ? mtPic(clue.a) + blank.repeat(others) : blank.repeat(others) + mtPic(clue.a);
+      };
+      const shown = answered ? `<span class="mt-line-clue done">${mtPic("bus")}${step.order.map((name) => mtPic(name)).join("")}</span>`
+        : step.clues.map((clue) => `<span class="mt-line-clue">${mtPic("bus")}${row(clue)}<small>${esc(logicApi.lineClue(clue))}</small></span>`).join("");
+      return `${ask}<div class="mt-line">${shown}</div>${options}`;
+    }
+    if (step.type === "pattern" || step.type === "grow") {
       return `${ask}<div class="mt-row" style="--n:${step.row.length}">${step.row.map((spec, index) => (index === step.at ? hole(right) : `<span class="mt-slot">${mtSpec(spec, box)}</span>`)).join("")}</div>${options}`;
     }
     if (step.type === "turn") {
@@ -3871,6 +3910,14 @@
     if (key === "turn") return mathArt.piece([[0, 0], [0, 1], [0, 2], [1, 2]], "green", 3);
     if (key === "pattern") return `${mathArt.shape("circle", "red")}${mathArt.shape("triangle", "yellow")}<b class="ask">？</b>`;
     if (key === "odd") return `<span class="mt-idea-four">${mtPic("apple")}${mtPic("apple")}${mtPic("apple")}${mtPic("bus")}</span>`;
+    if (key === "view") return mathArt.topView([[2, 1], [1, 0]]);
+    if (key === "fill") return mathArt.box([[2, 2], [2, 1]], 2, true);
+    if (key === "over") return mathArt.sheet([[0, 0, "red"], [1, 1, "blue"], [2, 2, "red"]]);
+    if (key === "fold") return mathArt.paper([[2, 1]], true);
+    if (key === "grow") return `${mathArt.bars(2, "blue")}${mathArt.bars(4, "blue")}${mathArt.bars(6, "blue")}`;
+    if (key === "weigh") return mathArt.seesaw({ shape: "circle", color: "red" }, { shape: "star", color: "yellow" });
+    if (key === "line") return `${mtPic("rabbit")}${mtPic("dog")}<b class="ask">？</b>`;
+    if (key === "sudo") return `<span class="mt-idea-four">${mtPic("apple")}${mtPic("duck")}${mtPic("duck")}<b class="ask">？</b></span>`;
     return `${mtPic("bird")}<b class="ask">？</b>`;
   }
 
@@ -3934,7 +3981,7 @@
         </div>
       `;
     }
-    const STAGES = { stack: "數積木", blocks: "數積木", gap: "缺哪一塊", turn: "轉一轉", pattern: "找規律", odd: "哪個不一樣", who: "猜猜是誰", touch: `認識 ${step.n}`, count: "數一數", match: "找一樣多", queue: "排第幾個", nth: "排第幾個", train: "下一個", next: "下一個" };
+    const STAGES = { stack: "數積木", blocks: "數積木", gap: "缺哪一塊", turn: "轉一轉", pattern: "找規律", odd: "哪個不一樣", who: "猜猜是誰", view: "從上面看", fill: "還缺幾塊", over: "疊起來", fold: "剪紙", grow: "會變的規律", weigh: "翹翹板", line: "排隊", sudo: "都不一樣", touch: `認識 ${step.n}`, count: "數一數", match: "找一樣多", queue: "排第幾個", nth: "排第幾個", train: "下一個", next: "下一個" };
     const COMPARE = { long: "比長短", tall: "比高矮", more: "比多少" };
     const dots = mt.round.steps.map((_, index) => `<i class="${index < mt.at ? "on" : index === mt.at ? "now" : ""}"></i>`).join("");
     const answered = mt.phase === "feedback";
