@@ -1116,7 +1116,7 @@
     let stage = `
             ${roomInner(place)}
             <div class="bobo-wrap float">${petArt(S.petMood || "happy")}</div>`;
-    let tap = `data-act="pet-tap" aria-label="拍拍${esc(pet.name)}，去牠的家。左右滑可以換地方"`;
+    let tap = `data-act="pet-tap" aria-label="去${esc(pet.name)}的家。左右滑可以換地方"`;
     if (place === "hatch") {
       const egg = eggsApi.currentEgg(S.rewards);
       stage = `
@@ -5478,7 +5478,7 @@
     if (act === "pet-tap") {
       S.petMood = "cheer";
       render();
-      speech.speak("拍拍我。");
+      speech.speak("來我家玩！");
       clearTimeout(S.petTimer);
       S.petTimer = setTimeout(() => {
         S.petTimer = null;

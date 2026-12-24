@@ -11,6 +11,9 @@ test("the home screen can open the pet's home for feeding", () => {
   assert.match(home, /data-act="pet-tap"/);
   const tap = src.slice(src.indexOf('act === "pet-tap"'), src.indexOf('act === "parent-hold"'));
   assert.match(tap, /S\.route = "nest"/);
+  // TY, 2026-12-24: 「拍拍我」 made children pat the phone, so the pet asks them in instead.
+  assert.match(tap, /speech\.speak\("來我家玩！"\)/);
+  assert.doesNotMatch(src, /拍拍我/);
   assert.equal(barFor("nest").left, "home");
   assert.equal(barFor("nest").label, "回家");
 });
