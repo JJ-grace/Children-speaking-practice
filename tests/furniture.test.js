@@ -259,7 +259,7 @@ test("the shop sells no 點心 and opens on 布置家 (TY, 2026-12-24)", () => {
   assert.equal(cap.shop, undefined);
   assert.equal(manifest["這裡買點心，給好朋友吃。"], undefined);
   // Feeding stays, with whatever is in the basket, bought or given.
-  const nest = src.slice(src.indexOf("function renderNest()"), src.indexOf("function moleArt("));
+  const nest = src.slice(src.indexOf("function foodPlate("), src.indexOf("function moleArt("));
   assert.match(nest, /data-act="feed"/);
 });
 
