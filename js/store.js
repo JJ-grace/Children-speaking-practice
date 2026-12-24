@@ -109,6 +109,7 @@
         openedTreasure: "",
         basket: {},
         fullness: 1,
+        babyFull: {},
         care: 0,
         gameDate: "",
         gamePlays: 0,
@@ -145,6 +146,15 @@
       return out;
     }
 
+    // Hearts of each baby. A 0 is kept: it says "eaten, then started again", and in 家庭同步 it
+    // must win over the other phone's older hearts.
+    function heartMap(box) {
+      const out = {};
+      if (!box || typeof box !== "object" || Array.isArray(box)) return out;
+      Object.keys(box).forEach((key) => { out[key] = Math.max(0, Math.min(3, Math.floor(Number(box[key]) || 0))); });
+      return out;
+    }
+
     function normalizeRewards(saved) {
       const base = defaultRewards();
       const raw = saved || {};
@@ -166,6 +176,7 @@
         openedTreasure: typeof raw.openedTreasure === "string" ? raw.openedTreasure : "",
         basket: raw.basket && typeof raw.basket === "object" ? raw.basket : {},
         fullness: raw.fullness == null ? 1 : Math.max(0, Math.min(3, Number(raw.fullness) || 0)),
+        babyFull: heartMap(raw.babyFull),
         care: Number(raw.care) || 0,
         gameDate: typeof raw.gameDate === "string" ? raw.gameDate : "",
         gamePlays: Number(raw.gamePlays) || 0,

@@ -173,6 +173,19 @@
     return Math.min(FULL_MAX, now + 1);
   }
 
+  // How full each one is, 0 to FULL_MAX. The first friend's hearts stay where they always were
+  // (fullness); each baby has its own, by its egg (babyFull). egg "" is the first friend.
+  function fullOf(rewards, egg) {
+    const n = egg ? ((rewards && rewards.babyFull) || {})[egg] : rewards && rewards.fullness;
+    return Math.max(0, Math.min(FULL_MAX, Number(n) || 0));
+  }
+
+  function setFull(rewards, egg, n) {
+    const full = Math.max(0, Math.min(FULL_MAX, Number(n) || 0));
+    if (!egg) return Object.assign({}, rewards, { fullness: full });
+    return Object.assign({}, rewards, { babyFull: Object.assign({}, rewards.babyFull || {}, { [egg]: full }) });
+  }
+
   function moodFor(fullness) {
     if ((Number(fullness) || 0) <= 0) return "sleepy";
     if (fullness >= FULL_MAX) return "cheer";
@@ -200,6 +213,8 @@
     addFood,
     takeFood,
     feed,
+    fullOf,
+    setFull,
     moodFor,
     gameState,
   };

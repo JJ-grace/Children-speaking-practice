@@ -827,6 +827,8 @@
     if (S.route === "home") return homeBar();
     const level = levelFor(S.rewards.xp);
     const bar = S.route === "pick-pet" && !S.meta.petChosen ? { left: "" } : flowApi.barFor(S.route);
+    // On the feeding page the bar names the one that eats. The level is the first friend's own.
+    const eater = S.route === "nest" ? feeding.who : null;
     const left = bar.left === "who"
       ? `<button type="button" class="icon-btn" data-act="who" aria-label="換人"><span class="btn-ico">${icons.svg("replay")}</span><span>換人</span></button>`
       : !bar.left
@@ -836,8 +838,8 @@
       <header class="top">
         ${left}
         <div class="brand">
-          <strong>${esc(currentPet().name)}</strong>
-          <span>${esc(level.name)}</span>
+          <strong>${esc(eater ? eater.name : currentPet().name)}</strong>
+          ${eater && eater.egg ? "" : `<span>${esc(level.name)}</span>`}
         </div>
         <button type="button" class="coin-chip" data-act="shop" aria-label="金幣 ${S.rewards.coins || 0}">${icons.svg("coin")}<strong>${S.rewards.coins || 0}</strong></button>
         <button type="button" class="text-btn gear-hold" data-act="parent-hold" aria-label="家長，請按住">家長</button>
@@ -1077,6 +1079,7 @@
     const place = here();
     const waitingStickers = stickerBook.waitingCount(data, S.rewards);
     const baby = eggsApi.BABY_ROOMS.includes(place) ? eggsApi.babyIn(S.rewards, place, openRooms()) : null;
+    const eater = eaterAt(place);
     let tag = `<b>${esc(pet.name)}</b><span>${esc(level.name)}</span>`;
     let tagClass = "";
     let stage = `
@@ -1108,9 +1111,9 @@
           <button type="button" class="pet-stage ${roomClass(place)}${S.roomSlide ? ` slide-${S.roomSlide}` : ""}" ${tap} data-swipe="room">${stage}
           </button>
           <button type="button" class="pet-tag${tagClass}" data-act="room-map" aria-label="全部的家">${tag}<span class="tag-map" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
-          <button type="button" class="feed-badge" data-act="nest" aria-label="餵${esc(pet.name)}${fruit ? `，有 ${fruit} 個水果` : ""}">
+          ${eater ? `<button type="button" class="feed-badge" data-act="nest" aria-label="餵${esc(eater.name)}${fruit ? `，有 ${fruit} 個水果` : ""}">
             ${icons.svg("apple")}${fruit ? `<b class="feed-count">${fruit}</b>` : ""}
-          </button>
+          </button>` : ""}
           ${roomArrow()}
         </div>
         <div class="home-learn">
@@ -5681,6 +5684,11 @@
       return;
     }
     if (act === "nest") { openNest(); return; }
+    if (act === "nest-pick") {
+      openNest(el.dataset.id);
+      if (fruitCount()) speech.speak(feeding.who.name);
+      return;
+    }
     if (act === "feed") { feedFriend(el.dataset.id); return; }
     if (act === "gacha") {
       if (!capsuleApi.playGate(S.rewards, S.plan.date, playLimit()).ok) {
@@ -6905,11 +6913,12 @@
 
   // The 孵蛋房間: a warm room with the egg on straw (or in its nest), the things the child gave
   // it around it, and up to three babies that are waiting for a room.
-  function hatchScene() {
+  // The feeding page draws the babies itself, so it asks for the room without them.
+  function hatchScene(noBabies) {
     const egg = eggsApi.currentEgg(S.rewards);
     const used = egg ? eggsApi.careCounts(S.rewards, egg) : {};
     const pct = eggsApi.progress(S.rewards, egg);
-    const waiting = eggsApi.babies(S.rewards, openRooms()).filter((b) => b.where === "hatch").slice(-3);
+    const waiting = noBabies ? [] : waitingBabies().slice(-3);
     const shake = S.hatching && S.hatching.phase === "wiggle";
     // The egg rocks gently from 50 % and hard from 75 % (and while it opens).
     const rock = shake || pct >= 75 ? " wobble" : pct >= 50 ? " wobble-soft" : "";
@@ -6931,12 +6940,25 @@
     `;
   }
 
-  // In the friend's home, a baby that lives in 院子 sits beside the friend there.
-  function nestNeighbour() {
-    const room = capsuleApi.currentRoom(S.rewards);
-    if (!eggsApi.BABY_ROOMS.includes(room)) return "";
-    const baby = eggsApi.babyIn(S.rewards, room, openRooms());
-    return baby ? `<span class="nest-baby" aria-hidden="true">${babyArt(baby, "happy")}</span>` : "";
+  // Babies in the 孵蛋房間, waiting for a place of their own. Oldest first.
+  function waitingBabies() {
+    return eggsApi.babies(S.rewards, openRooms()).filter((b) => b.where === "hatch");
+  }
+
+  // Who eats in each place: always the one the home picture shows there (TY, 2026-12-25:
+  // 「切換到其他房間餵食，但還是第一個房間的寵物吃」). A baby eats in the place it lives in. A place
+  // nobody lives in has the first friend visiting. In the 孵蛋房間 it is a baby that waits there,
+  // the newest first; with only an egg there is nobody to feed (null), so no apple button.
+  //   egg: "" for the first friend, or the baby's egg.
+  function eaterAt(place, pick) {
+    if (place === "hatch") {
+      const list = waitingBabies();
+      return list.find((b) => b.egg === pick) || list[list.length - 1] || null;
+    }
+    const baby = eggsApi.BABY_ROOMS.includes(place) ? eggsApi.babyIn(S.rewards, place, openRooms()) : null;
+    if (baby) return baby;
+    const pet = currentPet();
+    return { egg: "", id: pet.id, name: pet.name };
   }
 
   function careButtons() {
@@ -7512,9 +7534,9 @@
   // draws the page again: the count changes at once, the food flies to the friend's mouth, is
   // bitten away, and the friend jumps. Each quick tap is counted and saved right away; the foods
   // are then eaten one after another.
-  const feeding = { queue: [], flying: 0, eating: false, run: 0, shown: 0, tapAt: 0, timers: [] };
+  const feeding = { queue: [], flying: 0, eating: false, run: 0, shown: 0, tapAt: 0, timers: [], place: "home", who: null };
   // Where each friend's mouth is in its picture, in % of the picture's width and height.
-  const MOUTHS = { bobo: [45.5, 47.5], dog: [43.5, 50], cat: [39.5, 49.5], rabbit: [41.5, 58.5], panda: [45, 49.5], dino: [36.5, 50], leopard: [39.5, 49] };
+  const MOUTHS = { bobo: [45.5, 47.5], dog: [43.5, 50], cat: [39.5, 49.5], rabbit: [41.5, 58.5], panda: [45, 49.5], dino: [36.5, 50], leopard: [39.5, 49], penguin: [50, 41], owl: [50, 47], seal: [50, 48.5] };
   const HEART = `<svg viewBox="0 0 32 30" aria-hidden="true" focusable="false"><path d="M16 27 C4 18 2 12 3.5 8 C5.5 2.5 13 2 16 8 C19 2 26.5 2.5 28.5 8 C30 12 28 18 16 27Z"/></svg>`;
 
   function nestEl(sel) {
@@ -7526,27 +7548,49 @@
     feeding.timers.push(setTimeout(() => { if (run === feeding.run && S.route === "nest") fn(); }, ms));
   }
 
-  function openNest() {
+  // Open the feeding page of the place the home picture shows. The place and the one that eats
+  // are kept until the page closes, so another phone in the family that moves about changes
+  // nothing in the middle of a meal. pick: the egg of a baby in the 孵蛋房間.
+  function openNest(pick) {
+    const place = here();
+    const who = eaterAt(place, pick);
+    if (!who) return;
     clearTimeout(S.petTimer);
     S.petTimer = null;
     S.petMood = "happy";
+    S.babyJump = "";
     S.route = "nest";
     feeding.timers.forEach(clearTimeout);
-    Object.assign(feeding, { queue: [], flying: 0, eating: false, run: feeding.run + 1, tapAt: 0, timers: [] });
+    Object.assign(feeding, { queue: [], flying: 0, eating: false, run: feeding.run + 1, tapAt: 0, timers: [], place, who });
     // Three hearts mean full. The next visit after that starts the hearts again.
-    if (S.rewards.fullness >= petsApi.FULL_MAX) {
-      S.rewards.fullness = 0;
+    if (petsApi.fullOf(S.rewards, who.egg) >= petsApi.FULL_MAX) {
+      S.rewards = petsApi.setFull(S.rewards, who.egg, 0);
       store.saveRewards(S.rewards);
     }
-    feeding.shown = S.rewards.fullness;
+    feeding.shown = petsApi.fullOf(S.rewards, who.egg);
     // Have the pictures and voices ready, so the first food does not wait for the network.
-    ["happy", "jump"].forEach((mood) => { new Image().src = mascot.petSrc(currentPet().id, mood); });
+    ["happy", "jump"].forEach((mood) => { new Image().src = mascot.petSrc(who.id, mood); });
     const names = petsApi.foods.filter((food) => S.rewards.basket[food.id]).map((food) => food.text);
     speech.planUtterance([...names, petsApi.lines.yummy, petsApi.lines.full]).clips.forEach((clip) => {
       if (clip.src) fetch(clip.src).catch(() => {});
     });
     render();
     if (!fruitCount()) speech.speak(petsApi.lines.hungry);
+  }
+
+  function eaterArt(mood) {
+    return feeding.who.egg ? babyArt(feeding.who, mood) : petArt(mood);
+  }
+
+  // The other babies in the 孵蛋房間 sit beside the one that eats; a tap brings one over to eat.
+  // The next in line comes first, so tapping on reaches every baby however many wait there.
+  function nestOthers() {
+    if (feeding.place !== "hatch") return "";
+    const list = waitingBabies();
+    const at = list.findIndex((b) => b.egg === feeding.who.egg);
+    const others = list.slice(at + 1).concat(list.slice(0, Math.max(0, at))).slice(0, 3);
+    return others.map((b, i) => `
+          <button type="button" class="nest-other no-${i}" data-act="nest-pick" data-id="${esc(b.egg)}" aria-label="換${esc(b.name)}來吃">${babyArt(b, "happy")}</button>`).join("");
   }
 
   // A small task gives food; an extra round does so only twice a day. When the day has no more
@@ -7580,12 +7624,12 @@
     const busy = feeding.flying || feeding.eating || feeding.queue.length;
     return `
       <div data-screen="nest" class="view nest-screen">
-        <div class="pet-stage ${roomClass()}">
-          ${roomInner()}${nestNeighbour()}
-          <div class="bobo-wrap float">${petArt("happy")}</div>
+        <div class="pet-stage ${roomClass(feeding.place)}">
+          ${feeding.place === "hatch" ? hatchScene(true) : roomInner(feeding.place)}${nestOthers()}
+          <div class="bobo-wrap float">${eaterArt("happy")}</div>
           <div class="hearts" role="img" aria-label="吃了 ${feeding.shown} 個，${petsApi.FULL_MAX} 個就飽了">${nestHearts()}</div>
         </div>
-        <div class="picnic" role="group" aria-label="點食物餵${esc(currentPet().name)}">
+        <div class="picnic" role="group" aria-label="點食物餵${esc(feeding.who.name)}">
           ${petsApi.foods.map(foodPlate).join("")}
           ${fruitCount() || busy ? "" : earnFood()}
         </div>
@@ -7602,7 +7646,7 @@
       return;
     }
     S.rewards.basket = taken.basket;
-    S.rewards.fullness = petsApi.feed(S.rewards.fullness);
+    S.rewards = petsApi.setFull(S.rewards, feeding.who.egg, petsApi.feed(petsApi.fullOf(S.rewards, feeding.who.egg)));
     S.rewards.care = (S.rewards.care || 0) + 1;
     store.saveRewards(S.rewards);
     if (plate) {
@@ -7635,11 +7679,11 @@
   const FLY_MS = 360;
 
   function flyFood(plate, food) {
-    const pet = nestEl(".pet-art img");
+    const pet = nestEl(".bobo-wrap .pet-art img");
     if (!plate || !pet || !plate.animate) return;
     const from = plate.getBoundingClientRect();
     const to = pet.getBoundingClientRect();
-    const [mx, my] = MOUTHS[currentPet().id] || MOUTHS.bobo;
+    const [mx, my] = MOUTHS[feeding.who.id] || MOUTHS.bobo;
     const size = to.width * 0.38;
     const x0 = from.left + from.width / 2 - size / 2;
     const y0 = from.top + from.height / 2 - size / 2;
@@ -7663,7 +7707,7 @@
     const art = nestEl(".bobo-wrap .pet-art");
     if (!art || art.dataset.mood === mood) return;
     art.dataset.mood = mood;
-    art.querySelector("img").src = mascot.petSrc(currentPet().id, mood);
+    art.querySelector("img").src = mascot.petSrc(feeding.who.id, mood);
   }
 
   function eatNext() {
@@ -7672,7 +7716,7 @@
     feeding.eating = true;
     petFace("happy");
     const art = nestEl(".bobo-wrap .pet-art");
-    const [mx, my] = MOUTHS[currentPet().id] || MOUTHS.bobo;
+    const [mx, my] = MOUTHS[feeding.who.id] || MOUTHS.bobo;
     const bite = document.createElement("span");
     bite.className = "food-bite";
     bite.style.cssText = `left:${mx}%;top:${my}%`;

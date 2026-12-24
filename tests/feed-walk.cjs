@@ -35,6 +35,9 @@ function phone(rewards) {
   };
   return {
     doc, spoken, tap,
+    name: () => doc.querySelector(".brand strong").textContent,
+    pic: () => doc.querySelector(".bobo-wrap .pet-art > img").getAttribute("src"),
+    room: () => (doc.querySelector(".pet-stage").className.match(/room-(?!stage)\w+/) || ["room-home"])[0],
     saved: () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`)),
     hearts: () => doc.querySelectorAll(".hearts .on").length,
     screen: () => (doc.querySelector("[data-screen]") || { dataset: {} }).dataset.screen,
@@ -115,7 +118,58 @@ async function leaveMidway() {
   check(p.hearts() === 3, "feeding works again after coming back");
 }
 
+// TY, 2026-12-25: 「切換到其他房間餵食，但還是第一個房間的寵物吃」. Every open place, fed once.
+const ROOMS = ["yard", "beach", "forest", "snow", "sea", "space", "candy"]; // 遊樂園 stays empty
+const LIVES = { yard: ["penguin", "小企鵝"], beach: ["owl", "小貓頭鷹"], forest: ["seal", "小海豹"], snow: ["panda", "小熊貓"], sea: ["bobo", "小鳥"], space: ["dino", "小恐龍"], candy: ["cat", "小貓"] };
+function family(room, more) {
+  const ids = ROOMS.map((r, i) => `egg-${i + 1}`);
+  return Object.assign({
+    basket: { apple: 3, bun: 1 }, fullness: 2, coins: 5, room, rooms: [...ROOMS, "fair"],
+    eggs: ids, hatched: ROOMS.map((r, i) => `egg-${i + 1}:${LIVES[r][0]}`),
+    petHome: Object.fromEntries(ROOMS.map((r, i) => [`egg-${i + 1}`, r])),
+  }, more || {});
+}
+
+async function eachRoom(room) {
+  const p = phone(family(room));
+  await sleep(150);
+  const at = ROOMS.indexOf(room);
+  const [id, name] = LIVES[room] || ["rabbit", "跳跳"];
+  const shown = p.doc.querySelector(".pet-stage .bobo-wrap img").getAttribute("src");
+  p.tap(".feed-badge");
+  check(p.pic().includes(`/${id}-`) && p.pic() === shown && p.name() === name && p.room() === `room-${room}`, `${room}: the one in the home picture eats, in its own place (${p.name()}, ${p.room()})`);
+  check(p.doc.querySelectorAll(".pet-stage .pet-art").length === 1, `${room}: nobody else is there`);
+  p.tap('.plate[data-id="apple"]');
+  await sleep(480);
+  check(!!p.doc.querySelector(".bobo-wrap .food-bite") && p.pic().includes(`/${id}-`), `${room}: ${name} bites`);
+  await sleep(850);
+  const saved = p.saved();
+  check(p.mood() === "jump" && p.pic().includes(`/${id}-jump`), `${room}: ${name} jumps`);
+  if (at >= 0) check(p.hearts() === 1 && saved.fullness === 2 && JSON.stringify(saved.babyFull) === `{"egg-${at + 1}":1}`, `${room}: only its own hearts change (${saved.fullness}, ${JSON.stringify(saved.babyFull)})`);
+  else check(p.hearts() === 3 && saved.fullness === 3 && !Object.keys(saved.babyFull).length, `${room}: the first friend's old hearts go on (${saved.fullness})`);
+  check(saved.basket.apple === 2, `${room}: the food comes from the shared basket`);
+  p.tap('[data-act="home"]');
+  check(p.screen() === "home" && p.room() === `room-${room}` && p.saved().room === room, `${room}: 回家 goes back to the same place`);
+}
+
+async function hatchRoom() {
+  const egg = phone(family("hatch", { rooms: [], petHome: {}, eggs: ["egg-1"], hatched: [] }));
+  await sleep(150);
+  check(egg.room() === "room-hatch" && !egg.doc.querySelector(".feed-badge"), "孵蛋房間 with only an egg has no apple button");
+  const p = phone(family("hatch", { rooms: [], petHome: {} }));
+  await sleep(150);
+  p.tap(".feed-badge");
+  check(p.name() === "小貓" && p.room() === "room-hatch", `孵蛋房間: the newest baby eats there (${p.name()})`);
+  const met = [p.name()];
+  for (let i = 0; i < 6; i += 1) { p.tap(".nest-other"); met.push(p.name()); }
+  check(new Set(met).size === 7, `a tap on the next one reaches every baby (${met.join("、")})`);
+  check(p.spoken[p.spoken.length - 1] === p.name(), "its name is said");
+  p.tap('.plate[data-id="bun"]');
+  await sleep(1300);
+  check(JSON.stringify(p.saved().babyFull) === '{"egg-6":1}' && p.saved().fullness === 2, `the one that was picked got the heart (${JSON.stringify(p.saved().babyFull)})`);
+}
+
 (async () => {
-  await Promise.all([oneTap(), quickTaps(), leaveMidway()]);
+  await Promise.all([oneTap(), quickTaps(), leaveMidway(), hatchRoom(), ...["home", ...ROOMS, "fair"].map(eachRoom)]);
   process.exit(process.exitCode || 0);
 })().catch((err) => { console.error(err); process.exit(1); });
