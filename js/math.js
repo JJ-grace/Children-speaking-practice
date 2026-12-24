@@ -12,7 +12,7 @@
   //
   // Then the logic questions (js/logic.js, and harder ones for 中等 and 困難 in js/logic-hard.js):
   // piles of blocks, a missing piece, turned shapes, patterns, the odd one out and clues. And 加法
-  // (js/math-sums.js).
+  // and 減法 (js/math-sums.js).
   //
   // 簡單: one kind a round, the six kinds take turns, numbers 1–5, 2 cards.
   // 中等: the kinds are mixed at random, 1–10, 3 cards (4 friends in the queue).
@@ -62,8 +62,13 @@
   const WORDS = { long: { big: "長", small: "短" }, tall: { big: "高", small: "矮" }, more: { big: "多", small: "少" } };
   const COLORS = 4; // how many colours js/math-art.js has for the drawn things
 
-  const DECKS = ["count", "compare", "order", "shape", "reason", "add"];
-  const nextDeck = (deck) => DECKS[(DECKS.indexOf(deck) + 1) % DECKS.length];
+  const DECKS = ["count", "compare", "order", "shape", "reason", "add", "sub"];
+  // 減法 is left out until 加法 is steady (js/math-sums.js).
+  const deckOpen = (deck, known) => deck !== "sub" || sums.open(known, 1).includes("sub");
+  function nextDeck(deck, known) {
+    const next = DECKS[(DECKS.indexOf(deck) + 1) % DECKS.length];
+    return deckOpen(next, known) ? next : nextDeck(next, known);
+  }
 
   const LEVELS = [
     { id: 1, name: "簡單", mixed: false, top: 5, cards: 2, showAt: 2, friends: 3 },
@@ -292,7 +297,7 @@
     let steps = [];
     let deck = "mixed";
     if (!level.mixed) {
-      deck = DECKS.includes(st.deck) ? st.deck : "count";
+      deck = DECKS.includes(st.deck) && deckOpen(st.deck, st.known) ? st.deck : "count";
       if (deck === "count") {
         const numbers = pickNumbers(m, level.top, 3, 3, st);
         steps = numbers.map((n) => touchStep(m, n))
@@ -301,11 +306,11 @@
       } else if (deck === "compare") {
         ["long", "tall", "more"].forEach((key) => { steps.push(compareStep(m, key, level, false, true), compareStep(m, key, level, false)); });
         steps = steps.concat(m.shuffle(["long", "tall", "more"]).map((key) => compareStep(m, key, level, true)));
-      } else if (deck === "add") {
-        const ask = (count) => { for (let i = 0; i < count; i += 1) steps.push(sums.make("add", m, level)); };
-        steps.push(sums.make("add", m, level, true));
+      } else if (deck === "add" || deck === "sub") {
+        const ask = (count) => { for (let i = 0; i < count; i += 1) steps.push(sums.make(deck, m, level)); };
+        steps.push(sums.make(deck, m, level, true));
         ask(2);
-        steps.push(sums.make("add", m, level, true));
+        steps.push(sums.make(deck, m, level, true));
         ask(3);
       } else if (deck === "shape" || deck === "reason") {
         const keys = logic.IDEAS.filter((idea) => idea.deck === deck && !idea.from).map((idea) => idea.key);
@@ -327,9 +332,9 @@
       const openSums = sums.open(st.known, level.id);
       const kinds = IDEAS.filter((idea) => (isSum(idea.key) ? openSums.includes(idea.key) : !(idea.from > level.id))).map((idea) => idea.key);
       const news = kinds.filter((key) => !met.has(key)).slice(0, budget - (oldNumbers ? 0 : 1));
-      // Two sums a round, once 加法 was met: past ten first where it is open.
+      // The sums of the round, once 加法 was met.
       const newIdeas = news.filter((key) => !isSum(key));
-      const sumKeys = openSums.filter((key) => met.has(key) || news.includes(key)).reverse();
+      const sumKeys = sums.choose(m, openSums.filter((key) => met.has(key) || news.includes(key)), news, st.known);
       budget -= news.length;
       const numbers = pickNumbers(m, level.top, 4, budget, st)
         .filter((n, index) => met.has(String(n)) || index < budget).map(String);
@@ -338,7 +343,7 @@
       const old = played.order(kinds.filter((key) => met.has(key) && !isSum(key)), st.times, m.rand);
       const hard = level.id === 3 ? old.filter((key) => HARD_KEYS.includes(key)).slice(0, Math.max(0, 3 - newIdeas.filter((key) => HARD_KEYS.includes(key)).length)) : [];
       const ideas = newIdeas.concat(hard, old.filter((key) => !hard.includes(key))).slice(0, 5);
-      const asks = ideas.concat(sumKeys.length ? [sumKeys[0], sumKeys[1] || sumKeys[0]] : []).map((key) => ({ key }));
+      const asks = ideas.concat(sumKeys).map((key) => ({ key }));
       const turn = m.int(0, 1);
       for (let i = 0; asks.length < 8; i += 1) {
         const key = numbers.length && (i < 4 || !ideas.length) ? numbers[i % numbers.length] : ideas[i % ideas.length];
@@ -384,7 +389,10 @@
 
   // ---------- one question ----------
   // The steps where the child taps each thing in turn and hears it counted.
-  const isTouch = (step) => !!step && ["touch", "queue", "train", "stack", "join"].includes(step.type);
+  const isTouch = (step) => !!step && ["touch", "queue", "train", "stack", "join", "eat"].includes(step.type);
+  // How many taps a touch step takes, and on how many things.
+  const tapsOf = (step) => step.taps || step.n;
+  const thingsOf = (step) => step.things || step.n;
 
   function stepPrompt(step) {
     if (!step) return [];
@@ -419,11 +427,11 @@
   // once all are tapped.
   function touchSay(step, count) {
     const said = [step.type === "queue" ? nthLine(count) : numberLine(step.type === "train" ? step.cars[count - 1] : count)];
-    if (count < step.n) return said;
+    if (count < tapsOf(step)) return said;
     if (step.type === "touch") return said.concat(haveLine(step.n, step.cl));
     if (step.type === "queue") return said.concat(LINES.busReady);
     if (step.type === "stack") return said.concat(logic.haveBlocks(step.n));
-    if (step.type === "join") return said.concat(sums.answer(step));
+    if (step.type === "join" || step.type === "eat") return said.concat(sums.answer(step));
     return said.concat(afterLine(step.cars[3]));
   }
 
@@ -460,7 +468,7 @@
   }
 
   function doneLine(round) {
-    return { count: LINES.doneCount, compare: LINES.doneCompare, order: LINES.doneOrder, shape: LINES.doneShape, reason: LINES.doneReason, add: sums.LINES.doneAdd }[round.deck] || LINES.doneMixed;
+    return { count: LINES.doneCount, compare: LINES.doneCompare, order: LINES.doneOrder, shape: LINES.doneShape, reason: LINES.doneReason, add: sums.LINES.doneAdd, sub: sums.LINES.doneSub }[round.deck] || LINES.doneMixed;
   }
 
   // Three stars at the end: how many questions were right at the first try.
@@ -488,7 +496,7 @@
     if (latest && latest.level === level && level > 1 && rate(latest) < AUTO_DOWN) return level - 1;
     const lastTwo = list.slice(-2);
     const seen = new Set(listOf(met));
-    if (level === 1 && !IDEAS.every((idea) => idea.from || seen.has(idea.key))) return level;
+    if (level === 1 && !IDEAS.every((idea) => idea.from || idea.after || seen.has(idea.key))) return level;
     if (level < 3 && lastTwo.length === 2 && lastTwo.every((row) => row.level === level && rate(row) >= AUTO_UP)) return level + 1;
     return level;
   }
@@ -502,7 +510,7 @@
     const m = maker(() => 0, {});
     if (isSum(key)) {
       const step = sums.make(key, m, LEVELS[2], true);
-      return { key, step, lines: step.type === "join" ? sums.show(step) : sums.prompt(step).slice(0, 1) };
+      return { key, step, lines: step.type === "join" ? sums.show(step) : step.type === "eat" ? sums.answer(step) : sums.prompt(step).slice(0, 1) };
     }
     if (isLogic(key)) {
       const step = logicStep(m, key, LEVELS[0], true);
@@ -523,7 +531,7 @@
 
   return {
     NUMBERS, NUMBER_KEYS, NUMBER_PICS, IDEAS, IDEA_KEYS, HARD_KEYS, KEYS, THINGS, FOOD, FRIENDS, ARTS, WORDS, COLORS, DECKS, LEVELS, LINES,
-    isNumber, levelOf, nextDeck, lines, makeRound, isTouch, stepPrompt, askText, touchSay, answerLines, pick, doneLine, isLogic, isSum, marks: sums.marks, steady: sums.steady, maker,
+    isNumber, levelOf, nextDeck, lines, makeRound, isTouch, tapsOf, thingsOf, stepPrompt, askText, touchSay, answerLines, pick, doneLine, isLogic, isSum, isMinus: sums.isMinus, marks: sums.marks, steady: sums.steady, maker,
     stars, roundScore, nextAutoLevel, addRound, look,
   };
 });
