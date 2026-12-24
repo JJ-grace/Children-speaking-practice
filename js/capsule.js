@@ -27,12 +27,6 @@
     { id: "st-capsule", kind: "sticker", name: "扭蛋貼紙", emoji: "🥚", tier: "special", weight: 1 },
   ];
 
-  const shop = [
-    { id: "shop-apple", kind: "food", ref: "apple", name: "蘋果", emoji: "🍎", price: 8 },
-    { id: "shop-bun", kind: "food", ref: "bun", name: "水餃", emoji: "🥟", price: 8 },
-    { id: "shop-mango", kind: "food", ref: "mango", name: "芒果", emoji: "🥭", price: 10 },
-  ];
-
   // Places to decorate. 房間 is there from the start; each other place opens once for its price.
   // Each place has its own spots and pieces, so it looks different at once. One pet lives in each
   // place (TY 2026-12-22: 房間要更多間 可以養更多寵物). 院子 60, every other place 80
@@ -337,10 +331,10 @@
     return { ok: true, rewards: next };
   }
 
-  function playGate(rewards, date, taskStarted, limit) {
+  // 扭蛋 is open from the start of the day; only the parent's number of turns a day stops it.
+  function playGate(rewards, date, limit) {
     const cap = PLAY_LIMITS.includes(limit) ? limit : 5;
     const plays = rewards && rewards.gameDate === date ? (Number(rewards.gamePlays) || 0) : 0;
-    if (!taskStarted) return { ok: false, reason: "task", plays, limit: cap };
     if (cap > 0 && plays >= cap) return { ok: false, reason: "limit", plays, limit: cap };
     return { ok: true, plays, limit: cap };
   }
@@ -368,7 +362,7 @@
   }
 
   function byId(id) {
-    return items.find((item) => item.id === id) || shop.find((item) => item.id === id) || null;
+    return items.find((item) => item.id === id) || null;
   }
 
   return {
@@ -377,7 +371,6 @@
     PLAY_LIMITS,
     DAY_BONUS: 8,
     items,
-    shop,
     ROOMS,
     SPOTS,
     roomById,
