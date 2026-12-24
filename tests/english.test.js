@@ -14,6 +14,8 @@ test("26 letters and 10 numbers, each card with its picture", () => {
   assert.equal(english.LETTERS.join(""), "ABCDEFGHIJKLMNOPQRSTUVWXYZ");
   english.SYMBOLS.concat(english.NUMBERS).forEach((row) => assert.ok(fs.existsSync(path.join(repo, "img", "zhuyin", `${row.pic}.webp`)), row.pic));
   assert.deepEqual(english.NUMBERS.map((row) => row.word), ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]);
+  // One picture is one thing; the 蛋 picture has two eggs (TY 2026-12-24: 兩個都做).
+  assert.ok(!english.COUNT_ITEMS.includes("egg"));
   english.COUNT_ITEMS.forEach((item) => assert.ok(fs.existsSync(path.join(repo, "img", "zhuyin", `${item}.webp`)), item));
 });
 
