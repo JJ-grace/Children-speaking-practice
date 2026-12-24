@@ -406,6 +406,8 @@ node --test tests/*.test.js
 
 預設打開，家長設定最下面可以關掉（每台手機各自設定，關掉後會記住）。每台手機、每個小朋友、每天只送一筆：兩組隨機編號（手機、小朋友）、日期、app 版本，以及說話練習、故事、認識注音、小遊戲、學英文、學台語、學數學、小小探險家各做了幾題（同一題一天內重做只算一次）。不送名字、說的話、錄音、題目編號或時間。
 
+有家庭碼的手機多帶兩組打亂過的編號（家庭、小朋友），用家庭碼算出來，同一家每台都一樣，所以同一組家庭碼算一個家庭，同一個小朋友在兩台手機上也只算一個（2026-12-25 TY：「同一個家庭碼的算同一個家庭」）。家庭碼本身不送，編號也和家庭同步存資料用的不同，對不回去。沒有家庭碼的手機，一台算一家。手機只要送過一次家庭編號，它以前的紀錄也算進那一家；換了家庭碼就跟著最新的，停止同步後還是算原來那家。同一支 iPhone 在 Safari 和加到主畫面的 app 是分開的，沒有家庭碼時會算成兩台、兩家。
+
 什麼時候送：打開 app 時、每做完一個小任務、回到首頁時更新當天那一筆；沒網路就留在手機，下次再送（最多補送 7 天內的）。網頁關掉後不會在背景送。
 
-伺服器：`supabase/migrations/20261221223000_daily_usage.sql` 新增 `daily_usage` 表（RLS、沒有 policy，anon 讀不到）和 `usage_report()` 函式（只能寫自己那一筆，數字只會變大）；英文、台語的欄位在 `20261224013000_usage_english_taigi.sql`，數學的在 `20261224144500_usage_math.sql`，探險的在 `20261224150000_usage_explore.sql`（先加欄位，再更新 app，舊版 app 照樣送得進去）。後台查數字：`select * from analytics.usage_daily;`（每天幾台手機、幾個小朋友）、`analytics.usage_weekly`、`analytics.usage_totals`。舊的每題紀錄表 `practice_events` 留著沒刪，新版 app 不再寫入。
+伺服器：`supabase/migrations/20261221223000_daily_usage.sql` 新增 `daily_usage` 表（RLS、沒有 policy，anon 讀不到）和 `usage_report()` 函式（只能寫自己那一筆，數字只會變大）；英文、台語的欄位在 `20261224013000_usage_english_taigi.sql`，數學的在 `20261224144500_usage_math.sql`，探險的在 `20261224150000_usage_explore.sql`，家庭的在 `20261225020000_usage_family.sql`（先加欄位，再更新 app，舊版 app 照樣送得進去）。後台查數字：`select * from analytics.usage_daily;`（每天幾台手機、幾個小朋友、幾個家庭）、`analytics.usage_weekly`、`analytics.usage_totals`。舊的每題紀錄表 `practice_events` 留著沒刪，新版 app 不再寫入。

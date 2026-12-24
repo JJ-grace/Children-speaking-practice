@@ -8,6 +8,7 @@ const html = fs.readFileSync(path.join(repo, "index.html"), "utf8");
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
 
 const rows = {};
+const usage = []; // what usage_report was sent (匿名使用摘要)
 let online = true;
 async function serverFetch(url, opts) {
   if (!String(url).includes("/rpc/")) return { ok: false, status: 404, json: async () => ({}), text: async () => "" };
@@ -15,6 +16,7 @@ async function serverFetch(url, opts) {
   const name = url.split("/rpc/")[1];
   const body = JSON.parse(opts.body);
   let out;
+  if (name === "usage_report") { usage.push(body); return { ok: true, status: 204, json: async () => null }; }
   if (name === "family_pull") {
     out = Object.values(rows).filter((r) => r.family === body.p_family && r.version !== (body.p_known || {})[r.doc_key]).map((r) => ({ doc_key: r.doc_key, version: r.version, blob: r.blob }));
   } else {
@@ -149,5 +151,18 @@ function check(ok, msg) { console.log(`${ok ? "PASS" : "FAIL"} ${msg}`); if (!ok
   A.w.dispatchEvent(new A.w.Event("online"));
   await sleep(800);
   check(A.w.BOBO.store.listProfiles().length === 2, "A now also has 小美");
+
+  // 匿名使用摘要: the phones of one family send the same scrambled family number (TY 2026-12-25).
+  [...C.doc.querySelectorAll('[data-act="use-profile"]')].find((b) => b.textContent.includes("小明")).dispatchEvent(new C.w.MouseEvent("click", { bubbles: true }));
+  act(A, "home"); // the summary goes out on the home screen
+  await sleep(300);
+  const devOf = (d) => JSON.parse(d.w.localStorage.getItem("bobo.analytics.v1")).deviceId;
+  const last = (d) => usage.filter((r) => r.p_device === devOf(d) && r.p_family).pop() || {};
+  check(!("p_family" in usage[0]), "A's first summary, before the family code, has no family number");
+  check(last(A).p_family && last(A).p_family === last(B).p_family && last(A).p_family === last(C).p_family, "A, B and C send the same family number");
+  check(last(A).p_child && last(A).p_child === last(B).p_child && last(A).p_child === last(C).p_child, "小明 has the same child number on all three phones");
+  check(new Set([A, B, C].map(devOf)).size === 3, "they are still three phones");
+  const wire = JSON.stringify(usage);
+  check(![code, code.replace(/-/g, ""), "小明", "小美", kid].some((bit) => wire.includes(bit)), "no code, name or child id in what was sent");
   process.exit();
 })().catch((err) => { console.log("CRASH", err); process.exit(1); });

@@ -154,3 +154,134 @@ test("a server without the new counts yet still gets the row", async () => {
   assert.equal("p_explore" in calls[calls.length - 1], false);
   assert.equal(calls[calls.length - 1].p_zhuyin, 0);
 });
+
+// ---------- families (TY 2026-12-25: 同一個家庭碼的算同一個家庭) ----------
+
+const { webcrypto } = require("node:crypto");
+const { makeCrypto } = require("../js/sync.js");
+
+const CODE = "ABCD-EFGH-JK23";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+// One phone. `box.code` is its family code now ("" = none); reopen() opens the app again.
+function phone(opts) {
+  const o = opts || {};
+  const crypto = makeCrypto(webcrypto);
+  const box = { code: o.code || "", calls: [], at: "2026-12-17T02:00:00Z", online: true, knows: o.knows || (() => true), storage: memory() };
+  box.reopen = () => {
+    box.analytics = createAnalytics({
+      storage: box.storage,
+      now: () => new Date(box.at),
+      fetch: (url, options) => {
+        if (!box.online) return Promise.reject(new Error("offline"));
+        const body = JSON.parse(options.body);
+        box.calls.push(body);
+        return Promise.resolve(box.knows(body) ? { ok: true, status: 204 } : { ok: false, status: 404 });
+      },
+      family: () => {
+        const code = box.code;
+        return code ? crypto.usageId(code).then((family) => ({ family, child: (id) => crypto.usageId(code, id) })) : null;
+      },
+    });
+    return box.analytics;
+  };
+  box.reopen().noteProfile(o.child || "kid-1");
+  return box;
+}
+
+test("two phones with the same family code send the same family and child numbers, and never the code", async () => {
+  const a = phone({ code: CODE });
+  const b = phone({ code: "abcdefghjk23" });
+  const c = phone({ code: "ABCD-EFGH-JK24" });
+  await Promise.all([a, b, c].map((box) => box.analytics.flush()));
+  const [x, y, z] = [a, b, c].map((box) => box.calls[0]);
+  assert.match(x.p_family, UUID);
+  assert.match(x.p_child, UUID);
+  assert.equal(x.p_family, y.p_family);
+  assert.equal(x.p_child, y.p_child);
+  assert.notEqual(x.p_device, y.p_device);
+  assert.notEqual(x.p_family, z.p_family);
+  assert.notEqual(x.p_child, z.p_child);
+  assert.notEqual(x.p_family, x.p_child);
+  const sent = JSON.stringify([x, y]);
+  ["ABCD", "abcd-efgh", "abcdefghjk23", "kid-1"].forEach((bit) => assert.equal(sent.includes(bit), false, bit));
+  const syncKey = await makeCrypto(webcrypto).familyId(CODE);
+  assert.equal(syncKey.startsWith(x.p_family.replace(/-/g, "")), false, "not the key of the synced data");
+});
+
+test("a phone without a family code sends exactly what it sent before", async () => {
+  const box = phone();
+  await box.analytics.flush();
+  assert.deepEqual(Object.keys(box.calls[0]), KEYS);
+});
+
+test("joining a family sends the kept days again with the family number, once; leaving sends nothing more", async () => {
+  const box = phone();
+  await box.analytics.flush();
+  box.at = "2026-12-18T02:00:00Z";
+  await box.analytics.flush();
+  assert.equal(box.calls.length, 2);
+  box.code = CODE;
+  await box.analytics.flush();
+  assert.deepEqual(box.calls.slice(2).map((row) => [row.p_date, UUID.test(row.p_family)]), [["2026-12-17", true], ["2026-12-18", true]]);
+  await box.analytics.flush();
+  box.reopen().noteProfile("kid-1");
+  await box.analytics.flush();
+  assert.equal(box.calls.length, 4, "not again after reopening");
+  box.code = "";
+  await box.analytics.flush();
+  assert.equal(box.calls.length, 4);
+});
+
+test("a child who takes the family's child id on joining keeps the same row", async () => {
+  const box = phone();
+  await box.analytics.flush();
+  box.analytics.moveProfile("kid-1", "family-kid");
+  box.analytics.noteProfile("family-kid");
+  box.code = CODE;
+  await box.analytics.flush();
+  assert.equal(box.calls.length, 2);
+  assert.equal(box.calls[1].p_profile, box.calls[0].p_profile);
+  assert.equal(box.calls[1].p_child, await makeCrypto(webcrypto).usageId(CODE, "family-kid"));
+});
+
+test("a server without the family numbers yet still gets every count; tried again when the app reopens", async () => {
+  const box = phone({ code: CODE, knows: (body) => !("p_family" in body) && !("p_child" in body) });
+  box.analytics.enqueue({ itemId: "a", category: "math" });
+  assert.equal(await box.analytics.flush(), true);
+  assert.equal(box.calls.length, 2);
+  assert.deepEqual(Object.keys(box.calls[1]), KEYS);
+  assert.equal(box.calls[1].p_math, 1);
+  await box.analytics.flush();
+  assert.equal(box.calls.length, 2, "nothing new, nothing sent");
+  box.analytics.enqueue({ itemId: "b", category: "math" });
+  await box.analytics.flush();
+  assert.deepEqual(Object.keys(box.calls[2]), KEYS);
+  box.knows = () => true;
+  box.reopen().noteProfile("kid-1");
+  await box.analytics.flush();
+  assert.equal(box.calls.length, 4);
+  assert.match(box.calls[3].p_family, UUID);
+  assert.equal(box.calls[3].p_math, 2);
+});
+
+test("offline with a family code: the row waits, then goes out with the family number", async () => {
+  const box = phone({ code: CODE });
+  box.online = false;
+  assert.equal(await box.analytics.flush(), false);
+  box.online = true;
+  assert.equal(await box.analytics.flush(), true);
+  assert.match(box.calls[0].p_family, UUID);
+});
+
+test("when the family number cannot be made, the counts still go out", async () => {
+  const calls = [];
+  const analytics = createAnalytics({
+    storage: memory(),
+    fetch: (url, options) => { calls.push(JSON.parse(options.body)); return Promise.resolve({ ok: true, status: 204 }); },
+    family: () => Promise.reject(new Error("no crypto")),
+  });
+  analytics.noteProfile("kid-1");
+  assert.equal(await analytics.flush(), true);
+  assert.deepEqual(Object.keys(calls[0]), KEYS);
+});
