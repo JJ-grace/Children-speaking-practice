@@ -23,7 +23,7 @@ from pathlib import Path
 import edge_tts
 
 VOICE = "zh-TW-HsiaoChenNeural"
-RATE = "-12%"
+RATE = "-3%"
 # 學英文: a line keyed "en:<text>" is English, recorded in an en-US voice (TY picked Jenny,
 # 2026-12-23), a little slower, at the same loudness as the Chinese lines.
 ENGLISH_PREFIX = "en:"
@@ -66,7 +66,7 @@ HOLD_RATE = "-50%"
 ONSET_BOOST = {"ㄏ": 12}
 # Symbols whose slow reading did not sound right to TY get another text or rate instead.
 # ㄆ said slowly sounded like ㄊ; he picked 「ㄆㄜ」 at the usual rate. ㄈ is read ㄈㄜ (2026-12-20).
-SLOW_SOURCE = {"ㄆ": ("ㄆㄜ", RATE), "ㄈ": ("ㄈㄜ", RATE)}
+SLOW_SOURCE = {"ㄆ": ("ㄆㄜ", "-12%"), "ㄈ": ("ㄈㄜ", "-12%")}
 # Symbols whose hiss is taken from another syllable: (text, seconds, dB). TY wanted the hiss
 # of ㄈ to sound like ㄈㄨ and picked the hiss of 夫, held to 0.18 s and raised 24 dB, in front
 # of the vowel of ㄈㄜ (2026-12-20).
@@ -100,6 +100,7 @@ READ_AS = {
     "咖哩": "咖里",  # voice said ㄌㄧ; ㄎㄚ ㄌㄧˇ
     "長毛象": "常毛象",  # voice said ㄓㄤˇ; ㄔㄤˊ ㄇㄠˊ ㄒㄧㄤˋ
     "一起數": "一起鼠",  # voice said ㄕㄨˋ (compared with 鼠 and 樹 in the same line); ㄧˋ ㄑㄧˇ ㄕㄨˇ
+    "橫的": "恆的",  # voice did not say ㄏㄥˊ (compared with 恆 and 衡 in the same line); ㄏㄥˊ ˙ㄉㄜ
     # 小小探險家, compared with 掌 and 常 in the same lines: the voice said 長 as ㄔㄤˊ here; ㄓㄤˇ
     "長在土": "掌在土",
     "先長後腳": "先掌後腳",
