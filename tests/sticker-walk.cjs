@@ -68,7 +68,7 @@ const rewards = () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`
   check(await until(() => q(".coll-panel-stickers")), "with stickers waiting, 收藏 opens on the 貼紙 tab");
   check(doc.querySelectorAll(".coll-tab").length === 3 && !!q(".coll-tab-pets .coll-face") && !!q(".coll-tab-dress .ico-hat") && !!q(".coll-tab-stickers .ico-sticker"), "three tabs: the friend's face, a hat, a sticker");
   check(q(".coll-tab.on").classList.contains("coll-tab-stickers"), "the 貼紙 tab is the open, bigger one");
-  check(await until(() => spoken.includes(book.lines.fresh)), "「有新貼紙！按一下，貼上去。」");
+  check(await until(() => spoken.includes(book.lines.fresh)), "「有新貼紙，按一下貼上去！」");
   check(doc.querySelectorAll(".book-page .book-spot").length === 6 && !!q(".book-page svg.book-scene"), "page 1 is a picture with six places");
   check(doc.querySelectorAll(".book-spot.on").length === 3, "the three stuck before show on the picture");
   check(!!q('.book-spot.target[data-act="stick"]') && !!q('.book-tray[data-act="stick"]'), "the next sticker glows on its place and waits in the tray");
@@ -83,7 +83,7 @@ const rewards = () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`
   click(".book-tray");
   check(await until(() => q(".page-done")), "the sixth fills the page: the friend dances");
   check(rewards().coins === 20 && rewards().stickerPages.includes("fruit"), "and gives 20 coins once");
-  check(await until(() => spoken.includes(book.lines.pageDone)), "「這一頁貼滿了！給你二十個金幣。」");
+  check(await until(() => spoken.includes(book.lines.pageDone)), "「這一頁貼滿了，給你二十個金幣！」");
   check(!!q('.page-done [data-act="book-next"] .ico-next'), "a big arrow button, no words needed");
 
   click('[data-act="book-next"]');

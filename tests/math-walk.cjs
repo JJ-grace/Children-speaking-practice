@@ -53,6 +53,17 @@ async function until(fn, ms = 6000) {
   return false;
 }
 
+// The rules of css/app.css that give a width (or a largest one), outside of @media.
+const widths = fs.readFileSync(path.join(repo, "css/app.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/@(?:media|keyframes|supports)[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "")
+  .split("}").map((rule) => rule.split("{")).filter(([names, body]) => body && /(?:^|[;\s])(?:max-)?width:(?!\s*auto)/.test(body)).map(([names]) => names.trim()).filter((names) => names && !/::/.test(names));
+const unsized = new Set();
+// A picture without a size of its own is shown as big as the file (a bird over the whole screen,
+// TY, 2026-12-25: 「這頁壞了」).
+function checkPictures(p, kind) {
+  p.all('[data-screen="math-play"] img, [data-screen="math-play"] .mt-stage svg').forEach((el) => {
+    if (!el.hasAttribute("width") && !widths.some((names) => el.matches(names))) unsized.add(`${kind}: ${el.parentElement.className || el.parentElement.nodeName} > ${el.nodeName} ${el.getAttribute("class") || ""}`);
+  });
+}
 // What a child who looks at the screen would tap.
 function rightAnswer(p, kind) {
   const ask = p.q(".mt-ask").textContent;
@@ -102,7 +113,7 @@ function rightAnswer(p, kind) {
     }
   }
   if (kind === "view") {
-    const pile = logic.piles().find(({ heights }) => clean(p.q(".mt-view .mt-moving svg").innerHTML) === clean(inside(art.pile(heights, logic.blocksOf(heights)))));
+    const pile = logic.piles().find(({ heights }) => clean(p.q(".mt-view > svg").innerHTML) === clean(inside(art.pile(heights, logic.blocksOf(heights)))));
     return find((el) => clean(svgIn(el)) === clean(inside(art.topView(pile.heights))));
   }
   if (kind === "fill") {
@@ -231,6 +242,8 @@ async function playRound(p, stopAt, sumsRight) {
     const kind = view.dataset.step;
     kinds.push(kind);
     const title = view.querySelector(".progress").innerHTML;
+    let right = "";
+    checkPictures(p, kind);
     if (["touch", "queue", "train", "stack", "join"].includes(kind)) {
       const n = p.all('[data-act="mt-touch"]').length;
       if (kind === "queue" || kind === "train") {
@@ -246,41 +259,54 @@ async function playRound(p, stopAt, sumsRight) {
       for (let i = 0; i < b; i += 1) { p.tap(p.all('[data-act="mt-touch"]')[a - 1 - i]); if (!i && b > 1) p.tap(p.all('[data-act="mt-touch"]')[a - 1]); await sleep(4); }
       check(p.q('[data-screen="math-play"]').dataset.phase === "feedback" && p.all(".mt-thing.eaten").length === b && p.q(".mt-eq .got").textContent === String(a - b), `eat: ${b} eaten, ${a - b} left, then it goes on by itself`);
     } else {
-      const right = rightAnswer(p, kind);
+      right = rightAnswer(p, kind);
       const cards = p.all('[data-act="mt-pick"]');
+      if (kind === "sudo" && !p.q('[data-act="mt-pick"].hinted') && !acted.has(kind)) {
+        acted.add(kind);
+        const lit = () => p.all(".mt-table .mt-slot").map((el, i) => (el.classList.contains("lit") ? i : -1)).filter((i) => i >= 0);
+        const size = Math.sqrt(p.all(".mt-table .mt-slot").length);
+        check(await until(() => lit().length === size && lit()[1] - lit()[0] === 1, 1200), "sudo: the row lights up while it is said");
+        check(await until(() => lit().length === size && lit()[1] - lit()[0] === size, 2600), "sudo: then the column");
+        check(await until(() => !lit().length, 2600), "sudo: then the light goes out");
+      }
       if (["count", "match", "next", "blocks", "fill", "sum", "minus"].includes(kind) && !p.q('[data-act="mt-pick"].hinted')) counts.add(cards.length);
       check(cards.filter((el) => el.dataset.value === right).length === 1, `${kind}: the right answer is there once (${right})`);
-      if (!missed && !(sumsRight && (kind === "sum" || kind === "minus")) && !cards.some((el) => el.classList.contains("hinted"))) {
-        missed = true;
-        const before = p.coins();
-        p.tap(cards.find((el) => el.dataset.value !== right));
-        check(!!p.q('[data-act="mt-pick"].miss'), `${kind}: a wrong tap is marked`);
-        check(p.coins() === before, "no coin for a wrong tap");
-      }
-      p.tap(p.all('[data-act="mt-pick"]').find((el) => el.dataset.value === right));
-      check(p.q('[data-screen="math-play"]').dataset.phase === "feedback" && (kind === "next" || !!p.q('[data-act="mt-pick"].ok')), `${kind}: the right tap is green`);
+      const before = p.coins();
+      const guided = cards.some((el) => el.classList.contains("hinted"));
+      const wrong = !missed && !guided && !(sumsRight && (kind === "sum" || kind === "minus"));
+      if (wrong) missed = true;
+      p.tap(cards.find((el) => (el.dataset.value === right) !== wrong));
+      check(p.coins() === before + (wrong || guided ? 0 : 1), `${kind}: a coin for the right answer only`);
+      checkPictures(p, `${kind} answered`);
     }
-    if (movies.has({ type: kind }) && p.q('[data-screen="math-play"]').dataset.phase === "feedback") {
-      // The answer is acted out, and its last picture stays until ➡️.
-      const replays = () => /再看一次/.test(p.q('[data-act="mt-again"]').textContent);
-      const picture = () => p.q(".mt-stage").innerHTML;
-      check(replays(), `${kind}: 再看一次 instead of 再聽一次`);
+    if (movies.has({ type: kind })) {
+      // Like 小小探險家: straight to the page that explains it, which stays until ➡️.
+      const explain = p.q(".mt-explain");
+      check(!!explain && explain.dataset.phase === "reveal" && !p.q('[data-act="mt-pick"]'), `${kind}: any tap goes straight to the page that explains it`);
+      const shown = explain.querySelector(".mt-right");
+      check(shown ? !!shown.querySelector("svg, img, b") && (!["count", "next", "blocks", "fill", "sum", "minus"].includes(kind) || shown.textContent === right) : ["gap", "sudo"].includes(kind) && explain.querySelectorAll(".mt-why .mt-sc").length >= 2, `${kind}: that page shows the right answer`);
+      const buttons = p.all(".btn-row button").map((el) => el.textContent.trim());
+      check(buttons.join() === "再看一次,下一題" && p.all(".btn-row button svg").length === 2, `${kind}: 再看一次 and 下一題, each with a picture`);
+      p.click('[data-act="mt-next"]');
+      check(!!p.q(".mt-explain") && p.q('[data-screen="math-play"] .progress').innerHTML === title, `${kind}: a second quick tap does not skip the page`);
       if (!acted.has(kind)) {
         acted.add(kind);
+        const picture = () => p.q(".mt-stage").innerHTML;
         const from = picture();
         check(await until(() => picture() !== from, 2500), `${kind}: the picture moves`);
-        const still = async () => { for (let i = 0, last = ""; i < 40; i += 1) { const now = picture(); if (now === last) return true; last = now; await sleep(1100); } return false; };
-        check(await still(), `${kind}: it comes to an end`);
-        check(p.q('[data-screen="math-play"]').dataset.phase === "feedback", `${kind}: it stays, nothing goes on by itself`);
+        const over = () => until(() => !!p.q(".mt-explain.told .ex-go.told"), 20000);
+        check(await over(), `${kind}: once all is said the arrow bounces`);
+        await sleep(1700);
+        check(!!p.q(".mt-explain"), `${kind}: it stays, nothing goes on by itself`);
         const end = picture();
         p.click('[data-act="mt-again"]');
-        check(await until(() => picture() !== end, 1500) && await still(), `${kind}: 再看一次 plays it again`);
-        if (kind === "fill") {
-          const n = Number(p.q('[data-act="mt-pick"].ok').dataset.value);
-          check(p.all(".mt-moving text").map((el) => Number(el.textContent)).sort((x, y) => x - y).join() === Array.from({ length: n }, (_, i) => i + 1).join(), "fill: at the end every number can be seen");
-        }
-        if (kind === "view") check(!!p.q(".mt-view.flat"), "view: it ends seen from above");
-      }
+        check(await until(() => picture() !== end && !p.q(".ex-go.told"), 1500) && await over() && picture() === end, `${kind}: 再看一次 plays it again`);
+        if (kind === "gap" || kind === "sudo") check(p.all(".mt-why .mt-sc.out").length === p.all(".mt-why .mt-sc").length - 1 && p.all(".mt-why .mt-sc").findIndex((el) => el.classList.contains("ok")) === Number(right), `${kind}: the ones that cannot be it are crossed out, the right one is left`);
+        if (kind === "who") check(p.all(".mt-cards .out").length === p.all(".mt-cards .mt-sc").length - 1 && !!p.q(".mt-cards .ok"), "who: the clues leave one");
+        if (kind === "count") check(p.all(".mt-scene .mt-count").map((el) => Number(el.textContent)).sort((x, y) => x - y).pop() === Number(right), "count: every thing has its number");
+        if (kind === "sum" || kind === "minus") check(p.q(".mt-scene .mt-eq .got").textContent === right, `${kind}: the sum is filled in`);
+        if (kind === "fill") check(p.all(".mt-moving text").map((el) => Number(el.textContent)).sort((x, y) => x - y).join() === Array.from({ length: Number(right) }, (_, i) => i + 1).join(), "fill: at the end every number can be seen");
+      } else await sleep(1000);
       p.click('[data-act="mt-next"]');
     }
     await until(() => !p.q('[data-screen="math-play"]') || p.q('[data-screen="math-play"]').dataset.phase === "done" || p.q('[data-screen="math-play"] .progress').innerHTML !== title);
@@ -321,7 +347,7 @@ async function playRound(p, stopAt, sumsRight) {
     p.click('[data-act="mt-open"]');
     const f = await playRound(p);
     check(kinds.every((kind) => f.kinds.includes(kind)), `${name}: ${f.kinds.join(", ")}`);
-    check(p.spoken.includes(`${name}完成了！你好棒！`), `${name} has its own last line`);
+    check(p.spoken.includes(`你好棒，${name}的題目做完了！`), `${name} has its own last line`);
   }
   check(p.meta().mathNext === "count", "after the six kinds it starts again");
   const seen = new Set();
@@ -337,7 +363,7 @@ async function playRound(p, stopAt, sumsRight) {
     e.kinds.forEach((kind) => seen.add(kind));
     check([...e.counts].join() === cards, `level ${level} has ${cards} cards`);
   }
-  check(p.spoken.includes("這一輪數學完成了！你好棒！"), "a mixed round has its own last line");
+  check(p.spoken.includes("你好棒，這一輪數學做完了！"), "a mixed round has its own last line");
   check((p.meta().mathKnown || []).filter((key) => key.startsWith("add-ok")).length === 2, "two rounds of additions right at the first try leave two marks");
   check((p.meta().mathKnown || []).filter((key) => key.startsWith("sub-ok")).length === 2, "then 減法 comes, and two rounds of it leave two marks");
   check(["addten", "subten"].every((key) => p.meta().mathMet.includes(key)), "then 困難 goes past ten, both ways");
@@ -353,10 +379,11 @@ async function playRound(p, stopAt, sumsRight) {
   p.click('[data-act="mt-open"]');
   const less = await playRound(p);
   check([...new Set(less.kinds)].join() === "eat,minus" && [...less.counts].join() === "2", `減法: ${less.kinds.join(", ")}`);
-  check(p.spoken.includes("減法完成了！你好棒！") && p.meta().mathNext === "count", "減法 has its own last line, then it starts again");
+  check(p.spoken.includes("你好棒，減法的題目做完了！") && p.meta().mathNext === "count", "減法 has its own last line, then it starts again");
   const hard = logic.HARD.map((idea) => idea.key);
   check(hard.filter((kind) => seen.has(kind)).length >= 6, `the harder logic questions come at the harder levels too: ${[...seen].join(", ")}`);
   check((p.meta().mathRounds || []).length >= 5, "the rounds are scored for 自動");
+  check(!unsized.size, `every picture of a question has a size of its own ${[...unsized].join(" | ")}`);
   const parent = p.doc.createElement("button");
   parent.dataset.act = "parent";
   p.doc.getElementById("app").appendChild(parent);

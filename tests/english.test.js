@@ -109,7 +109,7 @@ test("saying: judged generously; a miss is always 跟我說 and the English (TY:
   assert.equal(english.judgeSay("6", "seven").level, "try");
   const step = { type: "say", sym: "C" };
   assert.deepEqual(english.respond(step, { level: "try" }, 1, { then: "listen" }).lines, ["跟我說", "en:C"]);
-  assert.deepEqual(english.respond(step, { level: "try" }, 3, { then: "advance" }).lines, ["這是", "en:C", "你很努力囉！我們看下一個。"]);
+  assert.deepEqual(english.respond(step, { level: "try" }, 3, { then: "advance" }).lines, ["這是", "en:C", "你很努力喔，我們看下一個！"]);
   assert.deepEqual(english.respond(step, { level: "got-it" }, 0, { then: "advance" }), { lines: ["你說對了！", "en:C"], then: "next", own: true });
   assert.equal(english.respond(step, { level: "got-it" }, 2, { then: "advance" }).own, false, "said after hearing it twice is not alone");
   assert.deepEqual(english.againLines(step), ["跟我說", "en:C"]);
@@ -196,7 +196,7 @@ test("中等 and 困難 mix letters and numbers at random in one round; 簡單 k
 });
 
 test("a mixed round's ending is its own, and recorded", () => {
-  assert.equal(english.doneLine({ deck: "mixed" }), "這一輪英文完成了！你好棒！");
+  assert.equal(english.doneLine({ deck: "mixed" }), "你好棒，這一輪英文練完了！");
   assert.equal(english.doneLine({ deck: "numbers" }), english.LINES.doneNum);
   const said = JSON.parse(fs.readFileSync(path.join(repo, "audio", "manifest.json"), "utf8")).byText;
   assert.ok(said[english.LINES.doneMixed]);

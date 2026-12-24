@@ -6,17 +6,17 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function (logic) {
   // The answers of 學數學 explained by a short animation (TY, 2026-12-24 and 25: 「從上面看的解答
   // 可以用動畫解釋嗎」「這個說明也要動畫」「說明加上動畫」「全部都加動畫」). Each one acts out why it is
-  // that answer. It plays after the right answer, when the answer is shown, and when a new kind is
-  // taught, then stays on its last picture until ➡️.
+  // that answer, on a page of its own after any answer (js/app.js mtExplain), then stays on its last
+  // picture until ➡️.
   //
   // movie(step, says, slow) is a list of scenes, one after another:
   //   ms    how long the scene moves, rest: how long it then stands still
   //   at    p (0 to 1) => what changes in the state, drawn at every frame (js/app.js mtMoving)
   //   set   or: what changes in the state, drawn once (CSS moves it)
   //   say   the lines said meanwhile; the next scene waits for both
-  // says: { answer, show } the lines of js/math.js. slow: the answer had to be shown, so it is also
-  // counted aloud; after a right answer the same goes by quickly. The state after the last scene
-  // is what stays.
+  // says: { answer, show, why } the lines of js/math.js (why: the rule of the row, then of the column). slow: after a wrong tap, or when it is watched
+  // again, it is also counted aloud; after a right answer the same goes by quickly. The state after
+  // the last scene is what stays.
   const smooth = (p) => (1 - Math.cos(Math.PI * p)) / 2;
   const fall = (p) => Math.max(0.01, p * p);
 
@@ -80,8 +80,8 @@
   // The gap in a table: its row, its column, then what is left goes in.
   const table = (step, says) => [
     { set: { row: false, col: false, out: [], in: false }, ms: 150 },
-    { set: { row: true, out: wrongIn(step, rowOf) }, ms: 800 },
-    { set: { row: false, col: true, out: together(wrongIn(step, rowOf), wrongIn(step, colOf)) }, ms: 800 },
+    { set: { row: true, out: wrongIn(step, rowOf) }, ms: 800, say: says.why.slice(0, 1).filter(Boolean) },
+    { set: { row: false, col: true, out: together(wrongIn(step, rowOf), wrongIn(step, colOf)) }, ms: 800, say: says.why.slice(1).filter(Boolean) },
     { set: { col: false, in: true }, ms: 400, say: says.answer },
   ];
   // Longest, highest: a line at the end of the one that is meant, across all of them.
@@ -105,7 +105,7 @@
       for (let count = 0; count < step.n; count += 1) {
         scenes.push({ ms: 440, rest: 160, at: (p) => (p < 1 ? { count, drop: fall(p) } : { count: count + 1, drop: 0 }), say: says.show.slice(count, count + 1) });
       }
-      if (step.teach) return scenes.concat({ ms: 300, at: (p) => ({ room: 1 - p }) });
+      if (step.teach) return scenes.concat({ ms: 300, at: (p) => ({ room: 1 - p }), say: says.show.slice(-1) });
       return scenes.concat({ ms: 0, rest: 700, at: () => ({}), say: says.show.slice(-1) }, { ms: 800, at: (p) => ({ open: smooth(p) }) });
     },
     // The folded paper opens along the fold: the other half brings its holes, just as far from it.
@@ -211,5 +211,16 @@
   // How long it takes without the voice.
   const lasts = (step, says, slow) => movie(step, says, slow).reduce((sum, scene) => sum + (scene.ms || 0) + (scene.rest || 0), 0);
 
-  return { MOVIES, TYPES: Object.keys(MOVIES), has, movie, last, lasts, unitOf, turnsBack, weights, wrongIn, wrongBy, placeOf, rowOf, colOf };
+  // Where to look while the question is said (TY, 2026-12-25: 「題目說明不清楚 小朋友很難理解」):
+  // at (ms after it starts, measured in the recordings) the row or the column of the gap lights up.
+  // After the last one both keep a soft ground. js/app.js mtLight.
+  function lights(step) {
+    if (step.type === "sudo") {
+      return step.teach ? [{ at: 1100, row: true }, { at: 1650, col: true }, { at: 2500 }] : [{ at: 150, row: true }, { at: 1850, col: true }, { at: 3700 }];
+    }
+    if (step.type === "gap") return [{ at: 150, row: true }, { at: 700, col: true }, { at: 1400 }];
+    return [];
+  }
+
+  return { MOVIES, TYPES: Object.keys(MOVIES), has, movie, last, lasts, lights, unitOf, turnsBack, weights, wrongIn, wrongBy, placeOf, rowOf, colOf };
 });

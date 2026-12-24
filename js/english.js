@@ -74,15 +74,15 @@
     gotMeet: "你說得好棒！",
     gotSay: "你說對了！",
     sayAsk: "這是什麼？用英文說說看。",
-    effort: "你很努力囉！我們看下一個。",
+    effort: "你很努力喔，我們看下一個！",
     caseAsk: "這是大寫的",
     caseWhere: "小寫的在哪裡？",
     howMany: "數一數，有幾個？",
     countAgain: "再數一數。",
     tap: "按下麥克風，說給我聽。",
-    done: "這一組字母學會了！你好棒！",
-    doneNum: "這一組數字學會了！你好棒！",
-    doneMixed: "這一輪英文完成了！你好棒！",
+    done: "你好棒，這一組字母練完了！",
+    doneNum: "你好棒，這一組數字練完了！",
+    doneMixed: "你好棒，這一輪英文練完了！",
   };
 
   // What Jenny says: only the letter (A) or the number (three).

@@ -104,7 +104,7 @@ async function playRound() {
   check(decks.size === 3, `中等: three groups in one round (${mid.found.map((key) => `${T().word(key).zh}/${T().DECKS[T().word(key).deck].name}`).join(", ")})`);
   check(mid.met.length === 3 && mid.cards.every((n, i) => n === (T().pairOf(mid.found[i]) ? 2 : 3)), `all three shown first, 3 pictures (${mid.cards.join()})`);
   check(!mid.found.some((key) => easy.found.includes(key)), "not the words of the round before");
-  check(spoken.includes("這一輪台語完成了！你好棒！"), "a mixed round has its own last line");
+  check(spoken.includes("你好棒，這一輪台語練完了！"), "a mixed round has its own last line");
   check(doc.querySelectorAll(".tw-done-cards img").length === 3, "three pictures at the end");
   check(metCount() === before + 2 && meta().taigi.next === "family", `2 new words kept in their groups (${before} -> ${metCount()}); 簡單's turn did not move`);
   // 困難: a parent's pick.

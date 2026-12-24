@@ -94,7 +94,7 @@ test("the day-done page's button and line say 說話練習, recorded in HsiaoChe
   const page = src.slice(src.indexOf("function renderDayDone()"), src.indexOf("function renderDayDone()") + 1600);
   assert.match(page, /data-act="extra-round">\$\{ico\("🔁", "說話練習"\)\}/);
   assert.ok(!page.includes("再練一輪"));
-  const line = "今天的練習做完了。想再玩，就按說話練習。";
+  const line = "今天的練習做完了，想再玩就按說話練習！";
   assert.equal(require("../js/pets.js").lines.dayDone, line);
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "audio", "manifest.json"), "utf8"));
   assert.ok(manifest.byText[line] && fs.existsSync(path.join(__dirname, "..", manifest.byText[line])));

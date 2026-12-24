@@ -36,15 +36,15 @@
 
   const LINES = {
     viewShow: "你看，從上面看，是這個樣子。",
-    viewAsk: "從上面看，是哪一個？",
+    viewAsk: "小鳥往下看，會看到哪一個？",
     viewRight: "從上面看，就是這樣！",
     fillShow: "你看，盒子裡還缺一塊。",
-    fillAsk: "還缺幾塊？",
+    fillAsk: "還要放幾塊，盒子才會滿？",
     overShow: "你看，疊在一起會變成這樣。",
-    overAsk: "疊起來是哪一個？",
+    overAsk: "兩張疊在一起，會變成哪一個？",
     overRight: "疊起來就是這樣！",
     foldShow: "你看，剪一個洞，打開有兩個。",
-    foldAsk: "打開會是哪一個？",
+    foldAsk: "紙剪了洞，打開來是哪一個？",
     foldRight: "打開來，兩邊一樣！",
     growShow: "你看，每次多一個。",
     more1: "每次多一個。",
@@ -60,11 +60,20 @@
     isHeavy: "它往下了，比較重喔。",
     lineRight: "排好了！",
     sudoShow: "你看，橫的直的都不一樣。",
-    sudoAsk: "都不能一樣，是哪一個？",
+    sudoAsk: "橫的這排不能一樣，直的這排也不能一樣，問號要放哪一個？",
+    // On the screen, and after a wrong tap.
+    sudoShort: "問號要放哪一個？",
     sudoRow: "橫的這一排已經有了。",
     sudoCol: "直的這一排已經有了。",
     sudoRight: "這樣就都不一樣了！",
     turnedOver: "這一個翻過來了，不是用轉的。",
+    // 缺一塊: what the row and the column of the gap have in common, said while they light up.
+    rowColor: "橫的這排，顏色都一樣。",
+    colShape: "直的這排，形狀都一樣。",
+    rowMany: "橫的這排，都一樣多。",
+    colThing: "直的這排，東西都一樣。",
+    rowTwo: "橫的這排，全部都不一樣。",
+    colTwo: "直的這排，也全部都不一樣。",
   };
   const missingLine = (n) => `還缺${zhOf(n)}塊。`;
   const glow = base.LINES.glow;
@@ -358,10 +367,20 @@
     if (step.key === "sudo") {
       const mine = step.options[at];
       const inRow = step.cells.some((cell, i) => cell && i !== step.at && Math.floor(i / step.size) === Math.floor(step.at / step.size) && same(cell, mine));
-      return [inRow ? LINES.sudoRow : LINES.sudoCol, LINES.sudoAsk];
+      return [inRow ? LINES.sudoRow : LINES.sudoCol, LINES.sudoShort];
     }
     if (step.key === "fill") return [base.LINES.countAgain].concat(ask(step));
     return (step.key === "line" ? [] : [lookAgain]).concat(ask(step));
+  }
+  // Why the answer fits: a line for the row of the gap and one for its column, null for none.
+  function why(step) {
+    if (step.key === "gap") {
+      if (step.two) return [LINES.rowTwo, LINES.colTwo];
+      return step.cells[0].k === "shape" ? [LINES.rowColor, LINES.colShape] : [LINES.rowMany, LINES.colThing];
+    }
+    if (step.key !== "sudo") return [];
+    const there = (near) => step.options.some((option) => step.cells.some((cell, i) => cell && i !== step.at && near(i) === near(step.at) && same(cell, option)));
+    return [there((i) => Math.floor(i / step.size)) ? LINES.sudoRow : null, there((i) => i % step.size) ? LINES.sudoCol : null];
   }
   // The answer is shown: a box is taken apart and the missing blocks are counted.
   function show(step) {
@@ -382,7 +401,7 @@
 
   return Object.assign({}, base, {
     HARD: IDEAS, IDEAS: base.IDEAS.concat(IDEAS), KEYS: base.KEYS.concat(KEYS), HARD_LINES: LINES, LINE_ASK,
-    make, ask, prompt, answer, miss, show, lines, pics: () => Array.from(new Set(base.pics().concat(NAMES))),
+    make, ask, prompt, answer, miss, show, why, lines, pics: () => Array.from(new Set(base.pics().concat(NAMES))),
     lineClue: clueLine, orders, holds, flipped, makeMirror, makeTwoRules,
   });
 });

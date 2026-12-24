@@ -4,7 +4,7 @@
   root.BOBO = root.BOBO || {};
   root.BOBO.flow = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
-  const EFFORT = "你很努力囉，我們下次再試。";
+  const EFFORT = "你很努力喔，我們下次再試！";
   const RETRY_AFTER = 3;
   const MODEL_LEAD = "我說一次，你跟著說：";
 
