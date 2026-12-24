@@ -1,0 +1,174 @@
+// 小小探險家 (TY, 2026-12-24: 「還是要往 社會 和 自然 想」「先做自然」「可以開發」): guess, then see and hear why.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const explore = require("../js/explore.js");
+const art = require("../js/explore-art.js");
+const played = require("../js/played.js");
+const { createStore } = require("../js/store.js");
+
+const root = path.join(__dirname, "..");
+const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
+
+function seeded(seed) {
+  let a = seed;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function everyRound(fn) {
+  const states = [{ met: [] }, { met: explore.KEYS.slice(0, 9) }, { met: explore.KEYS.slice() }];
+  for (let seed = 1; seed <= 200; seed += 1) {
+    const rng = seeded(seed);
+    explore.LEVELS.forEach((level) => states.forEach((state) => fn(explore.makeRound(level.id, state, rng), level, state)));
+  }
+}
+
+test("every question has its pictures, one right guess, and a reveal", () => {
+  assert.equal(explore.QUESTIONS.length, 23);
+  assert.equal(new Set(explore.KEYS).size, explore.KEYS.length);
+  explore.QUESTIONS.forEach((row) => {
+    const names = row.guesses || row.order;
+    assert.deepEqual(Object.keys(art.ART[row.id].guess).sort(), names.slice().sort(), row.id);
+    assert.equal(new Set(names).size, names.length, row.id);
+    if (row.guesses) assert.equal(row.guesses.filter((name) => name === row.right).length, 1, row.id);
+    if (row.turn) assert.ok(row.guesses.includes(row.turn.right) && row.turn.right !== row.right, row.id);
+    // Cards beside a scene need one; the others show everything on the cards.
+    assert.equal(Boolean(art.stage(row.id)), ["three", "two"].includes(row.layout), row.id);
+    assert.match(art.reveal(row.id), /^<svg class="ex-art" viewBox="16 0 343 150"/, row.id);
+    ["say", "ask", "now", "why", "theme", "name"].forEach((key) => assert.ok(row[key], `${row.id} ${key}`));
+    assert.ok(row.ask.length <= 14, `${row.ask} fits one line`);
+  });
+  assert.deepEqual(Object.keys(art.ART).sort(), explore.KEYS.slice().sort());
+});
+
+test("no drawing has a broken number, and every picture it uses is there", () => {
+  explore.QUESTIONS.forEach((row) => {
+    const all = [art.stage(row.id), art.reveal(row.id)].concat((row.guesses || row.order).map((name) => art.guess(row.id, name, row.layout)));
+    all.forEach((svg) => assert.doesNotMatch(svg, /NaN|undefined|Infinity/, row.id));
+  });
+  art.pictures().forEach((file) => assert.ok(fs.existsSync(path.join(root, file)), file));
+  // Whatever moves has its movement in the css.
+  const css = read("css/app.css");
+  const moves = new Set([...read("js/explore-art.js").matchAll(/move\("(ex-[a-z]+)"/g)].map((m) => m[1]));
+  moves.forEach((name) => {
+    assert.ok(css.includes(`.ex-a.${name} {`), name);
+    assert.ok(css.includes(`@keyframes ${name} {`), name);
+  });
+});
+
+test("the right guess is always among the cards; 簡單 has two, questions that say 這三個 keep all three", () => {
+  const flips = new Set();
+  const seenFirst = new Set();
+  everyRound((round, level) => {
+    assert.equal(round.steps.length, explore.ROUND);
+    assert.equal(new Set(round.steps.map((step) => step.id)).size, explore.ROUND);
+    round.steps.forEach((step) => {
+      const row = explore.byId(step.id);
+      if (step.order) {
+        assert.equal(step.right, step.order.join());
+        assert.deepEqual(step.order.slice(0, step.given).concat(step.cards).sort(), row.order.slice().sort());
+        return;
+      }
+      assert.equal(step.cards.filter((name) => name === step.right).length, 1, step.id);
+      const n = row.guesses.length;
+      assert.equal(step.cards.length, row.all ? n : Math.min(n, level.guesses), step.id);
+      if (/^(這三|三)/.test(row.say)) assert.equal(step.cards.length, 3, step.id);
+      if (row.id === "side") {
+        flips.add(`${step.flip}-${step.say.slice(0, 5)}-${step.right}`);
+        assert.deepEqual(step.cards, ["left", "right"]);
+      }
+      if (row.id === "melon") seenFirst.add(step.cards.indexOf(step.right));
+    });
+  });
+  assert.deepEqual([...flips].sort(), ["false-太陽在左邊-right", "true-太陽在右邊-left"]);
+  assert.ok(seenFirst.size > 1, "the right card is not always in the same place");
+});
+
+test("new questions come first, and nothing comes back soon (TY: 才剛玩完沒多久 又重複出題)", () => {
+  assert.ok(played.LISTS.includes("explore"));
+  explore.LEVELS.forEach((level) => {
+    for (let seed = 1; seed <= 30; seed += 1) {
+      const rng = seeded(seed);
+      let met = [];
+      let times = {};
+      const asked = [];
+      for (let round = 0; round < 12; round += 1) {
+        const ids = explore.makeRound(level.id, { met, times }, rng).steps.map((step) => step.id);
+        ids.forEach((id, i) => {
+          const ago = asked.length - asked.lastIndexOf(id);
+          if (asked.includes(id)) assert.ok(ago > 7, `${id} again after ${ago} (level ${level.id}, round ${round})`);
+          times = Object.assign({}, times, { [id]: 1000 + round * 10 + i });
+          asked.push(id);
+        });
+        met = Array.from(new Set(met.concat(ids)));
+        // The first rounds bring only new ones.
+        if (round < 3) assert.equal(met.length, (round + 1) * 5, `level ${level.id} round ${round}`);
+      }
+    }
+  });
+});
+
+test("簡單 asks the easy ones first, 困難 the hard ones", () => {
+  const share = (id, level) => {
+    let sum = 0;
+    for (let seed = 1; seed <= 50; seed += 1) sum += explore.makeRound(id, {}, seeded(seed)).steps.filter((step) => explore.byId(step.id).level === level).length;
+    return sum / 50;
+  };
+  assert.equal(share(1, 1), 3);
+  assert.equal(share(1, 3), 0);
+  assert.equal(share(3, 3), 3);
+  assert.equal(share(3, 1), 0);
+});
+
+test("every guess gets the same reveal and nothing says it was wrong; a right one hears 你猜對了", () => {
+  const step = explore.makeStep("melon", explore.LEVELS[1], seeded(1));
+  assert.equal(explore.isRight(step, "melon"), true);
+  assert.equal(explore.isRight(step, "none"), false);
+  assert.deepEqual(explore.revealLines(step, false), ["西瓜浮起來了！", "大的不一定會沉，小的不一定會浮。"]);
+  assert.deepEqual(explore.revealLines(step, true), ["西瓜浮起來了！", "你猜對了！", "大的不一定會沉，小的不一定會浮。"]);
+  explore.lines().forEach((line) => assert.doesNotMatch(line, /錯|不對|答案不是/, line));
+  const order = explore.makeStep("butterfly", explore.LEVELS[2], seeded(1));
+  assert.equal(explore.isRight(order, ["eggs", "caterpillar", "pupa", "butterfly"]), true);
+  assert.equal(explore.isRight(order, ["eggs", "pupa", "caterpillar", "butterfly"]), false);
+});
+
+test("every line is recorded in HsiaoChen (TY: 你新增題目都要連錄音一起做完)", () => {
+  const manifest = JSON.parse(read("audio/manifest.json"));
+  explore.lines().forEach((line) => assert.ok(manifest.byText[line] && fs.existsSync(path.join(root, manifest.byText[line])), line));
+});
+
+test("自動 goes up after two good rounds and down after a poor one", () => {
+  const good = (level) => ({ level, right: 4, total: 5 });
+  assert.equal(explore.nextAutoLevel(1, [good(1)]), 1);
+  assert.equal(explore.nextAutoLevel(1, [good(1), good(1)]), 2);
+  assert.equal(explore.nextAutoLevel(2, [good(1), good(2)]), 2);
+  assert.equal(explore.nextAutoLevel(3, [good(3), good(3)]), 3);
+  assert.equal(explore.nextAutoLevel(2, [{ level: 2, right: 1, total: 5 }]), 1);
+  assert.equal(explore.nextAutoLevel(1, [{ level: 1, right: 0, total: 5 }]), 1);
+});
+
+test("the child's record survives a refresh and joins across phones", () => {
+  const box = new Map();
+  const storage = { getItem: (k) => (box.has(k) ? box.get(k) : null), setItem: (k, v) => box.set(k, String(v)), removeItem: (k) => box.delete(k), key: (i) => [...box.keys()][i], get length() { return box.size; } };
+  const store = createStore(storage);
+  store.ensureProfiles();
+  store.setActive(store.addProfile("小明", "🍊").id);
+  const meta = store.loadMeta();
+  assert.deepEqual([meta.exploreMet, meta.exploreKnown, meta.exploreLevelPick, meta.exploreAuto], [[], [], 0, 0]);
+  Object.assign(meta, { exploreMet: ["melon", "side"], exploreKnown: ["melon"], exploreLevelPick: 2, exploreAuto: 3, exploreRounds: [{ level: 2, right: 4, total: 5 }] });
+  store.saveMeta(meta);
+  const again = store.loadMeta();
+  ["exploreMet", "exploreKnown", "exploreLevelPick", "exploreAuto", "exploreRounds"].forEach((key) => assert.deepEqual(again[key], meta[key], key));
+  const sync = require("../js/sync.js");
+  const a = sync.absorb("meta", null, { exploreMet: ["melon"], exploreKnown: ["melon"], played: { explore: { melon: 100 } } }, "A", 1000);
+  const b = sync.absorb("meta", null, { exploreMet: ["side"], exploreKnown: [], played: { explore: { melon: 200 } } }, "B", 2000);
+  const both = sync.value("meta", sync.merge("meta", a, b, 3000));
+  assert.deepEqual(both.exploreMet.slice().sort(), ["melon", "side"]);
+  assert.deepEqual(both.exploreKnown, ["melon"]);
+  assert.equal(both.played.explore.melon, 200);
+});

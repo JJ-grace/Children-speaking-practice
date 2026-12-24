@@ -1,0 +1,163 @@
+// Walk through 小小探險家 in a simulated phone (jsdom): the amber button on the home screen goes straight
+// into a round; every question is guessed, some right and some not, and always shows the same
+// reveal; 排排看 with a picture taken back; a refresh halfway; the page in 家長.
+// Needs jsdom: npm install --prefix /tmp/jsd jsdom@24 (or set JSDOM_PATH). Run: node tests/explore-walk.cjs
+// SHOTS=<folder> also writes each screen as html, to look at.
+const fs = require("fs");
+const path = require("path");
+const { JSDOM } = require(process.env.JSDOM_PATH || "/tmp/jsd/node_modules/jsdom");
+const repo = path.join(__dirname, "..");
+const html = fs.readFileSync(path.join(repo, "index.html"), "utf8");
+const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
+const manifest = JSON.parse(fs.readFileSync(path.join(repo, "audio/manifest.json"), "utf8"));
+const textOf = Object.fromEntries(Object.keys(manifest.byText).map((text) => [manifest.byText[text], text]));
+const explore = require("../js/explore.js");
+const kid = "k1abc-exp001";
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function check(ok, msg) { console.log(`${ok ? "PASS" : "FAIL"} ${msg}`); if (!ok) process.exitCode = 1; }
+
+// One phone; saved holds its localStorage, so a second one is the same phone after a refresh.
+function phone(saved) {
+  const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ""), { url: "https://example.test/", runScripts: "outside-only", pretendToBeVisual: true });
+  const w = dom.window;
+  const spoken = [];
+  w.fetch = async (url) => (String(url).includes("manifest.json")
+    ? { ok: true, status: 200, json: async () => manifest }
+    : { ok: false, status: 404, json: async () => ({}), text: async () => "" });
+  w.HTMLMediaElement.prototype.play = function play() {
+    const src = this.src || "";
+    const file = src.slice(src.indexOf("audio/"));
+    if (textOf[file]) spoken.push(textOf[file]);
+    setTimeout(() => this.dispatchEvent(new w.Event("ended")), 3);
+    return Promise.resolve();
+  };
+  w.HTMLMediaElement.prototype.pause = () => {};
+  Object.defineProperty(w, "crypto", { value: globalThis.crypto });
+  w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder;
+  w.console.error = (...a) => check(false, `[page error] ${a.join(" ")}`);
+  Object.keys(saved).forEach((key) => w.localStorage.setItem(key, saved[key]));
+  for (const src of scripts) w.eval(fs.readFileSync(path.join(repo, src), "utf8"));
+  const doc = w.document;
+  const q = (sel) => doc.querySelector(sel);
+  const all = (sel) => [...doc.querySelectorAll(sel)];
+  const tap = (el) => el.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  const click = (sel) => { if (!q(sel)) throw new Error(`no ${sel}: ${doc.getElementById("app").textContent.replace(/\s+/g, " ").slice(0, 200)}`); tap(q(sel)); };
+  const get = (name) => JSON.parse(w.localStorage.getItem(`bobo.${name}.v1.${kid}`) || "{}");
+  const keep = () => Object.fromEntries(Array.from({ length: w.localStorage.length }, (_, i) => w.localStorage.key(i)).map((key) => [key, w.localStorage.getItem(key)]));
+  return { w, spoken, doc, q, all, tap, click, meta: () => get("meta"), coins: () => get("rewards").coins || 0, keep };
+}
+async function until(fn, ms = 6000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) { if (fn()) return true; await sleep(10); }
+  return false;
+}
+
+// The reveal waits a little for the child to look; the walk does not.
+const fast = (w) => { const real = w.setTimeout.bind(w); w.setTimeout = (fn, ms, ...rest) => real(fn, ms === 2500 ? 20 : ms, ...rest); };
+
+function shot(p, name) {
+  if (!process.env.SHOTS) return;
+  fs.mkdirSync(process.env.SHOTS, { recursive: true });
+  fs.writeFileSync(path.join(process.env.SHOTS, `${name}.html`), p.doc.body.innerHTML);
+}
+
+const seen = new Set();
+// One round. right(step number): guess right or not. stopAt: leave after so many questions.
+async function playRound(p, right, stopAt) {
+  const ids = [];
+  const view = () => p.q('[data-screen="explore-play"]');
+  for (let guard = 0; guard < 20; guard += 1) {
+    if (!view() || view().dataset.phase === "done") break;
+    if (stopAt && ids.length === stopAt) break;
+    const id = view().dataset.id;
+    const row = explore.byId(id);
+    ids.push(id);
+    if (!seen.has(id)) shot(p, `${id}-1`);
+    await until(() => p.spoken.includes(row.say) || (row.turn && p.spoken.includes(row.turn.say)));
+    const before = p.coins();
+    const said = p.spoken.length;
+    const own = right(ids.length);
+    if (row.order) {
+      const names = row.order.filter((name) => p.q(`[data-act="ex-place"][data-value="${name}"]`));
+      p.click(`[data-act="ex-place"][data-value="${names[1]}"]`);
+      const taken = p.all('[data-act="ex-take"]:not([disabled])');
+      p.tap(taken[taken.length - 1]);
+      check(p.all('[data-act="ex-place"]').length === names.length, "排排看: a placed picture can be taken back");
+      (own ? names : names.slice().reverse()).forEach((name) => p.click(`[data-act="ex-place"][data-value="${name}"]`));
+    } else {
+      const cards = p.all('[data-act="ex-guess"]');
+      const turned = row.turn && p.q(".ex-scene .flip");
+      const answer = turned ? row.turn.right : row.right;
+      check(cards.filter((el) => el.dataset.value === answer).length === 1, `${id}: the right picture is there (${cards.map((el) => el.dataset.value).join(", ")})`);
+      p.tap(cards.find((el) => (el.dataset.value === answer) === own));
+      check(p.all(".ex-card.picked").length === 1, `${id}: the guess is marked`);
+      p.tap(cards[0]);
+    }
+    check(await until(() => view().dataset.phase === "reveal"), `${id}: the reveal plays after a ${own ? "right" : "wrong"} guess`);
+    if (!seen.has(id)) shot(p, `${id}-2`);
+    seen.add(id);
+    check(view().textContent.includes(row.now) && view().textContent.includes(row.why) && !!p.q(".ex-reveal svg"), `${id}: it shows what happened and why`);
+    check(p.coins() === before + (own ? 1 : 0), `${id}: ${own ? "a coin" : "no coin"}`);
+    await until(() => p.spoken.slice(said).includes(row.why));
+    const heard = p.spoken.slice(said);
+    check(heard[0] === explore.LINES.look && heard.includes(row.now) && heard.includes(explore.LINES.guessed) === own, `${id}: ${heard.join(" ")}`);
+    check(await until(() => !view() || view().dataset.phase === "done" || view().dataset.id !== id), `${id}: it goes on by itself`);
+  }
+  return ids;
+}
+
+(async () => {
+  const first = {
+    "bobo.profiles.v1": JSON.stringify({ activeId: kid, profiles: [{ id: kid, name: "小明", avatar: "🍊", color: "#F4A261" }] }),
+    [`bobo.meta.v1.${kid}`]: JSON.stringify({ helloSeen: true, petChosen: true, petId: "bobo" }),
+  };
+  let p = phone(first);
+  fast(p.w);
+  await sleep(300);
+  shot(p, "home");
+  check(p.all(".home-learn > button").map((b) => b.dataset.act).slice(1).join() === "math,explore,zhuyin,english,taigi", "home: 說話練習, 學數學, 小小探險家, then 注音, 英文, 台語");
+  check(!!p.q(".home-ex .ico-explore"), "小小探險家 shows a leaf under a magnifying glass");
+  p.click('[data-act="explore"]');
+  check(!!p.q('[data-screen="explore-play"]'), "the home button goes straight into a round");
+  const a = await playRound(p, () => true, 2);
+  check(a.every((id) => p.meta().exploreMet.includes(id) && p.meta().exploreKnown.includes(id)), `halfway, ${a.join(", ")} are kept`);
+  p = phone(p.keep());
+  fast(p.w);
+  await sleep(300);
+  p.click('[data-act="explore"]');
+  const b = await playRound(p, (n) => n % 2 === 0);
+  check(b.length === 5 && !b.some((id) => a.includes(id)), `after a refresh a round of new questions: ${b.join(", ")}`);
+  check(p.q('[data-screen="explore-play"]').dataset.phase === "done" && p.all(".ex-found .ex-mini").length === 5, "the end shows the five found pictures");
+  shot(p, "done");
+  check(p.meta().exploreRounds.length === 1 && p.meta().exploreRounds[0].right === 2, "2 of 5 guessed right is kept for 自動");
+  for (let i = 0; i < 4; i += 1) {
+    const chip = p.doc.createElement("button");
+    chip.dataset.act = "ex-pick-level";
+    chip.dataset.id = String(i % 2 ? 2 : 3);
+    p.doc.getElementById("app").appendChild(chip);
+    p.tap(chip);
+    p.click('[data-act="ex-open"]');
+    await playRound(p, (n) => n !== 3);
+  }
+  check(p.meta().exploreMet.length === explore.KEYS.length && seen.size === explore.KEYS.length, `after six rounds all ${seen.size} questions were seen`);
+  p.click('[data-act="ex-open"]');
+  p.click('[data-act="ex-next"]');
+  check(await until(() => p.q(".dots i.on")), "下一題 skips a question");
+  const parent = p.doc.createElement("button");
+  parent.dataset.act = "parent";
+  p.doc.getElementById("app").appendChild(parent);
+  p.tap(parent);
+  const card = p.q("[data-learn-progress]").textContent.replace(/\s+/g, " ");
+  check(card.includes(`小小探險家 看過 ${explore.KEYS.length} / ${explore.KEYS.length} 題・猜對過`), "家長 shows how many were seen and guessed right");
+  shot(p, "parent");
+  p.click('[data-act="unit-cards"][data-id="explore"]');
+  check(p.all(".ex-shelf .ex-mini.on").length === explore.KEYS.length, "家長: every question has its card");
+  shot(p, "cards");
+  p.click('[data-act="ex-look"][data-key="melon"]');
+  check(!!p.q(".ex-look .ex-reveal svg"), "a card opens its reveal");
+  shot(p, "look");
+  p.click('[data-act="ex-look-close"]');
+  p.click(".cards-back");
+  check(!!p.q('[data-screen="parent"]'), "回家長 goes back to 家長");
+  process.exit(process.exitCode || 0);
+})().catch((err) => { console.log("FAIL", err.stack); process.exit(1); });

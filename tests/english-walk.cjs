@@ -127,7 +127,7 @@ const openCards = (unit) => {
   button.dataset.act = "parent";
   doc.getElementById("app").appendChild(button);
   button.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
-  check(doc.querySelectorAll('.unit-cards [data-act="unit-cards"]').length === 4, "家長 has the cards of all four units");
+  check(doc.querySelectorAll('.unit-cards [data-act="unit-cards"]').length === 5, "家長 has the cards of all five units");
   click(`[data-act="unit-cards"][data-id="${unit}"]`);
 };
 

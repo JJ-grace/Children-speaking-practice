@@ -139,7 +139,7 @@ test("home: 學英文 is one of the small buttons, purple with ABC blocks (TY: �
   assert.match(css, /\.home-learn \{ display: grid; grid-template-columns: repeat\(6, minmax\(0, 1fr\)\)/);
   assert.match(css, /\.home-en \{[\s\S]*?background: #8a6fd6/);
   const block = (css.match(/@media \(max-height: 620px\) \{([\s\S]*?)\n\}/) || [])[1] || "";
-  assert.match(block, /\.home-learn > \.home-zy, \.home-learn > \.home-en, \.home-learn > \.home-tw \{ min-height: 72px;/, "same height as 認識注音 on iPhone SE");
+  assert.match(block, /\.home-learn > button \{ min-height: 70px;/, "same height as 認識注音 on iPhone SE");
   const html = fs.readFileSync(path.join(repo, "index.html"), "utf8");
   assert.ok(html.indexOf("js/english.js") > html.indexOf("js/zhuyin.js") && html.indexOf("js/english.js") < html.indexOf("js/app.js"));
 });

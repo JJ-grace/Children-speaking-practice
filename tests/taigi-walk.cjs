@@ -67,7 +67,7 @@ const openCards = (unit) => {
   button.dataset.act = "parent";
   doc.getElementById("app").appendChild(button);
   button.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
-  check(doc.querySelectorAll('.unit-cards [data-act="unit-cards"]').length === 4, "家長 has the cards of all four units");
+  check(doc.querySelectorAll('.unit-cards [data-act="unit-cards"]').length === 5, "家長 has the cards of all five units");
   click(`[data-act="unit-cards"][data-id="${unit}"]`);
 };
 
@@ -77,7 +77,7 @@ const openCards = (unit) => {
   if (!w.document.querySelector('[data-screen="home"]')) throw new Error("one child should open straight into home");
   await sleep(100);
   const learn = [...doc.querySelectorAll(".home-learn > button")].map((b) => b.dataset.act);
-  check(learn.length === 5 && learn[4] === "taigi", `home: five buttons, 學台語 last (${learn.join(", ")})`);
+  check(learn.length === 6 && learn[5] === "taigi", `home: six buttons, 學台語 last (${learn.join(", ")})`);
   check(!!q('.home-tw .ico-taigi') && !q('.home-tw img'), "學台語 shows the smiling Taiwan island, not 阿公 (TY: 台語是老人不太對吧)");
   check(q('.home-learn > .home-cta b').textContent === "說話練習", "the first button says 說話練習");
   // TY, 2026-12-24: 「按了單元鈕後，台語不需要這頁，可以直接開始」

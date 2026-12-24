@@ -7,6 +7,7 @@ const zhuyin = require("../js/zhuyin.js");
 const english = require("../js/english.js");
 const taigi = require("../js/taigi.js");
 const math = require("../js/math.js");
+const explore = require("../js/explore.js");
 const patterns = globalThis.BOBO.patterns;
 
 const say = {
@@ -188,6 +189,8 @@ english.englishLines().forEach((line) => add(line));
 taigi.lines().forEach((line) => add(line));
 // 學數學: every question, count and answer.
 math.lines().forEach((line) => add(line));
+// 小小探險家: every question, what happened and why.
+explore.lines().forEach((line) => add(line));
 ["一個", "兩個", "三個", "四個", "幾個"].forEach((count) => {
   data.groups.forEach((group) => add(`${group.hint}。我們來玩${count}詞。`));
 });

@@ -13,7 +13,8 @@
   //   game     the small games of 說話練習 (the word's text; the four games share it)
   //   taigi    學台語 (the 漢字)    english  學英文 (A … Z, 1 … 10)    zhuyin  認識注音 (the symbol)
   //   math     學數學 (1 … 10, long, tall, more, nth, next, and pic:<picture> for what was shown)
-  const LISTS = ["game", "taigi", "english", "zhuyin", "math"];
+  //   explore  小小探險家 (the id of each question)
+  const LISTS = ["game", "taigi", "english", "zhuyin", "math", "explore"];
 
   const isBox = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 
