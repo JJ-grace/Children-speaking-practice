@@ -1,9 +1,9 @@
 (function (root, factory) {
-  const api = factory();
+  const api = factory(typeof require === "function" ? require("./played.js") : root.BOBO.played);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.taigi = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (played) {
   // 學台語 (TY, 2026-12-23: 「新增台語學習」). Same round as 學英文: one deck, three cards,
   //   meet  看一看，聽一聽   the card and its 台語, said twice; the child just listens
   //   find  聽台語，點圖片   the 台語 is said, the child taps the picture (no microphone)
@@ -563,22 +563,35 @@
     return out;
   }
 
-  // The next round: the deck whose turn it is, cards not met yet first, in list order.
-  // Once a deck is all met, its rounds take three at random.
-  function pickRound(progress, rand) {
+  // 簡單's deck: the one whose turn it is while it still has a round of new cards. Otherwise the
+  // round needs cards met before, so it is the deck played longest ago (TY, 2026-12-24: 「台語水果也會
+  // 重複 香蕉 芒果 橘子 才剛玩完沒多久」): a round left halfway never moved the turn on, and the same
+  // deck came straight back. times: when each word was last asked (played.js).
+  function pickDeck(p, times) {
+    const left = DECKS[p.next].items.filter((entry) => !p[p.next].includes(entry.key));
+    if (left.length >= PER_ROUND) return p.next;
+    const at = DECK_ORDER.indexOf(p.next);
+    const last = (deck) => Math.max(...DECKS[deck].items.map((entry) => played.when(times, entry.key)));
+    return DECK_ORDER.slice(at).concat(DECK_ORDER.slice(0, at)).reduce((best, deck) => (last(deck) < last(best) ? deck : best));
+  }
+
+  // The next round: cards not met yet first, in list order, then the ones asked longest ago.
+  function pickRound(progress, rand, times) {
     const p = cleanProgress(progress);
-    const deck = DECKS[p.next];
+    const deck = DECKS[pickDeck(p, times)];
     const met = new Set(p[deck.id]);
     const fresh = deck.items.filter((entry) => !met.has(entry.key));
-    const cards = fresh.length
-      ? fresh.slice(0, PER_ROUND).concat(shuffle(deck.items.filter((entry) => met.has(entry.key)), rand)).slice(0, PER_ROUND)
-      : shuffle(deck.items, rand).slice(0, PER_ROUND);
+    const again = played.order(deck.items.map((entry) => entry.key).filter((key) => met.has(key)), times, rand);
+    const cards = fresh.slice(0, PER_ROUND).concat(again.map((key) => word(key))).slice(0, PER_ROUND);
     return { deck: deck.id, keys: cards.map((entry) => entry.key), fresh: cards.filter((entry) => !met.has(entry.key)).length };
   }
 
   // 中等 and 困難: three cards at random from every deck, each of another theme. `avoid` is the
-  // round before, so 再玩一次 brings other cards. `next` stays where it was, for 簡單.
-  function pickMixed(progress, levelId, rand, avoid) {
+  // round before, so 再玩一次 brings other cards. `next` stays where it was, for 簡單. A card met before comes
+  // from the ones asked longest ago, never from the last REST cards while there is a new one to
+  // take instead.
+  const REST = PER_ROUND * 5;
+  function pickMixed(progress, levelId, rand, avoid, times) {
     const level = levelOf(levelId);
     const p = cleanProgress(progress);
     const met = new Set(DECK_ORDER.flatMap((deck) => p[deck]));
@@ -591,14 +604,16 @@
       if (keys.some((k) => themeOf(word(k).deck) === themeOf(word(key).deck) || clash(k, key))) return;
       keys.push(key);
     });
-    take(every.filter((key) => !isNew(key)), PER_ROUND - level.fresh);
+    const again = played.order(every.filter((key) => !isNew(key)), times, rand);
+    const rest = played.latest(again, times, REST);
+    take(again.filter((key) => !rest.includes(key)), PER_ROUND - level.fresh);
     take(every.filter(isNew), PER_ROUND);
-    take(every, PER_ROUND);
+    take(again, PER_ROUND);
     return { deck: "mixed", keys: shuffle(keys, rand), fresh: keys.filter(isNew).length };
   }
 
-  function nextRound(progress, levelId, rand, avoid) {
-    return levelOf(levelId).mixed ? pickMixed(progress, levelId, rand, avoid) : pickRound(progress, rand);
+  function nextRound(progress, levelId, rand, avoid, times) {
+    return levelOf(levelId).mixed ? pickMixed(progress, levelId, rand, avoid, times) : pickRound(progress, rand, times);
   }
 
   // Three pictures to tap from: the answer and two others of the same deck.

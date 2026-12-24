@@ -1,7 +1,9 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const pets = require("../js/pets.js");
+const wordGames = require("../js/word-games.js");
 const mascot = require("../js/mascot.js");
+const data = require("../js/data.js");
 
 test("every animal has art and a default name clip", () => {
   assert.ok(pets.pets.length >= 6);
@@ -44,8 +46,15 @@ test("games and capsules share a parent cap and wait for a practice task", () =>
   assert.equal(pets.GAME_LIMIT, 5);
 });
 
-test("listen game uses a minimal pair", () => {
-  const first = pets.listenRounds[0];
-  assert.equal(first.say, "兔子");
-  assert.ok(first.wrong.some((item) => item.say === "肚子"));
+test("listen game puts a word that sounds close beside the right one", () => {
+  const byText = Object.fromEntries(data.gameWords.map((word) => [word.text, word]));
+  let close = 0;
+  for (let i = 0; i < 100; i += 1) {
+    wordGames.listenRounds(data.gameWords, { level: 1 }).forEach((round) => {
+      const target = byText[round.say];
+      const best = Math.max(...round.cards.filter((card) => card.text !== round.say).map((card) => wordGames.soundScore(target, byText[card.text])));
+      if (best >= 2) close += 1;
+    });
+  }
+  assert.ok(close >= 250, `${close} of 300`);
 });

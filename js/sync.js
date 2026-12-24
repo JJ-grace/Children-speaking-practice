@@ -54,6 +54,9 @@
   // meta (settings, levels, the last rounds' scores) stays last-change-wins.
   const META_LISTS = ["zhuyinKnown", "zhuyinWords", "englishKnown", "englishMet"];
   const META_LIST_BOXES = ["taigi"];
+  // When each word was last asked (js/played.js): the later time of the two devices, word by word,
+  // kept in the doc's m part as "played:<list>:<word>".
+  const META_TIMES = "played";
 
   // ---------- small helpers ----------
 
@@ -257,6 +260,13 @@
           out[key] = Object.assign({}, box, { [field]: joined(box[field], name) });
         });
       });
+      delete out[META_TIMES];
+      Object.keys(d.m).filter((name) => name.startsWith(`${META_TIMES}:`)).sort().forEach((name) => {
+        const [, list, ...rest] = name.split(":");
+        out[META_TIMES] = out[META_TIMES] || {};
+        out[META_TIMES][list] = out[META_TIMES][list] || {};
+        out[META_TIMES][list][rest.join(":")] = d.m[name];
+      });
       return out;
     }
     if (kind === "daily") return d.r.plan ? clone(d.r.plan.v) : null;
@@ -340,8 +350,16 @@
     }
     if (kind === "meta") {
       Object.keys(plain).forEach((key) => {
-        if (plain[key] === undefined) return;
+        if (plain[key] === undefined || key === META_TIMES) return;
         if (!d.r[key] || canon(d.r[key].v) !== canon(plain[key])) setReg(key, plain[key]);
+      });
+      const played = plain[META_TIMES] && typeof plain[META_TIMES] === "object" ? plain[META_TIMES] : {};
+      Object.keys(played).forEach((list) => {
+        Object.keys(played[list] || {}).forEach((word) => {
+          const name = `${META_TIMES}:${list}:${word}`;
+          const at = Number(played[list][word]) || 0;
+          if (at > (Number(d.m[name]) || 0)) d.m[name] = at;
+        });
       });
       const addAll = (list, name) => {
         if (!Array.isArray(list)) return;

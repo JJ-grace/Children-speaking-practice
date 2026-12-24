@@ -385,6 +385,8 @@
         englishMet: Array.isArray(saved.englishMet) ? saved.englishMet.filter((sym) => typeof sym === "string").slice(0, 36) : [],
         // 學台語: the cards each deck has met and the deck of the next round (taigi.cleanProgress).
         taigi: saved.taigi && typeof saved.taigi === "object" && !Array.isArray(saved.taigi) ? saved.taigi : {},
+        // When each word was last asked, per unit and in the small games (js/played.js).
+        played: saved.played && typeof saved.played === "object" && !Array.isArray(saved.played) ? saved.played : {},
         // 學台語's level, like 學英文's: a parent's pick (0 自動, 1–3), where 自動 is, the last rounds.
         taigiLevelPick: [0, 1, 2, 3].includes(saved.taigiLevelPick) ? saved.taigiLevelPick : 0,
         taigiAuto: [1, 2, 3].includes(saved.taigiAuto) ? saved.taigiAuto : 0,

@@ -150,12 +150,6 @@
     return lines.helloGeneric;
   }
 
-  const listenRounds = [
-    { say: "兔子", emoji: "🐰", wrong: [{ say: "肚子", emoji: "⭕" }, { say: "帽子", emoji: "🎩" }] },
-    { say: "書包", emoji: "🎒", wrong: [{ say: "豹子", emoji: "🐆" }, { say: "杯子", emoji: "🥤" }] },
-    { say: "湯", emoji: "🍲", wrong: [{ say: "糖", emoji: "🍬" }, { say: "書", emoji: "📖" }] },
-  ];
-
   const FULL_MAX = 3;
   const GAME_LIMIT = 5;
 
@@ -203,7 +197,6 @@
     helloLine,
     roomLine,
     gameStart,
-    listenRounds,
     FULL_MAX,
     GAME_LIMIT,
     foodById,

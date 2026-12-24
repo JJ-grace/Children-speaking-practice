@@ -119,6 +119,8 @@
   const zhuyinApi = window.BOBO.zhuyin;
   const englishApi = window.BOBO.english;
   const taigiApi = window.BOBO.taigi;
+  const playedApi = window.BOBO.played;
+  const wordGames = window.BOBO.wordGames;
   const molesApi = window.BOBO.moles;
   const asrCheck = window.BOBO.asrCheck;
   const analyticsApi = window.BOBO.analytics.createAnalytics({
@@ -2125,11 +2127,31 @@
       && document.visibilityState !== "hidden";
   }
 
+  // When each word was last asked (js/played.js), saved as soon as it is asked: a refresh or
+  // leaving halfway keeps it, and the ones asked lately wait in the next rounds.
+  function playedTimes(list) {
+    return playedApi.times(S.meta && S.meta.played, list);
+  }
+
+  function notePlayed(list, keys) {
+    if (!S.meta) return;
+    S.meta.played = playedApi.note(S.meta.played, list, keys);
+    store.saveMeta(S.meta);
+  }
+
+  // The same for a unit's round: each of its cards counts once, at its first question.
+  function noteStep(round, list, key) {
+    round.noted = round.noted || [];
+    if (!key || round.noted.includes(key)) return;
+    round.noted.push(key);
+    notePlayed(list, [key]);
+  }
+
   // A round mixes symbols from all 37 (TY: 不需要選注音，直接全部混著出題).
   function openZhuyin() {
     clearTimeout(zyTimer);
     const level = zyLevel();
-    const group = zhuyinApi.pickRound(level, undefined, S.meta && S.meta.zhuyinKnown);
+    const group = zhuyinApi.pickRound(level, undefined, S.meta && S.meta.zhuyinKnown, playedTimes("zhuyin"));
     S.zy = { id: group.id, group, level, steps: zhuyinApi.randomSteps(group, undefined, level, S.meta && S.meta.zhuyinWords), at: 0, attempts: 0, wrongs: 0, phase: "prompt", say: "", heard: "", log: [], ticket: 0 };
     S.route = "zhuyin-play";
     runZyStep();
@@ -2169,6 +2191,7 @@
       finishZy();
       return;
     }
+    noteStep(zy, "zhuyin", step.sym);
     const lead = zhuyinApi.partLead(zy.steps[zy.at - 1], step);
     const prompt = zhuyinApi.stepPrompt(step);
     zy.phase = "prompt";
@@ -2647,7 +2670,7 @@
     const level = enLevel();
     // Letters and numbers take turns (TY: 學英文 加上數字1-10的英文).
     const deck = S.meta && S.meta.englishNext === "numbers" ? "numbers" : "letters";
-    const round = englishApi.nextRound(level, deck, S.meta && S.meta.englishMet, S.meta && S.meta.englishKnown, null, S.enLast);
+    const round = englishApi.nextRound(level, deck, S.meta && S.meta.englishMet, S.meta && S.meta.englishKnown, null, S.enLast, playedTimes("english"));
     S.enLast = round.syms;
     S.en = { round, roundLevel: level, steps: englishApi.steps(round, level), at: 0, attempts: 0, wrongs: 0, phase: "prompt", heard: "", log: [], ticket: 0 };
     S.route = "english-play";
@@ -2701,6 +2724,7 @@
       finishEn();
       return;
     }
+    noteStep(en, "english", step.sym);
     const lead = englishApi.partLead(en.steps[en.at - 1], step);
     en.phase = "prompt";
     render();
@@ -3112,7 +3136,7 @@
     clearTimeout(twTimer);
     const progress = taigiApi.cleanProgress(S.meta && S.meta.taigi);
     const level = twLevel();
-    const round = taigiApi.nextRound(progress, level, null, S.twLast);
+    const round = taigiApi.nextRound(progress, level, null, S.twLast, playedTimes("taigi"));
     S.twLast = round.keys;
     S.tw = { round, roundLevel: level, steps: taigiApi.steps(round, progress, null, level), at: 0, attempts: 0, wrongs: 0, phase: "prompt", tapped: "", hint: false, level: "", log: [], ticket: 0 };
     S.route = "taigi-play";
@@ -3165,6 +3189,7 @@
       finishTw();
       return;
     }
+    noteStep(tw, "taigi", step.key);
     tw.phase = "prompt";
     if (step.type === "meet") {
       S.meta.taigi = taigiApi.meetCard(S.meta.taigi, step.deck, step.key);
@@ -4813,8 +4838,7 @@
       return;
     }
     if (act === "hear-again") {
-      const round = petsApi.listenRounds[S.game.step];
-      speech.speak(round.say);
+      speech.speak(S.game.rounds[S.game.step].say);
       return;
     }
     if (act === "hear-pick") { pickHeard(el.dataset.say); return; }
@@ -5076,10 +5100,6 @@
     return copy;
   }
 
-  function listenOrder(round) {
-    return shuffleCards([{ say: round.say, emoji: round.emoji }].concat(round.wrong));
-  }
-
   // A game finished in 說話練習 counts as a small task, with the same rewards and the same
   // 「你好棒」 screen as the others, and the next small task starts by itself.
   function finishGame() {
@@ -5127,10 +5147,11 @@
     const intro = [task && task.speak, petsApi.gameStart[kind]].filter(Boolean);
     const taskId = task ? task.id : "";
     if (kind === "listen") {
-      S.game = { kind, step: 0, order: listenOrder(petsApi.listenRounds[0]), note: "", taskId };
+      S.game = { kind, step: 0, rounds: wordGames.listenRounds(data.gameWords, wordGameOptions()), note: "", taskId };
+      notePlayed("game", [S.game.rounds[0].say]);
       S.route = "game";
       render();
-      speech.speak(intro.concat(petsApi.listenRounds[0].say));
+      speech.speak(intro.concat(S.game.rounds[0].say));
       return;
     }
     if (kind === "mole") {
@@ -5143,27 +5164,39 @@
       return;
     }
     if (kind === "jump") {
-      const short = data.words.filter((item) => !item.sentence);
-      const word = short[Math.floor(Math.random() * short.length)];
-      S.game = { kind, step: 0, word: word.text, taskId };
+      const word = wordGames.jumpWord(data.words, wordGameOptions());
+      S.game = { kind, step: 0, word, taskId };
+      notePlayed("game", [word]);
       S.route = "game";
       render();
-      speech.speak(intro.concat(petsApi.lines.sayThis, word.text));
+      speech.speak(intro.concat(petsApi.lines.sayThis, word));
       return;
     }
-    // Two of the snacks, a different pair each time.
-    const pair = shuffleCards(petsApi.foods).slice(0, 2);
-    const cards = shuffleCards(pair.concat(pair)).map((food) => ({
-      text: food.text, emoji: food.emoji, up: false, done: false,
+    const pair = wordGames.matchWords(data.gameWords, wordGameOptions());
+    const cards = shuffleCards(pair.concat(pair)).map((word) => ({
+      text: word.text, pic: word.pic, up: false, done: false,
     }));
+    notePlayed("game", pair.map((word) => word.text));
     S.game = { kind: "match", cards, lock: false, taskId };
     S.route = "game";
     render();
     speech.speak(intro);
   }
 
+  // For the small games' words: when each was last played, and what today's other tasks ask.
+  function wordGameOptions() {
+    const plan = S.plan || {};
+    const ids = (plan.usedIds || []).concat((plan.tasks || []).flatMap((task) => task.itemIds || []));
+    return {
+      times: playedTimes("game"),
+      avoid: ids.map((id) => daily.answerKey(data, data.wordsById[id] || data.comprehensionById[id] || data.expressionById[id])),
+      level: Number(plan.listenLevel) || Number(plan.level) || 1,
+      alike: zhuyinApi && zhuyinApi.lookAlike ? zhuyinApi.lookAlike : undefined,
+    };
+  }
+
   function pickHeard(say) {
-    const round = petsApi.listenRounds[S.game.step];
+    const round = S.game.rounds[S.game.step];
     if (say !== round.say) {
       S.game.note = "再聽一次。";
       render();
@@ -5172,11 +5205,11 @@
     }
     speech.speak(petsApi.lines.found);
     S.game.step += 1;
-    if (S.game.step >= petsApi.listenRounds.length) { finishGame(); return; }
-    S.game.order = listenOrder(petsApi.listenRounds[S.game.step]);
+    if (S.game.step >= S.game.rounds.length) { finishGame(); return; }
     S.game.note = "";
+    notePlayed("game", [S.game.rounds[S.game.step].say]);
     render();
-    speech.speak(petsApi.listenRounds[S.game.step].say);
+    speech.speak(S.game.rounds[S.game.step].say);
   }
 
   function jumpStep(said) {
@@ -5241,6 +5274,7 @@
     return {
       focusPairs: pairs,
       focus: focusOptions().focus || [],
+      times: playedTimes("game"),
       alike: zhuyinApi && zhuyinApi.lookAlike ? zhuyinApi.lookAlike : undefined,
     };
   }
@@ -5250,6 +5284,7 @@
   function moleSay(game, before) {
     const ticket = ++game.ticket;
     const round = game.rounds[game.step];
+    if (!game.tries) notePlayed("game", [round.target.text]);
     game.phase = "say";
     game.gone = [];
     render();
@@ -6514,14 +6549,13 @@
     const game = S.game;
     if (!game) return renderHome();
     if (game.kind === "listen") {
-      const round = petsApi.listenRounds[game.step];
-      const cards = game.order.map((item) => `
-        <button type="button" class="choice" data-act="hear-pick" data-say="${esc(item.say)}">
-          <b>${item.emoji}</b><span>${esc(item.say)}</span>
+      const cards = game.rounds[game.step].cards.map((item) => `
+        <button type="button" class="choice" data-act="hear-pick" data-say="${esc(item.text)}">
+          <img src="img/${esc(item.pic)}.webp" alt="" draggable="false"><span>${esc(item.text)}</span>
         </button>`);
       return `
         <div data-screen="game" data-game="listen" class="view">
-          <p class="whisper">第 ${game.step + 1} / ${petsApi.listenRounds.length} 題</p>
+          <p class="whisper">第 ${game.step + 1} / ${game.rounds.length} 題</p>
           <h1>哪一個？</h1>
           <button type="button" class="btn btn-ghost" data-act="hear-again">${ico("🔊", "再聽一次")}</button>
           <div class="choice-grid">${cards.join("")}</div>
@@ -6550,7 +6584,7 @@
     }
     const cards = game.cards.map((card, index) => {
       const open = card.up || card.done;
-      return `<button type="button" class="flip ${open ? "up" : ""}" data-act="flip" data-i="${index}" ${card.done ? "disabled" : ""}>${open ? `${card.emoji}<small>${esc(card.text)}</small>` : "？"}</button>`;
+      return `<button type="button" class="flip ${open ? "up" : ""}" data-act="flip" data-i="${index}" ${card.done ? "disabled" : ""}>${open ? `<img src="img/${esc(card.pic)}.webp" alt="" draggable="false"><small>${esc(card.text)}</small>` : "？"}</button>`;
     }).join("");
     return `
       <div data-screen="game" data-game="match" class="view">
