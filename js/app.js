@@ -3588,6 +3588,7 @@
     mt.tapped = [];
     mt.miss = [];
     mt.hint = false;
+    mt.tilt = 0;
     if (!step) {
       finishMt();
       return;
@@ -3597,7 +3598,47 @@
     mt.phase = "prompt";
     if (step.teach && !mathApi.isTouch(step)) mt.hint = true;
     render();
+    if (mt.hint) mtTilt(mt);
     speech.speakSeq(mathApi.stepPrompt(step));
+  }
+
+  // 從上面看: once it is answered (or shown) the pile tilts until it is seen from above, the same
+  // picture as on the right card. mt.tilt is how far it is, 0 to 1.
+  const MT_TILT = 2600;
+  const MT_TILT_WAIT = 450;
+  function mtBird(t) {
+    const gone = Math.min(1, t / 0.3);
+    return `left:calc(12px + ${(gone * 38).toFixed(1)}%);transform:scale(${(1 + gone * 0.7).toFixed(2)});opacity:${(1 - gone).toFixed(2)}`;
+  }
+  function mtTilt(mt) {
+    const cur = currentMt();
+    if (!cur || cur.mt !== mt || !cur.step || cur.step.type !== "view") return;
+    const { step } = cur;
+    const at = mt.at;
+    mt.turn = (mt.turn || 0) + 1;
+    const turn = mt.turn;
+    const list = logicApi.blocksOf(step.heights);
+    const draw = (t) => {
+      mt.tilt = t;
+      const board = document.querySelector(".mt-view");
+      if (!board) return;
+      board.querySelector(".mt-blocks").outerHTML = mathArt.pileFrom(step.heights, list, t);
+      board.querySelector(".mt-view-bird").style.cssText = mtBird(t);
+      board.classList.toggle("flat", t >= 1);
+    };
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      draw(1);
+      return;
+    }
+    draw(0);
+    const start = Date.now() + MT_TILT_WAIT;
+    const tick = () => {
+      if (S.mt !== mt || mt.at !== at || mt.turn !== turn || S.route !== "math-play") return;
+      const part = Math.max(0, Math.min(1, (Date.now() - start) / MT_TILT));
+      draw(part >= 1 ? 1 : (1 - Math.cos(Math.PI * part)) / 2);
+      if (part < 1) window.requestAnimationFrame(tick);
+    };
+    window.requestAnimationFrame(tick);
   }
 
   // The answer was given (or everything was counted): say it, then go on by itself.
@@ -3607,10 +3648,13 @@
     if (own) giveCoins(1);
     mt.ticket += 1;
     const ticket = mt.ticket;
+    // The view from above stays until ➡️ is tapped, unless it was just shown before asking.
+    const hold = step.type === "view" && !(step.teach && mt.tilt >= 1);
     render();
+    if (hold && !mt.hint) mtTilt(mt);
     chime("got");
     Promise.resolve(speech.speakSeq(lines)).then(() => {
-      if (!mtAlive(mt, ticket)) return;
+      if (hold || !mtAlive(mt, ticket)) return;
       mtTimer = setTimeout(() => {
         if (!mtAlive(mt, ticket)) return;
         mt.at += 1;
@@ -3652,18 +3696,24 @@
     }
     mt.wrongs += 1;
     mt.miss = [String(value)];
+    const shown = res.hint && !mt.hint;
     if (res.hint) mt.hint = true;
     render();
+    if (shown) mtTilt(mt);
     chime("try");
     speech.speakSeq(res.lines);
   }
 
   function mtAgain() {
     const cur = currentMt();
-    if (!cur || !cur.step || cur.mt.phase !== "prompt") return;
+    if (!cur || !cur.step) return;
+    const { mt, step } = cur;
+    const held = mt.phase === "feedback" && step.type === "view";
+    if (mt.phase !== "prompt" && !held) return;
     speech.cancel();
     speech.unlock();
-    speech.speakSeq(mathApi.stepPrompt(cur.step));
+    if (held || mt.hint) mtTilt(mt);
+    speech.speakSeq(held ? mathApi.answerLines(step) : mathApi.stepPrompt(step));
   }
 
   function mtNext() {
@@ -3787,7 +3837,7 @@
       return `${ask}<div class="mt-table s${step.size}">${step.cells.map((spec, index) => (index === step.at ? hole(right) : `<span class="mt-slot${spec ? "" : " empty"}">${spec ? mtSpec(spec, box) : ""}</span>`)).join("")}</div>${options}`;
     }
     if (step.type === "view") {
-      return `${ask}<div class="mt-board mt-pile mt-view"><span class="mt-view-bird" aria-hidden="true">${mtPic("bird")}<svg viewBox="0 0 24 24"><path d="M12 3 V19 M5 12 L12 20 L19 12" fill="none" stroke="#f0b429" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${mathArt.pile(step.heights, logicApi.blocksOf(step.heights))}</div>${options}`;
+      return `${ask}<div class="mt-board mt-pile mt-view${mt.tilt >= 1 ? " flat" : ""}"><span class="mt-view-bird" aria-hidden="true" style="${mtBird(mt.tilt || 0)}">${mtPic("bird")}<svg viewBox="0 0 24 24"><path d="M12 3 V19 M5 12 L12 20 L19 12" fill="none" stroke="#f0b429" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${mathArt.pileFrom(step.heights, logicApi.blocksOf(step.heights), mt.tilt || 0)}<button type="button" class="mt-replay" data-act="mt-again" aria-label="再看一次">${icons.svg("replay")}</button></div>${options}`;
     }
     if (step.type === "over") {
       const plus = "<svg class=\"mt-plus\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 4 V20 M4 12 H20\" fill=\"none\" stroke=\"#d9921a\" stroke-width=\"5\" stroke-linecap=\"round\"/></svg>";

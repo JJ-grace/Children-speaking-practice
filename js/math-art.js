@@ -126,29 +126,47 @@
   const poly = (points, fill, extra) => `<path d="M${points.map(([x, y]) => `${x} ${y}`).join(" L")} Z" fill="${fill}" ${extra || pen(2)}/>`;
   // What is written on a block goes on its top, or on a side when another block stands on it.
   const SPOT = { top: [0, A / 2 + 9], left: [-A / 2, 1.25 * A + 9], right: [A / 2, 1.25 * A + 9] };
-  function block(x, y, z, face, side) {
+  // From where it is seen: flat is how deep a square of the floor is drawn (0.5 in the pile of the
+  // questions, 1 straight from above), tall how high a block is (1, and 0 from above). seen(t) goes
+  // from the one (0) to the other (1) the way a camera would, along a circle.
+  const SEEN = { flat: 0.5, tall: 1 };
+  function seen(t) {
+    if (!(t > 0)) return SEEN;
+    if (t >= 1) return { flat: 1, tall: 0 };
+    const angle = (Math.PI / 6) * (1 + 2 * t);
+    return { flat: Math.sin(angle), tall: Math.cos(angle) / Math.cos(Math.PI / 6) };
+  }
+  const two = (n) => Math.round(n * 100) / 100;
+  function block(x, y, z, face, side, cam) {
+    const { flat, tall } = cam || SEEN;
     const X = (x - y) * A;
-    const Y = ((x + y) * A) / 2 - (z + 1) * A;
+    const Y = two((x + y) * A * flat - (z + 1) * A * tall);
+    const half = two(Y + A * flat);
+    const near = two(Y + 2 * A * flat);
+    const down = two(A * tall);
     const [top, left, right] = LAYERS[z % LAYERS.length];
-    return poly([[X, Y], [X + A, Y + A / 2], [X, Y + A], [X - A, Y + A / 2]], top)
-      + poly([[X - A, Y + A / 2], [X, Y + A], [X, Y + 2 * A], [X - A, Y + 1.5 * A]], left)
-      + poly([[X + A, Y + A / 2], [X, Y + A], [X, Y + 2 * A], [X + A, Y + 1.5 * A]], right)
+    return poly([[X, Y], [X + A, half], [X, near], [X - A, half]], top)
+      + (down ? poly([[X - A, half], [X, near], [X, two(near + down)], [X - A, two(half + down)]], left)
+        + poly([[X + A, half], [X, near], [X, two(near + down)], [X + A, two(half + down)]], right) : "")
       + (face ? `<text x="${X + SPOT[side || "top"][0]}" y="${Y + SPOT[side || "top"][1]}" text-anchor="middle" font-size="26" font-weight="900" fill="#4a3a2e">${face}</text>` : "");
   }
   // The floor and the two walls behind.
-  function corner(nx, ny, high) {
-    const up = (high + 0.35) * A;
+  function corner(nx, ny, high, cam) {
+    const { flat, tall } = cam || SEEN;
+    const up = two((high + 0.35) * A * tall);
     const wall = `stroke="#d9c8b2" stroke-width="2" stroke-linejoin="round"`;
     const squares = [];
     for (let x = 0; x < nx; x += 1) {
       for (let y = 0; y < ny; y += 1) {
         const X = (x - y) * A;
-        const Y = ((x + y) * A) / 2;
-        squares.push(poly([[X, Y], [X + A, Y + A / 2], [X, Y + A], [X - A, Y + A / 2]], "#efe2cf", wall));
+        const Y = two((x + y) * A * flat);
+        const half = two(Y + A * flat);
+        squares.push(poly([[X, Y], [X + A, half], [X, two(Y + 2 * A * flat)], [X - A, half]], "#efe2cf", wall));
       }
     }
-    return poly([[0, 0], [0, -up], [nx * A, (nx * A) / 2 - up], [nx * A, (nx * A) / 2]], "#fbf3e6", wall)
-      + poly([[0, 0], [0, -up], [-ny * A, (ny * A) / 2 - up], [-ny * A, (ny * A) / 2]], "#f6ead8", wall) + squares.join("");
+    const [endX, endY] = [two(nx * A * flat), two(ny * A * flat)];
+    return (up ? poly([[0, 0], [0, -up], [nx * A, two(endX - up)], [nx * A, endX]], "#fbf3e6", wall)
+      + poly([[0, 0], [0, -up], [-ny * A, two(endY - up)], [-ny * A, endY]], "#f6ead8", wall) : "") + squares.join("");
   }
   function frame(inner, left, top, w, h) {
     return `<svg class="mt-blocks" viewBox="${left - 4} ${top - 4} ${w + 8} ${h + 8}" focusable="false">${inner}</svg>`;
@@ -173,6 +191,17 @@
   }
 
   // The pile taken apart: its layers side by side, the top one first, every block numbered.
+  // 從上面看 explained (TY, 2026-12-24: 「從上面看的解答 可以用動畫解釋嗎」): the same pile while the
+  // eye goes up, t from 0 (the pile of the question) to 1 (straight from above, which is the
+  // picture on the right card).
+  function pileFrom(heights, list, t) {
+    const nx = heights.length;
+    const ny = heights[0].length;
+    const high = highest(heights);
+    const cam = seen(t);
+    const up = (high + 0.35) * A * cam.tall;
+    return frame(corner(nx, ny, high, cam) + list.map((b) => block(b.x, b.y, b.z, "", "top", cam)).join(""), -ny * A, two(-up), (nx + ny) * A, two(up + (nx + ny) * A * cam.flat));
+  }
   function apart(heights) {
     const nx = heights.length;
     const ny = heights[0].length;
@@ -355,5 +384,5 @@
     return `<svg class="mt-tens" viewBox="-3 1 ${right + cell * 5 + 14} ${cell * 2 + 14}" aria-hidden="true" focusable="false">${frame(0, 10, "red", open ? b : 0)}${frame(right, a - 10, "blue", 0)}</svg>`;
   }
 
-  return { tens, tensLess, box, boxApart, topView, sheet, paper, bars, seesaw, shape, piece, pile, apart, long, tall, plate, towerBlocks, LONG_NAMES: Object.keys(LONG_ART), TALL_NAMES: Object.keys(TALL_ART) };
+  return { tens, tensLess, box, boxApart, topView, sheet, paper, bars, seesaw, shape, piece, pile, pileFrom, apart, long, tall, plate, towerBlocks, LONG_NAMES: Object.keys(LONG_ART), TALL_NAMES: Object.keys(TALL_ART) };
 });

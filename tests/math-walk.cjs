@@ -215,6 +215,7 @@ function rightAnswer(p, kind) {
   return String(sizes.indexOf(target));
 }
 
+const tilted = new Set();
 // sumsRight: the wrong tap of the round is not at a sum.
 async function playRound(p, stopAt, sumsRight) {
   const kinds = [];
@@ -257,6 +258,22 @@ async function playRound(p, stopAt, sumsRight) {
       }
       p.tap(p.all('[data-act="mt-pick"]').find((el) => el.dataset.value === right));
       check(p.q('[data-screen="math-play"]').dataset.phase === "feedback" && (kind === "next" || !!p.q('[data-act="mt-pick"].ok')), `${kind}: the right tap is green`);
+    }
+    if (kind === "view" && p.q('[data-screen="math-play"]').dataset.phase === "feedback") {
+      // The pile tilts until it is seen from above, and stays until ➡️.
+      if (!tilted.has(p)) {
+        tilted.add(p);
+        const start = p.q(".mt-view > svg").innerHTML;
+        check(await until(() => p.q(".mt-view > svg").innerHTML !== start && !p.q(".mt-view.flat"), 2500), "view: the pile starts to tilt");
+        check(await until(() => p.q(".mt-view.flat"), 5000), "view: it ends seen from above");
+        await sleep(1500);
+        check(p.q('[data-screen="math-play"]').dataset.phase === "feedback" && !!p.q(".mt-view.flat"), "view: it stays, nothing goes on by itself");
+        const said = p.spoken.length;
+        p.click(".mt-replay");
+        check(!p.q(".mt-view.flat"), "view: 再看一次 starts it again");
+        check(await until(() => p.spoken.slice(said).includes("從上面看，就是這樣！") && p.q(".mt-view.flat"), 5000), "view: and says it again");
+      }
+      p.click('[data-act="mt-next"]');
     }
     await until(() => !p.q('[data-screen="math-play"]') || p.q('[data-screen="math-play"]').dataset.phase === "done" || p.q('[data-screen="math-play"] .progress').innerHTML !== title);
   }
