@@ -16,8 +16,11 @@ const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ""), { url: "ht
 const w = dom.window;
 const spoken = [];
 const volumes = {};
+// The list of recordings arrives only when the walk says so (a tap before it is in must wait).
+let manifestHere;
+const manifestGate = new Promise((resolve) => { manifestHere = resolve; });
 w.fetch = async (url) => (String(url).includes("manifest.json")
-  ? { ok: true, status: 200, json: async () => manifest }
+  ? { ok: true, status: 200, json: async () => { await manifestGate; return manifest; } }
   : { ok: false, status: 404, json: async () => ({}), text: async () => "" });
 w.HTMLMediaElement.prototype.play = function play() {
   const src = this.src || "";
@@ -58,6 +61,16 @@ const meta = () => JSON.parse(w.localStorage.getItem(`bobo.meta.v1.${kid}`) || "
 const coins = () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`) || "{}").coins || 0;
 const bigKey = () => { const img = q(".tw-card.en-big img"); const pic = img && img.getAttribute("src").replace(/^img\/zhuyin\/|\.webp$/g, ""); const e = w.BOBO.taigi.FRUITS.find((r) => r.pic === pic); return e ? e.key : ""; };
 
+// The cards of a unit: 家長 → 孩子的表現 → 看全部字卡 (the 家長 button itself is held, so tap a stand-in).
+const openCards = (unit) => {
+  const button = doc.createElement("button");
+  button.dataset.act = "parent";
+  doc.getElementById("app").appendChild(button);
+  button.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  check(doc.querySelectorAll('.unit-cards [data-act="unit-cards"]').length === 4, "家長 has the cards of all four units");
+  click(`[data-act="unit-cards"][data-id="${unit}"]`);
+};
+
 (async () => {
   await sleep(200);
   // One child: the app opens straight into that child's home (TY, 2026-12-23).
@@ -67,21 +80,13 @@ const bigKey = () => { const img = q(".tw-card.en-big img"); const pic = img && 
   check(learn.length === 5 && learn[4] === "taigi", `home: five buttons, 學台語 last (${learn.join(", ")})`);
   check(!!q('.home-tw .ico-taigi') && !q('.home-tw img'), "學台語 shows the smiling Taiwan island, not 阿公 (TY: 台語是老人不太對吧)");
   check(q('.home-learn > .home-cta b').textContent === "說話練習", "the first button says 說話練習");
-  click('[data-act="taigi"]');
-  check(!!q('[data-screen="taigi"] [data-act="tw-open"]'), "the 學台語 screen has a big 開始");
-  const minis = [...doc.querySelectorAll('[data-screen="taigi"] .tw-mini')];
-  check(minis.length === 305 && minis.every((b) => b.querySelector('img[loading="lazy"]')), `305 cards in 32 decks, each with its picture, loaded as it scrolls in (${minis.length})`);
-  check(minis.filter((b) => b.dataset.deck === "numbers").length === 10, "數字 1 to 10");
-  check(/教育部《臺灣台語常用詞辭典》/.test(screen()), "the page credits the MOE dictionary");
-  q('.tw-mini[data-deck="family"][data-key="阿公"]').dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
-  check(q(".tw-look .en-big img").getAttribute("src") === "img/zhuyin/grandpa.webp" && q(".tw-look .tw-word").firstChild.textContent === "爺爺" && q(".tw-look .tw-word small").textContent === "阿公 a-kong", "a tap on 阿公 opens its big card: 爺爺 big, 阿公 a-kong small");
-  check(await until(() => spoken.includes("tw:阿公")), "the dictionary's 阿公 plays");
-  check(volumes["tw:阿公"] === manifest.gain["audio/taigi/4508.mp3"] && volumes["tw:阿公"] < 1, `and plays quieter, at its own volume (${volumes["tw:阿公"]})`);
-  click('[data-act="tw-look-close"]');
-  check(!q(".tw-look"), "關起來 closes it");
-  check(await until(() => spoken.includes("我們來學台語！準備好了，就按開始。")), "the pet says its recorded line");
+  // TY, 2026-12-24: 「按了單元鈕後，台語不需要這頁，可以直接開始」
   const startCoins = coins();
-  click('[data-act="tw-open"]');
+  click('[data-act="taigi"]');
+  check(!!play() && step() === "meet" && !q('[data-screen="taigi"]'), "the home button goes straight into the first card, no page in between");
+  await sleep(150);
+  check(spoken.length === 0, "the list of recordings is not in yet: nothing is skipped in silence");
+  manifestHere();
   for (const key of ["弓蕉", "蘋果", "西瓜"]) {
     check(await until(() => step() === "meet" && bigKey() === key), `meet ${key}`);
     check(await until(() => spoken.filter((l) => l === `tw:${key}`).length >= 2), `${key} said twice`);
@@ -131,5 +136,28 @@ const bigKey = () => { const img = q(".tw-card.en-big img"); const pic = img && 
   click('[data-act="tw-open"]');
   check(await until(() => step() === "meet" && q(".en-big img") && q(".en-big img").getAttribute("src") === "img/zhuyin/dog.webp"), "next round: animals, 狗 first");
   check(await until(() => spoken.includes("我們來學動物的台語。先聽一聽。")), "the pet: 我們來學動物的台語。");
+  // Leaving midway goes home, and the button there starts another round.
+  click('[data-act="home"]');
+  check(!!q('[data-screen="home"]') && !play(), "回家 in the middle of a round goes to the home screen");
+  const quiet = spoken.length;
+  await sleep(200);
+  check(spoken.length === quiet, "and nothing more is said");
+  click('[data-act="taigi"]');
+  check(step() === "meet" && q(".en-big img").getAttribute("src") !== "img/zhuyin/dog.webp", `the button starts on a card not shown yet (${q(".en-big img").getAttribute("src")})`);
+  // The cards, from 家長.
+  openCards("taigi");
+  const minis = [...doc.querySelectorAll('[data-screen="taigi"] .tw-mini')];
+  check(minis.length === 305 && minis.every((b) => b.querySelector('img[loading="lazy"]')), `305 cards in 32 decks, each with its picture, loaded as it scrolls in (${minis.length})`);
+  check(minis.filter((b) => b.dataset.deck === "numbers").length === 10, "數字 1 to 10");
+  check(!q('[data-screen="taigi"] [data-act="tw-open"]'), "no 開始 on the cards page");
+  check(/教育部《臺灣台語常用詞辭典》/.test(screen()), "the page credits the MOE dictionary");
+  click('.tw-mini[data-deck="family"][data-key="阿公"]');
+  check(q(".tw-look .en-big img").getAttribute("src") === "img/zhuyin/grandpa.webp" && q(".tw-look .tw-word").firstChild.textContent === "爺爺" && q(".tw-look .tw-word small").textContent === "阿公 a-kong", "a tap on 阿公 opens its big card: 爺爺 big, 阿公 a-kong small");
+  check(await until(() => spoken.includes("tw:阿公")), "the dictionary's 阿公 plays");
+  check(volumes["tw:阿公"] === manifest.gain["audio/taigi/4508.mp3"] && volumes["tw:阿公"] < 1, `and plays quieter, at its own volume (${volumes["tw:阿公"]})`);
+  click('[data-act="tw-look-close"]');
+  check(!q(".tw-look"), "關起來 closes it");
+  click('.cards-back');
+  check(!!q('[data-screen="parent"]'), "回家長 goes back to 家長");
   process.exit(process.exitCode || 0);
 })().catch((err) => { console.log("FAIL", err.message); process.exit(1); });

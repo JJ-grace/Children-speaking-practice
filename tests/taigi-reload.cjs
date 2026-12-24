@@ -50,7 +50,6 @@ async function until(fn, ms = 8000) {
   });
   await sleep(50);
   page.click('[data-act="taigi"]');
-  page.click('[data-act="tw-open"]');
   check(await until(() => page.bigKey() === "弓蕉"), "first round starts on 弓蕉");
   check(await until(() => JSON.stringify((page.meta().taigi || {}).fruits) === JSON.stringify(["弓蕉"])), `弓蕉 is saved as soon as it is shown (${JSON.stringify(page.meta().taigi)})`);
   check(await until(() => page.bigKey() === "蘋果"), "then 蘋果");
@@ -63,7 +62,6 @@ async function until(fn, ms = 8000) {
   const kept = page.w.BOBO.taigi.cleanProgress(JSON.parse(saved[metaKey]).taigi);
   check(JSON.stringify(kept.fruits) === JSON.stringify(["弓蕉", "蘋果"]), `the record survives the reload (${JSON.stringify(kept.fruits)})`);
   page.click('[data-act="taigi"]');
-  page.click('[data-act="tw-open"]');
   check(await until(() => page.bigKey() === "西瓜"), `after the reload the round starts on a new card, 西瓜 (${page.bigKey()})`);
   // Something else saving the child's settings must not drop the 台語 record.
   page.w.BOBO.store && page.w.BOBO.store.saveMeta && page.w.BOBO.store.saveMeta(page.w.BOBO.store.loadMeta());

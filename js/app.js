@@ -2112,7 +2112,6 @@
     S.zy = null;
     S.route = "zhuyin";
     render();
-    speech.speak(zhuyinApi.LINES.pick);
   }
 
   // The level: a parent's pick in 家長 (meta.zhuyinLevelPick 1–3), or 自動 (0, the default),
@@ -2477,15 +2476,13 @@
   }
 
   function renderZhuyin() {
-    const level = zhuyinApi.levelOf(zyLevel());
     const known = (S.meta && S.meta.zhuyinKnown) || [];
     return `
       <div data-screen="zhuyin" class="view">
         <h1>認識注音</h1>
-        <p class="whisper">難度：${esc(level.name)}${zyAuto() ? "（自動）" : ""}。家長可以在「家長」裡改難度。</p>
-        <button type="button" class="btn btn-primary ls-big zy-start" data-act="zy-open">${ico("▶️", "開始")}</button>
+        <p class="whisper">有顏色的是自己說過的。</p>
         <p class="zy-known" aria-label="自己說過 ${known.length} 個注音，共 ${zhuyinApi.SYMBOLS.length} 個">${zhuyinApi.SYMBOLS.map((row) => `<b class="${known.includes(row.sym) ? "on" : ""}">${esc(row.sym)}</b>`).join("")}</p>
-        <button type="button" class="btn btn-ghost" data-act="home">回首頁</button>
+        ${cardsBack()}
       </div>
     `;
   }
@@ -2500,7 +2497,7 @@
 
   function renderZhuyinPlay() {
     const cur = currentZy();
-    if (!cur) return renderZhuyin();
+    if (!cur) return renderHome();
     const { zy, group, step } = cur;
     if (zy.phase === "done" || !step) {
       const res = zy.result || zhuyinApi.stars(zy.log, group);
@@ -2511,7 +2508,7 @@
           <p class="lead">${esc(zhuyinApi.LINES.done)}</p>
           <p class="ls-stars" aria-label="自己說到 ${res.own} 個">${Array.from({ length: res.total }, (_, index) => `<i class="${index < res.own ? "on" : ""}"></i>`).join("")}</p>
           <button type="button" class="btn btn-primary" data-act="zy-open">${ico("🔁", "再玩一次")}</button>
-          <button type="button" class="btn btn-ghost" data-act="zhuyin">回注音</button>
+          <button type="button" class="btn btn-ghost" data-act="home">${ico("🏠", "回首頁")}</button>
         </div>
       `;
     }
@@ -2652,7 +2649,6 @@
     S.enLook = null;
     S.route = "english";
     render();
-    speech.speak(englishApi.LINES.pick);
   }
 
   // The level: a parent's pick (meta.englishLevelPick 1–3), or 自動 (0, the default), which
@@ -2986,14 +2982,13 @@
   // The 學英文 page: 開始, and a card for every letter and number (TY: 每個字母都要有字卡).
   // The ones the child has said alone are bright; every card opens big and Jenny says it.
   function renderEnglish() {
-    const level = englishApi.levelOf(enLevel());
     const known = (S.meta && S.meta.englishKnown) || [];
     const look = S.enLook && englishApi.BY_SYM[S.enLook];
     return `
       <div data-screen="english" class="view en-list">
         <h1>學英文</h1>
-        <p class="whisper">難度：${esc(level.name)}${enAuto() ? "（自動）" : ""}。家長可以在「家長」裡改難度。</p>
-        <button type="button" class="btn btn-primary ls-big en-start" data-act="en-open">${ico("▶️", "開始")}</button>
+        <p class="whisper">點一張聽發音。有顏色的是自己說過的。</p>
+        ${cardsBack()}
         <div class="en-shelf" aria-label="自己說過 ${known.filter((sym) => !englishApi.isNumber(sym)).length} 個字母，共 26 個">${englishApi.SYMBOLS.map((row) => `
           <button type="button" class="en-mini${known.includes(row.sym) ? " on" : ""}" data-act="en-look" data-sym="${esc(row.sym)}" aria-label="${esc(row.sym)}"><b>${esc(row.sym)}</b><img src="img/zhuyin/${esc(row.pic)}.webp" alt="" draggable="false"></button>`).join("")}
         </div>
@@ -3025,7 +3020,7 @@
 
   function renderEnglishPlay() {
     const cur = currentEn();
-    if (!cur) return renderEnglish();
+    if (!cur) return renderHome();
     const { en, round, step } = cur;
     if (en.phase === "done" || !step) {
       const res = en.result || englishApi.stars(en.log, round);
@@ -3036,7 +3031,7 @@
           <p class="lead">${esc(englishApi.doneLine(round))}</p>
           <p class="ls-stars" aria-label="自己說到 ${res.own} 個">${Array.from({ length: res.total }, (_, index) => `<i class="${index < res.own ? "on" : ""}"></i>`).join("")}</p>
           <button type="button" class="btn btn-primary" data-act="en-open">${ico("🔁", "再玩一次")}</button>
-          <button type="button" class="btn btn-ghost" data-act="english">回英文</button>
+          <button type="button" class="btn btn-ghost" data-act="home">${ico("🏠", "回首頁")}</button>
         </div>
       `;
     }
@@ -3124,7 +3119,6 @@
     S.twLook = null;
     S.route = "taigi";
     render();
-    speech.speak(taigiApi.LINES.pick);
   }
 
   // The level, like 學英文: a parent's pick (meta.taigiLevelPick 1–3), or 自動 (0, the default).
@@ -3426,10 +3420,10 @@
     return `
       <div data-screen="taigi" class="view en-list tw-list">
         <h1>學台語</h1>
-        <p class="whisper">難度：${esc(taigiApi.levelOf(twLevel()).name)}${twAuto() ? "（自動）" : ""}。家長可以在「家長」裡改難度。</p>
-        <button type="button" class="btn btn-primary ls-big en-start tw-start" data-act="tw-open">${ico("▶️", "開始")}</button>
-        ${taigiApi.DECK_ORDER.map(shelf).join("")}
+        <p class="whisper">點一張聽發音。有顏色的是看過的。</p>
         <p class="tw-credit">${esc(taigiApi.CREDIT)}</p>
+        ${cardsBack()}
+        ${taigiApi.DECK_ORDER.map(shelf).join("")}
       </div>
       ${look ? `
       <div class="overlay">
@@ -3457,7 +3451,7 @@
 
   function renderTaigiPlay() {
     const cur = currentTw();
-    if (!cur) return renderTaigi();
+    if (!cur) return renderHome();
     const { tw, step } = cur;
     if (tw.phase === "done" || !step) {
       const own = tw.log.filter((row) => row.own).length;
@@ -3538,7 +3532,6 @@
     S.mtLook = null;
     S.route = "math";
     render();
-    speech.speak(mathApi.LINES.pick);
   }
 
   // The level, like 學英文: a parent's pick (meta.mathLevelPick 1–3), or 自動 (0, the default).
@@ -3861,7 +3854,6 @@
   // The 學數學 page: 開始, a card for each number and each idea; the ones the child got right alone are
   // bright, and every card opens big.
   function renderMath() {
-    const level = mathApi.levelOf(mtLevel());
     const known = (S.meta && S.meta.mathKnown) || [];
     const look = S.mtLook && mathApi.KEYS.includes(S.mtLook) ? mathApi.look(S.mtLook) : null;
     const still = { phase: "look", tapped: [0, 1, 2, 3], miss: [], hint: true };
@@ -3869,8 +3861,8 @@
     return `
       <div data-screen="math" class="view en-list mt-list">
         <h1>學數學</h1>
-        <p class="whisper">難度：${esc(level.name)}${mtAuto() ? "（自動）" : ""}。家長可以在「家長」裡改難度。</p>
-        <button type="button" class="btn btn-primary ls-big en-start" data-act="mt-open">${ico("▶️", "開始")}</button>
+        <p class="whisper">點一張聽一聽。有顏色的是自己答對過的。</p>
+        ${cardsBack()}
         <div class="en-shelf mt-shelf" aria-label="自己答對過 ${known.filter(mathApi.isNumber).length} 個數字，共 10 個">${mathApi.NUMBERS.map((n) => `
           <button type="button" class="en-mini mt-mini${known.includes(String(n)) ? " on" : ""}" data-act="mt-look" data-key="${n}" aria-label="${n}">${mtPic(mathApi.NUMBER_PICS[n])}</button>`).join("")}
         </div>
@@ -3904,7 +3896,7 @@
 
   function renderMathPlay() {
     const cur = currentMt();
-    if (!cur) return renderMath();
+    if (!cur) return renderHome();
     const { mt, step } = cur;
     if (mt.phase === "done" || !step) {
       const res = mt.result || mathApi.stars(mt.log);
@@ -3915,7 +3907,7 @@
           <p class="lead">${esc(mathApi.doneLine(mt.round))}</p>
           <p class="ls-stars" aria-label="${res.own} 顆星">${Array.from({ length: res.total }, (_, index) => `<i class="${index < res.own ? "on" : ""}"></i>`).join("")}</p>
           <button type="button" class="btn btn-primary" data-act="mt-open">${ico("🔁", "再玩一次")}</button>
-          <button type="button" class="btn btn-ghost" data-act="math">回數學</button>
+          <button type="button" class="btn btn-ghost" data-act="home">${ico("🏠", "回首頁")}</button>
         </div>
       `;
     }
@@ -4050,6 +4042,15 @@
     `;
   }
 
+  // The home buttons of the four units go straight into a round (TY, 2026-12-24: 「按了單元鈕後，
+  // 台語不需要這頁，可以直接開始，因為其實不需要選」, then 「照你建議的做」 for all four). The page
+  // with a unit's cards is opened from 家長 → 孩子的表現.
+  const CARD_PAGES = [["zhuyin", "注音"], ["english", "英文"], ["taigi", "台語"], ["math", "數學"]];
+  function openCards(unit) {
+    ({ zhuyin: openZhuyinList, english: openEnglishList, taigi: openTaigiList, math: openMathList }[unit] || goHome)();
+  }
+  const cardsBack = () => `<button type="button" class="btn btn-ghost cards-back" data-act="parent">回家長</button>`;
+
   // 認識注音、學英文、學台語、學數學: what this child has met and said so far (TY 2026-12-24: 家長紀錄要算進去).
   // Read from the same record the units use, which is kept after every question and goes
   // to the other phones with the 家庭碼.
@@ -4075,6 +4076,8 @@
         <p><strong>學英文</strong>　認識 ${count(met, enLetters)} / ${enLetters.length} 個字母・${count(met, enNumbers)} / ${enNumbers.length} 個數字・會說 ${count(said, enLetters.concat(enNumbers))} 個${bar((count(met, enLetters) + count(met, enNumbers)) / (enLetters.length + enNumbers.length))}</p>
         <p><strong>學台語</strong>　認識 ${twMet} / ${twAll} 張卡${twDecks ? `（${esc(twDecks)}）` : ""}${bar(twAll ? twMet / twAll : 0)}</p>
         <p><strong>學數學</strong>　自己答對過 ${count(meta.mathKnown, mathApi.NUMBER_KEYS)} / ${mathApi.NUMBER_KEYS.length} 個數字${mtIdeas ? `・${esc(mtIdeas)}` : ""}${bar(count(meta.mathKnown, mathApi.KEYS) / mathApi.KEYS.length)}</p>
+        <p><strong>看全部字卡</strong></p>
+        <div class="filters unit-cards">${CARD_PAGES.map(([id, label]) => `<button type="button" class="chip" data-act="unit-cards" data-id="${id}">${label}</button>`).join("")}</div>
       </section>
     `;
   }
@@ -5454,7 +5457,8 @@
     if (act === "ls-next") { lsNext(); return; }
     if (act === "ls-place") { lsPlace(Number(el.dataset.index)); return; }
     if (act === "ls-continue") { lsContinue(); return; }
-    if (act === "zhuyin") { openZhuyinList(); return; }
+    if (act === "zhuyin") { openZhuyin(); return; }
+    if (act === "unit-cards") { openCards(el.dataset.id); return; }
     if (act === "zy-open") { openZhuyin(); return; }
     if (act === "zy-mic") { zyListen(false); return; }
     if (act === "zy-stop") { speech.stopListen(); return; }
@@ -5462,9 +5466,9 @@
     if (act === "zy-next") { zyNext(); return; }
     if (act === "zy-card") { zyPick(el.dataset.sym); return; }
     if (act === "zy-word") { zySayWord(); return; }
-    if (act === "english") { openEnglishList(); return; }
-    if (act === "taigi") { openTaigiList(); return; }
-    if (act === "math") { openMathList(); return; }
+    if (act === "english") { openEnglish(); return; }
+    if (act === "taigi") { S.twLook = null; openTaigi(); return; }
+    if (act === "math") { openMath(); return; }
     if (act === "mt-open") { openMath(); return; }
     if (act === "mt-touch") { mtTouch(Number(el.dataset.value)); return; }
     if (act === "mt-pick") { mtPick(el.dataset.value); return; }

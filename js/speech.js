@@ -12,6 +12,7 @@
   let voiceTimer = null;
   let manifest = null;
   let manifestState = "loading";
+  let manifestLoad = null;
   let audioEl = null;
   let playToken = 0;
   let audioUnlocked = false;
@@ -272,7 +273,7 @@
       return Promise.resolve(false);
     }
     manifestState = "loading";
-    return fetch(url).then((response) => (response.ok ? response.json() : null)).then((json) => {
+    manifestLoad = fetch(url).then((response) => (response.ok ? response.json() : null)).then((json) => {
       if (json && json.byText) {
         manifest = json;
         manifestState = "ready";
@@ -286,6 +287,15 @@
       reportVoice();
       return false;
     });
+    return manifestLoad;
+  }
+
+  // The home buttons start a round at once, so the first line may be asked for before the list
+  // of recordings is in. Without the list a 台語 or English word would be skipped in silence
+  // and a Chinese line read by the phone's own voice, so the line waits, at most 5 seconds.
+  const waitsForList = () => manifestState === "loading" && !!manifestLoad;
+  function listReady() {
+    return Promise.race([manifestLoad, new Promise((resolve) => { setTimeout(resolve, 5000); })]);
   }
 
   function planUtterance(input, table) {
@@ -547,6 +557,11 @@
     if (audioEl) {
       try { audioEl.pause(); } catch (err) { /* ignore */ }
     }
+    if (waitsForList()) return listReady().then(() => (token === playToken ? playLines(text, token) : false));
+    return playLines(text, token);
+  }
+
+  function playLines(text, token) {
     const plan = planUtterance(text);
     if (!plan.clips.length) return Promise.resolve(false);
     noteMissing(plan.missing);

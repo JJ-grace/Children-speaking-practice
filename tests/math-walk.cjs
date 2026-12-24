@@ -176,16 +176,9 @@ async function playRound(p, stopAt) {
   await sleep(300);
   check(p.all(".home-learn > button").map((b) => b.dataset.act).slice(1).join() === "math,zhuyin,english,taigi", "home: 學數學 beside 說話練習, then 注音, 英文, 台語");
   check(!!p.q('.home-math .ico-math'), "學數學 shows the steps of blocks");
-  p.click('[data-act="math"]');
-  check(p.all(".mt-mini").length === 21 && !!p.q('[data-act="mt-open"]'), "10 number cards, 11 idea cards and 開始");
-  check(await until(() => p.spoken.includes("我們來學數學！準備好了，就按開始。")), "the pet says its line");
-  for (const key of ["7", "long", "tall", "more", "nth", "next", "blocks", "gap", "turn", "pattern", "odd", "who"]) {
-    p.click(`[data-act="mt-look"][data-key="${key}"]`);
-    check(!!p.q(".mt-look") && !!p.q(key === "7" ? ".mt-look .en-num-pic" : ".mt-look .mt-still"), `card ${key} opens big`);
-    p.click('[data-act="mt-look-close"]');
-  }
   const coins = p.coins();
-  p.click('[data-act="mt-open"]');
+  p.click('[data-act="math"]');
+  check(!p.q('[data-screen="math"]'), "the home button goes straight into a round");
   const a = await playRound(p);
   check([...new Set(a.kinds)].join() === "touch,count,match", `簡單, first round: ${a.kinds.join(", ")}`);
   check([...a.counts].join() === "2", "簡單 has 2 cards");
@@ -198,7 +191,6 @@ async function playRound(p, stopAt) {
   await sleep(300);
   check(p.meta().mathMet.includes("long") && p.meta().mathNext === "compare", "after a refresh the record is there and 比一比 comes again");
   p.click('[data-act="math"]');
-  p.click('[data-act="mt-open"]');
   const c = await playRound(p);
   check(c.kinds.filter((kind) => kind === "show").length === 3 && c.kinds.filter((kind) => kind === "compare").length === 6, `比一比: ${c.kinds.join(", ")}`);
   p.click('[data-act="mt-open"]');
@@ -231,6 +223,15 @@ async function playRound(p, stopAt) {
   parent.dataset.act = "parent";
   p.doc.getElementById("app").appendChild(parent);
   p.tap(parent);
+  p.click('[data-act="unit-cards"][data-id="math"]');
+  check(p.all(".mt-mini").length === 21 && !p.q('[data-screen="math"] [data-act="mt-open"]'), "家長: 10 number cards and 11 idea cards, no 開始");
+  for (const key of ["7", "long", "tall", "more", "nth", "next", "blocks", "gap", "turn", "pattern", "odd", "who"]) {
+    p.click(`[data-act="mt-look"][data-key="${key}"]`);
+    check(!!p.q(".mt-look") && !!p.q(key === "7" ? ".mt-look .en-num-pic" : ".mt-look .mt-still"), `card ${key} opens big`);
+    p.click('[data-act="mt-look-close"]');
+  }
+  p.click('.cards-back');
+  check(!!p.q('[data-screen="parent"]'), "回家長 goes back to 家長");
   const card = (p.q("[data-learn-progress]") || { textContent: "" }).textContent.replace(/\s+/g, " ");
   check(/學數學 自己答對過 \d+ \/ 10 個數字・/.test(card), `家長 shows 學數學 (${card.slice(card.indexOf("學數學"), card.indexOf("學數學") + 50)})`);
   process.exit(process.exitCode || 0);
