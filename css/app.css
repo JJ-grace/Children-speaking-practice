@@ -1269,6 +1269,32 @@ body {
 .plate.none img { filter: grayscale(1); opacity: 0.2; }
 .plate.none b { display: none; }
 .plate.shake { animation: wiggle 0.35s ease; }
+/* A full pet's gift: it hops out, rocks and glows until it is tapped. */
+.gift-box {
+  position: absolute; left: 50%; bottom: 2%; z-index: 6;
+  width: clamp(84px, 15dvh, 104px); aspect-ratio: 1; margin-left: calc(clamp(84px, 15dvh, 104px) * -1.32); padding: 0;
+  border: 0; background: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.nest-screen .room-hatch .gift-box { margin-left: calc(clamp(84px, 15dvh, 104px) * -0.5); }
+.gift-art { position: relative; display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 92%; animation: gift-rock 1.5s ease-in-out infinite; }
+.gift-box.new .gift-art { animation: pop-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1), gift-rock 1.5s 0.5s ease-in-out infinite; }
+.gift-glow { position: absolute; inset: -34%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 226, 120, 0.95), rgba(255, 226, 120, 0) 66%); animation: gift-glow 1.5s ease-in-out infinite; }
+.gift-box:active { transform: scale(0.93); }
+.gift-box.open { pointer-events: none; }
+.gift-box.open .gift-art { animation: none; }
+.gift-lid { transform-origin: 90% 45%; transform-box: view-box; }
+.gift-box.open .gift-lid { transform: translate(6px, -12px) rotate(28deg); transition: transform 0.25s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.coin-fly { position: fixed; z-index: 40; width: 42px; height: 42px; pointer-events: none; will-change: transform; }
+.coin-fly .ico { width: 100%; height: 100%; display: block; }
+.coin-chip.bump { animation: heart-pop 0.18s ease-out; }
+.gift-pic { animation: pop-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.gift-pic .buy-art { width: 150px; height: 120px; }
+.piece.gift-new { animation: gift-new 0.9s ease; transform-origin: 50% 80%; }
+.feed-gift { display: inline-flex; margin: 0 -4px 0 4px; animation: gift-rock 1.5s ease-in-out infinite; }
+.home-screen .feed-badge .feed-gift .ico { width: 32px; height: 32px; }
+@keyframes gift-rock { 0%, 55%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(-8deg) scale(1.05); } 20%, 40% { transform: rotate(8deg) scale(1.05); } }
+@keyframes gift-glow { 0%, 100% { opacity: 0.5; transform: scale(0.9); } 50% { opacity: 1; transform: scale(1.08); } }
+@keyframes gift-new { 0%, 100% { filter: none; } 20%, 60% { filter: drop-shadow(0 0 9px #ffc93c) brightness(1.12); } }
 .food-fly { position: fixed; z-index: 30; pointer-events: none; object-fit: contain; will-change: transform; }
 .food-bite { position: absolute; z-index: 3; width: 38%; aspect-ratio: 1; transform: translate(-50%, -12%); pointer-events: none; }
 .pet-art .food-bite img { width: 100%; height: 100%; object-fit: contain; animation: none; }

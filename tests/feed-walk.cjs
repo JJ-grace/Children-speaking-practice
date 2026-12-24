@@ -83,7 +83,7 @@ async function quickTaps() {
   await sleep(3200);
   check(p.hearts() === 3, "three hearts: full");
   const lines = p.spoken.slice(before);
-  check(lines.filter((t) => t === "吃飽了，好開心。").length === 1 && !lines.includes("好好吃。"), `吃飽了 is said once, at the end (${lines.join("|")})`);
+  check(lines.filter((t) => t === "我吃飽了，這個送你！").length === 1 && !lines.includes("好好吃。"), `吃飽了 is said once, at the end (${lines.join("|")})`);
   p.tap('.plate[data-id="melon"]');
   await sleep(300);
   check(!p.doc.querySelector(".food-earn"), "no button under a finger that is still tapping");
@@ -92,7 +92,7 @@ async function quickTaps() {
   check(!!earn && !!earn.querySelector("svg") && !!earn.querySelector("img"), "an empty basket shows star → apple");
   p.tap('[data-act="home"]');
   p.tap(".feed-badge");
-  check(p.hearts() === 0 && p.spoken[p.spoken.length - 1] === "想吃水果。", "the next visit starts the hearts again");
+  check(p.hearts() === 0 && p.spoken[p.spoken.length - 1] === "我有禮物要送你！" && !!p.doc.querySelector(".gift-box"), "the next visit starts the hearts again, and the gift still waits");
   p.tap(".food-earn");
   await sleep(50);
   check(p.screen() !== "nest" && p.screen() !== "home", `star → apple starts the small tasks (${p.screen()})`);
@@ -169,7 +169,49 @@ async function hatchRoom() {
   check(JSON.stringify(p.saved().babyFull) === '{"egg-6":1}' && p.saved().fullness === 2, `the one that was picked got the heart (${JSON.stringify(p.saved().babyFull)})`);
 }
 
+// TY, 2026-12-25: 「吃飽的寵物會送金幣或裝飾品給主人」. Opened for a few pets in turn, so both kinds come.
+async function gift(room, n) {
+  const at = ROOMS.indexOf(room);
+  const key = at >= 0 ? `egg-${at + 1}` : "me";
+  const made = { [key]: n };
+  const p = phone(family(room, { fullness: 2, babyFull: at >= 0 ? { [key]: 2 } : {}, giftMade: made, giftOpen: made }));
+  await sleep(150);
+  check(!p.doc.querySelector(".feed-gift"), `${room} ${n}: no gift on the apple button yet`);
+  p.tap(".feed-badge");
+  p.tap('.plate[data-id="apple"]');
+  check(p.saved().giftMade[key] === n + 1, `${room} ${n}: the gift is kept from the third heart on`);
+  check(!p.doc.querySelector(".gift-box"), `${room} ${n}: the box waits for the bite`);
+  await sleep(1650);
+  check(!!p.doc.querySelector(".gift-box") && p.spoken.includes("我吃飽了，這個送你！"), `${room} ${n}: the box comes out`);
+  p.tap('[data-act="home"]');
+  check(!!p.doc.querySelector(".feed-gift") && p.saved().coins === 5, `${room} ${n}: left closed, home shows it on the apple button`);
+  p.tap(".feed-badge");
+  check(!!p.doc.querySelector(".gift-box") && p.spoken[p.spoken.length - 1] === "我有禮物要送你！", `${room} ${n}: it still waits on the next visit`);
+  p.tap(".gift-box");
+  p.tap(".gift-box");
+  const after = p.saved();
+  check(after.giftOpen[key] === n + 1, `${room} ${n}: two quick taps open it once, saved at once`);
+  const thing = (after.furniture || [])[0];
+  if (!thing) {
+    check(after.coins === 10 && p.spoken[p.spoken.length - 1] === "送你五個金幣！", `${room} ${n}: 5 coins (${after.coins})`);
+    await sleep(1650);
+  } else {
+    await sleep(800);
+    const sheet = p.doc.querySelector(".gift-sheet");
+    check(!!sheet && !!sheet.querySelector("svg.buy-art") && after.coins === 5, `${room} ${n}: a thing, shown big (${thing})`);
+    check(/^你拿到.+了！$/.test(p.spoken[p.spoken.length - 1]), `${room} ${n}: its name is said (${p.spoken[p.spoken.length - 1]})`);
+    p.tap('[data-act="gift-ok"]');
+    check(!p.doc.querySelector(".gift-sheet") && Object.values(after.placed).includes(thing) && !!p.doc.querySelector(".piece"), `${room} ${n}: it stands in the room`);
+  }
+  check(!p.doc.querySelector(".gift-box") && p.screen() === "nest", `${room} ${n}: the box is gone and the meal can go on`);
+  p.tap('[data-act="home"]');
+  check(!p.doc.querySelector(".feed-gift"), `${room} ${n}: nothing waits any more`);
+  return thing ? "thing" : "coins";
+}
+
 (async () => {
   await Promise.all([oneTap(), quickTaps(), leaveMidway(), hatchRoom(), ...["home", ...ROOMS, "fair"].map(eachRoom)]);
+  const kinds = await Promise.all([0, 1, 2, 3].map((n) => gift("yard", n)).concat([gift("home", 0), gift("fair", 1)]));
+  check(kinds.slice(0, 4).filter((k) => k === "thing").length === 1, `four gifts in a row: one thing, three times coins (${kinds.slice(0, 4).join("、")})`);
   process.exit(process.exitCode || 0);
 })().catch((err) => { console.error(err); process.exit(1); });
