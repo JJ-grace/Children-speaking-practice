@@ -86,6 +86,9 @@
   }
   const glass = (x, y, s, inner) => at(x, y, s, `<path d="M-34 -14 H34 L29 46 a6 6 0 0 1 -6 5 H-23 a6 6 0 0 1 -6 -5Z" fill="#8fc9ee" opacity=".5"/>${inner || ""}<path d="M-40 -50 L-30 46 a8 8 0 0 0 8 7 H22 a8 8 0 0 0 8 -7 L40 -50" fill="none" ${pen(3)}/><path d="M-35 -14 H35" stroke="#5aa9dc" stroke-width="2.4"/>`);
 
+  // A clear bottle with its cap on: nothing gets in, and what is in it can be seen.
+  const bottle = (x, y, s, inner) => at(x, y, s, `<path d="M-13 -40 V-32 C-13 -24 -32 -22 -32 -8 V44 a9 9 0 0 0 9 9 H23 a9 9 0 0 0 9 -9 V-8 C32 -22 13 -24 13 -32 V-40Z" fill="#e6f4fb" ${pen(3)}/><path d="M-24 -4 V30" stroke="#fff" stroke-width="5" stroke-linecap="round"/>${inner || ""}<rect x="-18" y="-56" width="36" height="17" rx="4" fill="#4f86c6" ${pen(3)}/><path d="M-9 -52 V-43 M0 -52 V-43 M9 -52 V-43" stroke="#2f5f98" stroke-width="2" stroke-linecap="round"/>`);
+
   // ---------- 影子 ----------
   const shade = (x, y, long) => `<ellipse cx="${round(x + long / 2)}" cy="${round(y)}" rx="${round(Math.abs(long) / 2 + 6)}" ry="7" fill="#7d9b6b" opacity=".65"/>`;
   const treeShade = (x, y, long) => `<ellipse cx="${x + long / 2}" cy="${y + 3}" rx="${Math.abs(long) / 2 + 9}" ry="6.5" fill="#7d9b6b" opacity=".65"/>`
@@ -406,9 +409,9 @@
       reveal: () => magnet(187, 48, 1.1) + move("ex-slide", clip(176, 88, 0.95, 8), 0.5, -6, 50) + move("ex-slide", clip(203, 96, 0.95, -24), 0.8, 8, 44) + coin(76, 112, 0.9) + foil(300, 112, 0.9),
     },
     rescue: {
-      stage: () => glass(187, 216, 1.22, clip(0, 38, 0.7)),
+      stage: () => bottle(187, 217, 1.25, clip(0, 40, 0.7)),
       guess: { straw: () => pic("straw", 0, 0, 92), magnet: () => magnet(0, 0, 1.35), sticker: () => pic("stickers", 0, 0, 92) },
-      reveal: () => glass(170, 82, 1.2, move("ex-slide", clip(24, -6, 0.7, -80), 0.6, -2, 36)) + move("ex-slide", magnet(252, 72, 1, -90), 0.6, 0, 42) + move("ex-show", arrow(302, 104, 302, 48), 0.4),
+      reveal: () => bottle(160, 78, 1.25, move("ex-slide", clip(22, 4, 0.7, -80), 0.6, 0, 28)) + move("ex-slide", magnet(230, 80, 1, 90), 0.6, 0, 35) + move("ex-show", arrow(302, 104, 302, 48), 0.4),
     },
     redred: {
       stage: () => bar(40, 214, 100, 40) + bar(235, 214, 100, 40, true) + arrow(152, 214, 174, 214, 6) + arrow(223, 214, 201, 214, 6),
@@ -550,7 +553,7 @@
     },
     through: {
       stage: () => pic("boy", 76, 216, 108) + `<path d="M116 200 H142" stroke="${GOLD}" stroke-width="5" stroke-dasharray="2 10" stroke-linecap="round"/>` + question(152, 162, 78, 102) + pic("cat", 290, 218, 108),
-      guess: { glass: () => pane(0, 0, 78, 92), door: () => pic("door", 0, 0, 104), box: () => pic("cardboard-box", 0, 0, 98) },
+      guess: { glass: () => pane(0, 0, 78, 92), door: () => pic("opp-closed", 0, 0, 108), box: () => pic("cardboard-box", 0, 0, 98) },
       reveal: () => pic("cat", 76, 82, 88) + move("ex-show", pane(76, 78, 94, 118), 0.2) + pic("cat", 194, 88, 74) + move("ex-show", pic("opp-closed", 187, 78, 128), 0.2) + pic("cat", 306, 82, 74) + move("ex-show", pic("cardboard-box", 298, 80, 116), 0.2) + move("ex-pop", `<circle cx="116" cy="22" r="13" fill="#7cc06a" ${pen(2)}/><path d="M110 22 l4 5 8 -9" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`, 1),
     },
     moon: {
@@ -563,7 +566,7 @@
     },
     rainbow: {
       stage: () => `<rect x="-400" y="-100" width="1200" height="700" fill="#e3f3fd"/>${ground(254)}${pic("sun", 84, 196, 88)}${cloudOf(272, 196, 0.9)}${puddle(190, 270, 110)}`,
-      guess: { rainbow: () => pic("rainbow", 0, 0, 104), snowflake: () => pic("snowflake", 0, 0, 100), lightning: () => pic("lightning", 0, 0, 100) },
+      guess: { rainbow: () => pic("rainbow", 0, 0, 104), snowflake: () => pic("snowflake", 0, 0, 100), stars: () => pic("stars", 0, 0, 100) },
       reveal: () => `<rect x="-400" y="-300" width="1200" height="900" fill="#e3f3fd"/>${ground(118)}${pic("sun", 62, 46, 66)}${move("ex-show", drops([[150, 26], [176, 42], [212, 24], [250, 38], [288, 24], [318, 46]]), 0.2)}${move("ex-rise", pic("rainbow", 232, 82, 150), 0.7)}`,
     },
     thunder: {
@@ -631,7 +634,7 @@
     },
     nose: {
       stage: () => blindKid(124, 212, 2.7) + pic("banana", 262, 218, 112),
-      guess: { nose: () => pic("nose", 0, 0, 100), ear: () => pic("ear", 0, 0, 98), foot: () => pic("foot", 0, 0, 98) },
+      guess: { nose: () => pic("nose", 0, 0, 100), ear: () => pic("ear", 0, 0, 98), eyes: () => pic("eyes", 0, 0, 98) },
       reveal: () => pic("nose", 92, 74, 128) + pic("banana", 284, 78, 112) + [0, 1, 2].map((i) => move("ex-wave", `<path d="M${228 - i * 26} 56 q-9 9 0 18 t0 18" stroke="${GOLD}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`, i * 0.3)).join(""),
     },
     tooth: {
@@ -757,7 +760,7 @@
     },
     garbage: {
       stage: () => pic("music-note", 74, 182, 72) + pic("music-note", 132, 168, 48) + pic("mom", 196, 206, 104) + bagOf(252, 246, 0.95) + pic("dad", 306, 206, 100) + bagOf(146, 252, 0.8),
-      guess: { garbage: () => at(0, 4, 1, `<rect x="-46" y="-26" width="56" height="50" rx="6" fill="#f6c453" ${pen(2.6)}/><path d="M-46 -26 L-34 -36 H2 L10 -26" fill="#e0a92e" ${pen(2.6)}/><rect x="-46" y="-8" width="20" height="32" rx="3" fill="#6b7685" ${pen(2.2)}/><path d="M10 -14 H30 L42 4 V24 H10Z" fill="#8fc3ea" ${pen(2.6)}/><path d="M17 -8 H28 L36 4 H17Z" fill="#fff" ${pen(2)}/>${bagOf(-37, 2, 0.42)}<circle cx="-22" cy="26" r="9" fill="#5a5f6b" ${pen(2.4)}/><circle cx="24" cy="26" r="9" fill="#5a5f6b" ${pen(2.4)}/>`), ambulance: () => pic("ambulance", 0, 0, 104), snack: () => pic("food-truck", 0, 0, 104) },
+      guess: { garbage: () => at(0, 4, 1, `<rect x="-46" y="-26" width="56" height="50" rx="6" fill="#f6c453" ${pen(2.6)}/><path d="M-46 -26 L-34 -36 H2 L10 -26" fill="#e0a92e" ${pen(2.6)}/><rect x="-46" y="-8" width="20" height="32" rx="3" fill="#6b7685" ${pen(2.2)}/><path d="M10 -14 H30 L42 4 V24 H10Z" fill="#8fc3ea" ${pen(2.6)}/><path d="M17 -8 H28 L36 4 H17Z" fill="#fff" ${pen(2)}/>${bagOf(-37, 2, 0.42)}<circle cx="-22" cy="26" r="9" fill="#5a5f6b" ${pen(2.4)}/><circle cx="24" cy="26" r="9" fill="#5a5f6b" ${pen(2.4)}/>`), ambulance: () => pic("ambulance", 0, 0, 104), fire: () => pic("fire-truck", 0, 0, 104) },
       reveal: () => move("ex-slide", pic("garbage-truck", 230, 74, 142), 0.2, 120) + pic("mom", 62, 80, 96) + move("ex-slide", bagOf(130, 92, 0.95), 1, -40, 10) + move("ex-bob", pic("music-note", 330, 30, 44)),
     },
     letter: {
