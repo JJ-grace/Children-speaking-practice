@@ -1,0 +1,247 @@
+// 學數學's harder logic questions (TY, 2026-12-24: 「數學邏輯要增加更難的」): only at 中等 and 困難, and
+// every question has exactly one answer that can be defended.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const logic = require("../js/logic-hard.js");
+const base = require("../js/logic.js");
+const math = require("../js/math.js");
+const art = require("../js/math-art.js");
+
+const root = path.join(__dirname, "..");
+const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
+function seeded(seed) {
+  let a = seed;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const id = (thing) => JSON.stringify(thing);
+const HARD = logic.HARD.map((idea) => idea.key);
+const fromOf = (key) => logic.HARD.find((idea) => idea.key === key).from;
+// Many questions of one kind at the levels it comes at: fn(step, level id, teach).
+function many(key, fn, times = 400) {
+  const m = math.maker(seeded(23), {});
+  math.LEVELS.filter((level) => level.id >= fromOf(key)).forEach((level) => {
+    for (let i = 0; i < times; i += 1) fn(logic.make(key, m, level), level.id, false);
+    for (let i = 0; i < 60; i += 1) fn(logic.make(key, m, level, true), level.id, true);
+  });
+}
+const right = (step) => step.options[Number(step.right)];
+
+test("the harder kinds come at 中等 and 困難 only, 剪紙 at 困難 only, and 簡單 goes up without them", () => {
+  const rng = seeded(3);
+  const seen = { 1: new Set(), 2: new Set(), 3: new Set() };
+  for (let i = 0; i < 300; i += 1) {
+    math.LEVELS.forEach((level) => math.DECKS.forEach((deck) => [[], math.KEYS].forEach((met) => {
+      math.makeRound(level.id, { deck, met, known: met }, rng).steps.forEach((step) => { if (HARD.includes(step.key)) seen[level.id].add(step.key); });
+    })));
+  }
+  assert.deepEqual([...seen[1]], []);
+  assert.deepEqual([...seen[2]].sort(), HARD.filter((key) => key !== "fold").sort());
+  assert.deepEqual([...seen[3]].sort(), HARD.slice().sort());
+  const good = { level: 1, right: 6, total: 6 };
+  assert.equal(math.nextAutoLevel(1, [good, good], math.KEYS.filter((key) => !HARD.includes(key))), 2);
+});
+
+test("困難 has at least four harder questions a round once they were met", () => {
+  const rng = seeded(4);
+  for (let i = 0; i < 200; i += 1) {
+    const round = math.makeRound(3, { met: math.KEYS, known: math.KEYS }, rng);
+    assert.equal(round.steps.length, 8);
+    assert.ok(round.steps.filter((step) => HARD.includes(step.key)).length >= 4, round.steps.map((step) => step.key).join());
+  }
+});
+
+test("the choices are all different, also to the eye, and as many as the level says", () => {
+  const draw = (spec) => ({ top: () => art.topView(spec.tops), sheet: () => art.sheet(spec.cells), paper: () => art.paper(spec.holes), bars: () => art.bars(spec.n, spec.color, spec.max), shape: () => art.shape(spec.shape, spec.color), pic: () => spec.pic }[spec.k]());
+  HARD.filter((key) => key !== "fill").forEach((key) => many(key, (step, level, teach) => {
+    const want = teach ? 2 : math.levelOf(level).cards;
+    assert.equal(step.options.length, want, id(step));
+    assert.equal(new Set(step.options.map(draw)).size, want, id(step));
+    assert.ok(right(step), id(step));
+  }));
+});
+
+test("從上面看: only the right card has every square's top", () => {
+  many("view", (step, level) => {
+    assert.deepEqual(right(step).tops, step.heights);
+    assert.equal(step.options.filter((spec) => id(spec.tops) === id(step.heights)).length, 1);
+    // 中等: the floor plans differ, so the colours need not be compared.
+    if (level === 2) assert.equal(new Set(step.options.map((spec) => id(spec.tops.map((row) => row.map(Boolean))))).size, step.options.length);
+  });
+});
+
+test("還缺幾塊: the number is what the box still needs, and taken apart every missing block has its number", () => {
+  const counts = { 2: new Set(), 3: new Set() };
+  many("fill", (step, level, teach) => {
+    const [nx, ny] = [step.heights.length, step.heights[0].length];
+    assert.equal(step.n, nx * ny * step.high - step.heights.flat().reduce((a, b) => a + b, 0));
+    assert.ok(step.heights.flat().every((h) => h <= step.high));
+    const svg = art.boxApart(step.heights, step.high);
+    assert.equal((svg.match(/<text/g) || []).length, step.n);
+    if (!teach) counts[level].add(step.n);
+  });
+  assert.deepEqual([...counts[2]].sort(), [1, 2, 3, 4]);
+  assert.deepEqual([...counts[3]].sort(), [3, 4, 5, 6, 7]);
+  const rng = seeded(8);
+  for (let i = 0; i < 100; i += 1) {
+    math.makeRound(3, { met: math.KEYS, known: math.KEYS }, rng).steps.filter((step) => step.type === "fill" && !step.teach).forEach((step) => {
+      assert.equal(new Set(step.cards).size, 4);
+      assert.equal(step.right, String(step.n));
+      assert.ok(step.cards.includes(step.right));
+      assert.equal(math.pick(step, step.cards.find((card) => card !== step.right), 5, 3).lines.length, step.n + 2);
+    });
+  }
+});
+
+test("疊起來: the right card is both sheets and nothing else, and no square lies on another", () => {
+  many("over", (step) => {
+    const all = step.sheets.flatMap((spec) => spec.cells);
+    assert.equal(new Set(all.map(([x, y]) => `${x},${y}`)).size, all.length);
+    const want = id(all.map(id).sort());
+    assert.deepEqual(step.options.map((spec) => id(spec.cells.map(id).sort()) === want).map((ok, i) => (ok ? i : -1)).filter((i) => i >= 0), [Number(step.right)]);
+  });
+});
+
+test("剪紙: only the right card is the same on both sides of the fold and has the holes that were cut", () => {
+  many("fold", (step) => {
+    const has = (spec, x, y) => spec.holes.some(([a, b]) => a === x && b === y);
+    const good = step.options.filter((spec) => step.holes.every(([x, y]) => has(spec, x, y) && has(spec, 3 - x, y)) && spec.holes.length === step.holes.length * 2);
+    assert.deepEqual(good, [right(step)]);
+    assert.ok(step.holes.every(([x]) => x >= 2), "cut in the half that shows");
+  });
+});
+
+test("會變的: one step all along the row, or shape and colour each repeating and both seen to repeat", () => {
+  const kinds = new Set();
+  many("grow", (step, level) => {
+    if (step.row[0].k === "bars") {
+      const n = step.row.map((spec) => spec.n);
+      const by = n[1] - n[0];
+      n.forEach((value, i) => assert.equal(value, n[0] + i * by));
+      assert.ok(Math.min(...n) >= 1 && Math.max(...n) <= 8);
+      assert.equal(right(step).n, n[step.at]);
+      assert.equal(step.why, { 1: "每次多一個。", 2: "每次多兩個。", "-1": "每次少一個。" }[by]);
+      kinds.add(by);
+      return;
+    }
+    kinds.add("two");
+    assert.equal(level, 3);
+    // Whatever short part is taken to repeat for the shape and for the colour, it says the same.
+    const next = (list) => {
+      for (let period = 1; period < list.length - 1; period += 1) {
+        if (list.every((thing, i) => i < period || list[i - period] === thing)) return list[list.length - period];
+      }
+      return null;
+    };
+    const shown = step.row.slice(0, step.at);
+    assert.deepEqual({ shape: right(step).shape, color: right(step).color }, { shape: next(shown.map((spec) => spec.shape)), color: next(shown.map((spec) => spec.color)) });
+  });
+  assert.deepEqual([...kinds].map(String).sort(), ["-1", "1", "2", "two"]);
+});
+
+test("翹翹板: the scales together leave one heaviest and one lightest, and a wrong tap is told why", () => {
+  many("weigh", (step) => {
+    const all = step.options.map(id);
+    const orders = logic.orders(all).filter((order) => step.scales.every(({ heavy, light }) => order.indexOf(id(heavy)) < order.indexOf(id(light))));
+    assert.equal(orders.length, 1, "one order fits");
+    assert.equal(id(right(step)), orders[0][step.heavy ? 0 : all.length - 1]);
+    // 「它翹起來了」 is only said of one that is up (or down) on some scale.
+    step.options.forEach((spec, i) => {
+      if (String(i) === step.right) return;
+      assert.ok(step.scales.some((scale) => id(step.heavy ? scale.light : scale.heavy) === id(spec)));
+    });
+  });
+});
+
+test("排隊: the clues leave one queue, every clue is needed, and none says the answer alone", () => {
+  const asks = new Set();
+  many("line", (step, level, teach) => {
+    const names = step.options.map((spec) => spec.pic);
+    const left = (set) => logic.orders(names).filter((order) => set.every((clue) => logic.holds(order, clue)));
+    assert.deepEqual(left(step.clues), [step.order]);
+    assert.equal(step.clues.length, names.length - 1);
+    if (names.length > 2) step.clues.forEach((clue) => assert.ok(left(step.clues.filter((other) => other !== clue)).length > 1));
+    const place = { first: 0, second: 1, middle: 1, third: 2, last: names.length - 1 }[step.ask];
+    assert.equal(right(step).pic, step.order[place]);
+    if (!teach) {
+      const at = (order) => order[place];
+      step.clues.forEach((clue) => assert.ok(new Set(left([clue]).map(at)).size > 1, id(step)));
+      asks.add(`${level} ${step.ask}`);
+    }
+  });
+  assert.deepEqual([...asks].sort(), ["2 first", "2 last", "2 middle", "3 first", "3 last", "3 second", "3 third"]);
+});
+
+test("都不一樣: one picture is missing from both its row and its column; at 困難 neither is enough alone", () => {
+  many("sudo", (step, level, teach) => {
+    const { size, at } = step;
+    const line = (test_) => step.cells.filter((cell, i) => cell && i !== at && test_(i)).map((cell) => cell.pic);
+    const row = line((i) => Math.floor(i / size) === Math.floor(at / size));
+    const col = line((i) => i % size === at % size);
+    for (let i = 0; i < size; i += 1) {
+      [line((j) => Math.floor(j / size) === i), line((j) => j % size === i)].forEach((list) => assert.equal(new Set(list).size, list.length));
+    }
+    const all = new Set(step.cells.filter((cell, i) => cell && i !== at).map((cell) => cell.pic).concat(right(step).pic));
+    assert.equal(all.size, size);
+    assert.deepEqual([...all].filter((name) => !row.includes(name) && !col.includes(name)), [right(step).pic]);
+    if (level === 3 && !teach) { assert.ok(row.length < size - 1); assert.ok(col.length < size - 1); }
+    // A wrong tap is told where that picture already is.
+    step.options.forEach((spec, i) => {
+      if (String(i) === step.right) return;
+      assert.equal(logic.miss(step, String(i))[0], row.includes(spec.pic) ? "橫的這一排已經有了。" : "直的這一排已經有了。");
+      assert.ok(row.includes(spec.pic) || col.includes(spec.pic));
+    });
+  });
+});
+
+test("轉一轉 at 困難: a piece turned over never becomes the answer by turning", () => {
+  const m = math.maker(seeded(9), {});
+  const turns = (cells) => new Set([0, 1, 2, 3].map((q) => id(logic.turned(cells, q))));
+  for (let i = 0; i < 500; i += 1) {
+    const step = logic.makeMirror(m);
+    assert.equal(new Set(step.options.map(id)).size, 4);
+    const all = turns(step.piece.cells);
+    assert.deepEqual(step.options.map((spec, at) => (all.has(id(logic.settle(spec.cells))) ? at : -1)).filter((at) => at >= 0), [Number(step.right)]);
+    assert.equal(id(logic.turned(step.piece.cells, step.quarters)), id(right(step).cells));
+    assert.ok(step.over.length >= 1);
+    step.over.forEach((at) => {
+      assert.ok(turns(logic.flipped(step.piece.cells)).has(id(logic.settle(step.options[at].cells))));
+      assert.equal(logic.miss(step, String(at))[0], "這一個翻過來了，不是用轉的。");
+    });
+  }
+});
+
+test("缺哪一塊 with two rules: only the right card keeps every row and column all different in shape and colour", () => {
+  const m = math.maker(seeded(10), {});
+  for (let i = 0; i < 500; i += 1) {
+    const step = logic.makeTwoRules(m);
+    const fits = (spec) => {
+      const cells = step.cells.map((cell, at) => (at === step.at ? spec : cell));
+      return [0, 1, 2].every((n) => [cells.filter((_, at) => Math.floor(at / 3) === n), cells.filter((_, at) => at % 3 === n)]
+        .every((list) => new Set(list.map((cell) => cell.shape)).size === 3 && new Set(list.map((cell) => cell.color)).size === 3));
+    };
+    assert.deepEqual(step.options.map((spec, at) => (fits(spec) ? at : -1)).filter((at) => at >= 0), [Number(step.right)]);
+  }
+});
+
+test("every line of the harder kinds is recorded, and the old kinds still work the same", () => {
+  const manifest = JSON.parse(read("audio/manifest.json"));
+  logic.lines().forEach((line) => assert.ok(manifest.byText[line] && fs.existsSync(path.join(root, manifest.byText[line])), line));
+  const all = new Set(math.lines());
+  HARD.forEach((key) => many(key, (step) => {
+    const said = logic.prompt(step).concat(logic.answer(step), logic.show(step) || []);
+    if (step.options) step.options.forEach((_, i) => { if (String(i) !== step.right) said.push(...logic.miss(step, String(i))); });
+    said.forEach((line) => assert.ok(all.has(line), line));
+  }, 60));
+  logic.pics().forEach((name) => assert.ok(fs.existsSync(path.join(root, "img", "zhuyin", `${name}.webp`)), name));
+  const step = base.make("odd", math.maker(seeded(1), {}), math.levelOf(2));
+  assert.deepEqual(logic.prompt(step), base.prompt(step));
+  const html = read("index.html");
+  assert.ok(html.indexOf("js/logic.js") < html.indexOf("js/logic-hard.js") && html.indexOf("js/logic-hard.js") < html.indexOf("js/math.js"));
+});

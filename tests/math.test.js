@@ -42,7 +42,7 @@ test("every question has exactly one right answer, and it is among the choices",
     round.steps.forEach((step) => {
       if (math.isTouch(step)) return;
       const where = JSON.stringify(step);
-      if (math.isLogic(step.key) && step.type !== "blocks") return; // tests/logic.test.js
+      if (math.isLogic(step.key) && !["blocks", "fill"].includes(step.type)) return; // tests/logic.test.js, tests/logic-hard.test.js
       if (step.items) {
         const sizes = step.items.map((item) => item.size);
         const big = [math.WORDS.long.big, math.WORDS.tall.big, math.WORDS.more.big].includes(step.word);
@@ -127,7 +127,7 @@ test("中等 and 困難 mix every kind; 困難 has near numbers, untidy things, 
     assert.equal(round.deck, "mixed");
     assert.equal(round.steps.length, 8);
     const asked = round.keys.filter((key) => !math.isNumber(key));
-    assert.equal(new Set(asked).size, 6, round.keys.join());
+    assert.equal(new Set(asked).size, level.id === 3 ? 7 : 6, round.keys.join());
     asked.forEach((key) => ideas.add(key));
     round.steps.forEach((step, index) => {
       types[level.id].add(step.type);
@@ -141,7 +141,8 @@ test("中等 and 困難 mix every kind; 困難 has near numbers, untidy things, 
       if (level.id === 3 && step.type === "compare") assert.equal(step.items.length, 3);
     });
   });
-  [2, 3].forEach((id) => assert.deepEqual([...types[id]].sort(), ["blocks", "compare", "count", "gap", "match", "next", "nth", "odd", "pattern", "turn", "who"]));
+  const hard = { 2: math.HARD_KEYS.filter((key) => key !== "fold"), 3: math.HARD_KEYS };
+  [2, 3].forEach((id) => assert.deepEqual([...types[id]].sort(), ["blocks", "compare", "count", "gap", "match", "next", "nth", "odd", "pattern", "turn", "who"].concat(hard[id]).sort()));
   assert.deepEqual([...ideas].sort(), math.IDEA_KEYS.slice().sort());
   const gaps = new Set();
   everyRound((round, level) => { if (level.id === 3) round.steps.forEach((step) => { if (step.type === "next") gaps.add(step.at); }); });

@@ -9,7 +9,8 @@ const repo = path.join(__dirname, "..");
 const html = fs.readFileSync(path.join(repo, "index.html"), "utf8");
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
 const manifest = JSON.parse(fs.readFileSync(path.join(repo, "audio/manifest.json"), "utf8"));
-const logic = require(path.join(repo, "js/logic.js"));
+const logic = require(path.join(repo, "js/logic-hard.js"));
+const art = require(path.join(repo, "js/math-art.js"));
 const textOf = Object.fromEntries(Object.keys(manifest.byText).map((text) => [manifest.byText[text], text]));
 const kid = "k1abc-mat001";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -62,12 +63,14 @@ function rightAnswer(p, kind) {
     return String(Number(cars[at - 1]) + 1);
   }
   const view = p.q('[data-screen="math-play"]');
-  if (p.q('[data-act="mt-pick"].hinted') && ["gap", "turn", "pattern", "odd", "who"].includes(kind)) return p.q('[data-act="mt-pick"].hinted').dataset.value;
+  if (p.q('[data-act="mt-pick"].hinted') && logic.KEYS.includes(kind)) return p.q('[data-act="mt-pick"].hinted').dataset.value;
+  const svgIn = (el) => el.querySelector("svg").innerHTML;
+  const inside = (svg) => svg.replace(/^<svg[^>]*>|<\/svg>$/g, "");
+  // Drawings are read back by drawing every pile there is.
+  const clean = (text) => text.replace(/\s*\/>/g, "/>").replace(/><\/(path|rect|circle)>/g, "/>");
   if (kind === "blocks") {
-    // The pile that is drawn: its blocks are the ones js/logic.js finds for some pile.
-    const shapes = view.querySelectorAll(".mt-pile svg path").length;
-    const cards = p.all('[data-act="mt-pick"]').map((el) => Number(el.dataset.value));
-    const n = cards.find((value) => logic.piles().some((pile) => pile.n === value && shapes === 2 + pile.heights.length * pile.heights[0].length + 3 * value));
+    const drawn = clean(p.q(".mt-pile svg").innerHTML);
+    const n = logic.piles().find(({ heights }) => clean(inside(art.pile(heights, logic.blocksOf(heights)))) === drawn).n;
     return String(n);
   }
   const looks = (el) => (el.querySelectorAll("img").length ? [...el.querySelectorAll("img")].map((img) => img.getAttribute("src")).join() : el.querySelector("svg") ? el.querySelector("svg").innerHTML : "？");
@@ -82,12 +85,83 @@ function rightAnswer(p, kind) {
       if (same && thing) return find((el) => looks(el) === thing);
     }
   }
+  if (kind === "view") {
+    const pile = logic.piles().find(({ heights }) => clean(p.q(".mt-view > svg").innerHTML) === clean(inside(art.pile(heights, logic.blocksOf(heights)))));
+    return find((el) => clean(svgIn(el)) === clean(inside(art.topView(pile.heights))));
+  }
+  if (kind === "fill") {
+    // Blocks drawn have 3 faces; the box has 2 walls, its marks and its floor.
+    const drawn = clean(p.q(".mt-pile svg").innerHTML);
+    let missing = 0;
+    logic.piles().forEach(({ heights, n }) => [2, 3].forEach((high) => {
+      if (heights.flat().some((h) => h > high) || clean(inside(art.box(heights, high))) !== drawn) return;
+      missing = heights.flat().length * high - n;
+    }));
+    return String(missing);
+  }
+  const squares = (el) => [...el.querySelectorAll("rect")].slice(10).map((rect) => `${rect.getAttribute("x")},${rect.getAttribute("y")},${rect.getAttribute("fill")}`);
+  if (kind === "over") {
+    const both = p.all(".mt-over-one").flatMap(squares).sort().join();
+    return find((el) => squares(el).sort().join() === both);
+  }
+  if (kind === "fold") {
+    const holes = (el) => [...el.querySelectorAll("circle")].map((c) => [Number(c.getAttribute("cx")), Number(c.getAttribute("cy"))]);
+    const cut = holes(p.q(".mt-over-one"));
+    const open = cut.concat(cut.map(([x, y]) => [100 - x, y])).map(String).sort().join("|");
+    return find((el) => holes(el).map(String).sort().join("|") === open);
+  }
+  if (kind === "grow") {
+    const cells = p.all(".mt-row .mt-slot");
+    const at = cells.findIndex((el) => el.classList.contains("ask"));
+    if (cells[0].querySelector("rect") && cells[0].querySelector(".mt-bars")) {
+      const count = (el) => el.querySelectorAll("rect").length;
+      return find((el) => count(el) === count(cells[0]) + at * (count(cells[1]) - count(cells[0])));
+    }
+    const body = (el) => svgIn(el).replace(/fill="[^"]+"/, "");
+    const paint = (el) => svgIn(el).match(/fill="([^"]+)"/)[1];
+    const next = (list) => { for (let k = 1; k < list.length - 1; k += 1) if (list.every((v, i) => i < k || list[i - k] === v)) return list[list.length - k]; return null; };
+    const bodyNext = next(cells.slice(0, at).map(body));
+    const paintNext = next(cells.slice(0, at).map(paint));
+    return find((el) => body(el) === bodyNext && paint(el) === paintNext);
+  }
+  if (kind === "weigh") {
+    const fill = (el) => svgIn(el).match(/fill="([^"]+)"/)[1];
+    const pairs = p.all(".mt-seesaw").map((svg) => {
+      const [a, b] = [...svg.querySelectorAll("svg")].map((el) => ({ y: Number(el.getAttribute("y")), fill: el.innerHTML.match(/fill="([^"]+)"/)[1] }));
+      return a.y > b.y ? [a.fill, b.fill] : [b.fill, a.fill];
+    });
+    const heavy = ask.includes("重");
+    return find((el) => pairs.every(([down, up]) => (heavy ? up : down) !== fill(el)));
+  }
+  if (kind === "line") {
+    const names = options.map((el) => el.querySelector("img").getAttribute("src").match(/([\w-]+)\.webp/)[1]);
+    const said = p.all(".mt-line-clue small").map((el) => el.textContent);
+    const clues = names.flatMap((a) => [{ is: "first", a }, { is: "last", a }].concat(names.filter((b) => b !== a).map((b) => ({ is: "before", a, b })))).filter((clue) => said.includes(logic.lineClue(clue)));
+    const fits = logic.orders(names).filter((order) => clues.every((clue) => logic.holds(order, clue)));
+    check(clues.length === said.length && fits.length === 1, `line: ${said.join("")}`);
+    const place = { 第一個: 0, 中間: 1, 第二個: 1, 第三個: 2, 最後一個: names.length - 1 }[ask.match(/第一個|中間|第二個|第三個|最後一個/)[0]];
+    return String(names.indexOf(fits[0][place]));
+  }
+  if (kind === "sudo") {
+    const cells = p.all(".mt-table .mt-slot");
+    const size = Math.sqrt(cells.length);
+    const at = cells.findIndex((el) => el.classList.contains("ask"));
+    const near = cells.filter((_, i) => i !== at && (i % size === at % size || Math.floor(i / size) === Math.floor(at / size))).map(looks);
+    return find((el) => !near.includes(looks(el)));
+  }
   if (kind === "gap") {
     const cells = p.all(".mt-table .mt-slot");
     const size = Math.sqrt(cells.length);
     const at = cells.findIndex((el) => el.classList.contains("ask"));
     const shape = (el) => (el.querySelector("img") ? el.querySelector("img").getAttribute("src") : el.querySelector("svg").innerHTML.replace(/fill="[^"]+"/, ""));
     const paint = (el) => (el.querySelector("img") ? el.querySelectorAll("img").length : el.querySelector("svg").innerHTML.match(/fill="([^"]+)"/)[1]);
+    if (size === 3) {
+      // Either rule: the one card that keeps every row and column alike with the others.
+      const lines = [0, 1, 2].flatMap((n) => [cells.filter((_, i) => Math.floor(i / 3) === n), cells.filter((_, i) => i % 3 === n)]);
+      const full = lines.filter((line) => !line.includes(cells[at]));
+      const all = (line, part, put) => new Set(line.map((el) => part(el === cells[at] ? put : el))).size;
+      if (full.every((line) => all(line, shape) === 3 && all(line, paint) === 3)) return find((el) => lines.every((line) => all(line, shape, el) === 3 && all(line, paint, el) === 3));
+    }
     const col = cells.find((_, i) => i !== at && i % size === at % size);
     const row = cells.find((_, i) => i !== at && Math.floor(i / size) === Math.floor(at / size));
     return find((el) => shape(el) === shape(col) && paint(el) === paint(row));
@@ -150,7 +224,7 @@ async function playRound(p, stopAt) {
     } else {
       const right = rightAnswer(p, kind);
       const cards = p.all('[data-act="mt-pick"]');
-      if (kind === "count" || kind === "match" || kind === "next" || kind === "blocks") counts.add(cards.length);
+      if (["count", "match", "next", "blocks", "fill"].includes(kind) && !p.q('[data-act="mt-pick"].hinted')) counts.add(cards.length);
       check(cards.filter((el) => el.dataset.value === right).length === 1, `${kind}: the right answer is there once (${right})`);
       if (!missed && !cards.some((el) => el.classList.contains("hinted"))) {
         missed = true;
@@ -204,7 +278,7 @@ async function playRound(p, stopAt) {
   }
   check(p.meta().mathNext === "count", "after the five kinds it starts again");
   const seen = new Set();
-  for (const [level, cards] of [[2, "3"], [3, "4"]]) {
+  for (const [level, cards] of [[2, "3"], [2, "3"], [2, "3"], [2, "3"], [3, "4"], [3, "4"], [3, "4"]]) {
     const chip = p.doc.createElement("button");
     chip.dataset.act = "mt-pick-level";
     chip.dataset.id = String(level);
@@ -217,15 +291,16 @@ async function playRound(p, stopAt) {
     check([...e.counts].join() === cards, `level ${level} has ${cards} cards`);
   }
   check(p.spoken.includes("這一輪數學完成了！你好棒！"), "a mixed round has its own last line");
-  check(["blocks", "gap", "turn", "pattern", "odd", "who"].filter((kind) => seen.has(kind)).length >= 4, `the logic questions come at the harder levels too: ${[...seen].join(", ")}`);
+  const hard = logic.HARD.map((idea) => idea.key);
+  check(hard.filter((kind) => seen.has(kind)).length >= 6, `the harder logic questions come at the harder levels too: ${[...seen].join(", ")}`);
   check((p.meta().mathRounds || []).length >= 5, "the rounds are scored for 自動");
   const parent = p.doc.createElement("button");
   parent.dataset.act = "parent";
   p.doc.getElementById("app").appendChild(parent);
   p.tap(parent);
   p.click('[data-act="unit-cards"][data-id="math"]');
-  check(p.all(".mt-mini").length === 21 && !p.q('[data-screen="math"] [data-act="mt-open"]'), "家長: 10 number cards and 11 idea cards, no 開始");
-  for (const key of ["7", "long", "tall", "more", "nth", "next", "blocks", "gap", "turn", "pattern", "odd", "who"]) {
+  check(p.all(".mt-mini").length === 29 && !p.q('[data-screen="math"] [data-act="mt-open"]'), "家長: 10 number cards and 19 idea cards, no 開始");
+  for (const key of ["7", "long", "tall", "more", "nth", "next", "blocks", "gap", "turn", "pattern", "odd", "who", "view", "fill", "over", "fold", "grow", "weigh", "line", "sudo"]) {
     p.click(`[data-act="mt-look"][data-key="${key}"]`);
     check(!!p.q(".mt-look") && !!p.q(key === "7" ? ".mt-look .en-num-pic" : ".mt-look .mt-still"), `card ${key} opens big`);
     p.click('[data-act="mt-look-close"]');
