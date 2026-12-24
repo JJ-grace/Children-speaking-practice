@@ -3446,7 +3446,7 @@
     render();
     speech.cancel();
     speech.unlock();
-    speech.speakSeq([taigiApi.sayLine(entry)]);
+    speech.speakSeq(taigiApi.lookLines(entry));
   }
 
   function renderTaigiPlay() {
@@ -3488,6 +3488,15 @@
           }).join("")}
         </div>
       `;
+    } else if (step.pair) {
+      // 相反詞: the two side by side, the one being said lit.
+      body = `<div class="tw-cards n2 tw-pair">
+          ${step.pair.map((key) => {
+            const card = taigiApi.word(key);
+            const on = key === step.key;
+            return `<div class="tw-pair-one${on ? " on" : ""}"><button type="button" class="en-card tw-card tw-pick${on ? " lit" : ""}" data-act="tw-again" aria-label="${esc(entry.hua)}，再聽一次">${twPic(card)}</button>${twWord(card)}</div>`;
+          }).join("")}
+        </div>`;
     } else {
       body = `<button type="button" class="en-card tw-card en-big ${gotIt && step.type === "say" ? "ok" : ""}" data-act="tw-again" aria-label="${esc(entry.hua)}，再聽一次">${twPic(entry)}</button>
         ${twWord(entry)}`;

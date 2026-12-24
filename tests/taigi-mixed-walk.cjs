@@ -102,7 +102,7 @@ async function playRound() {
   check(spoken[0] === "這次混著玩，什麼台語都有喔！", `中等 opens with ${spoken[0]}`);
   const decks = new Set(mid.found.map((key) => T().word(key).deck));
   check(decks.size === 3, `中等: three groups in one round (${mid.found.map((key) => `${T().word(key).zh}/${T().DECKS[T().word(key).deck].name}`).join(", ")})`);
-  check(mid.met.length === 3 && mid.cards.every((n) => n === 3), `all three shown first, 3 pictures (${mid.cards.join()})`);
+  check(mid.met.length === 3 && mid.cards.every((n, i) => n === (T().pairOf(mid.found[i]) ? 2 : 3)), `all three shown first, 3 pictures (${mid.cards.join()})`);
   check(!mid.found.some((key) => easy.found.includes(key)), "not the words of the round before");
   check(spoken.includes("這一輪台語完成了！你好棒！"), "a mixed round has its own last line");
   check(doc.querySelectorAll(".tw-done-cards img").length === 3, "three pictures at the end");
@@ -124,7 +124,7 @@ async function playRound() {
   check(hard.found.length === 3 && hard.met.length === 3 - back.length && hard.met.every((key) => !known.includes(key)),
     `困難: only the new words are shown first (${hard.met.join()}), three are asked (${hard.found.join()})`);
   check(back.length === 1 && ["弓蕉", "蘋果", "西瓜"].includes(back[0]) && !mid.found.concat(easy.found).includes(back[0]), `the word that comes back is not one just played (${back.join()})`);
-  check(hard.cards.every((n) => n === 4), `困難 has 4 pictures (${hard.cards.join()})`);
+  check(hard.cards.every((n, i) => n === (T().pairOf(hard.found[i]) ? 2 : 4)), `困難 has 4 pictures (${hard.cards.join()})`);
   check(["弓蕉", "蘋果", "西瓜"].every((key) => meta().taigi.fruits.includes(key)) && metCount() === before + 4, "nothing met before is lost");
   const unrecorded = spoken.filter((line) => !manifest.byText[line]);
   check(!unrecorded.length, "every line played is recorded");

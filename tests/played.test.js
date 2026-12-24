@@ -136,7 +136,7 @@ test("學台語 中等/困難: a card met does not come back within five rounds"
       assert.ok(gap >= 5, `level ${level} seed ${seed}: ${gap}`);
     }
     const all = everyDeck();
-    assert.ok(smallestGap("taigi", 120, level, (s, times, rng) => taigi.pickMixed(all, level, rng, null, times).keys) >= 40, "all 305 met");
+    assert.ok(smallestGap("taigi", 120, level, (s, times, rng) => taigi.pickMixed(all, level, rng, null, times).keys) >= 40, "all 363 met");
   });
 });
 
