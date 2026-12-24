@@ -42,7 +42,7 @@ test("every question has its pictures, one right guess, and a reveal", () => {
     assert.match(art.reveal(row.id), /^<svg class="ex-art" viewBox="16 0 343 150"/, row.id);
     ["say", "ask", "now", "why", "theme", "name"].forEach((key) => assert.ok(row[key], `${row.id} ${key}`));
     if (row.ways) assert.deepEqual([row.ways.length, Object.keys(row.nows).sort()], [3, names.slice().sort()], row.id);
-    assert.ok(row.ask.length <= 14, `${row.ask} fits one line`);
+    [row.ask].concat(row.turn ? row.turn.say : [], (row.ways || []).map((way) => way.ask || way.say)).forEach((ask) => assert.ok(ask.length <= 14, `${ask} fits one line`));
   });
   assert.deepEqual(Object.keys(art.ART).sort(), explore.KEYS.slice().sort());
 });

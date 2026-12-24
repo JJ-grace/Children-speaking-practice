@@ -570,7 +570,7 @@
       stage: () => `<rect x="-400" y="-100" width="1200" height="700" fill="#e6e9f3"/>${ground(256)}${pic("mountain", 186, 228, 66)}${pic("thunder", 292, 206, 112)}${roomOf(84, 222, 1.05, pic("boy", 0, 14, 66))}`,
       guess: {
         see: () => pic("eyes", 0, 26, 96) + `<path d="M6 -60 L-14 -30 H0 L-8 -8 L18 -40 H4 L14 -60Z" fill="#f9d04b" ${pen(2.4)}/>`,
-        hear: () => pic("ear", -16, 0, 100) + [0, 14, 28].map((a) => `<path d="M${34 + a} ${-14 - a * 0.5} q${8 + a * 0.2} ${14 + a * 0.5} 0 ${28 + a}" stroke="${GOLD}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`).join(""),
+        hear: () => cloudOf(32, -34, 0.62, true) + pic("ear", -34, 14, 82) + [0, 13, 26].map((a) => `<path d="M${2 + a} ${8 - a * 0.5} q${7 + a * 0.2} ${12 + a * 0.5} 0 ${24 + a}" stroke="${GOLD}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`).join(""),
       },
       reveal: () => `<rect x="-400" y="-300" width="1200" height="900" fill="#e6e9f3"/>${ground(124)}${roomOf(62, 86, 0.95, pic("boy", 0, 14, 66))}${pic("thunder", 312, 70, 96)}`
         + move("ex-show", arrow(262, 40, 122, 40, 6) + `<path d="M190 8 L176 28 H186 L180 42 L200 22 H190 L196 8Z" fill="#f9d04b" ${pen(2)}/>`, 0.4)
