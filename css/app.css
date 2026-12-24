@@ -541,9 +541,9 @@ h2 { margin: 0 0 8px; font-size: 1.15rem; }
 .grow-4 { transform: scale(1.12); }
 .grow-5 { transform: scale(1.16); }
 details summary { font-weight: 800; cursor: pointer; }
-.pet-grid, .food-row, .choice-grid, .flip-grid { display: grid; gap: 8px; }
+.pet-grid, .choice-grid, .flip-grid { display: grid; gap: 8px; }
 .pet-grid { grid-template-columns: repeat(2, 1fr); }
-.pet-card, .food, .flip {
+.pet-card, .flip {
   border: 2px solid #eadfd2; border-radius: 18px; background: #fff; font-weight: 800;
   min-height: 84px; padding: 8px;
 }
@@ -561,8 +561,8 @@ details summary { font-weight: 800; cursor: pointer; }
 }
 .choice-grid .choice b { display: block; font-size: 64px; line-height: 1; font-weight: 400; }
 .flip { font-size: 56px; min-height: 120px; }
-.pet-card.on, .food:active { border-color: var(--teal); background: #e7f6f2; }
-.pet-emoji, .food b { display: block; font-size: 40px; line-height: 1; }
+.pet-card.on { border-color: var(--teal); background: #e7f6f2; }
+.pet-emoji { display: block; font-size: 40px; line-height: 1; }
 .icon-btn.home-back {
   min-width: 68px;
   min-height: 64px;
@@ -576,14 +576,12 @@ details summary { font-weight: 800; cursor: pointer; }
 .icon-btn.home-back .btn-ico { font-size: 1.8rem; line-height: 1; }
 .name-field { display: flex; flex-direction: column; gap: 6px; font-weight: 800; }
 .name-field input { font: inherit; font-size: 1.2rem; padding: 12px; border-radius: 14px; border: 2px solid #eadfd2; }
-.food-row { grid-template-columns: repeat(4, 1fr); }
 .choice-grid, .flip-grid { grid-template-columns: repeat(2, 1fr); }
 .flip { font-size: 1.6rem; }
 .flip.up { background: #fff8ec; }
 .path { position: relative; height: 140px; margin: 12px 0; }
 .jumper { position: absolute; left: calc(var(--step) * 28%); bottom: 0; width: 120px; transition: left 0.35s ease; }
 .bobo-svg.eat { animation: soft-bounce 0.45s ease; }
-.fullness { letter-spacing: 0.2em; font-size: 1.4rem; color: var(--gold); text-align: center; }
 .who-list { display: flex; flex-direction: column; gap: 10px; }
 .who-card {
   display: flex; align-items: center; gap: 14px; min-height: 88px; border: 0; border-radius: 22px;
@@ -1205,8 +1203,83 @@ body {
   padding: 0 0 12%;
 }
 .room-stage .bobo-wrap { position: relative; z-index: 2; }
-[data-screen="nest"] .room-stage { min-height: 300px; }
-[data-screen="nest"] .room-stage .bobo-wrap { width: min(170px, 46vw); }
+/* 餵寵物: the friend and all eight foods on one screen, no scrolling. The picture takes what
+   the cloth leaves; 102px is the top bar and the page's own edges. */
+.nest-screen {
+  gap: 10px;
+  min-height: calc(100dvh - 102px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  -webkit-user-select: none; user-select: none;
+}
+.nest-screen .room-stage { flex: 1; min-height: 200px; padding-bottom: 9%; }
+.nest-screen .room-stage .bobo-wrap { width: min(210px, 50vw, 29dvh); }
+.hearts {
+  position: absolute; left: 12px; top: 12px; z-index: 5;
+  display: flex; gap: 5px;
+  padding: 6px 11px;
+  border: 1.5px solid #eadbc6; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+}
+.hearts svg, .heart-up svg { display: block; width: 100%; height: auto; overflow: visible; }
+.hearts i { width: 30px; }
+.hearts path { fill: #fff; stroke: #d9c3b0; stroke-width: 2.4; stroke-linejoin: round; }
+.hearts .on path, .heart-up path { fill: #f2677a; stroke: #c94b5e; stroke-width: 2.4; stroke-linejoin: round; }
+.hearts .pop { animation: heart-pop 0.45s ease-out; }
+.heart-up { position: absolute; left: 50%; top: 34%; z-index: 4; width: 34px; margin-left: -80px; pointer-events: none; animation: heart-up 0.9s ease-out forwards; }
+.picnic {
+  position: relative; flex: none;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px;
+  padding: 11px;
+  border: 2px solid #efc3b6; border-radius: 28px;
+  background:
+    repeating-linear-gradient(0deg, rgba(240, 132, 110, 0.2) 0 14px, transparent 14px 28px),
+    repeating-linear-gradient(90deg, rgba(240, 132, 110, 0.2) 0 14px, transparent 14px 28px),
+    #fff6ef;
+}
+.plate {
+  position: relative;
+  height: clamp(76px, 14.6dvh, 102px); padding: 0;
+  border: 2px solid #eadbc6; border-radius: 24px;
+  background: #fffdf9; box-shadow: 0 4px 0 #e6d3bd;
+  display: grid; place-items: center;
+  font: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.plate img { display: block; height: 96%; max-width: 98%; object-fit: contain; pointer-events: none; }
+.plate b {
+  position: absolute; right: -4px; bottom: -6px;
+  box-sizing: content-box; min-width: 27px; height: 27px;
+  border: 2px solid #fff; border-radius: 999px;
+  background: #f4845f; color: #fff;
+  font-size: 16px; line-height: 27px; font-weight: 900; text-align: center;
+}
+.plate:active, .plate.hit { transform: translateY(3px); border-color: var(--teal); background: #e7f6f2; box-shadow: 0 1px 0 #e6d3bd; }
+.plate.none, .plate.none:active { border-style: dashed; border-color: #dccbb5; background: rgba(255, 255, 255, 0.55); box-shadow: none; transform: none; }
+.plate.none img { filter: grayscale(1); opacity: 0.2; }
+.plate.none b { display: none; }
+.plate.shake { animation: wiggle 0.35s ease; }
+.food-fly { position: fixed; z-index: 30; pointer-events: none; object-fit: contain; will-change: transform; }
+.food-bite { position: absolute; z-index: 3; width: 38%; aspect-ratio: 1; transform: translate(-50%, -12%); pointer-events: none; }
+.pet-art .food-bite img { width: 100%; height: 100%; object-fit: contain; animation: none; }
+/* Round bites cut out of the food: each picture is white with holes, used as a mask. */
+.food-bite[data-bite="1"] img { --holes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cmask id='m'%3E%3Cpath fill='%23fff' d='M0 0h100v100H0z'/%3E%3Ccircle cx='66' cy='22' r='21'/%3E%3Ccircle cx='46' cy='14' r='15'/%3E%3C/mask%3E%3Cpath mask='url(%23m)' d='M0 0h100v100H0z'/%3E%3C/svg%3E"); }
+.food-bite[data-bite="2"] img { --holes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cmask id='m'%3E%3Cpath fill='%23fff' d='M0 0h100v100H0z'/%3E%3Cpath d='M0 0h100v26H0z'/%3E%3Ccircle cx='70' cy='34' r='23'/%3E%3Ccircle cx='46' cy='30' r='18'/%3E%3Ccircle cx='24' cy='28' r='16'/%3E%3C/mask%3E%3Cpath mask='url(%23m)' d='M0 0h100v100H0z'/%3E%3C/svg%3E"); }
+.food-bite[data-bite="3"] img { --holes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cmask id='m'%3E%3Cpath fill='%23fff' d='M0 0h100v100H0z'/%3E%3Cpath d='M0 0h100v52H0z'/%3E%3Ccircle cx='74' cy='56' r='21'/%3E%3Ccircle cx='48' cy='54' r='17'/%3E%3Ccircle cx='24' cy='54' r='19'/%3E%3C/mask%3E%3Cpath mask='url(%23m)' d='M0 0h100v100H0z'/%3E%3C/svg%3E"); }
+.food-bite[data-bite] img { -webkit-mask: var(--holes) center / 100% 100% no-repeat; mask: var(--holes) center / 100% 100% no-repeat; }
+.pet-art.chew > img { animation: pet-chew 0.18s ease-in-out infinite; }
+/* No food left: a star button shows that small tasks bring more. */
+.food-earn {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -54%);
+  height: 104px; padding: 0 26px;
+  display: flex; align-items: center; gap: 12px;
+  border: 0; border-radius: 30px;
+  background: #f4845f; box-shadow: 0 6px 0 #e06d4a; color: #fff;
+  touch-action: manipulation; animation: earn-in 0.35s ease-out;
+}
+.food-earn .ico, .food-earn img { width: 68px; height: 68px; padding: 4px; border-radius: 20px; background: #fffdf8; }
+.food-earn i { font-style: normal; font-size: 34px; font-weight: 900; line-height: 1; }
+@keyframes heart-pop { 0% { transform: scale(0.4); } 60% { transform: scale(1.45); } 100% { transform: none; } }
+@keyframes heart-up { 0% { transform: translateY(20px) scale(0.5); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-60px) scale(1.1); opacity: 0; } }
+@keyframes pet-chew { 0%, 100% { transform: none; } 50% { transform: scale(1.04, 0.95); } }
+@keyframes earn-in { from { opacity: 0; transform: translate(-50%, -54%) scale(0.7); } }
 /* Wallpapers drawn as soft repeating patterns; a bought wallpaper wins over the old room colours. */
 .room-stage.wall-dots, .home-screen .pet-stage.room-stage.wall-dots, .swatch.wall-dots {
   background: radial-gradient(circle, #f7c1b6 2.4px, transparent 2.8px) 0 0 / 22px 22px, #fde9e4;
@@ -1251,23 +1324,6 @@ body {
 .room-stage .spot-lawn { bottom: 3%; left: 50%; width: 64%; max-width: 250px; transform: translateX(-50%); }
 .room-stage .spot-yard-toy { bottom: 5%; left: 72%; width: 11%; max-width: 46px; z-index: 3; }
 
-/* 房間 / 院子 under the friend's home. */
-.room-switch { display: flex; gap: 10px; margin: 10px 0 4px; }
-.room-btn {
-  flex: 1;
-  min-height: 64px;
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  border-radius: 20px;
-  border: 1.5px solid var(--line);
-  background: var(--card);
-  box-shadow: var(--shadow);
-  font: inherit; font-size: 1.15rem; color: var(--ink);
-}
-.room-btn.on { border: 2.5px solid var(--teal); background: #e7f5f1; }
-.room-btn .ico, .room-btn .room-btn-art { width: 34px; height: 34px; }
-.room-btn small { display: inline-flex; align-items: center; gap: 2px; color: var(--soft); font-weight: 800; }
-.room-btn small .ico { width: 18px; height: 18px; }
-.room-btn.shut b { color: var(--soft); }
 /* ＞ / ＜ on the edges of the home picture: a round white button, half its width over the
    picture's edge so it covers little of the room. */
 .room-arrow {
@@ -2172,7 +2228,6 @@ body {
 /* A small picture for each place: in 「全部的家」 and to move a baby (not on the ‹ › arrows). */
 .place-ico { display: inline-grid; place-items: center; flex: none; }
 .place-ico svg { width: 100%; height: 100%; }
-.room-btn .place-ico { width: 30px; height: 30px; }
 /* The name tag is a button: a tap opens 「全部的家」. Four small squares say there is more. */
 .pet-tag { font: inherit; cursor: pointer; touch-action: manipulation; }
 .home-screen .pet-stage-wrap > .pet-tag { position: absolute; top: 14px; left: 14px; z-index: 3; align-items: center; }
@@ -2214,10 +2269,6 @@ body {
 /* 商店 布置家: five places now, so the pictures scroll sideways. */
 .room-pick { overflow-x: auto; padding: 4px 2px 6px; -webkit-overflow-scrolling: touch; }
 .room-pick .room-thumb { flex: 0 0 112px; }
-/* 寵物的家: one small button for each place. */
-/* Nine places: one row that slides sideways, so the page keeps its height. */
-.room-switch { gap: 6px; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
-.room-switch .room-btn { flex: 0 0 62px; min-height: 56px; flex-direction: column; gap: 2px; padding: 4px; font-size: 0.85rem; }
 @media (max-height: 620px) {
   .place-card .thumb-stage { height: 54px; }
   .place-pet { width: 44px; }
