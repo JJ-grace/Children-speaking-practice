@@ -718,8 +718,6 @@ details summary { font-weight: 800; cursor: pointer; }
   position: relative;
 }
 .tile-ico { font-size: 1.8rem; line-height: 1; }
-.tile.locked { opacity: 0.72; }
-.tile .lock { position: absolute; top: 6px; right: 8px; font-size: 0.95rem; }
 .machine {
   width: min(240px, 70vw);
   height: 240px;
@@ -732,7 +730,7 @@ details summary { font-weight: 800; cursor: pointer; }
 }
 .machine.spin .capsule { display: inline-block; animation: pet-hop 0.35s linear infinite; }
 .machine.open .capsule { display: inline-block; animation: pop-in 0.45s ease-out; }
-.shop-row, .collect {
+.collect {
   width: 100%;
   min-height: 72px;
   border: 0;
@@ -746,8 +744,7 @@ details summary { font-weight: 800; cursor: pointer; }
   font: inherit;
   font-weight: 800;
 }
-.shop-row b, .collect .glyph { font-size: 2rem; }
-.shop-row small { margin-left: auto; color: var(--soft); }
+.collect .glyph { font-size: 2rem; }
 .collect-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .collect { flex-direction: column; justify-content: center; min-height: 108px; }
 .collect.locked { background: #efe6da; }
@@ -1081,10 +1078,11 @@ details summary { font-weight: 800; cursor: pointer; }
 .home-tiles .tile.wide .ico { width: 54px; height: 54px; }
 .home-tiles .tile-label { font-size: 1.05rem; font-weight: 800; }
 .home-tiles .tile.wide .tile-label { font-size: 1.2rem; }
-.home-tiles .tile.locked { opacity: 1; background: #f4ece1; color: #8a7564; }
-.home-tiles .tile.locked > .ico { filter: grayscale(0.8); opacity: 0.55; }
-.tile-lock { position: absolute; top: 6px; right: 8px; }
-.tile-lock .ico { width: 24px !important; height: 24px !important; }
+/* 扭蛋 when the day's turns are used up: asleep under a moon, not locked. */
+.home-tiles .tile.asleep { background: #e4e5f6; border-color: #c9cbe8; }
+.home-tiles .tile.asleep > .ico { opacity: 0.6; }
+.tile-moon { position: absolute; top: 5px; right: 7px; }
+.home-tiles .tile-moon .ico { width: 28px; height: 28px; }
 .avatar-initial { color: #fff; font-weight: 900; font-size: 1.1rem !important; }
 
 /* ---------- 繪本風 across the app ----------
@@ -1115,7 +1113,7 @@ body {
 .btn-tiny { box-shadow: none; margin-bottom: 0; color: var(--teal-dark); }
 .btn-tiny:active { transform: none; }
 .hero, .card, .area-card, .mini-card, .parent-box, .history-card, .story-card, .group-card,
-.shop-row, .collect, .feedback, .choices .choice, .seg-btn, .pet-card, .who-card {
+.collect, .feedback, .choices .choice, .seg-btn, .pet-card, .who-card {
   border: 1.5px solid var(--line);
   box-shadow: var(--shadow);
 }
@@ -1125,8 +1123,6 @@ body {
 .seg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .seg-btn .ico { width: 26px; height: 26px; }
 .area-emoji .ico { width: 44px; height: 44px; }
-.shop-row small { display: inline-flex; align-items: center; gap: 4px; }
-.shop-row small .ico { width: 22px; height: 22px; }
 .btn-ico .ico { width: 1.15em; height: 1.15em; }
 .btn-tiny .btn-ico .ico { width: 1.4em; height: 1.4em; }
 .listen-cue .ico { width: 54px; height: 54px; }
@@ -1155,6 +1151,10 @@ body {
   background: linear-gradient(#fffdf8, #fbeedd);
 }
 .machine > .ico { width: 170px; height: 170px; transform-origin: 50% 90%; }
+.machine.asleep { background: linear-gradient(#e9eaf8, #d3d6f0); border-color: #c9cbe8; }
+.machine.asleep > .ico { opacity: 0.6; }
+.machine-moon { position: absolute; top: 10px; right: 14px; }
+.machine-moon .ico { width: 72px; height: 72px; }
 .machine.spin > .ico { animation: egg-wiggle 0.5s ease-in-out infinite; }
 .machine .capsule { display: grid; place-items: center; width: 64px; height: 64px; font-size: 3rem; line-height: 1; }
 .machine .capsule .ico { width: 56px; height: 56px; }
@@ -1378,7 +1378,7 @@ body {
   padding: 14px 12px 12px;
   display: flex; flex-direction: column; gap: 10px;
 }
-.shop-panel .shop-row, .shop-panel .decor-card { box-shadow: none; }
+.shop-panel .decor-card { box-shadow: none; }
 
 /* 商店, level 2 (inside 布置家): a small picture of each place. */
 .room-pick { display: flex; gap: 12px; }
@@ -1414,7 +1414,7 @@ body {
 .room-open-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 64px; }
 .room-open-btn .ico { width: 28px; height: 28px; }
 
-/* ---------- Shop: 點心 / 布置家 ---------- */
+/* ---------- Shop: 布置家 ---------- */
 .shop-coins { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; }
 .shop-coins .ico { width: 28px; height: 28px; }
 .decor-spot h2 { margin: 6px 0 6px; }
@@ -1725,7 +1725,6 @@ body {
 .buy-pic { display: grid; place-items: center; width: 150px; height: 120px; }
 .buy-pic .buy-art { width: 140px; height: 110px; }
 .buy-pic .swatch { display: block; width: 120px; height: 100px; border-radius: 18px; border: 1.5px solid var(--line); }
-.buy-pic .buy-emoji { font-size: 5rem; line-height: 1; }
 .buy-pic .buy-room { width: 150px; min-height: 0; height: 110px; padding: 0; border-radius: 18px; pointer-events: none; }
 .buy-name { font-size: 1.5rem; }
 .buy-price { margin: 0; display: inline-flex; align-items: center; gap: 4px; font-size: 1.3rem; font-weight: 800; }
@@ -2608,6 +2607,21 @@ body {
 .mt-line-clue small { margin-left: auto; font-size: 0.86rem; font-weight: 700; color: #7b5a45; text-align: right; }
 .mt-line-clue.done { justify-content: center; }
 .mt-line-clue.done img { width: min(64px, 10svh); height: min(64px, 10svh); }
+/* 加法 (js/math-sums.js). */
+.mt-sum { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
+.mt-side { flex: 1 1 0; min-width: 0; height: min(150px, 22svh); padding: 6px; display: flex; align-items: center; justify-content: center; border: 2px solid #eadbc6; border-radius: 24px; background: #fffdf8; }
+.mt-sum .mt-things { --most: 84px; --w: 128px; --h: calc(min(150px, 22svh) - 16px); }
+.mt-sum.big .mt-side { height: min(230px, 36svh); }
+.mt-sum.big .mt-things { --h: calc(min(230px, 36svh) - 16px); }
+.mt-thing.more img { opacity: 1; }
+.mt-board .mt-thing .mt-count { width: 24px; height: 24px; font-size: 0.85rem; line-height: 19px; border-width: 2.5px; }
+.mt-tens-board { height: min(130px, 19svh); }
+.mt-tens { width: 100%; height: 100%; }
+.mt-eq { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 6px 0 8px; font-size: min(48px, 7.4svh); font-weight: 900; line-height: 1.1; color: #b94570; }
+.mt-eq i { font-style: normal; color: #d9921a; }
+.mt-eq b { min-width: 1.1em; text-align: center; }
+.mt-eq .ask { border: 3px dashed var(--gold); border-radius: 14px; color: #d9921a; }
+.mt-eq .got { border-radius: 14px; background: #e7f6f1; color: var(--teal-dark); box-shadow: 0 0 0 3px var(--teal); animation: pop-in 0.3s ease-out; }
 .mt-clues { display: flex; align-items: center; gap: 10px; margin: 4px 0 6px; }
 .mt-clue-pet { position: relative; flex: 0 0 min(84px, 13svh); height: min(84px, 13svh); }
 .mt-clue-pet .pet-art, .mt-clue-pet img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }

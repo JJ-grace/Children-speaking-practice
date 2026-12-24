@@ -57,7 +57,6 @@
     goRoom: "我們回房間。",
     yardOpen: "院子打開了！我們去院子玩。",
     yardShut: "院子還沒打開。去商店，用金幣打開院子。",
-    shopFood: "這裡買點心，給好朋友吃。",
     shopRoom: "這裡買東西，布置房間。",
     shopYard: "這裡買東西，布置院子。",
     shopYardShut: "院子還沒打開。按下面的金幣，就可以打開。",
@@ -106,7 +105,6 @@
     shopFairShut: "遊樂園還沒打開。按下面的金幣，就可以打開。",
     askOpenFair: "要用金幣打開遊樂園嗎？",
     roomMap: "這是全部的家。點一個地方，就去那裡。",
-    needTask: "先做一個小任務，再來玩。",
     who: "是誰要玩呢？",
     welcome: "按橘色的大按鈕，我們一起玩。",
     pickPet: "選一隻好朋友，再按綠色的勾勾。",
@@ -183,10 +181,9 @@
     return "happy";
   }
 
-  function gameState(rewards, date, taskStarted, limit) {
+  function gameState(rewards, date, limit) {
     const cap = limit == null ? GAME_LIMIT : Number(limit);
     const plays = rewards && rewards.gameDate === date ? (Number(rewards.gamePlays) || 0) : 0;
-    if (!taskStarted) return { ok: false, reason: "task", plays, limit: cap };
     if (cap > 0 && plays >= cap) return { ok: false, reason: "limit", plays, limit: cap };
     return { ok: true, plays, limit: cap };
   }

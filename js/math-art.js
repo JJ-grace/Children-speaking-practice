@@ -310,5 +310,29 @@
       + `<path d="M16 ${ya} L184 ${yb}" stroke="${LINE}" stroke-width="13" stroke-linecap="round"/><path d="M16 ${ya} L184 ${yb}" stroke="#f6c453" stroke-width="7.5" stroke-linecap="round"/>${put(a, 34, ya - 1)}${put(b, 166, yb - 1)}</svg>`;
   }
 
-  return { box, boxApart, topView, sheet, paper, bars, seesaw, shape, piece, pile, apart, long, tall, plate, towerBlocks, LONG_NAMES: Object.keys(LONG_ART), TALL_NAMES: Object.keys(TALL_ART) };
+  // ---------- 加法 (js/math-sums.js) ----------
+  // Two frames of ten: a red dots and b blue ones, each in its own frame, or joined: the first
+  // frame filled up to ten with blue ones, the rest in the second.
+  function tens(a, b, joined) {
+    const cell = 26;
+    const frameOf = (left, fills) => {
+      let out = `<rect x="${left}" y="4" width="${cell * 5 + 8}" height="${cell * 2 + 8}" rx="8" fill="#fff" ${pen(2.6)}/>`;
+      for (let i = 0; i < 10; i += 1) {
+        const x = left + 4 + (i % 5) * cell;
+        const y = 8 + Math.floor(i / 5) * cell;
+        out += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" fill="none" stroke="#e3d3bd" stroke-width="1.6"/>`;
+        if (fills[i]) out += `<circle cx="${x + cell / 2}" cy="${y + cell / 2}" r="9.5" fill="${FILL[fills[i]]}" ${pen(2.2)}/>`;
+      }
+      return out;
+    };
+    const red = Array(a).fill("red");
+    const blue = Array(b).fill("blue");
+    const all = red.concat(blue);
+    const [one, two] = joined ? [all.slice(0, 10), all.slice(10)] : [red, blue];
+    const right = cell * 5 + 8 + (joined ? 14 : 34);
+    const plus = joined ? "" : `<path d="M${cell * 5 + 8 + 17} 25 v18 M${cell * 5 + 8 + 8} 34 h18" fill="none" stroke="#d9921a" stroke-width="5" stroke-linecap="round"/>`;
+    return `<svg class="mt-tens" viewBox="-3 1 ${right + cell * 5 + 14} ${cell * 2 + 14}" aria-hidden="true" focusable="false">${frameOf(0, one)}${plus}${frameOf(right, two)}</svg>`;
+  }
+
+  return { tens, box, boxApart, topView, sheet, paper, bars, seesaw, shape, piece, pile, apart, long, tall, plate, towerBlocks, LONG_NAMES: Object.keys(LONG_ART), TALL_NAMES: Object.keys(TALL_ART) };
 });

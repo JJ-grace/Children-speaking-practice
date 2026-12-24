@@ -110,7 +110,7 @@ test("簡單 is one kind a round, numbers up to 5 in counting order, 2 choices",
   assert.deepEqual(math.makeRound(1, { deck: "compare" }, seeded(2)).keys, ["long", "tall", "more"]);
   assert.deepEqual(math.makeRound(1, { deck: "order" }, seeded(2)).keys.sort(), ["next", "nth"]);
   assert.deepEqual([0, 1, 2].map((i) => math.nextDeck(math.DECKS[i])), ["compare", "order", "shape"]);
-  assert.equal(math.nextDeck("reason"), "count");
+  assert.equal(math.nextDeck("add"), "count");
   assert.deepEqual(math.makeRound(1, { deck: "shape" }, seeded(2)).keys, ["blocks", "gap", "turn"]);
   assert.deepEqual(math.makeRound(1, { deck: "reason" }, seeded(2)).keys, ["pattern", "odd", "who"]);
   everyRound((round, level) => {
@@ -127,7 +127,9 @@ test("中等 and 困難 mix every kind; 困難 has near numbers, untidy things, 
     assert.equal(round.deck, "mixed");
     assert.equal(round.steps.length, 8);
     const asked = round.keys.filter((key) => !math.isNumber(key));
-    assert.equal(new Set(asked).size, level.id === 3 ? 7 : 6, round.keys.join());
+    // Five ideas, and two sums (js/math-sums.js).
+    assert.equal(asked.filter((key) => !math.isSum(key)).length, 5, round.keys.join());
+    assert.equal(round.steps.filter((step) => math.isSum(step.key)).length, 2);
     asked.forEach((key) => ideas.add(key));
     round.steps.forEach((step, index) => {
       types[level.id].add(step.type);
@@ -142,8 +144,9 @@ test("中等 and 困難 mix every kind; 困難 has near numbers, untidy things, 
     });
   });
   const hard = { 2: math.HARD_KEYS.filter((key) => key !== "fold"), 3: math.HARD_KEYS };
-  [2, 3].forEach((id) => assert.deepEqual([...types[id]].sort(), ["blocks", "compare", "count", "gap", "match", "next", "nth", "odd", "pattern", "turn", "who"].concat(hard[id]).sort()));
-  assert.deepEqual([...ideas].sort(), math.IDEA_KEYS.slice().sort());
+  [2, 3].forEach((id) => assert.deepEqual([...types[id]].sort(), ["blocks", "compare", "count", "gap", "match", "next", "nth", "odd", "pattern", "sum", "turn", "who"].concat(hard[id]).sort()));
+  // Past ten waits for a steady child (tests/math-sums.test.js).
+  assert.deepEqual([...ideas].sort(), math.IDEA_KEYS.filter((key) => key !== "addten").sort());
   const gaps = new Set();
   everyRound((round, level) => { if (level.id === 3) round.steps.forEach((step) => { if (step.type === "next") gaps.add(step.at); }); });
   assert.deepEqual([...gaps].sort(), [1, 2, 3]);

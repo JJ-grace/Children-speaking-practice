@@ -217,7 +217,7 @@ test("old saves without rooms still load, in 房間", () => {
 test("the new 院子 sentences have HsiaoChen recordings", () => {
   const pets = require("../js/pets.js");
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "audio", "manifest.json"), "utf8")).byText;
-  for (const key of ["goYard", "goRoom", "yardOpen", "yardShut", "shopFood", "shopRoom", "shopYard", "shopYardShut", "askBuy", "askOpenRoom"]) {
+  for (const key of ["goYard", "goRoom", "yardOpen", "yardShut", "shopRoom", "shopYard", "shopYardShut", "askBuy", "askOpenRoom"]) {
     const line = pets.lines[key];
     assert.ok(manifest[line], line);
     assert.ok(fs.statSync(path.join(__dirname, "..", manifest[line])).size > 400, line);
@@ -249,6 +249,20 @@ test("the shop has two levels that look different: folder tabs, then pictures of
   assert.match(tap, /speech\.speak\(shopLine\(\)\)/, "the friend says where the child is");
 });
 
+test("the shop sells no 點心 and opens on 布置家 (TY, 2026-12-24)", () => {
+  const src = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "audio", "manifest.json"), "utf8")).byText;
+  const shop = src.slice(src.indexOf("function renderShop()"), src.indexOf("function buyThing("));
+  assert.deepEqual([...shop.matchAll(/\$\{shopTab\("(\w+)"/g)].map((hit) => hit[1]), ["home", "egg"]);
+  assert.match(src, /act === "shop"\) \{ S\.route = "shop"; S\.shopTab = "home";/);
+  assert.doesNotMatch(src, /buyShop|askBuy\("food"|data-act="buy"/);
+  assert.equal(cap.shop, undefined);
+  assert.equal(manifest["這裡買點心，給好朋友吃。"], undefined);
+  // Feeding stays, with whatever is in the basket, bought or given.
+  const nest = src.slice(src.indexOf("function renderNest()"), src.indexOf("function moleArt("));
+  assert.match(nest, /data-act="feed"/);
+});
+
 test("on the home screen a ＞ / ＜ on the picture changes place, and swiping still works", () => {
   const src = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
   const css = fs.readFileSync(path.join(__dirname, "..", "css", "app.css"), "utf8");
@@ -270,15 +284,13 @@ test("on the home screen a ＞ / ＜ on the picture changes place, and swiping s
   assert.match(css, /\[data-swipe="room"\] \{ touch-action: pan-y; \}/);
 });
 
-test("the shop asks once before spending coins: 點心, a new piece, or opening 院子", () => {
+test("the shop asks once before spending coins: a new piece, or opening 院子", () => {
   const src = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
-  const tap = src.slice(src.indexOf('act === "buy"'), src.indexOf('act === "shop-tab"'));
-  assert.match(tap, /askBuy\("food"/, "點心 asks first");
+  const tap = src.slice(src.indexOf('act === "decor"'), src.indexOf('act === "shop-tab"'));
   assert.match(tap, /askBuy\("decor"/, "a new piece asks first");
   assert.match(tap, /owned \|\| shut\) tapDecor/, "a piece already bought is put up or away without asking");
   assert.match(src, /askBuy\("room"/, "opening 院子 asks first");
   const yes = tap.slice(tap.indexOf('act === "buy-yes"'));
-  assert.match(yes, /buyShop\(ask\.id\)/);
   assert.match(yes, /tapDecor\(ask\.id\)/);
   const ask = src.slice(src.indexOf("function askBuy("), src.indexOf("function renderBuyAsk("));
   assert.match(ask, /needCoins/, "too few coins says so and shows no question");

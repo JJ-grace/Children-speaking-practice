@@ -48,12 +48,12 @@ test("the harder kinds come at 中等 and 困難 only, 剪紙 at 困難 only, an
   assert.equal(math.nextAutoLevel(1, [good, good], math.KEYS.filter((key) => !HARD.includes(key))), 2);
 });
 
-test("困難 has at least four harder questions a round once they were met", () => {
+test("困難 has at least three harder questions a round once they were met", () => {
   const rng = seeded(4);
   for (let i = 0; i < 200; i += 1) {
     const round = math.makeRound(3, { met: math.KEYS, known: math.KEYS }, rng);
     assert.equal(round.steps.length, 8);
-    assert.ok(round.steps.filter((step) => HARD.includes(step.key)).length >= 4, round.steps.map((step) => step.key).join());
+    assert.ok(round.steps.filter((step) => HARD.includes(step.key)).length >= 3, round.steps.map((step) => step.key).join());
   }
 });
 
