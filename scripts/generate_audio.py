@@ -112,6 +112,7 @@ READ_AS = {
     "積木倒了": "積木島了",  # voice said ㄉㄠˋ (compared with 島 and 到); ㄉㄠˇ
     "蓋的倒了": "蓋的島了",
     "119": "一一九",  # not 一百一十九
+    "110": "一一零",
 }
 
 
@@ -201,7 +202,13 @@ def join_with_pauses(pieces: list, dest: Path) -> None:
     )
 
 
-def level(raw: Path, dest: Path) -> None:
+# A line that ends in 「，」 (the numbers of 小小探險家's cards, 「一，」) runs straight on into the next
+# recording: of the second of quiet the voice leaves after it, RUN_ON seconds stay.
+RUN_ON = 0.2
+CUT_TAIL = f"areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence={RUN_ON},areverse,"
+
+
+def level(raw: Path, dest: Path, run_on: bool = False) -> None:
     """Encode raw to dest at TARGET_LUFS."""
     gain = TARGET_LUFS - loudness(raw)
     # Encoding to 32 kbps shifts loudness a little, so measure the result and
@@ -210,7 +217,7 @@ def level(raw: Path, dest: Path) -> None:
         subprocess.run(
             [
                 "ffmpeg", "-y", "-i", str(raw),
-                "-af", f"volume={gain:.2f}dB",
+                "-af", f"{CUT_TAIL if run_on else ''}volume={gain:.2f}dB",
                 "-ac", "1", "-ar", "24000", "-b:a", "32k",
                 str(dest),
             ],
@@ -263,7 +270,7 @@ async def synthesize(text: str, dest: Path) -> None:
                 join_with_pauses(pieces, raw)
                 for piece in pieces:
                     piece.unlink(missing_ok=True)
-            level(raw, dest)
+            level(raw, dest, text.endswith("，"))
             raw.unlink(missing_ok=True)
             return
         except Exception as exc:  # noqa: BLE001 - retry transient voice errors

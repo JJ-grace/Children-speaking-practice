@@ -161,6 +161,36 @@ test("every line is recorded in HsiaoChen (TY: 你新增題目都要連錄音一
   explore.lines().forEach((line) => assert.ok(manifest.byText[line] && fs.existsSync(path.join(root, manifest.byText[line])), line));
 });
 
+test("every card has a short name, said after its number in the order they lie (TY: 把選項也搭配聲音 … 並加上1 2 3)", () => {
+  explore.QUESTIONS.forEach((row) => {
+    const names = row.guesses || row.order;
+    assert.deepEqual(Object.keys(explore.SAYS[row.id]).sort(), names.slice().sort(), row.id);
+    const said = names.map((name) => explore.SAYS[row.id][name]);
+    assert.equal(new Set(said).size, said.length, row.id);
+    said.forEach((text) => assert.ok(text.length <= 7 && !/最安全|正確|答案/.test(text), text));
+    // As long as each other, so the long one does not give itself away.
+    assert.ok(Math.max(...said.map((t) => t.length)) - Math.min(...said.map((t) => t.length)) <= 3, said.join());
+  });
+  assert.ok(Object.values(explore.SAYS.noon).every((text) => !text.includes("中午")));
+  everyRound((round) => round.steps.forEach((step) => {
+    const parts = explore.askParts(step);
+    assert.deepEqual(parts[0], { text: step.say });
+    const cards = step.cards.map((name) => `${explore.SAYS[step.id][name]}。`);
+    if (step.order) assert.deepEqual(parts.slice(1).map((part) => part.text), cards);
+    else assert.deepEqual(parts.slice(1).map((part) => part.text), cards.flatMap((text, i) => [explore.NUMBERS[i], text]));
+    assert.deepEqual(parts.slice(1).map((part) => part.card), step.order ? step.cards : step.cards.flatMap((name) => [name, name]));
+  }));
+  const order = explore.makeStep("butterfly", explore.LEVELS[2], seeded(1));
+  assert.deepEqual(explore.askParts(order, order.cards.slice(1)).slice(1).map((part) => part.card), order.cards.slice(1));
+});
+
+test("the lit card has a frame of its own, also with less motion", () => {
+  const css = read("css/app.css");
+  const lit = css.match(/\.ex-card\.saying \{([^}]+)\}/)[1];
+  assert.match(lit, /box-shadow: 0 0 0 5px #ee7b1c/);
+  assert.match(css, /prefers-reduced-motion: reduce\) \{\n  \.ex-cards \.ex-card\.saying \{ transform: none; transition: none; \}/);
+});
+
 test("four pictures to put in order lie two by two, so 困難 fits an iPhone SE too", () => {
   const css = read("css/app.css");
   assert.match(css, /\.ex-cards\.n2, \.ex-cards\.n4 \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/);

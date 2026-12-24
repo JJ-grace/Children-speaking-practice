@@ -156,6 +156,129 @@
     { id: "teased", theme: "朋友", name: "同學笑我", level: 3, layout: "three", say: "同學一直笑我，我不舒服，怎麼辦？", ask: "同學一直笑我，怎麼辦？", guesses: ["teacher", "push", "yell"], right: "teacher", now: "告訴老師！", why: "可以說：我不喜歡這樣。再去找老師，老師會幫你。" },
     { id: "stop", theme: "朋友", name: "不喜歡被拉", level: 3, layout: "three", say: "同學一直拉我，我不喜歡，怎麼辦？", ask: "同學一直拉我，怎麼辦？", guesses: ["stop", "pull", "yell"], right: "stop", now: "伸出手，說停！", why: "可以說：停，我不喜歡！還是一直拉，就去找老師。" },
   ];
+  // What each card is called while it lights up, once the question is asked (TY, 2026-12-25: 「答案有點
+  // 難選 把選項也搭配聲音，在講的時候框起來或是發光」). Short, about as long as each other, saying what the
+  // picture shows and never which one is right: the ones of 哪一張是中午 do not say 中午.
+  const SAYS = {
+    melon: { melon: "西瓜浮起來", stone: "石頭浮起來", none: "兩個都沉下去" },
+    orange: { float: "浮起來", sink: "沉下去" },
+    clay: { long: "捏成長條", bowl: "捏成碗", balls: "捏成小球" },
+    shiny: { clip: "迴紋針", coin: "硬幣", foil: "鋁箔紙" },
+    rescue: { straw: "吸管", magnet: "磁鐵", sticker: "貼紙" },
+    redred: { stick: "黏在一起", push: "互相推開" },
+    side: { left: "左邊", right: "右邊" },
+    noon: { morning: "影子在左邊", noon: "影子短短的", evening: "影子在右邊" },
+    torch: { bigger: "變大", smaller: "變小", same: "一樣大" },
+    bubble: { three: "三角形", four: "正方形", round: "圓形" },
+    wind: { still: "旗子不動", flying: "旗子飄飄", storm: "大樹彎彎" },
+    inside: { tomato: "番茄", carrot: "紅蘿蔔", cucumber: "小黃瓜" },
+    first: { leaf: "綠綠的葉子", root: "白白的根", flower: "粉紅的花" },
+    beans: { sun: "有太陽，有水", dark: "暗暗的，有水", dry: "有太陽，沒有水" },
+    hooks: { dandelion: "蒲公英", bidens: "咸豐草", lotus: "蓮花" },
+    butterfly: { eggs: "小小的蛋", caterpillar: "毛毛蟲", pupa: "綠綠的蛹", butterfly: "蝴蝶" },
+    tadpole: { front: "前面的腳", back: "後面的腳", both: "一起長出來" },
+    foot: { chicken: "小雞", duck: "鴨子", dog: "小狗" },
+    puddles: { sun: "太陽下的水", tree: "大樹下的水" },
+    towel: { open: "攤開的毛巾", wad: "捏成一團", same: "一樣快" },
+    scarf: { scarf: "圍著圍巾", bare: "沒有圍巾" },
+    green: { redyellow: "紅色加黃色", yellowblue: "黃色加藍色", redblue: "紅色加藍色" },
+    phone: { tight: "線拉得直直的", loose: "線垂得彎彎的" },
+    choco: { chocolate: "巧克力", stone: "石頭", marbles: "彈珠" },
+    icecup: { dry: "乾乾的", drops: "有小水珠" },
+    sugar: { sugar: "方糖", sand: "沙子", marbles: "彈珠" },
+    dive: { wet: "紙濕掉了", dry: "紙沒有濕" },
+    balloon: { fly: "飛出去", fall: "掉下來", pop: "破掉" },
+    ramp: { ball: "皮球", block: "積木", book: "書本" },
+    seesaw: { end: "坐在最旁邊", near: "坐靠近中間" },
+    through: { glass: "玻璃", door: "木門", box: "紙箱" },
+    moon: { same: "每天都一樣", change: "每天不一樣" },
+    rainbow: { rainbow: "彩虹", snowflake: "雪花", stars: "星星" },
+    thunder: { see: "看到閃電", hear: "聽到雷聲" },
+    clouds: { white: "白白的雲", dark: "黑黑的雲" },
+    legs: { ant: "螞蟻", ladybug: "瓢蟲", spider: "蜘蛛" },
+    hide: { mantis: "螳螂", ladybug: "瓢蟲", bee: "蜜蜂" },
+    night: { owl: "貓頭鷹", rooster: "大公雞", butterfly: "蝴蝶" },
+    hatch: { dog: "小狗", turtle: "烏龜", rabbit: "兔子" },
+    whale: { shark: "鯊魚", whale: "鯨魚", fish: "熱帶魚" },
+    soil: { corn: "玉米", peanut: "花生", tomato: "番茄" },
+    lean: { toward: "彎向窗戶", away: "彎向另一邊" },
+    dye: { white: "白色", blue: "藍色", red: "紅色" },
+    drum: { jump: "跳起來", still: "不會動" },
+    nose: { nose: "用鼻子聞", ear: "用耳朵聽", eyes: "用眼睛看" },
+    tooth: { grow: "長出新牙齒", gap: "一直空空的" },
+    quake: { run: "趕快跑出去", table: "躲到桌子下", window: "站在窗戶邊" },
+    hurt: { police: "警車，110", ambulance: "救護車，119" },
+    light: { run: "快跑過去", wait: "在路邊等", mid: "站在馬路中間" },
+    sign: { way: "藍色圓圓的", no: "紅色有斜線", care: "紅色三角形" },
+    lost: { escalator: "自己去找", clerk: "找店員", stranger: "跟別人走" },
+    rice: { plant: "稻子", husk: "有殼的米", rice: "白米", bowl: "白飯" },
+    notrice: { niangao: "年糕", bun: "饅頭", tangyuan: "湯圓" },
+    tofu: { milk: "牛奶", bean: "黃豆", rice: "白米" },
+    boats: { mooncake: "月餅", zongzi: "粽子", tangyuan: "湯圓" },
+    year: { newyear: "拿紅包", dragon: "划龍舟", moon: "吃月餅" },
+    beast: { candy: "糖果", flower: "花朵", firecrackers: "鞭炮" },
+    paper: { newspaper: "報紙", tissue: "髒衛生紙", box: "紙箱" },
+    bags: { plastic: "塑膠袋", tote: "布袋", paper: "紙袋" },
+    hot: { sun: "坐著曬太陽", play: "繼續踢球", shade: "躲到樹下" },
+    mosquito: { leaf: "葉子上", pot: "花盆下的水", sand: "沙子裡" },
+    smoke: { run: "跑進煙裡", shut: "把門關好", wardrobe: "躲進衣櫃" },
+    stairs: { elevator: "坐電梯", stairs: "走樓梯" },
+    carseat: { lap: "媽媽腿上", front: "司機旁邊", back: "後面的小椅子" },
+    metro: { in: "外面的人先走", out: "裡面的人先走" },
+    truck: { near: "靠近車子", far: "離遠一點" },
+    peel: { recycle: "回收桶", food: "廚餘桶", trash: "垃圾桶" },
+    garbage: { garbage: "垃圾車", ambulance: "救護車", fire: "消防車" },
+    letter: { write: "寫信", post: "寄信", carrier: "郵差送信", granny: "阿嬤收到信" },
+    cheese: { milk: "牛奶", corn: "玉米", egg: "雞蛋" },
+    sheet: { tree: "大樹", sheep: "綿羊", sand: "沙子" },
+    salt: { sea: "大海", cow: "乳牛", tree: "大樹" },
+    guide: { pet: "摸摸牠", feed: "給牠吃東西", quiet: "安靜的看" },
+    fullmoon: { full: "圓圓的", half: "一半的", thin: "彎彎的" },
+    lantern: { tangyuan: "湯圓", zongzi: "粽子", mooncake: "月餅" },
+    germs: { none: "什麼都沒有", germs: "好多小細菌" },
+    typhoon: { leave: "放在陽台", inside: "搬進家裡", umbrella: "幫它撐傘" },
+    map: { school: "學校", post: "郵局", library: "圖書館" },
+    dropped: { sad: "難過", happy: "開心", sleepy: "想睡覺" },
+    boom: { scared: "害怕", happy: "開心", hungry: "肚子餓" },
+    blocks: { help: "陪弟弟再蓋", tv: "自己看電視", snack: "自己吃餅乾" },
+    carry: { help: "幫忙拿", hug: "要阿嬤抱", run: "自己跑走" },
+    nohug: { wave: "揮揮手", hug: "還是抱上去", pull: "拉著手不放" },
+    likes: { rabbit: "兔子", dino: "恐龍", car: "車車" },
+    miss: { sit: "坐在旁邊陪", shout: "叫同學別哭", leave: "自己走開" },
+    ears: { loud: "太吵了", cold: "太冷了", seek: "在玩躲貓貓" },
+    tired: { read: "安靜看書", show: "叫媽媽看畫", drum: "大聲敲鼓" },
+    wait: { smile: "揮揮手等小安", ask: "一直問小安", pull: "拉小安過來" },
+    moved: { table: "桌子上", cabinet: "櫃子裡", fridge: "冰箱裡" },
+    splash: { happy: "開心", sad: "難過", angry: "生氣" },
+    hand: { raise: "舉手", shout: "大聲叫", run: "跑來跑去" },
+    line: { end: "排最後面", cut: "插到前面", climb: "從下面爬" },
+    bell: { classroom: "教室", playground: "溜滑梯", home: "回家" },
+    toilet: { tell: "跟老師說", hold: "一直忍住", run: "自己跑出去" },
+    knee: { nurse: "保健室", library: "圖書館", swing: "盪鞦韆" },
+    pencil: { ask: "跟同學借", take: "自己拿同學的", home: "跑回家拿" },
+    broke: { tell: "告訴老師", hide: "藏到地毯下", pick: "自己撿碎片" },
+    sweep: { sweep: "掃地", ball: "玩球", sword: "拿來當劍玩" },
+    lunch: { wash: "洗手", ball: "玩球", eat: "馬上吃" },
+    found: { give: "交給老師", keep: "放進書包", trash: "丟進垃圾桶" },
+    shoes: { sneakers: "運動鞋", sandals: "涼鞋", boots: "雨鞋" },
+    choose: { rps: "猜拳", mine: "都聽我的", grab: "用搶的" },
+    join: { ask: "問同學", grab: "把球搶走", shout: "對同學大叫" },
+    borrow: { ask: "問同學", grab: "用搶的", hide: "偷偷拿走" },
+    bump: { sorry: "說對不起", run: "趕快跑掉", play: "繼續玩球" },
+    thanks: { thank: "說謝謝", push: "推開同學", turn: "轉頭不理" },
+    turns: { turns: "輪流玩", tug: "一直搶", mine: "叫同學讓我" },
+    ouch: { say: "說我會痛", push: "推回去", yell: "罵同學" },
+    lose: { breathe: "深呼吸", flip: "把棋盤翻倒", unfair: "說這次不算" },
+    alone: { invite: "找小美一起玩", steal: "拿小美的球玩", whisper: "偷偷說話" },
+    nope: { other: "先找別人玩", beg: "一直求同學", grab: "把書搶走" },
+    apart: { draw: "自己去畫畫", pull: "拉同學來畫", hide: "把球藏起來" },
+    teased: { teacher: "找老師", push: "推同學", yell: "罵回去" },
+    stop: { stop: "伸手說停", pull: "拉回去", yell: "罵同學" },
+  };
+  // The number on the card is said first: 「一，」「深呼吸。」 (TY: 「並加上1 2 3」). Two recordings, since the
+  // cards lie in another order each time.
+  const NUMBERS = ["一，", "二，", "三，"];
+  const sayCard = (id, name) => `${SAYS[id][name]}。`;
   const KEYS = QUESTIONS.map((row) => row.id);
   const byId = (id) => QUESTIONS.find((row) => row.id === id) || null;
 
@@ -176,9 +299,9 @@
     done: "你好棒，探險完成了！",
   };
   function lines() {
-    const out = Object.values(LINES);
+    const out = Object.values(LINES).concat(NUMBERS);
     QUESTIONS.forEach((row) => {
-      out.push(row.say, row.now, row.why);
+      out.push(row.say, row.now, row.why, ...(row.guesses || row.order).map((name) => sayCard(row.id, name)));
       if (row.turn) out.push(row.turn.say);
       if (row.ways) out.push(...row.ways.map((way) => way.say), ...row.ways.map((way) => way.why), ...Object.values(row.nows));
     });
@@ -263,6 +386,18 @@
     return n === 2 ? "two" : "three";
   }
 
+  // The question and then every card as it lies on the screen, from the first to the last. Each part
+  // is one recording; card: the one that is lit while it plays. 排排看 has its numbers on the places,
+  // so there the cards still waiting (left) are said without one.
+  function askParts(step, left) {
+    const parts = [{ text: step.say }];
+    (left || step.cards).forEach((name, index) => {
+      if (!step.order) parts.push({ text: NUMBERS[index], card: name });
+      parts.push({ text: sayCard(step.id, name), card: name });
+    });
+    return parts;
+  }
+
   // What is said with the reveal: what happened, and why.
   function revealLines(step, own) {
     return [step.now].concat(own ? LINES.guessed : [], step.why);
@@ -293,5 +428,5 @@
     return listOf(rounds).concat([score]).slice(-AUTO_KEEP);
   }
 
-  return { QUESTIONS, KEYS, LEVELS, ROUND, LINES, byId, levelOf, lines, makeRound, makeStep, sizeOf, revealLines, isRight, roundScore, nextAutoLevel, addRound };
+  return { QUESTIONS, SAYS, NUMBERS, KEYS, LEVELS, ROUND, LINES, byId, levelOf, lines, makeRound, makeStep, sizeOf, askParts, revealLines, isRight, roundScore, nextAutoLevel, addRound };
 });

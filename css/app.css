@@ -2724,13 +2724,27 @@ body {
   width: 100%; height: min(200px, 28svh); overflow: hidden;
   border: 2px solid #eadbc6; border-radius: 26px; background: #fffdf8;
 }
-.ex-cards { display: grid; gap: 10px; margin: 2px 0 6px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ex-cards { display: grid; gap: 10px; margin: 8px 0 6px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ex-cards.n2, .ex-cards.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ex-card {
-  appearance: none; min-width: 0; padding: 0; overflow: hidden; height: min(184px, 26svh);
+  appearance: none; position: relative; min-width: 0; padding: 0; height: min(184px, 26svh);
   border: 2px solid #eadbc6; border-radius: 24px; background: #fffdf8; box-shadow: 0 5px 0 #eadbc6;
   touch-action: manipulation;
 }
+.ex-pic { display: block; height: 100%; overflow: hidden; border-radius: 22px; }
+/* The number of the card, over its corner so it covers little of the picture. */
+.ex-no {
+  position: absolute; z-index: 1; top: -9px; left: -5px; width: 36px; height: 36px; border-radius: 50%;
+  border: 3px solid #fffdf8; background: #d9921a; color: #fff; font-size: 1.35rem; line-height: 30px; text-align: center;
+}
+/* The card that is being said: an orange frame and a glow, never the green or the tick of an answer. */
+.ex-card.saying {
+  z-index: 2; border-color: #ee7b1c; transform: scale(1.03); transition: transform 0.15s ease-out;
+  box-shadow: 0 0 0 5px #ee7b1c, 0 0 24px 10px rgba(255, 190, 60, 0.85);
+}
+/* Wide cards already fill the screen from side to side. */
+.ex-rows3 .ex-card.saying, .ex-rows2 .ex-card.saying { transform: scale(1.01); }
+.ex-card.saying .ex-no { background: #ee7b1c; }
 /* 排排看 with all four still to place: two rows, low enough for an iPhone SE. */
 .ex-order.n4 .ex-card { height: min(140px, 17svh); }
 .ex-tall .ex-card { height: min(300px, 46svh); }
@@ -2839,10 +2853,12 @@ body {
 @keyframes ex-spread { from { opacity: 0; transform: scale(0.2); } to { opacity: 1; transform: none; } }
 @keyframes ex-wave { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
+  .ex-cards .ex-card.saying { transform: none; transition: none; }
   .ex-a, .ex-slot.next, .ex-now, .ex-shake, .ex-blink { animation: none !important; }
   .ex-a.ex-gone, .ex-a.ex-shorter, .ex-a.ex-dry { opacity: 0; }
 }
 @media (max-height: 620px) {
   .ex-ask { font-size: 1.2rem; }
   .ex-why p { font-size: 1.05rem; padding: 8px 12px; }
+  .ex-no { width: 30px; height: 30px; font-size: 1.15rem; line-height: 24px; }
 }

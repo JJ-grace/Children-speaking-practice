@@ -21,17 +21,27 @@ function phone(saved) {
   const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ""), { url: "https://example.test/", runScripts: "outside-only", pretendToBeVisual: true });
   const w = dom.window;
   const spoken = [];
+  const lit = []; // [what is said, the card that is lit at that moment]
+  let slow = 3; // how long a recording plays here, in ms
   w.fetch = async (url) => (String(url).includes("manifest.json")
     ? { ok: true, status: 200, json: async () => manifest }
     : { ok: false, status: 404, json: async () => ({}), text: async () => "" });
   w.HTMLMediaElement.prototype.play = function play() {
     const src = this.src || "";
     const file = src.slice(src.indexOf("audio/"));
-    if (textOf[file]) spoken.push(textOf[file]);
-    setTimeout(() => this.dispatchEvent(new w.Event("ended")), 3);
-    return Promise.resolve();
+    const text = textOf[file];
+    if (text) spoken.push(text);
+    const play = {};
+    this.now = play;
+    setTimeout(() => {
+      if (this.now !== play) return; // cut off by another line
+      if (text) lit.push([text, [...w.document.querySelectorAll(".ex-card.saying")].map((el) => el.dataset.value).join("+")]);
+      this.dispatchEvent(new w.Event("ended"));
+    }, slow);
+    // As in a browser: a play that is cut off by the next one is rejected.
+    return new Promise((resolve, reject) => { queueMicrotask(() => { if (this.now === play) resolve(); else reject(new Error("aborted")); }); });
   };
-  w.HTMLMediaElement.prototype.pause = () => {};
+  w.HTMLMediaElement.prototype.pause = function pause() { this.now = null; };
   Object.defineProperty(w, "crypto", { value: globalThis.crypto });
   w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder;
   w.console.error = (...a) => check(false, `[page error] ${a.join(" ")}`);
@@ -44,7 +54,7 @@ function phone(saved) {
   const click = (sel) => { if (!q(sel)) throw new Error(`no ${sel}: ${doc.getElementById("app").textContent.replace(/\s+/g, " ").slice(0, 200)}`); tap(q(sel)); };
   const get = (name) => JSON.parse(w.localStorage.getItem(`bobo.${name}.v1.${kid}`) || "{}");
   const keep = () => Object.fromEntries(Array.from({ length: w.localStorage.length }, (_, i) => w.localStorage.key(i)).map((key) => [key, w.localStorage.getItem(key)]));
-  return { w, spoken, doc, q, all, tap, click, meta: () => get("meta"), coins: () => get("rewards").coins || 0, keep };
+  return { w, spoken, lit, pace: (ms) => { slow = ms; }, doc, q, all, tap, click, meta: () => get("meta"), coins: () => get("rewards").coins || 0, keep };
 }
 async function until(fn, ms = 6000) {
   const end = Date.now() + ms;
@@ -77,6 +87,16 @@ async function playRound(p, right, stopAt, waits = {}) {
     ids.push(id);
     if (!seen.has(id)) shot(p, `${id}-1`);
     await until(() => [row.say].concat(row.turn ? row.turn.say : [], (row.ways || []).map((way) => way.say)).some((line) => p.spoken.includes(line)));
+    // Every card is named as it lies, after its number, and is the only one lit meanwhile. The first
+    // time each question is heard to the end; the other times the child taps halfway.
+    if (!seen.has(id)) {
+      const names = p.all(".ex-cards button.ex-card").map((el) => el.dataset.value);
+      const label = (name) => `${explore.SAYS[id][name]}。`;
+      const want = names.flatMap((name, i) => (row.order ? [] : [[explore.NUMBERS[i], name]]).concat([[label(name), name]]));
+      await until(() => p.lit.length && p.lit[p.lit.length - 1][0] === want[want.length - 1][0] && !p.q(".ex-card.saying"));
+      check(JSON.stringify(p.lit.slice(-want.length)) === JSON.stringify(want), `${id}: said and lit in order: ${p.lit.slice(-want.length).map((one) => one.join(" ")).join(" / ")}`);
+      check(p.all(".ex-cards .ex-no").map((el) => el.textContent).join("") === (row.order ? "" : "123".slice(0, names.length)), `${id}: ${row.order ? "no numbers beside the places" : "numbered as they lie"}`);
+    }
     const before = p.coins();
     const said = p.spoken.length;
     const own = right(ids.length);
@@ -165,7 +185,36 @@ async function playRound(p, right, stopAt, waits = {}) {
     if (seen.size === explore.KEYS.length) break;
   }
   check(p.meta().exploreMet.length === explore.KEYS.length && seen.size === explore.KEYS.length, `all ${seen.size} questions were seen`);
-  p.click('[data-act="ex-open"]');
+  // A tap while the cards are being named: the voice and the light stop at once.
+  const chip = p.doc.createElement("button");
+  chip.dataset.act = "ex-pick-level";
+  chip.dataset.id = "2";
+  p.doc.getElementById("app").appendChild(chip);
+  p.tap(chip);
+  p.pace(60);
+  for (let tries = 0; tries < 9; tries += 1) {
+    p.click('[data-act="ex-open"]');
+    if (p.q('[data-act="ex-guess"]')) break;
+  }
+  await until(() => p.q(".ex-card.saying"));
+  shot(p, "saying");
+  const asked = p.spoken.length;
+  p.click('[data-act="ex-again"]');
+  check(!p.q(".ex-card.saying") && p.spoken[asked].length > 2, "再聽一次 starts over with the question");
+  check(await until(() => p.q(".ex-card.saying")) && p.q(".ex-card.saying") === p.q(".ex-card") && p.spoken.slice(asked)[1] === "一，", "and then names the cards again, from the first");
+  await sleep(150);
+  check(p.all(".ex-card.saying").length === 1, "the one before does not put the light out");
+  const now = explore.byId(p.q('[data-screen="explore-play"]').dataset.id);
+  const cards = Object.values(explore.SAYS[now.id]).map((text) => `${text}。`).concat(explore.NUMBERS);
+  const until0 = p.spoken.length;
+  p.click('[data-act="ex-guess"]');
+  check(!p.q(".ex-card") && !!p.q(".ex-reveal"), "a tap while a card is said goes straight to the reveal");
+  await sleep(400);
+  check(p.spoken.length > until0 && !p.spoken.slice(until0).some((text) => cards.includes(text)), `and no other card is said: ${p.spoken.slice(until0).join(" ")}`);
+  p.pace(3);
+  chip.dataset.act = "explore";
+  p.doc.getElementById("app").appendChild(chip);
+  p.tap(chip);
   await rested(p);
   p.click('[data-act="ex-next"]');
   check(await until(() => p.q(".dots i.on")), "下一題 skips a question");
