@@ -2596,6 +2596,7 @@ span.mt-moving { display: block; }
 .mt-view.flat { border-color: var(--teal); box-shadow: 0 0 0 2px var(--teal); }
 .mt-view.flat .mt-blocks, .mt-view.flat + .mt-options .mt-option.ok .mt-art, .mt-view.flat + .mt-options .mt-option.hinted .mt-art { animation: mt-same 0.55s ease-in-out 2; }
 @keyframes mt-same { 50% { transform: scale(1.12); } }
+.mt-view-bird img { width: 100%; height: auto; }
 .mt-view-bird svg { display: block; width: 24px; height: 24px; margin: 2px auto 0; }
 .mt-over { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 8px 0; }
 .mt-over-one { width: min(126px, 20svh); height: min(126px, 20svh); }
