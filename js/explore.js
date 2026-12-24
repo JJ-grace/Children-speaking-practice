@@ -95,7 +95,7 @@
     { id: "truck", theme: "過馬路", name: "大卡車轉彎", level: 3, layout: "rows", say: "大卡車轉彎，站哪裡安全？", ask: "大卡車轉彎，站哪裡安全？", guesses: ["near", "far"], right: "far", now: "往後退，離大車遠一點！", why: "大車轉彎的時候，後面的輪子會靠過來。" },
     { id: "peel", theme: "環保", name: "香蕉皮丟哪裡", level: 2, layout: "three", say: "香蕉皮要丟哪裡？", ask: "香蕉皮要丟哪裡？", guesses: ["recycle", "food", "trash"], right: "food", now: "丟到廚餘桶！", why: "果皮可以做成肥料，給花和菜用。" },
     { id: "garbage", theme: "社區", name: "聽到音樂", level: 1, layout: "three", say: "聽到音樂，是誰來了？", ask: "聽到音樂，是誰來了？", guesses: ["garbage", "ambulance", "snack"], right: "garbage", now: "垃圾車來了！", why: "台灣的垃圾車會放音樂，請大家出來丟垃圾。" },
-    { id: "letter", theme: "社區", name: "寄信給阿嬤", level: 3, layout: "order", say: "排排看，信怎麼送到阿嬤家？", ask: "信怎麼送到阿嬤家？", order: ["write", "post", "carrier", "granny"], now: "寫信、寄信、郵差送信、阿嬤收到了！", why: "信封上寫了地址，郵差才知道要送到哪裡。" },
+    { id: "letter", theme: "社區", name: "寄信給阿嬤", level: 3, layout: "order", say: "排排看，信怎麼送到阿嬤家？", ask: "信怎麼送到阿嬤家？", order: ["write", "post", "carrier", "granny"], now: "寫信、寄信、送信、收到信！", why: "信封上寫了地址，郵差才知道要送到哪裡。" },
     { id: "cheese", theme: "從哪裡來", name: "起司是誰變的", level: 2, layout: "three", say: "黃黃的起司是誰變的？", ask: "起司是誰變的？", guesses: ["milk", "corn", "egg"], right: "milk", now: "起司是牛奶變的！", why: "牛奶變成一塊一塊，再壓得緊緊的，就是起司。" },
     { id: "sheet", theme: "從哪裡來", name: "紙是誰變的", level: 2, layout: "three", say: "畫畫用的紙是誰變的？", ask: "紙是誰變的？", guesses: ["tree", "sheep", "sand"], right: "tree", now: "紙是大樹變的！", why: "木頭弄得碎碎的，加水壓平，再弄乾就是紙。" },
     { id: "salt", theme: "從哪裡來", name: "鹽從哪裡來", level: 2, layout: "three", say: "鹽是從哪裡來的？", ask: "鹽是從哪裡來的？", guesses: ["sea", "cow", "tree"], right: "sea", now: "鹽是海水曬出來的！", why: "太陽把海水曬乾，留下來白白的就是鹽。" },
