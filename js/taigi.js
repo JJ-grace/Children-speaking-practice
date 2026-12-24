@@ -608,8 +608,8 @@
     done: "這一組台語學會了！你好棒！",
     doneMixed: "這一輪台語完成了！你好棒！",
   };
-  const FIND_PRAISE = ["對了！就是這個。", "答對了！"];
-  const SAY_PRAISE = ["哇，說得真好！", "好棒！你說到了！"];
+  const FIND_PRAISE = ["你答對了，就是這個。", "你答對了！"];
+  const SAY_PRAISE = ["哇，說得真好！", "你說得好棒！"];
 
   const sayLine = (entry) => tw(entry.key);
   // A new card is heard twice, after its Chinese when the picture alone is unclear.

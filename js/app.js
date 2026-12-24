@@ -5231,7 +5231,7 @@
       const answer = item.choices.find((choice) => choice.ok);
       showFeedback({
         level: "got-it",
-        child: "對了！就是這個。",
+        child: "你答對了，就是這個。",
         parentHint: "孩子找出了對的圖片。",
         heard: answer ? answer.name : name,
       }, null);

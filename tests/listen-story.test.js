@@ -123,7 +123,7 @@ test("every story has two sentences to finish and one question about the child",
 
 test("a right answer is said back as a whole sentence", () => {
   const ask = talk.respond(kite, { type: "ask", index: 0, panel: 0 }, { level: "got-it" }, 0, flow.selfPacedStep("got-it", 0));
-  assert.equal(ask.line, `答對了！${kite.questions[0].answer}`);
+  assert.equal(ask.line, `你答對了！${kite.questions[0].answer}`);
   const fill = talk.respond(kite, { type: "fill", index: 0, panel: 1 }, { level: "got-it" }, 0, flow.selfPacedStep("got-it", 0));
   assert.equal(fill.line, `對！${kite.fills[0].full}`);
   assert.equal(fill.own, true);

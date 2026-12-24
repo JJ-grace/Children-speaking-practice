@@ -110,7 +110,7 @@ test("what is said is one short line, and all of it is recorded", () => {
   const step = { type: "sum", key: "add", a: 2, b: 3, n: 5, right: "5", cards: ["5", "3"], look: "pics" };
   assert.deepEqual(math.stepPrompt(step), ["兩個加三個，一共幾個？"]);
   assert.deepEqual(math.stepPrompt(Object.assign({}, step, { look: "both" })), ["二加三是多少？"]);
-  assert.deepEqual(math.pick(step, "5", 0, 1), { ok: true, lines: ["對了！", "二加三是五。"], coin: true });
+  assert.deepEqual(math.pick(step, "5", 0, 1), { ok: true, lines: ["你答對了！", "二加三是五。"], coin: true });
   assert.deepEqual(math.pick(step, "3", 1, 1).lines, ["一", "二", "三", "四", "五", "二加三是五。"]);
   const ten = { type: "sum", key: "addten", a: 9, b: 4, n: 13, right: "13", cards: ["13", "12"], look: "tens" };
   assert.deepEqual(math.pick(ten, "12", 5, 3).lines, ["湊成十，再加三，是十三。", "九加四是十三。"]);

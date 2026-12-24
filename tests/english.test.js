@@ -89,14 +89,14 @@ test("中等: 3 cards (numbers count); 困難: 4 look-alike cards and 找小寫 
   hardNum.filter((s) => s.cards).forEach((s) => assert.ok(english.nearNumbers(s.sym).some((n) => s.cards.includes(n)), "the numbers next to it"));
 });
 
-test("taps: right says 對了！ and the English; wrong says 這是 B，A 在哪裡？; at the level's limit the answer is shown", () => {
+test("taps: right says 你答對了！ and the English; wrong says 這是 B，A 在哪裡？; at the level's limit the answer is shown", () => {
   const step = { type: "find", sym: "A", cards: ["A", "B"] };
-  assert.deepEqual(english.pick(step, "A", 0, 1), { ok: true, lines: ["對了！", "en:A"], coin: true });
+  assert.deepEqual(english.pick(step, "A", 0, 1), { ok: true, lines: ["你答對了！", "en:A"], coin: true });
   assert.equal(english.pick(step, "A", 1, 1).coin, false);
   assert.deepEqual(english.pick(step, "B", 0, 1), { ok: false, lines: ["這是", "en:B", "en:A", "在哪裡？"], hint: false });
   assert.deepEqual(english.pick(step, "B", 1, 1), { ok: false, lines: ["en:A", "在這裡。"], hint: true });
   assert.equal(english.pick(step, "B", 1, 3).hint, false, "困難 shows it after the third miss");
-  assert.deepEqual(english.pickCount({ type: "count", sym: "4" }, "4", 0, 2).lines, ["對了！", "en:four"]);
+  assert.deepEqual(english.pickCount({ type: "count", sym: "4" }, "4", 0, 2).lines, ["你答對了！", "en:four"]);
   assert.deepEqual(english.pickCount({ type: "count", sym: "4" }, "5", 0, 2).lines, ["再數一數。"]);
   assert.deepEqual(english.pickCase({ type: "case", sym: "G", right: "g" }, "q", 0, 3).lines, ["再找找看。"]);
 });
