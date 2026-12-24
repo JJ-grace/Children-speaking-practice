@@ -86,6 +86,9 @@
   }
   const glass = (x, y, s, inner) => at(x, y, s, `<path d="M-34 -14 H34 L29 46 a6 6 0 0 1 -6 5 H-23 a6 6 0 0 1 -6 -5Z" fill="#8fc9ee" opacity=".5"/>${inner || ""}<path d="M-40 -50 L-30 46 a8 8 0 0 0 8 7 H22 a8 8 0 0 0 8 -7 L40 -50" fill="none" ${pen(3)}/><path d="M-35 -14 H35" stroke="#5aa9dc" stroke-width="2.4"/>`);
 
+  // A clear bottle with its cap on: nothing gets in, and what is in it can be seen.
+  const bottle = (x, y, s, inner) => at(x, y, s, `<path d="M-13 -40 V-32 C-13 -24 -32 -22 -32 -8 V44 a9 9 0 0 0 9 9 H23 a9 9 0 0 0 9 -9 V-8 C32 -22 13 -24 13 -32 V-40Z" fill="#e6f4fb" ${pen(3)}/><path d="M-24 -4 V30" stroke="#fff" stroke-width="5" stroke-linecap="round"/>${inner || ""}<rect x="-18" y="-56" width="36" height="17" rx="4" fill="#4f86c6" ${pen(3)}/><path d="M-9 -52 V-43 M0 -52 V-43 M9 -52 V-43" stroke="#2f5f98" stroke-width="2" stroke-linecap="round"/>`);
+
   // ---------- 影子 ----------
   const shade = (x, y, long) => `<ellipse cx="${round(x + long / 2)}" cy="${round(y)}" rx="${round(Math.abs(long) / 2 + 6)}" ry="7" fill="#7d9b6b" opacity=".65"/>`;
   const treeShade = (x, y, long) => `<ellipse cx="${x + long / 2}" cy="${y + 3}" rx="${Math.abs(long) / 2 + 9}" ry="6.5" fill="#7d9b6b" opacity=".65"/>`
@@ -378,6 +381,86 @@
 
   // ---------- the questions ----------
   // pet: the child's own pet, who blows the bubbles.
+  // ---------- 心情, 上學, 朋友: the children ----------
+  // The same few children in every question, told apart by hair and shirt: me (yellow, the one who
+  // plays), 小美 (mei), 小安 and other classmates (an), 弟弟 (bro).
+  const DOTS = '<circle cx="-6" cy="0" r="1.9" fill="#4a3a32"/><circle cx="6" cy="0" r="1.9" fill="#4a3a32"/>';
+  const ink = (d, w) => `<path d="${d}" stroke="#4a3a32" stroke-width="${w || 1.8}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const PINK = '<ellipse cx="-10.5" cy="5" rx="2.8" ry="1.8" fill="#f7a8a8"/><ellipse cx="10.5" cy="5" rx="2.8" ry="1.8" fill="#f7a8a8"/>';
+  const tear = (x, y) => `<path d="M${x} ${y} q-3.4 5 0 6.6 q3.4 -1.6 0 -6.6z" fill="#8fc9ee" stroke="#5aa9dc" stroke-width="1"/>`;
+  const MOOD = {
+    smile: PINK + DOTS + SMILE,
+    happy: PINK + ink("M-9 1 q3 -4 6 0 M3 1 q3 -4 6 0") + `<path d="M-5 5 h10 q-1 7 -5 7 t-5 -7z" fill="#c9593a" stroke="#4a3a32" stroke-width="1.4" stroke-linejoin="round"/>`,
+    calm: PINK + DOTS + ink("M-3 7 h6"),
+    sad: DOTS + ink("M-10 -4 l5 -2 M10 -4 l-5 -2 M-4 9 q4 -4 8 0") + tear(9, 3),
+    cry: ink("M-9 0 q3 3 6 0 M3 0 q3 3 6 0") + `<ellipse cx="0" cy="8" rx="3.6" ry="3.2" fill="#c9593a"/>` + tear(-9, 3) + tear(9, 3),
+    worry: DOTS + ink("M-10 -5 l5 -2 M10 -5 l-5 -2") + WORRY,
+    angry: DOTS + ink("M-10 -6 l6 3 M10 -6 l-6 3 M-4 8 q4 -3 8 0", 2),
+    shout: DOTS + ink("M-10 -6 l5 2 M10 -6 l-5 2") + '<ellipse cx="0" cy="7.5" rx="5" ry="4.8" fill="#c9593a" stroke="#4a3a32" stroke-width="1.2"/>',
+    sleepy: PINK + ink("M-9 1 q3 3 6 0 M3 1 q3 3 6 0") + '<ellipse cx="0" cy="8" rx="2.4" ry="2" fill="#c9593a"/>',
+    hurt: ink("M-9 -3 l5 3 l-5 3 M9 -3 l-5 3 l5 3 M-5 9 q2.5 -3 5 0 t5 0"),
+    rest: PINK + ink("M-9 1 q3 3 6 0 M3 1 q3 3 6 0") + SMILE,
+  };
+  const WHO = {
+    me: { shirt: "#f6c453", hair: HAIR, cut: "M-17 -1 C-19 -24 19 -24 17 -1 C10 -9 -10 -9 -17 -1Z" },
+    mei: { shirt: "#f7a1bd", hair: "#4c3a34", cut: "M-17 0 C-20 -25 20 -25 17 0 C13 -8 6 -10 0 -9 C-6 -10 -13 -8 -17 0Z", tails: true },
+    an: { shirt: "#8fc3ea", hair: "#9a6440", cut: "M-18 6 C-22 -27 22 -27 18 6 L13 -3 C6 -7 -6 -7 -13 -3Z" },
+    bro: { shirt: "#9fd48d", hair: HAIR, cut: "M-16 -5 C-16 -23 -4 -20 1 -27 C1 -21 16 -22 16 -5 C8 -10 -8 -10 -16 -5Z" },
+  };
+  function headOf(who, mood) {
+    const { hair, cut, tails } = WHO[who];
+    const tail = tails ? [-1, 1].map((d) => `<path d="M${d * 15} -6 C${d * 28} -14 ${d * 30} 8 ${d * 22} 14 C${d * 18} 8 ${d * 17} 2 ${d * 15} -6Z" fill="${hair}" ${pen(2)}/><circle cx="${d * 16}" cy="-6" r="3.2" fill="${RED}" ${pen(1.4)}/>`).join("") : "";
+    return `${tail}<circle r="17" fill="${SKIN}" ${pen()}/>${MOOD[mood || "smile"]}<path d="${cut}" fill="${hair}" ${pen(2)}/>`;
+  }
+  // how: mood; l, r: where the hands are (from the middle of the head); sit; back (seen from behind);
+  // tilt: leaning.
+  function child(who, x, y, s, how) {
+    const o = how || {};
+    const { shirt, hair } = WHO[who];
+    const arm = (side, hand) => {
+      const [hx, hy] = hand || [side * 19, 37];
+      return `<path d="M${side * 10} 22 L${hx} ${hy}" stroke="${LINE}" stroke-width="9.5" fill="none" stroke-linecap="round"/><path d="M${side * 10} 22 L${round(side * 10 + (hx - side * 10) * 0.5)} ${round(22 + (hy - 22) * 0.5)}" stroke="${shirt}" stroke-width="5.6" fill="none" stroke-linecap="round"/><path d="M${round(side * 10 + (hx - side * 10) * 0.6)} ${round(22 + (hy - 22) * 0.6)} L${hx} ${hy}" stroke="${SKIN}" stroke-width="5.6" fill="none" stroke-linecap="round"/>`;
+    };
+    const legs = o.sit ? twice("M-6 45 H20 M4 48 H28", SKIN, 11, 6.5) : o.run ? twice("M-6 44 L-17 55 M6 44 L17 57", SKIN, 9, 5) : twice(o.legs || "M-7 44 V60 M7 44 V60", SKIN, 9, 5);
+    const body = `<path d="M-14 47 L-11 16 H11 L14 47Z" fill="${shirt}" ${pen()}/>`;
+    const head = o.back ? `${WHO[who].tails ? headOf(who, "smile") : ""}<circle r="17.5" fill="${hair}" ${pen()}/><path d="M-6 13 q6 4 12 0" stroke="${SKIN}" stroke-width="4" fill="none"/>` : headOf(who, o.mood);
+    return at(x, y, s, `${legs}${o.behind ? arm(-1, o.l) + arm(1, o.r) + body : body + arm(-1, o.l) + arm(1, o.r)}${head}`, o.tilt);
+  }
+  // What somebody says or thinks, as a picture. side: where the mouth is (-1 left below, 1 right below).
+  function says(x, y, w, h, inner, side, thinks) {
+    const d = side || -1;
+    const tail = thinks
+      ? `<circle cx="${d * w * 0.34}" cy="${h / 2 + 5}" r="3.6" fill="#fff" ${pen(1.8)}/><circle cx="${d * w * 0.46}" cy="${h / 2 + 12}" r="2.2" fill="#fff" ${pen(1.6)}/>`
+      : `<path d="M${d * w * 0.12} ${h / 2 - 1.5} L${d * w * 0.42} ${h / 2 + 11} L${d * w * 0.36} ${h / 2 - 1.5}" fill="#fff" ${pen(2)}/>`;
+    return at(x, y, 1, `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="${Math.min(w, h) * 0.32}" fill="#fff" ${pen(2)}/>${tail}${inner}`);
+  }
+  const heart = (x, y, s) => at(x, y, s, `<path d="M0 9 C-16 -2 -9 -13 0 -5 C9 -13 16 -2 0 9Z" fill="#f48f9b" ${pen(2)}/>`);
+  const ask = (x, y, s) => at(x, y, s, '<path d="M-6 -5 q0 -8 6.5 -8 q6.5 0 6.5 6 q0 5 -6.5 7 v3" fill="none" stroke="#d9921a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx=".4" cy="9" r="2.6" fill="#d9921a"/>');
+  const bang = (x, y, s) => at(x, y, s, `<path d="M0 -15 L4 -5 L14 -9 L8 0 L15 7 L5 6 L1 16 L-4 6 L-14 9 L-8 0 L-14 -8 L-4 -5Z" fill="${YELLOW}" stroke="#e8894a" stroke-width="2.2" stroke-linejoin="round"/>`);
+  // Lines of a loud voice (d: 1 to the right), and lines behind something fast.
+  const loud = (x, y, d, s) => at(x, y, s || 1, `<path d="M0 -9 L${d * 13} -15 M2 0 H${d * 17} M0 9 L${d * 13} 15" stroke="#e8694a" stroke-width="4" stroke-linecap="round" fill="none"/>`);
+  const dash = (x, y, d, s) => at(x, y, s || 1, `<path d="M0 -10 h${d * 16} M${d * 3} 0 h${d * 18} M0 10 h${d * 14}" stroke="#8fc3ea" stroke-width="3.6" stroke-linecap="round"/>`);
+  const block = (x, y, w, fill, turn) => at(x, y, 1, `<rect x="${-w / 2}" y="${-w / 2}" width="${w}" height="${w}" rx="3" fill="${fill}" ${pen(2.2)}/><circle r="${w * 0.2}" fill="#fff" opacity=".75"/>`, turn);
+  const blockTower = (x, y, w) => block(x - w * 0.54, y, w, RED) + block(x + w * 0.54, y, w, "#8fc3ea") + block(x, y - w, w, "#9fd48d");
+  const toyCar = (x, y, w) => pic("car", x, y, w);
+  const football = (x, y, w) => pic("rubber-ball", x, y, w);
+  const deskOf = (x, y, w) => `<rect x="${x - w / 2}" y="${y}" width="${w}" height="8" rx="3" fill="#e0a86c" ${pen(2.2)}/><path d="M${x - w / 2 + 6} ${y + 8} v20 M${x + w / 2 - 6} ${y + 8} v20" ${pen(3.4)}/>`;
+  // Shards of the pot, with the plant lying beside them.
+  const brokenPot = (x, y, s) => at(x, y, s, `<ellipse cx="0" cy="17" rx="40" ry="7" fill="#b98a62"/><g transform="translate(16,-2) rotate(72)"><path d="M0 12 C-2 0 -14 -6 -20 -18 C-6 -16 0 -8 2 0 C2 -14 6 -24 14 -28 C16 -14 10 -2 4 6 C12 0 20 0 26 4 C20 12 12 14 4 13Z" fill="#7cc06a" ${pen(2.2)}/></g><path d="M-36 16 L-32 -4 L-20 2 L-14 16Z M-10 17 L-4 6 L6 17Z M22 17 L26 6 L38 10 L36 17Z" fill="${CLAY}" ${pen(2.2)}/>`);
+  const cookieGone = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff6e6" stroke="${GOLD}" stroke-width="2.6" stroke-dasharray="5 5"/>`;
+  const table = (x, y, w) => `<rect x="${x - w / 2}" y="${y}" width="${w}" height="9" rx="4" fill="#e0a86c" ${pen(2.4)}/><path d="M${x - w / 2 + 9} ${y + 9} v34 M${x + w / 2 - 9} ${y + 9} v34" stroke="${LINE}" stroke-width="8" stroke-linecap="round"/><path d="M${x - w / 2 + 9} ${y + 9} v34 M${x + w / 2 - 9} ${y + 9} v34" stroke="#e0a86c" stroke-width="4" stroke-linecap="round"/>`;
+  // The quilt somebody hides under.
+  const under = (x, y, s, inner) => at(x, y, s, `${inner || ""}<path d="M-56 40 C-60 -4 -30 -26 2 -26 C36 -26 60 -2 56 40Z" fill="#f7b7c8" ${pen(2.8)}/><path d="M-40 6 q10 10 20 0 t20 0 t20 0 t18 0 M-50 26 q12 9 24 0 t24 0 t24 0 t24 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/>`);
+  // What more than one question has as a guess. They are small scenes for a card of 107 x 134.
+  const pushes = (who) => child("me", -24, -14, 0.92, { mood: "angry", l: [12, 26], r: [30, 22], tilt: 6 }) + child(who || "an", 27, -8, 0.88, { mood: "worry", tilt: 16 }) + dash(-46, 24, 1, 0.01) + `<path d="M10 -40 l5 -8 M20 -44 l0 -9 M2 -33 l-1 -9" stroke="#e8694a" stroke-width="3.4" stroke-linecap="round"/>`;
+  const shouts = (who) => child("me", -28, -10, 0.92, { mood: "shout" }) + loud(-6, -8, 1, 0.8) + child(who || "an", 31, -8, 0.84, { mood: "worry", l: [-16, 6], r: [16, 6] });
+  const pulls = (who) => child("me", -29, -8, 0.88, { mood: "calm", r: [31, 26], l: [22, 34], tilt: -8 }) + child(who || "an", 29, -8, 0.88, { mood: "worry", l: [-33, 26], tilt: -10 }) + arrow(8, 56, -14, 56, 4);
+  const runner = (x, y, s) => at(x, y, s, dash(-48, 4, 1, 1) + child("me", 8, -18, 1.02, { mood: "calm", run: true, l: [-24, 28], r: [24, 24], tilt: 10 }));
+  const runsOff = () => runner(0, 0, 1);
+  const asks = (inner) => child("me", -28, 10, 0.86, { r: [22, 24] }) + child("an", 30, 10, 0.86) + says(-6, -44, 66, 34, inner, -1);
+  const teacherAnd = (inner) => pic("teacher", 18, 14, 92) + child("me", -33, 18, 0.72, { r: [20, 8] }) + says(-20, -42, 58, 34, inner, -1);
+  const PLAYS = () => child("an", -10, -8, 1.02, { mood: "happy", l: [-24, 8], r: [24, 8] }) + football(31, 36, 38);
+
   const ART = {
     melon: {
       stage: () => tank(70, 206, 235, 68, 0.3) + melon(140, 176, 0.78) + stone(240, 180, 0.9) + arrow(140, 212, 140, 228, 4) + arrow(240, 212, 240, 228, 4),
@@ -406,9 +489,9 @@
       reveal: () => magnet(187, 48, 1.1) + move("ex-slide", clip(176, 88, 0.95, 8), 0.5, -6, 50) + move("ex-slide", clip(203, 96, 0.95, -24), 0.8, 8, 44) + coin(76, 112, 0.9) + foil(300, 112, 0.9),
     },
     rescue: {
-      stage: () => glass(187, 216, 1.22, clip(0, 38, 0.7)),
+      stage: () => bottle(187, 217, 1.25, clip(0, 40, 0.7)),
       guess: { straw: () => pic("straw", 0, 0, 92), magnet: () => magnet(0, 0, 1.35), sticker: () => pic("stickers", 0, 0, 92) },
-      reveal: () => glass(170, 82, 1.2, move("ex-slide", clip(24, -6, 0.7, -80), 0.6, -2, 36)) + move("ex-slide", magnet(252, 72, 1, -90), 0.6, 0, 42) + move("ex-show", arrow(302, 104, 302, 48), 0.4),
+      reveal: () => bottle(160, 78, 1.25, move("ex-slide", clip(22, 4, 0.7, -80), 0.6, 0, 28)) + move("ex-slide", magnet(230, 80, 1, 90), 0.6, 0, 35) + move("ex-show", arrow(302, 104, 302, 48), 0.4),
     },
     redred: {
       stage: () => bar(40, 214, 100, 40) + bar(235, 214, 100, 40, true) + arrow(152, 214, 174, 214, 6) + arrow(223, 214, 201, 214, 6),
@@ -550,7 +633,7 @@
     },
     through: {
       stage: () => pic("boy", 76, 216, 108) + `<path d="M116 200 H142" stroke="${GOLD}" stroke-width="5" stroke-dasharray="2 10" stroke-linecap="round"/>` + question(152, 162, 78, 102) + pic("cat", 290, 218, 108),
-      guess: { glass: () => pane(0, 0, 78, 92), door: () => pic("door", 0, 0, 104), box: () => pic("cardboard-box", 0, 0, 98) },
+      guess: { glass: () => pane(0, 0, 78, 92), door: () => pic("opp-closed", 0, 0, 108), box: () => pic("cardboard-box", 0, 0, 98) },
       reveal: () => pic("cat", 76, 82, 88) + move("ex-show", pane(76, 78, 94, 118), 0.2) + pic("cat", 194, 88, 74) + move("ex-show", pic("opp-closed", 187, 78, 128), 0.2) + pic("cat", 306, 82, 74) + move("ex-show", pic("cardboard-box", 298, 80, 116), 0.2) + move("ex-pop", `<circle cx="116" cy="22" r="13" fill="#7cc06a" ${pen(2)}/><path d="M110 22 l4 5 8 -9" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`, 1),
     },
     moon: {
@@ -563,7 +646,7 @@
     },
     rainbow: {
       stage: () => `<rect x="-400" y="-100" width="1200" height="700" fill="#e3f3fd"/>${ground(254)}${pic("sun", 84, 196, 88)}${cloudOf(272, 196, 0.9)}${puddle(190, 270, 110)}`,
-      guess: { rainbow: () => pic("rainbow", 0, 0, 104), snowflake: () => pic("snowflake", 0, 0, 100), lightning: () => pic("lightning", 0, 0, 100) },
+      guess: { rainbow: () => pic("rainbow", 0, 0, 104), snowflake: () => pic("snowflake", 0, 0, 100), stars: () => pic("stars", 0, 0, 100) },
       reveal: () => `<rect x="-400" y="-300" width="1200" height="900" fill="#e3f3fd"/>${ground(118)}${pic("sun", 62, 46, 66)}${move("ex-show", drops([[150, 26], [176, 42], [212, 24], [250, 38], [288, 24], [318, 46]]), 0.2)}${move("ex-rise", pic("rainbow", 232, 82, 150), 0.7)}`,
     },
     thunder: {
@@ -631,7 +714,7 @@
     },
     nose: {
       stage: () => blindKid(124, 212, 2.7) + pic("banana", 262, 218, 112),
-      guess: { nose: () => pic("nose", 0, 0, 100), ear: () => pic("ear", 0, 0, 98), foot: () => pic("foot", 0, 0, 98) },
+      guess: { nose: () => pic("nose", 0, 0, 100), ear: () => pic("ear", 0, 0, 98), eyes: () => pic("eyes", 0, 0, 98) },
       reveal: () => pic("nose", 92, 74, 128) + pic("banana", 284, 78, 112) + [0, 1, 2].map((i) => move("ex-wave", `<path d="M${228 - i * 26} 56 q-9 9 0 18 t0 18" stroke="${GOLD}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`, i * 0.3)).join(""),
     },
     tooth: {
@@ -757,7 +840,7 @@
     },
     garbage: {
       stage: () => pic("music-note", 74, 182, 72) + pic("music-note", 132, 168, 48) + pic("mom", 196, 206, 104) + bagOf(252, 246, 0.95) + pic("dad", 306, 206, 100) + bagOf(146, 252, 0.8),
-      guess: { garbage: () => at(0, 4, 1, `<rect x="-46" y="-26" width="56" height="50" rx="6" fill="#f6c453" ${pen(2.6)}/><path d="M-46 -26 L-34 -36 H2 L10 -26" fill="#e0a92e" ${pen(2.6)}/><rect x="-46" y="-8" width="20" height="32" rx="3" fill="#6b7685" ${pen(2.2)}/><path d="M10 -14 H30 L42 4 V24 H10Z" fill="#8fc3ea" ${pen(2.6)}/><path d="M17 -8 H28 L36 4 H17Z" fill="#fff" ${pen(2)}/>${bagOf(-37, 2, 0.42)}<circle cx="-22" cy="26" r="9" fill="#5a5f6b" ${pen(2.4)}/><circle cx="24" cy="26" r="9" fill="#5a5f6b" ${pen(2.4)}/>`), ambulance: () => pic("ambulance", 0, 0, 104), snack: () => pic("food-truck", 0, 0, 104) },
+      guess: { garbage: () => at(0, 4, 1, `<rect x="-46" y="-26" width="56" height="50" rx="6" fill="#f6c453" ${pen(2.6)}/><path d="M-46 -26 L-34 -36 H2 L10 -26" fill="#e0a92e" ${pen(2.6)}/><rect x="-46" y="-8" width="20" height="32" rx="3" fill="#6b7685" ${pen(2.2)}/><path d="M10 -14 H30 L42 4 V24 H10Z" fill="#8fc3ea" ${pen(2.6)}/><path d="M17 -8 H28 L36 4 H17Z" fill="#fff" ${pen(2)}/>${bagOf(-37, 2, 0.42)}<circle cx="-22" cy="26" r="9" fill="#5a5f6b" ${pen(2.4)}/><circle cx="24" cy="26" r="9" fill="#5a5f6b" ${pen(2.4)}/>`), ambulance: () => pic("ambulance", 0, 0, 104), fire: () => pic("fire-truck", 0, 0, 104) },
       reveal: () => move("ex-slide", pic("garbage-truck", 230, 74, 142), 0.2, 120) + pic("mom", 62, 80, 96) + move("ex-slide", bagOf(130, 92, 0.95), 1, -40, 10) + move("ex-bob", pic("music-note", 330, 30, 44)),
     },
     letter: {
@@ -815,6 +898,289 @@
         return at(56, -91, 0.7, townMap(places) + move("ex-pop", `<circle cx="${x}" cy="${y}" r="40" fill="none" stroke="${GOLD}" stroke-width="7"/>`, 2.4)
           + `<g class="ex-a ex-walk" style="--dx:${187 - x + (up ? 34 : 0)}px;--dy:${309 - y}px;--px:${187 - x + (up ? 34 : 0)}px;--py:${235 - y}px">${pic("boy", up ? x - 34 : x, y + (up ? 6 : 8), 52)}</g>`);
       },
+    },
+    // 心情
+    dropped: {
+      stage: () => ground(246) + child("mei", 128, 192, 1.35, { mood: "worry", r: [26, 30] }) + at(238, 250, 1, pic("ice-cream", 0, 0, 78), 118) + `<ellipse cx="206" cy="268" rx="22" ry="6" fill="#f7a1bd"/>` + `<path d="M178 226 q22 0 34 14" stroke="${GOLD}" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round" fill="none"/>`,
+      guess: { sad: () => at(0, 0, 1.62, headOf("mei", "sad")), happy: () => at(0, 0, 1.62, headOf("mei", "happy")), sleepy: () => at(0, 0, 1.62, headOf("mei", "sleepy")) + `<path d="M24 -48 h11 l-11 11 h11" ${pen(3)} fill="none"/>` },
+      reveal: () => ground(118) + at(246, 116, 1, pic("ice-cream", 0, 0, 70), 118) + child("mei", 140, 56, 1.35, { mood: "sad" }) + move("ex-slide", tear(153, 62) + tear(129, 62), 0.4, 0, -10),
+    },
+    boom: {
+      stage: () => `<rect x="-400" y="-100" width="1200" height="700" fill="#dfe3f0"/>` + pic("thunder", 92, 206, 118) + loud(158, 196, 1, 1.2) + under(268, 236, 1.15) + `<ellipse cx="262" cy="268" rx="24" ry="13" fill="#5a4a55"/><ellipse cx="254" cy="267" rx="5" ry="6" fill="#fff"/><ellipse cx="270" cy="267" rx="5" ry="6" fill="#fff"/><circle cx="254" cy="268" r="2.4" fill="#4a3a32"/><circle cx="270" cy="268" r="2.4" fill="#4a3a32"/>`,
+      guess: { scared: () => pic("feel-scared", 0, 0, 104), happy: () => pic("feel-happy", 0, 0, 104), hungry: () => pic("feel-hungry", 0, 0, 104) },
+      reveal: () => `<rect x="-400" y="-300" width="1200" height="900" fill="#dfe3f0"/>` + pic("thunder", 70, 62, 92) + child("bro", 190, 60, 1.1, { mood: "worry" }) + under(190, 106, 1) + move("ex-slide", child("me", 286, 62, 1.2, { l: [-24, 32] }), 0.6, 80) + move("ex-pop", heart(240, 30, 1.1), 1.4),
+    },
+    blocks: {
+      stage: () => child("bro", 116, 196, 1.3, { mood: "cry" }) + block(196, 262, 24, RED, 24) + block(232, 266, 24, "#8fc3ea", -12) + block(266, 260, 24, "#9fd48d", 40) + block(222, 232, 22, YELLOW, 58) + dash(296, 246, 1, 0.9),
+      guess: {
+        help: () => child("me", -33, 2, 0.78, { r: [24, 26] }) + child("bro", 34, 6, 0.72, { l: [-24, 26] }) + blockTower(0, 46, 17),
+        tv: () => pic("tv", 14, -18, 72) + child("me", -22, 24, 0.78, { back: true }),
+        snack: () => child("me", -6, -12, 1.12, { mood: "happy", r: [14, 14] }) + pic("cookie", 24, 6, 32),
+      },
+      reveal: () => child("me", 104, 52, 1.2, { mood: "smile", r: [34, 26] }) + child("bro", 268, 56, 1.12, { mood: "happy", l: [-34, 26] }) + move("ex-pop", block(172, 116, 28, RED), 0.2) + move("ex-pop", block(202, 116, 28, "#8fc3ea"), 0.6) + move("ex-pop", block(187, 88, 28, "#9fd48d"), 1) + move("ex-pop", block(187, 60, 28, YELLOW), 1.4),
+    },
+    carry: {
+      stage: () => pic("granny", 150, 206, 126) + pic("canvas-tote", 76, 240, 72) + pic("plastic-bag", 224, 240, 72) + pic("shopping-basket", 284, 238, 76) + drops([[104, 166], [198, 164], [210, 182]]),
+      guess: {
+        help: () => pic("granny", 20, -8, 78) + child("me", -26, 2, 0.86, { r: [-4, 44], l: [-24, 38] }) + pic("canvas-tote", -34, 46, 36),
+        hug: () => pic("granny", 22, -6, 80) + pic("plastic-bag", 38, 44, 34) + child("me", -28, 4, 0.86, { mood: "worry", l: [-18, -20], r: [18, -20] }) + arrow(-28, -24, -28, -46, 5),
+        run: () => runsOff(),
+      },
+      reveal: () => pic("granny", 128, 72, 118) + pic("plastic-bag", 62, 104, 62) + child("me", 246, 52, 1.2, { mood: "happy", l: [-20, 40], r: [24, 36] }) + move("ex-slide", pic("canvas-tote", 278, 108, 58), 0.5, -90) + move("ex-pop", heart(188, 34, 1.2), 1.3),
+    },
+    nohug: {
+      stage: () => child("me", 106, 194, 1.35, { mood: "happy", l: [-32, 14], r: [34, 14] }) + child("an", 258, 194, 1.35, { mood: "worry", l: [-22, 6], r: [22, 6] }) + `<path d="M218 176 q-8 7 0 14 M298 176 q8 7 0 14" stroke="${GOLD}" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+      guess: {
+        wave: () => child("me", -30, -2, 0.88, { r: [22, 0] }) + child("an", 32, -2, 0.88, { r: [22, 2] }) + `<path d="M-4 -14 q6 6 2 13 M-10 -18 q3 0 4 2" stroke="${GOLD}" stroke-width="3.4" fill="none" stroke-linecap="round"/>`,
+        hug: () => child("an", 15, -12, 1.12, { mood: "worry" }) + child("me", -16, -12, 1.12, { mood: "happy", l: [22, 34], r: [40, 26] }),
+        pull: () => pulls("an"),
+      },
+      reveal: () => child("me", 98, 54, 1.3, { mood: "happy", r: [26, -2] }) + child("an", 272, 54, 1.3, { mood: "smile" }) + move("ex-wave", `<path d="M142 34 q9 9 2 20 M152 28 q12 14 3 30" stroke="${GOLD}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`, 0.2) + move("ex-show", child("an", 272, 54, 1.3, { mood: "smile", l: [-26, -2] }), 1),
+    },
+    likes: {
+      stage: () => child("me", 62, 212, 1.12) + says(112, 172, 62, 50, pic("dino", 0, 0, 44), -1, true) + child("mei", 312, 212, 1.12) + says(262, 172, 62, 50, pic("rabbit", 0, 0, 44), 1, true) + pic("gift", 187, 246, 66) + ask(187, 192, 1.4),
+      guess: { rabbit: () => pic("rabbit", 0, 0, 100), dino: () => pic("dino", 0, 0, 100), car: () => toyCar(0, 0, 100) },
+      reveal: () => child("me", 86, 52, 1.25, { r: [28, 24] }) + child("mei", 290, 52, 1.25, { mood: "happy", l: [-28, 24], r: [26, 8] }) + move("ex-slide", pic("rabbit", 200, 88, 78), 0.4, -64) + move("ex-pop", heart(236, 28, 1.2), 1.4),
+    },
+    miss: {
+      stage: () => child("an", 142, 196, 1.35, { mood: "cry" }) + says(238, 186, 84, 70, pic("mom", 0, 0, 62), -1, true),
+      guess: {
+        sit: () => `<rect x="-50" y="34" width="100" height="9" rx="4" fill="#e0a86c" ${pen(2.2)}/>` + child("an", -22, -10, 0.92, { mood: "sad", legs: "M-6 46 V58 M6 46 V58" }) + child("me", 22, -10, 0.92, { l: [-22, 26], legs: "M-6 46 V58 M6 46 V58" }),
+        shout: () => child("me", -29, -8, 0.92, { mood: "shout", r: [26, 16] }) + loud(-4, -14, 1, 0.8) + child("an", 32, -4, 0.84, { mood: "cry" }),
+        leave: () => child("an", -32, 14, 0.78, { mood: "cry" }) + runner(20, -22, 0.78),
+      },
+      reveal: () => `<rect x="80" y="112" width="214" height="13" rx="6" fill="#e0a86c" ${pen(2.6)}/>` + child("an", 144, 50, 1.3, { mood: "sad", legs: "M-6 46 V58 M6 46 V58" }) + move("ex-slide", child("me", 226, 50, 1.3, { l: [-24, 28], legs: "M-6 46 V58 M6 46 V58" }), 0.3, 90) + move("ex-pop", heart(186, 24, 1.3), 1.3),
+    },
+    ears: {
+      stage: () => child("bro", 187, 194, 1.45, { mood: "hurt", l: [-17, 3], r: [17, 3] }) + question(62, 178, 62, 74) + question(250, 178, 62, 74),
+      guess: { loud: () => pic("speaker", 0, 0, 98), cold: () => pic("snowflake", 0, 0, 98), seek: () => pic("hide-and-seek", 0, 0, 102) },
+      reveal: () => pic("speaker", 68, 74, 92) + move("ex-wave", loud(120, 74, 1, 1.3), 0) + child("bro", 176, 54, 1.2, { mood: "hurt", l: [-17, 3], r: [17, 3] }) + move("ex-show", arrow(216, 76, 240, 76), 0.8) + move("ex-pop", pic("tree", 322, 62, 90) + child("bro", 278, 60, 1.12, { mood: "smile" }), 1.2),
+    },
+    tired: {
+      stage: () => pic("sofa", 150, 226, 148) + at(150, 200, 1, pic("mom", 0, 0, 84), -10) + `<path d="M206 176 h12 l-12 12 h12 M228 156 h9 l-9 9 h9" ${pen(3)} fill="none"/>` + child("me", 290, 204, 1.2, { mood: "calm" }),
+      guess: {
+        read: () => child("me", -4, -14, 1.1, { sit: true, mood: "calm", l: [2, 32], r: [20, 30] }) + pic("book", 14, 24, 46),
+        drum: () => child("me", 0, -18, 1.02, { mood: "happy", l: [-22, 6], r: [22, 6] }) + pic("drum", 0, 34, 62) + loud(36, 12, 1, 0.8) + loud(-36, 12, -1, 0.8),
+        show: () => at(22, -30, 1, pic("mom", 0, 0, 62), -10) + `<path d="M40 -60 h8 l-8 8 h8" ${pen(2.6)} fill="none"/>` + child("me", -24, 6, 0.88, { mood: "shout", r: [20, 8], l: [-20, 30] }) + `<rect x="-6" y="6" width="44" height="34" rx="3" fill="#fff" ${pen(2.2)}/><path d="M2 34 v-10 l7 -6 l7 6 v10z" fill="#f48f9b" ${pen(1.6)}/><circle cx="28" cy="16" r="4.5" fill="${YELLOW}"/>`,
+      },
+      reveal: () => pic("sofa", 112, 84, 138) + at(112, 60, 1, pic("mom", 0, 0, 78), -10) + move("ex-show", `<path d="M166 38 h12 l-12 12 h12 M186 20 h9 l-9 9 h9" ${pen(3)} fill="none"/>`, 0.3) + move("ex-slide", child("me", 266, 46, 1.25, { sit: true, mood: "calm", l: [2, 32], r: [20, 30] }) + pic("book", 288, 90, 54), 0.4, 80),
+    },
+    wait: {
+      stage: () => child("me", 86, 200, 1.25, { mood: "smile" }) + child("an", 292, 208, 1.15, { mood: "calm" }) + pic("mom", 246, 216, 136),
+      guess: {
+        smile: () => child("me", -10, -10, 1.12, { mood: "happy", r: [24, -2] }) + `<path d="M26 -28 q8 8 2 18 M35 -33 q11 13 3 28" stroke="${GOLD}" stroke-width="4" fill="none" stroke-linecap="round"/>` + pic("hourglass", 34, 36, 34),
+        ask: () => child("me", -28, 12, 0.86, { mood: "shout" }) + child("an", 32, 14, 0.8, { mood: "worry" }) + says(-24, -46, 34, 30, ask(0, 0, 0.95), -1) + says(12, -50, 30, 26, ask(0, 0, 0.85), -1) + says(36, -26, 26, 24, ask(0, 0, 0.75), -1),
+        pull: () => pulls("an"),
+      },
+      reveal: () => child("me", 86, 52, 1.28, { mood: "happy", r: [25, -2] }) + move("ex-wave", `<path d="M130 30 q9 9 2 20 M140 24 q12 14 3 30" stroke="${GOLD}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`, 0) + move("ex-slide", child("an", 226, 56, 1.2, { mood: "smile", l: [-24, 0] }), 1, 44) + pic("mom", 300, 80, 124),
+    },
+    moved: {
+      stage: () => table(196, 236, 74) + cookieGone(196, 220, 13) + `<path d="M222 210 q24 -26 48 -10" stroke="${GOLD}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M258 196 L271 201 L265 213" stroke="${GOLD}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` + pic("cabinet", 312, 218, 104) + pic("cookie", 312, 200, 40) + `<path d="M130 138 V290" stroke="#e0a86c" stroke-width="9"/><path d="M125.500 138 V290 M134.500 138 V290" stroke="${LINE}" stroke-width="2"/>` + child("bro", 66, 204, 1.2, { mood: "happy", r: [24, 12] }) + football(106, 262, 34),
+      guess: { table: () => table(0, 6, 86), cabinet: () => pic("cabinet", 0, 0, 108), fridge: () => pic("fridge", 0, 0, 108) },
+      reveal: () => table(190, 84, 80) + move("ex-show", cookieGone(190, 66, 14), 1.4) + pic("cabinet", 306, 78, 108) + pic("cookie", 306, 60, 38) + move("ex-slide", child("bro", 98, 62, 1.12, { mood: "calm", r: [28, 20] }) + says(142, 24, 58, 38, pic("cookie", 0, 0, 30), -1, true), 0.4, -60),
+    },
+    splash: {
+      stage: () => `<rect x="-400" y="-100" width="1200" height="700" fill="#dbe7f0"/>` + ground(254) + drops([[60, 160], [92, 190], [44, 214], [300, 164], [330, 196], [282, 206], [200, 158], [168, 184]]) + puddle(262, 268, 104) + child("mei", 134, 198, 1.25, { mood: "calm" }) + pic("rain-boots", 134, 272, 34) + says(212, 188, 74, 50, `<ellipse cx="-10" cy="8" rx="20" ry="7" fill="#8fc9ee" stroke="#5aa9dc" stroke-width="2"/>${heart(16, -6, 1)}`, -1, true),
+      guess: { happy: () => at(0, 0, 1.62, headOf("mei", "happy")), sad: () => at(0, 0, 1.62, headOf("mei", "sad")), angry: () => at(0, 0, 1.62, headOf("mei", "angry")) + `<path d="M-30 -48 q-6 -6 0 -11 M30 -48 q6 -6 0 -11" stroke="#e8694a" stroke-width="4" fill="none" stroke-linecap="round"/>` },
+      reveal: () => `<rect x="-400" y="-300" width="1200" height="900" fill="#dbe7f0"/>` + ground(110) + puddle(187, 124, 150) + move("ex-bob", child("mei", 187, 44, 1.25, { mood: "happy", l: [-26, 2], r: [26, 2] }), 0) + move("ex-slide", drops([[126, 96], [108, 78], [142, 80], [234, 80], [250, 96], [268, 78]]), 0.4, 0, 28) + drops([[60, 26], [88, 54], [300, 28], [326, 60]]),
+    },
+    // 上學
+    hand: {
+      stage: () => pic("teacher", 96, 210, 142) + child("me", 226, 206, 1.15, { mood: "calm" }) + deskOf(226, 246, 70) + child("an", 312, 206, 1.15) + deskOf(312, 246, 70) + says(254, 160, 44, 28, '<circle cx="-10" r="3" fill="#7b5a45"/><circle r="3" fill="#7b5a45"/><circle cx="10" r="3" fill="#7b5a45"/>', -1, true),
+      guess: {
+        raise: () => child("me", 0, -4, 1.15, { mood: "smile", r: [20, -32] }) + deskOf(0, 38, 84),
+        shout: () => child("me", 0, -4, 1.15, { mood: "shout" }) + deskOf(0, 38, 84) + loud(27, -2, 1, 1) + loud(-27, -2, -1, 1),
+        run: () => runsOff(),
+      },
+      reveal: () => pic("teacher", 98, 74, 140) + move("ex-show", arrow(170, 60, 196, 60), 0.9) + move("ex-slide", child("me", 262, 60, 1.25, { mood: "happy", r: [20, -32] }), 0.3, 0, 14) + deskOf(262, 104, 88) + move("ex-pop", says(318, 34, 44, 30, '<circle cx="-10" r="3" fill="#7b5a45"/><circle r="3" fill="#7b5a45"/><circle cx="10" r="3" fill="#7b5a45"/>', -1), 1.4),
+    },
+    line: {
+      stage: () => ground(262) + pic("slide", 300, 212, 128) + child("an", 226, 212, 1) + child("mei", 184, 212, 1) + child("bro", 142, 214, 0.96) + child("me", 62, 196, 1.2, { mood: "calm" }) + ask(94, 168, 1.3),
+      guess: {
+        end: () => pic("slide", 32, -34, 52) + child("an", 24, 14, 0.62) + child("mei", -6, 14, 0.62) + child("me", -38, 14, 0.62, { mood: "happy" }) + arrow(-38, -34, -38, -8, 5),
+        cut: () => pic("slide", 32, -34, 52) + child("mei", -38, 14, 0.62, { mood: "worry" }) + child("an", -12, 14, 0.62, { mood: "worry" }) + child("me", 22, 14, 0.62, { mood: "calm", l: [-24, 24], tilt: -8 }) + arrow(22, -34, 22, -8, 5),
+        climb: () => pic("slide", -4, 0, 104) + at(20, 8, 0.62, child("me", 0, 0, 1, { back: true, l: [-18, 2], r: [18, 2] }), -28) + arrow(44, 26, 18, -22, 5),
+      },
+      reveal: () => ground(122) + pic("slide", 298, 68, 128) + child("an", 226, 72, 0.98) + child("mei", 184, 72, 0.98) + child("bro", 142, 74, 0.94) + move("ex-slide", child("me", 98, 72, 0.98, { mood: "happy" }), 0.4, -80) + move("ex-show", arrow(98, 18, 98, 42, 6), 1.3),
+    },
+    bell: {
+      stage: () => pic("bell", 187, 212, 120) + loud(252, 206, 1, 1.5) + loud(122, 206, -1, 1.5) + pic("school", 312, 236, 78) + child("me", 58, 212, 1.05, { mood: "worry" }),
+      guess: { classroom: () => pic("classroom", 0, 0, 106), playground: () => pic("slide", 0, 0, 104), home: () => pic("house", 0, 0, 104) },
+      reveal: () => pic("bell", 66, 56, 78) + move("ex-wave", loud(108, 54, 1, 1.1), 0) + pic("classroom", 280, 74, 136) + move("ex-slide", child("me", 176, 66, 1.05, { run: true, mood: "happy", r: [22, 20] }), 0.4, -60),
+    },
+    toilet: {
+      stage: () => child("me", 142, 202, 1.3, { mood: "worry", l: [-8, 38], r: [8, 38] }) + deskOf(142, 252, 104) + says(248, 192, 88, 74, pic("toilet", 0, 0, 64), -1, true),
+      guess: {
+        tell: () => teacherAnd(pic("toilet", 0, 0, 30)),
+        hold: () => child("me", 0, -12, 1.15, { mood: "hurt", l: [-5, 40], r: [5, 40], legs: "M-7 44 L4 60 M7 44 L-4 60" }) + drops([[-32, -30], [32, -26], [-36, 0], [36, 4]]),
+        run: () => pic("opp-open", 24, -10, 74) + runner(-12, 20, 0.78),
+      },
+      reveal: () => child("me", 70, 60, 1.12, { r: [20, -20] }) + move("ex-pop", says(122, 28, 60, 42, pic("toilet", 0, 0, 34), -1), 0.2) + pic("teacher", 200, 82, 108) + move("ex-show", arrow(256, 78, 276, 78), 1) + move("ex-pop", pic("restroom", 316, 78, 78), 1.3),
+    },
+    knee: {
+      stage: () => ground(252) + pic("playground", 292, 206, 116) + child("me", 142, 196, 1.45, { sit: true, mood: "hurt", l: [6, 34], r: [22, 34] }) + `<circle cx="180" cy="263" r="6" fill="${RED}" stroke="#c0392b" stroke-width="1.600"/><path d="M182 268 v7" stroke="${RED}" stroke-width="3.4" stroke-linecap="round"/>`,
+      guess: { nurse: () => pic("nurse", 0, 0, 106), library: () => pic("library", 0, 0, 104), swing: () => pic("swing", 0, 0, 104) },
+      reveal: () => pic("nurse", 116, 74, 132) + child("me", 240, 44, 1.35, { sit: true, mood: "smile" }) + move("ex-pop", `<rect x="264" y="98" width="24" height="12" rx="6" fill="#f6d3a8" ${pen(2)}/><rect x="272" y="100" width="8" height="8" fill="#fff"/>`, 0.8),
+    },
+    pencil: {
+      stage: () => child("me", 118, 200, 1.25, { mood: "worry" }) + deskOf(118, 248, 100) + pic("notebook", 118, 240, 40) + says(196, 182, 66, 50, at(0, 0, 1, pic("pencil", -6, 0, 46) + no(17, 6, 9)), -1, true) + child("an", 294, 206, 1.1) + deskOf(294, 248, 76) + pic("pencil-case", 294, 236, 42),
+      guess: {
+        ask: () => asks(pic("pencil", -12, 0, 30) + ask(16, 0, 0.95)),
+        take: () => child("an", 24, -26, 0.8, { back: true }) + deskOf(8, 24, 88) + pic("pencil-case", 24, 12, 44) + child("me", -32, -8, 0.8, { mood: "calm", r: [44, 10] }) + pic("pencil", 8, -8, 26),
+        home: () => pic("house", 24, -26, 64) + runner(-14, 26, 0.76),
+      },
+      reveal: () => child("me", 92, 58, 1.2, { mood: "happy", r: [28, 22] }) + child("an", 280, 58, 1.2, { l: [-28, 22] }) + move("ex-pop", says(140, 24, 74, 36, pic("pencil", -14, 0, 30) + ask(18, 0, 0.95), -1), 0.2) + move("ex-slide", pic("pencil", 176, 92, 58), 1, 60),
+    },
+    broke: {
+      stage: () => brokenPot(232, 250, 1.35) + child("me", 116, 196, 1.3, { mood: "worry", l: [-14, 4], r: [14, 4] }),
+      guess: {
+        tell: () => teacherAnd(pic("potted-plant", 0, 0, 30)),
+        hide: () => pic("rug", 0, 34, 104) + `<path d="M-30 30 C-28 4 28 4 30 30Z" fill="#c95b52" ${pen(2.4)}/>` + brokenPot(30, 40, 0.42) + child("me", -20, -34, 0.74, { mood: "worry", r: [18, 34] }),
+        pick: () => brokenPot(20, 36, 0.8) + child("me", -26, -10, 0.94, { mood: "calm", l: [16, 44], r: [28, 42], tilt: 12 }),
+      },
+      reveal: () => brokenPot(230, 108, 1.1) + move("ex-slide", pic("teacher", 306, 72, 112), 0.5, 60) + move("ex-pop", pic("broom", 254, 70, 58), 1.2) + child("me", 90, 56, 1.22, { mood: "smile", r: [22, 10] }) + says(146, 26, 58, 38, pic("potted-plant", 0, 0, 30), -1),
+    },
+    sweep: {
+      stage: () => pic("classroom", 130, 208, 140) + pic("bell", 236, 176, 48) + pic("broom", 240, 236, 70) + pic("mop", 308, 222, 92),
+      guess: { sweep: () => child("me", -12, -8, 1.06, { mood: "happy", l: [16, 28], r: [22, 22] }) + pic("broom", 24, 20, 72), ball: PLAYS, sword: () => child("an", -28, 2, 0.88, { mood: "happy", r: [20, 14] }) + child("mei", 30, 2, 0.88, { mood: "happy", l: [-20, 14] }) + at(-2, -22, 1, pic("broom", 0, 0, 56), 96) + at(6, -22, 1, pic("broom", 0, 0, 56), 6) },
+      reveal: () => child("me", 78, 52, 1.15, { mood: "happy", l: [14, 28], r: [22, 22] }) + move("ex-bob", pic("broom", 116, 88, 72), 0) + child("mei", 190, 52, 1.15, { mood: "smile", r: [22, 24] }) + move("ex-bob", pic("mop", 232, 88, 78), 0.2) + child("an", 306, 52, 1.15, { mood: "smile", l: [-18, 10], r: [20, 34] }) + pic("trash-can", 338, 106, 46),
+    },
+    lunch: {
+      stage: () => child("me", 187, 186, 1.2, { mood: "happy", l: [-16, 30], r: [16, 30] }) + table(187, 238, 190) + pic("bento", 187, 222, 66) + pic("rice-bowl", 118, 222, 42) + pic("apple", 252, 224, 36),
+      guess: { wash: () => pic("washing-hands", 0, 0, 104), ball: PLAYS, eat: () => child("me", 0, -20, 1.1, { mood: "shout", l: [-16, 32], r: [14, 14] }) + pic("spoon", 20, -4, 30) + table(0, 26, 92) + pic("rice-bowl", -10, 14, 42) },
+      reveal: () => move("ex-pop", pic("washing-hands", 96, 74, 124), 0) + move("ex-show", arrow(168, 76, 194, 76), 0.8) + move("ex-pop", child("me", 272, 40, 1.1, { mood: "happy", l: [-14, 30], r: [14, 30] }) + table(272, 92, 130) + pic("bento", 272, 76, 58), 1.2),
+    },
+    found: {
+      stage: () => pic("pencil-case", 232, 246, 84) + child("me", 128, 196, 1.3, { mood: "worry", r: [28, 30] }) + ask(232, 190, 1.8),
+      guess: {
+        give: () => pic("teacher", 18, 14, 92) + child("me", -34, 16, 0.76, { r: [22, 18] }) + pic("pencil-case", -12, 24, 32),
+        keep: () => pic("pencil-case", 0, -40, 50) + arrow(0, -14, 0, 4, 5) + pic("school-bag", 0, 36, 62),
+        trash: () => pic("pencil-case", 0, -42, 48) + arrow(0, -18, 0, -2, 5) + pic("trash-can", 0, 34, 68),
+      },
+      reveal: () => child("me", 60, 58, 1.1, { r: [24, 18] }) + pic("teacher", 162, 78, 114) + move("ex-show", arrow(222, 78, 244, 78), 0.8) + move("ex-pop", child("mei", 300, 54, 1.2, { mood: "happy", l: [-16, 32], r: [16, 32] }) + pic("pencil-case", 300, 100, 52), 1.2) + move("ex-slide", pic("pencil-case", 104, 84, 44), 0.2, -12),
+    },
+    shoes: {
+      stage: () => pic("sports-field", 262, 214, 142) + child("me", 112, 200, 1.25, { mood: "happy", run: true, l: [-22, 6], r: [22, 8] }) + ask(168, 262, 1.5) + dash(56, 214, 1, 0.9),
+      guess: { sneakers: () => pic("sneakers", 0, 0, 104), sandals: () => pic("sandals", 0, 0, 102), boots: () => pic("rain-boots", 0, 0, 102) },
+      reveal: () => pic("sports-field", 278, 74, 134) + move("ex-slide", child("me", 158, 54, 1.25, { mood: "happy", run: true, l: [-22, 6], r: [22, 8] }), 0.6, -50) + move("ex-pop", pic("sneakers", 62, 84, 82), 0),
+    },
+    choose: {
+      stage: () => child("me", 74, 220, 1.05) + child("mei", 187, 220, 1.05) + child("an", 300, 220, 1.05) + says(98, 170, 56, 44, football(0, 0, 36), -1) + says(211, 170, 56, 44, pic("crayons", 0, 0, 36), -1) + says(324, 170, 56, 44, pic("blocks", 0, 0, 36), -1),
+      guess: {
+        rps: () => pic("fist", -22, -22, 56) + pic("scissors", 24, -20, 50) + pic("hand", 0, 32, 58),
+        mine: () => child("mei", -34, 18, 0.66, { mood: "worry" }) + child("an", 34, 18, 0.66, { mood: "worry" }) + child("me", 0, -2, 0.94, { mood: "angry", l: [-6, 34], r: [22, -6] }) + says(-20, -48, 48, 30, football(0, 0, 24), -1),
+        grab: () => child("me", -31, -4, 0.86, { mood: "angry", r: [30, 24], l: [24, 30], tilt: -8 }) + child("an", 31, -4, 0.86, { mood: "angry", l: [-30, 24], r: [-24, 30], tilt: 8 }) + football(0, 18, 28),
+      },
+      reveal: () => child("me", 74, 54, 1.2, { mood: "happy", r: [28, 20] }) + child("an", 300, 54, 1.2, { mood: "happy", l: [-28, 20] }) + move("ex-pop", pic("hand", 150, 66, 58), 0.3) + move("ex-pop", pic("fist", 226, 66, 56), 0.3) + move("ex-pop", football(188, 116, 46), 1.4),
+    },
+    // 朋友
+    join: {
+      stage: () => ground(258) + child("an", 224, 204, 1.1, { mood: "happy", r: [24, 10] }) + child("mei", 324, 204, 1.1, { mood: "happy", l: [-24, 10] }) + football(274, 190, 38) + child("me", 78, 200, 1.2, { mood: "calm" }) + says(132, 172, 58, 42, football(-10, 0, 28) + ask(14, 0, 0.9), -1, true),
+      guess: {
+        ask: () => asks(football(-13, 0, 26) + ask(14, 0, 0.95)),
+        grab: () => child("an", 34, 6, 0.8, { mood: "worry", l: [-24, 14], r: [-20, 22] }) + child("me", -20, -8, 0.96, { run: true, mood: "calm", l: [-6, 34], r: [10, 34], tilt: -8 }) + football(-18, 22, 34) + dash(12, -36, 1, 0.8),
+        shout: () => shouts("an"),
+      },
+      reveal: () => ground(120) + move("ex-slide", child("me", 86, 58, 1.12, { mood: "happy", r: [24, 8] }), 0.6, -40) + child("mei", 187, 54, 1.12, { mood: "happy", l: [-22, 4], r: [22, 4] }) + child("an", 290, 58, 1.12, { mood: "happy", l: [-24, 8] }) + move("ex-bob", football(238, 34, 40), 0) + move("ex-pop", says(128, 22, 60, 34, football(-12, 0, 24) + ask(14, 0, 0.85), -1), 0.1),
+    },
+    borrow: {
+      stage: () => child("an", 268, 200, 1.25, { mood: "happy", l: [-26, 34] }) + toyCar(224, 258, 66) + child("me", 90, 200, 1.25, { mood: "calm" }) + says(148, 176, 66, 48, toyCar(0, 0, 42), -1, true),
+      guess: {
+        ask: () => asks(toyCar(-12, 0, 32) + ask(17, 0, 0.95)) + toyCar(6, 54, 30),
+        grab: () => child("me", -31, -6, 0.86, { mood: "angry", r: [30, 24], l: [24, 30], tilt: -8 }) + child("an", 31, -6, 0.86, { mood: "worry", l: [-28, 26], tilt: -6 }) + toyCar(0, 18, 40),
+        hide: () => toyCar(0, -40, 52) + arrow(0, -16, 0, 4, 5) + pic("school-bag", 0, 36, 62),
+      },
+      reveal: () => child("me", 92, 58, 1.2, { mood: "happy", r: [28, 26] }) + child("an", 282, 58, 1.2, { mood: "smile", l: [-28, 26] }) + move("ex-pop", says(144, 24, 76, 36, toyCar(-14, 0, 34) + ask(20, 0, 0.95), -1), 0.1) + move("ex-slide", toyCar(168, 98, 64), 1, 66),
+    },
+    bump: {
+      stage: () => ground(258) + child("me", 122, 198, 1.25, { mood: "worry", l: [-24, 14], r: [22, 12], tilt: -6 }) + bang(180, 196, 1.7) + child("an", 238, 210, 1.2, { sit: true, mood: "hurt", l: [-18, 40] }),
+      guess: {
+        sorry: () => child("me", -26, -2, 0.96, { mood: "worry", l: [-2, 30], r: [4, 30], tilt: 14 }) + child("an", 30, 12, 0.8, { mood: "calm" }) + says(4, -46, 44, 32, heart(0, 0, 1), -1),
+        run: () => child("an", -30, 10, 0.8, { sit: true, mood: "hurt" }) + runner(22, -22, 0.76),
+        play: () => child("an", -32, 14, 0.76, { sit: true, mood: "hurt" }) + child("me", 18, -26, 0.8, { mood: "happy", back: false, l: [-22, 6], r: [22, 6] }) + football(42, 28, 28),
+      },
+      reveal: () => ground(120) + child("me", 122, 56, 1.22, { mood: "worry", r: [26, 28], tilt: 6 }) + child("an", 232, 60, 1.2, { mood: "calm", l: [-26, 26] }) + move("ex-pop", says(172, 24, 60, 38, heart(-12, 0, 0.95) + pic("bandage", 14, 0, 26), -1), 0.3),
+    },
+    thanks: {
+      stage: () => child("an", 116, 198, 1.3, { mood: "smile", r: [28, 22] }) + pic("pencil", 176, 226, 46) + child("me", 258, 198, 1.3, { mood: "calm", l: [-26, 24] }) + arrow(150, 268, 214, 268, 5),
+      guess: {
+        thank: () => child("me", -10, 0, 1.08, { mood: "happy", l: [-4, 30], r: [6, 30], tilt: 6 }) + says(26, -44, 46, 36, heart(0, 0, 1.15), -1),
+        push: () => pushes("an"),
+        turn: () => child("an", -28, 2, 0.88, { mood: "calm", r: [22, 20] }) + pic("pencil", 0, 20, 26) + child("me", 30, 2, 0.88, { back: true }) + arrow(24, -36, 44, -36, 4),
+      },
+      reveal: () => child("me", 116, 56, 1.25, { mood: "happy", l: [-10, 32], r: [14, 30], tilt: 6 }) + pic("pencil", 132, 98, 36) + move("ex-pop", says(182, 28, 62, 42, heart(0, 0, 1.4), -1), 0.3) + move("ex-show", child("an", 262, 56, 1.25, { mood: "happy" }), 1),
+    },
+    turns: {
+      stage: () => child("me", 92, 198, 1.25, { mood: "calm", r: [34, 26] }) + child("mei", 282, 198, 1.25, { mood: "calm", l: [-34, 26] }) + toyCar(187, 238, 86),
+      guess: {
+        turns: () => child("me", -32, 14, 0.76, { mood: "happy" }) + toyCar(-20, 56, 30) + child("mei", 32, 14, 0.76, { mood: "smile" }) + `<path d="M-22 -24 Q0 -46 22 -24" stroke="${GOLD}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M10 -24 L23 -23 L22 -36" stroke="${GOLD}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` + pic("hourglass", 0, -52, 24),
+        tug: () => child("me", -31, -6, 0.86, { mood: "angry", r: [30, 24], l: [24, 30], tilt: -10 }) + child("mei", 31, -6, 0.86, { mood: "angry", l: [-30, 24], r: [-24, 30], tilt: 10 }) + toyCar(0, 18, 38),
+        mine: () => child("mei", 34, 12, 0.78, { mood: "worry" }) + child("me", -24, 4, 0.94, { mood: "angry", r: [-2, 26] }) + says(8, -44, 74, 34, toyCar(-18, 0, 30) + arrow(0, 0, 10, 0, 3) + at(22, 1, 0.62, headOf("me", "smile")), -1),
+      },
+      reveal: () => child("me", 74, 56, 1.15, { mood: "happy", r: [26, 34] }) + toyCar(122, 112, 52) + move("ex-show", arrow(166, 76, 184, 76), 0.8) + move("ex-pop", pic("hourglass", 176, 38, 44), 0.6) + move("ex-pop", child("mei", 246, 56, 1.15, { mood: "happy", r: [26, 34] }) + toyCar(296, 112, 52), 1.3),
+    },
+    ouch: {
+      stage: () => ground(258) + child("me", 232, 198, 1.28, { mood: "hurt", l: [6, 24], r: [10, 30] }) + bang(184, 200, 1.7) + child("an", 126, 198, 1.25, { mood: "worry", l: [-22, 12], r: [22, 10], tilt: 6 }),
+      guess: {
+        say: () => child("me", -28, 8, 0.92, { mood: "worry", l: [6, 24], r: [10, 30] }) + child("an", 34, 14, 0.78, { mood: "worry" }) + says(0, -44, 48, 36, bang(0, 0, 0.9), -1),
+        push: () => pushes("an"),
+        yell: () => shouts("an"),
+      },
+      reveal: () => child("me", 100, 56, 1.25, { mood: "calm", l: [6, 24], r: [10, 30] }) + move("ex-pop", says(152, 26, 54, 40, bang(0, 0, 1), -1), 0.2) + child("an", 274, 56, 1.25, { mood: "worry", l: [-4, 30], r: [4, 30] }) + move("ex-pop", says(224, 26, 50, 38, heart(0, 0, 1.1), 1), 1.2),
+    },
+    lose: {
+      stage: () => child("me", 92, 200, 1.25, { mood: "sad" }) + pic("chess", 187, 246, 92) + child("an", 284, 200, 1.25, { mood: "happy", r: [22, 4] }) + pic("trophy", 328, 178, 52),
+      guess: {
+        breathe: () => child("me", 0, -8, 1.18, { mood: "rest", l: [-3, 34], r: [3, 34] }) + `<path d="M28 -4 q9 -6 18 0 M28 6 q9 6 18 0 M-28 -4 q-9 -6 -18 0 M-28 6 q-9 6 -18 0" stroke="#8fc3ea" stroke-width="3.8" fill="none" stroke-linecap="round"/>`,
+        flip: () => child("me", -18, 0, 0.96, { mood: "angry", l: [22, 12], r: [30, 6] }) + at(28, -8, 1, pic("chess", 0, 0, 58), 48) + dash(44, 34, -1, 0.6) + bang(34, -48, 0.8),
+        unfair: () => child("an", 32, 14, 0.78, { mood: "worry" }) + child("me", -26, 6, 0.92, { mood: "angry", r: [30, 14] }) + says(-2, -44, 50, 36, pic("trophy", -6, 0, 34) + no(15, 6, 7), -1),
+      },
+      reveal: () => child("me", 74, 56, 1.2, { mood: "rest", l: [-3, 34], r: [3, 34] }) + move("ex-wave", `<path d="M104 50 q10 -7 20 0 M104 62 q10 7 20 0" stroke="#8fc3ea" stroke-width="4.4" fill="none" stroke-linecap="round"/>`, 0) + move("ex-show", arrow(138, 78, 158, 78), 1) + move("ex-pop", child("me", 196, 60, 1.02, { mood: "smile" }) + pic("chess", 254, 104, 66) + child("an", 312, 60, 1.02, { mood: "smile" }), 1.4),
+    },
+    alone: {
+      stage: () => ground(258) + child("mei", 262, 198, 1.28, { mood: "sad", l: [-6, 34], r: [6, 34] }) + football(262, 250, 38) + child("me", 92, 200, 1.2, { mood: "calm" }),
+      guess: {
+        invite: () => child("me", -29, 8, 0.88, { mood: "happy", r: [28, 16] }) + child("mei", 32, 8, 0.86, { mood: "smile" }) + says(-4, -44, 52, 34, football(0, 0, 26), -1),
+        steal: () => child("me", -28, -18, 0.84, { mood: "happy", r: [22, 6] }) + child("an", 30, -18, 0.84, { mood: "happy", l: [-22, 6] }) + football(1, -28, 26) + child("mei", 2, 30, 0.56, { mood: "sad" }),
+        whisper: () => child("an", 6, -2, 0.92, { mood: "calm" }) + child("me", -28, -2, 0.92, { mood: "calm", r: [20, 8], tilt: 8 }) + child("mei", 40, 34, 0.5, { mood: "sad" }) + `<path d="M-12 -28 q4 -7 10 -6 M-10 -36 q7 -9 16 -6" stroke="${GOLD}" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+      },
+      reveal: () => ground(120) + move("ex-slide", child("me", 124, 56, 1.22, { mood: "happy", r: [26, 8] }), 0.3, -60) + child("mei", 254, 56, 1.22, { mood: "happy", l: [-26, 8] }) + move("ex-bob", football(189, 48, 46), 1),
+    },
+    nope: {
+      stage: () => child("me", 92, 200, 1.25, { mood: "calm" }) + says(148, 172, 62, 44, football(0, 0, 34), -1) + child("an", 272, 200, 1.25, { mood: "calm", l: [-24, 4], r: [12, 34] }) + pic("book", 292, 252, 48) + `<path d="M232 188 q-8 8 0 16" stroke="${GOLD}" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+      guess: {
+        other: () => child("me", -32, 2, 0.88, { mood: "happy", r: [22, 10] }) + child("mei", 32, 2, 0.88, { mood: "happy", l: [-22, 10] }) + football(0, -10, 28),
+        beg: () => pulls("an") + says(-22, -48, 30, 24, football(0, 0, 18), -1) + says(12, -50, 28, 22, football(0, 0, 16), -1),
+        grab: () => child("an", 34, 8, 0.8, { mood: "worry", l: [-24, 14] }) + child("me", -20, -6, 0.94, { run: true, mood: "calm", l: [-8, 34], r: [10, 34], tilt: -8 }) + pic("book", -20, 24, 38) + dash(12, -36, 1, 0.8),
+      },
+      reveal: () => child("me", 74, 56, 1.18, { mood: "happy", r: [24, 8] }) + move("ex-slide", child("mei", 184, 56, 1.18, { mood: "happy", l: [-24, 8] }), 0.3, 60) + move("ex-bob", football(129, 44, 40), 0.8) + child("an", 306, 60, 1.1, { mood: "smile", l: [6, 32], r: [22, 0] }) + pic("book", 302, 104, 42),
+    },
+    apart: {
+      stage: () => child("an", 98, 200, 1.25, { mood: "happy", r: [24, 12] }) + football(150, 256, 46) + child("me", 262, 200, 1.25, { mood: "calm" }) + says(320, 176, 62, 50, pic("crayons", 0, 0, 40), -1, true),
+      guess: {
+        draw: () => child("me", 0, -22, 1.04, { mood: "happy", l: [-14, 32], r: [16, 32] }) + `<rect x="-46" y="20" width="92" height="38" rx="4" fill="#fff" ${pen(2.4)}/><path d="M-30 50 v-14 l10 -9 l10 9 v14z" fill="#f48f9b" ${pen(1.8)}/><circle cx="16" cy="32" r="6" fill="${YELLOW}"/>` + pic("pencil", 26, 16, 26),
+        pull: () => pulls("an"),
+        hide: () => football(0, -38, 44) + arrow(0, -14, 0, 4, 5) + pic("cardboard-box", 0, 38, 62),
+      },
+      reveal: () => child("an", 84, 54, 1.2, { mood: "happy", r: [24, 0] }) + football(134, 112, 42) + move("ex-pop", child("me", 270, 38, 1.12, { mood: "happy", l: [-14, 32], r: [16, 32] }) + `<rect x="214" y="88" width="112" height="46" rx="5" fill="#fff" ${pen(2.6)}/><path d="M232 126 v-18 l13 -11 l13 11 v18z" fill="#f48f9b" ${pen(2)}/><circle cx="294" cy="104" r="8" fill="${YELLOW}"/>`, 0.4),
+    },
+    teased: {
+      stage: () => child("an", 92, 200, 1.2, { mood: "happy", r: [28, 18] }) + child("bro", 152, 208, 1.08, { mood: "happy", r: [28, 18] }) + child("me", 270, 198, 1.28, { mood: "sad" }) + loud(196, 200, 1, 0.9),
+      guess: {
+        teacher: () => teacherAnd(at(0, 0, 0.62, headOf("me", "sad"))),
+        push: () => pushes("an"),
+        yell: () => shouts("an"),
+      },
+      reveal: () => child("me", 110, 58, 1.2, { mood: "calm", r: [22, 10] }) + move("ex-pop", says(162, 26, 56, 42, at(0, 1, 0.85, headOf("me", "sad")), -1), 0.2) + move("ex-slide", pic("teacher", 250, 74, 134), 0.5, 70) + move("ex-pop", heart(318, 26, 1.2), 1.4),
+    },
+    stop: {
+      stage: () => child("an", 128, 200, 1.28, { mood: "smile", r: [42, 24], l: [34, 32], tilt: -6 }) + child("me", 232, 200, 1.28, { mood: "worry", l: [-32, 26], tilt: -8 }) + arrow(190, 278, 158, 278, 5),
+      guess: {
+        stop: () => child("me", -14, 0, 1.04, { mood: "calm", r: [26, 14] }) + pic("hand", 28, 4, 56),
+        pull: () => child("me", 31, -6, 0.88, { mood: "angry", l: [-30, 24], r: [-24, 30], tilt: 10 }) + child("an", -31, -6, 0.88, { mood: "worry", r: [30, 24], tilt: 8 }) + arrow(-6, 56, 18, 56, 4),
+        yell: () => shouts("an"),
+      },
+      reveal: () => child("me", 126, 54, 1.28, { mood: "calm", r: [28, 14] }) + move("ex-pop", pic("hand", 180, 72, 72), 0.2) + move("ex-slide", child("an", 292, 56, 1.22, { mood: "calm" }), 0.8, -46) + move("ex-show", arrow(226, 112, 252, 112), 1),
     },
   };
 

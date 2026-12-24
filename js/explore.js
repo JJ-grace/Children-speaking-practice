@@ -16,6 +16,7 @@
   // The pictures are in js/explore-art.js: the scene, one for each guess, and the reveal.
   // Nothing that is only sometimes true is said as if it always were, and nothing a child could get
   // hurt by (TY: 「題目要限定乳牙掉了，不然會以為牙齒掉了永遠可以長出新牙齒」).
+  // Only one picture can be the answer, also to a clever child (TY: 「吸管也可以沿著杯壁戳出來」).
   //   level    1 簡單, 2 中等, 3 困難
   //   say      what HsiaoChen asks; ask: the question on the screen, one line, which
   //            says by itself what is asked (TY: 「應該要說先看到閃電還是先聽到雷聲」)
@@ -33,7 +34,7 @@
     { id: "orange", theme: "浮沉", name: "剝皮的柳丁", level: 2, layout: "two", say: "剝掉皮的柳丁，會浮還是會沉？", ask: "剝掉皮的柳丁，會浮還是會沉？", guesses: ["float", "sink"], right: "sink", now: "沒有皮的柳丁沉下去了！", why: "柳丁皮裡面有好多小空氣，像穿了救生衣。" },
     { id: "clay", theme: "浮沉", name: "黏土船", level: 3, layout: "three", say: "黏土怎麼捏才會浮起來？", ask: "黏土怎麼捏才會浮起來？", guesses: ["long", "bowl", "balls"], right: "bowl", now: "捏成碗就浮起來了！", why: "碗中間空空的，可以推開好多水，水就把它托起來。" },
     { id: "shiny", theme: "磁鐵", name: "磁鐵吸誰", level: 2, layout: "three", all: true, say: "磁鐵會吸住誰？", ask: "磁鐵會吸住誰？", guesses: ["clip", "coin", "foil"], right: "clip", now: "吸住迴紋針了！", why: "迴紋針是鐵做的。亮亮的不一定是鐵。" },
-    { id: "rescue", theme: "磁鐵", name: "水裡的迴紋針", level: 3, layout: "three", say: "手不能碰水，用誰拿出迴紋針？", ask: "手不能碰水，用誰拿出迴紋針？", guesses: ["straw", "magnet", "sticker"], right: "magnet", now: "磁鐵把它帶上來了！", why: "磁鐵貼在杯子外面往上拉，隔著杯子和水也吸得到。" },
+    { id: "rescue", theme: "磁鐵", name: "瓶子裡的迴紋針", level: 3, layout: "three", say: "瓶子蓋著，用誰能讓迴紋針跑上來？", ask: "瓶子蓋著，誰能讓迴紋針上來？", guesses: ["straw", "magnet", "sticker"], right: "magnet", now: "磁鐵把它吸上來了！", why: "磁鐵貼在瓶子外面往上移，隔著瓶子也吸得到。" },
     { id: "redred", theme: "磁鐵", name: "紅色對紅色", level: 2, layout: "two", say: "磁鐵的紅色對紅色，會怎麼樣？", ask: "磁鐵的紅色對紅色，會怎麼樣？", guesses: ["stick", "push"], right: "push", now: "它們互相推開了！", why: "一樣的頭會推開，不一樣的頭才會黏在一起。" },
     { id: "side", theme: "影子", name: "影子在哪邊", level: 1, layout: "two", fixed: true, say: "太陽在左邊，影子會在哪一邊？", ask: "太陽在左邊，影子會在哪一邊？", guesses: ["left", "right"], right: "right", now: "影子在這裡！", why: "太陽在這一邊，影子就跑到另外一邊。", turn: { say: "太陽在右邊，影子會在哪一邊？", right: "left" } },
     { id: "noon", theme: "影子", name: "中午的影子", level: 2, layout: "rows", all: true, say: "哪一張是中午？", ask: "哪一張是中午？", guesses: ["morning", "noon", "evening"], right: "noon", now: "影子短短的，就是中午！", why: "中午太陽爬得最高，影子就變得最短。" },
@@ -56,12 +57,12 @@
     { id: "icecup", theme: "冷和熱", name: "冰水的杯子", level: 3, layout: "two", say: "裝冰水的杯子，外面會怎麼樣？", ask: "裝冰水的杯子，外面會怎麼樣？", guesses: ["dry", "drops"], right: "drops", now: "杯子外面有小水珠！", why: "空氣裡有看不到的水，碰到冰冰的杯子就變成水珠。" },
     { id: "sugar", theme: "水", name: "糖不見了", level: 2, layout: "three", all: true, say: "放進水裡攪一攪，誰會不見？", ask: "放進水裡攪一攪，誰會不見？", guesses: ["sugar", "sand", "marbles"], right: "sugar", now: "糖不見了！", why: "糖還在水裡，只是看不到。不認識的水，不可以喝。" },
     { id: "dive", theme: "空氣", name: "杯子裡的紙", level: 3, layout: "two", say: "杯子倒過來壓進水裡，紙會濕掉嗎？", ask: "杯子倒著進水，紙會濕掉嗎？", guesses: ["wet", "dry"], right: "dry", now: "紙還是乾的！", why: "杯子裡有空氣，水跑不進去。" },
-    { id: "balloon", theme: "空氣", name: "放開氣球", level: 1, layout: "three", say: "沒有綁的氣球，放開會怎麼樣？", ask: "沒有綁的氣球，放開會怎麼樣？", guesses: ["fly", "fall", "pop"], right: "fly", now: "氣球飛出去了！", why: "裡面的空氣往後噴，氣球就往前飛。" },
+    { id: "balloon", theme: "空氣", name: "放開氣球", level: 1, layout: "three", say: "沒有綁的氣球，一放開會怎麼樣？", ask: "沒綁的氣球，一放開會怎麼樣？", guesses: ["fly", "fall", "pop"], right: "fly", now: "氣球飛出去了！", why: "裡面的空氣往後噴，氣球就往前飛。" },
     { id: "ramp", theme: "滾和滑", name: "斜斜的木板", level: 1, layout: "three", say: "誰會一直滾下去？", ask: "誰會一直滾下去？", guesses: ["ball", "block", "book"], right: "ball", now: "球滾下去了！", why: "圓圓的會滾，方方的不會滾。" },
     { id: "seesaw", theme: "翹翹板", name: "爸爸坐哪裡", level: 3, layout: "rows", say: "爸爸坐哪裡，翹翹板才會平？", ask: "爸爸坐哪裡，翹翹板才會平？", guesses: ["end", "near"], right: "near", now: "坐靠近中間的地方！", why: "重的人往中間坐，兩邊就可以平平的。" },
     { id: "through", theme: "光", name: "小貓躲起來", level: 1, layout: "three", say: "隔著誰還看得到小貓？", ask: "隔著誰還看得到小貓？", guesses: ["glass", "door", "box"], right: "glass", now: "隔著玻璃看得到！", why: "光可以穿過玻璃，穿不過木頭和紙箱。" },
     { id: "moon", theme: "月亮", name: "每天的月亮", level: 2, layout: "rows", say: "月亮每天的樣子都一樣嗎？", ask: "月亮每天的樣子都一樣嗎？", guesses: ["same", "change"], right: "change", now: "月亮的樣子會慢慢變！", why: "有時彎彎的，有時圓圓的，大約一個月輪一次。" },
-    { id: "rainbow", theme: "天氣", name: "雨停了", level: 1, layout: "three", say: "雨停了，天空可能看到誰？", ask: "雨停了，天空可能看到誰？", guesses: ["rainbow", "snowflake", "lightning"], right: "rainbow", now: "天空有彩虹！", why: "太陽照到天上的小水滴，有時候就會出現彩虹。" },
+    { id: "rainbow", theme: "天氣", name: "雨停了", level: 1, layout: "three", say: "雨停了，太陽出來，可能看到誰？", ask: "雨停了太陽出來，可能看到誰？", guesses: ["rainbow", "snowflake", "stars"], right: "rainbow", now: "天空有彩虹！", why: "太陽照到天上的小水滴，有時候就會出現彩虹。" },
     { id: "thunder", theme: "天氣", name: "閃電和雷聲", level: 2, layout: "two", say: "打雷了，先看到閃電還是先聽到雷聲？", ask: "先看到閃電，還是先聽到雷聲？", guesses: ["see", "hear"], right: "see", now: "先看到閃電！", why: "光跑得比聲音快。看到閃電，要趕快躲進屋子裡。" },
     { id: "clouds", theme: "天氣", name: "要下雨的雲", level: 1, layout: "tall", say: "哪一朵雲比較會下雨？", ask: "哪一朵雲比較會下雨？", guesses: ["white", "dark"], right: "dark", now: "黑黑的雲比較會下雨！", why: "雲裡的小水滴越來越多，雲就變得又厚又黑。" },
     { id: "legs", theme: "小動物", name: "誰的腳最多", level: 2, layout: "tall", all: true, say: "誰的腳最多？", ask: "誰的腳最多？", guesses: ["ant", "ladybug", "spider"], right: "spider", now: "蜘蛛的腳最多！", why: "蜘蛛有八隻腳，螞蟻和瓢蟲有六隻腳。" },
@@ -73,8 +74,8 @@
     { id: "lean", theme: "植物", name: "窗邊的植物", level: 3, layout: "two", say: "小盆栽會往哪邊彎？", ask: "小盆栽會往哪邊彎？", guesses: ["toward", "away"], right: "toward", now: "往亮亮的窗戶那邊彎！", why: "植物喜歡陽光，會往亮的地方靠過去。" },
     { id: "dye", theme: "植物", name: "喝藍色水的花", level: 2, layout: "three", say: "白花喝藍色的水，會變什麼顏色？", ask: "白花喝藍水，會變什麼顏色？", guesses: ["white", "blue", "red"], right: "blue", now: "白色的花變藍了！", why: "花會喝水，藍色的水一直喝到花瓣裡。" },
     { id: "drum", theme: "聲音", name: "鼓上的米", level: 2, layout: "two", say: "敲一下鼓，鼓上的米會怎麼樣？", ask: "敲一下鼓，鼓上的米會怎麼樣？", guesses: ["jump", "still"], right: "jump", now: "米跳起來了！", why: "敲鼓的時候鼓皮會抖，聲音就是抖出來的。" },
-    { id: "nose", theme: "身體", name: "矇著眼睛猜", level: 1, layout: "three", say: "看不到，怎麼知道是香蕉？", ask: "看不到，怎麼知道是香蕉？", guesses: ["nose", "ear", "foot"], right: "nose", now: "用鼻子聞一聞！", why: "香蕉香香的，鼻子一聞就知道。" },
-    { id: "tooth", theme: "身體", name: "乳牙掉了", level: 2, layout: "two", say: "乳牙掉了，會怎麼樣？", ask: "乳牙掉了，會怎麼樣？", guesses: ["grow", "gap"], right: "grow", now: "會長出新的牙齒！", why: "乳牙只換一次。新的牙齒掉了就不會再長，要好好刷牙。" },
+    { id: "nose", theme: "身體", name: "矇著眼睛猜", level: 1, layout: "three", say: "看不到，怎麼知道是香蕉？", ask: "看不到，怎麼知道是香蕉？", guesses: ["nose", "ear", "eyes"], right: "nose", now: "用鼻子聞一聞！", why: "香蕉香香的，鼻子一聞就知道。" },
+    { id: "tooth", theme: "身體", name: "乳牙掉了", level: 2, layout: "two", say: "乳牙掉了，以後會怎麼樣？", ask: "乳牙掉了，以後會怎麼樣？", guesses: ["grow", "gap"], right: "grow", now: "會長出新的牙齒！", why: "乳牙只換一次。新的牙齒掉了就不會再長，要好好刷牙。" },
     // 社會
     { id: "quake", theme: "地震", name: "地震了", level: 2, layout: "three", say: "地震了！第一件事做什麼？", ask: "地震了！第一件事做什麼？", guesses: ["run", "table", "window"], right: "table", now: "躲到桌子下面，抓住桌腳！", why: "先趴下、躲好、抓穩，保護頭和脖子。" },
     { id: "hurt", theme: "打電話", name: "阿公跌倒了", level: 2, layout: "two", say: "阿公跌倒站不起來，電話打哪一個？", ask: "阿公站不起來，電話打哪一個？", guesses: ["police", "ambulance"], right: "ambulance", now: "打 119！", why: "有人受傷很嚴重，或是失火，都打 119。" },
@@ -97,7 +98,7 @@
     { id: "metro", theme: "坐車", name: "捷運開門了", level: 1, layout: "rows", say: "捷運開門了，誰先走？", ask: "捷運開門了，誰先走？", guesses: ["in", "out"], right: "out", now: "讓裡面的人先出來！", why: "裡面的人出來了，才有位子讓我們進去。" },
     { id: "truck", theme: "過馬路", name: "大卡車轉彎", level: 3, layout: "rows", say: "大卡車轉彎，站哪裡安全？", ask: "大卡車轉彎，站哪裡安全？", guesses: ["near", "far"], right: "far", now: "往後退，離大車遠一點！", why: "大車轉彎的時候，後面的輪子會靠過來。" },
     { id: "peel", theme: "環保", name: "香蕉皮丟哪裡", level: 2, layout: "three", say: "香蕉皮要丟哪裡？", ask: "香蕉皮要丟哪裡？", guesses: ["recycle", "food", "trash"], right: "food", now: "丟到廚餘桶！", why: "果皮可以做成肥料，給花和菜用。" },
-    { id: "garbage", theme: "社區", name: "聽到音樂", level: 1, layout: "three", say: "聽到音樂，是誰來了？", ask: "聽到音樂，是誰來了？", guesses: ["garbage", "ambulance", "snack"], right: "garbage", now: "垃圾車來了！", why: "台灣的垃圾車會放音樂，請大家出來丟垃圾。" },
+    { id: "garbage", theme: "社區", name: "聽到音樂", level: 1, layout: "three", say: "聽到音樂，是誰來了？", ask: "聽到音樂，是誰來了？", guesses: ["garbage", "ambulance", "fire"], right: "garbage", now: "垃圾車來了！", why: "台灣的垃圾車會放音樂，請大家出來丟垃圾。" },
     { id: "letter", theme: "社區", name: "寄信給阿嬤", level: 3, layout: "order", say: "排排看，信怎麼送到阿嬤家？", ask: "信怎麼送到阿嬤家？", order: ["write", "post", "carrier", "granny"], now: "寫信、寄信、送信、收到信！", why: "信封上寫了地址，郵差才知道要送到哪裡。" },
     { id: "cheese", theme: "從哪裡來", name: "起司是誰變的", level: 2, layout: "three", say: "黃黃的起司是誰變的？", ask: "起司是誰變的？", guesses: ["milk", "corn", "egg"], right: "milk", now: "起司是牛奶變的！", why: "牛奶變成一塊一塊，再壓得緊緊的，就是起司。" },
     { id: "sheet", theme: "從哪裡來", name: "紙是誰變的", level: 2, layout: "three", say: "畫畫用的紙是誰變的？", ask: "紙是誰變的？", guesses: ["tree", "sheep", "sand"], right: "tree", now: "大部分的紙是大樹變的！", why: "木頭弄得碎碎的，加水壓平，再弄乾就是紙。" },
@@ -115,6 +116,45 @@
         { say: "走到公園再右轉，會到哪裡？", why: "右轉，就是往右手這一邊走。" },
       ],
       nows: { school: "走到學校了！", post: "走到郵局了！", library: "走到圖書館了！" } },
+    // 心情
+    { id: "dropped", theme: "心情", name: "冰淇淋掉了", level: 1, layout: "three", say: "小美的冰淇淋掉了，小美心情怎麼樣？", ask: "冰淇淋掉了，心情怎麼樣？", guesses: ["sad", "happy", "sleepy"], right: "sad", now: "小美可能很難過！", why: "還想吃卻沒有了，有的人會難過，有的人會生氣。" },
+    { id: "boom", theme: "心情", name: "打雷好大聲", level: 1, layout: "three", say: "打雷了，弟弟躲進棉被裡，他怎麼了？", ask: "打雷了，弟弟躲起來怎麼了？", guesses: ["scared", "happy", "hungry"], right: "scared", now: "弟弟可能很害怕！", why: "打雷很大聲，有的人會怕，陪在旁邊他會比較安心。" },
+    { id: "blocks", theme: "心情", name: "積木倒了", level: 1, layout: "three", say: "積木倒了，弟弟在哭，我們怎麼做？", ask: "弟弟的積木倒了，怎麼做？", guesses: ["help", "tv", "snack"], right: "help", now: "陪弟弟一起再蓋！", why: "辛苦蓋的倒了會難過，有人陪，心情比較容易好起來。" },
+    { id: "carry", theme: "心情", name: "阿嬤提好多東西", level: 1, layout: "three", say: "阿嬤提好多東西，我們怎麼做？", ask: "阿嬤提好多東西，怎麼做？", guesses: ["help", "hug", "run"], right: "help", now: "幫忙拿輕的！", why: "東西很重手會痠，幫忙拿一個，阿嬤就輕鬆一點。" },
+    { id: "nohug", theme: "心情", name: "不想抱抱", level: 2, layout: "three", say: "小安搖搖手，不想抱抱，我們怎麼做？", ask: "小安不想抱抱，怎麼做？", guesses: ["wave", "hug", "pull"], right: "wave", now: "不抱，揮揮手就好！", why: "有的人不喜歡抱抱，先問可不可以抱，說不要就不抱。" },
+    { id: "likes", theme: "心情", name: "小美喜歡什麼", level: 2, layout: "three", say: "我愛恐龍，小美愛兔子，要送小美什麼？", ask: "小美愛兔子，要送她什麼？", guesses: ["rabbit", "dino", "car"], right: "rabbit", now: "送小美喜歡的兔子！", why: "我喜歡的，小美不一定喜歡，先想一想小美喜歡什麼。" },
+    { id: "miss", theme: "心情", name: "想媽媽", level: 2, layout: "three", say: "同學想媽媽，哭了，我們怎麼做？", ask: "同學想媽媽，我們怎麼做？", guesses: ["sit", "shout", "leave"], right: "sit", now: "坐在旁邊陪一下！", why: "想媽媽的時候，哭沒關係，有人陪就不會那麼孤單。" },
+    { id: "ears", theme: "心情", name: "摀住耳朵", level: 2, layout: "three", say: "弟弟摀住耳朵，是怎麼了？", ask: "弟弟摀住耳朵，是怎麼了？", guesses: ["loud", "cold", "seek"], right: "loud", now: "聲音太大了！", why: "有的人耳朵很怕吵，可以小聲一點，或帶他去安靜的地方。" },
+    { id: "tired", theme: "心情", name: "媽媽好累", level: 2, layout: "three", say: "媽媽好累，想休息，我們怎麼做？", ask: "媽媽好累想休息，怎麼做？", guesses: ["read", "show", "drum"], right: "read", now: "在旁邊安靜的玩！", why: "累的時候會想安靜一下，媽媽休息好了，再一起玩。" },
+    { id: "wait", theme: "心情", name: "還不想說話", level: 3, layout: "three", say: "小安還不想說話，我們可以怎麼做？", ask: "小安還不想說話，怎麼做？", guesses: ["smile", "ask", "pull"], right: "smile", now: "笑一笑，等小安準備好！", why: "有的人需要多一點時間，不說話沒關係，揮揮手也可以。" },
+    { id: "moved", theme: "心情", name: "餅乾搬家了", level: 3, layout: "three", say: "弟弟不知道餅乾搬家了，會先找哪裡？", ask: "弟弟不知道，會先找哪裡？", guesses: ["table", "cabinet", "fridge"], right: "table", now: "弟弟先去桌上找！", why: "弟弟沒看到餅乾搬走，還以為在桌上。" },
+    { id: "splash", theme: "心情", name: "小美愛踩水", level: 3, layout: "three", say: "小美最愛踩水，下雨了，小美怎麼樣？", ask: "小美愛踩水，下雨會怎麼樣？", guesses: ["happy", "sad", "angry"], right: "happy", now: "小美可能很開心！", why: "有的人不喜歡下雨，愛踩水的人會高興，每個人不一樣。" },
+    // 上學
+    { id: "hand", theme: "上學", name: "上課想說話", level: 1, layout: "three", say: "上課的時候想說話，先怎麼做？", ask: "上課想說話，先怎麼做？", guesses: ["raise", "shout", "run"], right: "raise", now: "先舉手！", why: "一次一個人說，大家才聽得到，老師叫到你，就換你說。" },
+    { id: "line", theme: "上學", name: "溜滑梯排隊", level: 1, layout: "three", say: "好多人要溜滑梯，我要站哪裡？", ask: "好多人要溜滑梯，我站哪裡？", guesses: ["end", "cut", "climb"], right: "end", now: "站到最後面排隊！", why: "一個一個來，每個人都玩得到，也不會撞在一起。" },
+    { id: "bell", theme: "上學", name: "上課鐘響了", level: 1, layout: "three", say: "上課鐘響了，要去哪裡？", ask: "上課鐘響了，要去哪裡？", guesses: ["classroom", "playground", "home"], right: "classroom", now: "回到教室！", why: "鐘聲是說要上課了，下課的時候再出來玩。" },
+    { id: "toilet", theme: "上學", name: "想上廁所", level: 1, layout: "three", say: "上課的時候想上廁所，怎麼辦？", ask: "上課想上廁所，怎麼辦？", guesses: ["tell", "hold", "run"], right: "tell", now: "跟老師說！", why: "想上廁所不用忍，可以說：老師，我想上廁所。" },
+    { id: "knee", theme: "上學", name: "膝蓋流血了", level: 1, layout: "three", say: "在學校膝蓋流血了，要去哪裡？", ask: "膝蓋流血了，要去哪裡？", guesses: ["nurse", "library", "swing"], right: "nurse", now: "去保健室！", why: "護理師會幫忙擦藥，走不動就請同學去找老師。" },
+    { id: "pencil", theme: "上學", name: "忘記帶鉛筆", level: 2, layout: "three", say: "忘記帶鉛筆了，怎麼辦？", ask: "忘記帶鉛筆了，怎麼辦？", guesses: ["ask", "take", "home"], right: "ask", now: "問同學可不可以借！", why: "可以說：可以借我鉛筆嗎？用完要還給同學。" },
+    { id: "broke", theme: "上學", name: "東西弄壞了", level: 2, layout: "three", say: "不小心弄壞教室的花盆，怎麼辦？", ask: "不小心弄壞花盆，怎麼辦？", guesses: ["tell", "hide", "pick"], right: "tell", now: "告訴老師！", why: "不小心沒關係，說出來，大人會幫忙收，才不會割到手。" },
+    { id: "sweep", theme: "上學", name: "打掃時間", level: 2, layout: "three", say: "打掃時間到了，誰在幫忙？", ask: "打掃時間到了，誰在幫忙？", guesses: ["sweep", "ball", "sword"], right: "sweep", now: "掃地的在幫忙！", why: "大家一起掃，教室很快就乾淨了。" },
+    { id: "lunch", theme: "上學", name: "吃午餐以前", level: 2, layout: "three", say: "要吃午餐了，先做什麼？", ask: "要吃午餐了，先做什麼？", guesses: ["wash", "ball", "eat"], right: "wash", now: "先洗手！", why: "手上有看不到的細菌，洗乾淨再吃。" },
+    { id: "found", theme: "上學", name: "撿到鉛筆盒", level: 2, layout: "three", say: "撿到別人的鉛筆盒，怎麼辦？", ask: "撿到別人的鉛筆盒，怎麼辦？", guesses: ["give", "keep", "trash"], right: "give", now: "交給老師！", why: "找不到鉛筆盒的人會著急，交給老師，就可以還給他。" },
+    { id: "shoes", theme: "上學", name: "明天有體育課", level: 2, layout: "three", say: "明天有體育課，要穿哪一雙鞋去學校？", ask: "明天有體育課，要穿哪雙鞋？", guesses: ["sneakers", "sandals", "boots"], right: "sneakers", now: "穿運動鞋！", why: "體育課要跑跑跳跳，穿運動鞋比較不容易滑倒。" },
+    { id: "choose", theme: "上學", name: "要玩哪一個", level: 3, layout: "three", say: "大家想玩的不一樣，怎麼決定？", ask: "大家想玩的不一樣，怎麼決定？", guesses: ["rps", "mine", "grab"], right: "rps", now: "猜拳決定！", why: "猜拳很公平，這次玩你的，下次玩我的。" },
+    // 朋友
+    { id: "join", theme: "朋友", name: "想一起玩", level: 1, layout: "three", say: "想和同學一起玩，可以怎麼做？", ask: "想和同學一起玩，怎麼做？", guesses: ["ask", "grab", "shout"], right: "ask", now: "問同學可不可以一起玩！", why: "可以說：我可以跟你們一起玩嗎？也可以先揮揮手。" },
+    { id: "borrow", theme: "朋友", name: "想玩同學的車", level: 1, layout: "three", say: "想玩同學的車車，可以怎麼做？", ask: "想玩同學的車車，怎麼做？", guesses: ["ask", "grab", "hide"], right: "ask", now: "先問同學！", why: "可以說：可以借我玩一下嗎？同學說好，再拿。" },
+    { id: "bump", theme: "朋友", name: "撞到同學了", level: 1, layout: "three", say: "不小心撞到同學，怎麼辦？", ask: "不小心撞到同學，怎麼辦？", guesses: ["sorry", "run", "play"], right: "sorry", now: "說對不起！", why: "可以說：對不起，你還好嗎？同學會痛，就去找老師。" },
+    { id: "thanks", theme: "朋友", name: "同學幫我", level: 1, layout: "three", say: "同學幫我撿鉛筆，我怎麼做？", ask: "同學幫我撿鉛筆，怎麼做？", guesses: ["thank", "push", "turn"], right: "thank", now: "說謝謝！", why: "可以說：謝謝你幫我！點點頭、笑一笑也可以。" },
+    { id: "turns", theme: "朋友", name: "都想玩一輛車", level: 2, layout: "three", say: "兩個人都想玩同一輛車，怎麼辦？", ask: "都想玩同一輛車，怎麼辦？", guesses: ["turns", "tug", "mine"], right: "turns", now: "輪流玩！", why: "可以說：你先玩，等一下換我，好嗎？" },
+    { id: "ouch", theme: "朋友", name: "同學撞到我", level: 2, layout: "three", say: "同學不小心撞到我，好痛，怎麼辦？", ask: "同學撞到我，好痛怎麼辦？", guesses: ["say", "push", "yell"], right: "say", now: "告訴同學，我會痛！", why: "可以說：你撞到我了，我會痛。很痛就去找老師。" },
+    { id: "lose", theme: "朋友", name: "玩遊戲輸了", level: 2, layout: "three", say: "玩遊戲輸了，好難過，怎麼做？", ask: "玩遊戲輸了好難過，怎麼做？", guesses: ["breathe", "flip", "unfair"], right: "breathe", now: "深呼吸，等一下再玩！", why: "輸了會難過沒關係，可以說：再玩一次，好嗎？" },
+    { id: "alone", theme: "朋友", name: "沒有人陪", level: 2, layout: "three", say: "小美想玩，可是沒有人陪，怎麼做？", ask: "小美想玩沒人陪，怎麼做？", guesses: ["invite", "steal", "whisper"], right: "invite", now: "找小美一起玩！", why: "可以說：要不要一起玩？小美不想玩，也沒關係。" },
+    { id: "nope", theme: "朋友", name: "同學說不要", level: 3, layout: "three", say: "同學說現在不想玩，怎麼辦？", ask: "同學說現在不想玩，怎麼辦？", guesses: ["other", "beg", "grab"], right: "other", now: "先找別人玩！", why: "可以說：好，下次再玩。現在不想玩，不一定是不喜歡你。" },
+    { id: "apart", theme: "朋友", name: "想玩的不一樣", level: 3, layout: "three", say: "同學要踢球，我想畫畫，怎麼辦？", ask: "同學要踢球，我想畫畫呢？", guesses: ["draw", "pull", "hide"], right: "draw", now: "可以自己去畫畫！", why: "可以說：我想畫畫，等一下再找你。玩不一樣的也沒關係。" },
+    { id: "teased", theme: "朋友", name: "同學笑我", level: 3, layout: "three", say: "同學一直笑我，我不舒服，怎麼辦？", ask: "同學一直笑我，怎麼辦？", guesses: ["teacher", "push", "yell"], right: "teacher", now: "告訴老師！", why: "可以說：我不喜歡這樣。再去找老師，老師會幫你。" },
+    { id: "stop", theme: "朋友", name: "不喜歡被拉", level: 3, layout: "three", say: "同學一直拉我，我不喜歡，怎麼辦？", ask: "同學一直拉我，怎麼辦？", guesses: ["stop", "pull", "yell"], right: "stop", now: "伸出手，說停！", why: "可以說：停，我不喜歡！還是一直拉，就去找老師。" },
   ];
   const KEYS = QUESTIONS.map((row) => row.id);
   const byId = (id) => QUESTIONS.find((row) => row.id === id) || null;
