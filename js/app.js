@@ -73,7 +73,6 @@
   let enTimer = null;
   let twTimer = null;
   let mtTimer = null;
-  let exTimer = null;
   let swipedAt = 0; // when the home picture was last swiped (ms), so that swipe is not also a tap
   const AUTO_LISTEN_DELAY = 350;
   const LISTEN_CHIME_MS = 450;
@@ -3955,7 +3954,7 @@
   // TY, 2026-12-24: 「還是要往 社會 和 自然 想」, 「先做自然」, 「可以開發」 after the mockups. The child
   // guesses by tapping a picture; every guess plays the same reveal, and nothing says it was
   // wrong (js/explore.js has the questions, js/explore-art.js the pictures).
-  const EX_ADVANCE_DELAY = 2500; // the reveal stays a little after the voice has finished
+  const EX_DOUBLE_TAP = 1000; // a second quick tap must not skip what just came, a question or its reveal
 
   function exAuto() {
     return !(Number(S.meta && S.meta.exploreLevelPick) > 0);
@@ -3971,17 +3970,11 @@
     return { ex, step: ex.round.steps[ex.at] || null };
   }
 
-  function exAlive(ex, ticket) {
-    return S.route === "explore-play" && S.ex === ex && ex.ticket === ticket
-      && document.visibilityState !== "hidden";
-  }
-
   function openExplore() {
-    clearTimeout(exTimer);
     S.exLook = null;
     const meta = S.meta || {};
     const round = exploreApi.makeRound(exLevel(), { met: meta.exploreMet, times: playedTimes("explore") });
-    S.ex = { round, at: 0, phase: "guess", guess: "", placed: [], own: false, log: [], ticket: 0 };
+    S.ex = { round, at: 0, phase: "guess", placed: [], own: false, log: [], ticket: 0 };
     S.route = "explore-play";
     runExStep();
   }
@@ -3990,9 +3983,7 @@
     const cur = currentEx();
     if (!cur) return;
     const { ex, step } = cur;
-    clearTimeout(exTimer);
     ex.ticket += 1;
-    ex.guess = "";
     ex.own = false;
     if (!step) {
       finishEx();
@@ -4000,6 +3991,7 @@
     }
     ex.placed = step.order ? step.order.slice(0, step.given) : [];
     ex.phase = "guess";
+    ex.since = Date.now();
     noteStep(ex, "explore", step.id);
     render();
     speech.speakSeq([ex.at ? "" : exploreApi.LINES.start, step.say].filter(Boolean));
@@ -4024,35 +4016,31 @@
     store.saveMeta(S.meta);
   }
 
-  // 「我們來看看！」 over the picked card, then the reveal, the same one for every guess.
+  // Straight to the reveal, the same one for every guess. Nothing in between: a child tapped 下一題
+  // there and missed it (TY, 2026-12-24).
   function exReveal(guess) {
     const { ex, step } = currentEx();
-    ex.phase = "look";
     ex.own = exploreApi.isRight(step, guess);
     exKeep(ex, step);
-    ex.ticket += 1;
-    const ticket = ex.ticket;
-    render();
+    if (ex.own) giveCoins(1);
     chime("got");
-    Promise.resolve(speech.speakSeq([exploreApi.LINES.look])).then(() => {
-      if (!exAlive(ex, ticket)) return;
-      if (ex.own) giveCoins(1);
-      exPlayReveal(ex, step);
-    });
+    exPlayReveal(ex, step);
   }
 
+  // It stays until the child taps ➡️ (TY, 2026-12-24: 「不要自己跳下一題 因為會來不及看完」). Once all is
+  // said the arrow bounces; the class is added by hand, since a render would start the drawing over.
   function exPlayReveal(ex, step) {
     ex.phase = "reveal";
+    ex.told = false;
+    ex.since = Date.now();
     ex.ticket += 1;
     const ticket = ex.ticket;
     render();
     Promise.resolve(speech.speakSeq(exploreApi.revealLines(step, ex.own))).then(() => {
-      if (!exAlive(ex, ticket)) return;
-      exTimer = setTimeout(() => {
-        if (!exAlive(ex, ticket)) return;
-        ex.at += 1;
-        runExStep();
-      }, EX_ADVANCE_DELAY);
+      if (S.route !== "explore-play" || S.ex !== ex || ex.ticket !== ticket) return;
+      ex.told = true;
+      const next = document.querySelector(".ex-go");
+      if (next) next.classList.add("told");
     });
   }
 
@@ -4061,7 +4049,6 @@
     if (!cur || !cur.step || cur.ex.phase !== "guess" || cur.step.order || !cur.step.cards.includes(value)) return;
     speech.cancel();
     speech.unlock();
-    cur.ex.guess = value;
     exReveal(value);
   }
 
@@ -4095,8 +4082,7 @@
     const cur = currentEx();
     if (!cur || !cur.step) return;
     const { ex, step } = cur;
-    if (ex.phase === "look" || ex.phase === "done") return;
-    clearTimeout(exTimer);
+    if (ex.phase === "done") return;
     speech.cancel();
     speech.unlock();
     if (ex.phase === "reveal") exPlayReveal(ex, step);
@@ -4105,8 +4091,7 @@
 
   function exNext() {
     const cur = currentEx();
-    if (!cur) return;
-    clearTimeout(exTimer);
+    if (!cur || Date.now() - cur.ex.since < EX_DOUBLE_TAP) return;
     speech.cancel();
     speech.unlock();
     cur.ex.at += 1;
@@ -4161,7 +4146,7 @@
     const scene = exploreArt.stage(step.id, exPet(), step);
     return `${scene ? `<div class="ex-scene${size === "map" ? " ex-town" : ""}">${scene}</div>` : ""}
       <div class="ex-cards ex-${size} n${step.cards.length}">${step.cards.map((name, index) => `
-        <button type="button" class="ex-card${ex.guess === name ? " picked" : ex.guess ? " other" : ""}" data-act="ex-guess" data-value="${name}" aria-label="第 ${index + 1} 張圖">${exploreArt.guess(step.id, name, size)}</button>`).join("")}</div>`;
+        <button type="button" class="ex-card" data-act="ex-guess" data-value="${name}" aria-label="第 ${index + 1} 張圖">${exploreArt.guess(step.id, name, size)}</button>`).join("")}</div>`;
   }
 
   const exRevealArt = (step, pet) => `<div class="ex-scene ex-reveal">${exploreArt.reveal(step.id, pet, step)}</div>`;
@@ -4185,7 +4170,7 @@
     const shown = ex.phase === "reveal";
     const dots = ex.round.steps.map((_, index) => `<i class="${index < ex.at ? "on" : index === ex.at ? "now" : ""}"></i>`).join("");
     const again = `<button type="button" class="btn btn-ghost" data-act="ex-again">${shown ? ico("🔁", "再看一次") : ico("🔊", "再聽一次")}</button>`;
-    const next = `<button type="button" class="btn ${shown ? "btn-primary ls-big" : "btn-ghost"} zy-skip" data-act="ex-next">${ico("➡️", "下一題")}</button>`;
+    const next = `<button type="button" class="btn ${shown ? `btn-primary ex-go${ex.told ? " told" : ""}` : "btn-ghost"} zy-skip" data-act="ex-next">${ico("➡️", "下一題")}</button>`;
     return `
       <div data-screen="explore-play" class="view zy ex" data-phase="${esc(ex.phase)}" data-id="${esc(step.id)}">
         <div class="progress"><span class="whisper">探險・${esc(step.theme)}</span><span class="dots">${dots}</span></div>
@@ -4194,7 +4179,7 @@
         ${exRevealArt(step, exPet())}
         <div class="ex-why"><img src="img/${exPet()}.webp" alt="" draggable="false"><p>${esc(step.why)}</p></div>
         ${ex.own ? confetti() : ""}` : exBody(step, ex)}
-        <div class="btn-row zy-row${shown ? " zy-row-go" : ""}">${again}${next}</div>
+        <div class="btn-row zy-row${shown ? " zy-row-go ex-row-go" : ""}">${again}${next}</div>
       </div>
     `;
   }
@@ -4202,7 +4187,6 @@
   // 家長 → 看全部字卡 → 探險: every question; the ones the child has seen are bright, and each opens
   // its reveal.
   function openExploreList() {
-    clearTimeout(exTimer);
     speech.stopListen();
     speech.cancel();
     S.ex = null;
