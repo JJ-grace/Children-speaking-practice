@@ -227,7 +227,7 @@ test("減法: tapping eats as many as it says, any of them, and what is said is 
   assert.deepEqual(math.pick(step, "1", 1, 1).lines, ["一", "二", "三", "五減二是三。"]);
   const ten = { type: "minus", key: "subten", a: 13, b: 9, n: 4, right: "4", cards: ["4", "5"], look: "tens" };
   assert.deepEqual(math.pick(ten, "5", 5, 3).lines, ["十減九是一，再加三，是四。", "十三減九是四。"]);
-  assert.equal(math.doneLine({ deck: "sub" }), "減法完成了！你好棒！");
+  assert.equal(math.doneLine({ deck: "sub" }), "你好棒，減法的題目做完了！");
   const all = new Set(math.lines());
   [1, 2, 3].forEach((level) => [[], ["add"], math.KEYS].forEach((met) => rounds(level, { deck: "sub", met, known: BOTH }, 100).forEach((round) => round.steps.filter(isMinus).forEach((one) => {
     math.stepPrompt(one).concat(sums.answer(one), sums.show(one), sums.miss(one)).forEach((line) => assert.ok(all.has(line), line));

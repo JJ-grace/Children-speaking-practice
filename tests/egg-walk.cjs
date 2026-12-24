@@ -75,7 +75,7 @@ const rewards = () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`
   click('[data-act="buy-yes"]');
   check(await until(() => q('[data-screen="hatch"]')), "after 買 the 孵蛋房間 opens");
   check(rewards().coins === 450 && rewards().eggs.includes("egg-1"), "50 coins spent, egg-1 bought");
-  check(await until(() => spoken.includes(eggs.lines.eggBought)), "「買到蛋了！蛋放在孵蛋房間。」");
+  check(await until(() => spoken.includes(eggs.lines.eggBought)), "「買到蛋了，蛋放在孵蛋房間喔！」");
   check(!!q(".hatch-stage .hatch-egg") && !!q(".egg-bar") && q(".egg-bar").getAttribute("aria-valuenow") === "0", "the egg sits on straw and the bar is empty");
 
   const give = async (id) => {

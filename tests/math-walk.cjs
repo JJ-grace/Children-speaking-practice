@@ -313,7 +313,7 @@ async function playRound(p, stopAt, sumsRight) {
     p.click('[data-act="mt-open"]');
     const f = await playRound(p);
     check(kinds.every((kind) => f.kinds.includes(kind)), `${name}: ${f.kinds.join(", ")}`);
-    check(p.spoken.includes(`${name}完成了！你好棒！`), `${name} has its own last line`);
+    check(p.spoken.includes(`你好棒，${name}的題目做完了！`), `${name} has its own last line`);
   }
   check(p.meta().mathNext === "count", "after the six kinds it starts again");
   const seen = new Set();
@@ -329,7 +329,7 @@ async function playRound(p, stopAt, sumsRight) {
     e.kinds.forEach((kind) => seen.add(kind));
     check([...e.counts].join() === cards, `level ${level} has ${cards} cards`);
   }
-  check(p.spoken.includes("這一輪數學完成了！你好棒！"), "a mixed round has its own last line");
+  check(p.spoken.includes("你好棒，這一輪數學做完了！"), "a mixed round has its own last line");
   check((p.meta().mathKnown || []).filter((key) => key.startsWith("add-ok")).length === 2, "two rounds of additions right at the first try leave two marks");
   check((p.meta().mathKnown || []).filter((key) => key.startsWith("sub-ok")).length === 2, "then 減法 comes, and two rounds of it leave two marks");
   check(["addten", "subten"].every((key) => p.meta().mathMet.includes(key)), "then 困難 goes past ten, both ways");
@@ -345,7 +345,7 @@ async function playRound(p, stopAt, sumsRight) {
   p.click('[data-act="mt-open"]');
   const less = await playRound(p);
   check([...new Set(less.kinds)].join() === "eat,minus" && [...less.counts].join() === "2", `減法: ${less.kinds.join(", ")}`);
-  check(p.spoken.includes("減法完成了！你好棒！") && p.meta().mathNext === "count", "減法 has its own last line, then it starts again");
+  check(p.spoken.includes("你好棒，減法的題目做完了！") && p.meta().mathNext === "count", "減法 has its own last line, then it starts again");
   const hard = logic.HARD.map((idea) => idea.key);
   check(hard.filter((kind) => seen.has(kind)).length >= 6, `the harder logic questions come at the harder levels too: ${[...seen].join(", ")}`);
   check((p.meta().mathRounds || []).length >= 5, "the rounds are scored for 自動");

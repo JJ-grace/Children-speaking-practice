@@ -29,8 +29,8 @@
     unsupported: "波波現在聽不到麥克風。請爸爸媽媽幫忙聽一聽。",
     "service-not-allowed": "波波現在聽不到麥克風。請爸爸媽媽幫忙聽一聽。",
     network: "波波這次沒聽清楚。可以再試，或請爸爸媽媽聽。",
-    "no-speech": "波波還沒有聽到。再按一次，說給我聽。",
-    timeout: "波波還沒有聽到。再按一次，說給我聽。",
+    "no-speech": "波波還沒聽到，再按一次說給我聽！",
+    timeout: "波波還沒聽到，再按一次說給我聽！",
     "audio-capture": "找不到麥克風。請爸爸媽媽幫忙聽一聽。",
     "language-not-supported": "這支手機還不能聽台灣中文。請爸爸媽媽幫忙聽一聽。",
     "start-failed": "波波現在聽不到麥克風。請爸爸媽媽幫忙聽一聽。",
@@ -393,18 +393,14 @@
     if (who.id === "bobo" && !who.custom) return text;
     const generic = {
       "我是波波。我們來玩！": speakPet("hello"),
-      "今天的練習做完了。想再玩，就按說話練習。": petsApi.lines.dayDone,
-      "又練完一輪了。你真的很認真。": petsApi.lines.extraDone,
-      "你好棒！波波升級了！": petsApi.lines.levelUp,
-      "哇，新衣服！波波好開心。": petsApi.lines.outfit,
+      "今天的練習做完了，想再玩就按說話練習！": petsApi.lines.dayDone,
+      "你又練完一輪了，好認真喔！": petsApi.lines.extraDone,
+      "你好棒，波波升級了！": petsApi.lines.levelUp,
       "波波告訴你，是這個。": petsApi.lines.tell,
-      "波波還沒有聽到。再按一次，說給我聽。": petsApi.lines.noHear,
+      "波波還沒聽到，再按一次說給我聽！": petsApi.lines.noHear,
       "波波現在聽不到麥克風。請爸爸媽媽幫忙聽一聽。": petsApi.lines.noMic,
       "波波這次沒聽清楚。可以再試，或請爸爸媽媽聽。": petsApi.lines.unclear,
       "這支手機還不能聽台灣中文。請爸爸媽媽幫忙聽一聽。": petsApi.lines.noTaiwan,
-      "好棒！波波聽到了！": "好棒！聽到了！",
-      "波波聽到了，一樣一樣！": petsApi.lines.heardSame,
-      "波波聽到你說的話了。": "聽到你說的話了。",
       "看圖片，說給波波聽。一共四題。": "看圖片，說給我聽。一共四題。",
     };
     if (generic[text]) return generic[text];
@@ -1382,7 +1378,7 @@
         <section class="hero">
           <div class="bobo-wrap grow-${levelFor(S.rewards.xp).level}">${petArt("jump")}</div>
           <h1>你好棒</h1>
-          <p class="prompt">完成一個小任務了。願意玩，就很棒。</p>
+          <p class="prompt">完成一個小任務了。</p>
           ${sticker ? `<div class="sticker pop${sticker.shiny ? " shiny" : ""}"><b>${sticker.emoji}</b><span>${esc(sticker.name)}</span></div>` : `<p class="lead">${esc(currentPet().name)}好開心。</p>`}
           ${level ? `<p class="prompt">${esc(currentPet().name)}升級了！現在是${esc(level.name)}。</p>` : ""}
           ${level && level.storyId ? `<p class="whisper">新故事打開了。今天的小任務做完就可以聽。</p>` : ""}
@@ -1399,7 +1395,7 @@
         <section class="hero">
           <div class="bobo-wrap grow-${levelFor(S.rewards.xp).level}">${petArt("happy")}</div>
           <h1>這一組玩完了</h1>
-          <p class="lead">${S.session.pendingLevel ? `${esc(currentPet().name)}升級了！現在是${esc(S.session.pendingLevel.name)}。` : "你願意說，就很棒。"}</p>
+          <p class="lead">${S.session.pendingLevel ? `${esc(currentPet().name)}升級了！現在是${esc(S.session.pendingLevel.name)}。` : "你很努力喔！"}</p>
           <button type="button" class="btn btn-primary" data-act="home">回首頁</button>
           ${more ? `<button type="button" class="btn btn-ghost" data-act="more-words">再玩幾個</button>` : ""}
         </section>
@@ -1416,7 +1412,7 @@
         <section class="hero">
           <div class="bobo-wrap grow-${level.level}">${petArt(S.rewards.openedTreasure === S.plan.date ? "jump" : "happy")}</div>
           <h1>${(S.plan.round || 0) > 0 ? "這一輪也做完了" : "今天的練習做完了"}</h1>
-          <p class="lead">${(S.plan.round || 0) > 0 ? "你真的很認真。想再玩，就按說話練習。" : `${esc(currentPet().name)}好開心。想再玩，就按說話練習。`}</p>
+          <p class="lead">${(S.plan.round || 0) > 0 ? "好認真喔！想再玩，就按說話練習。" : `${esc(currentPet().name)}好開心。想再玩，就按說話練習。`}</p>
           ${renderTreasure()}
           <button type="button" class="btn btn-primary" data-act="extra-round">${ico("🔁", "說話練習")}</button>
           <button type="button" class="btn btn-ghost" data-act="stickers">${ico("📒", "看貼紙")}</button>
@@ -2012,7 +2008,7 @@
           ${confetti()}
           <h1>${esc(story.title)}</h1>
           <div class="ls-strip">${story.panels.map((panel) => `<img src="${esc(panel.img)}" alt="">`).join("")}</div>
-          <p class="lead">故事說完了！你是說故事高手！</p>
+          <p class="lead">故事說完了，你是說故事高手！</p>
           <p class="ls-stars" aria-label="自己說到 ${res.own} 個">${Array.from({ length: res.total }, (_, index) => `<i class="${index < res.own ? "on" : ""}"></i>`).join("")}</p>
           ${ls.taskId ? `
             <button type="button" class="btn btn-primary" data-act="ls-continue">${ico("➡️", "繼續")}</button>
@@ -5093,7 +5089,7 @@
         S.restAsk = false;
         render();
         if (round > 0 && round <= 2 && task.id === "say2") grantFood(`extra-${round}`);
-        const cheer = speech.speak(sess.pendingLevel ? "你好棒！波波升級了！" : "你好棒，完成一個小任務了。");
+        const cheer = speech.speak(sess.pendingLevel ? "你好棒，波波升級了！" : "你好棒，完成一個小任務了。");
         chime("task");
         carryOn(sess, "reward", cheer, REWARD_DELAY, continueAfterReward);
         return;
@@ -5204,7 +5200,7 @@
         }
         if (plan === "nudge") {
           backToPrompt(sess, "nohear");
-          speech.speak("波波還沒有聽到。再按一次，說給我聽。");
+          speech.speak("波波還沒聽到，再按一次說給我聽！");
           return;
         }
       }
@@ -5275,7 +5271,7 @@
       S.route = "day-done";
       if ((S.plan.round || 0) > 0) {
         render();
-        speech.speak("又練完一輪了。你真的很認真。");
+        speech.speak("你又練完一輪了，好認真喔！");
         return;
       }
       if (!S.plan.celebrated) {
@@ -5284,7 +5280,7 @@
         stampToday();
         giveCoins(capsuleApi.DAY_BONUS);
         render();
-        speech.speak("今天的練習做完了。想再玩，就按說話練習。");
+        speech.speak("今天的練習做完了，想再玩就按說話練習！");
         return;
       }
       render();
@@ -5700,7 +5696,7 @@
       return;
     }
     if (act === "replay-done") {
-      speech.speak((S.plan && S.plan.round > 0) ? "又練完一輪了。你真的很認真。" : "今天的練習做完了。想再玩，就按說話練習。");
+      speech.speak((S.plan && S.plan.round > 0) ? "你又練完一輪了，好認真喔！" : "今天的練習做完了，想再玩就按說話練習！");
       return;
     }
     if (act === "replay-story") {
@@ -5983,7 +5979,7 @@
       grantFood(`task-${task.id}`);
     }
     render();
-    const cheer = speech.speak(sess.pendingLevel ? "你好棒！波波升級了！" : "你好棒，完成一個小任務了。");
+    const cheer = speech.speak(sess.pendingLevel ? "你好棒，波波升級了！" : "你好棒，完成一個小任務了。");
     chime("task");
     carryOn(sess, "reward", cheer, REWARD_DELAY, continueAfterReward);
   }
@@ -7005,7 +7001,7 @@
     // used up it sleeps under a moon, here and on home. The last capsule shows until a tap.
     const asleep = !phase && !capsuleApi.playGate(S.rewards, S.plan.date, playLimit()).ok;
     const line = asleep ? petsApi.lines.enough : phase === "open" && item
-      ? (S.capsule.duplicate ? "已經有這個了，換成金幣。" : `開出了${item.name}。`)
+      ? (S.capsule.duplicate ? petsApi.lines.dup : `你拿到${item.name}了！`)
       : `轉一次，${capsuleApi.SPIN_COST} 枚金幣`;
     return `
       <div data-screen="gacha" class="view">
@@ -7284,7 +7280,7 @@
       S.capsule.phase = "open";
       S.petMood = "jump";
       render();
-      speech.speak(result.duplicate ? petsApi.lines.dup : `開出了${result.item.name}。`);
+      speech.speak(result.duplicate ? petsApi.lines.dup : `你拿到${result.item.name}了！`);
       chime("got");
     }, 900);
   }
@@ -7789,7 +7785,7 @@
     store.saveRewards(S.rewards);
     giveCoins(6);
     render();
-    speech.speak(S.treasurePrize && S.treasurePrize.kind === "outfit" ? "哇，新衣服！波波好開心。" : "哇，又一張貼紙！");
+    speech.speak(S.treasurePrize && S.treasurePrize.kind === "outfit" ? "哇，有新衣服，我好開心！" : "哇，你拿到新貼紙了！");
     chime("task");
   }
 

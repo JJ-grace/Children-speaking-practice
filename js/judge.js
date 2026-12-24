@@ -285,7 +285,7 @@
     PHONES[ch].push(reading);
   });
 
-  const PRAISE = ["你說得好棒！", "哇，說得真好！", "波波聽到了，一樣一樣！"];
+  const PRAISE = ["你說得好棒！", "哇，說得真好！", "你說得真清楚！"];
   const TONE_NAME = { 1: "一聲", 2: "二聲", 3: "三聲", 4: "四聲", 5: "輕聲" };
   const TONE_MARK = { 1: "", 2: "ˊ", 3: "ˇ", 4: "ˋ", 5: "˙" };
   const TONE_CUE = {
@@ -459,7 +459,7 @@
   function noneResult(word) {
     return {
       level: "none",
-      child: "波波還沒有聽到。再按一次，說給我聽。",
+      child: "波波還沒聽到，再按一次說給我聽！",
       parentHint: word
         ? `沒有收到「${word.text}」的聲音。可以再靠近一點，或由你聽完再按下面的按鈕。`
         : "沒有收到聲音。可以再靠近一點，或由你在旁邊聽。",
@@ -548,15 +548,15 @@
         else cue = PLACE_CUE[weak.target.i] || "再聽一次。";
         parent = `「${targetText}」的${where}是 ${formatZhuyin(weak.target)}。這次的聲母比較像${weak.reading.i || "另一個音"}。可以再聽一次，讓孩子跟著做。`;
       } else if (weak.score >= 44) {
-        cue = "再聽完整一次。";
+        cue = "再聽一次完整的。";
         parent = `「${targetText}」的聲母接近了，後面的韻母還可以再聽一次（${formatZhuyin(weak.target)}）。`;
       } else if (weak.score === 0) {
-        cue = parts.length > 1 && weak.index > 0 ? "後面的聲音再聽一次。" : "我們再聽一次。";
+        cue = parts.length > 1 && weak.index > 0 ? "再聽一次後面的聲音。" : "我們再聽一次。";
         parent = `「${targetText}」還有一個音可以再聽（${wordZhuyin(word)}）。慢速再說一次就好。`;
       }
       const child = weak.score >= 72 || weak.score >= 32
-        ? `好接近！${cue}聽一次：${shown}。`
-        : `好接近！${cue}聽一次：${shown}。`;
+        ? `快要說對了！${cue}聽我說：${shown}。`
+        : `快要說對了！${cue}聽我說：${shown}。`;
       return { level: "close", child, parentHint: parent, heard, score: totalScore, parts };
     }
 
@@ -573,7 +573,7 @@
 
     return {
       level: "try",
-      child: `你有說，好勇敢！我們再聽一次：${shown}。`,
+      child: `你很勇敢喔，我們再聽一次：${shown}。`,
       parentHint: `這次辨識到「${heard}」，和「${targetText}」（${wordZhuyin(word)}）不一樣。可以再聽模範，或由你在旁邊判斷。`,
       heard,
       score: totalScore,
@@ -607,7 +607,7 @@
     if (!heard) {
       return {
         level: "none",
-        child: "波波還沒有聽到。再按一次，說給我聽。",
+        child: "波波還沒聽到，再按一次說給我聽！",
         parentHint: "沒有收到聲音。波波會再說一次，讓孩子再試。",
         heard: "",
         score: 0,
@@ -619,7 +619,7 @@
     if (hit) {
       return {
         level: "got-it",
-        child: "好棒！波波聽到了！",
+        child: "你說得好棒！",
         parentHint: `孩子說到和圖片有關的話了。辨識到「${heard}」。若願意，可以再示範一次完整的句子。`,
         heard,
         score: 100,
@@ -627,7 +627,7 @@
     }
     return {
       level: "try",
-      child: "波波聽到你說的話了。",
+      child: "我聽到你說話囉！",
       parentHint: `波波聽到「${heard}」。辨識有時會聽錯，可以在紀錄裡改成「做到了」。`,
       heard,
       score: 1,

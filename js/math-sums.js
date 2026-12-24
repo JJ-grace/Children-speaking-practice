@@ -29,9 +29,9 @@
   const EATEN = ["apple", "strawberry", "candy", "donut", "peach"];
 
   const LINES = {
-    doneSub: "減法完成了！你好棒！",
+    doneSub: "你好棒，減法的題目做完了！",
     join: "點一點，加起來有幾個？",
-    doneAdd: "加法完成了！你好棒！",
+    doneAdd: "你好棒，加法的題目做完了！",
     countAgain: "再數一數。",
     glow: "點一點亮亮的那個。",
   };

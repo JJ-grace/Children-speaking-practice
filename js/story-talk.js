@@ -17,21 +17,21 @@
   const MIN_TELL_CHARS = 5;
 
   const LINES = {
-    toAsk: "故事說完了。換你回答問題囉。",
+    toAsk: "故事說完了，換你回答問題囉！",
     toTell: "換你說！",
     gotAnswer: "你答對了！",
     gotFill: "對！",
-    gotTell: "好棒！你說得好完整！",
-    more: "說多一點點。這張圖裡有誰？他在做什麼？",
-    moreLead: "說多一點點。",
+    gotTell: "你把故事說得好清楚！",
+    more: "再多說一點，這張圖裡有誰，他在做什麼呢？",
+    moreLead: "再多說一點。",
     fillLead: "我說一半，你來接下去。",
     shareThanks: "謝謝你告訴我！",
     shareAgain: "想一想，再說給我聽。",
     think: "再想一想，看看這張圖。",
     repeat: "跟波波說一次：",
     together: "沒關係，我們一起說：",
-    effort: "你很努力囉！我們看下一個。",
-    done: "故事說完了！你是說故事高手！",
+    effort: "你很努力喔，我們看下一個！",
+    done: "故事說完了，你是說故事高手！",
     tap: "按下麥克風，說給波波聽。",
     // 看圖說故事: 聽一句找一張 (TY's pick, 2026-12-21), then tell the pictures. No opening lines:
     // a story starts with its first sentence (TY, 2026-12-24).

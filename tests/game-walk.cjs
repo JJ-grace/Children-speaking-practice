@@ -214,7 +214,7 @@ const game = () => q('[data-screen="game"]');
     }
   }
   check(await until(() => q('[data-screen="reward"]')), "the game ends with the 你好棒 screen of a small task");
-  const cheers = ["你好棒，完成一個小任務了。", "你好棒！波波升級了！"];
+  const cheers = ["你好棒，完成一個小任務了。", "你好棒，波波升級了！"];
   check(await until(() => spoken.some((line) => cheers.includes(line))), "the pet cheers as after any small task");
   const saved = JSON.parse(w.localStorage.getItem(`bobo.daily.v1.${kid}`));
   check(saved.tasks.find((task) => task.kind === "game").done, "the game task is done in today's plan");
