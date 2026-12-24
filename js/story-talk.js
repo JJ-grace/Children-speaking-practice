@@ -17,9 +17,8 @@
   const MIN_TELL_CHARS = 5;
 
   const LINES = {
-    start: "我們來聽故事。看圖片，聽波波說。",
     toAsk: "故事說完了。換你回答問題囉。",
-    toTell: "現在換你當說故事的人。一張一張說給波波聽。",
+    toTell: "換你說！",
     gotAnswer: "答對了！",
     gotFill: "對！",
     gotTell: "好棒！你說得好完整！",
@@ -34,9 +33,9 @@
     effort: "你很努力囉！我們看下一個。",
     done: "故事說完了！你是說故事高手！",
     tap: "按下麥克風，說給波波聽。",
-    // 看圖說故事: 聽一句找一張 (TY's pick, 2026-12-21), then tell the pictures.
-    pictureStart: "我們來看圖說故事。先把圖片排好順序。",
-    orderAsk: "聽波波說，點那一張圖。",
+    // 看圖說故事: 聽一句找一張 (TY's pick, 2026-12-21), then tell the pictures. No opening lines:
+    // a story starts with its first sentence (TY, 2026-12-24).
+    orderAsk: "是哪一張圖？",
     pickWrong: "不是這一張，再聽一次。",
     pickShow: "是這一張。",
     orderRight: "排對了！",

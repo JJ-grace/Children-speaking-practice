@@ -45,12 +45,8 @@ test("the small game comes once a round, somewhere between the first and the las
         assert.ok(daily.gameName(game.itemIds[0]), game.itemIds[0]);
         places.add(at);
         games.add(game.itemIds[0]);
-        // Each task says its own place when it starts.
-        plan.tasks.forEach((task, index) => {
-          if (index === 0) assert.match(task.speak, /^第一個小任務。/);
-          else if (index === plan.tasks.length - 1) assert.match(task.speak, /^最後一個小任務。/);
-          else assert.ok(task.speak.startsWith(`${daily.ORDINALS[index]}小任務。`), `${task.id}: ${task.speak}`);
-        });
+        // No task has an opening line: each starts with its question (TY, 2026-12-24).
+        plan.tasks.forEach((task) => assert.equal(task.speak, undefined, task.id));
         plan.usedIds = plan.tasks.flatMap((task) => task.itemIds);
         plan = nextRound(plan, data, { profileId });
       }
@@ -60,26 +56,30 @@ test("the small game comes once a round, somewhere between the first and the las
   assert.deepEqual(Array.from(games).sort(), ["jump", "listen", "match", "mole"]);
 });
 
-test("every line a day can say is recorded, wherever the game is", () => {
-  const daily = require("../js/daily.js");
+test("the small games' rules and the hello lines are recorded and short", () => {
   const manifest = require("../audio/manifest.json").byText;
-  const fs = require("fs");
-  const path = require("path");
   const pets = require("../js/pets.js");
-  for (let day = 1; day <= 28; day += 1) {
-    const plan = makePractice(`2027-02-${String(day).padStart(2, "0")}`, data, { profileId: "an" });
-    const lines = plan.tasks.map((task) => task.speak).concat(daily.planLine(plan.tasks.map((task) => task.title)));
-    lines.forEach((line) => {
-      const src = manifest[line];
-      assert.ok(src, line);
-      assert.ok(fs.existsSync(path.join(__dirname, "..", src)), src);
-      const mine = line.replace("跟波波說", "跟我說").replace("說給波波聽", "說給我聽");
-      assert.ok(manifest[mine], mine);
+  const data = require("../js/data.js");
+  const store = require("fs").readFileSync(require("path").join(__dirname, "..", "js", "store.js"), "utf8");
+  assert.deepEqual(Object.keys(pets.gameStart).sort(), ["jump", "listen", "match", "mole"]);
+  Object.values(pets.gameStart).concat(pets.MATCH_CUE, pets.lines.helloGeneric, "我是波波。我們來玩！")
+    .concat(pets.pets.map((pet) => pets.helloLine(pet.name, false)))
+    .forEach((line) => {
+      assert.ok(manifest[line], line);
+      assert.ok(Array.from(line).length <= 14, line);
+      assert.doesNotMatch(line, /小任務/);
     });
-  }
-  Object.values(pets.gameStart).forEach((line) => assert.ok(manifest[line], line));
-  pets.pets.forEach((pet) => assert.ok(manifest[pets.helloLine(pet.name, false)], pet.name));
-  assert.match(pets.helloLine("波波", false), /六個小任務/);
+  // 說對就跳 asks 「跟我說：…」, so every word it can pick needs that recording.
+  data.words.filter((word) => !word.sentence).forEach((word) => assert.ok(manifest[`跟我說：${word.text}`], word.text));
+  assert.match(store, /gamesKnown: Array\.isArray/);
+  assert.match(require("fs").readFileSync(require("path").join(__dirname, "..", "js", "sync.js"), "utf8"), /META_LISTS = \[[^\]]*"gamesKnown"/);
+});
+
+test("nothing still says an opening line before a question (TY, 2026-12-24: 語音可以直接出題, 其他單元也這樣改)", () => {
+  const manifest = require("../audio/manifest.json").byText;
+  const left = Object.keys(manifest).filter((line) => /小任務。.|準備好了?，?就|^我們來學|^我們來認識|^我們來玩.+。.|^這次.*混著玩|說給波波聽。$/.test(line));
+  // 按下麥克風… is said only when the phone cannot listen by itself; 再按一次… after silence.
+  assert.deepEqual(left.filter((line) => !/^按下麥克風|再按一次/.test(line)), []);
 });
 
 test("each day and each child gets a different set", () => {
@@ -203,7 +203,7 @@ test("困難 says one or two whole sentences, 中等 words and short sentences, 
   say(2).forEach((word) => assert.ok(!word.sentence && word.difficulty === 2, word.text));
   say(1).forEach((word) => assert.equal(word.difficulty, 1, word.text));
   const hard = d.makePractice("2027-06-01", D, { profileId: "k", level: 1, speakLevel: 3 });
-  assert.match(hard.tasks[0].speak, /說兩句/);
+  hard.tasks[0].itemIds.forEach((id) => assert.ok(D.wordsById[id].sentence, id));
   // No short sentence about the heat is left among the whole sentences (TY: 天氣好熱 我就聽了好幾次).
   assert.ok(!D.words.some((word) => word.sentence && /好熱/.test(word.text)));
 });

@@ -99,7 +99,7 @@ async function playRound() {
   spoken.length = 0;
   click('[data-act="tw-open"]');
   const mid = await playRound();
-  check(spoken[0] === "這次混著玩，什麼台語都有喔！", `中等 opens with ${spoken[0]}`);
+  check(!/混著玩|我們來/.test(spoken[0]), `中等 starts with its first word, no opening line (${spoken[0]})`);
   const decks = new Set(mid.found.map((key) => T().word(key).deck));
   check(decks.size === 3, `中等: three groups in one round (${mid.found.map((key) => `${T().word(key).zh}/${T().DECKS[T().word(key).deck].name}`).join(", ")})`);
   check(mid.met.length === 3 && mid.cards.every((n, i) => n === (T().pairOf(mid.found[i]) ? 2 : 3)), `all three shown first, 3 pictures (${mid.cards.join()})`);

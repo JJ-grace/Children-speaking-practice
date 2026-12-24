@@ -41,7 +41,7 @@ test("colour swatches, number cards, 喔喔, 兒子 and the family portrait stay
   });
   assert.ok(data.wordsById["pw-hiking"], "爬山 is still a word to say after 波波");
   const zebra = data.expressionById["pn-zebra"];
-  assert.equal(zebra.speak, "這是什麼？說給波波聽。");
+  assert.equal(zebra.speak, "這是什麼？");
   assert.equal(zebra.model, "斑馬");
 });
 
@@ -93,7 +93,7 @@ test("focus sounds pick picture words with those sounds", () => {
 
 test("every picture word and picture to name is recorded", () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "audio", "manifest.json"), "utf8")).byText;
-  const need = new Set(["這是什麼？說給波波聽。", "我說一次，你跟著說："]);
+  const need = new Set(["這是什麼？", "我說一次，你跟著說："]);
   pictureWords.forEach((word) => {
     need.add(word.text);
     need.add(`跟我說：${word.text}`);

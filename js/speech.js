@@ -443,7 +443,38 @@
     return typeof gain === "number" && gain > 0 && gain < 1 ? gain : 1;
   }
 
-  function playClip(src, token) {
+  // Each HsiaoChen or Jenny recording has about 0.2 s of quiet before its words and 1 s after,
+  // so a question made of several clips (「這是」 A 「跟我說」 A) spent more time waiting than
+  // talking. Between two clips of one line the quiet is cut to GAP_TAIL + GAP_HEAD seconds as
+  // they play; the files stay as they are. The first clip keeps its head and the last its tail.
+  // 台語 clips (MOE dictionary) are always played whole.
+  const QUIET = 0.004;
+  const GAP_TAIL = 0.35;
+  const GAP_HEAD = 0.05;
+  const wholeClip = (src) => String(src).includes("audio/taigi/");
+
+  function clipSpan(buffer, join) {
+    const all = { from: 0, length: buffer.duration };
+    if (!join || (!join.head && !join.tail) || typeof buffer.getChannelData !== "function") return all;
+    const wave = buffer.getChannelData(0);
+    let first = 0;
+    while (first < wave.length && Math.abs(wave[first]) < QUIET) first += 1;
+    if (first === wave.length) return all;
+    let last = wave.length - 1;
+    while (last > first && Math.abs(wave[last]) < QUIET) last -= 1;
+    const from = join.head ? Math.max(0, first / buffer.sampleRate - GAP_HEAD) : 0;
+    const to = join.tail ? Math.min(buffer.duration, last / buffer.sampleRate + GAP_TAIL) : buffer.duration;
+    return { from, length: to - from };
+  }
+
+  // join: which ends of this clip meet another clip of the same line (head, tail).
+  function joinAt(clips, index) {
+    const cut = (clip) => Boolean(clip && clip.src && !wholeClip(clip.src));
+    const own = cut(clips[index]);
+    return { head: own && cut(clips[index - 1]), tail: own && index < clips.length - 1 };
+  }
+
+  function playClip(src, token, join) {
     if (!useWebAudio()) return playClipElement(src, token);
     const ctx = audioContext();
     if (!ctx) return playClipElement(src, token);
@@ -475,7 +506,9 @@
           }
           source.onended = () => finish(true);
           currentSource = source;
-          source.start(0);
+          const span = clipSpan(buffer, join);
+          if (span.length < buffer.duration) source.start(0, span.from, span.length);
+          else source.start(0);
         } catch (err) {
           finish(false);
           return;
@@ -577,7 +610,7 @@
       if (index >= plan.clips.length) return Promise.resolve(true);
       const clip = plan.clips[index];
       const rest = () => playFrom(index + 1);
-      if (clip.src) return playClip(clip.src, token).then((ok) => (ok ? rest() : false));
+      if (clip.src) return playClip(clip.src, token, joinAt(plan.clips, index)).then((ok) => (ok ? rest() : false));
       // An English line (en:…) is only ever played from its recording, never by the Taiwan voice.
       if (String(clip.text).startsWith("en:")) return rest();
       // Nor is a 台語 word (tw:…): only the dictionary's recording says it.
@@ -821,6 +854,8 @@
     loadManifest,
     hasBundled,
     planUtterance,
+    clipSpan,
+    joinAt,
     sayable,
   };
 });

@@ -504,26 +504,26 @@
     ].map(row("nature2")),
   };
   const MORE_DECKS = [
-    ["veg", "蔬菜", "蔬菜"],
-    ["veg2", "更多蔬菜", "更多蔬菜"],
-    ["fruit2", "更多水果", "更多水果"],
-    ["fruit3", "再多一些水果", "再多一些水果"],
-    ["snack", "點心", "點心"],
-    ["snack2", "小吃", "小吃"],
-    ["birds", "鳥", "鳥"],
-    ["bugs", "小蟲", "小蟲"],
-    ["sea", "海裡的動物", "海裡動物"],
-    ["wild", "動物園", "動物園動物"],
-    ["body2", "更多身體", "更多身體"],
-    ["house2", "家裡用的東西", "家裡用的東西"],
-    ["house3", "房子裡", "房子裡東西"],
-    ["school", "學校", "學校"],
-    ["play", "玩的東西", "玩的東西"],
-    ["wear2", "更多穿的", "更多穿的東西"],
-    ["ride2", "更多交通工具", "更多交通工具"],
-    ["places", "地方", "地方"],
-    ["people", "工作的人", "工作的人"],
-    ["nature2", "更多大自然", "更多大自然"],
+    ["veg", "蔬菜"],
+    ["veg2", "更多蔬菜"],
+    ["fruit2", "更多水果"],
+    ["fruit3", "再多一些水果"],
+    ["snack", "點心"],
+    ["snack2", "小吃"],
+    ["birds", "鳥"],
+    ["bugs", "小蟲"],
+    ["sea", "海裡的動物"],
+    ["wild", "動物園"],
+    ["body2", "更多身體"],
+    ["house2", "家裡用的東西"],
+    ["house3", "房子裡"],
+    ["school", "學校"],
+    ["play", "玩的東西"],
+    ["wear2", "更多穿的"],
+    ["ride2", "更多交通工具"],
+    ["places", "地方"],
+    ["people", "工作的人"],
+    ["nature2", "更多大自然"],
   ];
 
   const DECKS = {
@@ -598,41 +598,16 @@
 
   // What the pet says in Chinese (HsiaoChen, like every other line).
   const LINES = {
-    pick: "我們來學台語！準備好了，就按開始。",
-    startFruits: "我們來學水果的台語。先聽一聽。",
-    startAnimals: "我們來學動物的台語。先聽一聽。",
-    startFamily: "我們來學家人的台語。先聽一聽。",
-    startNumbers: "我們來學數字的台語。先聽一聽。",
-    startBody: "我們來學身體的台語。先聽一聽。",
-    startColors: "我們來學顏色的台語。先聽一聽。",
-    startVehicles: "我們來學交通工具的台語。先聽一聽。",
-    startZoo: "我們來學更多動物的台語。先聽一聽。",
-    startFood: "我們來學吃的東西的台語。先聽一聽。",
-    startHome: "我們來學家裡東西的台語。先聽一聽。",
-    startClothes: "我們來學穿的東西的台語。先聽一聽。",
-    startNature: "我們來學天空和大自然的台語。先聽一聽。",
-    startMoods: "我們來學心情的台語。先聽一聽。",
-    startOpposites: "我們來學相反的台語，像大和小。先聽一聽。",
-    startFeels: "我們來學身體感覺的台語。先聽一聽。",
-    toFind: "聽一聽，是哪一張？",
+    toFind: "是哪一張圖？",
     findAgain: "再聽一次，找找看。",
     here: "在這裡。",
-    toSay: "換你說。跟著說台語。",
+    toSay: "換你說！",
     sayAgain: "再說一次。",
     tap: "按下麥克風，說給我聽。",
     effort: "你很努力囉！我們看下一個。",
     done: "這一組台語學會了！你好棒！",
-    startMixed: "這次混著玩，什麼台語都有喔！",
     doneMixed: "這一輪台語完成了！你好棒！",
   };
-  MORE_DECKS.forEach(([id, , say]) => { LINES[`start_${id}`] = `我們來學${say}的台語。先聽一聽。`; });
-  const START = {
-    fruits: LINES.startFruits, animals: LINES.startAnimals, family: LINES.startFamily, numbers: LINES.startNumbers,
-    body: LINES.startBody, colors: LINES.startColors, vehicles: LINES.startVehicles, zoo: LINES.startZoo,
-    food: LINES.startFood, home: LINES.startHome, clothes: LINES.startClothes, nature: LINES.startNature,
-    moods: LINES.startMoods, opposites: LINES.startOpposites, feels: LINES.startFeels,
-  };
-  MORE_DECKS.forEach(([id]) => { START[id] = LINES[`start_${id}`]; });
   const FIND_PRAISE = ["對了！就是這個。", "答對了！"];
   const SAY_PRAISE = ["哇，說得真好！", "好棒！你說到了！"];
 
@@ -792,16 +767,15 @@
     return out;
   }
 
-  // What is said when a step starts: a Chinese lead when the part changes, then the 台語.
+  // What is said when a step starts: the 台語 itself, with no opening line (TY, 2026-12-24:
+  // 「語音可以直接出題 … 小朋友會沒耐心」, 「其他單元也這樣改」). When the way of playing changes, a short
+  // cue: 是哪一張圖？ after the first word to find, 換你說！ before the first word to say.
   function stepLines(prev, step) {
     const entry = item(step.deck, step.key);
-    const lead = [];
-    if (!prev) lead.push(step.mixed ? LINES.startMixed : START[step.deck]);
-    if (!prev && step.type === "find") lead.push(LINES.toFind);
-    else if (prev && prev.type !== step.type && step.type === "find") lead.push(LINES.toFind);
-    else if (prev && prev.type !== step.type && step.type === "say") lead.push(LINES.toSay);
-    if (step.type === "meet") return lead.concat(cardLines(entry));
-    return lead.concat([sayLine(entry)]);
+    if (step.type === "meet") return cardLines(entry);
+    const changed = !prev || prev.type !== step.type;
+    if (step.type === "find") return [sayLine(entry)].concat(changed ? LINES.toFind : []);
+    return (changed ? [LINES.toSay] : []).concat(sayLine(entry));
   }
 
   // ---------- after the child speaks ----------

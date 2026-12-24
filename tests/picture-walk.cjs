@@ -98,7 +98,7 @@ const pic = () => (q(".stage img.word-pic") || {}).getAttribute?.("src") || "";
     return pic() === `img/${tell[1].pic}.webp`;
   }, 30000), `the picture to name shows: ${pic()}`);
   answer = () => "嗯";
-  check(await until(() => spoken.slice(before).includes("這是什麼？說給波波聽。"), 8000), "the pet asks 這是什麼？說給波波聽。");
+  check(await until(() => spoken.slice(before).includes("這是什麼？"), 8000), "the pet asks 這是什麼？");
   check(await until(() => spoken.slice(before).some((line, k, all) => line === "我說一次，你跟著說：" && all[k + 1] === tell[1].model), 20000),
     `a miss: 我說一次，你跟著說：${tell[1].model}`);
   answer = () => tell[1].keyword;
