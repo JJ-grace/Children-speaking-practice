@@ -11,6 +11,7 @@ const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) 
 const manifest = JSON.parse(fs.readFileSync(path.join(repo, "audio/manifest.json"), "utf8"));
 const logic = require(path.join(repo, "js/logic-hard.js"));
 const art = require(path.join(repo, "js/math-art.js"));
+const movies = require(path.join(repo, "js/math-show.js"));
 const textOf = Object.fromEntries(Object.keys(manifest.byText).map((text) => [manifest.byText[text], text]));
 const kid = "k1abc-mat001";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -101,7 +102,7 @@ function rightAnswer(p, kind) {
     }
   }
   if (kind === "view") {
-    const pile = logic.piles().find(({ heights }) => clean(p.q(".mt-view > svg").innerHTML) === clean(inside(art.pile(heights, logic.blocksOf(heights)))));
+    const pile = logic.piles().find(({ heights }) => clean(p.q(".mt-view .mt-moving svg").innerHTML) === clean(inside(art.pile(heights, logic.blocksOf(heights)))));
     return find((el) => clean(svgIn(el)) === clean(inside(art.topView(pile.heights))));
   }
   if (kind === "fill") {
@@ -215,7 +216,7 @@ function rightAnswer(p, kind) {
   return String(sizes.indexOf(target));
 }
 
-const tilted = new Set();
+const acted = new Set();
 // sumsRight: the wrong tap of the round is not at a sum.
 async function playRound(p, stopAt, sumsRight) {
   const kinds = [];
@@ -259,19 +260,26 @@ async function playRound(p, stopAt, sumsRight) {
       p.tap(p.all('[data-act="mt-pick"]').find((el) => el.dataset.value === right));
       check(p.q('[data-screen="math-play"]').dataset.phase === "feedback" && (kind === "next" || !!p.q('[data-act="mt-pick"].ok')), `${kind}: the right tap is green`);
     }
-    if (kind === "view" && p.q('[data-screen="math-play"]').dataset.phase === "feedback") {
-      // The pile tilts until it is seen from above, and stays until ➡️.
-      if (!tilted.has(p)) {
-        tilted.add(p);
-        const start = p.q(".mt-view > svg").innerHTML;
-        check(await until(() => p.q(".mt-view > svg").innerHTML !== start && !p.q(".mt-view.flat"), 2500), "view: the pile starts to tilt");
-        check(await until(() => p.q(".mt-view.flat"), 5000), "view: it ends seen from above");
-        await sleep(1500);
-        check(p.q('[data-screen="math-play"]').dataset.phase === "feedback" && !!p.q(".mt-view.flat"), "view: it stays, nothing goes on by itself");
-        const said = p.spoken.length;
-        p.click(".mt-replay");
-        check(!p.q(".mt-view.flat"), "view: 再看一次 starts it again");
-        check(await until(() => p.spoken.slice(said).includes("從上面看，就是這樣！") && p.q(".mt-view.flat"), 5000), "view: and says it again");
+    if (movies.has({ type: kind }) && p.q('[data-screen="math-play"]').dataset.phase === "feedback") {
+      // The answer is acted out, and its last picture stays until ➡️.
+      const replays = () => /再看一次/.test(p.q('[data-act="mt-again"]').textContent);
+      const picture = () => p.q(".mt-stage").innerHTML;
+      check(replays(), `${kind}: 再看一次 instead of 再聽一次`);
+      if (!acted.has(kind)) {
+        acted.add(kind);
+        const from = picture();
+        check(await until(() => picture() !== from, 2500), `${kind}: the picture moves`);
+        const still = async () => { for (let i = 0, last = ""; i < 40; i += 1) { const now = picture(); if (now === last) return true; last = now; await sleep(1100); } return false; };
+        check(await still(), `${kind}: it comes to an end`);
+        check(p.q('[data-screen="math-play"]').dataset.phase === "feedback", `${kind}: it stays, nothing goes on by itself`);
+        const end = picture();
+        p.click('[data-act="mt-again"]');
+        check(await until(() => picture() !== end, 1500) && await still(), `${kind}: 再看一次 plays it again`);
+        if (kind === "fill") {
+          const n = Number(p.q('[data-act="mt-pick"].ok').dataset.value);
+          check(p.all(".mt-moving text").map((el) => Number(el.textContent)).sort((x, y) => x - y).join() === Array.from({ length: n }, (_, i) => i + 1).join(), "fill: at the end every number can be seen");
+        }
+        if (kind === "view") check(!!p.q(".mt-view.flat"), "view: it ends seen from above");
       }
       p.click('[data-act="mt-next"]');
     }

@@ -121,6 +121,7 @@
   const taigiApi = window.BOBO.taigi;
   const mathApi = window.BOBO.math;
   const mathArt = window.BOBO.mathArt;
+  const mathShow = window.BOBO.mathShow;
   const exploreApi = window.BOBO.explore;
   const exploreArt = window.BOBO.exploreArt;
   const logicApi = window.BOBO.logicHard;
@@ -3588,7 +3589,7 @@
     mt.tapped = [];
     mt.miss = [];
     mt.hint = false;
-    mt.tilt = 0;
+    mt.show = null;
     if (!step) {
       finishMt();
       return;
@@ -3598,47 +3599,74 @@
     mt.phase = "prompt";
     if (step.teach && !mathApi.isTouch(step)) mt.hint = true;
     render();
-    if (mt.hint) mtTilt(mt);
+    if (mt.hint && mathShow.has(step)) mtPlay(mt);
     speech.speakSeq(mathApi.stepPrompt(step));
   }
 
-  // 從上面看: once it is answered (or shown) the pile tilts until it is seen from above, the same
-  // picture as on the right card. mt.tilt is how far it is, 0 to 1.
-  const MT_TILT = 2600;
-  const MT_TILT_WAIT = 450;
+  // The answer explained by a short animation (js/math-show.js). mt.show is what it shows now;
+  // done is set once it is over. lead is said first. Before a new kind is asked it plays without
+  // a word of its own (the question is being said).
   function mtBird(t) {
     const gone = Math.min(1, t / 0.3);
     return `left:calc(12px + ${(gone * 38).toFixed(1)}%);transform:scale(${(1 + gone * 0.7).toFixed(2)});opacity:${(1 - gone).toFixed(2)}`;
   }
-  function mtTilt(mt) {
-    const cur = currentMt();
-    if (!cur || cur.mt !== mt || !cur.step || cur.step.type !== "view") return;
-    const { step } = cur;
+  // The part that is drawn again at every frame.
+  function mtMoving(step, show) {
+    const now = show || {};
+    if (step.type === "view") return mathArt.pileFrom(step.heights, logicApi.blocksOf(step.heights), now.tilt || 0);
+    if (step.type === "fill") return mathArt.boxFill(step.heights, step.high, show, step.teach);
+    if (step.type === "fold") return mathArt.paperFrom(step.holes, now);
+    return "";
+  }
+  async function mtPlay(mt, lead) {
+    const { step } = currentMt();
     const at = mt.at;
     mt.turn = (mt.turn || 0) + 1;
     const turn = mt.turn;
-    const list = logicApi.blocksOf(step.heights);
-    const draw = (t) => {
-      mt.tilt = t;
-      const board = document.querySelector(".mt-view");
-      if (!board) return;
-      board.querySelector(".mt-blocks").outerHTML = mathArt.pileFrom(step.heights, list, t);
-      board.querySelector(".mt-view-bird").style.cssText = mtBird(t);
-      board.classList.toggle("flat", t >= 1);
+    const alive = () => S.mt === mt && mt.at === at && mt.turn === turn && S.route === "math-play";
+    const says = { answer: mathApi.answerLines(step), show: mathApi.showLines(step) };
+    const draw = (now, whole) => {
+      mt.show = Object.assign({}, mt.show, now);
+      const stage = document.querySelector(".mt-stage");
+      if (!stage) return;
+      const moving = stage.querySelector(".mt-moving");
+      if (whole || !moving) { stage.innerHTML = mtBody(step, mt); return; }
+      moving.innerHTML = mtMoving(step, mt.show);
+      const bird = stage.querySelector(".mt-view-bird");
+      if (bird) bird.style.cssText = mtBird(mt.show.tilt || 0);
     };
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    // Short lines all: a clip that never says it ended does not stop the picture.
+    const say = (lines) => Promise.race([speech.speakSeq(lines), wait(2000 * lines.length)]);
+    const move = (scene) => new Promise((resolve) => {
+      const start = Date.now();
+      const tick = () => {
+        if (!alive()) { resolve(); return; }
+        const part = scene.ms ? Math.min(1, (Date.now() - start) / scene.ms) : 1;
+        draw(scene.at(part));
+        if (part < 1) window.requestAnimationFrame(tick);
+        else resolve();
+      };
+      window.requestAnimationFrame(tick);
+    }).then(() => wait(scene.rest || 0));
+    mt.show = { done: false };
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      draw(1);
+      draw(Object.assign(mathShow.last(step, says), { done: true }), true);
+      if (!step.teach) speech.speakSeq((lead || []).concat(says.answer));
       return;
     }
-    draw(0);
-    const start = Date.now() + MT_TILT_WAIT;
-    const tick = () => {
-      if (S.mt !== mt || mt.at !== at || mt.turn !== turn || S.route !== "math-play") return;
-      const part = Math.max(0, Math.min(1, (Date.now() - start) / MT_TILT));
-      draw(part >= 1 ? 1 : (1 - Math.cos(Math.PI * part)) / 2);
-      if (part < 1) window.requestAnimationFrame(tick);
-    };
-    window.requestAnimationFrame(tick);
+    const scenes = mathShow.movie(step, says);
+    draw(scenes[0].at ? scenes[0].at(0) : scenes[0].set, true);
+    for (let index = 0; index < scenes.length; index += 1) {
+      const scene = scenes[index];
+      if (scene.set && index) draw(scene.set, true);
+      const words = index === 0 && lead && lead.length ? lead : step.teach ? null : scene.say;
+      await Promise.all([scene.at ? move(scene) : wait((scene.ms || 0) + (scene.rest || 0)), words && words.length ? say(words) : null]);
+      if (!alive()) return;
+    }
+    draw({ done: true });
+    const board = document.querySelector(".mt-view");
+    if (board) board.classList.add("flat");
   }
 
   // The answer was given (or everything was counted): say it, then go on by itself.
@@ -3648,11 +3676,17 @@
     if (own) giveCoins(1);
     mt.ticket += 1;
     const ticket = mt.ticket;
-    // The view from above stays until ➡️ is tapped, unless it was just shown before asking.
-    const hold = step.type === "view" && !(step.teach && mt.tilt >= 1);
+    // The explained answer stays until ➡️ is tapped, unless it was just shown before asking.
+    const seen = Boolean(mt.show && mt.show.done);
+    const hold = mathShow.has(step) && !(step.teach && seen);
     render();
-    if (hold && !mt.hint) mtTilt(mt);
     chime("got");
+    if (hold && !mt.hint) {
+      mtPlay(mt, lines.slice(0, 1));
+      return;
+    }
+    // It is playing already, and says the answer itself.
+    if (hold && !seen && !step.teach) return;
     Promise.resolve(speech.speakSeq(lines)).then(() => {
       if (hold || !mtAlive(mt, ticket)) return;
       mtTimer = setTimeout(() => {
@@ -3699,20 +3733,25 @@
     const shown = res.hint && !mt.hint;
     if (res.hint) mt.hint = true;
     render();
-    if (shown) mtTilt(mt);
     chime("try");
-    speech.speakSeq(res.lines);
+    if (res.hint && mathShow.has(step) && !step.teach) {
+      // Another wrong tap while it is still playing changes nothing.
+      if (shown || !mt.show || mt.show.done) mtPlay(mt);
+    } else speech.speakSeq(res.lines);
   }
 
   function mtAgain() {
     const cur = currentMt();
     if (!cur || !cur.step) return;
     const { mt, step } = cur;
-    const held = mt.phase === "feedback" && step.type === "view";
+    const held = mt.phase === "feedback" && mathShow.has(step);
     if (mt.phase !== "prompt" && !held) return;
     speech.cancel();
     speech.unlock();
-    if (held || mt.hint) mtTilt(mt);
+    if (mathShow.has(step) && (held || mt.hint)) {
+      mtPlay(mt);
+      if (!step.teach) return;
+    }
     speech.speakSeq(held ? mathApi.answerLines(step) : mathApi.stepPrompt(step));
   }
 
@@ -3820,10 +3859,7 @@
       return `<div class="mt-board mt-pile${open ? " open" : ""}">${art}</div>${ask}${digits()}`;
     }
     if (step.type === "fill") {
-      // Shown whole with the missing one drawn in, or taken apart with the missing ones numbered.
-      const open = answered || mt.hint;
-      const art = step.teach || !open ? mathArt.box(step.heights, step.high, open) : mathArt.boxApart(step.heights, step.high);
-      return `<div class="mt-board mt-pile${open ? " open" : ""}">${art}</div>${ask}${digits()}`;
+      return `<div class="mt-board mt-pile mt-moving">${mtMoving(step, mt.show)}</div>${ask}${digits()}`;
     }
     const box = Math.max(...step.options.concat(step.piece || []).map((spec) => (spec.k === "piece" ? Math.max(...spec.cells.map(([x, y]) => Math.max(x, y))) + 1 : 0)), 3);
     const right = step.options[Number(step.right)];
@@ -3837,7 +3873,7 @@
       return `${ask}<div class="mt-table s${step.size}">${step.cells.map((spec, index) => (index === step.at ? hole(right) : `<span class="mt-slot${spec ? "" : " empty"}">${spec ? mtSpec(spec, box) : ""}</span>`)).join("")}</div>${options}`;
     }
     if (step.type === "view") {
-      return `${ask}<div class="mt-board mt-pile mt-view${mt.tilt >= 1 ? " flat" : ""}"><span class="mt-view-bird" aria-hidden="true" style="${mtBird(mt.tilt || 0)}">${mtPic("bird")}<svg viewBox="0 0 24 24"><path d="M12 3 V19 M5 12 L12 20 L19 12" fill="none" stroke="#f0b429" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${mathArt.pileFrom(step.heights, logicApi.blocksOf(step.heights), mt.tilt || 0)}<button type="button" class="mt-replay" data-act="mt-again" aria-label="再看一次">${icons.svg("replay")}</button></div>${options}`;
+      return `${ask}<div class="mt-board mt-pile mt-view${mt.show && mt.show.done ? " flat" : ""}"><span class="mt-view-bird" aria-hidden="true" style="${mtBird((mt.show && mt.show.tilt) || 0)}">${mtPic("bird")}<svg viewBox="0 0 24 24"><path d="M12 3 V19 M5 12 L12 20 L19 12" fill="none" stroke="#f0b429" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="mt-moving">${mtMoving(step, mt.show)}</span></div>${options}`;
     }
     if (step.type === "over") {
       const plus = "<svg class=\"mt-plus\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 4 V20 M4 12 H20\" fill=\"none\" stroke=\"#d9921a\" stroke-width=\"5\" stroke-linecap=\"round\"/></svg>";
@@ -3845,7 +3881,7 @@
       return `${ask}<div class="mt-over">${shown}</div>${options}`;
     }
     if (step.type === "fold") {
-      return `${ask}<div class="mt-over"><span class="mt-over-one big${answered ? " filled" : ""}">${answered ? mtSpec(right) : mathArt.paper(step.holes, true)}</span></div>${options}`;
+      return `${ask}<div class="mt-over"><span class="mt-over-one big mt-moving">${mtMoving(step, mt.show)}</span></div>${options}`;
     }
     if (step.type === "weigh") {
       return `${ask}<div class="mt-scales n${step.scales.length}">${step.scales.map((scale) => mathArt.seesaw(scale.heavy, scale.light, scale.flip)).join("")}</div>${options}`;
@@ -4055,12 +4091,12 @@
     const COMPARE = { long: "比長短", tall: "比高矮", more: "比多少" };
     const dots = mt.round.steps.map((_, index) => `<i class="${index < mt.at ? "on" : index === mt.at ? "now" : ""}"></i>`).join("");
     const answered = mt.phase === "feedback";
-    const again = `<button type="button" class="btn btn-ghost" data-act="mt-again">${ico("🔊", "再聽一次")}</button>`;
+    const again = `<button type="button" class="btn btn-ghost" data-act="mt-again">${mathShow.has(step) && (answered || (mt.hint && !step.teach)) ? ico("🔁", "再看一次") : ico("🔊", "再聽一次")}</button>`;
     const next = `<button type="button" class="btn ${answered ? "btn-primary ls-big" : "btn-ghost"} zy-skip" data-act="mt-next">${ico("➡️", "下一題")}</button>`;
     return `
       <div data-screen="math-play" class="view zy mt" data-phase="${esc(mt.phase)}" data-step="${esc(step.type)}">
         <div class="progress"><span class="whisper">數學・${esc(STAGES[step.type] || COMPARE[step.key])}</span><span class="dots">${dots}</span></div>
-        ${mtBody(step, mt)}
+        <div class="mt-stage">${mtBody(step, mt)}</div>
         ${answered && !step.teach ? `<div class="feedback ls-feedback" data-level="got-it">${confetti()}</div>` : ""}
         <div class="btn-row zy-row${answered ? " zy-row-go" : ""}">${again}${next}</div>
       </div>

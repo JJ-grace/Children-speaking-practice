@@ -365,7 +365,8 @@
   }
   // The answer is shown: a box is taken apart and the missing blocks are counted.
   function show(step) {
-    if (step.key === "fill") return [base.LINES.takeApart].concat(ZH.slice(1, step.n + 1), missingLine(step.n));
+    // Counted while they are put in, one after another.
+    if (step.key === "fill") return ZH.slice(1, step.n + 1).concat(missingLine(step.n));
     return base.show(step);
   }
 

@@ -137,14 +137,14 @@
     return { flat: Math.sin(angle), tall: Math.cos(angle) / Math.cos(Math.PI / 6) };
   }
   const two = (n) => Math.round(n * 100) / 100;
-  function block(x, y, z, face, side, cam) {
+  function block(x, y, z, face, side, cam, colors) {
     const { flat, tall } = cam || SEEN;
     const X = (x - y) * A;
     const Y = two((x + y) * A * flat - (z + 1) * A * tall);
     const half = two(Y + A * flat);
     const near = two(Y + 2 * A * flat);
     const down = two(A * tall);
-    const [top, left, right] = LAYERS[z % LAYERS.length];
+    const [top, left, right] = colors || LAYERS[z % LAYERS.length];
     return poly([[X, Y], [X + A, half], [X, near], [X - A, half]], top)
       + (down ? poly([[X - A, half], [X, near], [X, two(near + down)], [X - A, two(half + down)]], left)
         + poly([[X + A, half], [X, near], [X, two(near + down)], [X + A, two(half + down)]], right) : "")
@@ -239,6 +239,30 @@
   // 還缺幾塊: a pile in a clear box, block marks on its two walls. With show, the missing blocks
   // are drawn where they go.
   function box(heights, high, show) {
+    return boxFill(heights, high, null, show);
+  }
+  // The missing blocks in the order they are put in: from the bottom up, from the back to the
+  // front, so nothing is ever in front of the place the next one goes.
+  function gaps(heights, high) {
+    const out = [];
+    const nx = heights.length;
+    const ny = heights[0].length;
+    for (let z = 0; z < high; z += 1) {
+      for (let s = 0; s < nx + ny; s += 1) {
+        for (let x = 0; x < nx; x += 1) {
+          const y = s - x;
+          if (y >= 0 && y < ny && heights[x][y] <= z) out.push({ x, y, z });
+        }
+      }
+    }
+    return out;
+  }
+  const ADDED = ["#c4ead9", "#9fd6c0", "#7fc2a8"];
+  // The answer of 還缺幾塊 (TY, 2026-12-25: 「這個說明也要動畫」). now: count blocks are in, the next
+  // one is on its way down (drop, 0 to 1), room above the box for it (room), and at the end the
+  // layers slide apart (open, 0 to 1) so that every number can be seen.
+  function boxFill(heights, high, now, show) {
+    const { count, drop, room, open } = Object.assign({ count: 0, drop: 0, room: 0, open: 0 }, now);
     const nx = heights.length;
     const ny = heights[0].length;
     const mark = `stroke="#e3d3bd" stroke-width="2"`;
@@ -248,44 +272,42 @@
       for (let x = 0; x < nx; x += 1) back += poly([[x * A, (x * A) / 2 - z * A], [x * A, (x * A) / 2 - (z + 1) * A], [(x + 1) * A, ((x + 1) * A) / 2 - (z + 1) * A], [(x + 1) * A, ((x + 1) * A) / 2 - z * A]], "#fbf3e6", mark);
       for (let y = 0; y < ny; y += 1) back += poly([[-y * A, (y * A) / 2 - z * A], [-y * A, (y * A) / 2 - (z + 1) * A], [-(y + 1) * A, ((y + 1) * A) / 2 - (z + 1) * A], [-(y + 1) * A, ((y + 1) * A) / 2 - z * A]], "#f6ead8", mark);
     }
+    const missing = gaps(heights, high);
+    const order = new Map(missing.map((one, i) => [`${one.x},${one.y},${one.z}`, i]));
+    const full = (x, y, z) => x < nx && y < ny && z < high && (heights[x][y] > z || order.get(`${x},${y},${z}`) < count);
+    const wide = (nx + ny) * A + 16;
     let inner = "";
     for (let z = 0; z < high; z += 1) {
+      let layer = "";
       for (let s = 0; s < nx + ny; s += 1) {
         for (let x = 0; x < nx; x += 1) {
           const y = s - x;
           if (y < 0 || y >= ny) continue;
-          if (heights[x][y] > z) inner += block(x, y, z, "");
-          else if (show) inner += ghost(x, y, z, "");
+          const at = order.get(`${x},${y},${z}`);
+          if (at === undefined) layer += block(x, y, z, "");
+          else if (at < count) {
+            // The number is on top, or on a side that can be seen.
+            const side = open || !full(x, y, z + 1) ? "top" : !full(x, y + 1, z) ? "left" : !full(x + 1, y, z) ? "right" : "";
+            layer += block(x, y, z, side && String(at + 1), side, null, ADDED);
+          } else if (show || (at === count && drop > 0)) layer += ghost(x, y, z, "");
         }
       }
+      inner += open ? `<g transform="translate(${two((high - 1 - z) * wide * open)} ${two(z * A * open)})">${layer}</g>` : layer;
+    }
+    if (drop > 0 && count < missing.length) {
+      const one = missing[count];
+      inner += `<g opacity="${two(Math.min(1, drop * 4))}" transform="translate(0 ${two(-(1 - drop) * 0.95 * A)})">${block(one.x, one.y, one.z, String(count + 1), "top", null, ADDED)}</g>`;
     }
     const up = high * A;
     const R = [nx * A, (nx * A) / 2];
     const L = [-ny * A, (ny * A) / 2];
     const F = [(nx - ny) * A, ((nx + ny) * A) / 2];
     const front = `<path d="M${R[0]} ${R[1]} V${R[1] - up} L${F[0]} ${F[1] - up} L${L[0]} ${L[1] - up} V${L[1]} L${F[0]} ${F[1]} Z M${F[0]} ${F[1]} V${F[1] - up} M${R[0]} ${R[1] - up} L0 ${-up} L${L[0]} ${L[1] - up}" ${edge}/>`;
-    return frame(corner(nx, ny, -0.35) + back + inner + front, -ny * A, -up, (nx + ny) * A, up + ((nx + ny) * A) / 2);
-  }
-  // The box taken apart: its layers side by side, the top one first, the missing blocks numbered.
-  function boxApart(heights, high) {
-    const nx = heights.length;
-    const ny = heights[0].length;
-    const wide = (nx + ny) * A + 16;
-    let n = 0;
-    let out = "";
-    for (let z = high - 1; z >= 0; z -= 1) {
-      let layer = "";
-      for (let s = 0; s < nx + ny; s += 1) {
-        for (let x = 0; x < nx; x += 1) {
-          const y = s - x;
-          if (y < 0 || y >= ny) continue;
-          if (heights[x][y] > z) layer += block(x, y, z, "");
-          else { n += 1; layer += ghost(x, y, z, n); }
-        }
-      }
-      out += `<g transform="translate(${(high - 1 - z) * wide} ${z * A})">${layer}</g>`;
-    }
-    return frame(out, -ny * A, -A, high * wide - 16, A + ((nx + ny) * A) / 2);
+    const whole = open < 1 ? [corner(nx, ny, -0.35) + back, front].map((part) => (open ? `<g opacity="${two(1 - open)}">${part}</g>` : part)) : ["", ""];
+    const above = up + room * 0.95 * A;
+    const mix = (from, to) => two(from + (to - from) * open);
+    const deep = ((nx + ny) * A) / 2;
+    return frame(whole[0] + inner + whole[1], -ny * A, mix(-above, -A), mix((nx + ny) * A, high * wide - 16), mix(above + deep, A + deep));
   }
 
   // 從上面看: the floor squares with the colour of the block on top, the corner at the top.
@@ -316,7 +338,8 @@
   }
 
   // Paper with holes, a fold line down the middle. folded: the left half lies on the right one.
-  const HOLE = (x, y) => `<circle cx="${14 + x * 24}" cy="${14 + y * 24}" r="7.5" fill="#f7efe3" ${pen(2.4)}/>`;
+  const HOLE_AT = (x, y) => [14 + x * 24, 14 + y * 24];
+  const HOLE = (x, y) => `<circle cx="${HOLE_AT(x, y)[0]}" cy="${HOLE_AT(x, y)[1]}" r="7.5" fill="#f7efe3" ${pen(2.4)}/>`;
   function paper(holes, folded) {
     const sheetOf = (x, w) => `<rect x="${x}" y="2" width="${w}" height="96" rx="5" fill="#8fc3ea" ${pen(2.6)}/>`;
     if (!folded) return `<svg class="mt-art mt-paper" viewBox="0 0 100 100" aria-hidden="true" focusable="false">${sheetOf(2, 96)}<path d="M50 4 V96" stroke="#fff" stroke-width="2.4" stroke-dasharray="6 5"/>${holes.map(([x, y]) => HOLE(x, y)).join("")}</svg>`;
@@ -325,6 +348,27 @@
   }
 
   // A pile of n flat blocks, for a row that grows.
+  // 剪紙 explained: open goes from 0 (the folded paper of the question) to 1 (the sheet laid flat);
+  // then pair, 0 to 1, draws from each hole to its twin across the fold.
+  function paperFrom(holes, now) {
+    const { open, pair } = Object.assign({ open: 0, pair: 0 }, now);
+    if (!open) return paper(holes, true);
+    const turn = Math.cos(Math.PI * open);
+    const lift = 7 * Math.sin(Math.PI * open);
+    // The half on top swings over; the nearer edge looks a little bigger.
+    const X = (x) => two(50 + (x - 50) * turn);
+    const Y = (x, y) => two(50 + (y - 50) * (1 + (lift / 48) * ((x - 50) / 48)));
+    const flap = `<path d="M50 2 L${X(98)} ${Y(98, 2)} L${X(98)} ${Y(98, 98)} L50 98 Z" fill="${turn > 0 ? "#8fc3ea" : "#a9d3f0"}" ${pen(2.6)}/>`
+      + holes.map(([x, y]) => { const [cx, cy] = HOLE_AT(x, y); return `<ellipse cx="${X(cx)}" cy="${Y(cx, cy)}" rx="${two(7.5 * Math.abs(turn))}" ry="7.5" fill="#f7efe3" ${pen(2.4)}/>`; }).join("");
+    const half = `<rect x="50" y="2" width="48" height="96" rx="5" fill="#8fc3ea" ${pen(2.6)}/>${holes.map(([x, y]) => HOLE(x, y)).join("")}`;
+    const twins = pair ? holes.map(([x, y]) => {
+      const [cx, cy] = HOLE_AT(x, y);
+      const reach = (cx - 50 - 9) * pair;
+      return `<path d="M${two(50 - reach)} ${cy} H${two(50 + reach)}" stroke="#f0b429" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 7"/>${pair >= 1 ? [cx, 100 - cx].map((at) => `<circle cx="${at}" cy="${cy}" r="11" fill="none" stroke="#f0b429" stroke-width="3.4"/>`).join("") : ""}`;
+    }).join("") : "";
+    const fold = `<path d="M50 4 V96" stroke="#fff" stroke-width="2.4" stroke-dasharray="6 5"/>`;
+    return `<svg class="mt-art mt-paper" viewBox="0 0 100 100" style="overflow:visible" aria-hidden="true" focusable="false">${half}${flap}${open >= 0.5 ? fold : ""}${twins}</svg>`;
+  }
   function bars(n, fill, max) {
     const h = 88 / Math.max(5, max || 10);
     return `<svg class="mt-art mt-bars" viewBox="0 0 80 100" aria-hidden="true" focusable="false">${Array.from({ length: n }, (_, i) => `<rect x="12" y="${95 - (i + 1) * h}" width="56" height="${h}" rx="2.4" fill="${FILL[fill]}" ${pen(1.8)}/>`).join("")}</svg>`;
@@ -384,5 +428,5 @@
     return `<svg class="mt-tens" viewBox="-3 1 ${right + cell * 5 + 14} ${cell * 2 + 14}" aria-hidden="true" focusable="false">${frame(0, 10, "red", open ? b : 0)}${frame(right, a - 10, "blue", 0)}</svg>`;
   }
 
-  return { tens, tensLess, box, boxApart, topView, sheet, paper, bars, seesaw, shape, piece, pile, pileFrom, apart, long, tall, plate, towerBlocks, LONG_NAMES: Object.keys(LONG_ART), TALL_NAMES: Object.keys(TALL_ART) };
+  return { tens, tensLess, box, boxFill, gaps, topView, sheet, paper, paperFrom, bars, seesaw, shape, piece, pile, pileFrom, apart, long, tall, plate, towerBlocks, LONG_NAMES: Object.keys(LONG_ART), TALL_NAMES: Object.keys(TALL_ART) };
 });
