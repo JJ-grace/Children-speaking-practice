@@ -53,6 +53,17 @@ async function until(fn, ms = 6000) {
   return false;
 }
 
+// The rules of css/app.css that give a width (or a largest one), outside of @media.
+const widths = fs.readFileSync(path.join(repo, "css/app.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/@(?:media|keyframes|supports)[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "")
+  .split("}").map((rule) => rule.split("{")).filter(([names, body]) => body && /(?:^|[;\s])(?:max-)?width:(?!\s*auto)/.test(body)).map(([names]) => names.trim()).filter((names) => names && !/::/.test(names));
+const unsized = new Set();
+// A picture without a size of its own is shown as big as the file (a bird over the whole screen,
+// TY, 2026-12-25: 「這頁壞了」).
+function checkPictures(p, kind) {
+  p.all('[data-screen="math-play"] img, [data-screen="math-play"] .mt-stage svg').forEach((el) => {
+    if (!el.hasAttribute("width") && !widths.some((names) => el.matches(names))) unsized.add(`${kind}: ${el.parentElement.className || el.parentElement.nodeName} > ${el.nodeName} ${el.getAttribute("class") || ""}`);
+  });
+}
 // What a child who looks at the screen would tap.
 function rightAnswer(p, kind) {
   const ask = p.q(".mt-ask").textContent;
@@ -231,6 +242,7 @@ async function playRound(p, stopAt, sumsRight) {
     const kind = view.dataset.step;
     kinds.push(kind);
     const title = view.querySelector(".progress").innerHTML;
+    checkPictures(p, kind);
     if (["touch", "queue", "train", "stack", "join"].includes(kind)) {
       const n = p.all('[data-act="mt-touch"]').length;
       if (kind === "queue" || kind === "train") {
@@ -258,6 +270,7 @@ async function playRound(p, stopAt, sumsRight) {
         check(p.coins() === before, "no coin for a wrong tap");
       }
       p.tap(p.all('[data-act="mt-pick"]').find((el) => el.dataset.value === right));
+      checkPictures(p, `${kind} answered`);
       check(p.q('[data-screen="math-play"]').dataset.phase === "feedback" && (kind === "next" || !!p.q('[data-act="mt-pick"].ok')), `${kind}: the right tap is green`);
     }
     if (movies.has({ type: kind }) && p.q('[data-screen="math-play"]').dataset.phase === "feedback") {
@@ -357,6 +370,7 @@ async function playRound(p, stopAt, sumsRight) {
   const hard = logic.HARD.map((idea) => idea.key);
   check(hard.filter((kind) => seen.has(kind)).length >= 6, `the harder logic questions come at the harder levels too: ${[...seen].join(", ")}`);
   check((p.meta().mathRounds || []).length >= 5, "the rounds are scored for 自動");
+  check(!unsized.size, `every picture of a question has a size of its own ${[...unsized].join(" | ")}`);
   const parent = p.doc.createElement("button");
   parent.dataset.act = "parent";
   p.doc.getElementById("app").appendChild(parent);
