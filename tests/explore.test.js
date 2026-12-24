@@ -1,4 +1,4 @@
-// 小小探險家 (TY, 2026-12-24: 「還是要往 社會 和 自然 想」「先做自然」「可以開發」): guess, then see and hear why.
+// 小小探險家 (TY, 2026-12-24: 「還是要往 社會 和 自然 想」「先做自然」「繼續做社會」「可以開發」): guess, then see and hear why.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -29,7 +29,7 @@ function everyRound(fn) {
 }
 
 test("every question has its pictures, one right guess, and a reveal", () => {
-  assert.equal(explore.QUESTIONS.length, 23);
+  assert.equal(explore.QUESTIONS.length, 39);
   assert.equal(new Set(explore.KEYS).size, explore.KEYS.length);
   explore.QUESTIONS.forEach((row) => {
     const names = row.guesses || row.order;
@@ -38,9 +38,10 @@ test("every question has its pictures, one right guess, and a reveal", () => {
     if (row.guesses) assert.equal(row.guesses.filter((name) => name === row.right).length, 1, row.id);
     if (row.turn) assert.ok(row.guesses.includes(row.turn.right) && row.turn.right !== row.right, row.id);
     // Cards beside a scene need one; the others show everything on the cards.
-    assert.equal(Boolean(art.stage(row.id)), ["three", "two"].includes(row.layout), row.id);
+    assert.equal(Boolean(art.stage(row.id)), ["three", "two", "map"].includes(row.layout), row.id);
     assert.match(art.reveal(row.id), /^<svg class="ex-art" viewBox="16 0 343 150"/, row.id);
     ["say", "ask", "now", "why", "theme", "name"].forEach((key) => assert.ok(row[key], `${row.id} ${key}`));
+    if (row.ways) assert.deepEqual([row.ways.length, Object.keys(row.nows).sort()], [3, names.slice().sort()], row.id);
     assert.ok(row.ask.length <= 14, `${row.ask} fits one line`);
   });
   assert.deepEqual(Object.keys(art.ART).sort(), explore.KEYS.slice().sort());
@@ -64,6 +65,7 @@ test("no drawing has a broken number, and every picture it uses is there", () =>
 test("the right guess is always among the cards; 簡單 has two, questions that say 這三個 keep all three", () => {
   const flips = new Set();
   const seenFirst = new Set();
+  const roads = new Set();
   everyRound((round, level) => {
     assert.equal(round.steps.length, explore.ROUND);
     assert.equal(new Set(round.steps.map((step) => step.id)).size, explore.ROUND);
@@ -82,10 +84,19 @@ test("the right guess is always among the cards; 簡單 has two, questions that 
         flips.add(`${step.flip}-${step.say.slice(0, 5)}-${step.right}`);
         assert.deepEqual(step.cards, ["left", "right"]);
       }
+      if (row.id === "map") {
+        // left, ahead, right of the park: the building that stands there is the answer.
+        const way = ["左轉", "一直往前走", "右轉"].findIndex((word) => step.say.includes(word));
+        assert.equal(step.right, step.places[way]);
+        assert.deepEqual([step.now, step.why], [row.nows[step.right], row.ways[way].why]);
+        assert.ok(step.why.startsWith(["左轉", "一直往前走", "右轉"][way]));
+        roads.add(`${way}-${step.right}`);
+      }
       if (row.id === "melon") seenFirst.add(step.cards.indexOf(step.right));
     });
   });
   assert.deepEqual([...flips].sort(), ["false-太陽在左邊-right", "true-太陽在右邊-left"]);
+  assert.equal(roads.size, 9, "every way to every building");
   assert.ok(seenFirst.size > 1, "the right card is not always in the same place");
 });
 
@@ -132,6 +143,8 @@ test("every guess gets the same reveal and nothing says it was wrong; a right on
   assert.deepEqual(explore.revealLines(step, false), ["西瓜浮起來了！", "大的不一定會沉，小的不一定會浮。"]);
   assert.deepEqual(explore.revealLines(step, true), ["西瓜浮起來了！", "你猜對了！", "大的不一定會沉，小的不一定會浮。"]);
   explore.lines().forEach((line) => assert.doesNotMatch(line, /錯|不對|答案不是/, line));
+  const map = explore.makeStep("map", explore.LEVELS[2], seeded(3));
+  assert.deepEqual(explore.revealLines(map, false), [map.now, map.why]);
   const order = explore.makeStep("butterfly", explore.LEVELS[2], seeded(1));
   assert.equal(explore.isRight(order, ["eggs", "caterpillar", "pupa", "butterfly"]), true);
   assert.equal(explore.isRight(order, ["eggs", "pupa", "caterpillar", "butterfly"]), false);
@@ -140,6 +153,15 @@ test("every guess gets the same reveal and nothing says it was wrong; a right on
 test("every line is recorded in HsiaoChen (TY: 你新增題目都要連錄音一起做完)", () => {
   const manifest = JSON.parse(read("audio/manifest.json"));
   explore.lines().forEach((line) => assert.ok(manifest.byText[line] && fs.existsSync(path.join(root, manifest.byText[line])), line));
+});
+
+test("four pictures to put in order lie two by two, so 困難 fits an iPhone SE too", () => {
+  const css = read("css/app.css");
+  assert.match(css, /\.ex-cards\.n2, \.ex-cards\.n4 \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/);
+  // header and the question 125 + places 12 + 18svh + 2px gaps, two rows of 17svh with 10px between, buttons 60.
+  const svh = 548 / 100;
+  assert.match(css, /\.ex-order\.n4 \.ex-card \{ height: min\(140px, 17svh\); \}/);
+  assert.ok(125 + 12 + 18 * svh + 8 + 2 * 17 * svh + 10 + 6 + 8 + 60 <= 548);
 });
 
 test("自動 goes up after two good rounds and down after a poor one", () => {

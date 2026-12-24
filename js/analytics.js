@@ -11,10 +11,10 @@
   const ENDPOINT = "https://txwludwjmknmowukiqyy.supabase.co/rest/v1/rpc/usage_report";
   const API_KEY = "sb_publishable_2JIo3-4mb5KcoQTZW4VZLg_CG6bsPw5";
   const VERSION = "2.0.0";
-  const KINDS = ["speech", "story", "zhuyin", "minigame", "english", "taigi", "math"];
+  const KINDS = ["speech", "story", "zhuyin", "minigame", "english", "taigi", "math", "explore"];
   // 說話練習's own areas all count as speech; story = 看圖說故事／聽故事再說, zhuyin = 認識注音,
   // minigame = the small games inside 說話練習, english = 學英文, taigi = 學台語 (TY 2026-12-24: 要算進去),
-  // math = 學數學 (TY 2026-12-24: 兩個都做).
+  // math = 學數學 (TY 2026-12-24: 兩個都做), explore = 小小探險家 (TY 2026-12-24: 一起加).
   const KIND_OF = {
     articulation: "speech",
     comprehension: "speech",
@@ -26,6 +26,7 @@
     english: "english",
     taigi: "taigi",
     math: "math",
+    explore: "explore",
   };
   const KEEP_DAYS = 7;
   const MAX_COUNT = 2000;
@@ -76,6 +77,7 @@
       p_english: n("english"),
       p_taigi: n("taigi"),
       p_math: n("math"),
+      p_explore: n("explore"),
     };
   }
 
@@ -139,7 +141,7 @@
           deviceId: state.deviceId,
           profileId,
           date,
-          counts: { speech: 0, story: 0, zhuyin: 0, minigame: 0, english: 0, taigi: 0, math: 0 },
+          counts: { speech: 0, story: 0, zhuyin: 0, minigame: 0, english: 0, taigi: 0, math: 0, explore: 0 },
           seen: {},
           change: 1,
           sent: 0,
@@ -204,13 +206,14 @@
       const change = day.change;
       const report = toReport(day);
       return post(report).then((response) => {
-        // A server without the english / taigi / math columns yet answers 404 (no such function):
+        // A server without the english / taigi / math / explore columns yet answers 404 (no such function):
         // send the four older counts so the row still goes out.
         if (response && response.status === 404) {
           const older = Object.assign({}, report);
           delete older.p_english;
           delete older.p_taigi;
           delete older.p_math;
+          delete older.p_explore;
           return post(older);
         }
         return response;
