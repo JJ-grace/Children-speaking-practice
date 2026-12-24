@@ -31,6 +31,8 @@
   const REWARDS = {
     cnt: ["xp", "coins", "coinsEarned", "coinsSpent", "care"],
     cmap: ["basket", "eggCare"],
+    // 每一格各自以最後改的為準（每隻寶寶的愛心）：兩台各餵一隻，兩隻的愛心都留著。
+    rmap: ["babyFull"],
     max: ["levelCelebrated"],
     set: ["stickers", "stuck", "shiny", "shinyStuck", "stickerPages", "ownedOutfits", "stamps", "capsules", "furniture", "rooms", "eggs", "hatched"],
     flags: ["granted"],
@@ -222,6 +224,12 @@
         });
         out[name] = box;
       });
+      REWARDS.rmap.forEach((name) => {
+        out[name] = {};
+        Object.keys(d.r).sort().forEach((key) => {
+          if (key.indexOf(`${name}:`) === 0) out[name][key.slice(name.length + 1)] = clone(d.r[key].v);
+        });
+      });
       REWARDS.max.forEach((name) => { out[name] = Math.max(1, Number(d.m[name]) || 1); });
       REWARDS.set.forEach((name) => { out[name] = Object.keys(d.s[name] || {}); });
       REWARDS.flags.forEach((name) => {
@@ -320,6 +328,13 @@
           const key = `${name}:${item}`;
           d.c[key] = d.c[key] || {};
           bump(d.c[key], dev, diff);
+        });
+      });
+      REWARDS.rmap.forEach((name) => {
+        // A box this device has not heard of says nothing about it, so nothing is wiped.
+        const mine = plain[name] && typeof plain[name] === "object" ? plain[name] : {};
+        Object.keys(mine).forEach((item) => {
+          if (canon(mine[item]) !== canon(current[name][item])) setReg(`${name}:${item}`, mine[item]);
         });
       });
       REWARDS.max.forEach((name) => {
