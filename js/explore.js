@@ -22,7 +22,9 @@
   //   all      the question counts its pictures, so 簡單 leaves none out
   //   fixed    the cards stay in this order (左 and 右)
   //   turn     the scene can be mirrored: what is asked then
+  //   ways     看地圖: what is asked and why for left, ahead and right; nows: what happened, by building
   const QUESTIONS = [
+    // 自然
     { id: "melon", theme: "浮沉", name: "西瓜和石頭", level: 1, layout: "three", say: "大西瓜和小石頭丟進水裡，誰會浮起來？", ask: "誰會浮起來？", guesses: ["melon", "stone", "none"], right: "melon", now: "西瓜浮起來了！", why: "大的不一定會沉，小的不一定會浮。" },
     { id: "orange", theme: "浮沉", name: "剝皮的柳丁", level: 2, layout: "two", say: "柳丁穿著皮會浮。把皮剝掉，再放進水裡，會怎麼樣？", ask: "把皮剝掉，會怎麼樣？", guesses: ["float", "sink"], right: "sink", now: "沒有皮的柳丁沉下去了！", why: "柳丁皮裡面有好多小空氣，像穿了救生衣。" },
     { id: "clay", theme: "浮沉", name: "黏土船", level: 3, layout: "three", say: "黏土球沉下去了。同一塊黏土，要怎麼捏才會浮起來？", ask: "怎麼捏才會浮起來？", guesses: ["long", "bowl", "balls"], right: "bowl", now: "捏成碗就浮起來了！", why: "碗中間空空的，可以推開好多水，水就把它托起來。" },
@@ -46,6 +48,30 @@
     { id: "scarf", theme: "冷和熱", name: "冰塊圍圍巾", level: 3, layout: "tall", say: "兩塊冰塊，一塊包上厚厚的圍巾，一塊沒有包。誰先變成水？", ask: "誰先變成水？", guesses: ["scarf", "bare"], right: "bare", now: "沒有包的先變成水了！", why: "圍巾不會自己變熱，它把外面的熱擋住了。" },
     { id: "green", theme: "顏色", name: "變出綠色", level: 2, layout: "three", say: "想畫綠色的樹，可是沒有綠色。要把哪兩個顏色混在一起？", ask: "哪兩個混在一起變綠色？", guesses: ["redyellow", "yellowblue", "redblue"], right: "yellowblue", now: "黃色加藍色，變成綠色了！", why: "紅色加黃色會變橘色，紅色加藍色會變紫色。" },
     { id: "phone", theme: "聲音", name: "紙杯電話", level: 2, layout: "rows", say: "用紙杯打電話，線要怎麼樣才聽得清楚？", ask: "怎麼樣才聽得清楚？", guesses: ["tight", "loose"], right: "tight", now: "線拉直就聽到了！", why: "線拉緊了，聲音才能沿著線跑過去。" },
+    // 社會
+    { id: "quake", theme: "地震", name: "地震了", level: 2, layout: "three", say: "你在教室裡，地震了。第一件事做什麼？", ask: "第一件事做什麼？", guesses: ["run", "table", "window"], right: "table", now: "躲到桌子下面，抓住桌腳！", why: "先趴下、躲好、抓穩，保護頭和脖子。" },
+    { id: "hurt", theme: "打電話", name: "阿公跌倒了", level: 2, layout: "two", say: "阿公跌倒受傷，站不起來。電話要打哪一個？", ask: "電話要打哪一個？", guesses: ["police", "ambulance"], right: "ambulance", now: "打 119！", why: "有人受傷或是失火，都打 119。" },
+    { id: "light", theme: "過馬路", name: "小綠人在閃", level: 2, layout: "rows", say: "你還站在路邊，小綠人開始一閃一閃。怎麼辦？", ask: "小綠人在閃，怎麼辦？", guesses: ["run", "wait", "mid"], right: "wait", now: "等下一次綠燈！", why: "一閃一閃是說時間快到了，還沒走就先等。" },
+    { id: "sign", theme: "看牌子", name: "小心的牌子", level: 2, layout: "tall", say: "哪一個牌子在說小心？", ask: "哪一個在說小心？", guesses: ["way", "no", "care"], right: "care", now: "是這個三角形的牌子！", why: "三角形是小心，紅色斜線是不可以。" },
+    { id: "lost", theme: "走失了", name: "找不到媽媽", level: 2, layout: "three", say: "在百貨公司找不到媽媽。先怎麼做？", ask: "找不到媽媽，先怎麼做？", guesses: ["escalator", "clerk", "stranger"], right: "clerk", now: "站在原地，請店員幫忙！", why: "你不亂跑，媽媽比較快找到你。" },
+    { id: "rice", theme: "從哪裡來", name: "稻子變成飯", level: 2, layout: "order", say: "稻子怎麼變成飯？排排看。", ask: "稻子怎麼變成飯？", order: ["plant", "husk", "rice", "bowl"], now: "稻子、稻穀、白米、一碗飯！", why: "稻穀脫掉外面的殼，磨一磨，才變成白米。" },
+    { id: "notrice", theme: "從哪裡來", name: "誰不是米做的", level: 3, layout: "tall", all: true, say: "這三個，誰不是米做的？", ask: "誰不是米做的？", guesses: ["niangao", "bun", "tangyuan"], right: "bun", now: "饅頭不是米做的！", why: "饅頭是麵粉做的，年糕和湯圓是米做的。" },
+    { id: "tofu", theme: "從哪裡來", name: "豆腐是誰變的", level: 2, layout: "three", say: "白白的豆腐是誰變的？", ask: "豆腐是誰變的？", guesses: ["milk", "bean", "rice"], right: "bean", now: "是黃豆變的！", why: "黃豆磨成豆漿，再變成一塊一塊的豆腐。" },
+    { id: "boats", theme: "節日", name: "艾草和龍舟", level: 1, layout: "three", say: "門口掛著艾草，河上有人划龍舟。大家會吃什麼？", ask: "大家會吃什麼？", guesses: ["mooncake", "zongzi", "tangyuan"], right: "zongzi", now: "大家會吃粽子！", why: "這是端午節，要吃粽子。" },
+    { id: "year", theme: "節日", name: "節日排一排", level: 3, layout: "order", say: "從過年開始，誰先誰後？", ask: "從過年開始，排一排", order: ["newyear", "dragon", "moon"], now: "過年、端午節、中秋節！", why: "先過年，再端午節，最後是中秋節。" },
+    { id: "beast", theme: "節日", name: "年獸來了", level: 1, layout: "three", say: "故事裡的年獸來了！用什麼可以把牠嚇跑？", ask: "用什麼把年獸嚇跑？", guesses: ["candy", "flower", "firecrackers"], right: "firecrackers", now: "鞭炮把年獸嚇跑了！", why: "故事裡說，年獸怕紅色、怕火，也怕很大的聲音。" },
+    { id: "paper", theme: "環保", name: "不能回收的紙", level: 3, layout: "tall", all: true, say: "這三個都是紙。哪一個不可以回收？", ask: "哪一個不可以回收？", guesses: ["newspaper", "tissue", "box"], right: "tissue", now: "用過的衛生紙不可以回收！", why: "用過的衛生紙髒了，不能再變成新的紙。" },
+    { id: "bags", theme: "環保", name: "誰的垃圾最少", level: 1, layout: "three", say: "去市場買蘋果，用誰裝，垃圾最少？", ask: "用誰裝，垃圾最少？", guesses: ["plastic", "tote", "paper"], right: "tote", now: "用家裡帶來的布袋！", why: "布袋用完帶回家，下次還可以用。" },
+    { id: "hot", theme: "夏天", name: "太陽好大", level: 2, layout: "three", say: "太陽好大，在外面玩到頭暈暈。先做什麼？", ask: "頭暈暈，先做什麼？", guesses: ["sun", "play", "shade"], right: "shade", now: "去涼涼有風的地方！", why: "先離開太陽，再告訴大人。" },
+    { id: "mosquito", theme: "夏天", name: "蚊子生蛋", level: 2, layout: "three", say: "下過雨，蚊子要生蛋。牠會去哪裡？", ask: "蚊子會去哪裡生蛋？", guesses: ["leaf", "pot", "sand"], right: "pot", now: "去花盆下面的積水！", why: "蚊子的寶寶住在水裡，把積水倒掉就不會有了。" },
+    // The buildings stand somewhere else each time, and the way goes left, ahead or right.
+    { id: "map", theme: "看地圖", name: "看地圖走走看", level: 3, layout: "map", say: "從家裡走到公園，再右轉，會走到哪裡？", ask: "會走到哪裡？", guesses: ["school", "post", "library"], right: "library", now: "走到圖書館了！", why: "右轉，就是往右手這一邊走。",
+      ways: [
+        { say: "從家裡走到公園，再左轉，會走到哪裡？", why: "左轉，就是往左手這一邊走。" },
+        { say: "從家裡走到公園，再一直往前走，會走到哪裡？", why: "一直往前走，不用轉彎。" },
+        { say: "從家裡走到公園，再右轉，會走到哪裡？", why: "右轉，就是往右手這一邊走。" },
+      ],
+      nows: { school: "走到學校了！", post: "走到郵局了！", library: "走到圖書館了！" } },
   ];
   const KEYS = QUESTIONS.map((row) => row.id);
   const byId = (id) => QUESTIONS.find((row) => row.id === id) || null;
@@ -73,6 +99,7 @@
     QUESTIONS.forEach((row) => {
       out.push(row.say, row.now, row.why);
       if (row.turn) out.push(row.turn.say);
+      if (row.ways) out.push(...row.ways.map((way) => way.say), ...row.ways.map((way) => way.why), ...Object.values(row.nows));
     });
     return Array.from(new Set(out));
   }
@@ -111,19 +138,29 @@
   // One question as it is played: which cards, in what order, mirrored or not.
   function makeStep(id, level, rand) {
     const row = byId(id);
+    const told = { now: row.now, why: row.why };
     if (row.order) {
       const given = level.given;
-      return { id, theme: row.theme, layout: "order", say: row.say, ask: row.ask, order: row.order, given, cards: shuffle(row.order.slice(given), rand), right: row.order.join(), flip: false };
+      return { id, theme: row.theme, ...told, layout: "order", say: row.say, ask: row.ask, order: row.order, given, cards: shuffle(row.order.slice(given), rand), right: row.order.join(), flip: false };
     }
     const flip = Boolean(row.turn) && rand() < 0.5;
-    const say = flip ? row.turn.say : row.say;
-    const right = flip ? row.turn.right : row.right;
+    let say = flip ? row.turn.say : row.say;
+    let right = flip ? row.turn.right : row.right;
+    let places;
+    if (row.ways) {
+      places = shuffle(row.guesses, rand);
+      const way = Math.floor(rand() * 3);
+      right = places[way];
+      say = row.ways[way].say;
+      told.now = row.nows[right];
+      told.why = row.ways[way].why;
+    }
     let cards = row.guesses.slice();
     if (!row.all && cards.length > level.guesses) {
       const wrong = shuffle(cards.filter((name) => name !== right), rand).slice(0, level.guesses - 1);
       cards = cards.filter((name) => name === right || wrong.includes(name));
     }
-    return { id, theme: row.theme, layout: row.layout, say, ask: row.ask, cards: row.fixed ? cards : shuffle(cards, rand), right, flip };
+    return { id, theme: row.theme, ...told, layout: row.layout, say, ask: row.ask, cards: row.fixed ? cards : shuffle(cards, rand), right, flip, places };
   }
 
   // state: { met, times (played.times) }
@@ -139,14 +176,13 @@
     const n = step.cards.length;
     if (step.layout === "tall") return n === 2 ? "tall2" : "tall";
     if (step.layout === "rows") return n === 2 ? "rows2" : "rows3";
-    if (step.layout === "order") return "order";
+    if (step.layout === "order" || step.layout === "map") return step.layout;
     return n === 2 ? "two" : "three";
   }
 
   // What is said with the reveal: what happened, and why. LINES.look comes before it.
   function revealLines(step, own) {
-    const row = byId(step.id);
-    return [row.now].concat(own ? LINES.guessed : [], row.why);
+    return [step.now].concat(own ? LINES.guessed : [], step.why);
   }
   const isRight = (step, guess) => (Array.isArray(guess) ? guess.join() : String(guess)) === step.right;
 
