@@ -426,12 +426,12 @@ test("the same child learns on two devices: 注音、英文、台語 lists are p
   a.store.setActive(kid.id);
   const ma = a.store.loadMeta();
   ma.englishMet = ["A", "B", "C"]; ma.englishKnown = ["A"]; ma.zhuyinKnown = ["ㄅ"]; ma.zhuyinWords = ["apple"];
-  ma.taigi = { next: "animals", fruits: ["蘋果"], animals: [], family: [], numbers: [] };
+  ma.taigi = { next: "animals", fruits: ["蘋果"], animals: [], family: [], numbers: [], veg: ["芋仔"], nature2: ["火"] };
   a.store.saveMeta(ma);
   b.store.setActive(kid.id);
   const mb = b.store.loadMeta();
   mb.englishMet = ["A", "D"]; mb.englishKnown = ["D"]; mb.zhuyinKnown = ["ㄆ"]; mb.zhuyinWords = ["cat"];
-  mb.taigi = { next: "fruits", fruits: ["香蕉"], animals: ["狗"], family: [], numbers: [] };
+  mb.taigi = { next: "fruits", fruits: ["香蕉"], animals: ["狗"], family: [], numbers: [], veg: ["香菇"] };
   b.store.saveMeta(mb);
 
   await a.sync.syncNow();
@@ -446,6 +446,10 @@ test("the same child learns on two devices: 注音、英文、台語 lists are p
     assert.deepEqual(m.zhuyinWords.slice().sort(), ["apple", "cat"]);
     assert.deepEqual(m.taigi.fruits.slice().sort(), ["蘋果", "香蕉"]);
     assert.deepEqual(m.taigi.animals, ["狗"]);
+    // Every group's list, the 28 later ones too (a mixed round adds to any of them).
+    assert.deepEqual(m.taigi.veg.slice().sort(), ["芋仔", "香菇"]);
+    assert.deepEqual(m.taigi.nature2, ["火"]);
+    assert.equal(typeof m.taigi.next, "string");
   }
 });
 

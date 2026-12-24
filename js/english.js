@@ -9,8 +9,9 @@
   // 小朋友立場設計流程，目前的太難了」「選哪個字母開頭是這個圖片也太難，小朋友根本還沒學會單字」;
   // he picked 「照改，Jenny念Y加曉臻」). Every question is asked in Chinese by the pet (HsiaoChen);
   // Jenny (en-US) says only what is being learned: the letter or the number.
-  // A round is 3 letters in ABC order, or 3 numbers in 1–10 order (letters and numbers take
-  // turns): meet each one (這是 A，跟我說 A), find each one (A 在哪裡？), then say each one.
+  // 簡單: a round is 3 letters in ABC order, or 3 numbers in 1–10 order (letters and numbers take
+  // turns). 中等 and 困難 mix letters and numbers at random in one round (TY, 2026-12-24:
+  // 「難度變難後，題目可以混著出嗎 就是不是同一組的也全部亂數出」). Meet each one (這是 A，跟我說 A), find each one (A 在哪裡？), then say each one.
   // The level is a parent's pick, 自動 by default (like 認識注音): 簡單 2 cards, 中等 3,
   // 困難 4 cards that look alike (or the numbers next to it) and 找小寫 / 數一數.
   // English is keyed "en:<text>" in audio/manifest.json, so it never mixes with a Chinese line.
@@ -50,9 +51,10 @@
   };
 
   const LEVELS = [
-    { id: 1, name: "簡單", meet: true, cards: 2, showAt: 2, extra: "" },
-    { id: 2, name: "中等", meet: true, cards: 3, showAt: 2, extra: "" },
-    { id: 3, name: "困難", meet: false, cards: 4, showAt: 3, extra: "alike" },
+    { id: 1, name: "簡單", mixed: false, meet: true, cards: 2, showAt: 2, extra: "" },
+    { id: 2, name: "中等", mixed: true, fresh: 2, meet: true, cards: 3, showAt: 2, extra: "" },
+    // 困難 meets only the ones the child has not met yet.
+    { id: 3, name: "困難", mixed: true, fresh: 1, meet: false, cards: 4, showAt: 3, extra: "alike" },
   ];
   const LEVELS_BY_ID = {};
   LEVELS.forEach((level) => { LEVELS_BY_ID[level.id] = level; });
@@ -83,6 +85,8 @@
     tap: "按下麥克風，說給我聽。",
     done: "這一組字母學會了！你好棒！",
     doneNum: "這一組數字學會了！你好棒！",
+    startMixed: "這次字母和數字混著玩！",
+    doneMixed: "這一輪英文完成了！你好棒！",
   };
 
   // What Jenny says: only the letter (A) or the number (three).
@@ -125,7 +129,28 @@
     return { id: kind, deck: kind, syms };
   }
 
-  // Letters and numbers take turns.
+  // 中等 and 困難: one letter, one number and one of either, at random. `fresh` of them are new,
+  // the rest were met before. `avoid` is the round before, so 再玩一次 brings others.
+  function pickMixed(levelId, met, rng, avoid) {
+    const level = levelOf(levelId);
+    const seen = new Set(Array.isArray(met) ? met : []);
+    const last = Array.isArray(avoid) ? avoid : [];
+    const every = LETTERS.concat(NUMBER_SYMS);
+    const kinds = shuffle([(sym) => !isNumber(sym), isNumber, () => true], rng);
+    const syms = [];
+    kinds.forEach((fits, index) => {
+      const wantNew = index < level.fresh;
+      const pool = shuffle(every.filter((sym) => fits(sym) && !syms.includes(sym) && !last.includes(sym)), rng);
+      syms.push(pool.find((sym) => seen.has(sym) !== wantNew) || pool[0]);
+    });
+    return { id: "mixed", deck: "mixed", syms: shuffle(syms, rng), met: syms.filter((sym) => seen.has(sym)) };
+  }
+
+  function nextRound(levelId, deck, met, known, rng, avoid) {
+    return levelOf(levelId).mixed ? pickMixed(levelId, met, rng, avoid) : pickRound(deck, met, known, rng);
+  }
+
+  // Letters and numbers take turns (簡單).
   function nextDeck(deck) {
     return deck === "numbers" ? "letters" : "numbers";
   }
@@ -176,12 +201,14 @@
   // 中等 numbers also count (數一數) in place of finding.
   function steps(round, levelId, rng) {
     const level = levelOf(levelId);
-    const numbers = round.deck === "numbers";
+    const mixed = round.deck === "mixed";
+    const seen = round.met || [];
     const out = [];
-    if (level.meet) round.syms.forEach((sym) => out.push({ type: "meet", sym }));
+    round.syms.forEach((sym) => { if (level.meet || (mixed && !seen.includes(sym))) out.push({ type: "meet", sym }); });
     let last = out.length ? out[out.length - 1].sym : "";
-    const part = (type) => {
+    const part = (kindOf) => {
       order(round.syms, rng, last).forEach((sym) => {
+        const type = kindOf(sym);
         if (type === "find") out.push({ type, sym, cards: findCards(sym, round, level, rng) });
         else if (type === "case") out.push({ type, sym, right: sym.toLowerCase(), cards: caseCards(sym, level, rng) });
         else if (type === "count") out.push({ type, sym, item: shuffle(COUNT_ITEMS, rng)[0], cards: countCards(sym, level, rng) });
@@ -189,10 +216,11 @@
         last = sym;
       });
     };
-    if (level.id === 1) part("find");
-    if (level.id === 2) part(numbers ? "count" : "find");
-    if (level.id === 3) { part("find"); part(numbers ? "count" : "case"); }
-    part("say");
+    if (level.id === 1) part(() => "find");
+    if (level.id === 2) part((sym) => (isNumber(sym) ? "count" : "find"));
+    if (level.id === 3) { part(() => "find"); part((sym) => (isNumber(sym) ? "count" : "case")); }
+    part(() => "say");
+    if (mixed) out.forEach((step) => { step.mixed = true; });
     return out;
   }
 
@@ -210,7 +238,14 @@
   // The line at the very start of a round.
   function partLead(prev, step) {
     if (!step || prev) return "";
+    if (step.mixed) return LINES.startMixed;
     return isNumber(step.sym) ? LINES.startNumbers : LINES.startLetters;
+  }
+
+  // The line at the end of a round.
+  function doneLine(round) {
+    if (round.deck === "mixed") return LINES.doneMixed;
+    return round.deck === "numbers" ? LINES.doneNum : LINES.done;
   }
 
   // 再聽一次.
@@ -325,7 +360,7 @@
   return {
     EN, en, LETTERS, SYMBOLS, NUMBERS, NUMBER_SYMS, COUNT_ITEMS, BY_SYM, CARD_PICS, ALIKE, LOWER_ALIKE,
     LEVELS, levelOf, LINES, ROUND, isNumber, sayOf, letterLine, lines, englishLines, shuffle,
-    pickRound, nextDeck, nearNumbers, findCards, caseCards, countCards, steps, stepPrompt, partLead,
+    pickRound, pickMixed, nextRound, doneLine, nextDeck, nearNumbers, findCards, caseCards, countCards, steps, stepPrompt, partLead,
     againLines, judgeSay, respond, pick, pickCase, pickCount, stars, roundScore, nextAutoLevel, addRound, words,
   };
 });

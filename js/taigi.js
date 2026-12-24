@@ -450,6 +450,43 @@
   const BY_KEY = {};
   DECK_ORDER.forEach((id) => DECKS[id].items.forEach((entry) => { BY_KEY[`${id}:${entry.key}`] = entry; }));
   const item = (deck, key) => BY_KEY[`${deck}:${key}`] || null;
+  // A 台語 word is in one deck only, so a mixed round finds a card by its key alone.
+  const BY_WORD = {};
+  Object.values(BY_KEY).forEach((entry) => { BY_WORD[entry.key] = entry; });
+  const word = (key) => BY_WORD[key] || null;
+
+  // The level (TY, 2026-12-24: 「難度變難後，題目可以混著出嗎 就是不是同一組的也全部亂數出」), a
+  // parent's pick, 自動 by default, like 認識注音 and 學英文. 簡單 keeps to one deck a round.
+  // 中等 and 困難 draw at random from every deck: `fresh` of the three cards are new, the rest
+  // were met before. A card not met yet is always shown and heard before it is asked; 困難 asks
+  // the ones met before straight away.
+  const LEVELS = [
+    { id: 1, name: "簡單", mixed: false, cards: 3, meetAll: true },
+    { id: 2, name: "中等", mixed: true, cards: 3, meetAll: true, fresh: 2 },
+    { id: 3, name: "困難", mixed: true, cards: 4, meetAll: false, fresh: 1 },
+  ];
+  const levelOf = (id) => LEVELS.find((level) => level.id === Number(id)) || LEVELS[0];
+
+  // Decks about the same kind of thing. A mixed round takes its cards from different themes, and
+  // a wrong picture never comes from another deck of the answer's theme (小鳥 beside 燕子).
+  const THEMES = [
+    ["fruits", "fruit2", "fruit3", "veg", "veg2"], ["animals", "zoo", "birds", "bugs", "sea", "wild"],
+    ["family", "people"], ["body", "body2"], ["vehicles", "ride2"], ["food", "snack", "snack2"],
+    ["home", "house2", "house3"], ["clothes", "wear2"], ["nature", "nature2"],
+  ];
+  const themeOf = (deck) => {
+    const at = THEMES.findIndex((decks) => decks.includes(deck));
+    return at < 0 ? deck : THEMES[at][0];
+  };
+  // Pictures that could both be the answer: one 台語 word inside the other (牛 and 水牛, 花 and
+  // 花瓶), or two pictures that show the same thing.
+  const SAME_PICTURE = ["火 蠟燭", "冊 課本", "冊 字典", "冊 圖書館", "飛行機 機場", "便所 衛生紙", "海 船", "海 帆船", "水 河", "水 海",
+    "廚子 圍軀裙", "學生 幼稚園"].map((pair) => pair.split(" "));
+  const core = (key) => key.replace(/仔/g, "") || key;
+  function clash(a, b) {
+    return a !== b && (core(a).includes(core(b)) || core(b).includes(core(a))
+      || SAME_PICTURE.some((pair) => pair.includes(a) && pair.includes(b)));
+  }
 
   // What the pet says in Chinese (HsiaoChen, like every other line).
   const LINES = {
@@ -474,6 +511,8 @@
     tap: "按下麥克風，說給我聽。",
     effort: "你很努力囉！我們看下一個。",
     done: "這一組台語學會了！你好棒！",
+    startMixed: "這次混著玩，什麼台語都有喔！",
+    doneMixed: "這一輪台語完成了！你好棒！",
   };
   MORE_DECKS.forEach(([id, , say]) => { LINES[`start_${id}`] = `我們來學${say}的台語。先聽一聽。`; });
   const START = {
@@ -537,10 +576,35 @@
     return { deck: deck.id, keys: cards.map((entry) => entry.key), fresh: cards.filter((entry) => !met.has(entry.key)).length };
   }
 
+  // 中等 and 困難: three cards at random from every deck, each of another theme. `avoid` is the
+  // round before, so 再玩一次 brings other cards. `next` stays where it was, for 簡單.
+  function pickMixed(progress, levelId, rand, avoid) {
+    const level = levelOf(levelId);
+    const p = cleanProgress(progress);
+    const met = new Set(DECK_ORDER.flatMap((deck) => p[deck]));
+    const last = Array.isArray(avoid) ? avoid : [];
+    const every = shuffle(Object.keys(BY_WORD), rand);
+    const isNew = (key) => !met.has(key);
+    const keys = [];
+    const take = (list, upTo) => list.forEach((key) => {
+      if (keys.length >= upTo || keys.includes(key) || last.includes(key)) return;
+      if (keys.some((k) => themeOf(word(k).deck) === themeOf(word(key).deck) || clash(k, key))) return;
+      keys.push(key);
+    });
+    take(every.filter((key) => !isNew(key)), PER_ROUND - level.fresh);
+    take(every.filter(isNew), PER_ROUND);
+    take(every, PER_ROUND);
+    return { deck: "mixed", keys: shuffle(keys, rand), fresh: keys.filter(isNew).length };
+  }
+
+  function nextRound(progress, levelId, rand, avoid) {
+    return levelOf(levelId).mixed ? pickMixed(progress, levelId, rand, avoid) : pickRound(progress, rand);
+  }
+
   // Three pictures to tap from: the answer and two others of the same deck.
   function findChoices(deck, key, roundKeys, metKeys, rand) {
     const items = DECKS[deck].items;
-    const others = (list) => shuffle(list.filter((k) => k !== key), rand);
+    const others = (list) => shuffle(list.filter((k) => k !== key && !clash(k, key)), rand);
     const pool = [];
     others(roundKeys).concat(others(metKeys || []), others(items.map((entry) => entry.key))).forEach((k) => {
       if (!pool.includes(k) && pool.length < 2) pool.push(k);
@@ -548,15 +612,36 @@
     return shuffle([key].concat(pool), rand);
   }
 
-  // meet each card, find each card, say each card; find and say come in a new order.
-  function steps(round, progress, rand) {
-    const p = cleanProgress(progress);
-    const met = p[round.deck];
-    const out = round.keys.map((key) => ({ type: "meet", deck: round.deck, key }));
-    shuffle(round.keys, rand).forEach((key) => {
-      out.push({ type: "find", deck: round.deck, key, cards: findChoices(round.deck, key, round.keys, met, rand) });
+  // The pictures of a mixed round: the answer, one of its own deck when there are four (困難),
+  // then the round's others, then cards met before, then any, all of other themes.
+  function mixedChoices(key, round, progress, levelId, rand) {
+    const n = levelOf(levelId).cards;
+    const mine = word(key).deck;
+    const met = DECK_ORDER.flatMap((deck) => progress[deck]);
+    const cards = [key];
+    const add = (list, upTo) => shuffle(list, rand).forEach((k) => {
+      if (cards.length < upTo && !cards.includes(k) && !clash(k, key)) cards.push(k);
     });
-    shuffle(round.keys, rand).forEach((key) => out.push({ type: "say", deck: round.deck, key }));
+    const far = (list) => list.filter((k) => themeOf(word(k).deck) !== themeOf(mine));
+    if (n > 3) add(DECKS[mine].items.map((entry) => entry.key), 2);
+    add(far(round.keys), n);
+    add(far(met), n);
+    add(far(Object.keys(BY_WORD)), n);
+    return shuffle(cards, rand);
+  }
+
+  // meet each card, find each card, say each card; find and say come in a new order.
+  // 困難 meets only the cards not met before.
+  function steps(round, progress, rand, levelId) {
+    const p = cleanProgress(progress);
+    const mixed = round.deck === "mixed";
+    const level = levelOf(levelId);
+    const step = (type, key, more) => Object.assign({ type, deck: mixed ? word(key).deck : round.deck, key }, mixed ? { mixed } : {}, more);
+    const out = round.keys.filter((key) => !mixed || level.meetAll || !p[word(key).deck].includes(key)).map((key) => step("meet", key));
+    shuffle(round.keys, rand).forEach((key) => {
+      out.push(step("find", key, { cards: mixed ? mixedChoices(key, round, p, level.id, rand) : findChoices(round.deck, key, round.keys, p[round.deck], rand) }));
+    });
+    shuffle(round.keys, rand).forEach((key) => out.push(step("say", key)));
     return out;
   }
 
@@ -564,9 +649,10 @@
   function stepLines(prev, step) {
     const entry = item(step.deck, step.key);
     const lead = [];
-    if (!prev) lead.push(START[step.deck]);
-    else if (prev.type !== step.type && step.type === "find") lead.push(LINES.toFind);
-    else if (prev.type !== step.type && step.type === "say") lead.push(LINES.toSay);
+    if (!prev) lead.push(step.mixed ? LINES.startMixed : START[step.deck]);
+    if (!prev && step.type === "find") lead.push(LINES.toFind);
+    else if (prev && prev.type !== step.type && step.type === "find") lead.push(LINES.toFind);
+    else if (prev && prev.type !== step.type && step.type === "say") lead.push(LINES.toSay);
     if (step.type === "meet") return lead.concat(cardLines(entry));
     return lead.concat([sayLine(entry)]);
   }
@@ -613,13 +699,43 @@
 
   function finishRound(progress, round) {
     const p = cleanProgress(progress);
+    // A mixed round keeps each card in its own deck; the next deck of 簡單 does not move.
+    if (round.deck === "mixed") return round.keys.reduce((out, key) => (word(key) ? meetCard(out, word(key).deck, key) : out), p);
     const met = p[round.deck].slice();
     round.keys.forEach((key) => { if (!met.includes(key)) met.push(key); });
     const nextIndex = (DECK_ORDER.indexOf(round.deck) + 1) % DECK_ORDER.length;
     return Object.assign({}, p, { [round.deck]: met, next: DECK_ORDER[nextIndex] });
   }
 
+  // 自動, the same rule as 認識注音 and 學英文 (up at 80% first-try answers, down under 40%). Only
+  // the taps count: iPhone cannot tell whether the 台語 was said right. A round has just three,
+  // so the two rounds that move a level up are counted together (5 of 6 is enough).
+  const AUTO_UP = 0.8;
+  const AUTO_DOWN = 0.4;
+  const AUTO_KEEP = 10;
+  function roundScore(log, levelId) {
+    const rows = (log || []).filter((row) => row && row.type === "find");
+    return { level: levelOf(levelId).id, right: rows.filter((row) => row.own).length, total: rows.length };
+  }
+  function nextAutoLevel(current, rounds) {
+    const level = levelOf(current).id;
+    const list = Array.isArray(rounds) ? rounds : [];
+    const rate = (rows) => {
+      const total = rows.reduce((sum, row) => sum + row.total, 0);
+      return total ? rows.reduce((sum, row) => sum + row.right, 0) / total : 0;
+    };
+    const latest = list[list.length - 1];
+    if (latest && latest.level === level && level > 1 && rate([latest]) < AUTO_DOWN) return level - 1;
+    const lastTwo = list.slice(-2);
+    if (level < 3 && lastTwo.length === 2 && lastTwo.every((row) => row.level === level) && rate(lastTwo) >= AUTO_UP) return level + 1;
+    return level;
+  }
+  function addRound(rounds, score) {
+    return (Array.isArray(rounds) ? rounds : []).concat([score]).slice(-AUTO_KEEP);
+  }
+
   return {
+    LEVELS, levelOf, themeOf, clash, word, pickMixed, nextRound, mixedChoices, roundScore, nextAutoLevel, addRound,
     TW, tw, CREDIT, FRUITS, ANIMALS, FAMILY, NUMBERS, BODY, COLORS, VEHICLES, ZOO, FOOD, HOME, CLOTHES, NATURE, MORE, DECKS, DECK_ORDER, PER_ROUND, LINES, FIND_PRAISE, SAY_PRAISE, SAY_TRIES,
     item, cardLines, sayLine, lines, taigiClips, cleanProgress, pickRound, findChoices,
     steps, stepLines, judgeSay, respond, pick, meetCard, finishRound,

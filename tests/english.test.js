@@ -158,3 +158,50 @@ test("a parent sets the level for 學英文 like 認識注音; progress is kept 
   ["englishLevelPick", "englishAuto", "englishRounds", "englishKnown", "englishMet", "englishNext"].forEach((key) => assert.match(store, new RegExp(`${key}:`), key));
 });
 
+
+// TY 2026-12-24: 「難度變難後，題目可以混著出嗎 就是不是同一組的也全部亂數出」.
+test("中等 and 困難 mix letters and numbers at random in one round; 簡單 keeps to one kind in order", () => {
+  assert.deepEqual(english.nextRound(1, "letters", [], []).syms, ["A", "B", "C"]);
+  assert.deepEqual(english.nextRound(1, "numbers", ["1", "2", "3"], []).syms, ["4", "5", "6"]);
+  const met = ["A", "B", "C", "D", "1", "2", "3", "4"];
+  [2, 3].forEach((level) => {
+    const all = new Set();
+    let last = [];
+    for (let i = 0; i < 400; i += 1) {
+      const round = english.nextRound(level, "letters", met, [], null, last);
+      assert.equal(round.deck, "mixed");
+      assert.equal(new Set(round.syms).size, 3);
+      const numbers = round.syms.filter((sym) => english.isNumber(sym)).length;
+      assert.ok(numbers === 1 || numbers === 2, round.syms.join());
+      assert.equal(round.syms.filter((sym) => !met.includes(sym)).length, level === 2 ? 2 : 1);
+      assert.ok(!round.syms.some((sym) => last.includes(sym)), "not the same ones as the round before");
+      last = round.syms;
+      round.syms.forEach((sym) => all.add(sym));
+      const steps = english.steps(round, level);
+      const kinds = (sym) => steps.filter((s) => s.sym === sym).map((s) => s.type).join();
+      round.syms.forEach((sym) => {
+        const num = english.isNumber(sym);
+        const ask = level === 2 ? (num ? "count" : "find") : (num ? "find,count" : "find,case");
+        const meet = level === 2 || !met.includes(sym) ? "meet," : "";
+        assert.equal(kinds(sym), `${meet}${ask},say`, `${sym} at ${level}`);
+      });
+      steps.filter((s) => s.cards).forEach((s) => assert.equal(new Set(s.cards).size, level === 2 ? 3 : 4));
+      assert.ok(steps.every((s) => ["meet", "find", "case", "count", "say"].includes(s.type)), "no 看圖找字母");
+    }
+    assert.equal(all.size, 36, "every letter and number comes up");
+  });
+  const fresh = english.nextRound(3, "letters", [], []);
+  assert.equal(english.steps(fresh, 3).filter((s) => s.type === "meet").length, 3, "none is asked before it is shown");
+  const done = english.nextRound(3, "letters", english.LETTERS.concat(english.NUMBER_SYMS), []);
+  assert.equal(english.steps(done, 3).filter((s) => s.type === "meet").length, 0);
+});
+
+test("a mixed round's opening and ending are its own, and recorded", () => {
+  const steps = english.steps(english.nextRound(2, "letters", [], []), 2);
+  assert.equal(english.partLead(null, steps[0]), "這次字母和數字混著玩！");
+  assert.equal(english.partLead(steps[0], steps[1]), "");
+  assert.equal(english.doneLine({ deck: "mixed" }), "這一輪英文完成了！你好棒！");
+  assert.equal(english.doneLine({ deck: "numbers" }), english.LINES.doneNum);
+  const said = JSON.parse(fs.readFileSync(path.join(repo, "audio", "manifest.json"), "utf8")).byText;
+  [english.LINES.startMixed, english.LINES.doneMixed].forEach((line) => assert.ok(said[line], line));
+});

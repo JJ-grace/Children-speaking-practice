@@ -49,10 +49,11 @@
 
   // What a child has met or learned in 認識注音, 學英文 and 學台語: lists that only grow. Two
   // devices' lists are put together (kept in the doc's s part as "meta:<key>" or
-  // "meta:<key>.<field>"), so one device's progress never covers the other's. The rest of
+  // "meta:<key>.<field>"), so one device's progress never covers the other's. 學台語 keeps one
+  // list per deck: every list in it counts, so a new deck needs nothing here. The rest of
   // meta (settings, levels, the last rounds' scores) stays last-change-wins.
   const META_LISTS = ["zhuyinKnown", "zhuyinWords", "englishKnown", "englishMet"];
-  const META_LIST_FIELDS = { taigi: ["fruits", "animals", "family", "numbers"] };
+  const META_LIST_BOXES = ["taigi"];
 
   // ---------- small helpers ----------
 
@@ -247,9 +248,10 @@
         const next = joined(out[key], `meta:${key}`);
         if (next !== undefined) out[key] = next;
       });
-      Object.keys(META_LIST_FIELDS).forEach((key) => {
-        META_LIST_FIELDS[key].forEach((field) => {
-          const name = `meta:${key}.${field}`;
+      META_LIST_BOXES.forEach((key) => {
+        const head = `meta:${key}.`;
+        Object.keys(d.s).filter((name) => name.startsWith(head)).sort().forEach((name) => {
+          const field = name.slice(head.length);
           if (!Object.keys(d.s[name] || {}).length) return;
           const box = out[key] && typeof out[key] === "object" && !Array.isArray(out[key]) ? out[key] : {};
           out[key] = Object.assign({}, box, { [field]: joined(box[field], name) });
@@ -350,10 +352,10 @@
         });
       };
       META_LISTS.forEach((key) => addAll(plain[key], `meta:${key}`));
-      Object.keys(META_LIST_FIELDS).forEach((key) => {
+      META_LIST_BOXES.forEach((key) => {
         const box = plain[key];
         if (!box || typeof box !== "object" || Array.isArray(box)) return;
-        META_LIST_FIELDS[key].forEach((field) => addAll(box[field], `meta:${key}.${field}`));
+        Object.keys(box).forEach((field) => addAll(box[field], `meta:${key}.${field}`));
       });
       return d;
     }

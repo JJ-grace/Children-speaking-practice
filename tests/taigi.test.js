@@ -157,3 +157,148 @@ test("能做的都做 (TY, 2026-12-24): every other picture word with a dictiona
   assert.equal(lo("火"), "hué");
   assert.equal(lo("樹"), "tshiū");
 });
+
+// TY 2026-12-24: 「難度變難後，題目可以混著出嗎 就是不是同一組的也全部亂數出」.
+const themes = (keys) => new Set(keys.map((key) => taigi.themeOf(taigi.word(key).deck)));
+const progressOf = (n) => {
+  let p = taigi.cleanProgress(null);
+  for (let i = 0; i < n; i += 1) p = taigi.finishRound(p, taigi.pickRound(p));
+  return p;
+};
+
+test("簡單 keeps to one group a round; 中等 and 困難 draw at random from every group", () => {
+  const p = progressOf(4);
+  const easy = taigi.nextRound(p, 1);
+  assert.equal(easy.deck, "body");
+  assert.deepEqual(easy.keys, ["頭毛", "目睭", "鼻"]);
+  const met = new Set(taigi.DECK_ORDER.flatMap((deck) => p[deck]));
+  [2, 3].forEach((level) => {
+    const decks = new Set();
+    for (let i = 0; i < 400; i += 1) {
+      const round = taigi.nextRound(p, level);
+      assert.equal(round.deck, "mixed");
+      assert.equal(new Set(round.keys).size, 3);
+      assert.equal(themes(round.keys).size, 3, round.keys.join());
+      assert.equal(round.keys.filter((key) => !met.has(key)).length, level === 2 ? 2 : 1, "new cards");
+      round.keys.forEach((key) => decks.add(taigi.word(key).deck));
+    }
+    assert.equal(decks.size, taigi.DECK_ORDER.length, `level ${level} reaches all 32 groups`);
+  });
+});
+
+test("a mixed round at the two ends: nothing met yet, and everything met; the last round does not come back", () => {
+  const none = taigi.nextRound(null, 3);
+  assert.equal(none.keys.length, 3);
+  assert.equal(none.fresh, 3);
+  assert.equal(taigi.steps(none, null, null, 3).filter((s) => s.type === "meet").length, 3, "none is asked before it is shown");
+  let full = taigi.cleanProgress(null);
+  taigi.DECK_ORDER.forEach((deck) => taigi.DECKS[deck].items.forEach((entry) => { full = taigi.meetCard(full, deck, entry.key); }));
+  let last = [];
+  for (let i = 0; i < 60; i += 1) {
+    const round = taigi.nextRound(full, 2 + (i % 2), null, last);
+    assert.equal(round.keys.length, 3);
+    assert.ok(!round.keys.some((key) => last.includes(key)));
+    last = round.keys;
+  }
+});
+
+test("mixed steps: a word not met is always shown first; 中等 3 pictures, 困難 4; 困難 asks met words straight away", () => {
+  const p = progressOf(6);
+  for (let i = 0; i < 200; i += 1) {
+    [2, 3].forEach((level) => {
+      const round = taigi.nextRound(p, level);
+      const steps = taigi.steps(round, p, null, level);
+      const shown = steps.filter((s) => s.type === "meet").map((s) => s.key);
+      const isMet = (key) => p[taigi.word(key).deck].includes(key);
+      if (level === 2) assert.deepEqual(shown, round.keys);
+      else assert.deepEqual(shown, round.keys.filter((key) => !isMet(key)));
+      steps.forEach((s, at) => {
+        assert.equal(s.deck, taigi.word(s.key).deck, "each card keeps its own group, so its progress is saved there");
+        if (s.type === "find") {
+          assert.ok(isMet(s.key) || steps.slice(0, at).some((b) => b.type === "meet" && b.key === s.key));
+          assert.equal(s.cards.length, level === 2 ? 3 : 4);
+          assert.equal(new Set(s.cards).size, s.cards.length);
+          assert.ok(s.cards.includes(s.key));
+        }
+      });
+      assert.equal(steps.filter((s) => s.type === "find").length, 3);
+      assert.equal(steps.filter((s) => s.type === "say").length, 3);
+    });
+  }
+});
+
+test("no wrong picture could also be the answer (牛 beside 水牛, 小鳥 beside 燕子)", () => {
+  assert.ok(taigi.clash("牛", "水牛") && taigi.clash("鳥仔", "暗光鳥") && taigi.clash("花", "花瓶") && taigi.clash("火", "蠟燭"));
+  assert.ok(!taigi.clash("狗", "貓"));
+  const p = taigi.cleanProgress(null);
+  taigi.DECK_ORDER.forEach((deck) => taigi.DECKS[deck].items.forEach(({ key }) => {
+    const same = taigi.findChoices(deck, key, [], []);
+    assert.equal(same.length, 3, key);
+    assert.ok(!same.some((k) => taigi.clash(k, key)), `${key}: ${same}`);
+    const cards = taigi.mixedChoices(key, { keys: [key] }, p, 3);
+    assert.equal(cards.length, 4, key);
+    cards.filter((k) => k !== key).forEach((k) => {
+      assert.ok(!taigi.clash(k, key), `${key}: ${cards}`);
+      const other = taigi.word(k).deck;
+      assert.ok(other === deck || taigi.themeOf(other) !== taigi.themeOf(deck), `${key}: ${cards}`);
+    });
+  }));
+});
+
+test("a mixed round's opening and ending name no single group, and are recorded", () => {
+  const p = progressOf(6);
+  const round = taigi.nextRound(p, 2);
+  const steps = taigi.steps(round, p, null, 2);
+  assert.deepEqual(taigi.stepLines(null, steps[0]), ["這次混著玩，什麼台語都有喔！", `tw:${steps[0].key}`, `tw:${steps[0].key}`]);
+  // 困難 with every card met starts at the question.
+  const find = { type: "find", deck: "fruits", key: "弓蕉", mixed: true, cards: [] };
+  assert.deepEqual(taigi.stepLines(null, find), ["這次混著玩，什麼台語都有喔！", "聽一聽，是哪一張？", "tw:弓蕉"]);
+  [taigi.LINES.startMixed, taigi.LINES.doneMixed].forEach((line) => assert.ok(manifest.byText[line], line));
+});
+
+test("a mixed round saves each card in its own group and leaves 簡單's turn alone", () => {
+  const p = progressOf(2);
+  const out = taigi.finishRound(p, { deck: "mixed", keys: ["火", "球", "弓蕉"] });
+  assert.equal(out.next, p.next);
+  assert.deepEqual(out.nature2, ["火"]);
+  assert.deepEqual(out.play, ["球"]);
+  assert.deepEqual(out.fruits, p.fruits);
+  assert.deepEqual(out.animals, p.animals, "what was met before is kept");
+});
+
+test("自動: two good rounds move up, a poor one moves down; only the taps count", () => {
+  const log = (own) => [0, 1, 2].map((i) => ({ type: "find", own: i < own })).concat([0, 1, 2].map(() => ({ type: "say", own: true })));
+  assert.deepEqual(taigi.roundScore(log(2), 1), { level: 1, right: 2, total: 3 });
+  const play = (level, owns) => {
+    let rounds = [];
+    let now = level;
+    owns.forEach((own) => { rounds = taigi.addRound(rounds, taigi.roundScore(log(own), now)); now = taigi.nextAutoLevel(now, rounds); });
+    return now;
+  };
+  assert.equal(play(1, [3]), 1);
+  assert.equal(play(1, [3, 2]), 2, "5 of 6");
+  assert.equal(play(1, [2, 2]), 1);
+  assert.equal(play(1, [3, 3, 3]), 2, "a new level needs two rounds of its own");
+  assert.equal(play(1, [3, 3, 3, 3]), 3);
+  assert.equal(play(3, [1]), 2);
+  assert.equal(play(3, [2]), 3);
+  assert.equal(play(1, [0]), 1);
+});
+
+test("a parent sets the level for 學台語; an old record starts at 簡單 and loses nothing", () => {
+  const app = fs.readFileSync(path.join(repo, "js", "app.js"), "utf8");
+  assert.match(app, /chips\("tw-pick-level"/);
+  const { createStore } = require("../js/store.js");
+  const box = {};
+  const store = createStore({ getItem: (k) => (k in box ? box[k] : null), setItem: (k, v) => { box[k] = String(v); }, removeItem: (k) => { delete box[k]; } });
+  store.ensureProfiles();
+  store.setActive(store.addProfile("小明", "🍊").id);
+  const meta = store.loadMeta();
+  meta.taigi = { next: "zoo", fruits: ["弓蕉"], veg: ["芋仔"] };
+  ["taigiLevelPick", "taigiAuto", "taigiRounds"].forEach((key) => { delete meta[key]; });
+  store.saveMeta(meta);
+  const again = store.loadMeta();
+  assert.deepEqual([again.taigiLevelPick, again.taigiAuto, again.taigiRounds], [0, 0, []]);
+  assert.equal(taigi.levelOf(again.taigiAuto).id, 1);
+  assert.deepEqual(again.taigi, { next: "zoo", fruits: ["弓蕉"], veg: ["芋仔"] });
+});

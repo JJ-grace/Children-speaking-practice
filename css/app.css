@@ -2336,6 +2336,10 @@ body {
 .tw-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 8px 0 10px; }
 .tw-pick { min-height: 128px; padding: 6px; }
 .tw-pick .en-pic { width: 100%; max-width: 104px; height: auto; aspect-ratio: 1; }
+/* 困難: four pictures, two rows that shrink on a short screen. */
+.tw-cards.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.tw-cards.n4 .tw-pick { min-height: min(136px, 17svh); }
+.tw-cards.n4 .en-pic { max-width: min(112px, 14svh); }
 .tw-done-cards { display: flex; justify-content: center; gap: 8px; margin: 8px 0; }
 .tw-done-cards .tw-card { flex: 1; min-height: 120px; padding: 6px; }
 .tw-done-cards .en-pic { width: 64px; height: 64px; }
@@ -2343,6 +2347,7 @@ body {
 @media (max-height: 620px) {
   .tw-shelf .en-mini img { width: 32px; height: 32px; }
   .tw-pick { min-height: 104px; }
+  .tw-cards.n4 { gap: 10px; }
   .tw-hear { width: 76px; height: 76px; }
 }
 

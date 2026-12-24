@@ -479,7 +479,10 @@
         <p class="whisper">${(Number(S.meta.zhuyinLevelPick) || 0) ? "" : `現在：${esc(zhuyinApi.levelOf(zyLevel()).name)}。`}自動：連兩輪大多答對升一級，錯很多降一級。簡單：跟著念。中等：找注音卡、看注音找圖。困難：選項很像。</p>
         <p><strong>學英文</strong></p>
         <div class="filters">${chips("en-pick-level", Number(S.meta.englishLevelPick) || 0, 3)}</div>
-        <p class="whisper">${(Number(S.meta.englishLevelPick) || 0) ? "" : `現在：${esc(englishApi.levelOf(enLevel()).name)}。`}自動同注音。簡單：跟著說、2 張卡找。中等：3 張卡、數一數。困難：4 張很像的卡、找小寫。</p>
+        <p class="whisper">${(Number(S.meta.englishLevelPick) || 0) ? "" : `現在：${esc(englishApi.levelOf(enLevel()).name)}。`}自動同注音。簡單：跟著說、2 張卡找。中等：3 張卡、數一數。困難：4 張很像的卡、找小寫。中等起字母和數字混著出。</p>
+        <p><strong>學台語</strong></p>
+        <div class="filters">${chips("tw-pick-level", Number(S.meta.taigiLevelPick) || 0, 3)}</div>
+        <p class="whisper">${(Number(S.meta.taigiLevelPick) || 0) ? "" : `現在：${esc(taigiApi.levelOf(twLevel()).name)}。`}自動同注音。簡單：一組一組學。中等：各組混著出。困難：混著出、4 張圖，學過的直接考。</p>
         ${taskStarted() || (S.plan && S.plan.round > 0) ? `<p>今天已開始，新難度從下一輪或明天起。</p>` : ""}
       </section>
     `;
@@ -2644,7 +2647,8 @@
     const level = enLevel();
     // Letters and numbers take turns (TY: 學英文 加上數字1-10的英文).
     const deck = S.meta && S.meta.englishNext === "numbers" ? "numbers" : "letters";
-    const round = englishApi.pickRound(deck, S.meta && S.meta.englishMet, S.meta && S.meta.englishKnown);
+    const round = englishApi.nextRound(level, deck, S.meta && S.meta.englishMet, S.meta && S.meta.englishKnown, null, S.enLast);
+    S.enLast = round.syms;
     S.en = { round, roundLevel: level, steps: englishApi.steps(round, level), at: 0, attempts: 0, wrongs: 0, phase: "prompt", heard: "", log: [], ticket: 0 };
     S.route = "english-play";
     runEnStep();
@@ -2664,7 +2668,7 @@
     en.steps.slice(from, en.at).forEach((step) => {
       if (!step || !step.sym) return;
       eventsApi.record({
-        itemId: `${en.round.deck}-${step.type}-${step.sym}`,
+        itemId: `${englishApi.isNumber(step.sym) ? "numbers" : "letters"}-${step.type}-${step.sym}`,
         category: "english",
         focus: step.sym,
         attempt: 1,
@@ -2917,12 +2921,12 @@
     S.meta.englishMet = Array.from(met);
     S.meta.englishRounds = englishApi.addRound(S.meta.englishRounds, englishApi.roundScore(en.log, en.roundLevel));
     if (enAuto()) S.meta.englishAuto = englishApi.nextAutoLevel(en.roundLevel, S.meta.englishRounds);
-    S.meta.englishNext = englishApi.nextDeck(round.deck);
+    if (round.deck !== "mixed") S.meta.englishNext = englishApi.nextDeck(round.deck);
     store.saveMeta(S.meta);
     giveCoins(3);
     render();
     chime("task");
-    speech.speak(round.deck === "numbers" ? englishApi.LINES.doneNum : englishApi.LINES.done);
+    speech.speak(englishApi.doneLine(round));
   }
 
   // A card: a letter (big capital, small letter, its hint picture) or a number's drawn card.
@@ -2988,7 +2992,7 @@
         <div data-screen="english-play" class="view zy en" data-phase="done">
           ${confetti()}
           <p class="zy-done-syms en-done-syms">${round.syms.map((sym) => `<b>${esc(sym)}</b>`).join("")}</p>
-          <p class="lead">${esc(round.deck === "numbers" ? englishApi.LINES.doneNum : englishApi.LINES.done)}</p>
+          <p class="lead">${esc(englishApi.doneLine(round))}</p>
           <p class="ls-stars" aria-label="自己說到 ${res.own} 個">${Array.from({ length: res.total }, (_, index) => `<i class="${index < res.own ? "on" : ""}"></i>`).join("")}</p>
           <button type="button" class="btn btn-primary" data-act="en-open">${ico("🔁", "再玩一次")}</button>
           <button type="button" class="btn btn-ghost" data-act="english">回英文</button>
@@ -3082,6 +3086,15 @@
     speech.speak(taigiApi.LINES.pick);
   }
 
+  // The level, like 學英文: a parent's pick (meta.taigiLevelPick 1–3), or 自動 (0, the default).
+  function twAuto() {
+    return !(Number(S.meta && S.meta.taigiLevelPick) > 0);
+  }
+
+  function twLevel() {
+    return taigiApi.levelOf(twAuto() ? S.meta && S.meta.taigiAuto : S.meta.taigiLevelPick).id;
+  }
+
   const twTap = (step) => !!step && step.type === "find";
 
   function currentTw() {
@@ -3098,8 +3111,10 @@
   function openTaigi() {
     clearTimeout(twTimer);
     const progress = taigiApi.cleanProgress(S.meta && S.meta.taigi);
-    const round = taigiApi.pickRound(progress);
-    S.tw = { round, steps: taigiApi.steps(round, progress), at: 0, attempts: 0, wrongs: 0, phase: "prompt", tapped: "", hint: false, level: "", log: [], ticket: 0 };
+    const level = twLevel();
+    const round = taigiApi.nextRound(progress, level, null, S.twLast);
+    S.twLast = round.keys;
+    S.tw = { round, roundLevel: level, steps: taigiApi.steps(round, progress, null, level), at: 0, attempts: 0, wrongs: 0, phase: "prompt", tapped: "", hint: false, level: "", log: [], ticket: 0 };
     S.route = "taigi-play";
     runTwStep();
   }
@@ -3342,13 +3357,16 @@
     const { tw } = cur;
     tw.phase = "done";
     S.meta.taigi = taigiApi.finishRound(S.meta.taigi, tw.round);
+    S.meta.taigiRounds = taigiApi.addRound(S.meta.taigiRounds, taigiApi.roundScore(tw.log, tw.roundLevel));
+    if (twAuto()) S.meta.taigiAuto = taigiApi.nextAutoLevel(tw.roundLevel, S.meta.taigiRounds);
     store.saveMeta(S.meta);
     giveCoins(3);
     render();
     chime("task");
-    speech.speak(taigiApi.LINES.done);
+    speech.speak(twDone(tw.round));
   }
 
+  const twDone = (round) => (round.deck === "mixed" ? taigiApi.LINES.doneMixed : taigiApi.LINES.done);
   const twPic = (entry) => `<img class="en-pic" src="img/zhuyin/${esc(entry.pic)}.webp" alt="" draggable="false">`;
   // Under a big card: the 漢字 and 台羅, small, for the grown-up beside the child.
   // Big blue line: the 華語 word (芒果). Small line: the 台語 word and its 台羅 (檨仔 suāinn-á), or just 台羅 when it's the same word (狗 káu).
@@ -3366,6 +3384,7 @@
     return `
       <div data-screen="taigi" class="view en-list tw-list">
         <h1>學台語</h1>
+        <p class="whisper">難度：${esc(taigiApi.levelOf(twLevel()).name)}${twAuto() ? "（自動）" : ""}。家長可以在「家長」裡改難度。</p>
         <button type="button" class="btn btn-primary ls-big en-start tw-start" data-act="tw-open">${ico("▶️", "開始")}</button>
         ${taigiApi.DECK_ORDER.map(shelf).join("")}
         <p class="tw-credit">${esc(taigiApi.CREDIT)}</p>
@@ -3404,8 +3423,8 @@
       return `
         <div data-screen="taigi-play" class="view zy tw" data-phase="done">
           ${confetti()}
-          <div class="tw-done-cards">${tw.round.keys.map((key) => `<div class="en-card tw-card">${twPic(taigiApi.item(tw.round.deck, key))}</div>`).join("")}</div>
-          <p class="lead">${esc(taigiApi.LINES.done)}</p>
+          <div class="tw-done-cards">${tw.round.keys.map((key) => `<div class="en-card tw-card">${twPic(taigiApi.word(key))}</div>`).join("")}</div>
+          <p class="lead">${esc(twDone(tw.round))}</p>
           <p class="ls-stars" aria-label="自己做到 ${own} 個">${Array.from({ length: total }, (_, index) => `<i class="${index < own ? "on" : ""}"></i>`).join("")}</p>
           <button type="button" class="btn btn-primary ls-big" data-act="tw-open">${ico("🔁", "再玩一次")}</button>
           <button type="button" class="btn btn-ghost" data-act="home">${ico("🏠", "回首頁")}</button>
@@ -3421,9 +3440,9 @@
     if (step.type === "find") {
       body = `
         <button type="button" class="tw-hear" data-act="tw-again" aria-label="再聽一次">${icons.svg("speaker")}</button>
-        <div class="tw-cards">
+        <div class="tw-cards n${step.cards.length}">
           ${step.cards.map((key) => {
-            const card = taigiApi.item(step.deck, key);
+            const card = taigiApi.word(key);
             const cls = [
               tw.phase === "feedback" && key === step.key ? "ok" : "",
               tw.hint && key === step.key && tw.phase !== "feedback" ? "hinted" : "",
@@ -4881,6 +4900,12 @@
     }
     if (act === "en-pick-level") {
       S.meta.englishLevelPick = Math.max(0, Math.min(3, Number(el.dataset.id) || 0));
+      store.saveMeta(S.meta);
+      render();
+      return;
+    }
+    if (act === "tw-pick-level") {
+      S.meta.taigiLevelPick = Math.max(0, Math.min(3, Number(el.dataset.id) || 0));
       store.saveMeta(S.meta);
       render();
       return;
