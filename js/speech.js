@@ -474,11 +474,12 @@
     return { head: own && cut(clips[index - 1]), tail: own && index < clips.length - 1 };
   }
 
-  function playClip(src, token, join) {
-    if (!useWebAudio()) return playClipElement(src, token);
+  // onStart: called when the clip really starts to sound.
+  function playClip(src, token, join, onStart) {
+    if (!useWebAudio()) return playClipElement(src, token, onStart);
     const ctx = audioContext();
-    if (!ctx) return playClipElement(src, token);
-    const fallback = () => (token === playToken ? playClipElement(src, token) : false);
+    if (!ctx) return playClipElement(src, token, onStart);
+    const fallback = () => (token === playToken ? playClipElement(src, token, onStart) : false);
     return Promise.all([loadBuffer(src), contextRunning(ctx)]).then(([buffer, running]) => {
       if (token !== playToken) return false;
       if (!running) return fallback();
@@ -509,6 +510,7 @@
           const span = clipSpan(buffer, join);
           if (span.length < buffer.duration) source.start(0, span.from, span.length);
           else source.start(0);
+          if (onStart) onStart();
         } catch (err) {
           finish(false);
           return;
@@ -518,7 +520,7 @@
     }, fallback);
   }
 
-  function playClipElement(src, token) {
+  function playClipElement(src, token, onStart) {
     const el = player();
     if (!el) return Promise.resolve(false);
     return new Promise((resolve) => {
@@ -538,9 +540,10 @@
       el.src = src;
       try {
         const pending = el.play();
-        if (pending && typeof pending.catch === "function") {
-          pending.catch(() => finish(false));
-        }
+        const begun = () => { if (onStart && !settled && token === playToken) onStart(); };
+        if (pending && typeof pending.then === "function") {
+          pending.then(begun, () => finish(false));
+        } else begun();
       } catch (err) {
         finish(false);
       }
@@ -579,7 +582,8 @@
     if (chunks.length && missingHandler) missingHandler(chunks);
   }
 
-  function speak(text) {
+  // onPart(i): called when the i-th of the lines starts to sound, to light up what is being said.
+  function speak(text, onPart) {
     if (!text || (Array.isArray(text) && !text.length)) return Promise.resolve(false);
     const token = ++playToken;
     const engine = synth();
@@ -590,11 +594,11 @@
     if (audioEl) {
       try { audioEl.pause(); } catch (err) { /* ignore */ }
     }
-    if (waitsForList()) return listReady().then(() => (token === playToken ? playLines(text, token) : false));
-    return playLines(text, token);
+    if (waitsForList()) return listReady().then(() => (token === playToken ? playLines(text, token, onPart) : false));
+    return playLines(text, token, onPart);
   }
 
-  function playLines(text, token) {
+  function playLines(text, token, onPart) {
     const plan = planUtterance(text);
     if (!plan.clips.length) return Promise.resolve(false);
     noteMissing(plan.missing);
@@ -605,24 +609,31 @@
     }
     // Resolves true only when every part played to the end; false when it was cut off
     // by another line or by cancel(), so callers can tell "finished" from "interrupted".
+    const starts = new Map(); // the clip each line starts with
+    if (onPart) {
+      let at = 0;
+      [].concat(text).forEach((line, part) => { starts.set(at, part); at += planUtterance(line).clips.length; });
+    }
     const playFrom = (index) => {
       if (token !== playToken) return Promise.resolve(false);
       if (index >= plan.clips.length) return Promise.resolve(true);
       const clip = plan.clips[index];
       const rest = () => playFrom(index + 1);
-      if (clip.src) return playClip(clip.src, token, joinAt(plan.clips, index)).then((ok) => (ok ? rest() : false));
+      const begin = () => { if (onPart && starts.has(index)) onPart(starts.get(index)); };
+      if (clip.src) return playClip(clip.src, token, joinAt(plan.clips, index), begin).then((ok) => (ok ? rest() : false));
       // An English line (en:…) is only ever played from its recording, never by the Taiwan voice.
       if (String(clip.text).startsWith("en:")) return rest();
       // Nor is a 台語 word (tw:…): only the dictionary's recording says it.
       if (String(clip.text).startsWith("tw:")) return rest();
       if (!pickTaiwanVoice()) return rest();
+      begin();
       return speakTaiwan(clip.text, 0.88).then(() => rest());
     };
     return playFrom(0);
   }
 
-  function speakSeq(lines) {
-    return speak(lines);
+  function speakSeq(lines, onPart) {
+    return speak(lines, onPart);
   }
 
   function cancel() {

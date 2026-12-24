@@ -4324,7 +4324,21 @@
     ex.since = Date.now();
     noteStep(ex, "explore", step.id);
     render();
-    speech.speakSeq([step.say]); // straight to the question (TY, 2026-12-24: 「語音可以直接出題」)
+    exAsk(ex, step); // straight to the question (TY, 2026-12-24: 「語音可以直接出題」)
+  }
+
+  // The question, then every card in turn, lit while it is said. The child may tap at any time.
+  // The class is added by hand: a render would load the pictures again.
+  function exAsk(ex, step) {
+    const parts = exploreApi.askParts(step, step.cards.filter((name) => !ex.placed.includes(name)));
+    const asking = (ex.asking || 0) + 1;
+    ex.asking = asking;
+    const light = (name) => {
+      if (S.ex !== ex || ex.asking !== asking) return;
+      document.querySelectorAll(".ex-cards .ex-card").forEach((card) => card.classList.toggle("saying", Boolean(name) && card.dataset.value === name));
+    };
+    light("");
+    speech.speakSeq(parts.map((part) => part.text), (index) => light(parts[index].card)).then(() => light(""));
   }
 
   // Kept as soon as the guess is made, so leaving halfway or a refresh loses nothing.
@@ -4403,6 +4417,7 @@
     const cur = currentEx();
     if (!cur || !cur.step || !cur.step.order || cur.ex.phase !== "guess") return;
     if (!(index >= cur.step.given) || index >= cur.ex.placed.length) return;
+    speech.cancel();
     cur.ex.placed.splice(index, 1);
     render();
   }
@@ -4416,7 +4431,7 @@
     speech.cancel();
     speech.unlock();
     if (ex.phase === "reveal") exPlayReveal(ex, step);
-    else speech.speakSeq([step.say]);
+    else exAsk(ex, step);
   }
 
   function exNext() {
@@ -4455,6 +4470,8 @@
     return exploreArt.guess(id, row.right || row.order[row.order.length - 1], exploreApi.sizeOf({ layout: row.layout, cards: row.guesses || row.order }));
   };
 
+  const exPic = (id, name, size) => `<span class="ex-pic">${exploreArt.guess(id, name, size)}</span>`;
+
   // The places of 排排看 and the pictures still waiting.
   function exOrder(step, ex) {
     const waiting = step.cards.filter((name) => !ex.placed.includes(name));
@@ -4466,7 +4483,7 @@
           : `<span class="ex-slot${index === ex.placed.length ? " next" : ""}"><b>${index + 1}</b></span>`;
       }).join("")}</div>
       <div class="ex-cards ex-order n${step.cards.length}">${step.cards.map((name) => (waiting.includes(name)
-        ? `<button type="button" class="ex-card" data-act="ex-place" data-value="${name}" aria-label="放到第 ${ex.placed.length + 1} 個">${exploreArt.guess(step.id, name, "order")}</button>`
+        ? `<button type="button" class="ex-card" data-act="ex-place" data-value="${name}" aria-label="${esc(exploreApi.SAYS[step.id][name])}，放到第 ${ex.placed.length + 1} 個">${exPic(step.id, name, "order")}</button>`
         : `<span class="ex-card used"></span>`)).join("")}</div>`;
   }
 
@@ -4476,7 +4493,7 @@
     const scene = exploreArt.stage(step.id, exPet(), step);
     return `${scene ? `<div class="ex-scene${size === "map" ? " ex-town" : ""}">${scene}</div>` : ""}
       <div class="ex-cards ex-${size} n${step.cards.length}">${step.cards.map((name, index) => `
-        <button type="button" class="ex-card" data-act="ex-guess" data-value="${name}" aria-label="第 ${index + 1} 張圖">${exploreArt.guess(step.id, name, size)}</button>`).join("")}</div>`;
+        <button type="button" class="ex-card" data-act="ex-guess" data-value="${name}" aria-label="${index + 1}，${esc(exploreApi.SAYS[step.id][name])}"><b class="ex-no">${index + 1}</b>${exPic(step.id, name, size)}</button>`).join("")}</div>`;
   }
 
   const exRevealArt = (step, pet) => `<div class="ex-scene ex-reveal">${exploreArt.reveal(step.id, pet, step)}</div>`;

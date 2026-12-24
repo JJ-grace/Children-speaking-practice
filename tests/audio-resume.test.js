@@ -83,3 +83,35 @@ test("coming back from the back/forward cache counts as hidden", () => {
     restore();
   }
 });
+
+// 小小探險家 lights each card up while its name is said (TY, 2026-12-25), so on an iPhone the page must
+// hear when each recording really starts, and nothing more once the child has tapped.
+test("each line of a sequence is told of when its recording starts, and none after a cancel", async () => {
+  const { speech, restore } = loadWithFakes();
+  try {
+    const log = [];
+    const sources = [];
+    const Base = global.window.AudioContext;
+    global.window.AudioContext = class extends Base {
+      decodeAudioData(bytes) { return Promise.resolve({ duration: 0.01, sampleRate: 100, getChannelData: () => new Float32Array(1), name: bytes }); }
+      createBufferSource() { const s = { connect() {}, disconnect() {}, start() { log.push(`start ${s.buffer.name}`); }, stop() {} }; sources.push(s); return s; }
+    };
+    const byText = { "誰會浮起來？": "q.mp3", "一，": "1.mp3", "西瓜。": "a.mp3" };
+    global.fetch = (url) => Promise.resolve(url === "m.json" ? { ok: true, json: async () => ({ byText }) } : { ok: true, arrayBuffer: async () => url });
+    await speech.loadManifest("m.json");
+    speech.audioContext();
+    const tick = () => new Promise((resolve) => { setTimeout(resolve, 5); });
+    speech.speakSeq(Object.keys(byText), (part) => log.push(part));
+    await tick();
+    assert.deepEqual(log, ["start q.mp3", 0]);
+    sources[0].onended();
+    await tick();
+    assert.deepEqual(log.slice(2), ["start 1.mp3", 1]);
+    speech.cancel();
+    sources[1].onended();
+    await tick();
+    assert.equal(log.length, 4);
+  } finally {
+    restore();
+  }
+});
