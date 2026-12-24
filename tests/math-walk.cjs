@@ -113,7 +113,7 @@ function rightAnswer(p, kind) {
     }
   }
   if (kind === "view") {
-    const pile = logic.piles().find(({ heights }) => clean(p.q(".mt-view .mt-moving svg").innerHTML) === clean(inside(art.pile(heights, logic.blocksOf(heights)))));
+    const pile = logic.piles().find(({ heights }) => clean(p.q(".mt-view > svg").innerHTML) === clean(inside(art.pile(heights, logic.blocksOf(heights)))));
     return find((el) => clean(svgIn(el)) === clean(inside(art.topView(pile.heights))));
   }
   if (kind === "fill") {
@@ -242,6 +242,7 @@ async function playRound(p, stopAt, sumsRight) {
     const kind = view.dataset.step;
     kinds.push(kind);
     const title = view.querySelector(".progress").innerHTML;
+    let right = "";
     checkPictures(p, kind);
     if (["touch", "queue", "train", "stack", "join"].includes(kind)) {
       const n = p.all('[data-act="mt-touch"]').length;
@@ -258,7 +259,7 @@ async function playRound(p, stopAt, sumsRight) {
       for (let i = 0; i < b; i += 1) { p.tap(p.all('[data-act="mt-touch"]')[a - 1 - i]); if (!i && b > 1) p.tap(p.all('[data-act="mt-touch"]')[a - 1]); await sleep(4); }
       check(p.q('[data-screen="math-play"]').dataset.phase === "feedback" && p.all(".mt-thing.eaten").length === b && p.q(".mt-eq .got").textContent === String(a - b), `eat: ${b} eaten, ${a - b} left, then it goes on by itself`);
     } else {
-      const right = rightAnswer(p, kind);
+      right = rightAnswer(p, kind);
       const cards = p.all('[data-act="mt-pick"]');
       if (["count", "match", "next", "blocks", "fill", "sum", "minus"].includes(kind) && !p.q('[data-act="mt-pick"].hinted')) counts.add(cards.length);
       check(cards.filter((el) => el.dataset.value === right).length === 1, `${kind}: the right answer is there once (${right})`);
@@ -266,34 +267,36 @@ async function playRound(p, stopAt, sumsRight) {
         missed = true;
         const before = p.coins();
         p.tap(cards.find((el) => el.dataset.value !== right));
-        check(!!p.q('[data-act="mt-pick"].miss'), `${kind}: a wrong tap is marked`);
+        check(movies.has({ type: kind }) ? !!p.q(".mt-explain") : !!p.q('[data-act="mt-pick"].miss'), `${kind}: a wrong tap is marked, or explained at once`);
         check(p.coins() === before, "no coin for a wrong tap");
       }
-      p.tap(p.all('[data-act="mt-pick"]').find((el) => el.dataset.value === right));
+      if (!p.q(".mt-explain")) p.tap(p.all('[data-act="mt-pick"]').find((el) => el.dataset.value === right));
       checkPictures(p, `${kind} answered`);
-      check(p.q('[data-screen="math-play"]').dataset.phase === "feedback" && (kind === "next" || !!p.q('[data-act="mt-pick"].ok')), `${kind}: the right tap is green`);
+      if (!movies.has({ type: kind })) check(p.q('[data-screen="math-play"]').dataset.phase === "feedback" && (kind === "next" || !!p.q('[data-act="mt-pick"].ok')), `${kind}: the right tap is green`);
     }
-    if (movies.has({ type: kind }) && p.q('[data-screen="math-play"]').dataset.phase === "feedback") {
-      // The answer is acted out, and its last picture stays until ➡️.
-      const replays = () => /再看一次/.test(p.q('[data-act="mt-again"]').textContent);
-      const picture = () => p.q(".mt-stage").innerHTML;
-      check(replays(), `${kind}: 再看一次 instead of 再聽一次`);
+    if (movies.has({ type: kind })) {
+      // Like 小小探險家: straight to the page that explains it, which stays until ➡️.
+      const explain = p.q(".mt-explain");
+      check(!!explain && explain.dataset.phase === "reveal" && !p.q('[data-act="mt-pick"]'), `${kind}: any tap goes straight to the page that explains it`);
+      check(explain.querySelector(".mt-right svg, .mt-right img, .mt-right b") && (kind !== "fill" || explain.querySelector(".mt-right b").textContent === right), `${kind}: that page shows the right answer`);
+      const buttons = p.all(".btn-row button").map((el) => el.textContent.trim());
+      check(buttons.join() === "再看一次,下一題" && p.all(".btn-row button svg").length === 2, `${kind}: 再看一次 and 下一題, each with a picture`);
+      p.click('[data-act="mt-next"]');
+      check(!!p.q(".mt-explain") && p.q('[data-screen="math-play"] .progress').innerHTML === title, `${kind}: a second quick tap does not skip the page`);
       if (!acted.has(kind)) {
         acted.add(kind);
+        const picture = () => p.q(".mt-stage").innerHTML;
         const from = picture();
         check(await until(() => picture() !== from, 2500), `${kind}: the picture moves`);
-        const still = async () => { for (let i = 0, last = ""; i < 40; i += 1) { const now = picture(); if (now === last) return true; last = now; await sleep(1100); } return false; };
-        check(await still(), `${kind}: it comes to an end`);
-        check(p.q('[data-screen="math-play"]').dataset.phase === "feedback", `${kind}: it stays, nothing goes on by itself`);
+        const over = () => until(() => !!p.q(".mt-explain.told .ex-go.told"), 20000);
+        check(await over(), `${kind}: once all is said the arrow bounces`);
+        await sleep(1700);
+        check(!!p.q(".mt-explain"), `${kind}: it stays, nothing goes on by itself`);
         const end = picture();
         p.click('[data-act="mt-again"]');
-        check(await until(() => picture() !== end, 1500) && await still(), `${kind}: 再看一次 plays it again`);
-        if (kind === "fill") {
-          const n = Number(p.q('[data-act="mt-pick"].ok').dataset.value);
-          check(p.all(".mt-moving text").map((el) => Number(el.textContent)).sort((x, y) => x - y).join() === Array.from({ length: n }, (_, i) => i + 1).join(), "fill: at the end every number can be seen");
-        }
-        if (kind === "view") check(!!p.q(".mt-view.flat"), "view: it ends seen from above");
-      }
+        check(await until(() => picture() !== end && !p.q(".ex-go.told"), 1500) && await over() && picture() === end, `${kind}: 再看一次 plays it again`);
+        if (kind === "fill") check(p.all(".mt-moving text").map((el) => Number(el.textContent)).sort((x, y) => x - y).join() === Array.from({ length: Number(right) }, (_, i) => i + 1).join(), "fill: at the end every number can be seen");
+      } else await sleep(1000);
       p.click('[data-act="mt-next"]');
     }
     await until(() => !p.q('[data-screen="math-play"]') || p.q('[data-screen="math-play"]').dataset.phase === "done" || p.q('[data-screen="math-play"] .progress').innerHTML !== title);
