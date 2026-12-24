@@ -171,6 +171,9 @@ test("every card has a short name, said after its number in the order they lie (
     // As long as each other, so the long one does not give itself away.
     assert.ok(Math.max(...said.map((t) => t.length)) - Math.min(...said.map((t) => t.length)) <= 3, said.join());
   });
+  // Meant well, so a child may pick them with good reason (TY, 2026-12-25: 「這題1和3感覺都可以」).
+  explore.QUESTIONS.filter((row) => row.guesses && /怎麼(做|辦)/.test(row.say)).forEach((row) => row.guesses.filter((name) => name !== row.right)
+    .forEach((name) => assert.doesNotMatch(explore.SAYS[row.id][name], /別哭|幫忙|撿|看畫|來畫/, row.id)));
   assert.ok(Object.values(explore.SAYS.noon).every((text) => !text.includes("中午")));
   everyRound((round) => round.steps.forEach((step) => {
     const parts = explore.askParts(step);
