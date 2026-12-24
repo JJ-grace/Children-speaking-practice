@@ -90,7 +90,6 @@
 
   const LINES = {
     start: "我們來探險！先猜一猜，再看看會怎麼樣。",
-    look: "我們來看看！",
     guessed: "你猜對了！",
     done: "探險完成了！你好棒！",
   };
@@ -180,7 +179,7 @@
     return n === 2 ? "two" : "three";
   }
 
-  // What is said with the reveal: what happened, and why. LINES.look comes before it.
+  // What is said with the reveal: what happened, and why.
   function revealLines(step, own) {
     return [step.now].concat(own ? LINES.guessed : [], step.why);
   }

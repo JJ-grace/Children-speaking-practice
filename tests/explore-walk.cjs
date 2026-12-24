@@ -52,9 +52,6 @@ async function until(fn, ms = 6000) {
   return false;
 }
 
-// The reveal waits a little for the child to look; the walk does not.
-const fast = (w) => { const real = w.setTimeout.bind(w); w.setTimeout = (fn, ms, ...rest) => real(fn, ms === 2500 ? 20 : ms, ...rest); };
-
 function shot(p, name) {
   if (!process.env.SHOTS) return;
   fs.mkdirSync(process.env.SHOTS, { recursive: true });
@@ -64,9 +61,12 @@ function shot(p, name) {
 // What can be said about a question: 看地圖 has a line for each building and each way.
 const texts = (row) => ({ now: [row.now].concat(Object.values(row.nows || {})), why: [row.why].concat((row.ways || []).map((way) => way.why)) });
 
+// Quick second taps on the arrow are ignored; the walk's clock is moved on past that.
+const rested = async (p) => { const now = p.w.Date.now; const at = now() + 1000; p.w.Date.now = () => Math.max(at, now()); };
+
 const seen = new Set();
 // One round. right(step number): guess right or not. stopAt: leave after so many questions.
-async function playRound(p, right, stopAt) {
+async function playRound(p, right, stopAt, waits = {}) {
   const ids = [];
   const view = () => p.q('[data-screen="explore-play"]');
   for (let guard = 0; guard < 20; guard += 1) {
@@ -98,18 +98,36 @@ async function playRound(p, right, stopAt) {
       const answer = row.ways ? row.guesses.slice().sort(byWay[way])[0] : turned ? row.turn.right : row.right;
       check(cards.filter((el) => el.dataset.value === answer).length === 1, `${id}: the right picture is there (${cards.map((el) => el.dataset.value).join(", ")})`);
       p.tap(cards.find((el) => (el.dataset.value === answer) === own));
-      check(p.all(".ex-card.picked").length === 1, `${id}: the guess is marked`);
-      p.tap(cards[0]);
     }
-    check(await until(() => view().dataset.phase === "reveal"), `${id}: the reveal plays after a ${own ? "right" : "wrong"} guess`);
+    check(view().dataset.phase === "reveal", `${id}: the reveal comes at once after a ${own ? "right" : "wrong"} guess`);
+    p.click('[data-act="ex-next"]');
+    check(view().dataset.phase === "reveal" && view().dataset.id === id, `${id}: a second tap that lands on the arrow does not skip the reveal`);
     if (!seen.has(id)) shot(p, `${id}-2`);
     seen.add(id);
     check(texts(row).now.some((line) => view().textContent.includes(line)) && texts(row).why.some((line) => view().textContent.includes(line)) && !!p.q(".ex-reveal svg"), `${id}: it shows what happened and why`);
     check(p.coins() === before + (own ? 1 : 0), `${id}: ${own ? "a coin" : "no coin"}`);
     await until(() => texts(row).why.some((line) => p.spoken.slice(said).includes(line)));
     const heard = p.spoken.slice(said);
-    check(heard[0] === explore.LINES.look && texts(row).now.some((line) => heard.includes(line)) && heard.includes(explore.LINES.guessed) === own, `${id}: ${heard.join(" ")}`);
-    check(await until(() => !view() || view().dataset.phase === "done" || view().dataset.id !== id), `${id}: it goes on by itself`);
+    check(texts(row).now.some((line) => heard.includes(line)) && heard.includes(explore.LINES.guessed) === own, `${id}: ${heard.join(" ")}`);
+    check(await until(() => !!p.q(".ex-go.told .ico-next")), `${id}: when all is said the big arrow bounces`);
+    // It stays: a long look at the first and the last one, a short one at the others.
+    await sleep(waits[ids.length] || 30);
+    check(view().dataset.phase === "reveal" && view().dataset.id === id, `${id}: the reveal stays until the arrow is tapped`);
+    if (waits[ids.length]) {
+      const art = p.q(".ex-reveal svg");
+      const from = p.spoken.length;
+      p.click('[data-act="ex-again"]');
+      check(p.q(".ex-reveal svg") !== art && !p.q(".ex-go.told"), `${id}: 再看一次 starts the drawing over`);
+      check(await until(() => !!p.q(".ex-go.told")) && texts(row).why.some((line) => p.spoken.slice(from).includes(line)) && p.coins() === before + (own ? 1 : 0), `${id}: and says it again, with no second coin`);
+    }
+    await rested(p);
+    p.click('[data-act="ex-next"]');
+    const after = view().dataset.id;
+    check(view().dataset.phase === "done" || after !== id, `${id}: the arrow goes on`);
+    if (view().dataset.phase !== "done") {
+      p.click('[data-act="ex-next"]');
+      check(view().dataset.id === after, `${after}: a double tap does not skip it`);
+    }
   }
   return ids;
 }
@@ -120,7 +138,6 @@ async function playRound(p, right, stopAt) {
     [`bobo.meta.v1.${kid}`]: JSON.stringify({ helloSeen: true, petChosen: true, petId: "bobo" }),
   };
   let p = phone(first);
-  fast(p.w);
   await sleep(300);
   shot(p, "home");
   check(p.all(".home-learn > button").map((b) => b.dataset.act).slice(1).join() === "math,explore,zhuyin,english,taigi", "home: 說話練習, 學數學, 小小探險家, then 注音, 英文, 台語");
@@ -130,10 +147,9 @@ async function playRound(p, right, stopAt) {
   const a = await playRound(p, () => true, 2);
   check(a.every((id) => p.meta().exploreMet.includes(id) && p.meta().exploreKnown.includes(id)), `halfway, ${a.join(", ")} are kept`);
   p = phone(p.keep());
-  fast(p.w);
   await sleep(300);
   p.click('[data-act="explore"]');
-  const b = await playRound(p, (n) => n % 2 === 0);
+  const b = await playRound(p, (n) => n % 2 === 0, 0, { 1: 5000, 5: 5000 });
   check(b.length === 5 && !b.some((id) => a.includes(id)), `after a refresh a round of new questions: ${b.join(", ")}`);
   check(p.q('[data-screen="explore-play"]').dataset.phase === "done" && p.all(".ex-found .ex-mini").length === 5, "the end shows the five found pictures");
   shot(p, "done");
@@ -150,6 +166,7 @@ async function playRound(p, right, stopAt) {
   }
   check(p.meta().exploreMet.length === explore.KEYS.length && seen.size === explore.KEYS.length, `in ${p.meta().exploreRounds.length} rounds all ${seen.size} questions were seen`);
   p.click('[data-act="ex-open"]');
+  await rested(p);
   p.click('[data-act="ex-next"]');
   check(await until(() => p.q(".dots i.on")), "下一題 skips a question");
   const parent = p.doc.createElement("button");
