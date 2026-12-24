@@ -66,7 +66,6 @@ function boot(saved) {
   let p = boot(start);
   await sleep(200);
   p.click('[data-act="english"]');
-  p.click('[data-act="en-open"]');
   check(await p.until(() => p.spoken.includes("en:A")), "學英文 starts with A");
   p.answer = () => "a";
   check(await p.until(() => p.spoken.includes("en:B")), "the child says A and B comes next");
@@ -79,7 +78,6 @@ function boot(saved) {
   await sleep(200);
   check(JSON.stringify(p.meta().taigi) === JSON.stringify({ next: "animals", fruits: ["蘋果"] }), "學台語's record is still there after a refresh");
   p.click('[data-act="english"]');
-  p.click('[data-act="en-open"]');
   check(await p.until(() => p.spoken.some((line) => /^en:/.test(line))), "學英文 starts again");
   const first = p.spoken.find((line) => /^en:/.test(line));
   check(first === "en:B", `after a refresh 學英文 goes on with B, not A again (${first})`);
@@ -88,7 +86,6 @@ function boot(saved) {
   p.click('[data-act="home"]');
   await sleep(50);
   p.click('[data-act="zhuyin"]');
-  p.click('[data-act="zy-open"]');
   const before = (p.meta().zhuyinWords || []).length;
   let grew = false;
   for (let i = 0; i < 12 && !grew; i += 1) {
@@ -106,7 +103,6 @@ function boot(saved) {
 
   // 學台語: a card shown, then its questions count in today's summary as 學英文's do.
   p.click('[data-act="taigi"]');
-  p.click('[data-act="tw-open"]');
   await sleep(300);
   for (let i = 0; i < 3; i += 1) {
     if (p.q('[data-act="tw-next"]')) p.click('[data-act="tw-next"]');

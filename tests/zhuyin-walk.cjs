@@ -58,6 +58,16 @@ const stepType = () => (q('[data-screen="zhuyin-play"]') || {}).dataset?.step;
 const phase = () => (q('[data-screen="zhuyin-play"]') || {}).dataset?.phase;
 const bigSym = () => (q(".zy-big") || {}).textContent;
 
+// The cards of a unit: 家長 → 孩子的表現 → 看全部字卡 (the 家長 button itself is held, so tap a stand-in).
+const openCards = (unit) => {
+  const button = doc.createElement("button");
+  button.dataset.act = "parent";
+  doc.getElementById("app").appendChild(button);
+  button.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  check(doc.querySelectorAll('.unit-cards [data-act="unit-cards"]').length === 4, "家長 has the cards of all four units");
+  click(`[data-act="unit-cards"][data-id="${unit}"]`);
+};
+
 (async () => {
   await sleep(200);
   // One child: the app opens straight into that child's home (TY, 2026-12-23).
@@ -68,12 +78,7 @@ const bigSym = () => (q(".zy-big") || {}).textContent;
   check(doc.querySelectorAll(".home-tiles .tile").length === 3 && !q('.home-tiles [data-act="games"]'), "home keeps three small tiles; 故事 and 小遊戲 moved into 說話練習");
   click('.home-zy[data-act="zhuyin"]');
   await sleep(50);
-  check(!q(".zy-group"), "no group to pick: one start button");
-  check(doc.querySelectorAll(".zy-known b").length === 37, "the 注音 page shows all 37 symbols");
-  check(!q(".zy-mode") && !q(".zy-level"), "no 玩法 or 難度 for the child to pick (TY: random 出題, 難度家長控制)");
-  check(/難度：簡單（自動）/.test(screen()), "the page says the level: 簡單, 自動");
-  await until(() => spoken.includes("我們來認識注音！準備好了，就按開始。"));
-  check(spoken.includes("我們來認識注音！準備好了，就按開始。"), "the opening line matches the screen");
+  check(!q('[data-screen="zhuyin"]') && !q(".zy-group") && !q(".zy-mode") && !q(".zy-level"), "the home button goes straight into a round: nothing to pick");
   const zyApi = w.BOBO.zhuyin;
   const meta = () => JSON.parse(w.localStorage.getItem(`bobo.meta.v1.${kid}`));
   const nowIdx = () => Array.from(doc.querySelectorAll(".progress .dots i")).findIndex((el) => el.classList.contains("now"));
@@ -142,8 +147,6 @@ const bigSym = () => (q(".zy-big") || {}).textContent;
 
   // 簡單 (自動 starts there): meet each symbol, one question each (選字卡 or 看注音選圖片, said
   // aloud), then say each alone.
-  click('[data-act="zy-open"]');
-  await sleep(50);
   const first = bigSym();
   check(stepType() === "meet" && !!first, `簡單 starts by meeting a symbol (${first})`);
   check(!!q(".zy-pic-img"), "meeting shows the drawn picture word");
@@ -166,9 +169,11 @@ const bigSym = () => (q(".zy-big") || {}).textContent;
   await sleep(50);
   await playRound({ tapNext: true });
   check(meta().zhuyinAuto === 2, "two good rounds in a row: 自動 moves up to 中等");
-  click('[data-act="zhuyin"]');
+  click('[data-act="home"]');
+  openCards("zhuyin");
   await sleep(50);
-  check(/難度：中等（自動）/.test(screen()), "the page now says 中等, 自動");
+  check(doc.querySelectorAll(".zy-known b").length === 37, "家長: all 37 symbols");
+  check(doc.querySelectorAll(".zy-known b.on").length === meta().zhuyinKnown.length, "the ones said alone are coloured");
 
   // A parent picks 困難 (家長 → 題目難度 → 認識注音).
   const pickBtn = doc.createElement("button");
@@ -180,11 +185,8 @@ const bigSym = () => (q(".zy-big") || {}).textContent;
   check(meta().zhuyinLevelPick === 3, "the parent's pick is kept");
   click('[data-act="home"]');
   await sleep(50);
-  click('.home-zy[data-act="zhuyin"]');
-  await sleep(50);
-  check(/難度：困難。/.test(screen()), "the page says 困難, not 自動");
   const hardFrom = spoken.length;
-  click('[data-act="zy-open"]');
+  click('.home-zy[data-act="zhuyin"]');
   await sleep(50);
   check(stepType() !== "meet", "困難 has no meeting");
   const hardTypes = [];

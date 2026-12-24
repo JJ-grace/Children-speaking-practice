@@ -1499,6 +1499,7 @@ body {
 .zy-card.miss { opacity: 0.55; }
 .zy .progress { justify-content: center; }
 .zy-start { display: block; margin: 14px auto 10px; min-width: 60%; }
+.cards-back { display: block; margin: 8px auto 12px; }
 .zy-known { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 6px 0 14px; }
 .zy-known b { font-size: 1.15rem; font-weight: 800; color: #d9cbb9; min-width: 1.5em; text-align: center; }
 .zy-known b.on { color: #3fa58f; }
