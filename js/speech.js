@@ -493,11 +493,13 @@
       const finish = (ok) => {
         if (settled) return;
         settled = true;
-        el.onended = null;
-        el.onerror = null;
+        // A clip that was cut off settles only at its timeout; by then another clip may be
+        // playing on this element, and that one keeps its handlers.
+        if (el.onended === ended) { el.onended = null; el.onerror = null; }
         resolve(ok && token === playToken);
       };
-      el.onended = () => finish(true);
+      const ended = () => finish(true);
+      el.onended = ended;
       el.onerror = () => finish(false);
       try { el.volume = clipGain(src); } catch (err) { /* ignore */ }
       el.src = src;

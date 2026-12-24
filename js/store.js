@@ -400,7 +400,7 @@
           && Number.isFinite(row.right) && Number.isFinite(row.total)).slice(-10) : [],
         mathMet: Array.isArray(saved.mathMet) ? saved.mathMet.filter((key) => typeof key === "string").slice(0, 60) : [],
         mathKnown: Array.isArray(saved.mathKnown) ? saved.mathKnown.filter((key) => typeof key === "string").slice(0, 60) : [],
-        mathNext: ["count", "compare", "order"].includes(saved.mathNext) ? saved.mathNext : "count",
+        mathNext: ["count", "compare", "order", "shape", "reason"].includes(saved.mathNext) ? saved.mathNext : "count",
       });
     }
 

@@ -2478,11 +2478,56 @@ body {
 .mt-car.ok .mt-car-face { background: #e7f6f1; border-color: var(--teal); color: var(--teal-dark); }
 .mt-car.hinted { box-shadow: 0 0 0 5px rgba(246, 196, 83, 0.6); animation: soft-bounce 0.9s ease infinite; }
 
+/* The logic questions (js/logic.js): piles of blocks, tables with a gap, turned pieces, rows that
+   repeat and clues. */
+.mt-pile { height: min(230px, 33svh); }
+.mt-pile.mt-tall-board { height: min(340px, 50svh); }
+.mt-blocks { display: block; width: 100%; height: 100%; }
+.mt-block { cursor: pointer; touch-action: manipulation; }
+.mt-pile.open .mt-blocks { animation: pop-in 0.3s ease-out; }
+.mt-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 8px 0; }
+.mt-options.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mt-option { height: min(118px, 17.5svh); min-height: 0; padding: 8px; }
+.mt-option .mt-art { width: 100%; height: 100%; max-width: 96px; }
+.mt-option > img { width: 100%; height: 100%; max-width: 104px; object-fit: contain; }
+.mt-options.n2 .mt-option { height: min(140px, 21svh); }
+.mt-options.n4.mt-options-pattern, .mt-options.n4.mt-options-gap, .mt-options.n4.mt-options-turn { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.mt-options.n4.mt-options-pattern .mt-option, .mt-options.n4.mt-options-gap .mt-option, .mt-options.n4.mt-options-turn .mt-option { height: min(96px, 15svh); padding: 5px; }
+.mt-options-odd .mt-option { height: min(150px, 24svh); }
+.mt-options-odd .mt-option > img, .mt-options-odd .mt-option .mt-art { max-width: 124px; }
+.mt-few { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1px; width: 100%; height: 100%; }
+.mt-few img { width: 46%; height: 46%; object-fit: contain; }
+.mt-slot { position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; aspect-ratio: 1; border: 2px solid #eadbc6; border-radius: 16px; background: #fffdf8; }
+.mt-slot > .mt-art, .mt-slot > img, .mt-slot > .mt-few { position: absolute; left: 6%; top: 6%; width: 88%; height: 88%; object-fit: contain; }
+.mt-slot.ask { border: 3px dashed var(--gold); color: #d9921a; font-size: 1.6rem; line-height: 1; animation: soft-bounce 0.9s ease infinite; }
+.mt-slot.filled { border-color: var(--teal); background: #e7f6f1; animation: pop-in 0.3s ease-out; }
+.mt-table { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; width: min(224px, 33svh); margin: 6px auto; padding: 8px; border: 2px solid #eadbc6; border-radius: 24px; background: #f6ead8; }
+.mt-table.s3 { grid-template-columns: repeat(3, 1fr); gap: 6px; width: min(264px, 40svh); }
+.mt-row { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 4px; margin: 18px 0; }
+.mt-row .mt-slot { border-radius: 12px; }
+.mt-row .mt-slot.ask { font-size: 1.3rem; }
+.mt-turn { position: relative; display: flex; align-items: center; justify-content: center; height: min(190px, 28svh); margin: 4px 0; border: 2px solid #eadbc6; border-radius: 26px; background: #fffdf8; }
+.mt-turn-piece { display: block; width: min(150px, 22svh); height: min(150px, 22svh); }
+.mt-turn-piece .mt-art { width: 100%; height: 100%; }
+.mt-turn-arrow { position: absolute; right: 14px; top: 12px; width: 52px; height: 52px; }
+.mt-turn.go .mt-turn-piece { transform: rotate(var(--turn)); animation: mt-turning 0.9s ease-in-out; }
+@keyframes mt-turning { from { transform: rotate(0deg); } }
+.mt-clues { display: flex; align-items: center; gap: 10px; margin: 4px 0 6px; }
+.mt-clue-pet { position: relative; flex: 0 0 min(84px, 13svh); height: min(84px, 13svh); }
+.mt-clue-pet .pet-art, .mt-clue-pet img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.mt-options-who.n4 .mt-option { height: min(118px, 16svh); }
+.mt-clues p { flex: 1; margin: 0; padding: 10px 14px; border: 2px solid #eadbc6; border-radius: 22px; background: #fffdf8; font-size: 1.15rem; font-weight: 700; }
+.mt-clues p span { display: block; }
+@media (prefers-reduced-motion: reduce) {
+  .mt-turn.go .mt-turn-piece, .mt-slot.ask, .mt-slot.filled, .mt-pile.open .mt-blocks { animation: none; }
+}
+
 /* The 學數學 page: ten number cards, five to a row, and a card for each idea. */
 .mt-shelf { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
 .mt-mini.on { border-color: #f0b3c8; color: #b94570; }
 .mt-mini img { width: min(52px, 7.6svh); height: min(52px, 7.6svh); }
-.mt-idea { gap: 2px; min-height: 78px; }
+.mt-ideas { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.mt-idea { gap: 2px; min-height: 78px; padding-left: 2px; padding-right: 2px; }
 .mt-idea small { font-size: 0.85rem; font-weight: 800; white-space: nowrap; }
 .mt-idea-art { display: flex; align-items: center; justify-content: center; width: 100%; height: 44px; filter: grayscale(1); opacity: 0.45; }
 .mt-idea.on .mt-idea-art { filter: none; opacity: 1; }
@@ -2492,6 +2537,11 @@ body {
 .mt-idea-art img { width: 20px !important; height: 20px !important; filter: none !important; opacity: 1 !important; }
 .mt-idea-art b { font-size: 1.15rem; white-space: nowrap; }
 .mt-idea-art b.ask { color: #d9921a; }
+.mt-idea-art .mt-blocks { height: 44px; }
+.mt-idea-turn .mt-art { width: 40px; height: 40px; }
+.mt-idea-pattern .mt-art { width: 18px; height: 18px; }
+.mt-idea-four { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; place-items: center; }
+.mt-idea-four .mt-art { width: 19px; height: 19px; }
 .mt-idea .mt-plate { width: 50px; height: 40px; }
 .mt-idea .mt-plate .mt-things { --w: 40px; --h: 30px; gap: 0; }
 .mt-idea .mt-things img { width: 13px !important; height: 13px !important; }
