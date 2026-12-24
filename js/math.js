@@ -75,13 +75,6 @@
 
   // ---------- what HsiaoChen says ----------
   const LINES = {
-    pick: "我們來學數學！準備好了，就按開始。",
-    startCount: "我們來數一數！",
-    startCompare: "我們來比一比！",
-    startOrder: "我們來排隊！",
-    startShape: "我們來玩積木和拼圖！",
-    startReason: "我們來動動腦！",
-    startMixed: "這次什麼題目都有，混著玩！",
     touch: "點一點，一起數！",
     howMany: "有幾個？",
     howManyAnimals: "有幾隻？",
@@ -404,13 +397,6 @@
     return said[said.length - 1];
   }
 
-  function partLead(prev, step) {
-    if (!step || prev) return "";
-    if (step.mixed) return LINES.startMixed;
-    if (isNumber(step.key)) return LINES.startCount;
-    return { compare: LINES.startCompare, order: LINES.startOrder, shape: LINES.startShape, reason: LINES.startReason }[IDEAS.find((idea) => idea.key === step.key).deck];
-  }
-
   // The tap that comes `count`-th in a touch step (1 = the first): what is said, and what is said
   // once all are tapped.
   function touchSay(step, count) {
@@ -514,7 +500,7 @@
 
   return {
     NUMBERS, NUMBER_KEYS, NUMBER_PICS, IDEAS, IDEA_KEYS, HARD_KEYS, KEYS, THINGS, FOOD, FRIENDS, ARTS, WORDS, COLORS, DECKS, LEVELS, LINES,
-    isNumber, levelOf, nextDeck, lines, makeRound, isTouch, stepPrompt, askText, partLead, touchSay, answerLines, pick, doneLine, isLogic, maker,
+    isNumber, levelOf, nextDeck, lines, makeRound, isTouch, stepPrompt, askText, touchSay, answerLines, pick, doneLine, isLogic, maker,
     stars, roundScore, nextAutoLevel, addRound, look,
   };
 });

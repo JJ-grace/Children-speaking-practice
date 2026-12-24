@@ -14,7 +14,7 @@ const fillIns = data.expression.filter((item) => BLANK.test(item.speak));
 test("each fill-in item explains the task and carries its whole sentence", () => {
   assert.equal(fillIns.length, 10);
   fillIns.forEach((item) => {
-    assert.match(item.speak, /^看圖片，幫我把話說完：/, item.id);
+    assert.match(item.speak, /^把話說完：/, item.id);
     assert.ok(item.model, `${item.id} has a model sentence`);
     assert.doesNotMatch(item.model, BLANK, item.id);
     const [before, after] = item.speak.split("：").slice(1).join("：").split(BLANK);
@@ -28,8 +28,8 @@ test("each fill-in item explains the task and carries its whole sentence", () =>
 test("first the prompt, after a miss the whole sentence to say after", () => {
   const mom = data.expressionById["b1-finish-mom"];
   assert.deepEqual(promptPlan("expression", mom, 0), {
-    lines: "看圖片，幫我把話說完：晚安，____。",
-    screen: "看圖片，幫我把話說完：晚安，____。",
+    lines: "把話說完：晚安，____。",
+    screen: "把話說完：晚安，____。",
     model: false,
   });
   assert.deepEqual(promptPlan("expression", mom, 1), {

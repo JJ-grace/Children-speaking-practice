@@ -141,7 +141,7 @@ const openCards = (unit) => {
   click('[data-act="english"]');
   check(!q('[data-screen="english"]'), "the home button goes straight into a round");
   check(await until(() => step() === "meet"), "簡單 starts by meeting the letters");
-  check(await until(() => spoken.join("|").includes("我們來學英文字母。|這是|en:A|跟我說|en:A")), "我們來學英文字母。這是 A，跟我說 A");
+  check(await until(() => spoken.join("|").includes("這是|en:A|跟我說|en:A")) && spoken[0] === "這是", "the first thing heard is 這是 A，跟我說 A");
   const easy = await playRound({ missSay: true });
   check(easy.join() === "meet,find,say", `簡單 asks meet, find, say (${easy.join(", ")})`);
   check(cardCounts.every((n) => n === 2), `簡單 has 2 cards (${cardCounts.join(",")})`);
@@ -174,7 +174,7 @@ const openCards = (unit) => {
   doc.querySelector('[data-act="home"]') ? click('[data-act="home"]') : 0;
   click('[data-act="english"]');
   // 中等 mixes letters and numbers (TY: 難度變難後，題目可以混著出嗎).
-  check(await until(() => spoken.includes("這次字母和數字混著玩！")), "中等 opens with 這次字母和數字混著玩！");
+  check(await until(() => spoken.length > 0) && ["這是", "數一數，有幾個？"].concat(spoken[0].startsWith("en:") ? spoken[0] : []).includes(spoken[0]), `中等 starts with its first question (${spoken[0]})`);
   const mid = await playRound({});
   check(mid.join() === "meet,find,count,say" || mid.join() === "meet,count,find,say", `中等: meet, then 找一找 and 數一數 mixed, say (${mid.join(", ")})`);
   check(cardCounts.every((n) => n === 3), `中等 has 3 cards (${cardCounts.join(",")})`);

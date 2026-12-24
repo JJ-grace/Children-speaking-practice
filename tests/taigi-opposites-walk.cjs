@@ -66,11 +66,11 @@ const bigKey = () => { const img = q(".tw-card.en-big img"); const pic = img && 
     dump(`meet-${key}`);
     check(await until(() => spoken.slice(-3).join() === `${line},tw:${key},tw:${key}`), `${line} then ${key} twice`);
   }
-  check(spoken[0] === "我們來學相反的台語，像大和小。先聽一聽。", spoken[0]);
+  check(spoken[0] === "大大的。", `the first thing heard is the first word (${spoken[0]})`);
   for (let i = 0; i < 4; i += 1) {
     check(await until(() => step() === "find" && !q(".tw-pick.ok"), 15000), `question ${i + 1}`);
     await sleep(80);
-    const key = spoken[spoken.length - 1].slice(3);
+    const key = spoken.filter((line) => line.startsWith("tw:")).pop().slice(3);
     const cards = [...doc.querySelectorAll(".tw-pick")];
     check(cards.map((c) => c.dataset.key).sort().join() === w.BOBO.taigi.pairOf(key).slice().sort().join(), `${key}: only its own pair to choose from`);
     if (i === 0) dump("find");

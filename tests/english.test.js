@@ -34,9 +34,6 @@ test("questions in Chinese by HsiaoChen; Jenny says only the letter or number (T
   assert.deepEqual(english.stepPrompt({ type: "say", sym: "B" }), ["這是什麼？用英文說說看。"]);
   assert.deepEqual(english.stepPrompt({ type: "case", sym: "G" }), ["這是大寫的", "en:G", "小寫的在哪裡？"]);
   assert.deepEqual(english.stepPrompt({ type: "count", sym: "4" }), ["數一數，有幾個？"]);
-  assert.equal(english.partLead(null, { type: "meet", sym: "A" }), "我們來學英文字母。");
-  assert.equal(english.partLead(null, { type: "meet", sym: "1" }), "我們來學英文數字。");
-  assert.equal(english.partLead({ type: "meet", sym: "A" }, { type: "find", sym: "B" }), "");
   // Every English clip on the branch is the letter or number alone.
   Object.keys(manifest.byText).filter((key) => key.startsWith("en:")).forEach((key) => assert.match(key, /^en:([A-Z]|one|two|three|four|five|six|seven|eight|nine|ten)$/, key));
   assert.match(fs.readFileSync(path.join(repo, "scripts", "generate_audio.py"), "utf8"), /ENGLISH_VOICE = "en-US-JennyNeural"/);
@@ -198,12 +195,9 @@ test("中等 and 困難 mix letters and numbers at random in one round; 簡單 k
   assert.equal(english.steps(done, 3).filter((s) => s.type === "meet").length, 0);
 });
 
-test("a mixed round's opening and ending are its own, and recorded", () => {
-  const steps = english.steps(english.nextRound(2, "letters", [], []), 2);
-  assert.equal(english.partLead(null, steps[0]), "這次字母和數字混著玩！");
-  assert.equal(english.partLead(steps[0], steps[1]), "");
+test("a mixed round's ending is its own, and recorded", () => {
   assert.equal(english.doneLine({ deck: "mixed" }), "這一輪英文完成了！你好棒！");
   assert.equal(english.doneLine({ deck: "numbers" }), english.LINES.doneNum);
   const said = JSON.parse(fs.readFileSync(path.join(repo, "audio", "manifest.json"), "utf8")).byText;
-  [english.LINES.startMixed, english.LINES.doneMixed].forEach((line) => assert.ok(said[line], line));
+  assert.ok(said[english.LINES.doneMixed]);
 });

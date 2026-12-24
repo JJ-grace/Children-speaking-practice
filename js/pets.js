@@ -26,9 +26,8 @@
   ];
 
   const lines = {
-    helloGeneric: "我是你的好朋友。今天有六個小任務。準備好就開始。",
+    helloGeneric: "我是你的好朋友。我們來玩！",
     dayDone: "今天的練習做完了。想再玩，就按說話練習。",
-    extraStart: "我們再練一輪。這次換新的題目。",
     extraDone: "又練完一輪了。你真的很認真。",
     levelUp: "你好棒！升級了！",
     taskDone: "你好棒，完成一個小任務了。",
@@ -107,24 +106,25 @@
     askOpenFair: "要用金幣打開遊樂園嗎？",
     roomMap: "這是全部的家。點一個地方，就去那裡。",
     needTask: "先做一個小任務，再來玩。",
-    homePractice: "說話練習，點星星開始。",
-    homeTreasure: "打開今天的寶盒吧。",
     who: "是誰要玩呢？",
     welcome: "按橘色的大按鈕，我們一起玩。",
     pickPet: "選一隻好朋友，再按綠色的勾勾。",
     effort: "你很努力囉，我們下次再試。",
-    sayThis: "跟我說這個。",
     look: "再看一看。",
     round: "這一組玩完了。",
   };
 
-  // What the friend says when a 小遊戲 starts in 說話練習, after 「第三個小任務。」.
+  // How each 小遊戲 is played. Said before the game only until the child has finished it once
+  // (meta.gamesKnown); 再聽一次 says it again after the question (TY, 2026-12-24, saying yes to
+  // 「小遊戲只在第一次玩時說明」).
   const gameStart = {
-    listen: "我們來玩聽聽看找圖。聽一個詞，點對的圖。",
-    jump: "我們來玩說對就跳。說對了，我就往前跳。",
-    match: "我們來玩翻牌配對。翻開會念，找出一樣的。",
-    mole: "我們來玩打地鼠。聽我說，打對的地鼠。",
+    listen: "聽一聽，點對的圖。",
+    jump: "說對了，我就往前跳。",
+    match: "翻開兩張，找出一樣的。",
+    mole: "聽我說，打對的地鼠。",
   };
+  // 翻牌配對 has no question of its own, so later games start with this instead of silence.
+  const MATCH_CUE = "找出一樣的！";
 
   // What the friend says about each place: go there, it just opened, it is still shut, the shop's
   // part for it, the shop when it is shut, and the confirm card for opening it.
@@ -146,7 +146,7 @@
   }
 
   function helloLine(name, custom) {
-    if (!custom && name) return `我是${name}。今天有六個小任務。準備好就開始。`;
+    if (!custom && name) return `我是${name}。我們來玩！`;
     return lines.helloGeneric;
   }
 
@@ -197,6 +197,7 @@
     helloLine,
     roomLine,
     gameStart,
+    MATCH_CUE,
     FULL_MAX,
     GAME_LIMIT,
     foodById,

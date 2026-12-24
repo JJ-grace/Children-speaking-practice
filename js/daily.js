@@ -253,16 +253,6 @@
     // TY (2026-12-23): 想要有點時間壓力的遊戲, answered by tapping (see moles.js).
     { id: "mole", name: "打地鼠" },
   ];
-  const ORDINALS = ["第一個", "第二個", "第三個", "第四個", "第五個"];
-
-  // Each task says its place when it starts (「第三個小任務。…」), so the lines follow the
-  // order after the game goes in. The first and the last keep their own lines.
-  const TASK_LINES = {
-    find: "聽一聽，找出圖片。",
-    tell: "看圖片，說給波波聽。",
-    story: "",
-    game: "",
-  };
 
   function placeGame(tasks, seed) {
     if (tasks.length < 2) return tasks;
@@ -274,26 +264,12 @@
       id: "game",
       kind: "game",
       title: "小遊戲",
-      speak: "",
       icon: "🎲",
       itemIds: [game.id],
       done: false,
       cursor: 0,
     });
-    out.forEach((task, index) => {
-      if (index === 0 || index === out.length - 1) return;
-      if (TASK_LINES[task.id] === undefined) return;
-      task.speak = `${ORDINALS[index]}小任務。${TASK_LINES[task.id]}`;
-    });
     return out;
-  }
-
-  // 「今天有六個小任務。第一個，跟波波說。…最後一個，再玩兩個音。」, said by 聽今天要做什麼.
-  function planLine(titles) {
-    const list = titles || [];
-    const count = ["", "一", "兩", "三", "四", "五", "六"][list.length] || String(list.length);
-    const parts = list.map((title, index) => `${index === list.length - 1 ? "最後一個" : ORDINALS[index]}，${title}。`);
-    return `今天有${count}個小任務。${parts.join("")}`;
   }
 
   function gameName(id) {
@@ -418,7 +394,6 @@
       const named = pickPictures(data.expression.filter((item) => item.picture), 1, picLevel, focus, rng, recent, avoid, usedKeys, pickOpts, Boolean(speakPick));
       if (named.length) expr = [expr[0], named[0]].filter(Boolean);
     }
-    const hardArt = art.some((word) => (word.difficulty || 1) >= 3);
     const story = pickStory(data, dateStr, Math.min(3, sayLevel), round, profileId, avoid);
     return {
       date: dateStr,
@@ -437,7 +412,6 @@
           id: "say1",
           kind: "articulation",
           title: "跟波波說",
-          speak: hardArt ? "第一個小任務。跟波波說兩句。" : "第一個小任務。跟波波說兩個詞。",
           icon: "🗣️",
           itemIds: art.slice(0, 2).map((item) => item.id),
           done: false,
@@ -447,7 +421,6 @@
           id: "find",
           kind: "comprehension",
           title: "找出來",
-          speak: "第二個小任務。聽一聽，找出圖片。",
           icon: "👀",
           itemIds: comp.map((item) => item.id),
           done: false,
@@ -457,7 +430,6 @@
           id: "tell",
           kind: "expression",
           title: "說一說",
-          speak: "第三個小任務。看圖片，說給波波聽。",
           icon: "💬",
           itemIds: expr.map((item) => item.id),
           done: false,
@@ -467,7 +439,6 @@
           id: "story",
           kind: "story",
           title: story.kind === "listen" ? "聽故事再說" : "看圖說故事",
-          speak: "第四個小任務。",
           icon: "📖",
           itemIds: [story.id],
           done: false,
@@ -477,7 +448,6 @@
           id: "say2",
           kind: "articulation",
           title: "再玩兩個音",
-          speak: hardArt ? "最後一個小任務。再跟波波說兩句。" : "最後一個小任務。再跟波波說兩個詞。",
           icon: "✨",
           itemIds: art.slice(2, 4).map((item) => item.id),
           done: false,
@@ -714,9 +684,6 @@
     MAX_SPEAK,
     TASK_COUNT,
     GAMES,
-    ORDINALS,
-    TASK_LINES,
-    planLine,
     gameName,
     answerKey,
     storyLevel,

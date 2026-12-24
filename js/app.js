@@ -76,9 +76,8 @@
   let swipedAt = 0; // when the home picture was last swiped (ms), so that swipe is not also a tap
   const AUTO_LISTEN_DELAY = 350;
   const LISTEN_CHIME_MS = 450;
-  const SELF_ADVANCE_DELAY = 1400;
-  const INTRO_DELAY = 700;
-  const REWARD_DELAY = 2200;
+  const SELF_ADVANCE_DELAY = 700;
+  const REWARD_DELAY = 1000;
   const SELF_RETRY_DELAY = 500;
   // 認識注音 moves on quicker than the word practice (TY: 停頓太久), and has 下一題.
   const ZY_ADVANCE_DELAY = 500;
@@ -393,10 +392,9 @@
     const who = currentPet();
     if (who.id === "bobo" && !who.custom) return text;
     const generic = {
-      "我是波波。今天有六個小任務。準備好就開始。": speakPet("hello"),
+      "我是波波。我們來玩！": speakPet("hello"),
       "今天的練習做完了。想再玩，就按說話練習。": petsApi.lines.dayDone,
       "又練完一輪了。你真的很認真。": petsApi.lines.extraDone,
-      "我們再練一輪。這次換新的題目。": petsApi.lines.extraStart,
       "你好棒！波波升級了！": petsApi.lines.levelUp,
       "哇，新衣服！波波好開心。": petsApi.lines.outfit,
       "波波告訴你，是這個。": petsApi.lines.tell,
@@ -407,18 +405,9 @@
       "好棒！波波聽到了！": "好棒！聽到了！",
       "波波聽到了，一樣一樣！": petsApi.lines.heardSame,
       "波波聽到你說的話了。": "聽到你說的話了。",
-      "第一個小任務。跟波波說兩個詞。": "第一個小任務。跟我說兩個詞。",
-      "第三個小任務。看圖片，說給波波聽。": "第三個小任務。看圖片，說給我聽。",
-      "最後一個小任務。再跟波波說兩個詞。": "最後一個小任務。再跟我說兩個詞。",
       "看圖片，說給波波聽。一共四題。": "看圖片，說給我聽。一共四題。",
-      "今天有五個小任務。第一個，跟波波說。第二個，找出來。第三個，說一說。第四個，看圖說故事。最後一個，再玩兩個音。": "今天有五個小任務。第一個，跟我說。第二個，找出來。第三個，說一說。第四個，看圖說故事。最後一個，再玩兩個音。",
-      "今天有五個小任務。第一個，跟波波說。第二個，找出來。第三個，說一說。第四個，聽故事再說。最後一個，再玩兩個音。": "今天有五個小任務。第一個，跟我說。第二個，找出來。第三個，說一說。第四個，聽故事再說。最後一個，再玩兩個音。",
     };
     if (generic[text]) return generic[text];
-    // The plan line (「今天有六個小任務。第一個，跟波波說。…」, the 小遊戲 can be in four places)
-    // and 「第四個小任務。看圖片，說給波波聽。」 are recorded both ways too.
-    if (/^今天有.個小任務。/.test(text)) return text.replace("跟波波說", "跟我說");
-    if (/^第.個小任務。看圖片，說給波波聽。$/.test(text)) return text.replace("說給波波聽", "說給我聽");
     return text;
   }
 
@@ -942,12 +931,12 @@
     // first home button always says 說話練習. Its picture still shows what a tap does (a star, the
     // treasure box once the day is done, a round arrow for another round).
     if (!allDone) {
-      return { act: "start-day", icon: "⭐", label: "說話練習", speak: petsApi.lines.homePractice };
+      return { act: "start-day", icon: "⭐", label: "說話練習" };
     }
     if (S.rewards.openedTreasure !== S.plan.date) {
-      return { act: "open-treasure", icon: "🎁", label: "說話練習", speak: petsApi.lines.homeTreasure };
+      return { act: "open-treasure", icon: "🎁", label: "說話練習" };
     }
-    return { act: "extra-round", icon: "🔁", label: "說話練習", speak: petsApi.lines.extraStart };
+    return { act: "extra-round", icon: "🔁", label: "說話練習" };
   }
 
   // A small room for the friend, drawn in the same thin-line style as the story pictures.
@@ -1225,12 +1214,9 @@
   }
 
   function renderIntro() {
-    const icon = S.session.mode === "daily"
-      ? (currentTask() && currentTask().icon) || "✨"
-      : "✨";
+    const icon = "✨";
     return `
       <div data-screen="intro" class="view">
-        ${progressBits()}
         <section class="hero">
           <div class="stage stage-ico" style="--tint:#F8E3B0"><span aria-hidden="true">${icons.forEmoji(icon) ? icons.svg(icons.forEmoji(icon)) : icon}</span></div>
           <h1>${esc(petText(S.session.title))}</h1>
@@ -1387,8 +1373,10 @@
     const item = currentItem();
     const open = S.session.parentOpen;
     const result = S.session.judge;
+    // Words that start with a vowel (鴨子, 眼鏡) are in no sound group, so they have no group note.
+    const group = groupById(item.group);
     const hint = S.session.kind === "articulation"
-      ? `<p class="zhuyin">${esc(judgeApi.wordZhuyin(item))}</p><p>${esc(groupById(item.group).note)}</p>${item.note ? `<p>${esc(item.note)}</p>` : ""}`
+      ? `<p class="zhuyin">${esc(judgeApi.wordZhuyin(item))}</p>${group ? `<p>${esc(group.note)}</p>` : ""}${item.note ? `<p>${esc(item.note)}</p>` : ""}`
       : `<p>${esc(item.parent)}</p>`;
     const path = S.session.recognitionPath ? `<p class="whisper">${esc(PATH_LABEL[S.session.recognitionPath] || "")}</p>` : "";
     return `
@@ -1595,7 +1583,7 @@
   }
 
   // `taskId` is the daily task this story belongs to; finishing it finishes that task.
-  function openListenStory(id, taskId, intro) {
+  function openListenStory(id, taskId) {
     const story = talkStory(id);
     if (!story) return;
     clearTimeout(lsTimer);
@@ -1604,8 +1592,7 @@
       taskId: taskId || "", placed: [], order: [],
     };
     S.route = "listen-story";
-    const start = story.kind === "picture" ? storyTalk.LINES.pictureStart : storyTalk.LINES.start;
-    runLsStep([intro, start].filter(Boolean).join(""));
+    runLsStep();
   }
 
   // 排排看: the four pictures shuffled, never already in story order.
@@ -1692,7 +1679,7 @@
     });
   }
 
-  function runLsStep(lead) {
+  function runLsStep() {
     const cur = currentLs();
     if (!cur) return;
     const { ls, story, step } = cur;
@@ -1709,7 +1696,7 @@
       return;
     }
     const prev = ls.steps[ls.at - 1];
-    let intro = lead || "";
+    let intro = "";
     if (prev && prev.type !== "ask" && step.type === "ask") intro = storyTalk.LINES.toAsk;
     if (prev && prev.type !== "tell" && step.type === "tell") intro = storyTalk.LINES.toTell;
     // The first time Bobo stops mid-story, say once how 接下去 works.
@@ -1725,7 +1712,7 @@
       ls.wrong = -1;
       ls.say = storyTalk.LINES.orderAsk;
       render();
-      speech.speakSeq([intro, ls.say, lsPickLine(ls, story)].filter(Boolean));
+      speech.speakSeq([lsPickLine(ls, story), ls.say]);
       return;
     }
     if (step.type === "listen") {
@@ -1948,7 +1935,7 @@
     if (!cur || !cur.step) return;
     const { ls, story, step } = cur;
     if (step.type === "order") {
-      if (ls.phase === "order") speech.speak(lsPickLine(ls, story));
+      if (ls.phase === "order") speech.speakSeq([lsPickLine(ls, story), storyTalk.LINES.orderAsk]);
       return;
     }
     clearTimeout(lsTimer);
@@ -2222,12 +2209,10 @@
       return;
     }
     noteStep(zy, "zhuyin", step.sym);
-    const lead = zhuyinApi.partLead(zy.steps[zy.at - 1], step);
-    const prompt = zhuyinApi.stepPrompt(step);
     zy.phase = "prompt";
-    zy.say = prompt.join("");
+    zy.say = zhuyinApi.stepPrompt(step).join("");
     render();
-    const lines = [lead].concat(prompt).filter(Boolean);
+    const lines = zhuyinApi.stepLines(zy.steps[zy.at - 1], step);
     if (zyTap(step)) {
       speech.speakSeq(lines);
       return;
@@ -2752,10 +2737,9 @@
       return;
     }
     noteStep(en, "english", step.sym);
-    const lead = englishApi.partLead(en.steps[en.at - 1], step);
     en.phase = "prompt";
     render();
-    const lines = [lead].concat(englishApi.stepPrompt(step)).filter(Boolean);
+    const lines = englishApi.stepPrompt(step);
     if (enTap(step)) {
       speech.speakSeq(lines);
       return;
@@ -3633,8 +3617,7 @@
     mt.phase = "prompt";
     if (step.teach && !mathApi.isTouch(step)) mt.hint = true;
     render();
-    const lead = mathApi.partLead(mt.round.steps[mt.at - 1], step);
-    speech.speakSeq([lead].concat(mathApi.stepPrompt(step)).filter(Boolean));
+    speech.speakSeq(mathApi.stepPrompt(step));
   }
 
   // The answer was given (or everything was counted): say it, then go on by itself.
@@ -4898,7 +4881,7 @@
       // 看圖說故事 or 聽故事再說: one whole story is the task.
       S.session = null;
       S.restAsk = false;
-      openListenStory(items[0].id, task.id, task.speak);
+      openListenStory(items[0].id, task.id);
       if (!speakNow) speech.cancel();
       return;
     }
@@ -4915,22 +4898,18 @@
       taskId: task.id,
       kind: task.kind,
       title: task.title,
-      intro: task.speak,
       items,
       index: cursor,
-      phase: cursor > 0 ? "prompt" : "intro",
+      phase: "prompt",
     });
+    // Straight to the question: no 「第一個小任務。…」 page before it (TY, 2026-12-24).
     S.route = "session";
     S.restAsk = false;
-    if (S.session.phase === "prompt") enterPrompt(speakNow);
-    else {
-      render();
-      if (speakNow) carryOn(S.session, "intro", speech.speak(task.speak), INTRO_DELAY, () => enterPrompt(true));
-    }
+    enterPrompt(speakNow);
   }
 
-  // After the intro line or the reward cheer has played, go on by themselves, so a child
-  // playing alone does not have to tap 「開始」 and 「繼續下一個」 for every small task.
+  // After the reward cheer has played, go on by themselves, so a child playing alone does
+  // not have to tap 「繼續下一個」 for every small task.
   // The buttons stay for anyone who taps first; leaving the screen cancels.
   function carryOn(sess, phase, played, delay, go) {
     Promise.resolve(played).then(() => {
@@ -5402,7 +5381,7 @@
       store.saveMeta(S.meta);
       S.route = "home";
       render();
-      if (firstTime) speech.speak("我是波波。今天有六個小任務。準備好就開始。");
+      if (firstTime) speech.speak("我是波波。我們來玩！");
       return;
     }
     if (act === "nest") { S.route = "nest"; S.nestBite = ""; render(); return; }
@@ -5622,17 +5601,9 @@
       }
       return;
     }
-    if (act === "hear-again") {
-      speech.speak(S.game.rounds[S.game.step].say);
-      return;
-    }
+    if (act === "game-again") { gameAgain(); return; }
     if (act === "hear-pick") { pickHeard(el.dataset.say); return; }
     if (act === "mole-tap") { moleTap(Number(el.dataset.i)); return; }
-    if (act === "mole-again") {
-      const game = S.game;
-      if (game && game.kind === "mole" && (game.phase === "up" || game.phase === "help")) speech.speak(game.rounds[game.step].target.text);
-      return;
-    }
     if (act === "jump-say") { jumpListen(); return; }
     if (act === "jump-stop") { speech.stopListen(); return; }
     if (act === "jump-help") { jumpStep(false); return; }
@@ -5642,7 +5613,7 @@
       store.saveMeta(S.meta);
       S.route = "home";
       render();
-      speech.speak("我是波波。今天有六個小任務。準備好就開始。");
+      speech.speak("我是波波。我們來玩！");
       return;
     }
     if (act === "home" || act === "rest-yes") {
@@ -5655,10 +5626,6 @@
       return;
     }
     if (act === "start-day") { onStartDay(); return; }
-    if (act === "hear-plan") {
-      speech.speak(daily.planLine(S.plan.tasks.map((task) => task.title)));
-      return;
-    }
     if (act === "begin") { enterPrompt(true); return; }
     if (act === "replay") {
       if (S.session && S.session.phase === "prompt") speakThenListen(spokenPrompt());
@@ -5921,6 +5888,10 @@
   function finishGame() {
     const game = S.game;
     S.game = null;
+    if (game && S.meta && !gameKnown(game.kind)) {
+      S.meta.gamesKnown = (S.meta.gamesKnown || []).concat(game.kind);
+      store.saveMeta(S.meta);
+    }
     const task = game && game.taskId && S.plan ? S.plan.tasks.find((item) => item.id === game.taskId) : null;
     if (!task) {
       S.route = "home";
@@ -5957,17 +5928,36 @@
     carryOn(sess, "reward", cheer, REWARD_DELAY, continueAfterReward);
   }
 
+  // The rules of a game are said until the child has finished it once; later games start with
+  // the question. 再聽一次 says the question, then the rules.
+  function gameKnown(kind) {
+    return ((S.meta && S.meta.gamesKnown) || []).includes(kind);
+  }
+
+  function gameQuestion(game) {
+    if (game.kind === "listen") return game.rounds[game.step].say;
+    if (game.kind === "mole") return game.rounds[game.step].target.text;
+    if (game.kind === "jump") return `跟我說：${game.word}`;
+    return "";
+  }
+
+  function gameAgain() {
+    const game = S.game;
+    if (!game || (game.kind === "mole" && game.phase !== "up" && game.phase !== "help")) return;
+    speech.speak([gameQuestion(game), petsApi.gameStart[game.kind]].filter(Boolean));
+  }
+
   // The small games run only as a task of 說話練習 now (TY, 2026-12-21: 拿掉遊戲鈕), so they
   // do not count toward the parent's daily cap, which is for 扭蛋 alone.
   function startGame(kind, task) {
-    const intro = [task && task.speak, petsApi.gameStart[kind]].filter(Boolean);
+    const intro = gameKnown(kind) ? [] : [petsApi.gameStart[kind]];
     const taskId = task ? task.id : "";
     if (kind === "listen") {
       S.game = { kind, step: 0, rounds: wordGames.listenRounds(data.gameWords, wordGameOptions()), note: "", taskId };
       notePlayed("game", [S.game.rounds[0].say]);
       S.route = "game";
       render();
-      speech.speak(intro.concat(S.game.rounds[0].say));
+      speech.speak(intro.concat(gameQuestion(S.game)));
       return;
     }
     if (kind === "mole") {
@@ -5985,7 +5975,7 @@
       notePlayed("game", [word]);
       S.route = "game";
       render();
-      speech.speak(intro.concat(petsApi.lines.sayThis, word));
+      speech.speak(intro.concat(gameQuestion(S.game)));
       return;
     }
     const pair = wordGames.matchWords(data.gameWords, wordGameOptions());
@@ -5996,7 +5986,7 @@
     S.game = { kind: "match", cards, lock: false, taskId };
     S.route = "game";
     render();
-    speech.speak(intro);
+    speech.speak(intro.length ? intro : petsApi.MATCH_CUE);
   }
 
   // For the small games' words: when each was last played, and what today's other tasks ask.
@@ -7356,7 +7346,7 @@
         <div class="mole-time ${game.phase === "up" ? "run" : ""}" aria-hidden="true">
           ${game.phase === "up" ? `<i style="animation-duration:${game.window}s;animation-delay:-${elapsed.toFixed(2)}s"></i>` : ""}
         </div>
-        <button type="button" class="btn btn-ghost" data-act="mole-again" ${game.phase === "up" || game.phase === "help" ? "" : "disabled"}>${ico("🔊", "再聽一次")}</button>
+        <button type="button" class="btn btn-ghost" data-act="game-again" ${game.phase === "up" || game.phase === "help" ? "" : "disabled"}>${ico("🔊", "再聽一次")}</button>
       </div>
     `;
   }
@@ -7373,7 +7363,7 @@
         <div data-screen="game" data-game="listen" class="view">
           <p class="whisper">第 ${game.step + 1} / ${game.rounds.length} 題</p>
           <h1>哪一個？</h1>
-          <button type="button" class="btn btn-ghost" data-act="hear-again">${ico("🔊", "再聽一次")}</button>
+          <button type="button" class="btn btn-ghost" data-act="game-again">${ico("🔊", "再聽一次")}</button>
           <div class="choice-grid">${cards.join("")}</div>
           ${game.note ? `<p class="lead">${esc(game.note)}</p>` : ""}
         </div>
@@ -7392,7 +7382,10 @@
             <button type="button" class="btn btn-gold mic-live" data-act="jump-stop" data-listen-target="${esc(game.word)}">${ico("🎤", "我說完了")}</button>
           ` : `
             <button type="button" class="btn btn-primary" data-act="jump-say">${ico("🎤", game.retry ? "再試一次" : "我來說")}</button>
-            <button type="button" class="btn ${game.retry ? "btn-tiny" : "btn-ghost"}" data-act="jump-help">${ico("➡️", "幫牠跳過去")}</button>
+            <div class="btn-row">
+              <button type="button" class="btn btn-ghost" data-act="game-again">${ico("🔊", "再聽一次")}</button>
+              <button type="button" class="btn btn-ghost" data-act="jump-help">${ico("➡️", "幫牠跳過去")}</button>
+            </div>
           `}
           <p class="whisper">不用說也可以跳。說對了，牠會念這個詞。</p>
         </div>
@@ -7406,6 +7399,7 @@
       <div data-screen="game" data-game="match" class="view">
         <h1>翻牌配對</h1>
         <div class="flip-grid">${cards}</div>
+        <button type="button" class="btn btn-ghost" data-act="game-again">${ico("🔊", "再聽一次")}</button>
         <p class="whisper">翻開的時候會念出來。</p>
       </div>
     `;
@@ -7520,8 +7514,7 @@
     S.plan = daily.nextRound(S.plan, data, planOptions());
     store.saveDaily(S.plan);
     S.session = null;
-    startTask(0, false);
-    speech.speak(petsApi.lines.extraStart);
+    startTask(0, true);
   }
 
   function replayItem(kind, id) {
