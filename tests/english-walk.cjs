@@ -126,7 +126,7 @@ async function playRound(opts) {
   // One child: the app opens straight into that child's home (TY, 2026-12-23).
   if (!w.document.querySelector('[data-screen="home"]')) throw new Error("one child should open straight into home");
   await sleep(100);
-  check(!!q('.home-learn > .home-cta') && !!q('.home-learn [data-act="zhuyin"]') && !!q('.home-learn [data-act="english"] .ico-abc'), "home: 說話練習, 認識注音 and 學英文 (ABC blocks) two to a row");
+  check(!!q('.home-learn > .home-cta') && !!q('.home-learn [data-act="zhuyin"]') && !!q('.home-learn [data-act="english"] .ico-abc'), "home: 說話練習, 認識注音 and 學英文 (ABC blocks)");
   click('[data-act="english"]');
   check(!!q('[data-screen="english"] [data-act="en-open"]'), "the 學英文 screen has a big 開始");
   const minis = [...doc.querySelectorAll('[data-screen="english"] .en-mini:not(.en-mini-num)')];
