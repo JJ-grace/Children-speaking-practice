@@ -14,15 +14,16 @@
     { id: "leopard", name: "小虎", emoji: "🐆", blurb: "石虎" },
   ];
 
+  // pic: the food's picture in img/zhuyin, drawn like the rest of the app.
   const foods = [
-    { id: "pineapple", text: "鳳梨", emoji: "🍍" },
-    { id: "melon", text: "西瓜", emoji: "🍉" },
-    { id: "banana", text: "香蕉", emoji: "🍌" },
-    { id: "apple", text: "蘋果", emoji: "🍎" },
-    { id: "berry", text: "草莓", emoji: "🍓" },
-    { id: "meatball", text: "地瓜", emoji: "🍠" },
-    { id: "mango", text: "芒果", emoji: "🥭" },
-    { id: "bun", text: "水餃", emoji: "🥟" },
+    { id: "pineapple", text: "鳳梨", emoji: "🍍", pic: "pineapple" },
+    { id: "melon", text: "西瓜", emoji: "🍉", pic: "watermelon" },
+    { id: "banana", text: "香蕉", emoji: "🍌", pic: "banana" },
+    { id: "apple", text: "蘋果", emoji: "🍎", pic: "apple" },
+    { id: "berry", text: "草莓", emoji: "🍓", pic: "strawberry" },
+    { id: "meatball", text: "地瓜", emoji: "🍠", pic: "sweet-potato" },
+    { id: "mango", text: "芒果", emoji: "🥭", pic: "mango" },
+    { id: "bun", text: "水餃", emoji: "🥟", pic: "dumplings" },
   ];
 
   const lines = {

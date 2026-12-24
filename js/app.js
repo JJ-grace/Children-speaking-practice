@@ -788,7 +788,7 @@
 
   // Rows of places that slide sideways: start with the chosen one in view.
   function showChosenPlace(app) {
-    app.querySelectorAll(".room-switch, .room-pick").forEach((row) => {
+    app.querySelectorAll(".room-pick").forEach((row) => {
       const on = row.querySelector(".on");
       if (!on || row.scrollWidth <= row.clientWidth) return;
       const shift = on.getBoundingClientRect().left - row.getBoundingClientRect().left;
@@ -1054,33 +1054,13 @@
     return `room-stage${theme}${setup.wall ? ` ${esc(setup.wall.art)}` : ""}`;
   }
 
-  // A small picture for each place, used on the ＞ ＜ arrows, in 「全部的家」 and to move a baby.
+  // A small picture for each place, used in 「全部的家」 and to move a baby.
   function placeIcon(id, cls) {
     const c = `place-ico ${cls || ""}`;
     if (id === "home") return `<span class="${c}">${icons.svg("home")}</span>`;
     if (id === "hatch") return `<span class="${c}">${eggArt.svg("go-hatch", "")}</span>`;
     const art = { yard: "tree", beach: "parasol", forest: "pine", snow: "snowman", sea: "fish", space: "rocket", candy: "lolli", fair: "balloon" }[id];
     return `<span class="${c}">${furnitureArt.svg(art, "")}</span>`;
-  }
-
-  // Big buttons under the friend's home, one for each place. A shut place shows a lock and its price.
-  function roomSwitch() {
-    const here = capsuleApi.currentRoom(S.rewards);
-    return `
-      <div class="room-switch" role="group" aria-label="去哪裡">
-        ${capsuleApi.ROOMS.map((room) => {
-          const open = capsuleApi.roomOpen(S.rewards, room.id);
-          const on = here === room.id;
-          return `
-            <button type="button" class="room-btn${on ? " on" : ""}${open ? "" : " shut"}" data-act="go-room" data-id="${esc(room.id)}" aria-pressed="${on ? "true" : "false"}" aria-label="${esc(room.name)}${open ? "" : `，還沒打開，${room.price} 枚金幣`}">
-              ${placeIcon(room.id, "room-btn-art")}
-              <b>${esc(room.name)}</b>
-              ${open ? "" : `<small>${icons.svg("lock")}${room.price}</small>`}
-            </button>
-          `;
-        }).join("")}
-      </div>
-    `;
   }
 
   function renderHome() {
@@ -5441,22 +5421,8 @@
       if (firstTime) speech.speak("我是波波。我們來玩！");
       return;
     }
-    if (act === "nest") { S.route = "nest"; S.nestBite = ""; render(); return; }
-    if (act === "feed") {
-      const taken = petsApi.takeFood(S.rewards.basket, el.dataset.id);
-      if (!taken.ok) return;
-      const food = petsApi.foodById(el.dataset.id);
-      S.rewards.basket = taken.basket;
-      S.rewards.fullness = petsApi.feed(S.rewards.fullness);
-      S.rewards.care = (S.rewards.care || 0) + 1;
-      store.saveRewards(S.rewards);
-      S.nestBite = food ? food.text : "";
-      render();
-      speech.speak(food ? food.text : petsApi.lines.yummy);
-      setTimeout(() => speech.speak(S.rewards.fullness >= petsApi.FULL_MAX ? petsApi.lines.full : petsApi.lines.yummy), 700);
-      chime("got");
-      return;
-    }
+    if (act === "nest") { openNest(); return; }
+    if (act === "feed") { feedFriend(el.dataset.id); return; }
     if (act === "gacha") {
       if (!capsuleApi.playGate(S.rewards, S.plan.date, playLimit()).ok) {
         speech.speak(petsApi.lines.enough);
@@ -5563,18 +5529,8 @@
       S.petTimer = setTimeout(() => {
         S.petTimer = null;
         if (S.route !== "home") return;
-        S.petMood = "happy";
-        S.nestBite = "";
-        S.route = "nest";
-        render();
+        openNest();
       }, 450);
-      return;
-    }
-    if (act === "nest") {
-      clearTimeout(S.petTimer);
-      S.petMood = "happy";
-      S.route = "nest";
-      render();
       return;
     }
     if (act === "parent-hold") {
@@ -6597,8 +6553,8 @@
 
   // A round ＞ on the right edge of the home picture goes to the next place, and a ＜ on the
   // left edge comes back: only the arrow, no picture or lock on it (TY, 2026-12-23: 「房間左右切
-  // 的鈕保留< > 就好，現在太亂了」). A shut 院子 still takes the child to the shop to open it,
-  // like the 院子 button in the friend's home. Swiping still works.
+  // 的鈕保留< > 就好，現在太亂了」). A shut 院子 still takes the child to the shop to open it.
+  // Swiping still works.
   function roomArrow() {
     const order = places();
     const at = order.indexOf(here());
@@ -6634,7 +6590,6 @@
     const step = order.indexOf(id) - order.indexOf(here());
     S.rewards = Object.assign({}, S.rewards, { room: id });
     store.saveRewards(S.rewards);
-    S.nestBite = "";
     S.roomSlide = how === "swipe" ? (step > 0 ? "left" : "right") : "";
     render();
     S.roomSlide = "";
@@ -6649,7 +6604,7 @@
     if (next) goPlace(next, "swipe");
   }
 
-  // 房間 / 院子 under the friend's home, and the arrows on the home picture.
+  // The arrows on the home picture and the cards in 「全部的家」.
   function goRoom(id) {
     goPlace(id, "tap");
   }
@@ -7293,29 +7248,226 @@
     render();
   }
 
-  function renderNest() {
-    const who = currentPet();
-    const eating = S.nestBite || "";
-    const mood = eating ? "eat" : petsApi.moodFor(S.rewards.fullness);
-    const foods = petsApi.foods.filter((food) => (S.rewards.basket[food.id] || 0) > 0);
+  // ---- 餵寵物 (TY, 2026-12-24: 「餵食的地方操作有點卡卡 要往下拉」, picked 做法 1 野餐墊): the friend
+  // above, all eight foods on a picnic cloth under it, everything on one screen. A tap never
+  // draws the page again: the count changes at once, the food flies to the friend's mouth, is
+  // bitten away, and the friend jumps. Each quick tap is counted and saved right away; the foods
+  // are then eaten one after another.
+  const feeding = { queue: [], flying: 0, eating: false, run: 0, shown: 0, tapAt: 0, timers: [] };
+  // Where each friend's mouth is in its picture, in % of the picture's width and height.
+  const MOUTHS = { bobo: [45.5, 47.5], dog: [43.5, 50], cat: [39.5, 49.5], rabbit: [41.5, 58.5], panda: [45, 49.5], dino: [36.5, 50], leopard: [39.5, 49] };
+  const HEART = `<svg viewBox="0 0 32 30" aria-hidden="true" focusable="false"><path d="M16 27 C4 18 2 12 3.5 8 C5.5 2.5 13 2 16 8 C19 2 26.5 2.5 28.5 8 C30 12 28 18 16 27Z"/></svg>`;
+
+  function nestEl(sel) {
+    return S.route === "nest" ? document.querySelector(`[data-screen="nest"] ${sel}`) : null;
+  }
+
+  function nestLater(fn, ms) {
+    const run = feeding.run;
+    feeding.timers.push(setTimeout(() => { if (run === feeding.run && S.route === "nest") fn(); }, ms));
+  }
+
+  function openNest() {
+    clearTimeout(S.petTimer);
+    S.petTimer = null;
+    S.petMood = "happy";
+    S.route = "nest";
+    feeding.timers.forEach(clearTimeout);
+    Object.assign(feeding, { queue: [], flying: 0, eating: false, run: feeding.run + 1, tapAt: 0, timers: [] });
+    // Three hearts mean full. The next visit after that starts the hearts again.
+    if (S.rewards.fullness >= petsApi.FULL_MAX) {
+      S.rewards.fullness = 0;
+      store.saveRewards(S.rewards);
+    }
+    feeding.shown = S.rewards.fullness;
+    // Have the pictures and voices ready, so the first food does not wait for the network.
+    ["happy", "jump"].forEach((mood) => { new Image().src = mascot.petSrc(currentPet().id, mood); });
+    const names = petsApi.foods.filter((food) => S.rewards.basket[food.id]).map((food) => food.text);
+    speech.planUtterance([...names, petsApi.lines.yummy, petsApi.lines.full]).clips.forEach((clip) => {
+      if (clip.src) fetch(clip.src).catch(() => {});
+    });
+    render();
+    if (!fruitCount()) speech.speak(petsApi.lines.hungry);
+  }
+
+  // A small task gives food; an extra round does so only twice a day. When the day has no more
+  // food to give, no button says it does.
+  function earnFood() {
+    const done = S.plan.tasks.every((task) => task.done);
+    if ((S.plan.round || 0) + (done ? 1 : 0) > 2) return "";
     return `
-      <div data-screen="nest" class="view">
-        <h1>${esc(who.name)}的家</h1>
-        <p class="whisper">照顧了 ${S.rewards.care || 0} 次。吃飽了也不會生病，沒來玩只是想睡一下。</p>
-        <div class="pet-stage ${roomClass()}">${roomInner()}${nestNeighbour()}<div class="bobo-wrap ${eating ? "eating" : "float"}">${petArt(mood)}</div></div>
-        ${roomSwitch()}
-        <p class="fullness" aria-label="開心">${"●".repeat(S.rewards.fullness)}${"○".repeat(Math.max(0, petsApi.FULL_MAX - S.rewards.fullness))}</p>
-        <p class="lead">${eating ? `${esc(who.name)}在吃${esc(eating)}。` : (S.rewards.fullness <= 0 ? "想吃水果。看到你就開心。" : "點下面的食物餵牠。")}</p>
-        <div class="food-row">
-          ${foods.length ? foods.map((food) => `
-            <button type="button" class="food" data-act="feed" data-id="${esc(food.id)}">
-              <b>${food.emoji}</b><span>${esc(food.text)}</span><small>${S.rewards.basket[food.id]}</small>
-            </button>
-          `).join("") : `<p class="whisper">點心籃還是空的。做完小任務，就會有水果。</p>`}
+      <button type="button" class="food-earn" data-act="${done ? "extra-round" : "start-day"}" aria-label="去做小任務，拿水果">
+        ${icons.svg("star")}<i aria-hidden="true">➜</i><img src="img/zhuyin/apple.webp" alt="" draggable="false">
+      </button>`;
+  }
+
+  function nestHearts() {
+    const hearts = [];
+    for (let i = 0; i < petsApi.FULL_MAX; i += 1) hearts.push(`<i class="${i < feeding.shown ? "on" : ""}">${HEART}</i>`);
+    return hearts.join("");
+  }
+
+  function foodPlate(food) {
+    const n = S.rewards.basket[food.id] || 0;
+    // Every food keeps its own place, also when it is gone, so nothing moves under a quick finger.
+    return `
+      <button type="button" class="plate${n ? "" : " none"}" data-act="feed" data-id="${esc(food.id)}" aria-label="${n ? `餵${esc(food.text)}，有 ${n} 個` : `${esc(food.text)}，沒有了`}">
+        <img src="img/zhuyin/${esc(food.pic)}.webp" alt="" draggable="false">
+        <b aria-hidden="true">${n || ""}</b>
+      </button>`;
+  }
+
+  function renderNest() {
+    const busy = feeding.flying || feeding.eating || feeding.queue.length;
+    return `
+      <div data-screen="nest" class="view nest-screen">
+        <div class="pet-stage ${roomClass()}">
+          ${roomInner()}${nestNeighbour()}
+          <div class="bobo-wrap float">${petArt("happy")}</div>
+          <div class="hearts" role="img" aria-label="吃了 ${feeding.shown} 個，${petsApi.FULL_MAX} 個就飽了">${nestHearts()}</div>
         </div>
-        <button type="button" class="btn btn-ghost" data-act="home">回首頁</button>
+        <div class="picnic" role="group" aria-label="點食物餵${esc(currentPet().name)}">
+          ${petsApi.foods.map(foodPlate).join("")}
+          ${fruitCount() || busy ? "" : earnFood()}
+        </div>
       </div>
     `;
+  }
+
+  function feedFriend(id) {
+    const plate = nestEl(`.plate[data-id="${id}"]`);
+    const food = petsApi.foodById(id);
+    const taken = petsApi.takeFood(S.rewards.basket, id);
+    if (!food || !taken.ok) {
+      if (plate) nudge(plate, "shake", 350);
+      return;
+    }
+    S.rewards.basket = taken.basket;
+    S.rewards.fullness = petsApi.feed(S.rewards.fullness);
+    S.rewards.care = (S.rewards.care || 0) + 1;
+    store.saveRewards(S.rewards);
+    if (plate) {
+      const n = S.rewards.basket[id] || 0;
+      plate.classList.toggle("none", !n);
+      plate.querySelector("b").textContent = n || "";
+      plate.setAttribute("aria-label", n ? `餵${food.text}，有 ${n} 個` : `${food.text}，沒有了`);
+      nudge(plate, "hit", 220);
+    }
+    feeding.tapAt = Date.now();
+    speech.speak(food.text);
+    feeding.flying += 1;
+    flyFood(plate, food);
+    nestLater(() => {
+      feeding.flying -= 1;
+      feeding.queue.push(food);
+      if (!feeding.eating) eatNext();
+    }, FLY_MS);
+  }
+
+  // Put a class on for a moment, starting its animation again on a second quick tap.
+  function nudge(el, cls, ms) {
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+    clearTimeout(el.nudgeTimer);
+    el.nudgeTimer = setTimeout(() => el.classList.remove(cls), ms);
+  }
+
+  const FLY_MS = 360;
+
+  function flyFood(plate, food) {
+    const pet = nestEl(".pet-art img");
+    if (!plate || !pet || !plate.animate) return;
+    const from = plate.getBoundingClientRect();
+    const to = pet.getBoundingClientRect();
+    const [mx, my] = MOUTHS[currentPet().id] || MOUTHS.bobo;
+    const size = to.width * 0.38;
+    const x0 = from.left + from.width / 2 - size / 2;
+    const y0 = from.top + from.height / 2 - size / 2;
+    const dx = to.left + to.width * mx / 100 - size / 2 - x0;
+    const dy = to.top + to.height * my / 100 - size * 0.12 - y0;
+    const el = document.createElement("img");
+    el.src = `img/zhuyin/${food.pic}.webp`;
+    el.alt = "";
+    el.className = "food-fly";
+    el.style.cssText = `left:${x0}px;top:${y0}px;width:${size}px;height:${size}px`;
+    nestEl(".picnic").appendChild(el);
+    el.animate([
+      { transform: "translate(0, 0) scale(1.1)" },
+      { transform: `translate(${dx * 0.45}px, ${dy * 0.72}px) scale(1.25) rotate(-14deg)`, offset: 0.5 },
+      { transform: `translate(${dx}px, ${dy}px) scale(1)` },
+    ], { duration: FLY_MS, easing: "ease-out", fill: "forwards" });
+    setTimeout(() => el.remove(), FLY_MS);
+  }
+
+  function petFace(mood) {
+    const art = nestEl(".bobo-wrap .pet-art");
+    if (!art || art.dataset.mood === mood) return;
+    art.dataset.mood = mood;
+    art.querySelector("img").src = mascot.petSrc(currentPet().id, mood);
+  }
+
+  function eatNext() {
+    const food = feeding.queue.shift();
+    if (!food) { feeding.eating = false; return; }
+    feeding.eating = true;
+    petFace("happy");
+    const art = nestEl(".bobo-wrap .pet-art");
+    const [mx, my] = MOUTHS[currentPet().id] || MOUTHS.bobo;
+    const bite = document.createElement("span");
+    bite.className = "food-bite";
+    bite.style.cssText = `left:${mx}%;top:${my}%`;
+    bite.innerHTML = `<img src="img/zhuyin/${esc(food.pic)}.webp" alt="">`;
+    if (art) { art.classList.add("chew"); art.appendChild(bite); }
+    // Others are waiting: eat faster, so the last tap is never far behind.
+    const step = feeding.queue.length || feeding.flying ? 90 : 190;
+    [1, 2, 3].forEach((n) => nestLater(() => { bite.dataset.bite = n; }, step * n));
+    nestLater(() => {
+      bite.remove();
+      ateOne();
+    }, step * 4);
+  }
+
+  function ateOne() {
+    const before = feeding.shown;
+    feeding.shown = petsApi.feed(before);
+    const row = nestEl(".hearts");
+    if (row) {
+      row.innerHTML = nestHearts();
+      row.setAttribute("aria-label", `吃了 ${feeding.shown} 個，${petsApi.FULL_MAX} 個就飽了`);
+      if (feeding.shown > before) row.children[feeding.shown - 1].classList.add("pop");
+    }
+    floatHeart();
+    if (feeding.queue.length) { eatNext(); return; }
+    feeding.eating = false;
+    const art = nestEl(".bobo-wrap .pet-art");
+    if (art) art.classList.remove("chew");
+    if (feeding.flying) return;
+    // The last one tapped is eaten: the friend jumps and says so. The name of a food takes about
+    // a second (its recording ends in silence), so the friend never talks over it.
+    const full = feeding.shown >= petsApi.FULL_MAX;
+    petFace("jump");
+    chime(full ? "task" : "got");
+    const tapAt = feeding.tapAt;
+    nestLater(() => {
+      if (tapAt === feeding.tapAt) speech.speak(full ? petsApi.lines.full : petsApi.lines.yummy);
+    }, Math.max(0, 1050 - (Date.now() - tapAt)));
+    nestLater(() => { if (!feeding.eating) petFace("happy"); }, full ? 2400 : 1300);
+    // The basket is empty: show where more comes from, but not under a finger still tapping.
+    nestLater(() => {
+      const mat = nestEl(".picnic");
+      if (!fruitCount() && mat && !mat.querySelector(".food-earn")) mat.insertAdjacentHTML("beforeend", earnFood());
+    }, 1500);
+  }
+
+  function floatHeart() {
+    const stage = nestEl(".pet-stage");
+    if (!stage) return;
+    const el = document.createElement("span");
+    el.className = "heart-up";
+    el.innerHTML = HEART;
+    stage.appendChild(el);
+    setTimeout(() => el.remove(), 900);
   }
 
   // A mole drawn in the app's picture-book style; state: "" (up), "hit" (eyes shut, bonked),

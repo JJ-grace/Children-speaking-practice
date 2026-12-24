@@ -224,10 +224,10 @@ test("the new 院子 sentences have HsiaoChen recordings", () => {
   }
 });
 
-test("the friend's home has 房間 / 院子 buttons and the shop can open 院子", () => {
+test("the home arrows change place, not the feeding page, and the shop can open 院子", () => {
   const src = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
-  const nest = src.slice(src.indexOf("function renderNest()"), src.indexOf("function renderGames()"));
-  assert.match(nest, /roomSwitch\(\)/);
+  const nest = src.slice(src.indexOf("function renderNest()"), src.indexOf("function moleArt("));
+  assert.doesNotMatch(nest, /roomSwitch|go-room/, "feeding keeps to one screen");
   assert.match(src, /data-act="go-room"/);
   assert.match(src, /data-act="open-room"/);
   assert.match(src, /act === "go-room"/);
@@ -259,7 +259,7 @@ test("the shop sells no 點心 and opens on 布置家 (TY, 2026-12-24)", () => {
   assert.equal(cap.shop, undefined);
   assert.equal(manifest["這裡買點心，給好朋友吃。"], undefined);
   // Feeding stays, with whatever is in the basket, bought or given.
-  const nest = src.slice(src.indexOf("function renderNest()"), src.indexOf("function moleArt("));
+  const nest = src.slice(src.indexOf("function foodPlate("), src.indexOf("function moleArt("));
   assert.match(nest, /data-act="feed"/);
 });
 
@@ -320,5 +320,4 @@ test("全部的家 is three to a row and a shut place shows its price on the pic
   assert.ok(4 * card + 3 * 8 + 10 + 60 + 36 <= 516);
   // The move picker: baby picture 72 + 10, then 3 rows of nine places.
   assert.ok(72 + 10 + 3 * card + 2 * 8 + 10 + 60 + 36 <= 516);
-  assert.match(css, /\.room-switch \{[^}]*overflow-x: auto/);
 });
