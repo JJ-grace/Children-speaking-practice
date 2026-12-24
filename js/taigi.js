@@ -22,10 +22,32 @@
   const tw = (hanji) => `${TW}${hanji}`;
   const CREDIT = "台語錄音：教育部《臺灣台語常用詞辭典》，CC BY-ND 3.0 臺灣";
 
-  // [漢字, 台羅, 華語, picture, 詞目 id of the recording]
+  // [漢字, 台羅, 華語, picture, 詞目 id of the recording, the Chinese HsiaoChen says first (only for
+  // a word whose picture alone is unclear, see `say`)]
   // zh is the 華語 word shown big under the picture (TY, 2026-12-24: 「中間藍色字寫中文，例如芒果」);
   // a number shows its 國字 (一 … 十), since the picture already shows the digit.
-  const row = (deck) => ([key, lo, hua, pic, audio]) => ({ key, lo, hua, zh: /^\d+$/.test(hua) ? key : hua, pic, audio, deck });
+  // TY, 2026-12-24: 「有些看圖片會不會有點難知道什麼意思 需不需要搭配中文 再說台語」「明顯的不用改 像是水果 數字
+  // 這種 看圖片很清楚的不用」. These words' pictures can be taken for something else (額頭 for 頭,
+  // 郵局 for 房子, 燕子 for 鳥), so the Chinese is said before the 台語 the first time, and as a hint
+  // after a wrong tap. Never in the question itself: that would be finding by Chinese. The other
+  // words stay as they were. The list, with the reasons, was shown to TY (「開始做」).
+  const UNCLEAR = new Set([
+    // 身體的一小塊
+    "頭髮", "額頭", "下巴", "脖子", "肚臍", "屁股", "手指", "指甲", "拳頭",
+    // 地方
+    "公園", "市場", "夜市", "車站", "機場", "圖書館", "派出所", "郵局", "廁所", "廚房", "加油站", "幼稚園",
+    // 工作的人
+    "警察", "護士", "司機", "郵差", "新娘", "新郎", "工人", "廚師", "歌手", "獸醫", "學生", "校長",
+    // 天氣和風景
+    "雷", "閃電", "烏雲", "水", "河", "海", "島", "沙漠", "瀑布",
+    // 長得像的動物
+    "鴿子", "燕子", "麻雀", "烏鴉", "白鷺鷥", "老鷹", "蟋蟀", "蟑螂", "金龜子", "鯉魚", "牡蠣", "蛤蜊", "珊瑚", "驢子", "狼", "豹", "水牛",
+    // 長得像的食物和菜
+    "豆花", "粉圓", "肉圓", "碗粿", "魚丸", "發糕", "豆漿", "麥芽糖", "臭豆腐", "饅頭", "冬瓜", "苦瓜", "芋頭", "薑", "菠菜", "白菜", "蔥", "蒜頭", "洋蔥",
+    // 容易認成別的東西
+    "抽屜", "碗", "課本", "字典", "粉筆", "排球", "牛仔褲", "捷運", "飛船", "地毯",
+  ]);
+  const row = (deck) => ([key, lo, hua, pic, audio, say]) => ({ key, lo, hua, zh: /^\d+$/.test(hua) ? key : hua, pic, audio, deck, say: say || (UNCLEAR.has(hua) ? hua : "") });
   const FRUITS = [
     ["弓蕉", "king-tsio", "香蕉", "banana", 529],
     ["蘋果", "phông-kó", "蘋果", "apple", 13020],
@@ -148,6 +170,82 @@
     ["海", "hái", "海", "sea", 6155],
     ["花", "hue", "花", "flower", 4426],
   ].map(row("nature"));
+
+  // 相反詞, 心情 and 身體的感覺 (TY, 2026-12-24: 「台語還有辦法再更多嗎」, the list and pictures, then
+  // 「開始做」), drawn by scripts/taigi_art_b.py. Opposites come two by two, one after the other in
+  // the list: they are shown side by side and asked only against each other, since 大 is clear
+  // only beside 細 and a big ball is also 懸, 重 or 圓.
+  const OPPOSITES = [
+    ["大", "tuā", "大", "opp-big", 188, "大大的。"],
+    ["細", "sè", "小", "opp-small", 7720, "小小的。"],
+    ["懸", "kuân", "高", "opp-high", 12963, "高高的。"],
+    ["低", "kē", "低", "opp-low", 170, "低低的。"],
+    ["長", "tn̂g", "長", "opp-long", 4493, "長長的。"],
+    ["短", "té", "短", "opp-short", 8765, "短短的。"],
+    ["重", "tāng", "重", "opp-heavy", 5498, "很重。"],
+    ["輕", "khin", "輕", "opp-light", 10853, "很輕。"],
+    ["緊", "kín", "快", "opp-fast", 10751, "跑得快。"],
+    ["慢", "bān", "慢", "opp-slow", 10498, "走得慢。"],
+    ["燒", "sio", "熱", "opp-hot", 11772, "熱熱的。"],
+    ["冷", "líng", "冷", "opp-cold", 2874, "冷冷的。"],
+    ["澹", "tâm", "濕", "opp-wet", 11738, "濕濕的。"],
+    ["焦", "ta", "乾", "opp-dry", 8565, "乾乾的。"],
+    ["新", "sin", "新", "opp-new", 9497, "新的。"],
+    ["舊", "kū", "舊", "opp-old", 12552, "舊的。"],
+    ["甜", "tinn", "甜", "opp-sweet", 7630, "甜甜的。"],
+    ["苦", "khóo", "苦", "opp-bitter", 5452, "苦苦的。"],
+    ["芳", "phang", "香", "opp-fragrant", 4427, "香香的。"],
+    ["臭", "tshàu", "臭", "opp-stinky", 6531, "臭臭的。"],
+    ["光", "kng", "亮", "opp-bright", 2054, "亮亮的。"],
+    ["暗", "àm", "暗", "opp-dark", 9564, "暗暗的。"],
+    ["滿", "muá", "滿", "opp-full", 10569, "滿滿的。"],
+    ["空", "khang", "空", "opp-empty", 4379, "空空的。"],
+    ["濟", "tsē", "多", "opp-many", 12204, "很多。"],
+    ["少", "tsió", "少", "opp-few", 787, "很少。"],
+    ["遠", "hn̄g", "遠", "opp-far", 10856, "很遠。"],
+    ["近", "kīn", "近", "opp-near", 4488, "很近。"],
+    ["厚", "kāu", "厚", "opp-thick", 4769, "厚厚的。"],
+    ["薄", "po̍h", "薄", "opp-thin", 12300, "薄薄的。"],
+    ["闊", "khuah", "寬", "opp-wide", 12430, "寬寬的。"],
+    ["狹", "e̍h", "窄", "opp-narrow", 6230, "窄窄的。"],
+    ["軟", "nńg", "軟", "opp-soft", 7893, "軟軟的。"],
+    ["硬", "ngē", "硬", "opp-hard", 8769, "硬硬的。"],
+    ["清氣", "tshing-khì", "乾淨", "opp-clean", 7543, "很乾淨。"],
+    ["垃圾", "lah-sap", "髒", "opp-dirty", 3777, "很髒。"],
+    ["直", "ti̍t", "直", "opp-straight", 4373, "直直的。"],
+    ["彎", "uan", "彎", "opp-curved", 13192, "彎彎的。"],
+    ["開", "khui", "開", "opp-open", 9145, "打開。"],
+    ["關", "kuainn", "關", "opp-closed", 12900, "關起來。"],
+  ].map(row("opposites"));
+  const MOODS = [
+    ["歡喜", "huann-hí", "開心", "feel-happy", 13206, "很開心。"],
+    ["傷心", "siong-sim", "難過", "feel-sad", 9306, "很難過。"],
+    ["受氣", "siū-khì", "生氣", "feel-angry", 3656, "生氣了。"],
+    ["驚", "kiann", "害怕", "feel-scared", 13278, "很害怕。"],
+    ["歹勢", "pháinn-sè", "不好意思", "feel-shy", 1093, "不好意思。"],
+    ["佮意", "kah-ì", "喜歡", "feel-like", 3565, "很喜歡。"],
+    ["煩惱", "huân-ló", "煩惱", "feel-worried", 9727, "很煩惱。"],
+    ["緊張", "kín-tiunn", "緊張", "feel-nervous", 10769, "很緊張。"],
+    ["無聊", "bô-liâu", "無聊", "feel-bored", 24119, "好無聊。"],
+    ["好奇", "hònn-kî", "好奇", "feel-curious", 2336, "很好奇。"],
+  ].map(row("moods"));
+  const FEELS = [
+    ["枵", "iau", "肚子餓", "feel-hungry", 5062, "肚子餓了。"],
+    ["飽", "pá", "吃飽", "feel-full", 10287, "吃飽了。"],
+    ["喙焦", "tshuì-ta", "口渴", "feel-thirsty", 8225, "口渴了。"],
+    ["忝", "thiám", "累", "feel-tired", 3879, "好累。"],
+    ["愛睏", "ài-khùn", "想睡覺", "feel-sleepy", 9457, "想睡覺。"],
+    ["疼", "thiànn", "痛", "feel-pain", 6340, "好痛。"],
+    ["癢", "tsiūnn", "癢", "feel-itch", 12971, "好癢。"],
+    ["破病", "phuà-pēnn", "生病", "feel-sick", 6401, "生病了。"],
+  ].map(row("feels"));
+  const PARTNER = {};
+  OPPOSITES.forEach((entry, index) => { PARTNER[entry.key] = OPPOSITES[index % 2 ? index - 1 : index + 1].key; });
+  // Both words of a pair, in the order of the list, or null for any other word.
+  function pairOf(key) {
+    if (!PARTNER[key]) return null;
+    return OPPOSITES.findIndex((entry) => entry.key === key) % 2 ? [PARTNER[key], key] : [key, PARTNER[key]];
+  }
 
   // Everything else 學台語 can do with a picture the app already draws and the dictionary's
   // recording of its 白話 reading (TY, 2026-12-24: 「能做的都做」), 212 more words in 20 decks.
@@ -433,6 +531,9 @@
     animals: { id: "animals", name: "動物", items: ANIMALS },
     family: { id: "family", name: "家人", items: FAMILY },
     numbers: { id: "numbers", name: "數字", items: NUMBERS },
+    moods: { id: "moods", name: "心情", items: MOODS },
+    opposites: { id: "opposites", name: "相反詞", items: OPPOSITES },
+    feels: { id: "feels", name: "身體的感覺", items: FEELS },
     body: { id: "body", name: "身體", items: BODY },
     colors: { id: "colors", name: "顏色", items: COLORS },
     vehicles: { id: "vehicles", name: "交通工具", items: VEHICLES },
@@ -443,7 +544,7 @@
     nature: { id: "nature", name: "天空和大自然", items: NATURE },
   };
   MORE_DECKS.forEach(([id, name]) => { DECKS[id] = { id, name, items: MORE[id] }; });
-  const DECK_ORDER = ["fruits", "animals", "family", "numbers", "body", "colors", "vehicles", "zoo", "food", "home", "clothes", "nature"]
+  const DECK_ORDER = ["fruits", "animals", "family", "numbers", "moods", "opposites", "feels", "body", "colors", "vehicles", "zoo", "food", "home", "clothes", "nature"]
     .concat(MORE_DECKS.map(([id]) => id));
   const PER_ROUND = 3;
 
@@ -473,7 +574,11 @@
     ["fruits", "fruit2", "fruit3", "veg", "veg2"], ["animals", "zoo", "birds", "bugs", "sea", "wild"],
     ["family", "people"], ["body", "body2"], ["vehicles", "ride2"], ["food", "snack", "snack2"],
     ["home", "house2", "house3"], ["clothes", "wear2"], ["nature", "nature2"],
+    ["moods", "feels"], ["opposites"],
   ];
+  // Their pictures hold other things too (肚子餓 thinks of 白飯, 大 is a ball beside a mouse), so they
+  // are asked only among themselves and are never a wrong picture for another word.
+  const INSIDE = ["moods", "feels", "opposites"];
   const themeOf = (deck) => {
     const at = THEMES.findIndex((decks) => decks.includes(deck));
     return at < 0 ? deck : THEMES[at][0];
@@ -481,7 +586,10 @@
   // Pictures that could both be the answer: one 台語 word inside the other (牛 and 水牛, 花 and
   // 花瓶), or two pictures that show the same thing.
   const SAME_PICTURE = ["火 蠟燭", "冊 課本", "冊 字典", "冊 圖書館", "飛行機 機場", "便所 衛生紙", "海 船", "海 帆船", "水 河", "水 海",
-    "廚子 圍軀裙", "學生 幼稚園"].map((pair) => pair.split(" "));
+    "廚子 圍軀裙", "學生 幼稚園", "雷 爍爁", "雷 烏雲", "爍爁 烏雲", "雨 烏雲", "碗 白飯",
+    // faces that look alike, or a child who could be both
+    "煩惱 緊張", "煩惱 驚", "緊張 驚", "煩惱 傷心", "煩惱 無聊", "歡喜 佮意", "歡喜 飽", "佮意 飽", "歹勢 歡喜", "歹勢 佮意", "傷心 疼", "傷心 枵", "煩惱 枵", "疼 破病",
+    "忝 愛睏", "忝 破病", "忝 無聊", "忝 喙焦", "愛睏 無聊", "愛睏 破病", "驚 疼"].map((pair) => pair.split(" "));
   const core = (key) => key.replace(/仔/g, "") || key;
   function clash(a, b) {
     return a !== b && (core(a).includes(core(b)) || core(b).includes(core(a))
@@ -503,6 +611,9 @@
     startHome: "我們來學家裡東西的台語。先聽一聽。",
     startClothes: "我們來學穿的東西的台語。先聽一聽。",
     startNature: "我們來學天空和大自然的台語。先聽一聽。",
+    startMoods: "我們來學心情的台語。先聽一聽。",
+    startOpposites: "我們來學相反的台語，像大和小。先聽一聽。",
+    startFeels: "我們來學身體感覺的台語。先聽一聽。",
     toFind: "聽一聽，是哪一張？",
     findAgain: "再聽一次，找找看。",
     here: "在這裡。",
@@ -519,18 +630,21 @@
     fruits: LINES.startFruits, animals: LINES.startAnimals, family: LINES.startFamily, numbers: LINES.startNumbers,
     body: LINES.startBody, colors: LINES.startColors, vehicles: LINES.startVehicles, zoo: LINES.startZoo,
     food: LINES.startFood, home: LINES.startHome, clothes: LINES.startClothes, nature: LINES.startNature,
+    moods: LINES.startMoods, opposites: LINES.startOpposites, feels: LINES.startFeels,
   };
   MORE_DECKS.forEach(([id]) => { START[id] = LINES[`start_${id}`]; });
   const FIND_PRAISE = ["對了！就是這個。", "答對了！"];
   const SAY_PRAISE = ["哇，說得真好！", "好棒！你說到了！"];
 
   const sayLine = (entry) => tw(entry.key);
-  // A new card is heard twice.
-  const cardLines = (entry) => (entry ? [tw(entry.key), tw(entry.key)] : []);
+  // A new card is heard twice, after its Chinese when the picture alone is unclear.
+  const cardLines = (entry) => (entry ? (entry.say ? [entry.say] : []).concat([tw(entry.key), tw(entry.key)]) : []);
+  // A card opened in 家長: once, with the same Chinese first.
+  const lookLines = (entry) => (entry ? (entry.say ? [entry.say] : []).concat([tw(entry.key)]) : []);
 
   // Every Chinese line 學台語 says, for the recording inventory.
   function lines() {
-    const out = Object.values(LINES).concat(FIND_PRAISE, SAY_PRAISE);
+    const out = Object.values(LINES).concat(FIND_PRAISE, SAY_PRAISE, Object.values(BY_KEY).map((entry) => entry.say).filter(Boolean));
     return out.filter((line, index) => out.indexOf(line) === index);
   }
   // Every 台語 clip: its manifest key and the dictionary's file.
@@ -580,10 +694,22 @@
     const p = cleanProgress(progress);
     const deck = DECKS[pickDeck(p, times)];
     const met = new Set(p[deck.id]);
+    if (deck.id === "opposites") return pickPairs(met, rand, times);
     const fresh = deck.items.filter((entry) => !met.has(entry.key));
     const again = played.order(deck.items.map((entry) => entry.key).filter((key) => met.has(key)), times, rand);
     const cards = fresh.slice(0, PER_ROUND).concat(again.map((key) => word(key))).slice(0, PER_ROUND);
     return { deck: deck.id, keys: cards.map((entry) => entry.key), fresh: cards.filter((entry) => !met.has(entry.key)).length };
+  }
+
+  // 相反詞: two whole pairs, new ones first, then the pairs asked longest ago.
+  const PAIRS_PER_ROUND = 2;
+  function pickPairs(met, rand, times) {
+    const firsts = OPPOSITES.filter((entry, index) => index % 2 === 0).map((entry) => entry.key);
+    const isNew = (key) => !pairOf(key).every((k) => met.has(k));
+    const pairs = firsts.filter(isNew).slice(0, PAIRS_PER_ROUND)
+      .concat(played.order(firsts.filter((key) => !isNew(key)), times, rand)).slice(0, PAIRS_PER_ROUND);
+    const keys = pairs.flatMap(pairOf);
+    return { deck: "opposites", keys, fresh: keys.filter((key) => !met.has(key)).length };
   }
 
   // 中等 and 困難: three cards at random from every deck, each of another theme. `avoid` is the
@@ -618,6 +744,7 @@
 
   // Three pictures to tap from: the answer and two others of the same deck.
   function findChoices(deck, key, roundKeys, metKeys, rand) {
+    if (pairOf(key)) return shuffle(pairOf(key), rand);
     const items = DECKS[deck].items;
     const others = (list) => shuffle(list.filter((k) => k !== key && !clash(k, key)), rand);
     const pool = [];
@@ -630,6 +757,7 @@
   // The pictures of a mixed round: the answer, one of its own deck when there are four (困難),
   // then the round's others, then cards met before, then any, all of other themes.
   function mixedChoices(key, round, progress, levelId, rand) {
+    if (pairOf(key)) return shuffle(pairOf(key), rand);
     const n = levelOf(levelId).cards;
     const mine = word(key).deck;
     const met = DECK_ORDER.flatMap((deck) => progress[deck]);
@@ -637,7 +765,11 @@
     const add = (list, upTo) => shuffle(list, rand).forEach((k) => {
       if (cards.length < upTo && !cards.includes(k) && !clash(k, key)) cards.push(k);
     });
-    const far = (list) => list.filter((k) => themeOf(word(k).deck) !== themeOf(mine));
+    if (INSIDE.includes(mine)) {
+      add(DECK_ORDER.filter((id) => themeOf(id) === themeOf(mine)).flatMap((id) => DECKS[id].items.map((entry) => entry.key)), n);
+      return shuffle(cards, rand);
+    }
+    const far = (list) => list.filter((k) => themeOf(word(k).deck) !== themeOf(mine) && !INSIDE.includes(word(k).deck));
     if (n > 3) add(DECKS[mine].items.map((entry) => entry.key), 2);
     add(far(round.keys), n);
     add(far(met), n);
@@ -652,7 +784,7 @@
     const mixed = round.deck === "mixed";
     const level = levelOf(levelId);
     const step = (type, key, more) => Object.assign({ type, deck: mixed ? word(key).deck : round.deck, key }, mixed ? { mixed } : {}, more);
-    const out = round.keys.filter((key) => !mixed || level.meetAll || !p[word(key).deck].includes(key)).map((key) => step("meet", key));
+    const out = round.keys.filter((key) => !mixed || level.meetAll || !p[word(key).deck].includes(key)).map((key) => step("meet", key, pairOf(key) ? { pair: pairOf(key) } : {}));
     shuffle(round.keys, rand).forEach((key) => {
       out.push(step("find", key, { cards: mixed ? mixedChoices(key, round, p, level.id, rand) : findChoices(round.deck, key, round.keys, p[round.deck], rand) }));
     });
@@ -700,7 +832,8 @@
     const entry = item(step.deck, step.key);
     if (tapped === step.key) return { ok: true, coin: wrongs === 0, lines: [choose(FIND_PRAISE, rand)] };
     if (wrongs >= 1) return { ok: false, hint: true, lines: [LINES.here, sayLine(entry)] };
-    return { ok: false, hint: false, lines: [LINES.findAgain, sayLine(entry)] };
+    // The 台語 again, with the Chinese as a hint when the picture alone is unclear.
+    return { ok: false, hint: false, lines: [LINES.findAgain, sayLine(entry)].concat(entry.say ? [entry.say, sayLine(entry)] : []) };
   }
 
   // After the round: the cards met are kept, and the next deck takes the next turn.
@@ -751,8 +884,8 @@
 
   return {
     LEVELS, levelOf, themeOf, clash, word, pickMixed, nextRound, mixedChoices, roundScore, nextAutoLevel, addRound,
-    TW, tw, CREDIT, FRUITS, ANIMALS, FAMILY, NUMBERS, BODY, COLORS, VEHICLES, ZOO, FOOD, HOME, CLOTHES, NATURE, MORE, DECKS, DECK_ORDER, PER_ROUND, LINES, FIND_PRAISE, SAY_PRAISE, SAY_TRIES,
-    item, cardLines, sayLine, lines, taigiClips, cleanProgress, pickRound, findChoices,
+    TW, tw, CREDIT, FRUITS, ANIMALS, FAMILY, NUMBERS, BODY, COLORS, VEHICLES, ZOO, FOOD, HOME, CLOTHES, NATURE, OPPOSITES, MOODS, FEELS, UNCLEAR, MORE, DECKS, DECK_ORDER, PER_ROUND, LINES, FIND_PRAISE, SAY_PRAISE, SAY_TRIES,
+    item, cardLines, lookLines, pairOf, sayLine, lines, taigiClips, cleanProgress, pickRound, findChoices,
     steps, stepLines, judgeSay, respond, pick, meetCard, finishRound,
   };
 });

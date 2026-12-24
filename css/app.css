@@ -1122,7 +1122,7 @@ body {
 .stage-ico .ico { width: 0.9em; height: 0.9em; }
 .home-back { color: var(--teal-dark); }
 /* Story stars drawn like the practice-button stars. */
-.ls-stars { display: flex; justify-content: center; gap: 8px; font-size: 0; }
+.ls-stars { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; font-size: 0; }
 .ls-stars i {
   width: 34px; height: 34px;
   background: #eadbc6;
@@ -2361,9 +2361,15 @@ body {
 .tw-cards.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .tw-cards.n4 .tw-pick { min-height: min(136px, 17svh); }
 .tw-cards.n4 .en-pic { max-width: min(112px, 14svh); }
+/* 相反詞: two pictures, side by side. */
+.tw-cards.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.tw-cards.n2 .tw-pick { width: 100%; min-height: min(168px, 24svh); }
+.tw-cards.n2 .en-pic { max-width: min(150px, 21svh); }
+.tw-card.lit { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(246, 196, 83, 0.5), 0 5px 0 #eadbc6; }
+.tw-pair-one:not(.on) { opacity: 0.6; }
 .tw-done-cards { display: flex; justify-content: center; gap: 8px; margin: 8px 0; }
-.tw-done-cards .tw-card { flex: 1; min-height: 120px; padding: 6px; }
-.tw-done-cards .en-pic { width: 64px; height: 64px; }
+.tw-done-cards .tw-card { flex: 1; min-width: 0; min-height: 120px; padding: 6px; }
+.tw-done-cards .en-pic { width: 100%; max-width: 64px; height: auto; aspect-ratio: 1; }
 .tw-credit { margin: 10px 4px 0; font-size: 0.72rem; line-height: 1.4; color: #a8998a; text-align: center; }
 @media (max-height: 620px) {
   .tw-shelf .en-mini img { width: 32px; height: 32px; }
