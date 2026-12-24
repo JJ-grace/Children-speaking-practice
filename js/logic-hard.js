@@ -1,0 +1,387 @@
+(function (root, factory) {
+  const api = factory(typeof require === "function" ? require("./logic.js") : root.BOBO.logic);
+  if (typeof module === "object" && module.exports) module.exports = api;
+  root.BOBO = root.BOBO || {};
+  root.BOBO.logicHard = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function (base) {
+  // Harder logic questions (TY, 2026-12-24: 「數學邏輯要增加更難的」題型). They only come at 中等 and
+  // 困難 (from), so 簡單 stays as it was:
+  //   view    從上面看: the pile seen from above
+  //   fill    還缺幾塊: how many more blocks fill the box
+  //   over    疊起來: two clear sheets laid on each other
+  //   fold    剪紙: folded paper with holes, opened
+  //   grow    會變的: a row that grows or shrinks; at 困難 also shape and colour that take turns apart
+  //   weigh   翹翹板: who is the heaviest (or lightest)
+  //   line    排隊: clues about who stands before whom
+  //   sudo    都不一樣: no two alike in a row or a column
+  // At 困難 轉一轉 can also have the piece turned over among its cards, and 缺一塊 a table where
+  // every row and column has each shape and each colour once.
+  // Every question is asked at once and in one short line (TY: 小朋友會沒耐心); the first time a kind
+  // comes it is shown instead.
+  // This module is js/logic.js with these kinds added: the same functions, more keys.
+  const { choose, same, shape, pic, piece, settle, turned, PATTERN_PICS, SHAPES, COLORS } = base;
+  const IDEAS = [
+    { key: "view", name: "上面看", deck: "shape", from: 2 },
+    { key: "fill", name: "缺幾塊", deck: "shape", from: 2 },
+    { key: "over", name: "疊起來", deck: "shape", from: 2 },
+    { key: "fold", name: "剪紙", deck: "shape", from: 3 },
+    { key: "grow", name: "會變的", deck: "reason", from: 2 },
+    { key: "weigh", name: "翹翹板", deck: "reason", from: 2 },
+    { key: "line", name: "排隊", deck: "reason", from: 2 },
+    { key: "sudo", name: "都不同", deck: "reason", from: 2 },
+  ];
+  const KEYS = IDEAS.map((idea) => idea.key);
+  const ZH = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
+  const zhOf = (n) => (n === 2 ? "兩" : ZH[n]);
+
+  const LINES = {
+    viewShow: "你看，從上面看，是這個樣子。",
+    viewAsk: "從上面看，是哪一個？",
+    viewRight: "從上面看，就是這樣！",
+    fillShow: "你看，盒子裡還缺一塊。",
+    fillAsk: "還缺幾塊？",
+    overShow: "你看，疊在一起會變成這樣。",
+    overAsk: "疊起來是哪一個？",
+    overRight: "疊起來就是這樣！",
+    foldShow: "你看，剪一個洞，打開有兩個。",
+    foldAsk: "打開會是哪一個？",
+    foldRight: "打開來，兩邊一樣！",
+    growShow: "你看，每次多一個。",
+    more1: "每次多一個。",
+    more2: "每次多兩個。",
+    less1: "每次少一個。",
+    twoTurns: "形狀在輪流，顏色也在輪流。",
+    weighShow: "你看，重的會往下。",
+    heavyAsk: "誰最重？",
+    lightAsk: "誰最輕？",
+    heavyRight: "它最重！",
+    lightRight: "它最輕！",
+    isLight: "它翹起來了，比較輕喔。",
+    isHeavy: "它往下了，比較重喔。",
+    lineRight: "排好了！",
+    sudoShow: "你看，橫的直的都不一樣。",
+    sudoAsk: "都不能一樣，是哪一個？",
+    sudoRow: "橫的這一排已經有了。",
+    sudoCol: "直的這一排已經有了。",
+    sudoRight: "這樣就都不一樣了！",
+    turnedOver: "這一個翻過來了，不是用轉的。",
+  };
+  const missingLine = (n) => `還缺${zhOf(n)}塊。`;
+  const glow = base.LINES.glow;
+  const lookAgain = base.LINES.lookAgain;
+  const sum = (heights) => heights.reduce((all, row) => all + row.reduce((a, b) => a + b, 0), 0);
+
+  // ---------- 從上面看 ----------
+  // A top view is the height of every floor square, drawn with the colour of the block on top
+  // (every layer has its own colour), the corner still at the back.
+  const top = (tops) => ({ k: "top", tops });
+  const foot = (heights) => heights.map((row) => row.map((h) => (h ? 1 : 0)));
+  function viewCards(m, heights, level) {
+    const out = [];
+    const add = (tops) => { if (!same(tops, heights) && sum(tops) && !out.some((one) => same(one, tops))) out.push(tops); };
+    const nx = heights.length;
+    const ny = heights[0].length;
+    const change = (kind) => {
+      const next = heights.map((row) => row.slice());
+      const x = m.int(0, nx - 1);
+      const y = m.int(0, ny - 1);
+      if (kind === "foot") next[x][y] = next[x][y] ? 0 : 1;
+      else if (next[x][y]) next[x][y] = 1 + ((next[x][y] - 1 + m.int(1, 2)) % 3);
+      return next;
+    };
+    // 中等: another floor plan each. 困難: the same floor plan with other tops, too.
+    for (let i = 0; out.length < level.cards - 1 && i < 200; i += 1) {
+      const next = change(level.id === 3 && out.length % 2 === 0 ? "top" : "foot");
+      if (level.id === 3 || !out.concat([heights]).some((one) => same(foot(one), foot(next)))) add(next);
+    }
+    return out;
+  }
+  function makeView(m, level, teach) {
+    const fits = (pile) => {
+      const high = Math.max(...pile.heights.map((row) => Math.max(...row)));
+      if (teach) return pile.n === 4 && high === 2;
+      return high >= 2 && (level.id === 3 ? pile.n >= 6 && pile.heights.length * pile.heights[0].length === 6 : pile.n >= 3 && pile.n <= 7);
+    };
+    const pile = m.shuffle(base.piles().filter(fits))[0];
+    const use = teach ? { id: 2, cards: 2 } : level;
+    return choose(m, { type: "view", key: "view", heights: pile.heights }, top(pile.heights), viewCards(m, pile.heights, use).map(top));
+  }
+
+  // ---------- 還缺幾塊 ----------
+  const BOXES = { 2: [[2, 2, 2]], 3: [[3, 2, 2], [2, 3, 2], [2, 2, 3]] };
+  function makeFill(m, level, teach) {
+    if (teach) return { type: "fill", key: "fill", heights: [[2, 2], [2, 1]], high: 2, n: 1 };
+    const boxes = [];
+    BOXES[level.id === 3 ? 3 : 2].forEach(([nx, ny, high]) => base.piles().forEach(({ heights, n }) => {
+      if (heights.length !== nx || heights[0].length !== ny || heights.some((row) => row.some((h) => h > high))) return;
+      const missing = nx * ny * high - n;
+      if (level.id === 3 ? missing >= 3 && missing <= 7 : missing >= 1 && missing <= 4) boxes.push({ heights, high, n: missing });
+    }));
+    // Every answer comes up as often.
+    const n = m.shuffle(Array.from(new Set(boxes.map((box) => box.n))))[0];
+    return Object.assign({ type: "fill", key: "fill" }, m.shuffle(boxes.filter((box) => box.n === n))[0]);
+  }
+
+  // ---------- 兩張疊起來 ----------
+  // Sheets of 3 × 3 squares, cells as [x, y, colour], always in reading order.
+  const sheet = (cells) => ({ k: "sheet", cells: cells.slice().sort((a, b) => a[1] - b[1] || a[0] - b[0]) });
+  function makeOver(m, level, teach) {
+    const each = level.id === 3 && !teach ? 3 : 2;
+    const [one, two] = m.shuffle(COLORS);
+    const spots = m.shuffle(Array.from({ length: 9 }, (_, i) => [i % 3, Math.floor(i / 3)]));
+    const a = spots.slice(0, each).map(([x, y]) => [x, y, one]);
+    const b = spots.slice(each, each * 2).map(([x, y]) => [x, y, two]);
+    const free = spots.slice(each * 2);
+    const all = a.concat(b);
+    // One square gone, one square in another place, two squares with their colours swapped.
+    const others = m.shuffle([
+      all.slice(1),
+      all.slice(0, -1).concat([[free[0][0], free[0][1], two]]),
+      all.map(([x, y, color], i) => [x, y, i === 0 ? two : i === each ? one : color]),
+    ]);
+    return choose(m, { type: "over", key: "over", sheets: [sheet(a), sheet(b)] }, sheet(all), others.slice(0, (teach ? 2 : level.cards) - 1).map(sheet));
+  }
+
+  // ---------- 對折剪洞 ----------
+  // The paper has 4 × 4 places. The left half is folded onto the right one and the holes are cut
+  // there (x 2 or 3), so opened there is one more at 3 − x, as high.
+  const paper = (holes) => ({ k: "paper", holes: holes.slice().sort((a, b) => a[1] - b[1] || a[0] - b[0]) });
+  function makeFold(m, level, teach) {
+    const count = teach ? 1 : m.int(1, 2);
+    // Two holes are never each other's picture upside down (0 with 3, 1 with 2).
+    const ys = m.shuffle([[0, 1], [0, 2], [1, 3], [2, 3]])[0].slice(0, count);
+    const holes = ys.map((y) => [m.int(2, 3), y]);
+    const right = paper(holes.concat(holes.map(([x, y]) => [3 - x, y])));
+    const others = m.shuffle([
+      paper(holes.concat(holes.map(([x, y]) => [x - 2, y]))),
+      paper(holes.concat(holes.map(([x, y]) => [3 - x, 3 - y]))),
+      paper(holes),
+    ]);
+    return choose(m, { type: "fold", key: "fold", holes }, right, others.slice(0, (teach ? 2 : 4) - 1));
+  }
+
+  // ---------- 會變的規律 ----------
+  // max: the most a pile of this question can have, so that every pile is drawn at one size.
+  const bars = (n, color, max) => ({ k: "bars", n, color, max });
+  function makeGrow(m, level, teach) {
+    const step = { type: "grow", key: "grow" };
+    const count = (teach ? 2 : level.cards) - 1;
+    if (level.id === 3 && !teach && m.rand() < 0.5) {
+      // Shape and colour each repeat, one every two and one every three.
+      const shapes = m.shuffle(SHAPES);
+      const colors = m.shuffle(COLORS);
+      const [a, b] = m.rand() < 0.5 ? [2, 3] : [3, 2];
+      const at = 5;
+      const row = Array.from({ length: at + 1 }, (_, i) => shape(shapes[i % a], colors[i % b]));
+      const right = row[at];
+      const others = [shape(right.shape, colors[(at + 1) % b]), shape(shapes[(at + 1) % a], right.color), shape(shapes[(at + 1) % a], colors[(at + 1) % b])];
+      return choose(m, Object.assign(step, { row, at, why: LINES.twoTurns }), right, others.slice(0, count));
+    }
+    const by = teach ? 1 : level.id === 3 ? m.shuffle([1, 2, -1])[0] : m.shuffle([1, -1])[0];
+    const long = teach || by === 2 ? 4 : 5;
+    const reach = Math.abs(by) * (long - 1);
+    const low = teach ? 1 : m.int(1, (level.id === 3 ? 8 : 6) - reach);
+    const numbers = Array.from({ length: long }, (_, i) => (by > 0 ? low + i * by : low + reach + i * by));
+    // At 困難 the gap can be inside the row.
+    const at = level.id === 3 && !teach ? m.int(2, long - 1) : long - 1;
+    const color = m.shuffle(COLORS)[0];
+    const right = numbers[at];
+    const max = Math.max(...numbers) + 1;
+    const near = m.shuffle([right - 1, right + 1]).concat(m.shuffle([right - 2, right + 2]), right - 3, right + 3).filter((n) => n >= 1 && n <= 10);
+    return choose(m, Object.assign(step, { row: numbers.map((n) => bars(n, color, max)), at, why: by === 2 ? LINES.more2 : by === 1 ? LINES.more1 : LINES.less1 }), bars(right, color, max), near.filter((n) => n <= max).slice(0, count).map((n) => bars(n, color, max)));
+  }
+
+  // ---------- 翹翹板 ----------
+  // Shapes, so nobody knows the answer from real animals. scales: [heavy, light].
+  function makeWeigh(m, level, teach) {
+    const count = teach ? 2 : level.cards;
+    const colors = m.shuffle(COLORS);
+    const things = m.shuffle(SHAPES).slice(0, count).map((name, i) => shape(name, colors[i]));
+    const scales = things.slice(1).map((thing, i) => ({ heavy: things[i], light: thing, flip: m.rand() < 0.5 }));
+    const heavy = teach || level.id === 2 || m.rand() < 0.5;
+    return choose(m, { type: "weigh", key: "weigh", scales: m.shuffle(scales), heavy }, things[heavy ? 0 : count - 1], heavy ? things.slice(1) : things.slice(0, -1));
+  }
+
+  // ---------- 排隊推理 ----------
+  const FRIENDS = { rabbit: "兔子", dog: "小狗", cat: "小貓", bear: "小熊", pig: "小豬" };
+  const NAMES = Object.keys(FRIENDS);
+  const LINE_ASK = { first: "誰排第一個？", middle: "誰排在中間？", second: "誰排第二個？", third: "誰排第三個？", last: "誰排最後一個？" };
+  function clueLine(clue) {
+    if (clue.is === "before") return `${FRIENDS[clue.a]}在${FRIENDS[clue.b]}前面。`;
+    return `${FRIENDS[clue.a]}排${clue.is === "first" ? "最前面" : "最後面"}。`;
+  }
+  function orders(names) {
+    if (names.length < 2) return [names];
+    return names.flatMap((name) => orders(names.filter((other) => other !== name)).map((rest) => [name].concat(rest)));
+  }
+  function holds(order, clue) {
+    if (clue.is === "before") return order.indexOf(clue.a) < order.indexOf(clue.b);
+    return order[clue.is === "first" ? 0 : order.length - 1] === clue.a;
+  }
+  function makeLine(m, level, teach) {
+    const count = teach ? 2 : level.cards;
+    const order = m.shuffle(NAMES).slice(0, count);
+    const every = orders(order);
+    const left = (set) => every.filter((one) => set.every((clue) => holds(one, clue)));
+    const clues = [];
+    order.forEach((a, i) => order.slice(i + 1).forEach((b) => clues.push({ is: "before", a, b })));
+    if (!teach) clues.push({ is: "first", a: order[0] }, { is: "last", a: order[count - 1] });
+    // As few clues as there are friends less one, every one needed, and only this order fits.
+    const sets = [];
+    const grow = (set, from) => {
+      if (set.length === count - 1) {
+        if (left(set).length === 1 && set.every((clue) => count === 2 || left(set.filter((other) => other !== clue)).length > 1)) sets.push(set);
+        return;
+      }
+      for (let i = from; i < clues.length; i += 1) grow(set.concat(clues[i]), i + 1);
+    };
+    grow([], 0);
+    const set = m.shuffle(m.shuffle(sets)[0]);
+    // The question is never answered by one clue alone.
+    const places = count === 2 ? ["first"] : count === 3 ? ["first", "middle", "last"] : ["first", "second", "third", "last"];
+    const ask = m.shuffle(places.filter((place) => !set.some((clue) => clue.is === place)))[0];
+    const at = places.indexOf(ask);
+    return choose(m, { type: "line", key: "line", clues: set, ask, order }, pic(order[at]), order.filter((_, i) => i !== at).map((name) => pic(name)));
+  }
+
+  // ---------- 橫的直的都不一樣 ----------
+  // 中等: 3 × 3 with one more gap. 困難: 4 × 4 where the row alone or the column alone is not enough.
+  function makeSudo(m, level, teach) {
+    const size = level.id === 3 && !teach ? 4 : 3;
+    const names = m.shuffle(PATTERN_PICS).slice(0, size);
+    const rows = m.shuffle([0, 1, 2, 3].slice(0, size));
+    const cols = m.shuffle([0, 1, 2, 3].slice(0, size));
+    const full = rows.flatMap((r) => cols.map((c) => names[(r + c) % size]));
+    const at = m.int(0, full.length - 1);
+    const R = Math.floor(at / size);
+    const C = at % size;
+    const hide = new Set();
+    if (size === 4) {
+      // One friend is taken out of the row, another out of the column, and three anywhere else.
+      const others = m.shuffle(names.filter((name) => name !== full[at]));
+      hide.add(full.findIndex((name, i) => name === others[0] && Math.floor(i / size) === R));
+      hide.add(full.findIndex((name, i) => name === others[1] && i % size === C));
+      m.shuffle(full.map((_, i) => i).filter((i) => Math.floor(i / size) !== R && i % size !== C)).slice(0, 3).forEach((i) => hide.add(i));
+    } else if (!teach) {
+      hide.add(m.shuffle(full.map((_, i) => i).filter((i) => Math.floor(i / size) !== R && i % size !== C))[0]);
+    }
+    const cells = full.map((name, i) => (hide.has(i) && i !== at ? null : pic(name)));
+    return choose(m, { type: "sudo", key: "sudo", cells, size, at }, pic(full[at]), names.filter((name) => name !== full[at]).slice(0, (teach ? 2 : level.cards) - 1).map((name) => pic(name)));
+  }
+
+  // ---------- 轉一轉 with the piece turned over, 缺一塊 with two rules ----------
+  const LEFT_RIGHT = [
+    [[0, 0], [0, 1], [0, 2], [1, 2]], [[0, 0], [1, 0], [1, 1], [2, 1]], [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2]], [[0, 0], [0, 1], [0, 2], [0, 3], [1, 3]],
+    [[0, 0], [0, 1], [1, 1], [1, 2], [1, 3]],
+  ];
+  const flipped = (cells) => settle(cells.map(([x, y]) => [-x, y]));
+  function makeMirror(m) {
+    const cells = turned(m.shuffle(LEFT_RIGHT)[0], m.int(0, 3));
+    const color = m.shuffle(COLORS)[0];
+    const turnsOf = (one) => [0, 1, 2, 3].map((q) => piece(turned(one, q), color)).filter((spec, i, all) => all.findIndex((other) => same(other, spec)) === i);
+    const quarters = m.shuffle([1, 2, 3].filter((q) => !same(settle(turned(cells, q)), settle(cells))))[0];
+    const right = piece(turned(cells, quarters), color);
+    // Two cards show it turned over, one is another piece with as many squares.
+    const over = m.shuffle(turnsOf(flipped(cells))).slice(0, 2);
+    const rest = LEFT_RIGHT.concat([[[0, 0], [1, 0], [2, 0], [1, 1]], [[0, 0], [0, 1], [1, 1], [2, 1], [2, 0]]])
+      .filter((one) => one.length === cells.length && ![cells, flipped(cells)].some((mine) => [0, 1, 2, 3].some((q) => same(turned(mine, q), settle(one)))));
+    const other = m.shuffle(rest).slice(0, 3 - over.length).map((one) => piece(turned(one, m.int(0, 3)), color));
+    const step = choose(m, { type: "turn", key: "turn", piece: piece(cells, color), quarters }, right, over.concat(other));
+    step.over = step.options.map((option, i) => (over.some((one) => same(one, option)) ? i : -1)).filter((i) => i >= 0);
+    return step;
+  }
+  function makeTwoRules(m) {
+    const size = 3;
+    const shapes = m.shuffle(SHAPES).slice(0, size);
+    const colors = m.shuffle(COLORS).slice(0, size);
+    const cell = (r, c) => shape(shapes[(r + c) % size], colors[(r + 2 * c) % size]);
+    const cells = Array.from({ length: size * size }, (_, i) => cell(Math.floor(i / size), i % size));
+    const at = m.int(0, cells.length - 1);
+    const right = cells[at];
+    const shape2 = shapes.find((name) => name !== right.shape);
+    const color2 = colors.find((color) => color !== right.color);
+    return choose(m, { type: "gap", key: "gap", cells, size, at, two: true }, right, [shape(right.shape, color2), shape(shape2, right.color), shape(shape2, color2)]);
+  }
+
+  // ---------- all kinds ----------
+  const MAKERS = { view: makeView, fill: makeFill, over: makeOver, fold: makeFold, grow: makeGrow, weigh: makeWeigh, line: makeLine, sudo: makeSudo };
+  function make(key, m, level, teach) {
+    if (MAKERS[key]) {
+      const step = MAKERS[key](m, level, teach);
+      if (teach) step.teach = true;
+      return step;
+    }
+    if (level.id === 3 && !teach && key === "turn" && m.rand() < 0.5) return makeMirror(m);
+    if (level.id === 3 && !teach && key === "gap" && m.rand() < 0.4) return makeTwoRules(m);
+    return base.make(key, m, level, teach);
+  }
+  const isMine = (step) => Boolean(MAKERS[step.key]);
+
+  function ask(step) {
+    switch (isMine(step) ? step.key : "") {
+      case "view": return [LINES.viewAsk];
+      case "fill": return [LINES.fillAsk];
+      case "over": return [LINES.overAsk];
+      case "fold": return [LINES.foldAsk];
+      case "grow": return [step.at === step.row.length - 1 ? base.LINES.patternNext : base.LINES.patternGap];
+      case "weigh": return [step.heavy ? LINES.heavyAsk : LINES.lightAsk];
+      case "line": return step.clues.map(clueLine).concat(LINE_ASK[step.ask]);
+      case "sudo": return [LINES.sudoAsk];
+      default: return base.ask(step);
+    }
+  }
+  const SHOW = { view: LINES.viewShow, fill: LINES.fillShow, over: LINES.overShow, fold: LINES.foldShow, grow: LINES.growShow, weigh: LINES.weighShow, sudo: LINES.sudoShow };
+  function prompt(step) {
+    if (!isMine(step)) return base.prompt(step);
+    if (!step.teach) return ask(step);
+    if (step.key === "line") return ask(step).concat(glow);
+    return [SHOW[step.key], glow];
+  }
+  function answer(step) {
+    switch (isMine(step) ? step.key : "") {
+      case "view": return [LINES.viewRight];
+      case "fill": return [missingLine(step.n)];
+      case "over": return [LINES.overRight];
+      case "fold": return [LINES.foldRight];
+      case "grow": return [step.why];
+      case "weigh": return [step.heavy ? LINES.heavyRight : LINES.lightRight];
+      case "line": return [LINES.lineRight];
+      case "sudo": return [LINES.sudoRight];
+      default: return base.answer(step);
+    }
+  }
+  function miss(step, value) {
+    const at = Number(value);
+    if (step.over && step.over.includes(at)) return [LINES.turnedOver].concat(ask(step));
+    if (!isMine(step)) return base.miss(step, value);
+    if (step.key === "weigh") return [step.heavy ? LINES.isLight : LINES.isHeavy].concat(ask(step));
+    if (step.key === "sudo") {
+      const mine = step.options[at];
+      const inRow = step.cells.some((cell, i) => cell && i !== step.at && Math.floor(i / step.size) === Math.floor(step.at / step.size) && same(cell, mine));
+      return [inRow ? LINES.sudoRow : LINES.sudoCol, LINES.sudoAsk];
+    }
+    if (step.key === "fill") return [base.LINES.countAgain].concat(ask(step));
+    return (step.key === "line" ? [] : [lookAgain]).concat(ask(step));
+  }
+  // The answer is shown: a box is taken apart and the missing blocks are counted.
+  function show(step) {
+    if (step.key === "fill") return [base.LINES.takeApart].concat(ZH.slice(1, step.n + 1), missingLine(step.n));
+    return base.show(step);
+  }
+
+  function lines() {
+    const out = base.lines().concat(Object.values(LINES), Object.values(LINE_ASK));
+    for (let n = 1; n <= 7; n += 1) out.push(missingLine(n));
+    NAMES.forEach((a) => {
+      out.push(clueLine({ is: "first", a }), clueLine({ is: "last", a }));
+      NAMES.forEach((b) => { if (a !== b) out.push(clueLine({ is: "before", a, b })); });
+    });
+    return Array.from(new Set(out));
+  }
+
+  return Object.assign({}, base, {
+    HARD: IDEAS, IDEAS: base.IDEAS.concat(IDEAS), KEYS: base.KEYS.concat(KEYS), HARD_LINES: LINES, LINE_ASK,
+    make, ask, prompt, answer, miss, show, lines, pics: () => Array.from(new Set(base.pics().concat(NAMES))),
+    lineClue: clueLine, orders, holds, flipped, makeMirror, makeTwoRules,
+  });
+});

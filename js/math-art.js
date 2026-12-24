@@ -195,5 +195,120 @@
     return frame(out, -ny * A, -A, high * wide - 16, A + ((nx + ny) * A) / 2);
   }
 
-  return { shape, piece, pile, apart, long, tall, plate, towerBlocks, LONG_NAMES: Object.keys(LONG_ART), TALL_NAMES: Object.keys(TALL_ART) };
+  // ---------- the harder logic questions (js/logic-hard.js) ----------
+  const GHOST = ["rgba(255,255,255,0.72)", "rgba(255,255,255,0.55)", "rgba(255,255,255,0.4)"];
+  const DASH = `stroke="#d9921a" stroke-width="2.4" stroke-dasharray="6 4" stroke-linejoin="round"`;
+  function ghost(x, y, z, face) {
+    const X = (x - y) * A;
+    const Y = ((x + y) * A) / 2 - (z + 1) * A;
+    return poly([[X, Y], [X + A, Y + A / 2], [X, Y + A], [X - A, Y + A / 2]], GHOST[0], DASH)
+      + poly([[X - A, Y + A / 2], [X, Y + A], [X, Y + 2 * A], [X - A, Y + 1.5 * A]], GHOST[1], DASH)
+      + poly([[X + A, Y + A / 2], [X, Y + A], [X, Y + 2 * A], [X + A, Y + 1.5 * A]], GHOST[2], DASH)
+      + (face ? `<text x="${X}" y="${Y + A / 2 + 9}" text-anchor="middle" font-size="26" font-weight="900" fill="#d9921a">${face}</text>` : "");
+  }
+
+  // 還缺幾塊: a pile in a clear box, block marks on its two walls. With show, the missing blocks
+  // are drawn where they go.
+  function box(heights, high, show) {
+    const nx = heights.length;
+    const ny = heights[0].length;
+    const mark = `stroke="#e3d3bd" stroke-width="2"`;
+    const edge = `fill="none" stroke="#8fb9d6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
+    let back = "";
+    for (let z = 0; z < high; z += 1) {
+      for (let x = 0; x < nx; x += 1) back += poly([[x * A, (x * A) / 2 - z * A], [x * A, (x * A) / 2 - (z + 1) * A], [(x + 1) * A, ((x + 1) * A) / 2 - (z + 1) * A], [(x + 1) * A, ((x + 1) * A) / 2 - z * A]], "#fbf3e6", mark);
+      for (let y = 0; y < ny; y += 1) back += poly([[-y * A, (y * A) / 2 - z * A], [-y * A, (y * A) / 2 - (z + 1) * A], [-(y + 1) * A, ((y + 1) * A) / 2 - (z + 1) * A], [-(y + 1) * A, ((y + 1) * A) / 2 - z * A]], "#f6ead8", mark);
+    }
+    let inner = "";
+    for (let z = 0; z < high; z += 1) {
+      for (let s = 0; s < nx + ny; s += 1) {
+        for (let x = 0; x < nx; x += 1) {
+          const y = s - x;
+          if (y < 0 || y >= ny) continue;
+          if (heights[x][y] > z) inner += block(x, y, z, "");
+          else if (show) inner += ghost(x, y, z, "");
+        }
+      }
+    }
+    const up = high * A;
+    const R = [nx * A, (nx * A) / 2];
+    const L = [-ny * A, (ny * A) / 2];
+    const F = [(nx - ny) * A, ((nx + ny) * A) / 2];
+    const front = `<path d="M${R[0]} ${R[1]} V${R[1] - up} L${F[0]} ${F[1] - up} L${L[0]} ${L[1] - up} V${L[1]} L${F[0]} ${F[1]} Z M${F[0]} ${F[1]} V${F[1] - up} M${R[0]} ${R[1] - up} L0 ${-up} L${L[0]} ${L[1] - up}" ${edge}/>`;
+    return frame(corner(nx, ny, -0.35) + back + inner + front, -ny * A, -up, (nx + ny) * A, up + ((nx + ny) * A) / 2);
+  }
+  // The box taken apart: its layers side by side, the top one first, the missing blocks numbered.
+  function boxApart(heights, high) {
+    const nx = heights.length;
+    const ny = heights[0].length;
+    const wide = (nx + ny) * A + 16;
+    let n = 0;
+    let out = "";
+    for (let z = high - 1; z >= 0; z -= 1) {
+      let layer = "";
+      for (let s = 0; s < nx + ny; s += 1) {
+        for (let x = 0; x < nx; x += 1) {
+          const y = s - x;
+          if (y < 0 || y >= ny) continue;
+          if (heights[x][y] > z) layer += block(x, y, z, "");
+          else { n += 1; layer += ghost(x, y, z, n); }
+        }
+      }
+      out += `<g transform="translate(${(high - 1 - z) * wide} ${z * A})">${layer}</g>`;
+    }
+    return frame(out, -ny * A, -A, high * wide - 16, A + ((nx + ny) * A) / 2);
+  }
+
+  // 從上面看: the floor squares with the colour of the block on top, the corner at the top.
+  function topView(tops) {
+    const nx = tops.length;
+    const ny = tops[0].length;
+    const d = 26;
+    let out = "";
+    for (let x = 0; x < nx; x += 1) {
+      for (let y = 0; y < ny; y += 1) {
+        const X = (x - y) * d;
+        const Y = (x + y) * d;
+        const h = tops[x][y];
+        out += poly([[X, Y], [X + d, Y + d], [X, Y + 2 * d], [X - d, Y + d]], h ? LAYERS[h - 1][0] : "#efe2cf", h ? pen(2.4) : `stroke="#d9c8b2" stroke-width="2" stroke-linejoin="round"`);
+      }
+    }
+    const all = 3 + 2;
+    const left = ((nx - ny) * d) / 2 - (all * d) / 2;
+    const down = ((nx + ny) * d) / 2 - (all * d) / 2;
+    return `<svg class="mt-art mt-top" viewBox="${left - 3} ${down - 3} ${all * d + 6} ${all * d + 6}" aria-hidden="true" focusable="false">${out}</svg>`;
+  }
+
+  // A clear sheet with some coloured squares.
+  function sheet(cells) {
+    const s = 28;
+    const grid = Array.from({ length: 9 }, (_, i) => `<rect x="${8 + (i % 3) * s}" y="${8 + Math.floor(i / 3) * s}" width="${s}" height="${s}" fill="none" stroke="#e3d3bd" stroke-width="1.6"/>`).join("");
+    return `<svg class="mt-art mt-sheet" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><rect x="3" y="3" width="94" height="94" rx="9" fill="#fff" stroke="#c9b59c" stroke-width="3"/>${grid}${cells.map(([x, y, fill]) => `<rect x="${8 + x * s + 1}" y="${8 + y * s + 1}" width="${s - 2}" height="${s - 2}" rx="4" fill="${FILL[fill]}" ${pen(2)}/>`).join("")}</svg>`;
+  }
+
+  // Paper with holes, a fold line down the middle. folded: the left half lies on the right one.
+  const HOLE = (x, y) => `<circle cx="${14 + x * 24}" cy="${14 + y * 24}" r="7.5" fill="#f7efe3" ${pen(2.4)}/>`;
+  function paper(holes, folded) {
+    const sheetOf = (x, w) => `<rect x="${x}" y="2" width="${w}" height="96" rx="5" fill="#8fc3ea" ${pen(2.6)}/>`;
+    if (!folded) return `<svg class="mt-art mt-paper" viewBox="0 0 100 100" aria-hidden="true" focusable="false">${sheetOf(2, 96)}<path d="M50 4 V96" stroke="#fff" stroke-width="2.4" stroke-dasharray="6 5"/>${holes.map(([x, y]) => HOLE(x, y)).join("")}</svg>`;
+    return `<svg class="mt-art mt-paper" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><rect x="2" y="2" width="48" height="96" rx="5" fill="none" stroke="#b9cfdf" stroke-width="2.4" stroke-dasharray="6 5"/>${sheetOf(50, 48)}`
+      + `<path d="M52 6 V94" stroke="#5d9dcc" stroke-width="4"/>${holes.map(([x, y]) => HOLE(x, y)).join("")}<path d="M16 50 C20 24 34 24 40 40" fill="none" stroke="#f0b429" stroke-width="5" stroke-linecap="round"/><path d="M30 38 L42 44 L46 30" fill="none" stroke="#f0b429" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  }
+
+  // A pile of n flat blocks, for a row that grows.
+  function bars(n, fill, max) {
+    const h = 88 / Math.max(5, max || 10);
+    return `<svg class="mt-art mt-bars" viewBox="0 0 80 100" aria-hidden="true" focusable="false">${Array.from({ length: n }, (_, i) => `<rect x="12" y="${95 - (i + 1) * h}" width="56" height="${h}" rx="2.4" fill="${FILL[fill]}" ${pen(1.8)}/>`).join("")}</svg>`;
+  }
+
+  // A seesaw with a thing on each end; the heavy one is down.
+  function seesaw(heavy, light, flip) {
+    const put = (spec, x, y) => `<svg x="${x - 26}" y="${y - 52}" width="52" height="52" viewBox="0 0 100 100">${shape(spec.shape, spec.color).replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "")}</svg>`;
+    const [a, b] = flip ? [light, heavy] : [heavy, light];
+    const [ya, yb] = flip ? [56, 88] : [88, 56];
+    return `<svg class="mt-seesaw" viewBox="0 0 200 116" aria-hidden="true" focusable="false"><path d="M84 112 L100 76 L116 112 Z" fill="#c98a5e" ${pen(3)}/>`
+      + `<path d="M16 ${ya} L184 ${yb}" stroke="${LINE}" stroke-width="13" stroke-linecap="round"/><path d="M16 ${ya} L184 ${yb}" stroke="#f6c453" stroke-width="7.5" stroke-linecap="round"/>${put(a, 34, ya - 1)}${put(b, 166, yb - 1)}</svg>`;
+  }
+
+  return { box, boxApart, topView, sheet, paper, bars, seesaw, shape, piece, pile, apart, long, tall, plate, towerBlocks, LONG_NAMES: Object.keys(LONG_ART), TALL_NAMES: Object.keys(TALL_ART) };
 });
