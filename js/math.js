@@ -413,6 +413,7 @@
   function askText(step) {
     if (step.type === "stack") return LINES.touch;
     if (isSum(step.key)) return sums.ask(step)[0];
+    if (step.type === "sudo" && !step.teach) return logic.HARD_LINES.sudoShort;
     if (isLogic(step.key)) return step.teach && step.type !== "who" ? logic.prompt(step)[0] : logic.ask(step).slice(-1)[0];
     if (step.type === "queue") return LINES.touch;
     if (step.type === "train") return LINES.touch;

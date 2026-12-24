@@ -34,7 +34,7 @@
     lookAgain: "再看一看。",
     glow: "點一點亮亮的那個。",
     gapShow: "你看，這裡少了一塊。",
-    gapAsk: "缺了哪一塊？",
+    gapAsk: "看看旁邊，問號要放哪一個？",
     gapRight: "補起來了！",
     turnShow: "你看，轉一轉，還是一樣的形狀。",
     turnAsk: "轉一轉，會變成哪一個？",

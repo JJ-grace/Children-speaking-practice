@@ -2586,6 +2586,11 @@ body {
 .mt-options.n4.mt-options-grow .mt-option, .mt-options.n4.mt-options-sudo .mt-option, .mt-options.n4.mt-options-weigh .mt-option, .mt-options.n4.mt-options-line .mt-option, .mt-options.n4.mt-options-view .mt-option, .mt-options.n4.mt-options-over .mt-option, .mt-options.n4.mt-options-fold .mt-option { height: min(96px, 15svh); padding: 5px; }
 .mt-table.s4 { grid-template-columns: repeat(4, 1fr); gap: 5px; width: min(276px, 42svh); }
 .mt-slot.empty { background: #f3e9da; border-style: dotted; }
+/* The row and the column a question is about (js/app.js mtLight). */
+.mt-slot { transition: border-color 0.2s, background 0.2s, box-shadow 0.2s; }
+.mt-slot.near { border-color: #f0d08a; background: #fff7e3; }
+.mt-slot.empty.near { background: #f8ecd0; }
+.mt-slot.lit { border-color: var(--gold); background: #ffe9b3; box-shadow: 0 0 0 3px rgba(246, 196, 83, 0.75); }
 .mt-stage { display: contents; }
 span.mt-moving { display: block; }
 .mt-view { position: relative; }
