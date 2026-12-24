@@ -341,9 +341,9 @@
       const numbers = pickNumbers(m, level.top, 4, budget, st)
         .filter((n, index) => met.has(String(n)) || index < budget).map(String);
       // Five ideas a round, the new ones and the ones that wait longest, two sums and a number. At
-      // 困難 four of the ideas are the harder kinds.
+      // 困難 at least three of the ideas are the harder kinds.
       const old = played.order(kinds.filter((key) => met.has(key) && !isSum(key)), st.times, m.rand);
-      const hard = level.id === 3 ? old.filter((key) => HARD_KEYS.includes(key)).slice(0, Math.max(0, 4 - newIdeas.filter((key) => HARD_KEYS.includes(key)).length)) : [];
+      const hard = level.id === 3 ? old.filter((key) => HARD_KEYS.includes(key)).slice(0, Math.max(0, 3 - newIdeas.filter((key) => HARD_KEYS.includes(key)).length)) : [];
       const ideas = newIdeas.concat(hard, old.filter((key) => !hard.includes(key))).slice(0, 5);
       const asks = ideas.concat(sumKeys.length ? [sumKeys[0], sumKeys[1] || sumKeys[0]] : []).map((key) => ({ key }));
       const turn = m.int(0, 1);
