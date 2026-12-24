@@ -95,12 +95,12 @@
     train: "點一點火車，一起數！",
     whatNext: "下一個是幾？",
     whatMissing: "問號那裡是幾？",
-    doneCount: "數一數完成了！你好棒！",
-    doneCompare: "比一比完成了！你好棒！",
-    doneOrder: "排隊完成了！你好棒！",
-    doneShape: "積木和拼圖完成了！你好棒！",
-    doneReason: "動動腦完成了！你好棒！",
-    doneMixed: "這一輪數學完成了！你好棒！",
+    doneCount: "你好棒，數一數的題目做完了！",
+    doneCompare: "你好棒，比一比的題目做完了！",
+    doneOrder: "你好棒，排隊的題目做完了！",
+    doneShape: "你好棒，積木和拼圖的題目做完了！",
+    doneReason: "你好棒，動動腦的題目做完了！",
+    doneMixed: "你好棒，這一輪數學做完了！",
   };
   const numberLine = (n) => ZH[n];
   const haveLine = (n, cl) => `有${zhOf(n)}${cl}。`;

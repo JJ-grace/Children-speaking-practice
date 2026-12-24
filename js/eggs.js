@@ -59,7 +59,7 @@
 
   const lines = {
     shopEgg: "這裡買蛋，還有照顧蛋的東西。",
-    eggBought: "買到蛋了！蛋放在孵蛋房間。",
+    eggBought: "買到蛋了，蛋放在孵蛋房間喔！",
     eggBusy: "蛋還在孵。孵出來，才能買下一顆蛋。",
     needEgg: "先買一顆蛋，才能照顧蛋。",
     hatchCare: "買東西照顧蛋，蛋就會孵出來。",
@@ -83,7 +83,7 @@
 
   const stageLines = {
     crack1: "蛋裂開一點點了！",
-    crack2: "裂痕變長了，蛋在搖一搖。",
+    crack2: "裂縫變長了，蛋一直在搖喔！",
     crack3: "蛋搖得好用力，快要孵出來了！",
     peek: "蛋裡面有眼睛在偷看！",
   };
@@ -98,7 +98,7 @@
   };
 
   function hatchLine(baby) {
-    return baby.rare ? `哇！是特別的${baby.name}！` : `孵出來了！是${baby.name}！`;
+    return baby.rare ? `哇，是很特別的${baby.name}！` : `孵出來了，是${baby.name}！`;
   }
 
   function allLines() {

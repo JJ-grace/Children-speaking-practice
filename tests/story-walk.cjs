@@ -100,7 +100,7 @@ const story = dataNode.pictureStoriesById[STORY];
       }
     }
     check(await until(() => phase() === "done", 30000), "the story ends after the 4 pictures and their questions");
-    check(!spoken.some((line) => line === "故事說完了。換你回答問題囉。" || line === "現在換你當說故事的人。一張一張說給波波聽。"), "no separate question round and no telling back from the start");
+    check(!spoken.some((line) => line === "故事說完了，換你回答問題囉！" || line === "現在換你當說故事的人。一張一張說給波波聽。"), "no separate question round and no telling back from the start");
     process.exit(process.exitCode || 0);
   }
   check(await until(() => stepType() === "order"), "說話練習 goes straight to the story task: 排排看 first");

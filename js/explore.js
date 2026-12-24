@@ -132,7 +132,7 @@
 
   const LINES = {
     guessed: "你猜對了！",
-    done: "探險完成了！你好棒！",
+    done: "你好棒，探險完成了！",
   };
   function lines() {
     const out = Object.values(LINES);

@@ -146,7 +146,7 @@ const openCards = (unit) => {
   check(easy.join() === "meet,find,say", `簡單 asks meet, find, say (${easy.join(", ")})`);
   check(cardCounts.every((n) => n === 2), `簡單 has 2 cards (${cardCounts.join(",")})`);
   check(langs.length > 0 && langs.every((lang) => lang === "en-US"), "the microphone listens in en-US");
-  check(!!q('[data-phase="done"]') && spoken.includes("這一組字母學會了！你好棒！"), "the round ends with its line");
+  check(!!q('[data-phase="done"]') && spoken.includes("你好棒，這一組字母練完了！"), "the round ends with its line");
   check((meta().englishMet || []).join("") === "ABC", `A B C are met (${(meta().englishMet || []).join("")})`);
   check((meta().englishKnown || []).length >= 2, `letters said alone are kept (${(meta().englishKnown || []).join("")})`);
   check(coins() > startCoins, `coins ${startCoins} -> ${coins()}`);
@@ -181,7 +181,7 @@ const openCards = (unit) => {
   check(spoken.includes("數一數，有幾個？"), "數一數，有幾個？ in Chinese");
   const midMet = (meta().englishMet || []).slice(3);
   check((meta().englishMet || []).slice(0, 3).join("") === "ABC" && midMet.length >= 2, `new ones met, A B C kept (${midMet.join(",")})`);
-  check(spoken.includes("這一輪英文完成了！你好棒！"), "a mixed round has its own last line");
+  check(spoken.includes("你好棒，這一輪英文練完了！"), "a mixed round has its own last line");
   // 困難.
   chip.dataset.id = "3";
   doc.getElementById("app").appendChild(chip);

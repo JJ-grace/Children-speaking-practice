@@ -121,13 +121,13 @@ const openCards = (unit) => {
   check(await until(() => step() === "say" && bigKey() !== k && !q(".en-big.ok"), 15000), "next card");
   k = bigKey();
   answer = () => ({ ok: false, reason: "no-speech" });
-  check(await until(() => spoken.includes("你很努力囉！我們看下一個。"), 20000), "silence twice: 你很努力囉！我們看下一個。");
+  check(await until(() => spoken.includes("你很努力喔，我們看下一個！"), 20000), "silence twice: 你很努力喔，我們看下一個！");
   check(await until(() => step() === "say" && bigKey() !== k, 15000), "goes on by itself");
   let calls = 0;
   answer = () => { calls += 1; return calls === 1 ? { ok: false, reason: "no-speech" } : { ok: false, reason: "no-match" }; };
   check(await until(() => spoken.includes("再說一次。"), 15000), "silence: 再說一次。 and the 台語 again");
   check(await until(() => q('[data-phase="done"]'), 20000), "a voice the phone cannot write counts; the round ends");
-  check(spoken.includes("這一組台語學會了！你好棒！"), "done line");
+  check(spoken.includes("你好棒，這一組台語練完了！"), "done line");
   const m = meta().taigi || {};
   check(JSON.stringify(m.fruits) === JSON.stringify(["弓蕉", "蘋果", "西瓜"]) && m.next === "animals" && Array.isArray(m.numbers), `three fruits kept; animals next (${JSON.stringify(m)})`);
   check(coins() > startCoins, `coins ${startCoins} -> ${coins()}`);

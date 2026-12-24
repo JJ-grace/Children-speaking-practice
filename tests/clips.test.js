@@ -15,12 +15,12 @@ function table() {
     Array.from(word.text).forEach(add);
   });
   [
-    "好接近！",
-    "聽一次：",
+    "快要說對了！",
+    "聽我說：",
     "。",
     "你說的好像是",
     "。我們再聽一次：",
-    "你有說，好勇敢！我們再聽一次：",
+    "你很勇敢喔，我們再聽一次：",
   ].forEach(add);
   const cues = (globalThis.BOBO.patterns && globalThis.BOBO.patterns.cues) || {};
   Object.values(cues).forEach((cue) => add(cue.child));
@@ -29,7 +29,7 @@ function table() {
 
 test("dynamic feedback splits into bundled clips and never needs a mainland voice", () => {
   const map = table();
-  const child = "好接近！剛剛聽起來像「ㄗ」，舌頭再捲起來試試「ㄓ」。聽一次：豬。";
+  const child = "快要說對了！剛剛聽起來像「ㄗ」，舌頭再捲起來試試「ㄓ」。聽我說：豬。";
   const plan = planUtterance(child, map);
   assert.deepEqual(plan.missing, []);
   assert.ok(plan.clips.every((clip) => clip.src));
