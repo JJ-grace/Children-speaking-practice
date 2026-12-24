@@ -52,7 +52,7 @@
   // "meta:<key>.<field>"), so one device's progress never covers the other's. 學台語 keeps one
   // list per deck: every list in it counts, so a new deck needs nothing here. The rest of
   // meta (settings, levels, the last rounds' scores) stays last-change-wins.
-  const META_LISTS = ["zhuyinKnown", "zhuyinWords", "englishKnown", "englishMet", "mathKnown", "mathMet", "exploreKnown", "exploreMet"];
+  const META_LISTS = ["zhuyinKnown", "zhuyinWords", "englishKnown", "englishMet", "mathKnown", "mathMet", "exploreKnown", "exploreMet", "gamesKnown"];
   const META_LIST_BOXES = ["taigi"];
   // When each word was last asked (js/played.js): the later time of the two devices, word by word,
   // kept in the doc's m part as "played:<list>:<word>".

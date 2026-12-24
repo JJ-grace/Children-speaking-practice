@@ -91,7 +91,7 @@ const openCards = (unit) => {
     check(await until(() => step() === "meet" && bigKey() === key), `meet ${key}`);
     check(await until(() => spoken.filter((l) => l === `tw:${key}`).length >= 2), `${key} said twice`);
   }
-  check(spoken.includes("我們來學水果的台語。先聽一聽。"), "the pet starts with 我們來學水果的台語。");
+  check(spoken[0].startsWith("tw:"), `the first thing heard is the 台語 (${spoken[0]})`);
   check(await until(() => step() === "find", 15000), "then 聽台語，點圖片");
   const lastWord = () => { const words = spoken.filter((l) => l.startsWith("tw:")); return words[words.length - 1].slice(3); };
   for (let i = 0; i < 3; i += 1) {
@@ -112,7 +112,7 @@ const openCards = (unit) => {
     check(await until(() => !!q(".tw-pick.ok")), `tapped ${key}`);
   }
   check(await until(() => step() === "say", 15000), "then 跟著說台語");
-  check(spoken.includes("換你說。跟著說台語。"), "the pet says 換你說。跟著說台語。");
+  check(spoken.includes("換你說！"), "the pet says 換你說！");
   // 1st: says something (the phone writes Mandarin-ish words). 2nd: silence twice. 3rd: a
   // voice the phone could not write ("no-match") after one silence.
   let k = bigKey();
@@ -135,7 +135,7 @@ const openCards = (unit) => {
   check(!unrecorded.length, "every line played is recorded");
   click('[data-act="tw-open"]');
   check(await until(() => step() === "meet" && q(".en-big img") && q(".en-big img").getAttribute("src") === "img/zhuyin/dog.webp"), "next round: animals, 狗 first");
-  check(await until(() => spoken.includes("我們來學動物的台語。先聽一聽。")), "the pet: 我們來學動物的台語。");
+  check(await until(() => spoken[spoken.length - 1] && spoken[spoken.length - 1].startsWith("tw:")), "the next round starts with a 台語 word too");
   // Leaving midway goes home, and the button there starts another round.
   click('[data-act="home"]');
   check(!!q('[data-screen="home"]') && !play(), "回家 in the middle of a round goes to the home screen");

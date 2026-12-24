@@ -12559,7 +12559,7 @@
       "id": "b1-ex-dog",
       "emoji": "🐶",
       "tint": "#F8E3B0",
-      "speak": "你看到什麼？說給我聽。",
+      "speak": "你看到什麼？",
       "parent": "說出狗或小狗。",
       "keyword": "狗",
       "accept": [
@@ -12584,7 +12584,7 @@
       "id": "b1-ex-bus",
       "emoji": "🚌",
       "tint": "#F8E3B0",
-      "speak": "這是什麼車？說給我聽。",
+      "speak": "這是什麼車？",
       "parent": "說出公車。",
       "keyword": "公車",
       "accept": [
@@ -12614,7 +12614,7 @@
       "id": "b1-ex-rain",
       "emoji": "🌧️",
       "tint": "#F8E3B0",
-      "speak": "外面怎麼樣？說給我聽。",
+      "speak": "外面怎麼樣？",
       "parent": "說出下雨。",
       "keyword": "雨",
       "accept": [
@@ -12639,7 +12639,7 @@
       "id": "b1-ex-mom",
       "emoji": "👩",
       "tint": "#F8E3B0",
-      "speak": "這是誰？說給我聽。",
+      "speak": "這是誰？",
       "parent": "說出媽媽。圖是一位女生，說阿姨也可以。",
       "keyword": "媽媽",
       "accept": [
@@ -12672,7 +12672,7 @@
       "id": "b1-ex-park",
       "emoji": "🏞️",
       "tint": "#F8E3B0",
-      "speak": "這是哪裡？說給我聽。",
+      "speak": "這是哪裡？",
       "parent": "說出公園。圖裡有山和河，說山或河也可以。",
       "keyword": "公園",
       "accept": [
@@ -13150,7 +13150,7 @@
       "id": "b1-finish-fruit",
       "emoji": "🍌",
       "tint": "#F8E3B0",
-      "speak": "看圖片，幫我把話說完：我喜歡吃____。",
+      "speak": "把話說完：我喜歡吃____。",
       "parent": "說出一種水果，香蕉也可以。",
       "keyword": "香蕉",
       "accept": [
@@ -13182,7 +13182,7 @@
       "id": "b1-finish-rain",
       "emoji": "🌧️",
       "tint": "#F8E3B0",
-      "speak": "看圖片，幫我把話說完：下雨了，我要____。",
+      "speak": "把話說完：下雨了，我要____。",
       "parent": "說出撐傘或回家。",
       "keyword": "傘",
       "accept": [
@@ -13208,7 +13208,7 @@
       "id": "b1-finish-bed",
       "emoji": "🛏️",
       "tint": "#F8E3B0",
-      "speak": "看圖片，幫我把話說完：天黑了，我要____。",
+      "speak": "把話說完：天黑了，我要____。",
       "parent": "說出睡覺。",
       "keyword": "睡",
       "accept": [
@@ -13234,7 +13234,7 @@
       "id": "b1-finish-wash",
       "emoji": "🧼",
       "tint": "#F8E3B0",
-      "speak": "看圖片，幫我把話說完：吃飯前，我先____。",
+      "speak": "把話說完：吃飯前，我先____。",
       "parent": "說出洗手。",
       "keyword": "洗",
       "accept": [
@@ -13259,7 +13259,7 @@
       "id": "b1-finish-park",
       "emoji": "🏞️",
       "tint": "#F8E3B0",
-      "speak": "看圖片，幫我把話說完：我們去____玩。",
+      "speak": "把話說完：我們去____玩。",
       "parent": "說出公園。",
       "keyword": "公園",
       "accept": [
@@ -13289,7 +13289,7 @@
       "id": "b1-finish-bus",
       "emoji": "🚌",
       "tint": "#F8E3B0",
-      "speak": "看圖片，幫我把話說完：上學可以坐____。",
+      "speak": "把話說完：上學可以坐____。",
       "parent": "說出公車。",
       "keyword": "公車",
       "accept": [
@@ -13319,7 +13319,7 @@
       "id": "b1-finish-water",
       "emoji": "💧",
       "tint": "#F8E3B0",
-      "speak": "看圖片，幫我把話說完：渴了就____。",
+      "speak": "把話說完：渴了就____。",
       "parent": "說出喝水。",
       "keyword": "水",
       "accept": [
@@ -13344,7 +13344,7 @@
       "id": "b1-finish-shoe",
       "emoji": "👟",
       "tint": "#F8E3B0",
-      "speak": "看圖片，幫我把話說完：出門要穿____。",
+      "speak": "把話說完：出門要穿____。",
       "parent": "說出鞋子。",
       "keyword": "鞋",
       "accept": [
@@ -13369,7 +13369,7 @@
       "id": "b1-finish-mom",
       "emoji": "👩",
       "tint": "#F8E3B0",
-      "speak": "看圖片，幫我把話說完：晚安，____。",
+      "speak": "把話說完：晚安，____。",
       "parent": "說出媽媽。",
       "keyword": "媽媽",
       "accept": [
@@ -13399,7 +13399,7 @@
       "id": "b1-finish-bird",
       "emoji": "🐦",
       "tint": "#F8E3B0",
-      "speak": "看圖片，幫我把話說完：小鳥會____。",
+      "speak": "把話說完：小鳥會____。",
       "parent": "說出飛。",
       "keyword": "飛",
       "accept": [

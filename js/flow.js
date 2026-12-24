@@ -8,7 +8,7 @@
   const RETRY_AFTER = 3;
   const MODEL_LEAD = "我說一次，你跟著說：";
 
-  // What the pet says before the child's turn. A fill-in item (「看圖片，幫我把話說完：
+  // What the pet says before the child's turn. A fill-in item (「把話說完：
   // 晚安，____。」) runs in three steps: the prompt, a turn for the child (the microphone
   // opens by itself), and after a miss the whole sentence for the child to say after.
   // screen is the same words, so what the child hears matches what a parent reads.

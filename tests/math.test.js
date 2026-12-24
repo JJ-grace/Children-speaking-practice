@@ -195,9 +195,8 @@ test("every line said in any round is recorded in HsiaoChen, and every picture i
   const said = new Set();
   everyRound((round) => {
     said.add(math.doneLine(round));
-    round.steps.forEach((step, index) => {
+    round.steps.forEach((step) => {
       math.stepPrompt(step).forEach((line) => said.add(line));
-      said.add(math.partLead(round.steps[index - 1], step));
       if (math.isTouch(step)) { for (let i = 1; i <= step.n; i += 1) math.touchSay(step, i).forEach((line) => said.add(line)); return; }
       const values = step.cards || step.options && step.options.map((_, i) => String(i)) || (step.items || step.friends).map((_, i) => String(step.items ? i : i + 1));
       values.forEach((value) => [0, 5].forEach((wrongs) => math.pick(step, value, wrongs, round.level).lines.forEach((line) => said.add(line))));

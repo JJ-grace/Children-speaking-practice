@@ -81,10 +81,9 @@ test("prompts: meet says the picture word, find only says the sound, say shows n
   assert.deepEqual(zy.stepPrompt({ type: "meet", sym: "ㄅ" }), ["這是ㄅ。", "ㄅ，冰淇淋的ㄅ。", "跟我說：ㄅ"]);
   assert.deepEqual(zy.stepPrompt({ type: "find", sym: "ㄆ" }), ["ㄆ在哪裡？"]);
   assert.deepEqual(zy.stepPrompt({ type: "say", sym: "ㄇ" }), ["這是什麼？說說看。"]);
-  assert.equal(zy.partLead(null, { type: "meet" }), zy.LINES.start);
-  assert.equal(zy.partLead({ type: "meet" }, { type: "find" }), zy.LINES.toFind);
-  assert.equal(zy.partLead({ type: "find" }, { type: "say" }), zy.LINES.toSay);
-  assert.equal(zy.partLead({ type: "find" }, { type: "find" }), "");
+  // The question is the first thing heard, also in the first step and when the kind changes.
+  const kinds = [{ type: "meet", sym: "ㄅ" }, { type: "find", sym: "ㄆ" }, { type: "say", sym: "ㄇ" }];
+  kinds.forEach((step) => [null].concat(kinds).forEach((prev) => assert.deepEqual(zy.stepLines(prev, step), zy.stepPrompt(step))));
 });
 
 test("a spoken symbol counts when the phone writes a same-sound character, the pinyin or the picture word", () => {
@@ -259,11 +258,6 @@ test("three levels: 簡單 is the lesson as before, 中等 and 困難 skip meeti
   assert.deepEqual(zy.extraCards(zy.GROUPS_BY_ID["zy-1"], zy.levelOf(3)), ["ㄋ", "ㄏ", "ㄉ", "ㄊ"].slice(0, 2));
 });
 
-test("a lesson without meeting starts with 選字卡 and says so", () => {
-  assert.equal(zy.partLead(null, { type: "find" }), zy.LINES.startFind);
-  assert.equal(zy.partLead(null, { type: "meet" }), zy.LINES.start);
-});
-
 test("困難: the first miss asks to think again with no picture; then the model; never stuck", () => {
   const step = { type: "say", sym: "ㄎ" };
   const miss = { level: "try" };
@@ -297,8 +291,7 @@ test("each level keeps its own stars; 簡單 keeps the box it always had", () =>
 
 test("the child picks no 玩法 or 難度; 家長 sets the 認識注音 level (TY: 難度改成家長控制)", () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "../audio/manifest.json"), "utf8")).byText;
-  [zy.LINES.pick, zy.LINES.startFind, zy.LINES.think, zy.LINES.startPic, zy.LINES.startSym].forEach((line) => assert.ok(manifest[line], line));
-  assert.equal(zy.LINES.pick, "我們來認識注音！準備好了，就按開始。");
+  [zy.LINES.think, zy.LINES.askPic, zy.LINES.askSpell, zy.LINES.readPic].forEach((line) => assert.ok(manifest[line], line));
   const src = fs.readFileSync(path.join(__dirname, "../js/app.js"), "utf8");
   const screen = src.slice(src.indexOf("function renderZhuyin()"), src.indexOf("function zyPicture"));
   assert.doesNotMatch(screen, /zy-level|zy-mode/);
@@ -340,8 +333,14 @@ test("a round mixes every kind of question at random (TY: 注音的玩法，也�
     });
   }
   const pic = { type: "sym2pic", sym: "ㄅ" };
-  assert.equal(zy.partLead({ type: "find", sym: "ㄆ" }, pic), zy.LINES.startPic, "a new kind of question says how it goes");
-  assert.equal(zy.partLead({ type: "spell", sym: "ㄆ" }, { type: "pic2sym", sym: "ㄅ" }), zy.LINES.startSym);
+  // A word alone does not say what to look for: a short cue after it when the kind changes.
+  const word = zy.BY_SYM.ㄅ.word;
+  const spell = { type: "spell", sym: "ㄅ", word };
+  assert.deepEqual(zy.stepLines({ type: "find", sym: "ㄆ" }, pic), [word, "是哪一張圖？"]);
+  assert.deepEqual(zy.stepLines(pic, pic), [word]);
+  assert.deepEqual(zy.stepLines({ type: "find", sym: "ㄆ" }, spell), [word, "是哪一個注音？"]);
+  assert.deepEqual(zy.stepLines(spell, { type: "pic2sym", sym: "ㄅ" }), [word], "the same cue is not said twice in a row");
+  assert.deepEqual(zy.againLines(spell), [word, "是哪一個注音？"]);
 });
 
 test("自動: two good rounds move the level up, a hard round moves it down (TY: 預設是自動根據答題狀況升級難度)", () => {
@@ -404,7 +403,7 @@ test("聽詞語，選注音: 中等 and 困難 hear the picture word and pick it
     const steps = zy.mixedSteps(round, rng, level);
     assert.deepEqual(steps.map((s) => s.type), Array(4).fill("find").concat(Array(4).fill("spell"), Array(4).fill("say")));
     assert.deepEqual(zy.stepPrompt(steps[4]), [steps[4].word]);
-    assert.equal(zy.partLead(steps[3], steps[4]), zy.LINES.toSpell);
+    assert.deepEqual(zy.stepLines(steps[3], steps[4]), [steps[4].word, zy.LINES.askSpell]);
     steps.filter((s) => s.type === "find").forEach((s) => {
       assert.ok(s.cards.includes(s.sym));
       assert.equal(s.cards.length, 6);
@@ -417,7 +416,7 @@ test("聽詞語，選注音: 中等 and 困難 hear the picture word and pick it
   assert.equal(zy.pickSpell(step, "ㄅㄧㄥˊ ㄍㄨㄛˇ", 1, 2).hint, true);
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "../audio/manifest.json"), "utf8")).byText;
   zy.SYMBOLS.forEach((row) => assert.ok(manifest[row.word], row.word));
-  [zy.LINES.toSpell, zy.LINES.spellHere].forEach((line) => assert.ok(manifest[line], line));
+  [zy.LINES.askSpell, zy.LINES.spellHere].forEach((line) => assert.ok(manifest[line], line));
 });
 
 test("認識注音 has 下一題 on every question and moves on quickly", () => {
@@ -444,9 +443,9 @@ test("玩法: 看注音選圖片 and 看圖片選注音 rounds", () => {
     assert.equal(step.quiet, true, "中等 reads the spelling, the word is not said");
     assert.equal(step.spell, z.SPELL[step.word], "the whole word's spelling is shown");
   });
-  assert.deepEqual(z.stepPrompt(pics[0]), []);
-  assert.deepEqual(z.againLines(pics[0]), [pics[0].word]);
-  assert.equal(z.partLead(null, pics[0]), "看注音，找出對的圖片。");
+  assert.deepEqual(z.stepPrompt(pics[0]), ["看注音，是哪一張圖？"]);
+  assert.deepEqual(z.againLines(pics[0]), [pics[0].word, "是哪一張圖？"]);
+  assert.deepEqual(z.stepLines(pics[0], pics[1]), ["看注音，是哪一張圖？"], "never a silent question");
   const easy = z.modeSteps(round, () => 0.3, 1, "sym2pic");
   assert.deepEqual(z.stepPrompt(easy[0]), [easy[0].word], "簡單 hears the word");
   const syms = z.modeSteps(round, () => 0.3, 3, "pic2sym");
@@ -454,7 +453,7 @@ test("玩法: 看注音選圖片 and 看圖片選注音 rounds", () => {
     assert.equal(step.cards.length, 4);
     assert.deepEqual(z.stepPrompt(step), [step.word]);
   });
-  assert.equal(z.partLead(null, syms[0]), "看圖片，找出對的注音。");
+  assert.deepEqual(z.stepLines(null, syms[0]), [syms[0].word, "是哪一個注音？"]);
   assert.equal(z.modeSteps(round, () => 0.3, 2, "mix").some((step) => step.type === "find"), true);
 });
 

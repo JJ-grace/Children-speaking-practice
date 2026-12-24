@@ -78,7 +78,6 @@ test("every picture-story line is recorded", () => {
     assert.ok(manifest[line], line);
     assert.ok(fs.existsSync(path.join(root, "audio", manifest[line])) || fs.existsSync(path.join(root, manifest[line])), line);
   });
-  assert.ok(manifest["第四個小任務。"]);
 });
 
 test("the stories page has no 聽故事再說 button; both kinds run inside 說話練習", () => {

@@ -37,14 +37,11 @@ Object.values(patterns.cues).forEach((cue) => add(cue.child));
   "這一組玩完了。",
   "再看一看。",
   "今天的練習做完了。想再玩，就按說話練習。",
-  "我們再練一輪。這次換新的題目。",
   "又練完一輪了。你真的很認真。",
   "扭蛋轉一轉。",
   "你已經有這個了，換成金幣，也好開心。",
   "金幣還不夠，再練習一下就夠囉。",
   "先做一個小任務，再來玩。",
-  "說話練習，點星星開始。",
-  "打開今天的寶盒吧。",
   "來我家玩！",
   "買到了，好開心。",
   "看圖片，說一個小故事。",
@@ -57,11 +54,7 @@ Object.values(patterns.cues).forEach((cue) => add(cue.child));
   "發生什麼事？",
   "為什麼呢？",
   "後來呢？",
-  "第一個小任務。跟波波說兩句。",
-  "最後一個小任務。再跟波波說兩句。",
-  "我是波波。今天有六個小任務。準備好就開始。",
-  "今天有五個小任務。第一個，跟波波說。第二個，找出來。第三個，說一說。第四個，看圖說故事。最後一個，再玩兩個音。",
-  "今天有五個小任務。第一個，跟波波說。第二個，找出來。第三個，說一說。第四個，聽故事再說。最後一個，再玩兩個音。",
+  "我是波波。我們來玩！",
   "對了！就是這個。",
   "波波告訴你，是這個。",
   "好棒！你做到了！",
@@ -75,10 +68,6 @@ Object.values(patterns.cues).forEach((cue) => add(cue.child));
   "好棒！你說到了！",
   "哇，說得真好！",
   "波波聽到了，一樣一樣！",
-  "第一個小任務。跟波波說兩個詞。",
-  "第二個小任務。聽一聽，找出圖片。",
-  "第三個小任務。看圖片，說給波波聽。",
-  "最後一個小任務。再跟波波說兩個詞。",
   "聽一聽，找出圖片。一共四題。",
   "看圖片，說給波波聽。一共四題。",
   "這個聲音平平的。",
@@ -121,12 +110,7 @@ Object.values(patterns.cues).forEach((cue) => add(cue.child));
   "你有說，好勇敢！我們再聽一次：",
   "哇，新衣服！波波好開心。",
   "哇，又一張貼紙！",
-  "第一個小任務。跟我說兩個詞。",
-  "第三個小任務。看圖片，說給我聽。",
-  "最後一個小任務。再跟我說兩個詞。",
   "看圖片，說給我聽。一共四題。",
-  "今天有五個小任務。第一個，跟我說。第二個，找出來。第三個，說一說。第四個，看圖說故事。最後一個，再玩兩個音。",
-  "今天有五個小任務。第一個，跟我說。第二個，找出來。第三個，說一說。第四個，聽故事再說。最後一個，再玩兩個音。",
   "好棒！聽到了！",
   "聽到你說的話了。",
   "肚子",
@@ -151,35 +135,8 @@ add(require("../js/flow.js").MODEL_LEAD);
 data.stories.forEach((story) => story.pages.forEach((page) => add(page.text)));
 storyTalk.lines(data.listenStories).forEach((line) => add(line));
 storyTalk.lines(data.pictureStories).forEach((line) => add(line));
-add("第四個小任務。");
-// 小遊戲 in 說話練習 (see daily.placeGame): it can be the 2nd to the 5th task, so the tasks
-// after it say a later place, and the plan line has four shapes for each kind of story.
-{
-  const daily = require("../js/daily.js");
-  const base = [
-    { id: "say1", title: "跟波波說" },
-    { id: "find", title: "找出來" },
-    { id: "tell", title: "說一說" },
-    { id: "story", title: "" },
-    { id: "say2", title: "再玩兩個音" },
-  ];
-  ["看圖說故事", "聽故事再說"].forEach((storyTitle) => {
-    for (let at = 1; at < base.length; at += 1) {
-      const tasks = base.map((task) => Object.assign({}, task, task.id === "story" ? { title: storyTitle } : {}));
-      tasks.splice(at, 0, { id: "game", title: "小遊戲" });
-      const plan = daily.planLine(tasks.map((task) => task.title));
-      add(plan);
-      add(plan.replace("跟波波說", "跟我說"));
-      tasks.forEach((task, index) => {
-        if (index === 0 || index === tasks.length - 1) return;
-        const line = `${daily.ORDINALS[index]}小任務。${daily.TASK_LINES[task.id]}`;
-        add(line);
-        if (line.includes("說給波波聽")) add(line.replace("說給波波聽", "說給我聽"));
-      });
-    }
-  });
-  Object.values(pets.gameStart).forEach((line) => add(line));
-}
+Object.values(pets.gameStart).forEach((line) => add(line));
+add(pets.MATCH_CUE);
 zhuyin.lines().forEach((line) => add(line, zhuyin.spoken(line)));
 // 學英文: the pet's Chinese lines, and the English ones (en:…, recorded in Jenny).
 english.lines().forEach((line) => add(line));

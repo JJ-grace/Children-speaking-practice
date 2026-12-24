@@ -152,8 +152,7 @@ const openCards = (unit) => {
   check(!!q(".zy-pic-img"), "meeting shows the drawn picture word");
   check(!!q('[data-act="zy-next"]'), "下一題 is there while the pet talks");
   await until(() => spoken.includes(`跟我說：${first}`));
-  const from = spoken.indexOf("我們來認識注音。先聽一聽，跟我說。");
-  check(from >= 0 && spoken[from + 1] === `這是${first}。`, "meet plays its recorded lines in order");
+  check(spoken[0] === `這是${first}。`, `the first thing heard is the first symbol, no opening line (${spoken[0]})`);
   const easyTypes = [];
   await playRound({ wrongFirst: true, check: (t, buttons) => {
     easyTypes.push(t);
