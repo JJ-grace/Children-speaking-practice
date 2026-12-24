@@ -44,9 +44,12 @@
 
   function pairFor(m, list) {
     const names = list.map(([a, b]) => `add:${a}+${b}`);
-    // The pairs asked a moment ago wait (js/played.js), and never twice in one round.
-    const name = played.order(names, m.times, m.rand).filter((one) => !m.used.includes(one))[0] || names[0];
-    m.used.push(name);
+    // The pairs asked a moment ago wait (js/played.js), never twice in one round, and another
+    // answer than the ones of this round while there is one.
+    const free = played.order(names, m.times, m.rand).filter((one) => !m.used.includes(one));
+    const total = (one) => list[names.indexOf(one)][0] + list[names.indexOf(one)][1];
+    const name = free.find((one) => !m.used.includes(`add=${total(one)}`)) || free.find((one) => m.used[m.used.length - 1] !== `add=${total(one)}`) || free[0] || names[0];
+    m.used.push(name, `add=${total(name)}`);
     return { pair: list[names.indexOf(name)], name };
   }
 
