@@ -33,7 +33,7 @@ function client(opts) {
   return { analytics, calls, storage, make, setClock: (value) => { clock = value; } };
 }
 
-const KEYS = ["p_device", "p_profile", "p_date", "p_version", "p_speech", "p_story", "p_zhuyin", "p_minigame", "p_english", "p_taigi"];
+const KEYS = ["p_device", "p_profile", "p_date", "p_version", "p_speech", "p_story", "p_zhuyin", "p_minigame", "p_english", "p_taigi", "p_math"];
 
 test("on by default: opening the app sends one summary row for the child, with no names", async () => {
   const { analytics, calls } = client();
@@ -122,15 +122,18 @@ test("each child on the phone has a row of their own", async () => {
   assert.equal(calls[0].body.p_device, calls[1].body.p_device);
 });
 
-test("學英文 and 學台語 are counted too (TY 2026-12-24: 要算進去)", async () => {
+test("學英文, 學台語 and 學數學 are counted too (TY 2026-12-24: 要算進去)", async () => {
   const { analytics, calls } = client();
   analytics.enqueue({ itemId: "letters-meet-A", category: "english" });
   analytics.enqueue({ itemId: "letters-meet-A", category: "english" });
   analytics.enqueue({ itemId: "fruits-蘋果", category: "taigi" });
+  analytics.enqueue({ itemId: "count-3", category: "math" });
+  analytics.enqueue({ itemId: "blocks-blocks", category: "math" });
   await analytics.flush();
   const last = calls[calls.length - 1].body;
   assert.equal(last.p_english, 1);
   assert.equal(last.p_taigi, 1);
+  assert.equal(last.p_math, 2);
 });
 
 test("a server without the new counts yet still gets the row", async () => {
@@ -145,5 +148,6 @@ test("a server without the new counts yet still gets the row", async () => {
   analytics.enqueue({ itemId: "a", category: "english" });
   assert.equal(await analytics.flush(), true);
   assert.equal("p_english" in calls[calls.length - 1], false);
+  assert.equal("p_math" in calls[calls.length - 1], false);
   assert.equal(calls[calls.length - 1].p_zhuyin, 0);
 });

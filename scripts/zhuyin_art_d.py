@@ -226,13 +226,15 @@ def stairs():
     return shadow(210, 354, 170, 10) + side + treads + top + posts + rail + big_post + sparkle(330, 70, 0.8)
 
 
+def egg_path(cx, cy, rx, ry):
+    return (f"M{cx} {cy - ry} C{cx + rx * 0.72} {cy - ry} {cx + rx} {cy - ry * 0.05} {cx + rx} {cy + ry * 0.36} "
+            f"C{cx + rx} {cy + ry * 0.78} {cx + rx * 0.56} {cy + ry} {cx} {cy + ry} "
+            f"C{cx - rx * 0.56} {cy + ry} {cx - rx} {cy + ry * 0.78} {cx - rx} {cy + ry * 0.36} "
+            f"C{cx - rx} {cy - ry * 0.05} {cx - rx * 0.72} {cy - ry} {cx} {cy - ry} Z")
+
+
 def egg():
     """蛋: two cream chicken eggs, one standing with a face."""
-    def egg_path(cx, cy, rx, ry, rot=0):
-        return (f"M{cx} {cy - ry} C{cx + rx * 0.72} {cy - ry} {cx + rx} {cy - ry * 0.05} {cx + rx} {cy + ry * 0.36} "
-                f"C{cx + rx} {cy + ry * 0.78} {cx + rx * 0.56} {cy + ry} {cx} {cy + ry} "
-                f"C{cx - rx * 0.56} {cy + ry} {cx - rx} {cy + ry * 0.78} {cx - rx} {cy + ry * 0.36} "
-                f"C{cx - rx} {cy - ry * 0.05} {cx - rx * 0.72} {cy - ry} {cx} {cy - ry} Z")
     big = f'<path d="{egg_path(168, 206, 100, 134)}" fill="#fff6e4" {LINE}/>'
     big_shine = '<path d="M106 200 q4 -50 36 -86" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity=".9"/>'
     small = (f'<g transform="rotate(64 296 296)"><path d="{egg_path(296, 296, 54, 72)}" fill="#f6dfc0" {LINE}/></g>'
@@ -240,6 +242,13 @@ def egg():
     spots = ''
     return (shadow(210, 352, 150, 12) + big + big_shine + face(170, 236, 1.0) + small + spots +
             sparkle(320, 110, 0.9) + sparkle(70, 90, 0.6))
+
+
+def one_egg():
+    """一顆蛋: one egg by itself, for counting (the 蛋 picture has two)."""
+    big = f'<path d="{egg_path(200, 206, 104, 138)}" fill="#fff6e4" {LINE}/>'
+    shine = '<path d="M136 200 q4 -52 38 -90" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity=".9"/>'
+    return shadow(200, 354, 110, 12) + big + shine + face(200, 238, 1.05)
 
 
 def mountain():
@@ -429,6 +438,7 @@ ART = {
     "cow": cow,
     "stairs": stairs,
     "egg": egg,
+    "one-egg": one_egg,
     "mountain": mountain,
     "pillow": pillow,
     "envelope": envelope,
