@@ -163,24 +163,26 @@ async function playRound(opts) {
   check(/中等/.test(q('[data-screen="english"] .whisper').textContent), "the 學英文 page shows 中等");
   check(doc.querySelectorAll(".en-mini-num").length === 10, "the 學英文 page has a card for each number 1–10");
   click('[data-act="en-open"]');
-  check(await until(() => spoken.join("|").includes("我們來學英文數字。|這是|en:one|跟我說|en:one")), "numbers come next, from one");
+  // 中等 mixes letters and numbers (TY: 難度變難後，題目可以混著出嗎).
+  check(await until(() => spoken.includes("這次字母和數字混著玩！")), "中等 opens with 這次字母和數字混著玩！");
   const mid = await playRound({});
-  check(mid.join() === "meet,count,say", `中等 numbers: meet, 數一數, say (${mid.join(", ")})`);
+  check(mid.join() === "meet,find,count,say" || mid.join() === "meet,count,find,say", `中等: meet, then 找一找 and 數一數 mixed, say (${mid.join(", ")})`);
   check(cardCounts.every((n) => n === 3), `中等 has 3 cards (${cardCounts.join(",")})`);
   check(spoken.includes("數一數，有幾個？"), "數一數，有幾個？ in Chinese");
-  check((meta().englishMet || []).join("") === "ABC123", "1 2 3 are met");
+  const midMet = (meta().englishMet || []).slice(3);
+  check((meta().englishMet || []).slice(0, 3).join("") === "ABC" && midMet.length >= 2, `new ones met, A B C kept (${midMet.join(",")})`);
+  check(spoken.includes("這一輪英文完成了！你好棒！"), "a mixed round has its own last line");
   // 困難.
   chip.dataset.id = "3";
   doc.getElementById("app").appendChild(chip);
   tap(chip);
   click('[data-act="english"]');
   click('[data-act="en-open"]');
-  check(await until(() => step() === "find"), "困難 goes straight to the questions");
   const hard = await playRound({});
-  check(hard.join() === "find,case,say", `困難 letters: find, 找小寫, say (${hard.join(", ")})`);
+  check(["find", "case", "count", "say"].every((kind) => hard.includes(kind)), `困難: find, 找小寫, 數一數, say in one round (${hard.join(", ")})`);
   check(cardCounts.every((n) => n === 4), `困難 has 4 cards (${cardCounts.join(",")})`);
   check(spoken.includes("小寫的在哪裡？"), "小寫的在哪裡？ in Chinese");
-  check((meta().englishMet || []).slice(0, 6).join("") === "ABC123" && (meta().englishMet || []).slice(6).sort().join("") === "DEF", "D E F come after A B C");
+  check(["A", "B", "C"].concat(midMet).every((sym) => meta().englishMet.includes(sym)), "nothing met before is lost");
   const missing = spoken.filter((line) => !manifest.byText[line]);
   check(!missing.length, `every line is recorded${missing.length ? `: ${missing.slice(0, 5).join(" | ")}` : ""}`);
   process.exit(process.exitCode || 0);
