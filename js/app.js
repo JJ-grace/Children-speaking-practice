@@ -72,6 +72,7 @@
   let zyTimer = null;
   let enTimer = null;
   let twTimer = null;
+  let mtTimer = null;
   let swipedAt = 0; // when the home picture was last swiped (ms), so that swipe is not also a tap
   const AUTO_LISTEN_DELAY = 350;
   const LISTEN_CHIME_MS = 450;
@@ -119,6 +120,8 @@
   const zhuyinApi = window.BOBO.zhuyin;
   const englishApi = window.BOBO.english;
   const taigiApi = window.BOBO.taigi;
+  const mathApi = window.BOBO.math;
+  const mathArt = window.BOBO.mathArt;
   const playedApi = window.BOBO.played;
   const wordGames = window.BOBO.wordGames;
   const molesApi = window.BOBO.moles;
@@ -131,7 +134,7 @@
 
   // 家庭碼同步 (js/sync.js). Screens where nothing is half-done, so new data from another device can be shown.
   const syncLib = window.BOBO.sync;
-  const SYNC_SAFE = new Set(["who", "welcome", "home", "stickers", "nest", "shop", "hatch", "collection", "parent", "stories", "family", "zhuyin", "english", "taigi"]);
+  const SYNC_SAFE = new Set(["who", "welcome", "home", "stickers", "nest", "shop", "hatch", "collection", "parent", "stories", "family", "zhuyin", "english", "taigi", "math"]);
   let syncEngine = null;
 
   function typingNow() {
@@ -485,6 +488,9 @@
         <p><strong>學台語</strong></p>
         <div class="filters">${chips("tw-pick-level", Number(S.meta.taigiLevelPick) || 0, 3)}</div>
         <p class="whisper">${(Number(S.meta.taigiLevelPick) || 0) ? "" : `現在：${esc(taigiApi.levelOf(twLevel()).name)}。`}自動同注音。簡單：一組一組學。中等：各組混著出。困難：混著出、4 張圖，學過的直接考。</p>
+        <p><strong>學數學</strong></p>
+        <div class="filters">${chips("mt-pick-level", Number(S.meta.mathLevelPick) || 0, 3)}</div>
+        <p class="whisper">${(Number(S.meta.mathLevelPick) || 0) ? "" : `現在：${esc(mathApi.levelOf(mtLevel()).name)}。`}自動同注音。簡單：1 到 5、2 個選。中等：1 到 10、3 個選，題目混著出。困難：數字很接近、比三個、4 個選。</p>
         ${taskStarted() || (S.plan && S.plan.round > 0) ? `<p>今天已開始，新難度從下一輪或明天起。</p>` : ""}
       </section>
     `;
@@ -756,6 +762,8 @@
       taigi: renderTaigi,
       "taigi-play": renderTaigiPlay,
       "english-play": renderEnglishPlay,
+      math: renderMath,
+      "math-play": renderMathPlay,
       "confirm-clear": renderConfirmClear,
       nest: renderNest,
       shop: renderShop,
@@ -1117,7 +1125,8 @@
       tap = `data-act="baby-tap" data-id="${esc(baby.egg)}" aria-label="${esc(baby.name)}"`;
     }
     // TY, 2026-12-23: 「原本的兩個縮一半寬度 多放英文和台語」: 說話練習 and 認識注音 at half width,
-    // with 學英文 and 台語 beside them, two to a row (.home-learn), so the page is no taller.
+    // with 學英文 and 台語 beside them (.home-learn). With 學數學 (TY, 2026-12-24, 「開始寫」 on the
+    // mockup): 說話練習 and 學數學 in one row, 認識注音, 學英文 and 學台語 smaller in the next.
     return `
       <div data-screen="home" class="view home-screen">
         <div class="pet-stage-wrap">
@@ -1135,6 +1144,13 @@
             <span class="cta-text">
               <b>${esc(action.label)}</b>
               <span class="cta-stars" aria-hidden="true">${S.plan.tasks.map((task) => `<i class="${task.done ? "on" : ""}"></i>`).join("")}</span>
+            </span>
+          </button>
+          <button type="button" class="home-math" data-act="math" aria-label="學數學">
+            ${icons.svg("math")}
+            <span class="zy-cta-text">
+              <b>學數學</b>
+              <span class="zy-cta-syms" aria-hidden="true">1 2 3</span>
             </span>
           </button>
           <button type="button" class="home-zy" data-act="zhuyin" aria-label="認識注音">
@@ -3508,6 +3524,366 @@
     `;
   }
 
+  // ---------- 學數學 ----------
+  // TY, 2026-12-24: 「開始寫」, after the mockups. Every answer is a tap and HsiaoChen asks in Chinese
+  // (js/math.js makes the questions, js/math-art.js draws what is compared). A new thing is
+  // shown first: things to tap one by one while they are counted, or the longer one glowing.
+
+  function openMathList() {
+    clearTimeout(mtTimer);
+    speech.stopListen();
+    speech.cancel();
+    S.mt = null;
+    S.mtLook = null;
+    S.route = "math";
+    render();
+    speech.speak(mathApi.LINES.pick);
+  }
+
+  // The level, like 學英文: a parent's pick (meta.mathLevelPick 1–3), or 自動 (0, the default).
+  function mtAuto() {
+    return !(Number(S.meta && S.meta.mathLevelPick) > 0);
+  }
+
+  function mtLevel() {
+    return mathApi.levelOf(mtAuto() ? S.meta && S.meta.mathAuto : S.meta.mathLevelPick).id;
+  }
+
+  function currentMt() {
+    const mt = S.mt;
+    if (!mt) return null;
+    return { mt, step: mt.round.steps[mt.at] || null };
+  }
+
+  function mtAlive(mt, ticket) {
+    return S.route === "math-play" && S.mt === mt && mt.ticket === ticket
+      && document.visibilityState !== "hidden";
+  }
+
+  function openMath() {
+    clearTimeout(mtTimer);
+    S.mtLook = null;
+    const meta = S.meta || {};
+    const round = mathApi.makeRound(mtLevel(), { met: meta.mathMet, known: meta.mathKnown, deck: meta.mathNext, times: playedTimes("math") });
+    S.mt = { round, at: 0, wrongs: 0, phase: "prompt", tapped: [], miss: [], hint: false, log: [], ticket: 0 };
+    S.route = "math-play";
+    runMtStep();
+  }
+
+  // Like 學英文 (enKeep): what was passed is kept as met, and what was right at the first try as
+  // known, after every question, so a refresh or leaving halfway loses nothing.
+  function mtKeep(mt) {
+    const from = mt.kept || 0;
+    if (!S.meta || mt.at <= from) return;
+    const known = new Set(S.meta.mathKnown || []);
+    mt.log.forEach((row) => { if (row.own && !row.teach) known.add(row.key); });
+    S.meta.mathKnown = Array.from(known);
+    const met = new Set(S.meta.mathMet || []);
+    mt.round.steps.slice(from, mt.at).forEach((step) => {
+      met.add(step.key);
+      eventsApi.record({
+        itemId: `${step.type}-${step.key}`,
+        category: "math",
+        focus: step.key,
+        attempt: 1,
+        level: "",
+        date: S.plan ? S.plan.date : "",
+        round: S.plan && S.plan.round ? S.plan.round : 0,
+      });
+    });
+    S.meta.mathMet = Array.from(met);
+    mt.kept = mt.at;
+    store.saveMeta(S.meta);
+  }
+
+  function runMtStep() {
+    const cur = currentMt();
+    if (!cur) return;
+    const { mt, step } = cur;
+    clearTimeout(mtTimer);
+    mtKeep(mt);
+    mt.ticket += 1;
+    mt.wrongs = 0;
+    mt.tapped = [];
+    mt.miss = [];
+    mt.hint = false;
+    if (!step) {
+      finishMt();
+      return;
+    }
+    noteStep(mt, "math", step.key);
+    noteStep(mt, "math", step.note);
+    mt.phase = "prompt";
+    if (step.type === "show") mt.hint = true;
+    render();
+    const lead = mathApi.partLead(mt.round.steps[mt.at - 1], step);
+    speech.speakSeq([lead].concat(mathApi.stepPrompt(step)).filter(Boolean));
+  }
+
+  // The answer was given (or everything was counted): say it, then go on by itself.
+  function mtPass(mt, step, own, lines) {
+    mt.phase = "feedback";
+    mt.log.push({ type: step.type, key: step.key, own, teach: Boolean(step.teach) });
+    if (own) giveCoins(1);
+    mt.ticket += 1;
+    const ticket = mt.ticket;
+    render();
+    chime("got");
+    Promise.resolve(speech.speakSeq(lines)).then(() => {
+      if (!mtAlive(mt, ticket)) return;
+      mtTimer = setTimeout(() => {
+        if (!mtAlive(mt, ticket)) return;
+        mt.at += 1;
+        runMtStep();
+      }, ZY_ADVANCE_DELAY);
+    });
+  }
+
+  // 點一點，一起數: each thing counts once. Things lying about count in any order; the queue and
+  // the train go from the front, and the next one glows.
+  function mtTouch(index) {
+    const cur = currentMt();
+    if (!cur || !mathApi.isTouch(cur.step) || cur.mt.phase !== "prompt") return;
+    const { mt, step } = cur;
+    if (mt.tapped.includes(index) || index < 0 || index >= step.n) return;
+    if (step.type !== "touch" && index !== mt.tapped.length) return;
+    mt.tapped.push(index);
+    speech.cancel();
+    speech.unlock();
+    const said = mathApi.touchSay(step, mt.tapped.length);
+    if (mt.tapped.length === step.n) {
+      mtPass(mt, step, false, said);
+      return;
+    }
+    render();
+    speech.speakSeq(said);
+  }
+
+  function mtPick(value) {
+    const cur = currentMt();
+    if (!cur || !cur.step || mathApi.isTouch(cur.step) || cur.mt.phase !== "prompt") return;
+    const { mt, step } = cur;
+    speech.cancel();
+    speech.unlock();
+    const res = mathApi.pick(step, value, mt.wrongs, mt.round.level);
+    if (res.ok) {
+      mtPass(mt, step, res.coin, res.lines);
+      return;
+    }
+    mt.wrongs += 1;
+    mt.miss = [String(value)];
+    if (res.hint) mt.hint = true;
+    render();
+    chime("try");
+    speech.speakSeq(res.lines);
+  }
+
+  function mtAgain() {
+    const cur = currentMt();
+    if (!cur || !cur.step || cur.mt.phase !== "prompt") return;
+    speech.cancel();
+    speech.unlock();
+    speech.speakSeq(mathApi.stepPrompt(cur.step));
+  }
+
+  function mtNext() {
+    const cur = currentMt();
+    if (!cur) return;
+    const { mt, step } = cur;
+    clearTimeout(mtTimer);
+    speech.cancel();
+    if (step && mt.phase !== "feedback") mt.log.push({ type: step.type, key: step.key, own: false, teach: Boolean(step.teach) });
+    mt.at += 1;
+    runMtStep();
+  }
+
+  function finishMt() {
+    const cur = currentMt();
+    if (!cur) return;
+    const { mt } = cur;
+    const { round } = mt;
+    mt.phase = "done";
+    mt.result = mathApi.stars(mt.log);
+    S.meta.mathRounds = mathApi.addRound(S.meta.mathRounds, mathApi.roundScore(mt.log, round.level));
+    if (mtAuto()) S.meta.mathAuto = mathApi.nextAutoLevel(round.level, S.meta.mathRounds, S.meta.mathMet);
+    if (round.deck !== "mixed") S.meta.mathNext = mathApi.nextDeck(round.deck);
+    store.saveMeta(S.meta);
+    giveCoins(3);
+    render();
+    chime("task");
+    speech.speak(mathApi.doneLine(round));
+  }
+
+  const mtPic = (name) => `<img src="img/zhuyin/${esc(name)}.webp" alt="" draggable="false">`;
+  // Rows and columns that keep n pictures big; wide is a low, broad card.
+  function mtGrid(n, wide) {
+    const cols = wide ? Math.min(5, n) : n <= 3 ? n : n === 4 ? 2 : n <= 6 ? 3 : n <= 8 ? 4 : 5;
+    return `--cols:${cols};--rows:${Math.ceil(n / cols)}`;
+  }
+  const mtThings = (n, pic, wide) => `<span class="mt-things" style="${mtGrid(n, wide)}" aria-hidden="true">${mtPic(pic).repeat(n)}</span>`;
+  // On a narrow plate three to a row, so ten strawberries are still big enough to count.
+  const mtPlate = (n, pic, wide) => {
+    const cols = wide ? Math.min(5, n) : n === 4 ? 2 : Math.min(3, n);
+    return `<span class="mt-plate">${mathArt.plate()}<span class="mt-things" style="--cols:${cols};--rows:${Math.ceil(n / cols)}" aria-hidden="true">${mtPic(pic).repeat(n)}</span></span>`;
+  };
+
+  // One thing of 比一比.
+  function mtItem(step, item, wide) {
+    if (step.key === "long") return mathArt.long(step.art, item.size, item.color);
+    if (step.key === "tall") return mathArt.tall(step.art, item.size, item.color);
+    return mtPlate(item.size, step.pic, wide);
+  }
+
+  function mtCompare(step, mark) {
+    const kind = step.key === "long" || (step.key === "more" && step.items.length > 2) ? "rows" : "cols";
+    const name = (item, index) => `第 ${index + 1} 個`;
+    return `<div class="mt-picks mt-${kind} n${step.items.length} mt-${esc(step.key)}">${step.items.map((item, index) => `
+      <button type="button" class="zy-card mt-pick ${mark(String(index))}" data-act="mt-pick" data-value="${index}" aria-label="${name(item, index)}">${mtItem(step, item, kind === "rows")}</button>`).join("")}</div>`;
+  }
+
+  // The queue at the bus stop: the bus is at the front, on the left.
+  function mtQueue(step, mt, mark) {
+    return `<div class="mt-queue n${step.friends.length}"><span class="mt-bus" aria-hidden="true">${mtPic("bus")}</span>${step.friends.map((friend, index) => {
+      const counted = step.type === "queue" && mt.tapped.includes(index);
+      const cls = step.type === "queue" ? (counted ? "counted" : index === mt.tapped.length ? "hinted" : "") : mark(String(index + 1));
+      return `<button type="button" class="mt-friend ${cls}" data-act="${step.type === "queue" ? "mt-touch" : "mt-pick"}" data-value="${step.type === "queue" ? index : index + 1}" aria-label="從公車數來第 ${index + 1} 個">${counted ? `<b class="mt-count">${index + 1}</b>` : ""}${mtPic(friend)}</button>`;
+    }).join("")}</div>`;
+  }
+
+  function mtTrain(step, mt) {
+    const answered = mt.phase === "feedback";
+    return `<div class="mt-train">${step.cars.map((n, index) => {
+      const face = `<span class="mt-car-face${step.type === "next" && index === step.at && !answered ? " ask" : ""}">${step.type === "next" && index === step.at && !answered ? "？" : n}</span><i></i><i></i>`;
+      if (step.type === "next") return `<span class="mt-car c${index}${index === step.at && answered ? " ok" : ""}">${face}</span>`;
+      const cls = mt.tapped.includes(index) ? "counted" : index === mt.tapped.length ? "hinted" : "";
+      return `<button type="button" class="mt-car c${index} ${cls}" data-act="mt-touch" data-value="${index}" aria-label="${n}">${face}</button>`;
+    }).join("")}</div>`;
+  }
+
+  function mtBody(step, mt) {
+    const answered = mt.phase === "feedback";
+    const mark = (value) => [
+      answered && value === step.right ? "ok" : "",
+      !answered && mt.hint && value === step.right ? "hinted" : "",
+      !answered && mt.miss.includes(value) && value !== step.right ? "miss" : "",
+    ].filter(Boolean).join(" ");
+    const ask = `<p class="lead mt-ask">${esc(mathApi.askText(step))}</p>`;
+    const digits = () => `<div class="zy-cards mt-digits n${step.cards.length}">${step.cards.map((value) => `
+      <button type="button" class="zy-card mt-digit ${mark(value)}" data-act="mt-pick" data-value="${esc(value)}" aria-label="${esc(value)}">${esc(value)}</button>`).join("")}</div>`;
+    if (step.type === "touch") {
+      return `${ask}
+        <div class="mt-board mt-things" style="${mtGrid(step.n)}">${Array.from({ length: step.n }, (_, index) => {
+          const at = mt.tapped.indexOf(index);
+          return `<button type="button" class="mt-thing ${at >= 0 ? "counted" : ""}" data-act="mt-touch" data-value="${index}" aria-label="點一下">${mtPic(step.pic)}${at >= 0 ? `<b class="mt-count">${at + 1}</b>` : ""}</button>`;
+        }).join("")}</div>
+        <div class="mt-strip" aria-hidden="true">${Array.from({ length: step.n }, (_, index) => `<b class="${index < mt.tapped.length ? "on" : ""}">${index + 1}</b>`).join("")}</div>`;
+    }
+    if (step.type === "count") {
+      const things = step.spots
+        ? `<span class="mt-loose" aria-hidden="true">${step.spots.map((spot) => `<i style="left:${spot.x}%;top:${spot.y}%">${mtPic(step.pic)}</i>`).join("")}</span>`
+        : mtThings(step.n, step.pic);
+      return `<div class="mt-board">${things}</div>${ask}${digits()}`;
+    }
+    if (step.type === "match") {
+      const wide = step.cards.length === 3;
+      const head = step.cards.length === 2
+        ? `<button type="button" class="zy-big mt-big" data-act="mt-again" aria-label="${step.n}，再聽一次">${step.n}</button>${ask}`
+        : `<p class="lead mt-ask">哪一盤有 <b class="mt-num">${step.n}</b> 個？</p>`;
+      return `${head}<div class="mt-picks mt-${wide ? "rows" : "cols"} mt-match n${step.cards.length}">${step.cards.map((value) => `
+        <button type="button" class="zy-card mt-pick ${mark(value)}" data-act="mt-pick" data-value="${esc(value)}" aria-label="${esc(value)} 個">${mtThings(Number(value), step.pic, wide)}</button>`).join("")}</div>`;
+    }
+    if (step.type === "queue" || step.type === "nth") return `${ask}${mtQueue(step, mt, mark)}`;
+    if (step.type === "train") return `${ask}${mtTrain(step, mt)}`;
+    if (step.type === "next") return `${ask}${mtTrain(step, mt)}${digits()}`;
+    return `${ask}${mtCompare(step, mark)}`;
+  }
+
+  // The small picture of an idea on the 學數學 page.
+  function mtIdeaArt(key) {
+    if (key === "long") return `${mathArt.long("pencil", 0.98, 0)}${mathArt.long("pencil", 0.55, 1)}`;
+    if (key === "tall") return `${mathArt.tall("flower", 0.55, 2)}${mathArt.tall("flower", 0.98, 1)}`;
+    if (key === "more") return mtPlate(5, "strawberry");
+    if (key === "nth") return `${mtPic("bus")}${mtPic("rabbit")}${mtPic("dog")}`;
+    return "<b>1 2</b><b class=\"ask\">？</b>";
+  }
+
+  // The 學數學 page: 開始, a card for each number and each idea; the ones the child got right alone are
+  // bright, and every card opens big.
+  function renderMath() {
+    const level = mathApi.levelOf(mtLevel());
+    const known = (S.meta && S.meta.mathKnown) || [];
+    const look = S.mtLook && mathApi.KEYS.includes(S.mtLook) ? mathApi.look(S.mtLook) : null;
+    const still = { phase: "look", tapped: [0, 1, 2, 3], miss: [], hint: false };
+    const seen = look && !mathApi.isNumber(look.key) ? mtBody(look.step, still) : "";
+    return `
+      <div data-screen="math" class="view en-list mt-list">
+        <h1>學數學</h1>
+        <p class="whisper">難度：${esc(level.name)}${mtAuto() ? "（自動）" : ""}。家長可以在「家長」裡改難度。</p>
+        <button type="button" class="btn btn-primary ls-big en-start" data-act="mt-open">${ico("▶️", "開始")}</button>
+        <div class="en-shelf mt-shelf" aria-label="自己答對過 ${known.filter(mathApi.isNumber).length} 個數字，共 10 個">${mathApi.NUMBERS.map((n) => `
+          <button type="button" class="en-mini mt-mini${known.includes(String(n)) ? " on" : ""}" data-act="mt-look" data-key="${n}" aria-label="${n}">${mtPic(mathApi.NUMBER_PICS[n])}</button>`).join("")}
+        </div>
+        <div class="en-shelf mt-shelf mt-ideas">${mathApi.IDEAS.map((idea) => `
+          <button type="button" class="en-mini mt-mini mt-idea mt-idea-${idea.key}${known.includes(idea.key) ? " on" : ""}" data-act="mt-look" data-key="${idea.key}" aria-label="${esc(idea.name)}"><span class="mt-idea-art">${mtIdeaArt(idea.key)}</span><small>${esc(idea.name)}</small></button>`).join("")}
+        </div>
+      </div>
+      ${look ? `
+      <div class="overlay">
+        <div class="sheet en-look mt mt-look" role="dialog" aria-label="${esc(look.key)}">
+          ${mathApi.isNumber(look.key)
+            ? `<button type="button" class="en-card en-big" data-act="mt-look-hear" aria-label="再聽一次"><img class="en-pic en-num-pic" src="img/zhuyin/${esc(mathApi.NUMBER_PICS[Number(look.key)])}.webp" alt="" draggable="false"></button>`
+            : `<div class="mt-still" inert>${seen}</div>`}
+          <div class="buy-btns">
+            <button type="button" class="en-look-hear mt-look-hear" data-act="mt-look-hear" aria-label="再聽一次">${icons.svg("speaker")}<span>再聽一次</span></button>
+            <button type="button" class="buy-no" data-act="mt-look-close" aria-label="關起來">${BUY_NO}<span>關起來</span></button>
+          </div>
+        </div>
+      </div>` : ""}
+    `;
+  }
+
+  function mtLook(key) {
+    if (!mathApi.KEYS.includes(key)) return;
+    S.mtLook = key;
+    render();
+    speech.cancel();
+    speech.unlock();
+    speech.speakSeq(mathApi.look(key).lines);
+  }
+
+  function renderMathPlay() {
+    const cur = currentMt();
+    if (!cur) return renderMath();
+    const { mt, step } = cur;
+    if (mt.phase === "done" || !step) {
+      const res = mt.result || mathApi.stars(mt.log);
+      return `
+        <div data-screen="math-play" class="view zy mt" data-phase="done">
+          ${confetti()}
+          <div class="mt-done" aria-hidden="true">${icons.svg("math")}</div>
+          <p class="lead">${esc(mathApi.doneLine(mt.round))}</p>
+          <p class="ls-stars" aria-label="${res.own} 顆星">${Array.from({ length: res.total }, (_, index) => `<i class="${index < res.own ? "on" : ""}"></i>`).join("")}</p>
+          <button type="button" class="btn btn-primary" data-act="mt-open">${ico("🔁", "再玩一次")}</button>
+          <button type="button" class="btn btn-ghost" data-act="math">回數學</button>
+        </div>
+      `;
+    }
+    const STAGES = { touch: `認識 ${step.n}`, count: "數一數", match: "找一樣多", queue: "排第幾個", nth: "排第幾個", train: "下一個", next: "下一個" };
+    const COMPARE = { long: "比長短", tall: "比高矮", more: "比多少" };
+    const dots = mt.round.steps.map((_, index) => `<i class="${index < mt.at ? "on" : index === mt.at ? "now" : ""}"></i>`).join("");
+    const answered = mt.phase === "feedback";
+    const again = `<button type="button" class="btn btn-ghost" data-act="mt-again">${ico("🔊", "再聽一次")}</button>`;
+    const next = `<button type="button" class="btn ${answered ? "btn-primary ls-big" : "btn-ghost"} zy-skip" data-act="mt-next">${ico("➡️", "下一題")}</button>`;
+    return `
+      <div data-screen="math-play" class="view zy mt" data-phase="${esc(mt.phase)}" data-step="${esc(step.type)}">
+        <div class="progress"><span class="whisper">數學・${esc(STAGES[step.type] || COMPARE[step.key])}</span><span class="dots">${dots}</span></div>
+        ${mtBody(step, mt)}
+        ${answered && !step.teach ? `<div class="feedback ls-feedback" data-level="got-it">${confetti()}</div>` : ""}
+        <div class="btn-row zy-row${answered ? " zy-row-go" : ""}">${again}${next}</div>
+      </div>
+    `;
+  }
+
   function storyLockText(storyId) {
     const level = data.levels.find((item) => item.storyId === storyId);
     if (!level || level.level <= 2) return "完成一個小任務就會打開。";
@@ -3623,7 +3999,7 @@
     `;
   }
 
-  // 認識注音、學英文、學台語: what this child has met and said so far (TY 2026-12-24: 家長紀錄要算進去).
+  // 認識注音、學英文、學台語、學數學: what this child has met and said so far (TY 2026-12-24: 家長紀錄要算進去).
   // Read from the same record the units use, which is kept after every question and goes
   // to the other phones with the 家庭碼.
   function renderLearnProgress() {
@@ -3640,12 +4016,14 @@
     const twAll = taigiApi.DECK_ORDER.reduce((sum, deck) => sum + taigiApi.DECKS[deck].items.length, 0);
     // Only the groups this child has started, so 32 groups do not fill the card.
     const twDecks = taigiApi.DECK_ORDER.filter((deck) => tw[deck].length).map((deck) => `${taigiApi.DECKS[deck].name} ${tw[deck].length}/${taigiApi.DECKS[deck].items.length}`).join("、");
+    const mtIdeas = mathApi.IDEAS.filter((idea) => (meta.mathKnown || []).includes(idea.key)).map((idea) => idea.name).join("、");
     return `
       <section class="card" style="padding:14px" data-learn-progress>
-        <h2>注音・英文・台語</h2>
+        <h2>注音・英文・台語・數學</h2>
         <p><strong>認識注音</strong>　會說 ${count(meta.zhuyinKnown, zySyms)} / ${zySyms.length} 個注音・看過 ${zyWords} 個圖片詞${bar(count(meta.zhuyinKnown, zySyms) / zySyms.length)}</p>
         <p><strong>學英文</strong>　認識 ${count(met, enLetters)} / ${enLetters.length} 個字母・${count(met, enNumbers)} / ${enNumbers.length} 個數字・會說 ${count(said, enLetters.concat(enNumbers))} 個${bar((count(met, enLetters) + count(met, enNumbers)) / (enLetters.length + enNumbers.length))}</p>
         <p><strong>學台語</strong>　認識 ${twMet} / ${twAll} 張卡${twDecks ? `（${esc(twDecks)}）` : ""}${bar(twAll ? twMet / twAll : 0)}</p>
+        <p><strong>學數學</strong>　自己答對過 ${count(meta.mathKnown, mathApi.NUMBER_KEYS)} / ${mathApi.NUMBER_KEYS.length} 個數字${mtIdeas ? `・${esc(mtIdeas)}` : ""}${bar(count(meta.mathKnown, mathApi.KEYS) / mathApi.KEYS.length)}</p>
       </section>
     `;
   }
@@ -4934,6 +5312,12 @@
       render();
       return;
     }
+    if (act === "mt-pick-level") {
+      S.meta.mathLevelPick = Math.max(0, Math.min(3, Number(el.dataset.id) || 0));
+      store.saveMeta(S.meta);
+      render();
+      return;
+    }
     if (act === "zy-pick-level") {
       S.meta.zhuyinLevelPick = Math.max(0, Math.min(3, Number(el.dataset.id) || 0));
       store.saveMeta(S.meta);
@@ -5029,6 +5413,15 @@
     if (act === "zy-word") { zySayWord(); return; }
     if (act === "english") { openEnglishList(); return; }
     if (act === "taigi") { openTaigiList(); return; }
+    if (act === "math") { openMathList(); return; }
+    if (act === "mt-open") { openMath(); return; }
+    if (act === "mt-touch") { mtTouch(Number(el.dataset.value)); return; }
+    if (act === "mt-pick") { mtPick(el.dataset.value); return; }
+    if (act === "mt-again") { mtAgain(); return; }
+    if (act === "mt-next") { mtNext(); return; }
+    if (act === "mt-look") { mtLook(el.dataset.key); return; }
+    if (act === "mt-look-hear") { if (S.mtLook) mtLook(S.mtLook); return; }
+    if (act === "mt-look-close") { S.mtLook = null; speech.cancel(); render(); return; }
     if (act === "tw-open") { S.twLook = null; openTaigi(); return; }
     if (act === "tw-look") { twLook(el.dataset.deck, el.dataset.key); return; }
     if (act === "tw-look-hear") { if (S.twLook) twLook(S.twLook.deck, S.twLook.key); return; }

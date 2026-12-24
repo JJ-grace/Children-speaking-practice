@@ -64,7 +64,7 @@ const bigKey = () => { const img = q(".tw-card.en-big img"); const pic = img && 
   if (!w.document.querySelector('[data-screen="home"]')) throw new Error("one child should open straight into home");
   await sleep(100);
   const learn = [...doc.querySelectorAll(".home-learn > button")].map((b) => b.dataset.act);
-  check(learn.length === 4 && learn[3] === "taigi", `home: four buttons two to a row, 學台語 fourth (${learn.join(", ")})`);
+  check(learn.length === 5 && learn[4] === "taigi", `home: five buttons, 學台語 last (${learn.join(", ")})`);
   check(!!q('.home-tw .ico-taigi') && !q('.home-tw img'), "學台語 shows the smiling Taiwan island, not 阿公 (TY: 台語是老人不太對吧)");
   check(q('.home-learn > .home-cta b').textContent === "說話練習", "the first button says 說話練習");
   click('[data-act="taigi"]');

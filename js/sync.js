@@ -47,12 +47,12 @@
     },
   };
 
-  // What a child has met or learned in 認識注音, 學英文 and 學台語: lists that only grow. Two
+  // What a child has met or learned in 認識注音, 學英文, 學台語 and 學數學: lists that only grow. Two
   // devices' lists are put together (kept in the doc's s part as "meta:<key>" or
   // "meta:<key>.<field>"), so one device's progress never covers the other's. 學台語 keeps one
   // list per deck: every list in it counts, so a new deck needs nothing here. The rest of
   // meta (settings, levels, the last rounds' scores) stays last-change-wins.
-  const META_LISTS = ["zhuyinKnown", "zhuyinWords", "englishKnown", "englishMet"];
+  const META_LISTS = ["zhuyinKnown", "zhuyinWords", "englishKnown", "englishMet", "mathKnown", "mathMet"];
   const META_LIST_BOXES = ["taigi"];
   // When each word was last asked (js/played.js): the later time of the two devices, word by word,
   // kept in the doc's m part as "played:<list>:<word>".

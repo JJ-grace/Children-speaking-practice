@@ -1010,8 +1010,8 @@ details summary { font-weight: 800; cursor: pointer; }
 /* TY, 2026-12-23: 「原本的兩個縮一半寬度 多放英文和台語」. 說話練習 and 認識注音 are half width
    in a grid of two columns, 學英文 and 台語 beside them, so the page is no taller than before.
    學英文 is purple with ABC blocks, so a child who cannot read tells the buttons apart. */
-.home-learn { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-bottom: 6px; }
-.home-learn > button { margin-bottom: 0; gap: 6px; padding: 0 6px; min-width: 0; }
+.home-learn { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 6px; }
+.home-learn > button { margin-bottom: 0; gap: 6px; padding: 0 6px; min-width: 0; grid-column: span 3; }
 .home-learn > button > .ico { width: 48px; height: 48px; flex: none; }
 .home-learn .cta-text b, .home-learn .zy-cta-text b { font-size: 1.3rem; letter-spacing: 0.02em; white-space: nowrap; }
 .home-learn .cta-stars { gap: 3px; }
@@ -1036,6 +1036,22 @@ details summary { font-weight: 800; cursor: pointer; }
 .home-tw:active { transform: translateY(4px); box-shadow: 0 2px 0 #2c69a6; }
 .home-tw > .ico { background: #fffdf8; border-radius: 16px; padding: 2px; }
 .home-tw .zy-cta-syms { color: #e3f0fc; letter-spacing: 0.04em; }
+/* 學數學 (TY, 2026-12-24): pink with three steps of blocks, beside 說話練習. 認識注音, 學英文 and 學台語 are
+   three to a row under them, the picture above the name. */
+.home-math {
+  appearance: none; border: 0; width: 100%; min-height: 76px; border-radius: 26px;
+  background: #dd5f8d; color: #fff; box-shadow: 0 6px 0 #b94570;
+  display: flex; align-items: center; justify-content: center;
+  font: inherit; touch-action: manipulation;
+}
+.home-math:active { transform: translateY(4px); box-shadow: 0 2px 0 #b94570; }
+.home-math > .ico { background: #fffdf8; border-radius: 16px; padding: 2px; }
+.home-math .zy-cta-syms { color: #ffe6ef; }
+.home-learn > .home-zy, .home-learn > .home-en, .home-learn > .home-tw {
+  grid-column: span 2; flex-direction: column; gap: 2px; min-height: 84px; padding: 5px 2px; border-radius: 22px;
+}
+.home-learn > .home-zy .zy-cta-text b, .home-learn > .home-en .zy-cta-text b, .home-learn > .home-tw .zy-cta-text b { font-size: 1.08rem; letter-spacing: 0; }
+.home-learn > .home-zy .zy-cta-syms, .home-learn > .home-en .zy-cta-syms, .home-learn > .home-tw .zy-cta-syms { display: none; }
 
 .home-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
 .home-tiles .tile {
@@ -1530,13 +1546,13 @@ body {
   .home-cta > .ico { width: 46px; height: 46px; }
   .cta-text b { font-size: 1.35rem; }
   .cta-stars i { width: 16px; height: 16px; }
-  .home-zy { min-height: 60px; }
+  .home-math { min-height: 70px; }
   .home-zy > .ico { width: 44px; height: 44px; border-radius: 14px; }
   .zy-cta-text b { font-size: 1.3rem; }
   .zy-cta-syms { font-size: 0.95rem; }
   .home-learn { gap: 8px; }
-  .home-en { min-height: 60px; }
-  .home-tw { min-height: 60px; }
+  .home-learn > .home-zy, .home-learn > .home-en, .home-learn > .home-tw { min-height: 72px; padding: 4px 2px; }
+  .home-learn > .home-zy .zy-cta-text b, .home-learn > .home-en .zy-cta-text b, .home-learn > .home-tw .zy-cta-text b { font-size: 1rem; }
   .home-learn > button > .ico { width: 38px; height: 38px; border-radius: 12px; }
   .home-learn .cta-text b, .home-learn .zy-cta-text b { font-size: 1.15rem; }
   .home-learn .cta-stars i { width: 11px; height: 11px; }
@@ -2353,6 +2369,138 @@ body {
   .tw-pick { min-height: 104px; }
   .tw-cards.n4 { gap: 10px; }
   .tw-hear { width: 76px; height: 76px; }
+}
+
+/* ---------- 學數學 (TY, 2026-12-24) ----------
+   Built on the 認識注音 screens (.zy), pink like its home button. Sizes shrink with the screen's
+   height, so every question shows whole on an iPhone SE. */
+.mt .progress .whisper { flex: none; }
+.mt-ask { text-align: center; font-weight: 800; font-size: 1.35rem; margin: 2px 0; }
+.mt-ask .mt-num { font-size: 2.6rem; line-height: 1; color: #b94570; vertical-align: -0.12em; margin: 0 4px; }
+.mt-digit, .mt-big { color: #b94570; font-family: "Arial Rounded MT Bold", "Avenir Next", "Helvetica Neue", system-ui, sans-serif; }
+.mt-big { width: min(128px, 20svh); height: min(128px, 20svh); font-size: min(92px, 14svh); }
+.mt-digits.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mt-digits.n3 .zy-card:last-child { grid-column: auto; width: auto; justify-self: stretch; }
+.mt-digits.n4 .zy-card { min-height: min(88px, 12svh); font-size: min(60px, 9svh); }
+.mt img { display: block; -webkit-user-drag: none; }
+
+/* n pictures in rows, each as big as the box allows. */
+.mt-board {
+  width: 100%; height: min(200px, 28svh); padding: 8px; margin: 4px 0 2px;
+  border: 2px solid #eadbc6; border-radius: 26px; background: #fffdf8;
+  display: flex; align-items: center; justify-content: center;
+}
+.mt-things {
+  --h: calc(min(200px, 28svh) - 20px);
+  display: grid; width: 100%; grid-template-columns: repeat(var(--cols), auto); place-content: center; place-items: center; gap: 0 2px;
+}
+.mt-things img { width: min(var(--most, 92px), calc(var(--w, 320px) / var(--cols) - 2px), calc(var(--h) / var(--rows))); aspect-ratio: 1; height: auto; }
+.mt-board.mt-things { --most: 112px; display: grid; height: min(230px, 36svh); --h: calc(min(230px, 36svh) - 20px); }
+.mt-thing { position: relative; appearance: none; border: 0; background: none; padding: 0; touch-action: manipulation; }
+.mt-thing.counted img { opacity: 0.55; }
+.mt-count {
+  position: absolute; top: 0; right: 0; width: 32px; height: 32px; border-radius: 50%; border: 3px solid #fff;
+  background: #2f9c84; color: #fff; font-size: 1.1rem; font-weight: 900; line-height: 26px; text-align: center; animation: pop-in 0.25s ease-out;
+}
+.mt-strip { display: flex; justify-content: center; gap: 6px; }
+.mt-strip b {
+  flex: 0 1 56px; min-width: 0; text-align: center; padding: 6px 0; border-radius: 14px; border: 2px solid #e4d8c8; background: #f3e9da;
+  color: #d9cbb9; font-size: 1.3rem; line-height: 1.2;
+}
+.mt-strip b.on { background: #fff; border-color: #dd5f8d; color: #b94570; }
+/* 困難: things lying about. */
+.mt-loose { position: relative; display: block; width: 100%; height: 100%; }
+.mt-loose i { position: absolute; width: 17%; }
+.mt-loose img { width: 100%; max-width: calc((min(200px, 28svh) - 20px) * 0.28); aspect-ratio: 1; height: auto; }
+
+/* Pictures to pick from: side by side, or one under another. */
+.mt-picks { display: grid; gap: 12px 10px; margin: 4px 0 8px; }
+.mt-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mt-cols.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mt-pick { display: flex; align-items: center; justify-content: center; min-width: 0; padding: 8px; font-size: 1rem; }
+.mt-cols .mt-pick { height: min(180px, 26svh); }
+.mt-cols .mt-things { --w: 148px; --h: calc(min(180px, 26svh) - 24px); }
+.mt-cols.n4 .mt-pick { height: min(118px, 17svh); min-height: 0; }
+.mt-cols.n4 .mt-things { --h: calc(min(118px, 17svh) - 20px); }
+.mt-rows .mt-pick { width: 100%; height: min(104px, 14.5svh); min-height: 0; }
+.mt-rows .mt-things { --w: 300px; --h: calc(min(104px, 14.5svh) - 18px); }
+.mt-long .mt-pick { justify-content: flex-start; padding: 8px 14px; }
+.mt-rows.mt-long.n2 .mt-pick { height: min(130px, 18.5svh); }
+.mt-art { display: block; }
+.mt-long .mt-art { width: 100%; height: auto; }
+.mt-cols.mt-tall .mt-pick { height: min(320px, 45svh); padding: 8px 4px 10px; }
+.mt-tall .mt-art { width: 100%; height: 100%; }
+.mt-plate { position: relative; display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 100%; }
+.mt-plate-art { position: absolute; left: 0; bottom: 0; width: 100%; height: 46%; }
+.mt-plate .mt-things { position: relative; margin-bottom: 9%; --w: 122px; --h: calc((min(180px, 26svh) - 16px) * 0.78); }
+.mt-rows .mt-plate { width: 78%; }
+.mt-rows .mt-plate .mt-things { margin-bottom: 4%; --w: 200px; --h: calc((min(104px, 14.5svh) - 16px) * 0.86); }
+
+/* The queue: the bus at the front, the friends behind it. */
+.mt-queue {
+  display: flex; align-items: flex-end; gap: 2px; height: min(230px, 34svh); margin: 6px 0; padding: 0 6px 13%;
+  border-radius: 26px; background: linear-gradient(#eaf4e4 0 72%, #d9c7ae 72%);
+}
+.mt-bus { flex: 0 0 27%; }
+.mt-queue.n5 .mt-bus { flex-basis: 20%; }
+.mt-bus img { width: 100%; height: auto; }
+.mt-friend {
+  position: relative; flex: 1; min-width: 0; min-height: 88px; display: flex; align-items: flex-end; appearance: none; padding: 0 1px;
+  border: 3px solid transparent; border-radius: 16px; background: none; touch-action: manipulation;
+}
+.mt-friend img { width: 100%; min-width: 0; max-width: 84px; height: auto; aspect-ratio: 1; object-fit: contain; margin: 0 auto; }
+.mt-friend .mt-count { top: 0; right: 50%; transform: translateX(50%); }
+.mt-friend.ok { border-color: var(--teal); background: #e7f6f1; }
+.mt-friend.miss { opacity: 0.5; }
+.mt-friend.hinted { border-color: var(--gold); background: rgba(255, 253, 248, 0.7); animation: soft-bounce 0.9s ease infinite; }
+
+/* The train: four carriages, the front on the left. */
+.mt-train { display: flex; gap: 8px; margin: 10px 0 8px; padding: 34px 10px 18px; border: 2px solid #eadbc6; border-radius: 26px; background: #fffdf8; }
+.mt-car {
+  position: relative; flex: 1; min-width: 0; aspect-ratio: 1; appearance: none; padding: 9px; border: 3px solid #7b5a45; border-radius: 14px;
+  background: #f7a8a8; font: inherit; touch-action: manipulation;
+}
+.mt-car.c1 { background: #f6c453; }
+.mt-car.c2 { background: #a9dcc8; }
+.mt-car.c3 { background: #8fc3ea; }
+.mt-car.c0::before { content: ""; position: absolute; left: 14%; top: -22px; width: 26%; height: 20px; border: 3px solid #7b5a45; border-bottom: 0; border-radius: 5px 5px 0 0; background: #f47a7a; }
+.mt-car + .mt-car::before { content: ""; position: absolute; left: -14px; bottom: 16%; width: 11px; height: 5px; background: #7b5a45; }
+.mt-car i { position: absolute; bottom: -13px; width: 20px; height: 20px; border-radius: 50%; border: 3px solid #7b5a45; background: radial-gradient(circle, #fff 0 26%, #8a7468 30%); }
+.mt-car i:nth-of-type(1) { left: 10%; }
+.mt-car i:nth-of-type(2) { right: 10%; }
+.mt-car-face {
+  display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; border-radius: 9px; border: 2px solid #7b5a45;
+  background: #fffdf8; color: #b94570; font-size: 1.9rem; line-height: 1; font-weight: 900;
+}
+.mt-car-face.ask { border: 3px dashed var(--gold); color: #d9921a; }
+.mt-car.counted .mt-car-face { background: #dd5f8d; color: #fff; }
+.mt-car.ok .mt-car-face { background: #e7f6f1; border-color: var(--teal); color: var(--teal-dark); }
+.mt-car.hinted { box-shadow: 0 0 0 5px rgba(246, 196, 83, 0.6); animation: soft-bounce 0.9s ease infinite; }
+
+/* The 學數學 page: ten number cards, five to a row, and a card for each idea. */
+.mt-shelf { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
+.mt-mini.on { border-color: #f0b3c8; color: #b94570; }
+.mt-mini img { width: min(52px, 7.6svh); height: min(52px, 7.6svh); }
+.mt-idea { gap: 2px; min-height: 78px; }
+.mt-idea small { font-size: 0.85rem; font-weight: 800; white-space: nowrap; }
+.mt-idea-art { display: flex; align-items: center; justify-content: center; width: 100%; height: 44px; filter: grayscale(1); opacity: 0.45; }
+.mt-idea.on .mt-idea-art { filter: none; opacity: 1; }
+.mt-idea-long .mt-idea-art { flex-direction: column; gap: 6px; }
+.mt-idea-long .mt-art { width: 86%; height: auto; }
+.mt-idea-tall .mt-art { width: 26px; height: 44px; }
+.mt-idea-art img { width: 20px !important; height: 20px !important; filter: none !important; opacity: 1 !important; }
+.mt-idea-art b { font-size: 1.15rem; white-space: nowrap; }
+.mt-idea-art b.ask { color: #d9921a; }
+.mt-idea .mt-plate { width: 50px; height: 40px; }
+.mt-idea .mt-plate .mt-things { --w: 40px; --h: 30px; gap: 0; }
+.mt-idea .mt-things img { width: 13px !important; height: 13px !important; }
+.mt-look-hear { background: #dd5f8d; box-shadow: 0 5px 0 #b94570; }
+.mt-still { width: 100%; }
+.mt-still .hinted { animation: none; }
+.mt-done .ico { display: block; width: 110px; height: 110px; margin: 8px auto; }
+@media (max-height: 620px) {
+  .mt-list .en-start { margin: 6px auto 8px; }
+  .mt-idea { min-height: 70px; }
 }
 
 /* ---------- 第一次打開 (TY, 2026-12-23, 做法 2) ----------

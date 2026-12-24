@@ -6,6 +6,7 @@ const storyTalk = require("../js/story-talk.js");
 const zhuyin = require("../js/zhuyin.js");
 const english = require("../js/english.js");
 const taigi = require("../js/taigi.js");
+const math = require("../js/math.js");
 const patterns = globalThis.BOBO.patterns;
 
 const say = {
@@ -185,6 +186,8 @@ english.englishLines().forEach((line) => add(line));
 // 學台語: the pet's Chinese lines. The 台語 words (tw:…) are not recorded here: they are the
 // MOE dictionary's own recordings, kept as they are in audio/taigi/ (see js/taigi.js).
 taigi.lines().forEach((line) => add(line));
+// 學數學: every question, count and answer.
+math.lines().forEach((line) => add(line));
 ["一個", "兩個", "三個", "四個", "幾個"].forEach((count) => {
   data.groups.forEach((group) => add(`${group.hint}。我們來玩${count}詞。`));
 });

@@ -392,6 +392,15 @@
         taigiAuto: [1, 2, 3].includes(saved.taigiAuto) ? saved.taigiAuto : 0,
         taigiRounds: Array.isArray(saved.taigiRounds) ? saved.taigiRounds.filter((row) => row && [1, 2, 3].includes(row.level)
           && Number.isFinite(row.right) && Number.isFinite(row.total)).slice(-10) : [],
+        // 學數學, the same way, with the numbers and ideas met and the ones right at the first try,
+        // and the kind of question whose turn it is at 簡單 (js/math.js).
+        mathLevelPick: [0, 1, 2, 3].includes(saved.mathLevelPick) ? saved.mathLevelPick : 0,
+        mathAuto: [1, 2, 3].includes(saved.mathAuto) ? saved.mathAuto : 0,
+        mathRounds: Array.isArray(saved.mathRounds) ? saved.mathRounds.filter((row) => row && [1, 2, 3].includes(row.level)
+          && Number.isFinite(row.right) && Number.isFinite(row.total)).slice(-10) : [],
+        mathMet: Array.isArray(saved.mathMet) ? saved.mathMet.filter((key) => typeof key === "string").slice(0, 60) : [],
+        mathKnown: Array.isArray(saved.mathKnown) ? saved.mathKnown.filter((key) => typeof key === "string").slice(0, 60) : [],
+        mathNext: ["count", "compare", "order"].includes(saved.mathNext) ? saved.mathNext : "count",
       });
     }
 

@@ -99,6 +99,7 @@ READ_AS = {
     "浣熊": "碗熊",  # voice said ㄏㄨㄢˋ; ㄨㄢˇ ㄒㄩㄥˊ (簡編本)
     "咖哩": "咖里",  # voice said ㄌㄧ; ㄎㄚ ㄌㄧˇ
     "長毛象": "常毛象",  # voice said ㄓㄤˇ; ㄔㄤˊ ㄇㄠˊ ㄒㄧㄤˋ
+    "一起數": "一起鼠",  # voice said ㄕㄨˋ (compared with 鼠 and 樹 in the same line); ㄧˋ ㄑㄧˇ ㄕㄨˇ
 }
 
 
