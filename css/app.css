@@ -2537,6 +2537,14 @@ body {
 .mt-slot.empty { background: #f3e9da; border-style: dotted; }
 .mt-view { position: relative; }
 .mt-view-bird { position: absolute; left: 12px; top: 8px; width: min(52px, 8svh); }
+/* Seen from above: the same picture as on the right card, and both nod together. */
+.mt-view { transition: border-color 0.2s, box-shadow 0.2s; }
+.mt-view.flat { border-color: var(--teal); box-shadow: 0 0 0 2px var(--teal); }
+.mt-view.flat .mt-blocks, .mt-view.flat + .mt-options .mt-option.ok .mt-art, .mt-view.flat + .mt-options .mt-option.hinted .mt-art { animation: mt-same 0.55s ease-in-out 2; }
+@keyframes mt-same { 50% { transform: scale(1.12); } }
+.mt-replay { display: none; position: absolute; right: 8px; bottom: 8px; width: 48px; height: 48px; padding: 8px; border: 2px solid #eadbc6; border-radius: 50%; background: #fff; box-shadow: 0 3px 0 #eadbc6; touch-action: manipulation; }
+.mt-replay svg { width: 100%; height: 100%; }
+.mt-view.flat .mt-replay { display: block; }
 .mt-view-bird img { width: 100%; height: auto; }
 .mt-view-bird svg { display: block; width: 24px; height: 24px; margin: 2px auto 0; }
 .mt-over { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 8px 0; }
@@ -2583,6 +2591,7 @@ body {
 .mt-clues p { flex: 1; margin: 0; padding: 10px 14px; border: 2px solid #eadbc6; border-radius: 22px; background: #fffdf8; font-size: 1.15rem; font-weight: 700; }
 .mt-clues p span { display: block; }
 @media (prefers-reduced-motion: reduce) {
+  .mt-view.flat .mt-blocks, .mt-view.flat + .mt-options .mt-option .mt-art { animation: none !important; }
   .mt-turn.go .mt-turn-piece, .mt-over-one.filled, .mt-slot.ask, .mt-slot.filled, .mt-pile.open .mt-blocks { animation: none; }
 }
 

@@ -245,3 +245,34 @@ test("every line of the harder kinds is recorded, and the old kinds still work t
   const html = read("index.html");
   assert.ok(html.indexOf("js/logic.js") < html.indexOf("js/logic-hard.js") && html.indexOf("js/logic-hard.js") < html.indexOf("js/math.js"));
 });
+
+// TY, 2026-12-24: 「從上面看的解答 可以用動畫解釋嗎」. The pile itself tilts (math-art pileFrom).
+test("從上面看: every pile tilts from the picture of the question to the picture of the right card", () => {
+  const paths = (svg) => [...svg.matchAll(/<path d="M([^"]+?) Z" fill="(#[0-9a-f]+)"/g)].map((m) => ({ points: m[1].split(" L").map((pair) => pair.split(" ").map(Number)), fill: m[2] }));
+  logic.piles().forEach(({ heights }) => {
+    const list = logic.blocksOf(heights);
+    assert.equal(art.pileFrom(heights, list, 0), art.pile(heights, list), "it starts as the pile of the question");
+    // From above: what lies on top of every floor square is the square of the card, in the same place.
+    const last = new Map();
+    paths(art.pileFrom(heights, list, 1)).forEach((path) => last.set(path.points[0].map((n) => n / 40).join(), path));
+    const card = paths(art.topView(heights));
+    assert.equal(last.size, card.length);
+    card.forEach((path) => {
+      const seen = last.get(path.points[0].map((n) => n / 26).join());
+      assert.equal(seen.fill, path.fill, JSON.stringify(heights));
+      assert.deepEqual(seen.points.map((pair) => pair.map((n) => n / 40)), path.points.map((pair) => pair.map((n) => n / 26)));
+    });
+    // On the way nothing leaves the picture, and the sides only get lower.
+    let side = Infinity;
+    [0, 0.2, 0.4, 0.6, 0.8, 0.95].forEach((t) => {
+      const svg = art.pileFrom(heights, list, t);
+      const [left, top, w, h] = svg.match(/viewBox="([^"]+)"/)[1].split(" ").map(Number);
+      const all = paths(svg);
+      all.forEach((path) => path.points.forEach(([x, y]) => assert.ok(x >= left && x <= left + w && y >= top && y <= top + h, `${t} ${JSON.stringify(heights)}`)));
+      const left0 = all[all.length - 2].points;
+      const tall = left0[3][1] - left0[0][1];
+      assert.ok(tall < side && tall > 0);
+      side = tall;
+    });
+  });
+});
