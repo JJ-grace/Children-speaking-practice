@@ -89,9 +89,8 @@ async function playRound() {
 
 (async () => {
   await sleep(300);
+  check(!meta().taigiLevelPick, "學台語 starts at 自動");
   click('[data-act="taigi"]');
-  check(/難度：簡單（自動）/.test(screen()), "學台語 starts at 簡單（自動）");
-  click('[data-act="tw-open"]');
   const easy = await playRound();
   check(easy.found.slice().sort().join() === ["狗", "貓", "雞"].sort().join(), `簡單: one group (${easy.found.join(", ")})`);
   check(meta().taigiAuto === 2, `two good rounds: 自動 is at 中等 (${meta().taigiAuto})`);
@@ -116,12 +115,10 @@ async function playRound() {
   tap(chip);
   check(meta().taigiLevelPick === 3, "a parent picks 困難");
   click('[data-act="home"]');
-  click('[data-act="taigi"]');
-  check(/難度：困難/.test(screen()) && !/自動/.test(q('[data-screen="taigi"] .whisper').textContent), "the page shows 困難");
   // Of the eight words met, five were played in the last two rounds, so they wait and only 水果 is
   // left to review: two new words and one of 水果.
   const known = [].concat(...T().DECK_ORDER.map((deck) => meta().taigi[deck] || []));
-  click('[data-act="tw-open"]');
+  click('[data-act="taigi"]');
   const hard = await playRound();
   const back = hard.found.filter((key) => known.includes(key));
   check(hard.found.length === 3 && hard.met.length === 3 - back.length && hard.met.every((key) => !known.includes(key)),

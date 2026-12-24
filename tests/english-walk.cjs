@@ -121,24 +121,25 @@ async function playRound(opts) {
   return kinds;
 }
 
+// The cards of a unit: 家長 → 孩子的表現 → 看全部字卡 (the 家長 button itself is held, so tap a stand-in).
+const openCards = (unit) => {
+  const button = doc.createElement("button");
+  button.dataset.act = "parent";
+  doc.getElementById("app").appendChild(button);
+  button.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  check(doc.querySelectorAll('.unit-cards [data-act="unit-cards"]').length === 4, "家長 has the cards of all four units");
+  click(`[data-act="unit-cards"][data-id="${unit}"]`);
+};
+
 (async () => {
   await sleep(200);
   // One child: the app opens straight into that child's home (TY, 2026-12-23).
   if (!w.document.querySelector('[data-screen="home"]')) throw new Error("one child should open straight into home");
   await sleep(100);
   check(!!q('.home-learn > .home-cta') && !!q('.home-learn [data-act="zhuyin"]') && !!q('.home-learn [data-act="english"] .ico-abc'), "home: 說話練習, 認識注音 and 學英文 (ABC blocks)");
-  click('[data-act="english"]');
-  check(!!q('[data-screen="english"] [data-act="en-open"]'), "the 學英文 screen has a big 開始");
-  const minis = [...doc.querySelectorAll('[data-screen="english"] .en-mini:not(.en-mini-num)')];
-  check(minis.length === 26 && minis.every((b) => b.querySelector("img")), "26 letter cards, each with its picture");
-  q('.en-mini[data-sym="Z"]').dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
-  check(!!q(".en-look .en-big .en-letter") && q(".en-look .en-big img").getAttribute("src") === "img/zhuyin/zebra.webp", "a tap on Z opens its big card");
-  check(await until(() => spoken.slice(-2).join("|") === "這是|en:Z"), "這是 Z (Jenny says only Z)");
-  click('[data-act="en-look-close"]');
-  check(!q(".en-look"), "關起來 closes it");
-  check(await until(() => spoken.includes("我們來學英文！準備好了，就按開始。")), "the pet says its recorded line");
   const startCoins = coins();
-  click('[data-act="en-open"]');
+  click('[data-act="english"]');
+  check(!q('[data-screen="english"]'), "the home button goes straight into a round");
   check(await until(() => step() === "meet"), "簡單 starts by meeting the letters");
   check(await until(() => spoken.join("|").includes("我們來學英文字母。|這是|en:A|跟我說|en:A")), "我們來學英文字母。這是 A，跟我說 A");
   const easy = await playRound({ missSay: true });
@@ -158,11 +159,20 @@ async function playRound(opts) {
   doc.getElementById("app").appendChild(chip);
   tap(chip);
   check(meta().englishLevelPick === 2, "a parent picks 中等");
+  click('[data-act="home"]');
+  openCards("english");
+  const minis = [...doc.querySelectorAll('[data-screen="english"] .en-mini:not(.en-mini-num)')];
+  check(minis.length === 26 && minis.every((b) => b.querySelector("img")), "家長: 26 letter cards, each with its picture");
+  check(doc.querySelectorAll(".en-mini-num").length === 10, "and a card for each number 1–10");
+  click('.en-mini[data-sym="Z"]');
+  check(!!q(".en-look .en-big .en-letter") && q(".en-look .en-big img").getAttribute("src") === "img/zhuyin/zebra.webp", "a tap on Z opens its big card");
+  check(await until(() => spoken.slice(-2).join("|") === "這是|en:Z"), "這是 Z (Jenny says only Z)");
+  click('[data-act="en-look-close"]');
+  check(!q(".en-look"), "關起來 closes it");
+  click('.cards-back');
+  check(!!q('[data-screen="parent"]'), "回家長 goes back to 家長");
+  doc.querySelector('[data-act="home"]') ? click('[data-act="home"]') : 0;
   click('[data-act="english"]');
-  await sleep(50);
-  check(/中等/.test(q('[data-screen="english"] .whisper').textContent), "the 學英文 page shows 中等");
-  check(doc.querySelectorAll(".en-mini-num").length === 10, "the 學英文 page has a card for each number 1–10");
-  click('[data-act="en-open"]');
   // 中等 mixes letters and numbers (TY: 難度變難後，題目可以混著出嗎).
   check(await until(() => spoken.includes("這次字母和數字混著玩！")), "中等 opens with 這次字母和數字混著玩！");
   const mid = await playRound({});
@@ -176,8 +186,8 @@ async function playRound(opts) {
   chip.dataset.id = "3";
   doc.getElementById("app").appendChild(chip);
   tap(chip);
+  click('[data-act="home"]');
   click('[data-act="english"]');
-  click('[data-act="en-open"]');
   const hard = await playRound({});
   check(["find", "case", "count", "say"].every((kind) => hard.includes(kind)), `困難: find, 找小寫, 數一數, say in one round (${hard.join(", ")})`);
   check(cardCounts.every((n) => n === 4), `困難 has 4 cards (${cardCounts.join(",")})`);

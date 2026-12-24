@@ -427,7 +427,8 @@ test("認識注音 has 下一題 on every question and moves on quickly", () => 
   assert.match(src, /const ZY_ADVANCE_DELAY = 500;/);
   const list = src.slice(src.indexOf("function renderZhuyin()"), src.indexOf("function zyPicture"));
   assert.doesNotMatch(list, /zy-group/, "no group to pick");
-  assert.match(list, /data-act="zy-open"/);
+  assert.match(list, /zy-known/);
+  assert.match(src, /if \(act === "zhuyin"\) \{ openZhuyin\(\); return; \}/, "the home button starts a round");
 });
 
 test("玩法: 看注音選圖片 and 看圖片選注音 rounds", () => {
