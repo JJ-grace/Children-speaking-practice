@@ -2586,17 +2586,16 @@ body {
 .mt-options.n4.mt-options-grow .mt-option, .mt-options.n4.mt-options-sudo .mt-option, .mt-options.n4.mt-options-weigh .mt-option, .mt-options.n4.mt-options-line .mt-option, .mt-options.n4.mt-options-view .mt-option, .mt-options.n4.mt-options-over .mt-option, .mt-options.n4.mt-options-fold .mt-option { height: min(96px, 15svh); padding: 5px; }
 .mt-table.s4 { grid-template-columns: repeat(4, 1fr); gap: 5px; width: min(276px, 42svh); }
 .mt-slot.empty { background: #f3e9da; border-style: dotted; }
+.mt-stage { display: contents; }
+span.mt-moving { display: block; }
 .mt-view { position: relative; }
+.mt-view .mt-moving { width: 100%; height: 100%; }
 .mt-view-bird { position: absolute; left: 12px; top: 8px; width: min(52px, 8svh); }
 /* Seen from above: the same picture as on the right card, and both nod together. */
 .mt-view { transition: border-color 0.2s, box-shadow 0.2s; }
 .mt-view.flat { border-color: var(--teal); box-shadow: 0 0 0 2px var(--teal); }
 .mt-view.flat .mt-blocks, .mt-view.flat + .mt-options .mt-option.ok .mt-art, .mt-view.flat + .mt-options .mt-option.hinted .mt-art { animation: mt-same 0.55s ease-in-out 2; }
 @keyframes mt-same { 50% { transform: scale(1.12); } }
-.mt-replay { display: none; position: absolute; right: 8px; bottom: 8px; width: 48px; height: 48px; padding: 8px; border: 2px solid #eadbc6; border-radius: 50%; background: #fff; box-shadow: 0 3px 0 #eadbc6; touch-action: manipulation; }
-.mt-replay svg { width: 100%; height: 100%; }
-.mt-view.flat .mt-replay { display: block; }
-.mt-view-bird img { width: 100%; height: auto; }
 .mt-view-bird svg { display: block; width: 24px; height: 24px; margin: 2px auto 0; }
 .mt-over { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 8px 0; }
 .mt-over-one { width: min(126px, 20svh); height: min(126px, 20svh); }

@@ -8,6 +8,7 @@ const logic = require("../js/logic-hard.js");
 const base = require("../js/logic.js");
 const math = require("../js/math.js");
 const art = require("../js/math-art.js");
+const show = require("../js/math-show.js");
 
 const root = path.join(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
@@ -76,13 +77,13 @@ test("從上面看: only the right card has every square's top", () => {
   });
 });
 
-test("還缺幾塊: the number is what the box still needs, and taken apart every missing block has its number", () => {
+test("還缺幾塊: the number is what the box still needs, and with its layers apart every missing block has its number", () => {
   const counts = { 2: new Set(), 3: new Set() };
   many("fill", (step, level, teach) => {
     const [nx, ny] = [step.heights.length, step.heights[0].length];
     assert.equal(step.n, nx * ny * step.high - step.heights.flat().reduce((a, b) => a + b, 0));
     assert.ok(step.heights.flat().every((h) => h <= step.high));
-    const svg = art.boxApart(step.heights, step.high);
+    const svg = art.boxFill(step.heights, step.high, { count: step.n, open: 1 });
     assert.equal((svg.match(/<text/g) || []).length, step.n);
     if (!teach) counts[level].add(step.n);
   });
@@ -94,7 +95,7 @@ test("還缺幾塊: the number is what the box still needs, and taken apart ever
       assert.equal(new Set(step.cards).size, 4);
       assert.equal(step.right, String(step.n));
       assert.ok(step.cards.includes(step.right));
-      assert.equal(math.pick(step, step.cards.find((card) => card !== step.right), 5, 3).lines.length, step.n + 2);
+      assert.equal(math.pick(step, step.cards.find((card) => card !== step.right), 5, 3).lines.length, step.n + 1);
     });
   }
 });
@@ -274,5 +275,52 @@ test("從上面看: every pile tilts from the picture of the question to the pic
       assert.ok(tall < side && tall > 0);
       side = tall;
     });
+  });
+});
+
+// TY, 2026-12-25: 「這個說明也要動畫」. The missing blocks go in one by one (math-art boxFill).
+test("還缺幾塊: the blocks go in one by one, always into a place that can be seen, and nothing leaves the picture", () => {
+  const inside = (svg, name) => {
+    const [left, top, w, h] = svg.match(/viewBox="([^"]+)"/)[1].split(" ").map(Number);
+    const walk = (part, dx, dy) => [...part.matchAll(/<path d="M([^"]+?) Z" fill/g)].forEach((m) => m[1].split(" L").forEach((pair) => {
+      const [x, y] = pair.split(" ").map(Number);
+      assert.ok(x + dx >= left && x + dx <= left + w && y + dy >= top && y + dy <= top + h, `${name}: ${x + dx},${y + dy}`);
+    }));
+    const groups = [...svg.matchAll(/<g (?:opacity="[\d.]+" )?transform="translate\((-?[\d.]+) (-?[\d.]+)\)">(.*?)<\/g>/g)];
+    groups.forEach((m) => walk(m[3], Number(m[1]), Number(m[2])));
+    walk(svg.replace(/<g [^>]*>.*?<\/g>/g, ""), 0, 0);
+  };
+  const numbers = (svg) => [...svg.matchAll(/<text[^>]*>(\d+)</g)].map((m) => Number(m[1])).sort((a, b) => a - b);
+  [2, 3].forEach((high) => logic.piles().filter(({ heights }) => heights.flat().every((h) => h <= high)).forEach(({ heights, n }) => {
+    const name = `${JSON.stringify(heights)} ${high}`;
+    const [nx, ny] = [heights.length, heights[0].length];
+    const gaps = art.gaps(heights, high);
+    assert.equal(gaps.length, nx * ny * high - n);
+    if (!gaps.length || gaps.length > 7) return;
+    const taken = new Set(logic.blocksOf(heights).map(({ x, y, z }) => `${x},${y},${z}`));
+    gaps.forEach(({ x, y, z }, count) => {
+      assert.ok(z === 0 || taken.has(`${x},${y},${z - 1}`), `${name}: it stands on something`);
+      for (let k = 1; k < 4; k += 1) assert.ok(!taken.has(`${x + k},${y},${z}`) && !taken.has(`${x},${y + k},${z}`) && !taken.has(`${x},${y},${z + k}`) && !taken.has(`${x + k},${y + k},${z + k}`), `${name}: seen`);
+      [0.01, 0.5, 0.99].forEach((drop) => inside(art.boxFill(heights, high, { count, drop, room: 1 }), name));
+      taken.add(`${x},${y},${z}`);
+      const now = numbers(art.boxFill(heights, high, { count: count + 1, room: 1 }));
+      assert.ok(now.includes(count + 1), `${name}: the number of the one that landed`);
+    });
+    [0.3, 0.7, 1].forEach((open) => inside(art.boxFill(heights, high, { count: gaps.length, open, room: 1 }), name));
+    assert.deepEqual(numbers(art.boxFill(heights, high, { count: gaps.length, open: 1 })), gaps.map((_, i) => i + 1));
+  }));
+  const step = { type: "fill", key: "fill", heights: [[2, 1], [1, 1]], high: 2, n: 3, right: "3", cards: ["3", "4"] };
+  assert.deepEqual(math.showLines(step), ["一", "二", "三", "還缺三塊。"]);
+});
+
+// TY, 2026-12-25: 「說明加上動畫」 (剪紙).
+test("剪紙: the paper opens to the picture of the right card, each hole and its twin as far from the fold", () => {
+  const holesOf = (svg) => [...svg.matchAll(/<(?:circle|ellipse) cx="([\d.]+)" cy="([\d.]+)" r[x]?="7\.5"/g)].map((m) => `${Math.round(m[1])},${Math.round(m[2])}`).sort();
+  many("fold", (step) => {
+    assert.equal(art.paperFrom(step.holes, { open: 0 }), art.paper(step.holes, true), "it starts as the paper of the question");
+    const end = art.paperFrom(step.holes, show.last(step, { answer: ["打開來，兩邊一樣！"], show: [] }));
+    assert.deepEqual(holesOf(end), holesOf(art.paper(step.options[Number(step.right)].holes)));
+    step.options.forEach((option, i) => { if (String(i) !== step.right) assert.notDeepEqual(holesOf(end), holesOf(art.paper(option.holes))); });
+    assert.equal((end.match(/r="11"/g) || []).length, step.holes.length * 2, "both of each pair are marked");
   });
 });
