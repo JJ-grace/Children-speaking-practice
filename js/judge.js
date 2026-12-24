@@ -285,7 +285,7 @@
     PHONES[ch].push(reading);
   });
 
-  const PRAISE = ["好棒！你說到了！", "哇，說得真好！", "波波聽到了，一樣一樣！"];
+  const PRAISE = ["你說得好棒！", "哇，說得真好！", "波波聽到了，一樣一樣！"];
   const TONE_NAME = { 1: "一聲", 2: "二聲", 3: "三聲", 4: "四聲", 5: "輕聲" };
   const TONE_MARK = { 1: "", 2: "ˊ", 3: "ˇ", 4: "ˋ", 5: "˙" };
   const TONE_CUE = {

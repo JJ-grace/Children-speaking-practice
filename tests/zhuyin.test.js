@@ -145,7 +145,7 @@ test("choosing the card: wrong card is named, second miss shows the right one", 
   const step = { type: "find", sym: "ㄅ", cards: ["ㄆ", "ㄅ", "ㄇ"] };
   let r = zy.pick(step, "ㄅ", 0);
   assert.ok(r.ok && r.coin);
-  assert.deepEqual(r.lines, ["對了！", "這是ㄅ。"]);
+  assert.deepEqual(r.lines, ["你答對了！", "這是ㄅ。"]);
   r = zy.pick(step, "ㄆ", 0);
   assert.ok(!r.ok && !r.hint);
   assert.deepEqual(r.lines, ["這是ㄆ。", "再找找ㄅ。"]);
@@ -481,7 +481,7 @@ test("玩法: a tap in a picture question, and its stars", () => {
   const z = require("../js/zhuyin.js");
   const step = { type: "pic2sym", sym: "ㄅ", key: "dad", word: "爸爸", cards: ["dad", "grapes", "hat"] };
   const word = "爸爸";
-  assert.deepEqual(z.pickPic(step, "dad", 0, 2), { ok: true, lines: ["對了！", word], coin: true, then: "next" });
+  assert.deepEqual(z.pickPic(step, "dad", 0, 2), { ok: true, lines: ["你答對了！", word], coin: true, then: "next" });
   assert.deepEqual(z.pickPic(step, "grapes", 0, 2).lines, ["我們再聽一次。", word]);
   assert.deepEqual(z.pickPic(step, "grapes", 1, 2), { ok: false, lines: ["是這一個，看看它的注音。"], hint: true, then: "wait" });
   assert.deepEqual(z.pickPic(Object.assign({}, step, { type: "sym2pic" }), "hat", 0, 3).lines, ["我們再聽一次。", word]);
