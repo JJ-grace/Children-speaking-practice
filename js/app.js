@@ -73,6 +73,7 @@
   let enTimer = null;
   let twTimer = null;
   let mtTimer = null;
+  let exTimer = null;
   let swipedAt = 0; // when the home picture was last swiped (ms), so that swipe is not also a tap
   const AUTO_LISTEN_DELAY = 350;
   const LISTEN_CHIME_MS = 450;
@@ -122,6 +123,8 @@
   const taigiApi = window.BOBO.taigi;
   const mathApi = window.BOBO.math;
   const mathArt = window.BOBO.mathArt;
+  const exploreApi = window.BOBO.explore;
+  const exploreArt = window.BOBO.exploreArt;
   const logicApi = window.BOBO.logic;
   const playedApi = window.BOBO.played;
   const wordGames = window.BOBO.wordGames;
@@ -135,7 +138,7 @@
 
   // 家庭碼同步 (js/sync.js). Screens where nothing is half-done, so new data from another device can be shown.
   const syncLib = window.BOBO.sync;
-  const SYNC_SAFE = new Set(["who", "welcome", "home", "stickers", "nest", "shop", "hatch", "collection", "parent", "stories", "family", "zhuyin", "english", "taigi", "math"]);
+  const SYNC_SAFE = new Set(["who", "welcome", "home", "stickers", "nest", "shop", "hatch", "collection", "parent", "stories", "family", "zhuyin", "english", "taigi", "math", "explore"]);
   let syncEngine = null;
 
   function typingNow() {
@@ -492,6 +495,9 @@
         <p><strong>學數學</strong></p>
         <div class="filters">${chips("mt-pick-level", Number(S.meta.mathLevelPick) || 0, 3)}</div>
         <p class="whisper">${(Number(S.meta.mathLevelPick) || 0) ? "" : `現在：${esc(mathApi.levelOf(mtLevel()).name)}。`}自動同注音。簡單：1 到 5、2 個選。中等：1 到 10、3 個選，題目混著出。困難：數字很接近、有藏起來的積木、4 個選。</p>
+        <p><strong>小小探險家</strong></p>
+        <div class="filters">${chips("ex-pick-level", Number(S.meta.exploreLevelPick) || 0, 3)}</div>
+        <p class="whisper">${(Number(S.meta.exploreLevelPick) || 0) ? "" : `現在：${esc(exploreApi.levelOf(exLevel()).name)}。`}自動同注音，看猜對多少。簡單：2 個選。中等：3 個選。困難：3 個選，難的題目比較多。猜錯不會說錯，都會看到答案。</p>
         ${taskStarted() || (S.plan && S.plan.round > 0) ? `<p>今天已開始，新難度從下一輪或明天起。</p>` : ""}
       </section>
     `;
@@ -765,6 +771,8 @@
       "english-play": renderEnglishPlay,
       math: renderMath,
       "math-play": renderMathPlay,
+      explore: renderExplore,
+      "explore-play": renderExplorePlay,
       "confirm-clear": renderConfirmClear,
       nest: renderNest,
       shop: renderShop,
@@ -1127,7 +1135,8 @@
     }
     // TY, 2026-12-23: 「原本的兩個縮一半寬度 多放英文和台語」: 說話練習 and 認識注音 at half width,
     // with 學英文 and 台語 beside them (.home-learn). With 學數學 (TY, 2026-12-24, 「開始寫」 on the
-    // mockup): 說話練習 and 學數學 in one row, 認識注音, 學英文 and 學台語 smaller in the next.
+    // mockup): 說話練習 and 學數學 in one row, 認識注音, 學英文 and 學台語 smaller in the next. With
+    // 小小探險家 (TY, 2026-12-24, 「可以開發」 on the mockup): two rows of three, all the same size.
     return `
       <div data-screen="home" class="view home-screen">
         <div class="pet-stage-wrap">
@@ -1152,6 +1161,12 @@
             <span class="zy-cta-text">
               <b>學數學</b>
               <span class="zy-cta-syms" aria-hidden="true">1 2 3</span>
+            </span>
+          </button>
+          <button type="button" class="home-ex" data-act="explore" aria-label="小小探險家">
+            ${icons.svg("explore")}
+            <span class="zy-cta-text">
+              <b>小小探險家</b>
             </span>
           </button>
           <button type="button" class="home-zy" data-act="zhuyin" aria-label="認識注音">
@@ -3936,6 +3951,304 @@
     `;
   }
 
+  // ---------- 小小探險家 ----------
+  // TY, 2026-12-24: 「還是要往 社會 和 自然 想」, 「先做自然」, 「可以開發」 after the mockups. The child
+  // guesses by tapping a picture; every guess plays the same reveal, and nothing says it was
+  // wrong (js/explore.js has the questions, js/explore-art.js the pictures).
+  const EX_ADVANCE_DELAY = 2500; // the reveal stays a little after the voice has finished
+
+  function exAuto() {
+    return !(Number(S.meta && S.meta.exploreLevelPick) > 0);
+  }
+
+  function exLevel() {
+    return exploreApi.levelOf(exAuto() ? S.meta && S.meta.exploreAuto : S.meta.exploreLevelPick).id;
+  }
+
+  function currentEx() {
+    const ex = S.ex;
+    if (!ex) return null;
+    return { ex, step: ex.round.steps[ex.at] || null };
+  }
+
+  function exAlive(ex, ticket) {
+    return S.route === "explore-play" && S.ex === ex && ex.ticket === ticket
+      && document.visibilityState !== "hidden";
+  }
+
+  function openExplore() {
+    clearTimeout(exTimer);
+    S.exLook = null;
+    const meta = S.meta || {};
+    const round = exploreApi.makeRound(exLevel(), { met: meta.exploreMet, times: playedTimes("explore") });
+    S.ex = { round, at: 0, phase: "guess", guess: "", placed: [], own: false, log: [], ticket: 0 };
+    S.route = "explore-play";
+    runExStep();
+  }
+
+  function runExStep() {
+    const cur = currentEx();
+    if (!cur) return;
+    const { ex, step } = cur;
+    clearTimeout(exTimer);
+    ex.ticket += 1;
+    ex.guess = "";
+    ex.own = false;
+    if (!step) {
+      finishEx();
+      return;
+    }
+    ex.placed = step.order ? step.order.slice(0, step.given) : [];
+    ex.phase = "guess";
+    noteStep(ex, "explore", step.id);
+    render();
+    speech.speakSeq([ex.at ? "" : exploreApi.LINES.start, step.say].filter(Boolean));
+  }
+
+  // Kept as soon as the guess is made, so leaving halfway or a refresh loses nothing.
+  function exKeep(ex, step) {
+    ex.log.push({ id: step.id, own: ex.own });
+    if (!S.meta) return;
+    const add = (list, key) => Array.from(new Set((list || []).concat(key)));
+    S.meta.exploreMet = add(S.meta.exploreMet, step.id);
+    if (ex.own) S.meta.exploreKnown = add(S.meta.exploreKnown, step.id);
+    eventsApi.record({
+      itemId: `explore-${step.id}`,
+      category: "explore",
+      focus: step.id,
+      attempt: 1,
+      level: "",
+      date: S.plan ? S.plan.date : "",
+      round: S.plan && S.plan.round ? S.plan.round : 0,
+    });
+    store.saveMeta(S.meta);
+  }
+
+  // 「我們來看看！」 over the picked card, then the reveal, the same one for every guess.
+  function exReveal(guess) {
+    const { ex, step } = currentEx();
+    ex.phase = "look";
+    ex.own = exploreApi.isRight(step, guess);
+    exKeep(ex, step);
+    ex.ticket += 1;
+    const ticket = ex.ticket;
+    render();
+    chime("got");
+    Promise.resolve(speech.speakSeq([exploreApi.LINES.look])).then(() => {
+      if (!exAlive(ex, ticket)) return;
+      if (ex.own) giveCoins(1);
+      exPlayReveal(ex, step);
+    });
+  }
+
+  function exPlayReveal(ex, step) {
+    ex.phase = "reveal";
+    ex.ticket += 1;
+    const ticket = ex.ticket;
+    render();
+    Promise.resolve(speech.speakSeq(exploreApi.revealLines(step, ex.own))).then(() => {
+      if (!exAlive(ex, ticket)) return;
+      exTimer = setTimeout(() => {
+        if (!exAlive(ex, ticket)) return;
+        ex.at += 1;
+        runExStep();
+      }, EX_ADVANCE_DELAY);
+    });
+  }
+
+  function exGuess(value) {
+    const cur = currentEx();
+    if (!cur || !cur.step || cur.ex.phase !== "guess" || cur.step.order || !cur.step.cards.includes(value)) return;
+    speech.cancel();
+    speech.unlock();
+    cur.ex.guess = value;
+    exReveal(value);
+  }
+
+  // 排排看: a tapped picture goes to the next place, a placed one can be taken back.
+  function exPlace(value) {
+    const cur = currentEx();
+    if (!cur || !cur.step || !cur.step.order || cur.ex.phase !== "guess") return;
+    const { ex, step } = cur;
+    if (!step.cards.includes(value) || ex.placed.includes(value)) return;
+    speech.cancel();
+    speech.unlock();
+    ex.placed.push(value);
+    if (ex.placed.length === step.order.length) {
+      exReveal(ex.placed);
+      return;
+    }
+    render();
+    chime("try");
+  }
+
+  function exTake(index) {
+    const cur = currentEx();
+    if (!cur || !cur.step || !cur.step.order || cur.ex.phase !== "guess") return;
+    if (!(index >= cur.step.given) || index >= cur.ex.placed.length) return;
+    cur.ex.placed.splice(index, 1);
+    render();
+  }
+
+  // The question again, or the reveal again from its start.
+  function exAgain() {
+    const cur = currentEx();
+    if (!cur || !cur.step) return;
+    const { ex, step } = cur;
+    if (ex.phase === "look" || ex.phase === "done") return;
+    clearTimeout(exTimer);
+    speech.cancel();
+    speech.unlock();
+    if (ex.phase === "reveal") exPlayReveal(ex, step);
+    else speech.speakSeq([step.say]);
+  }
+
+  function exNext() {
+    const cur = currentEx();
+    if (!cur) return;
+    clearTimeout(exTimer);
+    speech.cancel();
+    speech.unlock();
+    cur.ex.at += 1;
+    runExStep();
+  }
+
+  function finishEx() {
+    const cur = currentEx();
+    if (!cur) return;
+    const { ex } = cur;
+    ex.phase = "done";
+    // Questions that were skipped do not count, and a round with hardly any guesses says nothing
+    // about the level.
+    if (ex.log.length >= 3) {
+      S.meta.exploreRounds = exploreApi.addRound(S.meta.exploreRounds, exploreApi.roundScore(ex.log, ex.round.level));
+      if (exAuto()) S.meta.exploreAuto = exploreApi.nextAutoLevel(ex.round.level, S.meta.exploreRounds);
+      store.saveMeta(S.meta);
+    }
+    if (ex.log.length) giveCoins(3);
+    render();
+    chime("task");
+    speech.speak(exploreApi.LINES.done);
+  }
+
+  function exPet() {
+    return `pets/${currentPet().id}-happy`;
+  }
+
+  const exThumb = (id) => {
+    const row = exploreApi.byId(id);
+    return exploreArt.guess(id, row.right || row.order[row.order.length - 1], exploreApi.sizeOf({ layout: row.layout, cards: row.guesses || row.order }));
+  };
+
+  // The four places of 排排看 and the pictures still waiting.
+  function exOrder(step, ex) {
+    const waiting = step.cards.filter((name) => !ex.placed.includes(name));
+    return `
+      <div class="ex-slots">${step.order.map((_, index) => {
+        const name = ex.placed[index];
+        return name
+          ? `<button type="button" class="ex-slot on" data-act="ex-take" data-value="${index}" aria-label="第 ${index + 1} 個，點一下拿回來"${index < step.given ? " disabled" : ""}><b>${index + 1}</b>${exploreArt.guess(step.id, name, "order")}</button>`
+          : `<span class="ex-slot${index === ex.placed.length ? " next" : ""}"><b>${index + 1}</b></span>`;
+      }).join("")}</div>
+      <div class="ex-cards ex-order n${step.cards.length}">${step.cards.map((name) => (waiting.includes(name)
+        ? `<button type="button" class="ex-card" data-act="ex-place" data-value="${name}" aria-label="放到第 ${ex.placed.length + 1} 個">${exploreArt.guess(step.id, name, "order")}</button>`
+        : `<span class="ex-card used"></span>`)).join("")}</div>`;
+  }
+
+  function exBody(step, ex) {
+    if (step.order) return exOrder(step, ex);
+    const size = exploreApi.sizeOf(step);
+    const scene = exploreArt.stage(step.id, exPet(), step.flip);
+    return `${scene ? `<div class="ex-scene">${scene}</div>` : ""}
+      <div class="ex-cards ex-${size} n${step.cards.length}">${step.cards.map((name, index) => `
+        <button type="button" class="ex-card${ex.guess === name ? " picked" : ex.guess ? " other" : ""}" data-act="ex-guess" data-value="${name}" aria-label="第 ${index + 1} 張圖">${exploreArt.guess(step.id, name, size)}</button>`).join("")}</div>`;
+  }
+
+  const exRevealArt = (step, pet) => `<div class="ex-scene ex-reveal">${exploreArt.reveal(step.id, pet, step.flip)}</div>`;
+
+  function renderExplorePlay() {
+    const cur = currentEx();
+    if (!cur) return renderHome();
+    const { ex, step } = cur;
+    if (ex.phase === "done" || !step) {
+      return `
+        <div data-screen="explore-play" class="view zy ex" data-phase="done">
+          ${confetti()}
+          <div class="mt-done" aria-hidden="true">${icons.svg("explore")}</div>
+          <p class="lead">${esc(exploreApi.LINES.done)}</p>
+          <div class="ex-found" aria-hidden="true">${ex.log.map((row) => `<span class="ex-mini on">${exThumb(row.id)}</span>`).join("")}</div>
+          <button type="button" class="btn btn-primary" data-act="ex-open">${ico("🔁", "再玩一次")}</button>
+          <button type="button" class="btn btn-ghost" data-act="home">${ico("🏠", "回首頁")}</button>
+        </div>
+      `;
+    }
+    const row = exploreApi.byId(step.id);
+    const shown = ex.phase === "reveal";
+    const dots = ex.round.steps.map((_, index) => `<i class="${index < ex.at ? "on" : index === ex.at ? "now" : ""}"></i>`).join("");
+    const again = `<button type="button" class="btn btn-ghost" data-act="ex-again">${shown ? ico("🔁", "再看一次") : ico("🔊", "再聽一次")}</button>`;
+    const next = `<button type="button" class="btn ${shown ? "btn-primary ls-big" : "btn-ghost"} zy-skip" data-act="ex-next">${ico("➡️", "下一題")}</button>`;
+    return `
+      <div data-screen="explore-play" class="view zy ex" data-phase="${esc(ex.phase)}" data-id="${esc(step.id)}">
+        <div class="progress"><span class="whisper">探險・${esc(step.theme)}</span><span class="dots">${dots}</span></div>
+        <p class="ex-ask${shown ? " ex-now" : ""}">${esc(shown ? row.now : step.ask)}</p>
+        ${shown ? `
+        ${exRevealArt(step, exPet())}
+        <div class="ex-why"><img src="img/${exPet()}.webp" alt="" draggable="false"><p>${esc(row.why)}</p></div>
+        ${ex.own ? confetti() : ""}` : exBody(step, ex)}
+        <div class="btn-row zy-row${shown ? " zy-row-go" : ""}">${again}${next}</div>
+      </div>
+    `;
+  }
+
+  // 家長 → 看全部字卡 → 探險: every question; the ones the child has seen are bright, and each opens
+  // its reveal.
+  function openExploreList() {
+    clearTimeout(exTimer);
+    speech.stopListen();
+    speech.cancel();
+    S.ex = null;
+    S.exLook = null;
+    S.route = "explore";
+    render();
+  }
+
+  function renderExplore() {
+    const met = (S.meta && S.meta.exploreMet) || [];
+    const row = S.exLook ? exploreApi.byId(S.exLook) : null;
+    return `
+      <div data-screen="explore" class="view en-list ex-list">
+        <h1>小小探險家</h1>
+        <p class="whisper">點一張看答案。有顏色的是玩過的。</p>
+        ${cardsBack()}
+        <div class="ex-shelf">${exploreApi.QUESTIONS.map((item) => `
+          <button type="button" class="ex-mini${met.includes(item.id) ? " on" : ""}" data-act="ex-look" data-key="${item.id}" aria-label="${esc(item.name)}">${exThumb(item.id)}<small>${esc(item.name)}</small></button>`).join("")}
+        </div>
+      </div>
+      ${row ? `
+      <div class="overlay">
+        <div class="sheet en-look ex ex-look" role="dialog" aria-label="${esc(row.name)}">
+          <p class="ex-ask">${esc(row.say)}</p>
+          ${exRevealArt({ id: row.id }, exPet())}
+          <p class="ex-look-why"><b>${esc(row.now)}</b>${esc(row.why)}</p>
+          <div class="buy-btns">
+            <button type="button" class="en-look-hear ex-look-hear" data-act="ex-look-hear" aria-label="再看一次">${icons.svg("replay")}<span>再看一次</span></button>
+            <button type="button" class="buy-no" data-act="ex-look-close" aria-label="關起來">${BUY_NO}<span>關起來</span></button>
+          </div>
+        </div>
+      </div>` : ""}
+    `;
+  }
+
+  function exLook(key) {
+    if (!exploreApi.byId(key)) return;
+    S.exLook = key;
+    render();
+    speech.cancel();
+    speech.unlock();
+    const row = exploreApi.byId(key);
+    speech.speakSeq([row.say, row.now, row.why]);
+  }
+
   function storyLockText(storyId) {
     const level = data.levels.find((item) => item.storyId === storyId);
     if (!level || level.level <= 2) return "完成一個小任務就會打開。";
@@ -4051,16 +4364,16 @@
     `;
   }
 
-  // The home buttons of the four units go straight into a round (TY, 2026-12-24: 「按了單元鈕後，
+  // The home buttons of the units go straight into a round (TY, 2026-12-24: 「按了單元鈕後，
   // 台語不需要這頁，可以直接開始，因為其實不需要選」, then 「照你建議的做」 for all four). The page
   // with a unit's cards is opened from 家長 → 孩子的表現.
-  const CARD_PAGES = [["zhuyin", "注音"], ["english", "英文"], ["taigi", "台語"], ["math", "數學"]];
+  const CARD_PAGES = [["zhuyin", "注音"], ["english", "英文"], ["taigi", "台語"], ["math", "數學"], ["explore", "探險"]];
   function openCards(unit) {
-    ({ zhuyin: openZhuyinList, english: openEnglishList, taigi: openTaigiList, math: openMathList }[unit] || goHome)();
+    ({ zhuyin: openZhuyinList, english: openEnglishList, taigi: openTaigiList, math: openMathList, explore: openExploreList }[unit] || goHome)();
   }
   const cardsBack = () => `<button type="button" class="btn btn-ghost cards-back" data-act="parent">回家長</button>`;
 
-  // 認識注音、學英文、學台語、學數學: what this child has met and said so far (TY 2026-12-24: 家長紀錄要算進去).
+  // 認識注音、學英文、學台語、學數學、小小探險家: what this child has met and said so far (TY 2026-12-24: 家長紀錄要算進去).
   // Read from the same record the units use, which is kept after every question and goes
   // to the other phones with the 家庭碼.
   function renderLearnProgress() {
@@ -4080,11 +4393,12 @@
     const mtIdeas = mathApi.IDEAS.filter((idea) => (meta.mathKnown || []).includes(idea.key)).map((idea) => idea.name).join("、");
     return `
       <section class="card" style="padding:14px" data-learn-progress>
-        <h2>注音・英文・台語・數學</h2>
+        <h2>注音・英文・台語・數學・探險</h2>
         <p><strong>認識注音</strong>　會說 ${count(meta.zhuyinKnown, zySyms)} / ${zySyms.length} 個注音・看過 ${zyWords} 個圖片詞${bar(count(meta.zhuyinKnown, zySyms) / zySyms.length)}</p>
         <p><strong>學英文</strong>　認識 ${count(met, enLetters)} / ${enLetters.length} 個字母・${count(met, enNumbers)} / ${enNumbers.length} 個數字・會說 ${count(said, enLetters.concat(enNumbers))} 個${bar((count(met, enLetters) + count(met, enNumbers)) / (enLetters.length + enNumbers.length))}</p>
         <p><strong>學台語</strong>　認識 ${twMet} / ${twAll} 張卡${twDecks ? `（${esc(twDecks)}）` : ""}${bar(twAll ? twMet / twAll : 0)}</p>
         <p><strong>學數學</strong>　自己答對過 ${count(meta.mathKnown, mathApi.NUMBER_KEYS)} / ${mathApi.NUMBER_KEYS.length} 個數字${mtIdeas ? `・${esc(mtIdeas)}` : ""}${bar(count(meta.mathKnown, mathApi.KEYS) / mathApi.KEYS.length)}</p>
+        <p><strong>小小探險家</strong>　看過 ${count(meta.exploreMet, exploreApi.KEYS)} / ${exploreApi.KEYS.length} 題・猜對過 ${count(meta.exploreKnown, exploreApi.KEYS)} 題${bar(count(meta.exploreMet, exploreApi.KEYS) / exploreApi.KEYS.length)}</p>
         <p><strong>看全部字卡</strong></p>
         <div class="filters unit-cards">${CARD_PAGES.map(([id, label]) => `<button type="button" class="chip" data-act="unit-cards" data-id="${id}">${label}</button>`).join("")}</div>
       </section>
@@ -5381,6 +5695,12 @@
       render();
       return;
     }
+    if (act === "ex-pick-level") {
+      S.meta.exploreLevelPick = Math.max(0, Math.min(3, Number(el.dataset.id) || 0));
+      store.saveMeta(S.meta);
+      render();
+      return;
+    }
     if (act === "zy-pick-level") {
       S.meta.zhuyinLevelPick = Math.max(0, Math.min(3, Number(el.dataset.id) || 0));
       store.saveMeta(S.meta);
@@ -5486,6 +5806,15 @@
     if (act === "mt-look") { mtLook(el.dataset.key); return; }
     if (act === "mt-look-hear") { if (S.mtLook) mtLook(S.mtLook); return; }
     if (act === "mt-look-close") { S.mtLook = null; speech.cancel(); render(); return; }
+    if (act === "explore" || act === "ex-open") { openExplore(); return; }
+    if (act === "ex-guess") { exGuess(el.dataset.value); return; }
+    if (act === "ex-place") { exPlace(el.dataset.value); return; }
+    if (act === "ex-take") { exTake(Number(el.dataset.value)); return; }
+    if (act === "ex-again") { exAgain(); return; }
+    if (act === "ex-next") { exNext(); return; }
+    if (act === "ex-look") { exLook(el.dataset.key); return; }
+    if (act === "ex-look-hear") { if (S.exLook) exLook(S.exLook); return; }
+    if (act === "ex-look-close") { S.exLook = null; speech.cancel(); render(); return; }
     if (act === "tw-open") { S.twLook = null; openTaigi(); return; }
     if (act === "tw-look") { twLook(el.dataset.deck, el.dataset.key); return; }
     if (act === "tw-look-hear") { if (S.twLook) twLook(S.twLook.deck, S.twLook.key); return; }

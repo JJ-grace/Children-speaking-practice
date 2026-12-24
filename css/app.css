@@ -1011,12 +1011,8 @@ details summary { font-weight: 800; cursor: pointer; }
    in a grid of two columns, 學英文 and 台語 beside them, so the page is no taller than before.
    學英文 is purple with ABC blocks, so a child who cannot read tells the buttons apart. */
 .home-learn { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 6px; }
-.home-learn > button { margin-bottom: 0; gap: 6px; padding: 0 6px; min-width: 0; grid-column: span 3; }
+.home-learn > button { margin-bottom: 0; min-width: 0; }
 .home-learn > button > .ico { width: 48px; height: 48px; flex: none; }
-.home-learn .cta-text b, .home-learn .zy-cta-text b { font-size: 1.3rem; letter-spacing: 0.02em; white-space: nowrap; }
-.home-learn .cta-stars { gap: 3px; }
-.home-learn .cta-stars i { width: 13px; height: 13px; }
-.home-learn .zy-cta-syms { letter-spacing: 0.12em; }
 .home-en {
   appearance: none; border: 0; width: 100%; min-height: 76px; border-radius: 26px;
   background: #8a6fd6; color: #fff; box-shadow: 0 6px 0 #6c52b8;
@@ -1047,11 +1043,28 @@ details summary { font-weight: 800; cursor: pointer; }
 .home-math:active { transform: translateY(4px); box-shadow: 0 2px 0 #b94570; }
 .home-math > .ico { background: #fffdf8; border-radius: 16px; padding: 2px; }
 .home-math .zy-cta-syms { color: #ffe6ef; }
-.home-learn > .home-zy, .home-learn > .home-en, .home-learn > .home-tw {
-  grid-column: span 2; flex-direction: column; gap: 2px; min-height: 84px; padding: 5px 2px; border-radius: 22px;
+/* 小小探險家 (TY, 2026-12-24): amber with a leaf under a magnifying glass, the sixth button. The six are
+   three to a row, all the same size, the picture above the name. */
+.home-ex {
+  appearance: none; border: 0; width: 100%; border-radius: 26px;
+  background: #c9820e; color: #fff; box-shadow: 0 6px 0 #9c6208;
+  display: flex; align-items: center; justify-content: center;
+  font: inherit; touch-action: manipulation;
 }
-.home-learn > .home-zy .zy-cta-text b, .home-learn > .home-en .zy-cta-text b, .home-learn > .home-tw .zy-cta-text b { font-size: 1.08rem; letter-spacing: 0; }
-.home-learn > .home-zy .zy-cta-syms, .home-learn > .home-en .zy-cta-syms, .home-learn > .home-tw .zy-cta-syms { display: none; }
+.home-ex:active { transform: translateY(4px); box-shadow: 0 2px 0 #9c6208; }
+.home-ex > .ico { background: #fffdf8; border-radius: 16px; padding: 2px; }
+.home-learn > button {
+  grid-column: span 2; position: relative; flex-direction: column; gap: 2px; min-height: 84px; padding: 5px 2px; border-radius: 22px;
+}
+.home-learn > .home-cta > .ico { background: #fffdf8; border-radius: 16px; padding: 2px; }
+.home-learn .cta-text b, .home-learn .zy-cta-text b { font-size: 1.08rem; letter-spacing: 0; white-space: nowrap; }
+.home-learn .zy-cta-syms { display: none; }
+/* Today's six stars of 說話練習, three on each side of its picture. */
+.home-learn .cta-stars {
+  position: absolute; top: 8px; left: 7px; right: 7px; height: 44px;
+  display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, 13px); justify-content: space-between; align-content: space-between; gap: 0;
+}
+.home-learn .cta-stars i { width: 13px; height: 13px; }
 
 .home-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
 .home-tiles .tile {
@@ -1552,10 +1565,10 @@ body {
   .zy-cta-text b { font-size: 1.3rem; }
   .zy-cta-syms { font-size: 0.95rem; }
   .home-learn { gap: 8px; }
-  .home-learn > .home-zy, .home-learn > .home-en, .home-learn > .home-tw { min-height: 72px; padding: 4px 2px; }
-  .home-learn > .home-zy .zy-cta-text b, .home-learn > .home-en .zy-cta-text b, .home-learn > .home-tw .zy-cta-text b { font-size: 1rem; }
+  .home-learn > button { min-height: 70px; padding: 4px 2px; }
   .home-learn > button > .ico { width: 38px; height: 38px; border-radius: 12px; }
-  .home-learn .cta-text b, .home-learn .zy-cta-text b { font-size: 1.15rem; }
+  .home-learn .cta-text b, .home-learn .zy-cta-text b { font-size: 1rem; }
+  .home-learn .cta-stars { top: 6px; height: 36px; grid-template-rows: repeat(3, 11px); }
   .home-learn .cta-stars i { width: 11px; height: 11px; }
   .home-tiles { gap: 8px; }
   .home-tiles .tile { min-height: 72px; }
@@ -2576,3 +2589,122 @@ body {
 .btn-ok .btn-ico .ico { width: 1.5em; height: 1.5em; }
 [data-screen="who"] .btn-primary { flex-direction: row; gap: 10px; }
 [data-screen="who"] .btn-primary .btn-ico .ico { width: 1.5em; height: 1.5em; }
+
+/* ---------- 小小探險家 (TY, 2026-12-24) ----------
+   Built on the 認識注音 screens (.zy), amber like its home button. A scene, big pictures to guess
+   from, then the reveal. Heights go by the screen's height, so a question shows whole on an
+   iPhone SE; the drawings keep their shape inside. */
+.ex-ask { margin: 2px 0; text-align: center; font-weight: 800; font-size: 1.35rem; line-height: 1.3; }
+.ex-now { color: #a86a08; animation: pop-in 0.35s ease-out; }
+.ex-art { display: block; width: 100%; height: 100%; overflow: visible; }
+.ex-art.flip { transform: scaleX(-1); }
+.ex-scene {
+  width: 100%; height: min(200px, 28svh); overflow: hidden;
+  border: 2px solid #eadbc6; border-radius: 26px; background: #fffdf8;
+}
+.ex-cards { display: grid; gap: 10px; margin: 2px 0 6px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ex-cards.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ex-card {
+  appearance: none; min-width: 0; padding: 0; overflow: hidden; height: min(184px, 26svh);
+  border: 2px solid #eadbc6; border-radius: 24px; background: #fffdf8; box-shadow: 0 5px 0 #eadbc6;
+  touch-action: manipulation;
+}
+.ex-tall .ex-card { height: min(300px, 46svh); }
+.ex-tall2 .ex-card { height: min(350px, 53svh); }
+.ex-cards.ex-rows3, .ex-cards.ex-rows2 { grid-template-columns: minmax(0, 1fr); }
+.ex-rows3 .ex-card { height: min(110px, 16svh); }
+.ex-rows2 .ex-card { height: min(170px, 25.5svh); }
+.ex-card.picked { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(246, 196, 83, 0.5), 0 5px 0 #eadbc6; }
+.ex-card.other { opacity: 0.45; }
+.ex-card.used { background: #f3e9da; box-shadow: none; opacity: 0.6; }
+
+/* 排排看: four numbered places, the next one glowing, and the pictures under them. */
+.ex-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.ex-slot {
+  appearance: none; position: relative; min-width: 0; padding: 6px 2px 2px; height: min(118px, 18svh);
+  border: 3px dashed #e8c57e; border-radius: 18px; background: #fff6e6; font: inherit;
+}
+.ex-slot.on { border: 2px solid #eadbc6; background: #fffdf8; }
+.ex-slot.next { border-color: #d9921a; animation: soft-bounce 1.1s ease infinite; }
+.ex-slot b {
+  position: absolute; top: -13px; left: 50%; margin-left: -13px; width: 26px; height: 26px; border-radius: 50%;
+  background: #f3dfb5; color: #8a5a08; font-size: 1.05rem; line-height: 26px; text-align: center;
+}
+.ex-slot.on b { background: #d9921a; color: #fff; }
+
+/* The reveal, and why, said by the child's pet. */
+.ex-reveal { height: min(240px, 35svh); border-color: #e8b04a; background: #fffdf8; }
+.ex-why { display: flex; align-items: center; gap: 10px; margin: 4px 0 8px; }
+.ex-why img { flex: none; width: min(96px, 14svh); height: min(96px, 14svh); }
+.ex-why p {
+  flex: 1; margin: 0; padding: 12px 14px; border: 2px solid #eadbc6; border-radius: 20px; background: #fff;
+  font-size: 1.2rem; line-height: 1.5; font-weight: 700;
+}
+.ex-found { display: flex; justify-content: center; gap: 8px; margin: 6px 0 12px; }
+.ex-found .ex-mini { flex: 0 1 62px; }
+
+/* Its page in 家長. */
+.ex-shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.ex-mini {
+  appearance: none; display: block; min-width: 0; padding: 4px 2px; overflow: hidden; border: 2px solid #e6ddd0; border-radius: 14px; background: #f6f1ea;
+  font: inherit; color: #a8998a; touch-action: manipulation;
+}
+.ex-mini .ex-art { height: 56px; overflow: hidden; border-radius: 10px; filter: grayscale(1); opacity: 0.45; }
+.ex-mini small { display: block; font-size: 0.75rem; line-height: 1.3; font-weight: 700; }
+.ex-mini.on { background: #fffdf8; border-color: #e8c57e; color: #8a5a08; }
+.ex-mini.on .ex-art { filter: none; opacity: 1; }
+.ex-look .ex-ask { font-size: 1.15rem; }
+.ex-look-why { margin: 0; font-size: 1.05rem; line-height: 1.5; }
+.ex-look-why b { display: block; color: #a86a08; }
+.ex-look-hear { background: #d9921a; box-shadow: 0 5px 0 #ab7110; }
+
+/* What moves in a reveal (js/explore-art.js move()). Each plays once; units are the drawing's. */
+.ex-a { transform-box: fill-box; transform-origin: center; animation: ex-show 0.5s ease-out both; }
+.ex-a.ex-show { animation-name: ex-show; }
+.ex-a.ex-pop { animation: ex-pop 0.5s ease-out both; }
+.ex-a.ex-slide { animation: ex-slide 1s ease-in-out both; }
+.ex-a.ex-float { animation: ex-float 1.9s ease-in-out both; }
+.ex-a.ex-sink { animation: ex-sink 1.5s ease-in both; }
+.ex-a.ex-bob { animation: ex-bob 2s ease-in-out infinite; }
+.ex-a.ex-long { transform-origin: left center; animation: ex-long 1.4s ease-out both; }
+.ex-a.ex-shorter { transform-origin: left center; animation: ex-shorter 1.2s ease-in both; }
+.ex-a.ex-noon { animation: ex-noon 1.6s ease-out both; }
+.ex-a.ex-bigger { transform-origin: center bottom; animation: ex-bigger 1.4s ease-in-out both; }
+.ex-a.ex-blow { animation: ex-blow 1.4s ease-out both; }
+.ex-a.ex-sway { transform-origin: 30% bottom; animation: ex-sway 0.8s ease-in-out infinite alternate; }
+.ex-a.ex-gust { animation: ex-gust 1.2s ease-in-out infinite; }
+.ex-a.ex-gone { animation: ex-gone 0.4s ease-in both; }
+.ex-a.ex-rise { transform-origin: center bottom; animation: ex-rise 1.4s ease-out both; }
+.ex-a.ex-dry { animation: ex-dry 2.2s ease-in both; }
+.ex-a.ex-steam { animation: ex-steam 1.6s ease-out infinite; }
+.ex-a.ex-melt { transform-origin: center bottom; animation: ex-melt 2.2s ease-in both; }
+.ex-a.ex-spread { animation: ex-spread 2.2s ease-in both; }
+.ex-a.ex-wave { animation: ex-wave 1s ease-in-out infinite; }
+@keyframes ex-show { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ex-pop { 0% { opacity: 0; transform: scale(0.3); } 70% { opacity: 1; transform: scale(1.12); } 100% { opacity: 1; transform: none; } }
+@keyframes ex-slide { from { transform: translate(var(--dx, 0px), var(--dy, 0px)); } to { transform: none; } }
+@keyframes ex-float { 0% { transform: translateY(-70px); } 35% { transform: translateY(46px); } 60% { transform: translateY(-8px); } 80% { transform: translateY(4px); } 100% { transform: none; } }
+@keyframes ex-sink { 0% { transform: translateY(-130px); } 40% { transform: translateY(-70px); } 100% { transform: none; } }
+@keyframes ex-bob { 0%, 100% { transform: none; } 50% { transform: translateY(4px); } }
+@keyframes ex-long { from { transform: scaleX(0.05); } to { transform: none; } }
+@keyframes ex-shorter { 0% { opacity: 1; transform: none; } 90% { opacity: 1; transform: scaleX(0.3); } 100% { opacity: 0; transform: scaleX(0.3); } }
+@keyframes ex-noon { 0% { transform: translate(-129px, 60px) scale(0.75); } 50% { transform: translate(-68px, 14px) scale(0.85); } 100% { transform: none; } }
+@keyframes ex-bigger { from { transform: scale(0.5); } to { transform: none; } }
+@keyframes ex-blow { 0% { opacity: 0; transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(0.3); } 25% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes ex-sway { from { transform: rotate(-3deg); } to { transform: rotate(4deg); } }
+@keyframes ex-gust { 0% { opacity: 0; transform: translateX(-30px); } 50% { opacity: 1; } 100% { opacity: 0; transform: translateX(24px); } }
+@keyframes ex-gone { from { opacity: 1; } to { opacity: 0; } }
+@keyframes ex-rise { from { opacity: 0; transform: scaleY(0.1); } to { opacity: 1; transform: none; } }
+@keyframes ex-dry { 0% { opacity: 1; transform: none; } 90% { opacity: 1; transform: scale(0.12); } 100% { opacity: 0; transform: scale(0.12); } }
+@keyframes ex-steam { 0% { opacity: 0; transform: translateY(12px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
+@keyframes ex-melt { from { transform: scale(2.6); } to { transform: none; } }
+@keyframes ex-spread { from { opacity: 0; transform: scale(0.2); } to { opacity: 1; transform: none; } }
+@keyframes ex-wave { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .ex-a, .ex-slot.next, .ex-now { animation: none !important; }
+  .ex-a.ex-gone, .ex-a.ex-shorter, .ex-a.ex-dry { opacity: 0; }
+}
+@media (max-height: 620px) {
+  .ex-ask { font-size: 1.2rem; }
+  .ex-why p { font-size: 1.05rem; padding: 8px 12px; }
+}

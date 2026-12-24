@@ -174,7 +174,7 @@ async function playRound(p, stopAt) {
   };
   let p = phone(first);
   await sleep(300);
-  check(p.all(".home-learn > button").map((b) => b.dataset.act).slice(1).join() === "math,zhuyin,english,taigi", "home: 學數學 beside 說話練習, then 注音, 英文, 台語");
+  check(p.all(".home-learn > button").map((b) => b.dataset.act).slice(1).join() === "math,explore,zhuyin,english,taigi", "home: 學數學 beside 說話練習, 小小探險家, then 注音, 英文, 台語");
   check(!!p.q('.home-math .ico-math'), "學數學 shows the steps of blocks");
   const coins = p.coins();
   p.click('[data-act="math"]');

@@ -239,14 +239,15 @@ test("the child's record survives a refresh and joins across phones", () => {
   assert.equal(both.played.math["1"], 200);
 });
 
-test("home: 說話練習 and 學數學 in one row, the other three under them, and all of it fits an iPhone SE", () => {
+test("home: two rows of three, 說話練習, 學數學 and 小小探險家 first, and all of it fits an iPhone SE", () => {
   const src = read("js/app.js");
   const home = src.slice(src.indexOf('<div class="home-learn">'), src.indexOf('<div class="home-tiles">'));
   const acts = [...home.matchAll(/<button type="button" class="home-(\w+)"/g)].map((m) => m[1]);
-  assert.deepEqual(acts, ["cta", "math", "zy", "en", "tw"]);
+  assert.deepEqual(acts, ["cta", "math", "ex", "zy", "en", "tw"]);
   assert.match(home, /data-act="math" aria-label="學數學">\s*\$\{icons\.svg\("math"\)\}/);
   assert.ok(require("../js/icons.js").names.includes("math"));
   const css = read("css/app.css");
-  assert.match(css, /\.home-learn > button \{[^}]*grid-column: span 3/);
-  assert.match(css, /\.home-learn > \.home-zy, \.home-learn > \.home-en, \.home-learn > \.home-tw \{\s*grid-column: span 2/);
+  assert.match(home, /data-act="explore" aria-label="小小探險家">\s*\$\{icons\.svg\("explore"\)\}/);
+  assert.ok(require("../js/icons.js").names.includes("explore"));
+  assert.match(css, /\.home-learn > button \{\s*grid-column: span 2;/);
 });
