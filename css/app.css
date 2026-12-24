@@ -2591,16 +2591,27 @@ body {
 .mt-slot.near { border-color: #f0d08a; background: #fff7e3; }
 .mt-slot.empty.near { background: #f8ecd0; }
 .mt-slot.lit { border-color: var(--gold); background: #ffe9b3; box-shadow: 0 0 0 3px rgba(246, 196, 83, 0.75); }
-.mt-stage { display: contents; }
-span.mt-moving { display: block; }
-.mt-view { position: relative; }
-.mt-view .mt-moving { width: 100%; height: 100%; }
+.mt-view, .mt-scene { position: relative; }
 .mt-view-bird { position: absolute; left: 12px; top: 8px; width: min(52px, 8svh); }
-/* Seen from above: the same picture as on the right card, and both nod together. */
-.mt-view { transition: border-color 0.2s, box-shadow 0.2s; }
-.mt-view.flat { border-color: var(--teal); box-shadow: 0 0 0 2px var(--teal); }
-.mt-view.flat .mt-blocks, .mt-view.flat + .mt-options .mt-option.ok .mt-art, .mt-view.flat + .mt-options .mt-option.hinted .mt-art { animation: mt-same 0.55s ease-in-out 2; }
-@keyframes mt-same { 50% { transform: scale(1.12); } }
+/* The page that explains the answer (TY, 2026-12-25): the reveal of 小小探險家 with more room for the
+   animation. Once all is said, the picture and the right answer nod together. */
+.mt-explain .ex-now { color: #b94570; }
+.mt-explain .mt-scene { height: min(330px, 41svh); padding: 8px 12px; overflow: visible; border-color: #e5a9bf; }
+.mt-moving { display: block; width: 100%; height: 100%; }
+.mt-moving > svg { display: block; width: 100%; height: 100%; }
+.mt-why { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 6px 0 0; }
+.mt-why > img { flex: none; width: min(96px, 13svh); height: min(96px, 13svh); }
+.mt-right {
+  position: relative; display: flex; align-items: center; justify-content: center; width: min(104px, 13svh); height: min(104px, 13svh); padding: 6px;
+  border: 3px solid #5fb584; border-radius: 22px; background: #eef8f0;
+}
+.mt-right .mt-art { display: block; width: 100%; height: 100%; }
+.mt-right b { font-weight: 900; font-size: min(3.6rem, 8.5svh); line-height: 1; color: #b94570; }
+.mt-right i { position: absolute; right: -14px; top: -10px; width: 30px; height: 30px; border-radius: 50%; background: #5fb584; }
+.mt-right i::after { content: ""; position: absolute; left: 10px; top: 4px; width: 7px; height: 14px; border: solid #fff; border-width: 0 4px 4px 0; transform: rotate(45deg); }
+.mt-explain.told .mt-moving > svg, .mt-explain.told .mt-right { animation: mt-same 0.55s ease-in-out 2; }
+@keyframes mt-same { 50% { transform: scale(1.08); } }
+.mt-view-bird img { width: 100%; height: auto; }
 .mt-view-bird svg { display: block; width: 24px; height: 24px; margin: 2px auto 0; }
 .mt-over { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 8px 0; }
 .mt-over-one { width: min(126px, 20svh); height: min(126px, 20svh); }
@@ -2646,7 +2657,7 @@ span.mt-moving { display: block; }
 .mt-clues p { flex: 1; margin: 0; padding: 10px 14px; border: 2px solid #eadbc6; border-radius: 22px; background: #fffdf8; font-size: 1.15rem; font-weight: 700; }
 .mt-clues p span { display: block; }
 @media (prefers-reduced-motion: reduce) {
-  .mt-view.flat .mt-blocks, .mt-view.flat + .mt-options .mt-option .mt-art { animation: none !important; }
+  .mt-explain.told .mt-moving > svg, .mt-explain.told .mt-right { animation: none !important; }
   .mt-turn.go .mt-turn-piece, .mt-over-one.filled, .mt-slot.ask, .mt-slot.filled, .mt-pile.open .mt-blocks { animation: none; }
 }
 

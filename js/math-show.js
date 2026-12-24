@@ -6,8 +6,8 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   // The answers of 學數學 explained by a short animation (TY, 2026-12-24 and 25: 「從上面看的解答
   // 可以用動畫解釋嗎」「這個說明也要動畫」「說明加上動畫」「全部都加動畫」). Each one acts out why it is
-  // that answer. It plays after the right answer, when the answer is shown, and when a new kind is
-  // taught, then stays on its last picture until ➡️.
+  // that answer, on a page of its own after any answer (js/app.js mtExplain), then stays on its last
+  // picture until ➡️.
   //
   // movie(step, says) is a list of scenes, one after another:
   //   ms    how long the scene moves, rest: how long it then stands still
@@ -31,7 +31,7 @@
       for (let count = 0; count < step.n; count += 1) {
         scenes.push({ ms: 440, rest: 160, at: (p) => (p < 1 ? { count, drop: fall(p) } : { count: count + 1, drop: 0 }), say: says.show.slice(count, count + 1) });
       }
-      if (step.teach) return scenes.concat({ ms: 300, at: (p) => ({ room: 1 - p }) });
+      if (step.teach) return scenes.concat({ ms: 300, at: (p) => ({ room: 1 - p }), say: says.show.slice(-1) });
       return scenes.concat({ ms: 0, rest: 700, at: () => ({}), say: says.show.slice(-1) }, { ms: 800, at: (p) => ({ open: smooth(p) }) });
     },
     // The folded paper opens along the fold: the other half brings its holes, just as far from it.
