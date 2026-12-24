@@ -2603,15 +2603,19 @@ body {
   border: 2px solid #eadbc6; border-radius: 26px; background: #fffdf8;
 }
 .ex-cards { display: grid; gap: 10px; margin: 2px 0 6px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.ex-cards.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ex-cards.n2, .ex-cards.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ex-card {
   appearance: none; min-width: 0; padding: 0; overflow: hidden; height: min(184px, 26svh);
   border: 2px solid #eadbc6; border-radius: 24px; background: #fffdf8; box-shadow: 0 5px 0 #eadbc6;
   touch-action: manipulation;
 }
+/* 排排看 with all four still to place: two rows, low enough for an iPhone SE. */
+.ex-order.n4 .ex-card { height: min(140px, 17svh); }
 .ex-tall .ex-card { height: min(300px, 46svh); }
 .ex-tall2 .ex-card { height: min(350px, 53svh); }
 .ex-cards.ex-rows3, .ex-cards.ex-rows2 { grid-template-columns: minmax(0, 1fr); }
+.ex-town { height: min(250px, 36svh); }
+.ex-map .ex-card { height: min(124px, 18svh); }
 .ex-rows3 .ex-card { height: min(110px, 16svh); }
 .ex-rows2 .ex-card { height: min(170px, 25.5svh); }
 .ex-card.picked { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(246, 196, 83, 0.5), 0 5px 0 #eadbc6; }
@@ -2620,6 +2624,7 @@ body {
 
 /* 排排看: four numbered places, the next one glowing, and the pictures under them. */
 .ex-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.ex-slots.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ex-slot {
   appearance: none; position: relative; min-width: 0; padding: 6px 2px 2px; height: min(118px, 18svh);
   border: 3px dashed #e8c57e; border-radius: 18px; background: #fff6e6; font: inherit;
@@ -2680,6 +2685,13 @@ body {
 .ex-a.ex-melt { transform-origin: center bottom; animation: ex-melt 2.2s ease-in both; }
 .ex-a.ex-spread { animation: ex-spread 2.2s ease-in both; }
 .ex-a.ex-wave { animation: ex-wave 1s ease-in-out infinite; }
+.ex-a.ex-walk { animation: ex-walk 2.4s ease-in-out both; }
+/* Also in the question itself: the ground shakes, the little green man blinks. */
+.ex-shake { animation: ex-shake 0.25s linear infinite alternate; }
+.ex-blink { animation: ex-blink 0.8s steps(2, jump-none) infinite; }
+@keyframes ex-walk { 0% { transform: translate(var(--dx, 0px), var(--dy, 0px)); } 50% { transform: translate(var(--px, 0px), var(--py, 0px)); } 100% { transform: none; } }
+@keyframes ex-shake { from { transform: translateX(-3px); } to { transform: translateX(3px); } }
+@keyframes ex-blink { from { opacity: 1; } to { opacity: 0.25; } }
 @keyframes ex-show { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ex-pop { 0% { opacity: 0; transform: scale(0.3); } 70% { opacity: 1; transform: scale(1.12); } 100% { opacity: 1; transform: none; } }
 @keyframes ex-slide { from { transform: translate(var(--dx, 0px), var(--dy, 0px)); } to { transform: none; } }
@@ -2701,7 +2713,7 @@ body {
 @keyframes ex-spread { from { opacity: 0; transform: scale(0.2); } to { opacity: 1; transform: none; } }
 @keyframes ex-wave { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .ex-a, .ex-slot.next, .ex-now { animation: none !important; }
+  .ex-a, .ex-slot.next, .ex-now, .ex-shake, .ex-blink { animation: none !important; }
   .ex-a.ex-gone, .ex-a.ex-shorter, .ex-a.ex-dry { opacity: 0; }
 }
 @media (max-height: 620px) {

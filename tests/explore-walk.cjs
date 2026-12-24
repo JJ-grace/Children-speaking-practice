@@ -61,6 +61,9 @@ function shot(p, name) {
   fs.writeFileSync(path.join(process.env.SHOTS, `${name}.html`), p.doc.body.innerHTML);
 }
 
+// What can be said about a question: 看地圖 has a line for each building and each way.
+const texts = (row) => ({ now: [row.now].concat(Object.values(row.nows || {})), why: [row.why].concat((row.ways || []).map((way) => way.why)) });
+
 const seen = new Set();
 // One round. right(step number): guess right or not. stopAt: leave after so many questions.
 async function playRound(p, right, stopAt) {
@@ -73,7 +76,7 @@ async function playRound(p, right, stopAt) {
     const row = explore.byId(id);
     ids.push(id);
     if (!seen.has(id)) shot(p, `${id}-1`);
-    await until(() => p.spoken.includes(row.say) || (row.turn && p.spoken.includes(row.turn.say)));
+    await until(() => [row.say].concat(row.turn ? row.turn.say : [], (row.ways || []).map((way) => way.say)).some((line) => p.spoken.includes(line)));
     const before = p.coins();
     const said = p.spoken.length;
     const own = right(ids.length);
@@ -87,7 +90,12 @@ async function playRound(p, right, stopAt) {
     } else {
       const cards = p.all('[data-act="ex-guess"]');
       const turned = row.turn && p.q(".ex-scene .flip");
-      const answer = turned ? row.turn.right : row.right;
+      // 看地圖: the building at the end of the way that was asked, by where it is drawn.
+      const way = row.ways && ["左轉", "一直往前走", "右轉"].findIndex((word) => p.spoken.slice().reverse().find((line) => line.startsWith("從家裡")).includes(word));
+      const PICS = { school: "school", post: "post-office", library: "library" };
+      const spot = (name) => { const el = p.all(".ex-town image").find((img) => img.getAttribute("href").endsWith(`/${PICS[name]}.webp`)); return [Number(el.getAttribute("x")), Number(el.getAttribute("y"))]; };
+      const byWay = [(a, b) => spot(a)[0] - spot(b)[0], (a, b) => spot(a)[1] - spot(b)[1], (a, b) => spot(b)[0] - spot(a)[0]];
+      const answer = row.ways ? row.guesses.slice().sort(byWay[way])[0] : turned ? row.turn.right : row.right;
       check(cards.filter((el) => el.dataset.value === answer).length === 1, `${id}: the right picture is there (${cards.map((el) => el.dataset.value).join(", ")})`);
       p.tap(cards.find((el) => (el.dataset.value === answer) === own));
       check(p.all(".ex-card.picked").length === 1, `${id}: the guess is marked`);
@@ -96,11 +104,11 @@ async function playRound(p, right, stopAt) {
     check(await until(() => view().dataset.phase === "reveal"), `${id}: the reveal plays after a ${own ? "right" : "wrong"} guess`);
     if (!seen.has(id)) shot(p, `${id}-2`);
     seen.add(id);
-    check(view().textContent.includes(row.now) && view().textContent.includes(row.why) && !!p.q(".ex-reveal svg"), `${id}: it shows what happened and why`);
+    check(texts(row).now.some((line) => view().textContent.includes(line)) && texts(row).why.some((line) => view().textContent.includes(line)) && !!p.q(".ex-reveal svg"), `${id}: it shows what happened and why`);
     check(p.coins() === before + (own ? 1 : 0), `${id}: ${own ? "a coin" : "no coin"}`);
-    await until(() => p.spoken.slice(said).includes(row.why));
+    await until(() => texts(row).why.some((line) => p.spoken.slice(said).includes(line)));
     const heard = p.spoken.slice(said);
-    check(heard[0] === explore.LINES.look && heard.includes(row.now) && heard.includes(explore.LINES.guessed) === own, `${id}: ${heard.join(" ")}`);
+    check(heard[0] === explore.LINES.look && texts(row).now.some((line) => heard.includes(line)) && heard.includes(explore.LINES.guessed) === own, `${id}: ${heard.join(" ")}`);
     check(await until(() => !view() || view().dataset.phase === "done" || view().dataset.id !== id), `${id}: it goes on by itself`);
   }
   return ids;
@@ -130,7 +138,7 @@ async function playRound(p, right, stopAt) {
   check(p.q('[data-screen="explore-play"]').dataset.phase === "done" && p.all(".ex-found .ex-mini").length === 5, "the end shows the five found pictures");
   shot(p, "done");
   check(p.meta().exploreRounds.length === 1 && p.meta().exploreRounds[0].right === 2, "2 of 5 guessed right is kept for 自動");
-  for (let i = 0; i < 4; i += 1) {
+  for (let i = 0; i < 8; i += 1) {
     const chip = p.doc.createElement("button");
     chip.dataset.act = "ex-pick-level";
     chip.dataset.id = String(i % 2 ? 2 : 3);
@@ -138,8 +146,9 @@ async function playRound(p, right, stopAt) {
     p.tap(chip);
     p.click('[data-act="ex-open"]');
     await playRound(p, (n) => n !== 3);
+    if (seen.size === explore.KEYS.length) break;
   }
-  check(p.meta().exploreMet.length === explore.KEYS.length && seen.size === explore.KEYS.length, `after six rounds all ${seen.size} questions were seen`);
+  check(p.meta().exploreMet.length === explore.KEYS.length && seen.size === explore.KEYS.length, `in ${p.meta().exploreRounds.length} rounds all ${seen.size} questions were seen`);
   p.click('[data-act="ex-open"]');
   p.click('[data-act="ex-next"]');
   check(await until(() => p.q(".dots i.on")), "下一題 skips a question");

@@ -4140,11 +4140,11 @@
     return exploreArt.guess(id, row.right || row.order[row.order.length - 1], exploreApi.sizeOf({ layout: row.layout, cards: row.guesses || row.order }));
   };
 
-  // The four places of 排排看 and the pictures still waiting.
+  // The places of 排排看 and the pictures still waiting.
   function exOrder(step, ex) {
     const waiting = step.cards.filter((name) => !ex.placed.includes(name));
     return `
-      <div class="ex-slots">${step.order.map((_, index) => {
+      <div class="ex-slots n${step.order.length}">${step.order.map((_, index) => {
         const name = ex.placed[index];
         return name
           ? `<button type="button" class="ex-slot on" data-act="ex-take" data-value="${index}" aria-label="第 ${index + 1} 個，點一下拿回來"${index < step.given ? " disabled" : ""}><b>${index + 1}</b>${exploreArt.guess(step.id, name, "order")}</button>`
@@ -4158,13 +4158,13 @@
   function exBody(step, ex) {
     if (step.order) return exOrder(step, ex);
     const size = exploreApi.sizeOf(step);
-    const scene = exploreArt.stage(step.id, exPet(), step.flip);
-    return `${scene ? `<div class="ex-scene">${scene}</div>` : ""}
+    const scene = exploreArt.stage(step.id, exPet(), step);
+    return `${scene ? `<div class="ex-scene${size === "map" ? " ex-town" : ""}">${scene}</div>` : ""}
       <div class="ex-cards ex-${size} n${step.cards.length}">${step.cards.map((name, index) => `
         <button type="button" class="ex-card${ex.guess === name ? " picked" : ex.guess ? " other" : ""}" data-act="ex-guess" data-value="${name}" aria-label="第 ${index + 1} 張圖">${exploreArt.guess(step.id, name, size)}</button>`).join("")}</div>`;
   }
 
-  const exRevealArt = (step, pet) => `<div class="ex-scene ex-reveal">${exploreArt.reveal(step.id, pet, step.flip)}</div>`;
+  const exRevealArt = (step, pet) => `<div class="ex-scene ex-reveal">${exploreArt.reveal(step.id, pet, step)}</div>`;
 
   function renderExplorePlay() {
     const cur = currentEx();
@@ -4182,7 +4182,6 @@
         </div>
       `;
     }
-    const row = exploreApi.byId(step.id);
     const shown = ex.phase === "reveal";
     const dots = ex.round.steps.map((_, index) => `<i class="${index < ex.at ? "on" : index === ex.at ? "now" : ""}"></i>`).join("");
     const again = `<button type="button" class="btn btn-ghost" data-act="ex-again">${shown ? ico("🔁", "再看一次") : ico("🔊", "再聽一次")}</button>`;
@@ -4190,10 +4189,10 @@
     return `
       <div data-screen="explore-play" class="view zy ex" data-phase="${esc(ex.phase)}" data-id="${esc(step.id)}">
         <div class="progress"><span class="whisper">探險・${esc(step.theme)}</span><span class="dots">${dots}</span></div>
-        <p class="ex-ask${shown ? " ex-now" : ""}">${esc(shown ? row.now : step.ask)}</p>
+        <p class="ex-ask${shown ? " ex-now" : ""}">${esc(shown ? step.now : step.ask)}</p>
         ${shown ? `
         ${exRevealArt(step, exPet())}
-        <div class="ex-why"><img src="img/${exPet()}.webp" alt="" draggable="false"><p>${esc(row.why)}</p></div>
+        <div class="ex-why"><img src="img/${exPet()}.webp" alt="" draggable="false"><p>${esc(step.why)}</p></div>
         ${ex.own ? confetti() : ""}` : exBody(step, ex)}
         <div class="btn-row zy-row${shown ? " zy-row-go" : ""}">${again}${next}</div>
       </div>
