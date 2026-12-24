@@ -33,7 +33,7 @@
   const NUMBER_WORDS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
   const NUMBERS = NUMBER_WORDS.map((word, index) => ({ sym: String(index + 1), say: word, word, pic: word, deck: "numbers" }));
   const NUMBER_SYMS = NUMBERS.map((row) => row.sym);
-  const COUNT_ITEMS = ["apple", "ball", "fish", "duck", "egg", "strawberry", "car", "flower", "cat", "sun"];
+  const COUNT_ITEMS = ["apple", "ball", "fish", "duck", "one-egg", "strawberry", "car", "flower", "cat", "sun"];
   const BY_SYM = {};
   SYMBOLS.concat(NUMBERS).forEach((row) => { BY_SYM[row.sym] = row; });
   const isNumber = (sym) => NUMBER_SYMS.includes(String(sym));
