@@ -1096,7 +1096,7 @@
 
   function renderHome() {
     const action = homeAction();
-    const gate = capsuleApi.playGate(S.rewards, S.plan.date, taskStarted(), playLimit());
+    const gate = capsuleApi.playGate(S.rewards, S.plan.date, playLimit());
     const pet = currentPet();
     const level = levelFor(S.rewards.xp);
     const done = S.plan.tasks.filter((task) => task.done).length;
@@ -1191,11 +1191,11 @@
           </button>
         </div>
         <div class="home-tiles">
-          ${tiles.map(([act, icon, label, locked, size]) => `
-            <button type="button" class="tile${size}${locked ? " locked" : ""}" data-act="${act}" aria-label="${label}${locked ? "，先做完一個小任務" : ""}${act === "collection" && waitingStickers ? `，有 ${waitingStickers} 張貼紙可以貼` : ""}">
+          ${tiles.map(([act, icon, label, asleep, size]) => `
+            <button type="button" class="tile${size}${asleep ? " asleep" : ""}" data-act="${act}" aria-label="${label}${asleep ? "，今天玩夠了，明天再玩" : ""}${act === "collection" && waitingStickers ? `，有 ${waitingStickers} 張貼紙可以貼` : ""}">
               ${icons.svg(icon)}
               <span class="tile-label">${label}</span>
-              ${locked ? `<span class="tile-lock">${icons.svg("lock")}</span>` : ""}
+              ${asleep ? `<span class="tile-moon">${icons.svg("moon")}</span>` : ""}
               ${act === "collection" && waitingStickers ? `<b class="tile-badge" aria-hidden="true">${waitingStickers}</b>` : ""}
             </button>
           `).join("")}
@@ -4595,7 +4595,7 @@
       </section>
       <section class="card" style="padding:14px">
         <h2>扭蛋每日次數</h2>
-        <p>每天 ${playLimit() === 0 ? "不限次數" : `${playLimit()} 次`}，先做完一個小任務才能玩。說話練習裡的小遊戲不算。</p>
+        <p>每天 ${playLimit() === 0 ? "不限次數" : `${playLimit()} 次`}，每次 ${capsuleApi.SPIN_COST} 枚金幣。說話練習裡的小遊戲不算。</p>
         <div class="filters">
           ${[[3, "3 次"], [5, "5 次"], [10, "10 次"], [0, "不限"]].map(([id, label]) => `
             <button type="button" class="chip ${playLimit() === id ? "on" : ""}" data-act="play-limit" data-id="${id}">${label}</button>
@@ -5422,9 +5422,8 @@
       return;
     }
     if (act === "gacha") {
-      const gate = capsuleApi.playGate(S.rewards, S.plan.date, taskStarted(), playLimit());
-      if (!gate.ok) {
-        speech.speak(gate.reason === "limit" ? petsApi.lines.enough : petsApi.lines.needTask);
+      if (!capsuleApi.playGate(S.rewards, S.plan.date, playLimit()).ok) {
+        speech.speak(petsApi.lines.enough);
         return;
       }
       S.route = "gacha";
@@ -5432,7 +5431,7 @@
       speech.speak(petsApi.lines.spin);
       return;
     }
-    if (act === "shop") { S.route = "shop"; S.shopRoom = ""; S.buyAsk = null; render(); speech.speak(shopLine()); return; }
+    if (act === "shop") { S.route = "shop"; S.shopTab = "home"; S.shopRoom = ""; S.buyAsk = null; render(); speech.speak(shopLine()); return; }
     if (act === "collection") { openCollection(el.dataset.id); return; }
     if (act === "coll-tab") {
       const next = COLL_TABS.includes(el.dataset.id) ? el.dataset.id : "pets";
@@ -5454,7 +5453,6 @@
       render();
       return;
     }
-    if (act === "buy") { askBuy("food", el.dataset.id); return; }
     if (act === "decor") {
       const item = capsuleApi.furnitureById(el.dataset.id);
       const owned = (S.rewards.furniture || []).includes(el.dataset.id);
@@ -5491,8 +5489,7 @@
       const ask = S.buyAsk;
       S.buyAsk = null;
       if (!ask) { render(); return; }
-      if (ask.kind === "food") buyShop(ask.id);
-      else if (ask.kind === "decor") tapDecor(ask.id);
+      if (ask.kind === "decor") tapDecor(ask.id);
       else if (ask.kind === "room") openRoom(ask.id);
       else if (ask.kind === "egg") buyEggNow();
       else if (ask.kind === "care") careNow(ask.id);
@@ -5500,7 +5497,7 @@
       return;
     }
     if (act === "shop-tab") {
-      const next = ["home", "egg"].includes(el.dataset.id) ? el.dataset.id : "food";
+      const next = el.dataset.id === "egg" ? "egg" : "home";
       if (next === S.shopTab) return;
       S.shopTab = next;
       render();
@@ -6333,11 +6330,13 @@
   }
 
   // 商店 has two levels a child can tell apart without reading:
-  //   1. 點心 / 布置家 are folder tabs; the open tab joins the panel under it.
+  //   1. 布置家 / 孵蛋 are folder tabs; the open tab joins the panel under it. The shop always
+  //      opens on 布置家. It sells no food (TY, 2026-12-24: 「買點心好像沒什麼意思」): small tasks
+  //      give the food for the friend.
   //   2. Inside 布置家, 房間 / 院子 are small pictures of the places themselves.
   // The friend also says where the child is (shopLine).
   function renderShop() {
-    const tab = ["home", "egg"].includes(S.shopTab) ? S.shopTab : "food";
+    const tab = S.shopTab === "egg" ? "egg" : "home";
     const shopTab = (id, icon, label) => `
       <button type="button" class="shop-tab${tab === id ? " on" : ""}" data-act="shop-tab" data-id="${id}" role="tab" aria-selected="${tab === id}">
         ${id === "egg" ? eggArt.svg("egg", "ico egg-ico") : icons.svg(icon)}<b>${label}</b>
@@ -6348,18 +6347,11 @@
         <h1>商店</h1>
         <p class="lead shop-coins">${icons.svg("coin")}現在有 ${S.rewards.coins || 0} 枚金幣</p>
         <div class="shop-tabs" role="tablist">
-          ${shopTab("food", "apple", "點心")}
           ${shopTab("home", "home", "布置家")}
           ${shopTab("egg", "", "孵蛋")}
         </div>
         <div class="shop-panel shop-panel-${tab}" role="tabpanel">
-          ${tab === "food" ? capsuleApi.shop.map((item) => `
-            <button type="button" class="shop-row" data-act="buy" data-id="${esc(item.id)}">
-              <b>${item.emoji}</b>
-              <span>${esc(item.name)}</span>
-              <small>${icons.svg("coin")}${item.price}</small>
-            </button>
-          `).join("") : tab === "egg" ? shopEggs() : shopRooms()}
+          ${tab === "egg" ? shopEggs() : shopRooms()}
         </div>
         <p class="whisper">這裡沒有真的錢。金幣不夠的話，再練習一下就夠囉。</p>
       </div>
@@ -6371,10 +6363,6 @@
   // buttons, 買 (or 打開 for 院子) and 不要. Putting up or taking down a thing already bought
   // costs nothing, so it is not asked.
   function buyThing(kind, id) {
-    if (kind === "food") {
-      const item = capsuleApi.shop.find((row) => row.id === id);
-      return item ? { name: item.name, price: item.price, art: `<b class="buy-emoji">${item.emoji}</b>` } : null;
-    }
     if (kind === "decor") {
       const item = capsuleApi.furnitureById(id);
       if (!item) return null;
@@ -6438,7 +6426,6 @@
   // What the friend says about the part of the shop the child is looking at.
   function shopLine() {
     if (S.shopTab === "egg") return eggsApi.lines.shopEgg;
-    if (S.shopTab !== "home") return petsApi.lines.shopFood;
     const room = shopRoomPicked();
     if (!capsuleApi.roomOpen(S.rewards, room)) return petsApi.roomLine(room, "shopShut");
     return petsApi.roomLine(room, "shop");
@@ -6962,14 +6949,18 @@
   function renderGacha() {
     const phase = S.capsule && S.capsule.phase;
     const item = S.capsule && S.capsule.item;
-    const line = phase === "open" && item
+    // Never locked (TY, 2026-12-24: 「扭蛋機不用鎖起來」). When the parent's turns for the day are
+    // used up it sleeps under a moon, here and on home. The last capsule shows until a tap.
+    const asleep = !phase && !capsuleApi.playGate(S.rewards, S.plan.date, playLimit()).ok;
+    const line = asleep ? petsApi.lines.enough : phase === "open" && item
       ? (S.capsule.duplicate ? "已經有這個了，換成金幣。" : `開出了${item.name}。`)
       : `轉一次，${capsuleApi.SPIN_COST} 枚金幣`;
     return `
       <div data-screen="gacha" class="view">
         <h1>扭蛋機</h1>
-        <button type="button" class="machine ${phase || "idle"}" data-act="spin" aria-label="轉一次扭蛋">
+        <button type="button" class="machine ${asleep ? "asleep" : phase || "idle"}" data-act="spin" aria-label="${asleep ? "扭蛋機在睡覺，明天再玩" : "轉一次扭蛋"}">
           ${icons.svg("gacha")}
+          ${asleep ? `<span class="machine-moon">${icons.svg("moon")}</span>` : ""}
           ${phase ? `<span class="capsule" aria-hidden="true">${phase === "open" && item ? item.emoji : icons.svg("capsule")}</span>` : ""}
         </button>
         <p class="lead">${esc(line)}</p>
@@ -7207,26 +7198,12 @@
     speech.speak(collLine(collTab()));
   }
 
-  function buyShop(id) {
-    const item = capsuleApi.shop.find((row) => row.id === id);
-    if (!item) return;
-    const paid = capsuleApi.spend(S.rewards, item.price);
-    if (!paid.ok) {
-      speech.speak(petsApi.lines.needCoins);
-      return;
-    }
-    S.rewards = paid.rewards;
-    S.rewards.basket = petsApi.addFood(S.rewards.basket, item.ref, 1);
-    store.saveRewards(S.rewards);
-    render();
-    speech.speak("買到了，好開心。");
-  }
-
   function spinCapsule() {
     if (S.capsule && S.capsule.phase === "spin") return;
-    const gate = capsuleApi.playGate(S.rewards, S.plan.date, taskStarted(), playLimit());
-    if (!gate.ok) {
-      speech.speak(gate.reason === "limit" ? petsApi.lines.enough : petsApi.lines.needTask);
+    if (!capsuleApi.playGate(S.rewards, S.plan.date, playLimit()).ok) {
+      S.capsule = null;
+      render();
+      speech.speak(petsApi.lines.enough);
       return;
     }
     const paid = capsuleApi.spend(S.rewards, capsuleApi.SPIN_COST);
