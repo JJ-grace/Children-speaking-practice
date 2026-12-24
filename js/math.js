@@ -85,7 +85,7 @@
     howMany: "有幾個？",
     howManyAnimals: "有幾隻？",
     thisIs: "這是",
-    right: "對了！",
+    right: "你答對了！",
     countAgain: "再數一數。",
     lookAgain: "再看一看。",
     findAgain: "再找找看。",
@@ -435,7 +435,7 @@
     return said.concat(afterLine(step.cars[3]));
   }
 
-  // What the answer is, said after 對了！.
+  // What the answer is, said after 你答對了！.
   function answerLines(step) {
     return sideOf(step.key) ? sideOf(step.key).answer(step) : [answerLine(step)];
   }

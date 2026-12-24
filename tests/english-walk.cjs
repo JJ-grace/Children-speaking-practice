@@ -150,7 +150,7 @@ const openCards = (unit) => {
   check((meta().englishMet || []).join("") === "ABC", `A B C are met (${(meta().englishMet || []).join("")})`);
   check((meta().englishKnown || []).length >= 2, `letters said alone are kept (${(meta().englishKnown || []).join("")})`);
   check(coins() > startCoins, `coins ${startCoins} -> ${coins()}`);
-  check(spoken.includes("好棒！你說到了！"), "meeting a letter: the child repeats it and hears 好棒！你說到了！");
+  check(spoken.includes("你說得好棒！"), "meeting a letter: the child repeats it and hears 你說得好棒！");
   check(!spoken.some((line) => /^en:.* /.test(line)), "Jenny never says an English sentence");
   // 中等: a parent's pick in 家長 (the same button as in 家長 → 設定 → 題目難度 → 學英文).
   const chip = doc.createElement("button");

@@ -176,7 +176,7 @@ test("what is said: one classifier for each thing, 兩個 and not 二個, and th
   assert.deepEqual(math.stepPrompt({ type: "count", cl: "隻" }), ["有幾隻？"]);
   assert.deepEqual(math.stepPrompt({ type: "count", cl: "個" }), ["有幾個？"]);
   const step = { type: "count", key: "2", n: 2, cl: "隻", right: "2", cards: ["2", "4"] };
-  assert.deepEqual(math.pick(step, "2", 0, 1), { ok: true, lines: ["對了！", "有兩隻。"], coin: true });
+  assert.deepEqual(math.pick(step, "2", 0, 1), { ok: true, lines: ["你答對了！", "有兩隻。"], coin: true });
   assert.deepEqual(math.pick(step, "4", 0, 1), { ok: false, lines: ["這是", "四", "再數一數。"], hint: false });
   assert.equal(math.pick(step, "4", 1, 1).hint, true);
   assert.equal(math.pick(step, "2", 1, 1).coin, false);

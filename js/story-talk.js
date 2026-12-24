@@ -19,7 +19,7 @@
   const LINES = {
     toAsk: "故事說完了。換你回答問題囉。",
     toTell: "換你說！",
-    gotAnswer: "答對了！",
+    gotAnswer: "你答對了！",
     gotFill: "對！",
     gotTell: "好棒！你說得好完整！",
     more: "說多一點點。這張圖裡有誰？他在做什麼？",
