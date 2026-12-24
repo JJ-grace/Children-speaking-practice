@@ -23,7 +23,7 @@ from pathlib import Path
 import edge_tts
 
 VOICE = "zh-TW-HsiaoChenNeural"
-RATE = "-12%"
+RATE = "-3%"
 # 學英文: a line keyed "en:<text>" is English, recorded in an en-US voice (TY picked Jenny,
 # 2026-12-23), a little slower, at the same loudness as the Chinese lines.
 ENGLISH_PREFIX = "en:"
@@ -66,7 +66,7 @@ HOLD_RATE = "-50%"
 ONSET_BOOST = {"ㄏ": 12}
 # Symbols whose slow reading did not sound right to TY get another text or rate instead.
 # ㄆ said slowly sounded like ㄊ; he picked 「ㄆㄜ」 at the usual rate. ㄈ is read ㄈㄜ (2026-12-20).
-SLOW_SOURCE = {"ㄆ": ("ㄆㄜ", RATE), "ㄈ": ("ㄈㄜ", RATE)}
+SLOW_SOURCE = {"ㄆ": ("ㄆㄜ", "-12%"), "ㄈ": ("ㄈㄜ", "-12%")}
 # Symbols whose hiss is taken from another syllable: (text, seconds, dB). TY wanted the hiss
 # of ㄈ to sound like ㄈㄨ and picked the hiss of 夫, held to 0.18 s and raised 24 dB, in front
 # of the vowel of ㄈㄜ (2026-12-20).
@@ -106,6 +106,7 @@ READ_AS = {
     "先長後腳": "先掌後腳",
     "再長前腳": "再掌前腳",
     "先長出來": "先掌出來",
+    "毛巾先乾": "毛巾先甘",  # voice said ㄑㄧㄢˊ (compared with 甘 and 錢); ㄍㄢ
     "119": "一一九",  # not 一百一十九
 }
 

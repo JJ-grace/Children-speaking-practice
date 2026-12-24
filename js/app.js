@@ -4041,7 +4041,7 @@
     ex.since = Date.now();
     noteStep(ex, "explore", step.id);
     render();
-    speech.speakSeq([ex.at ? "" : exploreApi.LINES.start, step.say].filter(Boolean));
+    speech.speakSeq([step.say]); // straight to the question (TY, 2026-12-24: 「語音可以直接出題」)
   }
 
   // Kept as soon as the guess is made, so leaving halfway or a refresh loses nothing.

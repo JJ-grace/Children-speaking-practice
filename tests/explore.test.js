@@ -79,7 +79,7 @@ test("the right guess is always among the cards; 簡單 has two, questions that 
       assert.equal(step.cards.filter((name) => name === step.right).length, 1, step.id);
       const n = row.guesses.length;
       assert.equal(step.cards.length, row.all ? n : Math.min(n, level.guesses), step.id);
-      if (/^(這三|三)/.test(row.say)) assert.equal(step.cards.length, 3, step.id);
+      if (/^(這三|三[個張杯])/.test(row.say)) assert.equal(step.cards.length, 3, step.id);
       if (row.id === "side") {
         flips.add(`${step.flip}-${step.say.slice(0, 5)}-${step.right}`);
         assert.deepEqual(step.cards, ["left", "right"]);
@@ -148,6 +148,12 @@ test("every guess gets the same reveal and nothing says it was wrong; a right on
   const order = explore.makeStep("butterfly", explore.LEVELS[2], seeded(1));
   assert.equal(explore.isRight(order, ["eggs", "caterpillar", "pupa", "butterfly"]), true);
   assert.equal(explore.isRight(order, ["eggs", "pupa", "caterpillar", "butterfly"]), false);
+});
+
+test("a question is one short line, asked at once (TY: 語音可以直接出題 … 小朋友會沒耐心)", () => {
+  assert.equal(explore.LINES.start, undefined);
+  explore.QUESTIONS.forEach((row) => [row.say].concat(row.turn ? row.turn.say : [], (row.ways || []).map((way) => way.say))
+    .forEach((line) => assert.ok(line.length <= 18, `${line} (${line.length})`)));
 });
 
 test("every line is recorded in HsiaoChen (TY: 你新增題目都要連錄音一起做完)", () => {
