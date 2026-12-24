@@ -1212,6 +1212,19 @@ body {
 }
 .nest-screen .room-stage { flex: 1; min-height: 200px; padding-bottom: 9%; }
 .nest-screen .room-stage .bobo-wrap { width: min(210px, 50vw, 29dvh); }
+/* 孵蛋房間: the egg makes room on the left, the baby that eats sits in the middle, and the
+   others wait on the right. A tap brings one over. */
+.nest-screen .room-hatch .hatch-spot { left: 17%; bottom: 15%; width: 27%; max-width: 104px; }
+.nest-screen .room-hatch > .hatch-lamp { left: 1.5%; bottom: 27%; width: 9%; }
+.nest-screen .room-hatch > .hatch-music { left: 22%; bottom: 4%; width: 12%; }
+.nest-other {
+  position: absolute; z-index: 3; right: 4%; bottom: 8%;
+  width: 21%; max-width: 82px; min-width: 60px; padding: 0;
+  border: 0; background: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.nest-other.no-1 { right: 10%; bottom: 33%; }
+.nest-other.no-2 { right: 23%; bottom: 3%; z-index: 4; }
+.nest-other:active { transform: scale(0.92); }
 .hearts {
   position: absolute; left: 12px; top: 12px; z-index: 5;
   display: flex; gap: 5px;
@@ -1894,7 +1907,6 @@ body {
   border: 1.5px solid #eadbc6; border-radius: 20px; background: #fff;
 }
 .baby-album .ico { width: 42px; height: 42px; }
-.nest-baby { position: absolute; right: 6%; bottom: 9%; z-index: 2; width: 26%; max-width: 96px; }
 .home-screen .pet-stage .baby-wrap { width: min(168px, 25dvh, 46vw); }
 
 /* The egg opens: it rocks, the shell flies off and the baby jumps out. */

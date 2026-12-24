@@ -243,7 +243,7 @@ test("the egg sits inside the nest: nest back behind it, only the nest's front o
   const eggBottomY = 44 - (bottom(".hatch-nest ~ .hatch-egg") / 100) * spotH;
   assert.ok(eggBottomY > 20 && eggBottomY < 30, `egg bottom at nest y ${eggBottomY.toFixed(1)}`);
   const src = read("js/app.js");
-  const scene = src.slice(src.indexOf("function hatchScene("), src.indexOf("function nestNeighbour("));
+  const scene = src.slice(src.indexOf("function hatchScene("), src.indexOf("function waitingBabies("));
   assert.ok(scene.indexOf('"nest-front"') > scene.indexOf('"egg"'), "the nest's front is drawn after the egg");
   assert.ok(require("../js/egg-art.js").names.includes("nest-front"));
 });
