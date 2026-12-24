@@ -1,9 +1,9 @@
 (function (root, factory) {
-  const api = factory();
+  const api = factory(typeof require === "function" ? require("./played.js") : root.BOBO.played);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.zhuyin = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (played) {
   // 認識注音: the child learns one small group of bopomofo symbols at a time.
   //   meet  聽一聽，跟我說   the pet shows a symbol with its picture word (ㄅ，冰淇淋的ㄅ) and
   //                          the child says the symbol after it
@@ -1145,17 +1145,22 @@
   // `round` symbols at random, preferring ones the child has not said alone yet (best: the
   // symbols said alone before, from meta). 簡單 meets each one first and finds it among the
   // round's own cards; 中等 and 困難 go straight to finding and saying, with the level's cards.
+  // times: when each symbol was last asked (played.js). The half asked most recently waits, so a
+  // symbol the child cannot say yet does not come back every round.
   const ROUND = { 1: 4, 2: 4, 3: 4 };
 
-  function pickRound(levelId, rng, known) {
+  function pickRound(levelId, rng, known, times) {
     const level = levelOf(levelId);
     const n = ROUND[level.id] || 4;
     const seen = new Set(Array.isArray(known) ? known : []);
-    const fresh = shuffle(SYMBOLS.map((row) => row.sym).filter((sym) => !seen.has(sym)), rng);
-    const old = shuffle(SYMBOLS.map((row) => row.sym).filter((sym) => seen.has(sym)), rng);
+    const every = SYMBOLS.map((row) => row.sym);
+    const wait = played.held(every, times);
+    const ordered = played.order(every, times, rng);
+    const fresh = ordered.filter((sym) => !wait.has(sym) && !seen.has(sym));
+    const old = ordered.filter((sym) => !wait.has(sym) && seen.has(sym));
     // Mostly new symbols, but a known one now and then so the child also reviews.
     const take = fresh.slice(0, Math.max(n - Math.min(1, old.length), 0));
-    const syms = take.concat(old).concat(fresh.slice(take.length)).slice(0, n);
+    const syms = take.concat(old).concat(fresh.slice(take.length), ordered.filter((sym) => wait.has(sym))).slice(0, n);
     return { id: "mix", syms, title: syms.join("") };
   }
 

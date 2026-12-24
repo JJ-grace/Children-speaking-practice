@@ -1619,6 +1619,10 @@ body {
 .dock .btn-row .btn-ico { font-size: 1.3rem; }
 .choice-grid .choice { min-height: min(148px, 22svh); }
 .choice-grid .choice b { font-size: min(64px, 9svh); }
+/* The drawn pictures of 聽聽看找圖 and 翻牌配對 fit inside the buttons' old height, words under them. */
+.choice-grid .choice { padding: 6px; gap: 2px; }
+.choice-grid .choice img { display: block; width: min(96px, 14svh); height: min(96px, 14svh); object-fit: contain; }
+.flip img { display: block; width: 64px; height: 64px; margin: 0 auto; object-fit: contain; }
 /* 下一題 lines up with 再聽一次 (TY: 畫面按鈕沒對齊), and the question's name stays on one line. */
 .zy .zy-skip { display: inline-flex; margin: 0; }
 .zy-row .zy-skip { flex-direction: row; }

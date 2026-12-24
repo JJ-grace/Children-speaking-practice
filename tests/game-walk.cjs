@@ -102,16 +102,24 @@ const game = () => q('[data-screen="game"]');
   check(await until(() => spoken.includes(ordinal) && spoken.includes(start)), `the pet says 「${ordinal}」 and 「${start}」`);
   check(!q('[data-act="parent"]') && !/做到了/.test(screen()), "no grown-up button");
   if (GAME === "listen") {
-    const rounds = w.BOBO.pets.listenRounds;
-    for (let i = 0; i < rounds.length; i += 1) {
-      await until(() => screen().includes(`第 ${i + 1} / ${rounds.length} 題`));
-      const wrong = [...doc.querySelectorAll('[data-act="hear-pick"]')].find((el) => el.dataset.say !== rounds[i].say);
+    const picks = () => [...doc.querySelectorAll('[data-act="hear-pick"]')];
+    const asked = [];
+    for (let i = 0; i < 3; i += 1) {
+      await until(() => screen().includes(`第 ${i + 1} / 3 題`));
+      const texts = picks().map((el) => el.dataset.say);
+      const word = () => spoken.filter((line) => texts.includes(line)).pop();
+      check(await until(word), `question ${i + 1} says its word: ${texts.join("、")} → ${word()}`);
+      asked.push(word());
+      check(picks().length === 3 && picks().every((el) => /^img\/zhuyin\/.+\.webp$/.test(el.querySelector("img").getAttribute("src"))), "three drawn pictures");
+      const played = () => (JSON.parse(w.localStorage.getItem(`bobo.meta.v1.${kid}`)).played || {}).game || {};
+      check(played()[asked[i]] > 0, "the word is saved as played as soon as it is asked");
       if (i === 0) {
-        click(wrong);
+        click(picks().find((el) => el.dataset.say !== asked[0]));
         check(screen().includes("再聽一次"), "a wrong picture: 再聽一次");
       }
-      click([...doc.querySelectorAll('[data-act="hear-pick"]')].find((el) => el.dataset.say === rounds[i].say));
+      click(picks().find((el) => el.dataset.say === asked[i]));
     }
+    check(new Set(asked).size === 3, `three different words: ${asked.join("、")}`);
   } else if (GAME === "jump") {
     const word = q(".word").textContent;
     heard = () => word;

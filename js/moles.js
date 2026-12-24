@@ -1,9 +1,9 @@
 (function (root, factory) {
-  const api = factory();
+  const api = factory(typeof require === "function" ? require("./played.js") : root.BOBO.played);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.moles = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (played) {
   // 聽音打地鼠, one of the 小遊戲 of 說話練習 (TY, 2026-12-23: 想要有點時間壓力的遊戲, and
   // 有時間的遊戲想盡量用選的 because the phone often hears a child wrong). The pet says a word,
   // three moles pop up holding pictures, and the child taps the right one before they hide.
@@ -98,18 +98,25 @@
     const trains = (group) => swaps.some(([a, b]) => group.sounds.includes(a) && group.sounds.includes(b));
     const near = (group) => group.sounds.some((sound) => focus.has(sound))
       || swaps.some(([a, b]) => group.sounds.includes(a) || group.sounds.includes(b));
-    const first = shuffled(groups.filter(trains), rng);
-    const second = shuffled(groups.filter((group) => !trains(group) && near(group)), rng);
-    const rest = shuffled(groups.filter((group) => !trains(group) && !near(group)), rng);
+    // times: when each word was last played in a small game (played.js). The groups played lately
+    // wait, the ones the child needs most too, so the same few do not come every game.
+    const ids = groups.map((group, index) => String(index));
+    const box = {};
+    groups.forEach((group, index) => { box[index] = Math.max(...group.texts.map((text) => played.when(options.times, text))); });
+    const wait = played.held(ids, box);
+    const ordered = played.order(ids, box, rng);
+    const ready = ordered.filter((id) => !wait.has(id)).map((id) => groups[id]);
+    const first = ready.filter(trains);
+    const second = ready.filter((group) => !trains(group) && near(group));
     const chosen = first.concat(second).slice(0, Math.min(3, count));
-    shuffled(rest.concat(first, second), rng).forEach((group) => {
+    ordered.map((id) => groups[id]).forEach((group) => {
       if (chosen.length < count && !chosen.includes(group)) chosen.push(group);
     });
     // alike(a, b): pictures that look too much alike to stand side by side (zhuyin.lookAlike).
     const clash = options.alike || (() => false);
     return shuffled(chosen, rng).map((group) => {
       const members = group.texts.slice(0, 3).map((text) => byText[text]);
-      const target = members[Math.floor(rng() * members.length)];
+      const target = byText[played.order(members.map((word) => word.text), options.times, rng)[0]];
       const shown = members.slice();
       if (shown.length < 3) {
         const keys = shown.map(picKey);

@@ -1,9 +1,9 @@
 (function (root, factory) {
-  const api = factory();
+  const api = factory(typeof require === "function" ? require("./played.js") : root.BOBO.played);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.english = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (played) {
   // 學英文, for a child whose first language is Chinese and who is only starting English
   // (TY, 2026-12-23: 「英文問問題時 要用中文問，例如where is Y，要說Y在哪裡，請用非母語一開始學英文的
   // 小朋友立場設計流程，目前的太難了」「選哪個字母開頭是這個圖片也太難，小朋友根本還沒學會單字」;
@@ -111,9 +111,11 @@
   }
 
   // The next round: the deck whose turn it is, and the next 3 not met yet in order (A B C,
-  // then D E F …; 1 2 3, then 4 5 6 …). Once all are met, 3 at random, the ones not said yet first.
+  // then D E F …; 1 2 3, then 4 5 6 …). Once all are met, 3 at random, the ones not said yet first; the half asked
+  // most recently (times, see played.js) waits, so a letter that is hard to say does not come
+  // back every round.
   const ROUND = 3;
-  function pickRound(deck, met, known, rng) {
+  function pickRound(deck, met, known, rng, times) {
     const kind = deck === "numbers" ? "numbers" : "letters";
     const pool = kind === "numbers" ? NUMBER_SYMS : LETTERS;
     const seen = new Set(Array.isArray(met) ? met : []);
@@ -121,33 +123,37 @@
     let syms = fresh.slice(0, ROUND);
     if (syms.length < ROUND) {
       const said = new Set(Array.isArray(known) ? known : []);
-      const rest = pool.filter((sym) => !syms.includes(sym));
-      const notSaid = shuffle(rest.filter((sym) => !said.has(sym)), rng);
-      const saidOnes = shuffle(rest.filter((sym) => said.has(sym)), rng);
-      syms = syms.concat(notSaid, saidOnes).slice(0, ROUND);
+      const wait = played.held(pool, times);
+      const rest = played.order(pool, times, rng).filter((sym) => !syms.includes(sym));
+      const ready = rest.filter((sym) => !wait.has(sym));
+      syms = syms.concat(ready.filter((sym) => !said.has(sym)), ready.filter((sym) => said.has(sym)),
+        rest.filter((sym) => wait.has(sym))).slice(0, ROUND);
     }
     return { id: kind, deck: kind, syms };
   }
 
   // 中等 and 困難: one letter, one number and one of either, at random. `fresh` of them are new,
-  // the rest were met before. `avoid` is the round before, so 再玩一次 brings others.
-  function pickMixed(levelId, met, rng, avoid) {
+  // the rest were met before. `avoid` is the round before, so 再玩一次 brings others;
+  // the half of the letters and of the numbers asked most recently waits too.
+  function pickMixed(levelId, met, rng, avoid, times) {
     const level = levelOf(levelId);
     const seen = new Set(Array.isArray(met) ? met : []);
     const last = Array.isArray(avoid) ? avoid : [];
     const every = LETTERS.concat(NUMBER_SYMS);
     const kinds = shuffle([(sym) => !isNumber(sym), isNumber, () => true], rng);
     const syms = [];
+    const wait = new Set([...played.held(LETTERS, times), ...played.held(NUMBER_SYMS, times)]);
     kinds.forEach((fits, index) => {
       const wantNew = index < level.fresh;
-      const pool = shuffle(every.filter((sym) => fits(sym) && !syms.includes(sym) && !last.includes(sym)), rng);
-      syms.push(pool.find((sym) => seen.has(sym) !== wantNew) || pool[0]);
+      const pool = shuffle(every.filter((sym) => fits(sym) && !syms.includes(sym) && !last.includes(sym)), rng)
+        .sort((a, b) => (wait.has(a) ? played.when(times, a) : 0) - (wait.has(b) ? played.when(times, b) : 0));
+      syms.push(pool.find((sym) => seen.has(sym) !== wantNew && !wait.has(sym)) || pool[0]);
     });
     return { id: "mixed", deck: "mixed", syms: shuffle(syms, rng), met: syms.filter((sym) => seen.has(sym)) };
   }
 
-  function nextRound(levelId, deck, met, known, rng, avoid) {
-    return levelOf(levelId).mixed ? pickMixed(levelId, met, rng, avoid) : pickRound(deck, met, known, rng);
+  function nextRound(levelId, deck, met, known, rng, avoid, times) {
+    return levelOf(levelId).mixed ? pickMixed(levelId, met, rng, avoid, times) : pickRound(deck, met, known, rng, times);
   }
 
   // Letters and numbers take turns (簡單).

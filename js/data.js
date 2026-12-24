@@ -516,6 +516,17 @@
     return (host.BOBO && host.BOBO.zhuyin) || null;
   }
 
+  // The pictures of 學台語's words, all everyday things.
+  function taigiPics() {
+    let api = null;
+    if (typeof require === "function") {
+      try { api = require("./taigi.js"); } catch (err) { /* browser: loaded before data.js */ }
+    }
+    const host = typeof globalThis !== "undefined" ? globalThis : {};
+    api = api || (host.BOBO && host.BOBO.taigi);
+    return api ? Object.values(api.DECKS).flatMap((deck) => deck.items.map((entry) => entry.pic)) : [];
+  }
+
   // Picture words that stay in 認識注音 only: colour swatches and number cards (they show a
   // symbol, not a thing), 喔喔 (the rooster's call, for ㄛ), 兒子 (a mother holding her son) and
   // the family portrait whose ringed person is 媽媽、弟弟、妹妹 or 奶奶.
@@ -538,6 +549,17 @@
     "universe", "germs", "dust", "wrinkles", "freckles", "fingerprint", "footprints", "shadow",
     "checkered",
   ]);
+
+  // The small games show a word beside two others, so a word for a whole kind of thing (早餐 beside
+  // 吐司, 玩具 beside 積木) would have two right pictures.
+  const NOT_FOR_GAMES = new Set(["早餐", "水果", "飲料", "餐具", "文具", "樂器", "衣服", "玩具", "昆蟲", "商店", "工具", "雜草"]);
+  // Words a 4–6 year old knows well (everyday: true) are the hand-made bank's, 學台語's and these;
+  // 簡單 and 中等 keep to them, so the listening game is not about 雉雞 or 銼刀.
+  const EVERYDAY_MORE = new Set(["冰淇淋", "布丁", "餅乾", "書包", "杯子", "被子", "葉子", "貼紙", "電風扇", "摩天輪", "漢堡", "薯條",
+    "巧克力", "甜甜圈", "禮物", "機器人", "洗衣機", "溜滑梯", "鞦韆", "消防員", "救火車", "筷子", "手機", "手電筒", "雪人", "企鵝",
+    "熊貓", "北極熊", "河馬", "無尾熊", "披薩", "壽司", "娃娃", "眼鏡", "吸管", "牙膏", "沙灘", "水桶", "水壺", "背包", "糖葫蘆", "爆米花"]);
+  // Every drawn picture word a child can name, for 聽聽看找圖 and 翻牌配對 (js/word-games.js).
+  const gameWords = [];
 
   const INITIAL_FOCUS = {
     ㄅ: ["bpm", "b", "b-p"], ㄆ: ["bpm", "p", "p-b"], ㄇ: ["bpm", "m", ""], ㄈ: ["bpm", "f", "f-b"],
@@ -577,6 +599,7 @@
     const list = (api && api.WORDS) || [];
     const haveText = new Set(words.map((item) => item.text));
     const haveKeyword = new Set(expression.map((item) => item.keyword));
+    const known = new Set(Array.from(haveText).concat(taigiPics()));
     list.forEach((entry) => {
       if (!entry || !entry.key || !entry.word || PICTURE_ONLY_ZHUYIN.has(entry.key)) return;
       const syllables = spellSyllables(entry.word, entry.spell);
@@ -588,6 +611,9 @@
       const difficulty = syllables.length >= 3 ? 2 : 1;
       const pic = `zhuyin/${entry.pic}`;
       const shade = tint[group] || "#F8E3B0";
+      if (!NOT_FOR_NAMING.has(entry.key) && !NOT_FOR_GAMES.has(entry.word)) {
+        gameWords.push({ text: entry.word, pic, syllables, everyday: known.has(entry.word) || known.has(entry.pic) || EVERYDAY_MORE.has(entry.word) });
+      }
       if (!haveText.has(entry.word)) {
         haveText.add(entry.word);
         words.push({
@@ -709,6 +735,7 @@
     ],
     groups,
     words,
+    gameWords,
     wordsById,
     comprehension,
     comprehensionById,

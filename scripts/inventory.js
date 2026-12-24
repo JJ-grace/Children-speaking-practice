@@ -138,10 +138,7 @@ eggs.allLines().forEach((text) => add(text));
 require("../js/sticker-book.js").allLines().forEach((text) => add(text));
 capsule.items.forEach((item) => add(`開出了${item.name}。`));
 pets.foods.forEach((food) => add(food.text));
-pets.listenRounds.forEach((round) => {
-  add(round.say);
-  round.wrong.forEach((item) => add(item.say));
-});
+data.gameWords.forEach((word) => add(word.text));
 
 data.comprehension.forEach((item) => add(item.speak));
 data.expression.forEach((item) => {

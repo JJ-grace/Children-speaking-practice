@@ -453,6 +453,29 @@ test("the same child learns on two devices: 注音、英文、台語 lists are p
   }
 });
 
+test("two devices: when a word was last asked is the later time of the two, word by word", async () => {
+  const server = fakeServer();
+  const a = device(server);
+  const kid = addKid(a, "小明", 0);
+  const code = await a.sync.create();
+  const b = device(server);
+  await b.sync.join(code, {});
+  a.store.setActive(kid.id);
+  a.store.saveMeta(Object.assign(a.store.loadMeta(), { played: { taigi: { 弓蕉: 100, 檨仔: 300 }, game: { 湯: 5 } } }));
+  b.store.setActive(kid.id);
+  b.store.saveMeta(Object.assign(b.store.loadMeta(), { played: { taigi: { 弓蕉: 200, 檨仔: 250 }, zhuyin: { ㄅ: 7 } } }));
+  await a.sync.syncNow();
+  await b.sync.syncNow();
+  await a.sync.syncNow();
+  for (const dev of [a, b]) {
+    dev.store.setActive(kid.id);
+    assert.deepEqual(dev.store.loadMeta().played, { taigi: { 弓蕉: 200, 檨仔: 300 }, game: { 湯: 5 }, zhuyin: { ㄅ: 7 } });
+  }
+  const calls = server.calls;
+  await a.sync.syncNow();
+  assert.equal(server.calls, calls + 1, "nothing left to send: one small read");
+});
+
 test("reading the settings keeps every unit's record, 學台語's too", () => {
   const store = createStore(memoryBox());
   store.ensureProfiles();
