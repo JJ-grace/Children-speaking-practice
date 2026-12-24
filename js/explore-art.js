@@ -51,8 +51,10 @@
     const n = Math.max(2, Math.floor(w / 28));
     const half = (w / n - 6 / n) / 4;
     const wave = `M${x + 3} ${round(top)}${` q${round(half)} ${round(-Math.min(6, h * 0.05))} ${round(half * 2)} 0 t${round(half * 2)} 0`.repeat(n)}`;
-    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="#fbfdff"/>${inner || ""}`
-      + `<path d="${wave} V${y + h - 12} a10 10 0 0 1 -10 10 H${x + 13} a10 10 0 0 1 -10 -10Z" fill="#8fc9ee" opacity=".55"/><path d="${wave}" stroke="#5aa9dc" stroke-width="2.4" fill="none"/>`
+    // What is in the water keeps its colour: most of the blue is behind it.
+    const water = (opacity) => `<path d="${wave} V${y + h - 12} a10 10 0 0 1 -10 10 H${x + 13} a10 10 0 0 1 -10 -10Z" fill="#8fc9ee" opacity="${opacity}"/>`;
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="#fbfdff"/>${water(0.5)}${inner || ""}${water(0.18)}`
+      + `<path d="${wave}" stroke="#5aa9dc" stroke-width="2.4" fill="none"/>`
       + `<path d="M${x} ${y} V${y + h - 14} a14 14 0 0 0 14 14 H${x + w - 14} a14 14 0 0 0 14 -14 V${y}" fill="none" stroke="${LINE}" stroke-width="3" stroke-linecap="round"/>`;
   }
   function melon(x, y, s) {
@@ -75,7 +77,8 @@
   const CLIP = "M-20 -9 H16 a9 9 0 0 1 0 18 H-18 a6 6 0 0 1 0 -12 H14";
   const clip = (x, y, s, turn) => at(x, y, s, `<path d="${CLIP}" fill="none" stroke="${LINE}" stroke-width="6.5" stroke-linecap="round"/><path d="${CLIP}" fill="none" stroke="#b9c3d0" stroke-width="3.4" stroke-linecap="round"/>`, turn);
   const coin = (x, y, s) => at(x, y, s, `<circle r="25" fill="#cfd6de" ${pen(2.6)}/><circle r="19" fill="none" stroke="#aab4bf" stroke-width="2.5"/><path d="M-10 -5 l5 -4 V9" fill="none" stroke="#6d7884" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="6" cy="0" rx="5.5" ry="8.5" fill="none" stroke="#6d7884" stroke-width="4"/>`);
-  const foil = (x, y, s) => at(x, y, s, `<path d="M-28 -14 L-12 -22 L4 -17 L22 -23 L29 -4 L24 16 L8 22 L-9 18 L-25 21 L-31 3Z" fill="#dfe5ec" ${pen(2.6)}/><path d="M-12 -22 L-5 -2 L-31 3 M-5 -2 L8 22 M-5 -2 L22 -23 M-5 -2 L24 16" stroke="#aab4bf" stroke-width="2.2" fill="none"/>`);
+  // A roll of kitchen foil with the end pulled out.
+  const foil = (x, y, s) => at(x, y, s, `<path d="M-22 -8 H24 L31 26 L22 22 L13 27 L3 22 L-7 27 L-16 22 L-25 26Z" fill="#e9eef4" ${pen(2.4)}/><path d="M-12 -2 L-15 16 M2 0 L4 15 M15 -2 L20 14" stroke="#b4bfcb" stroke-width="2.6" stroke-linecap="round"/><rect x="-28" y="-26" width="56" height="20" rx="10" fill="#cfd8e2" ${pen(2.4)}/><path d="M-16 -20 H14" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/><ellipse cx="23" cy="-16" rx="6" ry="10" fill="#e0b98a" ${pen(2.2)}/><ellipse cx="23" cy="-16" rx="2" ry="4" fill="#8b6246"/>`);
   const magnet = (x, y, s, turn) => at(x, y, s, `<path d="M-26 26 V-4 a26 26 0 0 1 52 0 V26 H11 V-4 a11 11 0 0 0 -22 0 V26Z" fill="${RED}" ${pen(2.8)}/><path d="M-26 14 H-11 V26 H-26Z M11 14 H26 V26 H11Z" fill="#dfe5ec" ${pen(2.8)}/>`, turn);
   function bar(x, y, w, h, flip) {
     const [left, right] = flip ? [RED, "#8fc3ea"] : ["#8fc3ea", RED];
@@ -163,7 +166,9 @@
   };
   function tadpole(x, y, s, front, back, tailLong) {
     const tail = tailLong || 1;
-    const leg = (dir, x0, k) => `<path d="M${x0} ${round(k * 13)} l${dir * 9} ${round(k * 13)} l${-dir * 9} ${round(k * 8)} m0 0 l${dir * 2} ${round(k * 7)} m${-dir * 2} ${round(-k * 7)} l${-dir * 8} ${round(k * 3)}" stroke="#4a4f45" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+    // Green and thick, so a child sees at once which legs are there.
+    const legPath = (dir, x0, k) => `M${x0} ${round(k * 13)} l${dir * 11} ${round(k * 15)} l${-dir * 11} ${round(k * 10)} l${dir * 3} ${round(k * 8)} m${-dir * 3} ${round(-k * 8)} l${-dir * 10} ${round(k * 3)}`;
+    const leg = (dir, x0, k) => `<path d="${legPath(dir, x0, k)}" stroke="${LINE}" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="${legPath(dir, x0, k)}" stroke="#7fcf5f" stroke-width="6.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
     let out = `<path d="M-16 0 C-34 -14 ${-50 * tail} 10 ${-66 * tail} -4 C${-52 * tail} 20 -34 16 -16 9Z" fill="#7d857a" ${pen()}/>`;
     if (back) out = leg(1, -14, 1) + leg(1, -14, -1) + out;
     if (front) out += leg(1, 13, 0.85) + leg(1, 13, -0.85);
@@ -267,6 +272,18 @@
   // A used paper tissue: creased, with stains.
   const usedTissue = (x, y, s) => at(x, y, s, `<path d="M-30 -24 Q-20 -31 -10 -25 T10 -26 T31 -24 Q26 -12 31 -2 T30 24 Q20 30 9 25 T-11 27 T-31 23 Q-26 11 -31 1 T-30 -24Z" fill="#fff" ${pen()}/><path d="M31 24 L12 25 Q18 14 30 8Z" fill="#efe7db" ${pen(2)}/>${[-24, -16, -8, 0, 8, 16, 24].map((a) => [-18, -10, -2, 6, 14].map((b) => (a > 10 && b > 8 ? "" : `<circle cx="${a}" cy="${b}" r="1.3" fill="#d8cdbd"/>`)).join("")).join("")}`
     + '<path d="M-24 -4 Q-10 -10 2 -3 M-4 14 Q8 6 24 -4" stroke="#d8cdbd" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M-16 -8 q5 -10 15 -5 q11 -2 10 8 q-3 9 -13 6 q-13 3 -12 -9z" fill="#c99a5b" opacity=".75"/><circle cx="-15" cy="12" r="4" fill="#c99a5b" opacity=".6"/><circle cx="17" cy="-13" r="3" fill="#c99a5b" opacity=".6"/>', -8);
+  // Three bags a child tells apart by what they are made of (TY: 「這個題目看不出哪一個是布袋」): soft
+  // blue cloth with flowers and long hanging straps, stiff brown paper with a zigzag edge, and
+  // thin see-through plastic with knotted ears.
+  const redApple = (x, y, s) => at(x, y, s, `<circle r="13" fill="${RED}" ${pen(2.4)}/><path d="M0 -12 q1 -7 6 -9" ${pen(2.6)} fill="none"/><path d="M-6 -5 q2 -4 5 -4" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/>`);
+  const petals = (x, y, s) => at(x, y, s, `${[0, 72, 144, 216, 288].map((a) => `<circle cx="0" cy="-5" r="4" fill="#fff" transform="rotate(${a})"/>`).join("")}<circle r="3" fill="#f6c453"/>`);
+  const BAG = {
+    tote: (x, y, s) => at(x, y, s, `<path d="M-20 -14 C-22 -56 22 -58 20 -14" fill="none" stroke="${LINE}" stroke-width="10" stroke-linecap="round"/><path d="M-20 -14 C-22 -56 22 -58 20 -14" fill="none" stroke="#3f7cc4" stroke-width="5.5" stroke-linecap="round"/>${redApple(-9, -16, 0.85)}${redApple(11, -17, 0.85)}`
+      + `<path d="M-33 -12 Q-16 -3 0 -9 Q17 -3 33 -12 C36 4 45 20 40 36 Q34 48 16 45 Q0 50 -17 45 Q-36 48 -41 35 C-45 18 -36 4 -33 -12Z" fill="#6aa8e8" ${pen(2.8)}/><path d="M-24 -4 q-4 14 1 24 M23 -3 q5 12 0 25 M8 26 l-3 12" stroke="#3f7cc4" stroke-width="2.6" fill="none" stroke-linecap="round"/>${petals(-22, 26, 1)}${petals(4, 10, 1.15)}${petals(25, 30, 0.95)}`
+      + [-20, 20].map((a) => `<rect x="${a - 5}" y="-14" width="10" height="20" rx="3" fill="#3f7cc4" ${pen(2.2)}/>`).join("")),
+    paper: (x, y, s) => at(x, y, s, `${redApple(-10, -30, 0.85)}${redApple(11, -31, 0.85)}<path d="M-30 -30 l6 6 6 -6 6 6 6 -6 6 6 6 -6 6 6 6 -6 6 6 6 -6 V46 H-30Z" fill="#d3a068" ${pen(2.8)}/><path d="M18 -18 V46 M18 24 L30 46 M18 24 L30 8" stroke="#a87542" stroke-width="2.4" fill="none"/><path d="M-22 -8 l8 5 -6 7 M-4 10 l8 -5 5 8 M-20 30 l9 -6 7 8" stroke="#b9854f" stroke-width="2.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`),
+    plastic: (x, y, s) => at(x, y, s, `${redApple(-12, 26, 0.95)}${redApple(13, 27, 0.95)}${redApple(0, 7, 0.95)}<path d="M-8 -18 C-38 -4 -40 44 -22 45 Q0 50 22 45 C40 44 38 -4 8 -18Z" fill="#e8f6fd" opacity=".55"/><path d="M-8 -18 C-38 -4 -40 44 -22 45 Q0 50 22 45 C40 44 38 -4 8 -18Z" fill="none" stroke="#7fb4d6" stroke-width="3" stroke-linejoin="round"/><path d="M-5 -18 C-12 -44 -30 -44 -28 -30 C-26 -22 -14 -18 -5 -18Z M5 -18 C12 -44 30 -44 28 -30 C26 -22 14 -18 5 -18Z" fill="#f4fbfe" stroke="#7fb4d6" stroke-width="3" stroke-linejoin="round"/><rect x="-9" y="-24" width="18" height="11" rx="5" fill="#d3ecf8" stroke="#7fb4d6" stroke-width="3"/><path d="M-24 6 q-5 14 -1 26 M20 -2 q5 8 6 16" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>`),
+  };
   const lawn = '<rect x="-50" y="30" width="100" height="24" rx="8" fill="#d6ecc6"/>';
   const wetPot = (x, y, s) => at(x, y, s, `<path d="M-46 42 H46 L38 58 H-38Z" fill="#c9784f" ${pen(2.6)}/><ellipse cy="42" rx="46" ry="10" fill="#8fc9ee" ${pen()}/>${pic("potted-plant", 0, -6, 94)}<path d="M-46 42 A46 10 0 0 0 46 42" fill="#8fc9ee" opacity=".8"/><path d="M-46 42 A46 10 0 0 0 46 42" fill="none" ${pen()}/>`);
   const larvae = (x, y) => [[-34, 2], [-8, 6], [16, 2]].map(([a, b]) => `<path d="M${x + a} ${y + b} q5 -6 9 0 t9 0" stroke="#4a3a2e" stroke-width="3.4" fill="none" stroke-linecap="round"/><circle cx="${x + a}" cy="${y + b}" r="3" fill="#4a3a2e"/>`).join("");
@@ -427,8 +444,14 @@
     },
     lost: {
       stage: () => pic("department-store", 98, 212, 136) + pic("crying", 214, 226, 96) + `<path d="M262 186 a34 26 0 1 1 30 22 l-14 12 2 -14 a30 26 0 0 1 -18 -20z" fill="#fff" ${pen(2.2)}/>` + pic("mom", 292, 178, 44),
-      guess: { escalator: () => pic("escalator", 14, -6, 76) + pic("running-fast", -16, 20, 64), clerk: () => pic("shop-clerk", 15, -14, 72) + pic("boy", -26, 22, 68), stranger: () => stranger(-14, -6, 0.86) + pic("boy", 28, 18, 64) },
-      reveal: () => pic("boy", 84, 84, 104) + pic("shop-clerk", 186, 72, 106) + move("ex-show", arrow(296, 80, 250, 80), 0.6) + move("ex-slide", pic("mom", 322, 76, 60), 0.6, 60),
+      // What the child does has to be plain: asks the clerk, runs off alone, goes away with a stranger
+      // (TY: 「這題的三個選項 看不出來哪個是站在原地」).
+      guess: {
+        escalator: () => pic("escalator", 8, 10, 104) + pic("running-fast", 6, -18, 62) + arrow(-40, 4, -22, -26, 4),
+        clerk: () => `${pic("shop-clerk", 14, 12, 84)}${kid(-32, 18, 0.72, "stand")}${twice("M-26 32 L-12 24", SKIN, 8, 4.4)}${at(8, 0, 0.92, `<path d="M-46 -64 h40 a8 8 0 0 1 8 8 v22 a8 8 0 0 1 -8 8 h-14 l-10 12 0 -12 h-16 a8 8 0 0 1 -8 -8 v-22 a8 8 0 0 1 8 -8z" fill="#fff" ${pen(2.2)}/>${pic("mom", -26, -45, 32)}`)}`,
+        stranger: () => stranger(12, -8, 0.86) + kid(-28, 14, 0.72, "stand", WORRY) + twice("M-20 28 L-3 14", SKIN, 8, 4.4) + twice("M-3 -4 L-3 14", "#8a93a5", 9, 5) + arrow(36, 40, 50, 40, 4),
+      },
+      reveal: () => kid(76, 74, 1.1, "stand") + twice("M86 94 L104 84", SKIN, 10, 5.5) + at(112, 26, 1, `<path d="M-30 -22 h40 a8 8 0 0 1 8 8 v20 a8 8 0 0 1 -8 8 h-24 l-10 9 1 -9 h-7 a8 8 0 0 1 -8 -8 v-20 a8 8 0 0 1 8 -8z" fill="#fff" ${pen(2.2)}/>${pic("mom", -10, -4, 32)}`) + pic("shop-clerk", 190, 82, 110) + move("ex-show", arrow(296, 80, 250, 80), 0.6) + move("ex-slide", pic("mom", 322, 76, 60), 0.6, 60),
     },
     rice: {
       guess: { plant: () => RICE.plant(0, 0, 1.25), husk: () => RICE.husk(0, 0, 1.25), rice: () => RICE.rice(0, 0, 1.25), bowl: () => RICE.bowl(0, 0, 1.25) },
@@ -464,8 +487,8 @@
     },
     bags: {
       stage: () => pic("market", 104, 214, 140) + arrow(182, 214, 206, 214) + pic("apple", 244, 226, 62) + pic("apple", 304, 226, 62) + pic("apple", 274, 186, 62),
-      guess: { plastic: () => pic("plastic-bag", 0, 0, 100), tote: () => pic("canvas-tote", 0, 0, 100), paper: () => pic("paper-bag", 0, 0, 100) },
-      reveal: () => pic("house", 62, 84, 84) + pic("market", 312, 82, 92) + move("ex-pop", pic("canvas-tote", 187, 78, 116), 0.2) + move("ex-show", `<path d="M92 34 Q187 -14 276 30" stroke="${GOLD}" stroke-width="5" fill="none" stroke-linecap="round"/>${arrow(272, 27, 280, 33)}`, 0.8) + move("ex-show", `<path d="M276 134 Q187 156 98 134" stroke="${GOLD}" stroke-width="5" fill="none" stroke-linecap="round"/>${arrow(103, 136, 94, 132)}`, 1.6),
+      guess: { plastic: () => BAG.plastic(0, 0, 1.08), tote: () => BAG.tote(0, 3, 1.08), paper: () => BAG.paper(0, -2, 1.12) },
+      reveal: () => pic("house", 62, 84, 84) + pic("market", 312, 82, 92) + move("ex-pop", BAG.tote(187, 80, 1.15), 0.2) + move("ex-show", `<path d="M92 34 Q187 -14 276 30" stroke="${GOLD}" stroke-width="5" fill="none" stroke-linecap="round"/>${arrow(272, 27, 280, 33)}`, 0.8) + move("ex-show", `<path d="M276 134 Q187 156 98 134" stroke="${GOLD}" stroke-width="5" fill="none" stroke-linecap="round"/>${arrow(103, 136, 94, 132)}`, 1.6),
     },
     hot: {
       stage: () => ground(248) + pic("sun", 86, 192, 100) + dizzyKid(214, 204, 1.16),
@@ -474,7 +497,7 @@
         play: () => lawn + pic("sun", -28, -36, 44) + kid(-12, -4, 0.8, "stand") + pic("soccer-ball", 28, 32, 34),
         shade: () => lawn + bigTree(20, 42, 0.84) + kid(-22, 3, 0.8, "sit"),
       },
-      reveal: () => ground(108) + bigTree(206, 122, 1.12) + move("ex-slide", kid(142, 78, 1, "sit"), 0.2, -60) + pic("electric-fan", 62, 74, 92) + move("ex-pop", pic("water-bottle", 292, 86, 74), 1.3),
+      reveal: () => ground(108) + bigTree(206, 122, 1.12) + move("ex-slide", kid(142, 78, 1, "sit"), 0.2, -60) + move("ex-gust", '<path d="M36 52 h40 q12 0 9 -11 M28 78 h52 q12 0 9 11" stroke="#6bb3e0" stroke-width="4" fill="none" stroke-linecap="round"/>', 0.4, -30) + move("ex-pop", pic("water-bottle", 296, 86, 80), 1.3),
     },
     mosquito: {
       stage: () => pic("dark-cloud", 84, 206, 100) + pic("mosquito", 194, 214, 116) + arrow(262, 214, 282, 214) + question(290, 180, 56, 62),
