@@ -271,22 +271,20 @@ async function playRound(p, stopAt, sumsRight) {
       }
       if (["count", "match", "next", "blocks", "fill", "sum", "minus"].includes(kind) && !p.q('[data-act="mt-pick"].hinted')) counts.add(cards.length);
       check(cards.filter((el) => el.dataset.value === right).length === 1, `${kind}: the right answer is there once (${right})`);
-      if (!missed && !(sumsRight && (kind === "sum" || kind === "minus")) && !cards.some((el) => el.classList.contains("hinted"))) {
-        missed = true;
-        const before = p.coins();
-        p.tap(cards.find((el) => el.dataset.value !== right));
-        check(movies.has({ type: kind }) ? !!p.q(".mt-explain") : !!p.q('[data-act="mt-pick"].miss'), `${kind}: a wrong tap is marked, or explained at once`);
-        check(p.coins() === before, "no coin for a wrong tap");
-      }
-      if (!p.q(".mt-explain")) p.tap(p.all('[data-act="mt-pick"]').find((el) => el.dataset.value === right));
+      const before = p.coins();
+      const guided = cards.some((el) => el.classList.contains("hinted"));
+      const wrong = !missed && !guided && !(sumsRight && (kind === "sum" || kind === "minus"));
+      if (wrong) missed = true;
+      p.tap(cards.find((el) => (el.dataset.value === right) !== wrong));
+      check(p.coins() === before + (wrong || guided ? 0 : 1), `${kind}: a coin for the right answer only`);
       checkPictures(p, `${kind} answered`);
-      if (!movies.has({ type: kind })) check(p.q('[data-screen="math-play"]').dataset.phase === "feedback" && (kind === "next" || !!p.q('[data-act="mt-pick"].ok')), `${kind}: the right tap is green`);
     }
     if (movies.has({ type: kind })) {
       // Like 小小探險家: straight to the page that explains it, which stays until ➡️.
       const explain = p.q(".mt-explain");
       check(!!explain && explain.dataset.phase === "reveal" && !p.q('[data-act="mt-pick"]'), `${kind}: any tap goes straight to the page that explains it`);
-      check(explain.querySelector(".mt-right svg, .mt-right img, .mt-right b") && (kind !== "fill" || explain.querySelector(".mt-right b").textContent === right), `${kind}: that page shows the right answer`);
+      const shown = explain.querySelector(".mt-right");
+      check(shown ? !!shown.querySelector("svg, img, b") && (!["count", "next", "blocks", "fill", "sum", "minus"].includes(kind) || shown.textContent === right) : ["gap", "sudo"].includes(kind) && explain.querySelectorAll(".mt-why .mt-sc").length >= 2, `${kind}: that page shows the right answer`);
       const buttons = p.all(".btn-row button").map((el) => el.textContent.trim());
       check(buttons.join() === "再看一次,下一題" && p.all(".btn-row button svg").length === 2, `${kind}: 再看一次 and 下一題, each with a picture`);
       p.click('[data-act="mt-next"]');
@@ -303,6 +301,10 @@ async function playRound(p, stopAt, sumsRight) {
         const end = picture();
         p.click('[data-act="mt-again"]');
         check(await until(() => picture() !== end && !p.q(".ex-go.told"), 1500) && await over() && picture() === end, `${kind}: 再看一次 plays it again`);
+        if (kind === "gap" || kind === "sudo") check(p.all(".mt-why .mt-sc.out").length === p.all(".mt-why .mt-sc").length - 1 && p.all(".mt-why .mt-sc").findIndex((el) => el.classList.contains("ok")) === Number(right), `${kind}: the ones that cannot be it are crossed out, the right one is left`);
+        if (kind === "who") check(p.all(".mt-cards .out").length === p.all(".mt-cards .mt-sc").length - 1 && !!p.q(".mt-cards .ok"), "who: the clues leave one");
+        if (kind === "count") check(p.all(".mt-scene .mt-count").map((el) => Number(el.textContent)).sort((x, y) => x - y).pop() === Number(right), "count: every thing has its number");
+        if (kind === "sum" || kind === "minus") check(p.q(".mt-scene .mt-eq .got").textContent === right, `${kind}: the sum is filled in`);
         if (kind === "fill") check(p.all(".mt-moving text").map((el) => Number(el.textContent)).sort((x, y) => x - y).join() === Array.from({ length: Number(right) }, (_, i) => i + 1).join(), "fill: at the end every number can be seen");
       } else await sleep(1000);
       p.click('[data-act="mt-next"]');

@@ -67,6 +67,13 @@
     sudoCol: "直的這一排已經有了。",
     sudoRight: "這樣就都不一樣了！",
     turnedOver: "這一個翻過來了，不是用轉的。",
+    // 缺一塊: what the row and the column of the gap have in common, said while they light up.
+    rowColor: "橫的這排，顏色都一樣。",
+    colShape: "直的這排，形狀都一樣。",
+    rowMany: "橫的這排，都一樣多。",
+    colThing: "直的這排，東西都一樣。",
+    rowTwo: "橫的這排，全部都不一樣。",
+    colTwo: "直的這排，也全部都不一樣。",
   };
   const missingLine = (n) => `還缺${zhOf(n)}塊。`;
   const glow = base.LINES.glow;
@@ -365,6 +372,16 @@
     if (step.key === "fill") return [base.LINES.countAgain].concat(ask(step));
     return (step.key === "line" ? [] : [lookAgain]).concat(ask(step));
   }
+  // Why the answer fits: a line for the row of the gap and one for its column, null for none.
+  function why(step) {
+    if (step.key === "gap") {
+      if (step.two) return [LINES.rowTwo, LINES.colTwo];
+      return step.cells[0].k === "shape" ? [LINES.rowColor, LINES.colShape] : [LINES.rowMany, LINES.colThing];
+    }
+    if (step.key !== "sudo") return [];
+    const there = (near) => step.options.some((option) => step.cells.some((cell, i) => cell && i !== step.at && near(i) === near(step.at) && same(cell, option)));
+    return [there((i) => Math.floor(i / step.size)) ? LINES.sudoRow : null, there((i) => i % step.size) ? LINES.sudoCol : null];
+  }
   // The answer is shown: a box is taken apart and the missing blocks are counted.
   function show(step) {
     // Counted while they are put in, one after another.
@@ -384,7 +401,7 @@
 
   return Object.assign({}, base, {
     HARD: IDEAS, IDEAS: base.IDEAS.concat(IDEAS), KEYS: base.KEYS.concat(KEYS), HARD_LINES: LINES, LINE_ASK,
-    make, ask, prompt, answer, miss, show, lines, pics: () => Array.from(new Set(base.pics().concat(NAMES))),
+    make, ask, prompt, answer, miss, show, why, lines, pics: () => Array.from(new Set(base.pics().concat(NAMES))),
     lineClue: clueLine, orders, holds, flipped, makeMirror, makeTwoRules,
   });
 });

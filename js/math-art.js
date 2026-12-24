@@ -77,15 +77,18 @@
   }
 
   // Things of 長短: every picture is as wide as the longest, the thing starts at the left.
-  function long(art, size, colorIndex) {
+  // at, line: a dashed line at the end of the one that is meant (at, 0 to 1 of the longest), as far
+  // drawn as line says (0 to 1); js/math-show.js.
+  const mark = (path, line) => (line ? `<path d="${path}" fill="none" stroke="#e0662f" stroke-width="5" stroke-dasharray="9 7" stroke-linecap="round" opacity="${two(line)}"/>` : "");
+  function long(art, size, colorIndex, at, line) {
     const draw = LONG_ART[art] || LONG_ART.pencil;
-    return `<svg class="mt-art mt-long" viewBox="0 0 ${LONG.w} ${LONG.h}" aria-hidden="true" focusable="false">${draw(Math.round(size * (LONG.w - 4)), color(colorIndex))}</svg>`;
+    return `<svg class="mt-art mt-long" viewBox="0 0 ${LONG.w} ${LONG.h}" aria-hidden="true" focusable="false">${draw(Math.round(size * (LONG.w - 4)), color(colorIndex))}${mark(`M${Math.round((at || 0) * (LONG.w - 4)) + 1} -16 V${LONG.h + 16}`, line)}</svg>`;
   }
 
   // Things of 高矮: every picture is as high as the tallest, the thing stands on the ground.
-  function tall(art, size, colorIndex) {
+  function tall(art, size, colorIndex, at, line) {
     const draw = TALL_ART[art] || TALL_ART.flower;
-    return `<svg class="mt-art mt-tall" viewBox="0 0 ${TALL.w} ${TALL.h}" aria-hidden="true" focusable="false">${draw(Math.round(size * (GROUND - 4)), color(colorIndex))}<path d="M6 ${GROUND + 2} H${TALL.w - 6}" stroke="#c98d5b" stroke-width="6" stroke-linecap="round"/></svg>`;
+    return `<svg class="mt-art mt-tall" viewBox="0 0 ${TALL.w} ${TALL.h}" aria-hidden="true" focusable="false">${draw(Math.round(size * (GROUND - 4)), color(colorIndex))}<path d="M6 ${GROUND + 2} H${TALL.w - 6}" stroke="#c98d5b" stroke-width="6" stroke-linecap="round"/>${mark(`M-10 ${GROUND - Math.round((at || 0) * (GROUND - 4))} H${TALL.w + 10}`, line)}</svg>`;
   }
 
   // An empty plate; the things on it are pictures laid over it.
@@ -94,7 +97,7 @@
   }
 
   // ---------- the logic questions (js/logic.js) ----------
-  const FILL = { red: "#f48f9b", blue: "#8fc3ea", yellow: "#f6c453", green: "#9fd48d" };
+  const FILL = { red: "#f48f9b", blue: "#8fc3ea", yellow: "#f6c453", green: "#9fd48d", gray: "#ddd2c4" };
   const SHAPE = {
     circle: `<circle cx="50" cy="50" r="40"`,
     square: `<rect x="13" y="13" width="74" height="74" rx="9"`,
@@ -109,6 +112,8 @@
   }
 
   // A piece made of squares. Every piece is drawn at one scale (box squares across).
+  // A colour by itself (two rules in one row).
+  const dab = (fill) => `<svg class="mt-art mt-dab" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path d="M22 50 C16 22 50 10 68 24 C92 26 92 60 78 74 C62 96 28 88 22 50 Z" fill="${FILL[fill]}" ${pen(4)}/></svg>`;
   function piece(cells, fill, box) {
     const size = 20;
     const across = box || 4;
@@ -311,6 +316,34 @@
   }
 
   // 從上面看: the floor squares with the colour of the block on top, the corner at the top.
+  // 數積木 explained: open slides the layers from the pile to side by side (apart), count is how
+  // many have their number, in the order of apart.
+  function pileOpen(heights, now) {
+    const { open, count } = Object.assign({ open: 0, count: 0 }, now);
+    const nx = heights.length;
+    const ny = heights[0].length;
+    const high = highest(heights);
+    const wide = (nx + ny) * A + 16;
+    const layers = [];
+    let n = 0;
+    for (let z = high - 1; z >= 0; z -= 1) {
+      let layer = "";
+      for (let s = 0; s < nx + ny; s += 1) {
+        for (let x = 0; x < nx; x += 1) {
+          const y = s - x;
+          if (y < 0 || y >= ny || heights[x][y] <= z) continue;
+          n += 1;
+          layer += block(x, y, z, n <= count ? String(n) : "");
+        }
+      }
+      layers.unshift(`<g transform="translate(${two((high - 1 - z) * wide * open)} ${two(z * A * open)})">${layer}</g>`);
+    }
+    const up = (high + 0.35) * A;
+    const deep = ((nx + ny) * A) / 2;
+    const mix = (from, to) => two(from + (to - from) * open);
+    const room = open < 1 ? `<g opacity="${two(1 - open)}">${corner(nx, ny, high)}</g>` : "";
+    return frame(room + layers.join(""), -ny * A, mix(-up, -A), mix((nx + ny) * A, high * wide - 16), mix(up + deep, A + deep));
+  }
   function topView(tops) {
     const nx = tops.length;
     const ny = tops[0].length;
@@ -340,6 +373,13 @@
   // Paper with holes, a fold line down the middle. folded: the left half lies on the right one.
   const HOLE_AT = (x, y) => [14 + x * 24, 14 + y * 24];
   const HOLE = (x, y) => `<circle cx="${HOLE_AT(x, y)[0]}" cy="${HOLE_AT(x, y)[1]}" r="7.5" fill="#f7efe3" ${pen(2.4)}/>`;
+  // 疊起來 explained: the two sheets slide onto each other (join, 0 to 1).
+  function overFrom(a, b, join) {
+    const inner = (cells) => sheet(cells).replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
+    const plus = join < 1 ? `<path d="M120 38 v24 M108 50 h24" stroke="#d9921a" stroke-width="5" stroke-linecap="round" opacity="${two(Math.max(0, 1 - join * 3))}"/>` : "";
+    const above = inner(b).replace(/^<rect[^>]*>/, `<rect x="3" y="3" width="94" height="94" rx="9" fill="#fff" fill-opacity="${two(1 - join)}" stroke="#c9b59c" stroke-width="3"/>`);
+    return `<svg class="mt-art mt-sheets" viewBox="0 0 240 100" aria-hidden="true" focusable="false"><g transform="translate(${two(70 * join)} 0)">${inner(a)}</g>${plus}<g transform="translate(${two(140 - 70 * join)} 0)">${above}</g></svg>`;
+  }
   function paper(holes, folded) {
     const sheetOf = (x, w) => `<rect x="${x}" y="2" width="${w}" height="96" rx="5" fill="#8fc3ea" ${pen(2.6)}/>`;
     if (!folded) return `<svg class="mt-art mt-paper" viewBox="0 0 100 100" aria-hidden="true" focusable="false">${sheetOf(2, 96)}<path d="M50 4 V96" stroke="#fff" stroke-width="2.4" stroke-dasharray="6 5"/>${holes.map(([x, y]) => HOLE(x, y)).join("")}</svg>`;
@@ -369,9 +409,10 @@
     const fold = `<path d="M50 4 V96" stroke="#fff" stroke-width="2.4" stroke-dasharray="6 5"/>`;
     return `<svg class="mt-art mt-paper" viewBox="0 0 100 100" style="overflow:visible" aria-hidden="true" focusable="false">${half}${flap}${open >= 0.5 ? fold : ""}${twins}</svg>`;
   }
-  function bars(n, fill, max) {
+  // more: so many at the top are marked as new; less: so many are drawn as gone above it.
+  function bars(n, fill, max, more, less) {
     const h = 88 / Math.max(5, max || 10);
-    return `<svg class="mt-art mt-bars" viewBox="0 0 80 100" aria-hidden="true" focusable="false">${Array.from({ length: n }, (_, i) => `<rect x="12" y="${95 - (i + 1) * h}" width="56" height="${h}" rx="2.4" fill="${FILL[fill]}" ${pen(1.8)}/>`).join("")}</svg>`;
+    return `<svg class="mt-art mt-bars" viewBox="0 0 80 100" aria-hidden="true" focusable="false">${Array.from({ length: n }, (_, i) => `<rect x="12" y="${95 - (i + 1) * h}" width="56" height="${h}" rx="2.4" fill="${FILL[fill]}" ${i >= n - (more || 0) ? `stroke="#e0662f" stroke-width="4"` : pen(1.8)}/>`).join("")}${Array.from({ length: less || 0 }, (_, i) => `<rect x="12" y="${95 - (n + i + 1) * h}" width="56" height="${h}" rx="2.4" fill="none" stroke="#e0662f" stroke-width="3" stroke-dasharray="6 4"/>`).join("")}</svg>`;
   }
 
   // A seesaw with a thing on each end; the heavy one is down.
@@ -407,10 +448,30 @@
     return `<svg class="mt-tens" viewBox="-3 1 ${right + cell * 5 + 14} ${cell * 2 + 14}" aria-hidden="true" focusable="false">${frameOf(0, one)}${plus}${frameOf(right, two)}</svg>`;
   }
 
-  // a − b past ten: the ten in red, the rest in blue; open: b of the ten are taken away.
-  function tensLess(a, b, open) {
+  // The blue dots fill the empty places of the first frame one after another (moved, 0 to 1), then
+  // the ones that stay close up.
+  function tensFrom(a, b, moved) {
     const cell = 26;
-    const frame = (left, count, color, gone) => {
+    const right = cell * 5 + 42;
+    const at = (left, i) => [left + 4 + (i % 5) * cell + cell / 2, 8 + Math.floor(i / 5) * cell + cell / 2];
+    const box = (left) => `<rect x="${left}" y="4" width="${cell * 5 + 8}" height="${cell * 2 + 8}" rx="8" fill="#fff" ${pen(2.6)}/>${Array.from({ length: 10 }, (_, i) => `<rect x="${left + 4 + (i % 5) * cell}" y="${8 + Math.floor(i / 5) * cell}" width="${cell}" height="${cell}" fill="none" stroke="#e3d3bd" stroke-width="1.6"/>`).join("")}`;
+    const dot = ([x, y], fill) => `<circle cx="${two(x)}" cy="${two(y)}" r="9.5" fill="${FILL[fill]}" ${pen(2.2)}/>`;
+    const free = 10 - a;
+    const step = (j) => Math.max(0, Math.min(1, moved * (free + 1) - Math.min(j, free)));
+    const dots = Array.from({ length: a }, (_, i) => dot(at(0, i), "red")).concat(Array.from({ length: b }, (_, j) => {
+      const [x1, y1] = at(right, j);
+      const [x2, y2] = j < free ? at(0, a + j) : at(right, j - free);
+      const p = step(j);
+      return dot([x1 + (x2 - x1) * p, y1 + (y2 - y1) * p - (j < free ? 10 * Math.sin(Math.PI * p) : 0)], "blue");
+    }));
+    const plus = `<path d="M${cell * 5 + 25} 25 v18 M${cell * 5 + 16} 34 h18" fill="none" stroke="#d9921a" stroke-width="5" stroke-linecap="round" opacity="${two(1 - moved)}"/>`;
+    return `<svg class="mt-tens" viewBox="-3 1 ${right + cell * 5 + 14} ${cell * 2 + 14}" aria-hidden="true" focusable="false">${box(0)}${plus}${box(right)}${dots.join("")}</svg>`;
+  }
+  // a − b past ten: the ten in red, the rest in blue; open: b of the ten are taken away.
+  // gone: how many of the ten are taken away; count: how many of what is left have their number.
+  function tensLess(a, b, open, count) {
+    const cell = 26;
+    const frame = (left, many, color, gone, before) => {
       let out = `<rect x="${left}" y="4" width="${cell * 5 + 8}" height="${cell * 2 + 8}" rx="8" fill="#fff" ${pen(2.6)}/>`;
       for (let i = 0; i < 10; i += 1) {
         const x = left + 4 + (i % 5) * cell;
@@ -418,15 +479,16 @@
         const cx = x + cell / 2;
         const cy = y + cell / 2;
         out += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" fill="none" stroke="#e3d3bd" stroke-width="1.6"/>`;
-        if (i >= count) continue;
+        if (i >= many) continue;
         if (i >= 10 - gone) out += `<g class="gone"><circle cx="${cx}" cy="${cy}" r="9.5" fill="#fff" stroke="#cdbda6" stroke-width="2.2" stroke-dasharray="4 4"/><path d="M${cx - 5} ${cy - 5} l10 10 m0 -10 l-10 10" stroke="#c9566f" stroke-width="3" stroke-linecap="round" fill="none"/></g>`;
-        else out += `<circle cx="${cx}" cy="${cy}" r="9.5" fill="${FILL[color]}" ${pen(2.2)}/>`;
+        else out += `<circle cx="${cx}" cy="${cy}" r="9.5" fill="${FILL[color]}" ${pen(2.2)}/>${before + i < (count || 0) ? `<text x="${cx}" y="${cy + 5}" text-anchor="middle" font-size="14" font-weight="900" fill="#4a3a2e">${before + i + 1}</text>` : ""}`;
       }
       return out;
     };
+    const gone = open === true ? b : Number(open) || 0;
     const right = cell * 5 + 22;
-    return `<svg class="mt-tens" viewBox="-3 1 ${right + cell * 5 + 14} ${cell * 2 + 14}" aria-hidden="true" focusable="false">${frame(0, 10, "red", open ? b : 0)}${frame(right, a - 10, "blue", 0)}</svg>`;
+    return `<svg class="mt-tens" viewBox="-3 1 ${right + cell * 5 + 14} ${cell * 2 + 14}" aria-hidden="true" focusable="false">${frame(0, 10, "red", gone, 0)}${frame(right, a - 10, "blue", 0, 10 - gone)}</svg>`;
   }
 
-  return { tens, tensLess, box, boxFill, gaps, topView, sheet, paper, paperFrom, bars, seesaw, shape, piece, pile, pileFrom, apart, long, tall, plate, towerBlocks, LONG_NAMES: Object.keys(LONG_ART), TALL_NAMES: Object.keys(TALL_ART) };
+  return { tens, tensFrom, tensLess, pileOpen, overFrom, box, boxFill, gaps, topView, sheet, paper, paperFrom, bars, seesaw, shape, dab, piece, pile, pileFrom, apart, long, tall, plate, towerBlocks, LONG_NAMES: Object.keys(LONG_ART), TALL_NAMES: Object.keys(TALL_ART) };
 });
