@@ -531,7 +531,7 @@
 
   return {
     NUMBERS, NUMBER_KEYS, NUMBER_PICS, IDEAS, IDEA_KEYS, HARD_KEYS, KEYS, THINGS, FOOD, FRIENDS, ARTS, WORDS, COLORS, DECKS, LEVELS, LINES,
-    isNumber, levelOf, nextDeck, lines, makeRound, isTouch, tapsOf, thingsOf, stepPrompt, askText, touchSay, answerLines, pick, doneLine, isLogic, isSum, isMinus: sums.isMinus, showLines: (step) => sideOf(step.key).show(step), marks: sums.marks, steady: sums.steady, maker,
+    isNumber, levelOf, nextDeck, lines, makeRound, isTouch, tapsOf, thingsOf, stepPrompt, askText, touchSay, answerLines, pick, doneLine, isLogic, isSum, isMinus: sums.isMinus, showLines: (step) => (sideOf(step.key) && sideOf(step.key).show(step)) || [], marks: sums.marks, steady: sums.steady, maker,
     stars, roundScore, nextAutoLevel, addRound, look,
   };
 });

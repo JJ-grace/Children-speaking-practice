@@ -2579,8 +2579,7 @@ body {
 .mt-turn-piece { display: block; width: min(150px, 22svh); height: min(150px, 22svh); }
 .mt-turn-piece .mt-art { width: 100%; height: 100%; }
 .mt-turn-arrow { position: absolute; right: 14px; top: 12px; width: 52px; height: 52px; }
-.mt-turn.go .mt-turn-piece { transform: rotate(var(--turn)); animation: mt-turning 0.9s ease-in-out; }
-@keyframes mt-turning { from { transform: rotate(0deg); } }
+.mt-turn-piece { transform: rotate(var(--turn)); }
 /* The harder kinds (js/logic-hard.js). */
 .mt-options.n4.mt-options-grow, .mt-options.n4.mt-options-sudo, .mt-options.n4.mt-options-weigh, .mt-options.n4.mt-options-line, .mt-options.n4.mt-options-view, .mt-options.n4.mt-options-over, .mt-options.n4.mt-options-fold { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .mt-options.n4.mt-options-grow .mt-option, .mt-options.n4.mt-options-sudo .mt-option, .mt-options.n4.mt-options-weigh .mt-option, .mt-options.n4.mt-options-line .mt-option, .mt-options.n4.mt-options-view .mt-option, .mt-options.n4.mt-options-over .mt-option, .mt-options.n4.mt-options-fold .mt-option { height: min(96px, 15svh); padding: 5px; }
@@ -2614,6 +2613,45 @@ span.mt-moving { display: block; }
 .mt-line-clue small { margin-left: auto; font-size: 0.86rem; font-weight: 700; color: #7b5a45; text-align: right; }
 .mt-line-clue.done { justify-content: center; }
 .mt-line-clue.done img { width: min(64px, 10svh); height: min(64px, 10svh); }
+/* The answers acted out (js/math-show.js). */
+.mt-slot { transition: border-color 0.2s, background 0.2s, box-shadow 0.2s; }
+.mt-slot.lit { border-color: var(--gold); background: #fff6df; box-shadow: 0 0 0 3px rgba(246, 196, 83, 0.6); }
+.mt-slot.one { border-color: #f0b429; background: #fff1d2; }
+.mt-slot.two { border-color: #7db4de; background: #e2f0fb; }
+.mt-option { position: relative; transition: opacity 0.3s; }
+.mt-option.out { opacity: 0.38; }
+.mt-option.out::after { content: ""; position: absolute; inset: 18%; background: linear-gradient(45deg, transparent 46%, #c9566f 46% 54%, transparent 54%), linear-gradient(-45deg, transparent 46%, #c9566f 46% 54%, transparent 54%); }
+.mt-option.alike { border-color: #7db4de; background: #e2f0fb; animation: mt-same 0.55s ease-in-out; }
+.mt-option.it { animation: mt-same 0.55s ease-in-out 2; }
+.mt-back { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; transition: transform 0.7s ease-in-out; }
+.mt-turn.it .mt-turn-piece .mt-art { animation: mt-same 0.55s ease-in-out 2; }
+.mt-picks .mt-count, .mt-loose .mt-count { width: 22px; height: 22px; font-size: 0.78rem; line-height: 18px; border-width: 2px; }
+.mt-picks .mt-thing { line-height: 0; }
+.mt-picks .mt-count { line-height: 18px; }
+.mt-picks .mt-pick { position: relative; }
+.mt-tag { position: absolute; right: 6px; bottom: 4px; min-width: 30px; padding: 2px 5px; border: 2px solid #eadbc6; border-radius: 12px; background: #fff; color: #b94570; font-size: 1.15rem; line-height: 1.2; animation: pop-in 0.25s ease-out; }
+.mt-pick.ok .mt-tag { border-color: var(--teal); color: var(--teal-dark); }
+.mt-thing.extra { border-radius: 50%; background: rgba(246, 196, 83, 0.55); animation: mt-same 0.55s ease-in-out 2; }
+.mt-long .mt-art, .mt-tall .mt-art { overflow: visible; }
+.mt-over.mt-moving { height: min(126px, 20svh); }
+.mt-over .mt-sheets { height: 100%; width: auto; }
+.mt-scale { display: block; width: calc(50% - 4px); }
+.mt-scales.n1 .mt-scale { width: 240px; }
+.mt-scale .mt-seesaw, .mt-scales.n1 .mt-scale .mt-seesaw { display: block; width: 100%; }
+.mt-scale.lit .mt-seesaw { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(246, 196, 83, 0.6); }
+.mt-rank { display: flex; align-items: flex-start; justify-content: center; gap: 4px; margin: 4px 0; }
+.mt-rank span { width: min(44px, 7svh); height: min(44px, 7svh); margin-top: calc(var(--drop) * min(5px, 0.7svh)); padding: 2px; border-radius: 12px; animation: pop-in 0.3s ease-out; }
+.mt-rank .mt-art { width: 100%; height: 100%; }
+.mt-rank .it { background: #e7f6f1; box-shadow: 0 0 0 3px var(--teal); }
+.mt-line-clue.lit { border-color: var(--gold); background: #fff6df; box-shadow: 0 0 0 3px rgba(246, 196, 83, 0.6); }
+.mt-friend-in { position: relative; animation: pop-in 0.3s ease-out backwards; animation-delay: calc(var(--at) * 0.09s); }
+.mt-friend-in .mt-count { width: 24px; height: 24px; font-size: 0.85rem; line-height: 19px; border-width: 2.5px; }
+.mt-clues p span { border-radius: 10px; }
+.mt-clues p span.lit { background: #ffe9b3; box-shadow: 0 0 0 4px #ffe9b3; }
+.mt-strip-row { margin: 4px 0; }
+.mt-strip-row span { display: flex; justify-content: center; border-radius: 10px; animation: pop-in 0.25s ease-out backwards; animation-delay: calc(var(--at) * 0.1s); }
+.mt-strip-row .mt-art { width: min(30px, 4.6svh); height: min(30px, 4.6svh); }
+.mt-strip-row .it { background: #e7f6f1; box-shadow: 0 0 0 2px var(--teal); }
 /* 加法 (js/math-sums.js). */
 .mt-sum { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
 .mt-side { flex: 1 1 0; min-width: 0; height: min(150px, 22svh); padding: 6px; display: flex; align-items: center; justify-content: center; border: 2px solid #eadbc6; border-radius: 24px; background: #fffdf8; }
@@ -2642,7 +2680,7 @@ span.mt-moving { display: block; }
 .mt-clues p span { display: block; }
 @media (prefers-reduced-motion: reduce) {
   .mt-view.flat .mt-blocks, .mt-view.flat + .mt-options .mt-option .mt-art { animation: none !important; }
-  .mt-turn.go .mt-turn-piece, .mt-over-one.filled, .mt-slot.ask, .mt-slot.filled, .mt-pile.open .mt-blocks { animation: none; }
+  .mt-turn.it .mt-turn-piece, .mt-option.it, .mt-option.alike, .mt-thing.extra, .mt-over-one.filled, .mt-slot.ask, .mt-slot.filled, .mt-pile.open .mt-blocks { animation: none; }
 }
 
 /* The 學數學 page: ten number cards, five to a row, and a card for each idea. */
