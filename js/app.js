@@ -122,6 +122,7 @@
   const taigiApi = window.BOBO.taigi;
   const mathApi = window.BOBO.math;
   const mathArt = window.BOBO.mathArt;
+  const logicApi = window.BOBO.logic;
   const playedApi = window.BOBO.played;
   const wordGames = window.BOBO.wordGames;
   const molesApi = window.BOBO.moles;
@@ -490,7 +491,7 @@
         <p class="whisper">${(Number(S.meta.taigiLevelPick) || 0) ? "" : `現在：${esc(taigiApi.levelOf(twLevel()).name)}。`}自動同注音。簡單：一組一組學。中等：各組混著出。困難：混著出、4 張圖，學過的直接考。</p>
         <p><strong>學數學</strong></p>
         <div class="filters">${chips("mt-pick-level", Number(S.meta.mathLevelPick) || 0, 3)}</div>
-        <p class="whisper">${(Number(S.meta.mathLevelPick) || 0) ? "" : `現在：${esc(mathApi.levelOf(mtLevel()).name)}。`}自動同注音。簡單：1 到 5、2 個選。中等：1 到 10、3 個選，題目混著出。困難：數字很接近、比三個、4 個選。</p>
+        <p class="whisper">${(Number(S.meta.mathLevelPick) || 0) ? "" : `現在：${esc(mathApi.levelOf(mtLevel()).name)}。`}自動同注音。簡單：1 到 5、2 個選。中等：1 到 10、3 個選，題目混著出。困難：數字很接近、有藏起來的積木、4 個選。</p>
         ${taskStarted() || (S.plan && S.plan.round > 0) ? `<p>今天已開始，新難度從下一輪或明天起。</p>` : ""}
       </section>
     `;
@@ -3614,7 +3615,7 @@
     noteStep(mt, "math", step.key);
     noteStep(mt, "math", step.note);
     mt.phase = "prompt";
-    if (step.type === "show") mt.hint = true;
+    if (step.teach && !mathApi.isTouch(step)) mt.hint = true;
     render();
     const lead = mathApi.partLead(mt.round.steps[mt.at - 1], step);
     speech.speakSeq([lead].concat(mathApi.stepPrompt(step)).filter(Boolean));
@@ -3646,7 +3647,7 @@
     if (!cur || !mathApi.isTouch(cur.step) || cur.mt.phase !== "prompt") return;
     const { mt, step } = cur;
     if (mt.tapped.includes(index) || index < 0 || index >= step.n) return;
-    if (step.type !== "touch" && index !== mt.tapped.length) return;
+    if ((step.type === "queue" || step.type === "train") && index !== mt.tapped.length) return;
     mt.tapped.push(index);
     speech.cancel();
     speech.unlock();
@@ -3760,6 +3761,49 @@
     }).join("")}</div>`;
   }
 
+  // One thing of a logic question: a drawn shape, a piece made of squares, or some pictures.
+  function mtSpec(spec, box) {
+    if (spec.k === "shape") return mathArt.shape(spec.shape, spec.color);
+    if (spec.k === "piece") return mathArt.piece(spec.cells, spec.color, box);
+    return spec.n > 1 ? `<span class="mt-few n${spec.n}">${mtPic(spec.pic).repeat(spec.n)}</span>` : mtPic(spec.pic);
+  }
+
+  // The logic questions (js/logic.js).
+  function mtLogic(step, mt, mark, ask, digits) {
+    const answered = mt.phase === "feedback";
+    if (step.type === "stack") {
+      const list = logicApi.blocksOf(step.heights);
+      const art = mathArt.pile(step.heights, list, {
+        face: (i) => (mt.tapped.includes(i) ? mt.tapped.indexOf(i) + 1 : ""),
+        wrap: (i, svg) => `<g class="mt-block" data-act="mt-touch" data-value="${i}" role="button" aria-label="點一下">${svg}</g>`,
+      });
+      return `${ask}<div class="mt-board mt-pile mt-tall-board">${art}</div>`;
+    }
+    if (step.type === "blocks") {
+      const open = answered || mt.hint;
+      const art = open ? mathArt.apart(step.heights) : mathArt.pile(step.heights, logicApi.blocksOf(step.heights));
+      return `<div class="mt-board mt-pile${open ? " open" : ""}">${art}</div>${ask}${digits()}`;
+    }
+    const box = Math.max(...step.options.concat(step.piece || []).map((spec) => (spec.k === "piece" ? Math.max(...spec.cells.map(([x, y]) => Math.max(x, y))) + 1 : 0)), 3);
+    const right = step.options[Number(step.right)];
+    const hole = (spec) => (answered ? `<span class="mt-slot filled">${mtSpec(spec, box)}</span>` : "<span class=\"mt-slot ask\"><b>？</b></span>");
+    const options = `<div class="mt-options n${step.options.length} mt-options-${esc(step.type)}">${step.options.map((spec, index) => `
+      <button type="button" class="zy-card mt-pick mt-option ${mark(String(index))}" data-act="mt-pick" data-value="${index}" aria-label="第 ${index + 1} 個">${mtSpec(spec, box)}</button>`).join("")}</div>`;
+    if (step.type === "gap") {
+      return `${ask}<div class="mt-table s${step.size}">${step.cells.map((spec, index) => (index === step.at ? hole(right) : `<span class="mt-slot">${mtSpec(spec, box)}</span>`)).join("")}</div>${options}`;
+    }
+    if (step.type === "pattern") {
+      return `${ask}<div class="mt-row" style="--n:${step.row.length}">${step.row.map((spec, index) => (index === step.at ? hole(right) : `<span class="mt-slot">${mtSpec(spec, box)}</span>`)).join("")}</div>${options}`;
+    }
+    if (step.type === "turn") {
+      return `${ask}<div class="mt-turn ${answered || step.teach ? "go" : ""}" style="--turn:${step.quarters * 90}deg"><span class="mt-turn-piece">${mtSpec(step.piece, box)}</span><svg class="mt-turn-arrow" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 40 A20 20 0 1 1 46 46" fill="none" stroke="#f0b429" stroke-width="7" stroke-linecap="round"/><path d="M54 36 L45 50 L34 38" fill="none" stroke="#f0b429" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>${options}`;
+    }
+    if (step.type === "who") {
+      return `${ask}<div class="mt-clues"><span class="mt-clue-pet" aria-hidden="true">${petArt("happy")}</span><p>${step.clues.map((clue) => `<span>${esc(logicApi.clueLine(clue))}</span>`).join("")}</p></div>${options}`;
+    }
+    return `${ask}${options}`;
+  }
+
   function mtBody(step, mt) {
     const answered = mt.phase === "feedback";
     const mark = (value) => [
@@ -3770,6 +3814,7 @@
     const ask = `<p class="lead mt-ask">${esc(mathApi.askText(step))}</p>`;
     const digits = () => `<div class="zy-cards mt-digits n${step.cards.length}">${step.cards.map((value) => `
       <button type="button" class="zy-card mt-digit ${mark(value)}" data-act="mt-pick" data-value="${esc(value)}" aria-label="${esc(value)}">${esc(value)}</button>`).join("")}</div>`;
+    if (mathApi.isLogic(step.key)) return mtLogic(step, mt, mark, ask, digits);
     if (step.type === "touch") {
       return `${ask}
         <div class="mt-board mt-things" style="${mtGrid(step.n)}">${Array.from({ length: step.n }, (_, index) => {
@@ -3804,7 +3849,13 @@
     if (key === "tall") return `${mathArt.tall("flower", 0.55, 2)}${mathArt.tall("flower", 0.98, 1)}`;
     if (key === "more") return mtPlate(5, "strawberry");
     if (key === "nth") return `${mtPic("bus")}${mtPic("rabbit")}${mtPic("dog")}`;
-    return "<b>1 2</b><b class=\"ask\">？</b>";
+    if (key === "next") return "<b>1 2</b><b class=\"ask\">？</b>";
+    if (key === "blocks") return mathArt.pile([[2, 1], [1, 1]], logicApi.blocksOf([[2, 1], [1, 1]]));
+    if (key === "gap") return `<span class="mt-idea-four">${mathArt.shape("circle", "red")}${mathArt.shape("square", "red")}${mathArt.shape("circle", "blue")}<b class="ask">？</b></span>`;
+    if (key === "turn") return mathArt.piece([[0, 0], [0, 1], [0, 2], [1, 2]], "green", 3);
+    if (key === "pattern") return `${mathArt.shape("circle", "red")}${mathArt.shape("triangle", "yellow")}<b class="ask">？</b>`;
+    if (key === "odd") return `<span class="mt-idea-four">${mtPic("apple")}${mtPic("apple")}${mtPic("apple")}${mtPic("bus")}</span>`;
+    return `${mtPic("bird")}<b class="ask">？</b>`;
   }
 
   // The 學數學 page: 開始, a card for each number and each idea; the ones the child got right alone are
@@ -3813,7 +3864,7 @@
     const level = mathApi.levelOf(mtLevel());
     const known = (S.meta && S.meta.mathKnown) || [];
     const look = S.mtLook && mathApi.KEYS.includes(S.mtLook) ? mathApi.look(S.mtLook) : null;
-    const still = { phase: "look", tapped: [0, 1, 2, 3], miss: [], hint: false };
+    const still = { phase: "look", tapped: [0, 1, 2, 3], miss: [], hint: true };
     const seen = look && !mathApi.isNumber(look.key) ? mtBody(look.step, still) : "";
     return `
       <div data-screen="math" class="view en-list mt-list">
@@ -3868,7 +3919,7 @@
         </div>
       `;
     }
-    const STAGES = { touch: `認識 ${step.n}`, count: "數一數", match: "找一樣多", queue: "排第幾個", nth: "排第幾個", train: "下一個", next: "下一個" };
+    const STAGES = { stack: "數積木", blocks: "數積木", gap: "缺哪一塊", turn: "轉一轉", pattern: "找規律", odd: "哪個不一樣", who: "猜猜是誰", touch: `認識 ${step.n}`, count: "數一數", match: "找一樣多", queue: "排第幾個", nth: "排第幾個", train: "下一個", next: "下一個" };
     const COMPARE = { long: "比長短", tall: "比高矮", more: "比多少" };
     const dots = mt.round.steps.map((_, index) => `<i class="${index < mt.at ? "on" : index === mt.at ? "now" : ""}"></i>`).join("");
     const answered = mt.phase === "feedback";
