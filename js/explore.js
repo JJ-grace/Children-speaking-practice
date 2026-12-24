@@ -16,6 +16,7 @@
   // The pictures are in js/explore-art.js: the scene, one for each guess, and the reveal.
   // Nothing that is only sometimes true is said as if it always were, and nothing a child could get
   // hurt by (TY: 「題目要限定乳牙掉了，不然會以為牙齒掉了永遠可以長出新牙齒」).
+  // Only one picture can be the answer, also to a clever child (TY: 「吸管也可以沿著杯壁戳出來」).
   //   level    1 簡單, 2 中等, 3 困難
   //   say      what HsiaoChen asks; ask: the question on the screen, one line, which
   //            says by itself what is asked (TY: 「應該要說先看到閃電還是先聽到雷聲」)
@@ -33,7 +34,7 @@
     { id: "orange", theme: "浮沉", name: "剝皮的柳丁", level: 2, layout: "two", say: "剝掉皮的柳丁，會浮還是會沉？", ask: "剝掉皮的柳丁，會浮還是會沉？", guesses: ["float", "sink"], right: "sink", now: "沒有皮的柳丁沉下去了！", why: "柳丁皮裡面有好多小空氣，像穿了救生衣。" },
     { id: "clay", theme: "浮沉", name: "黏土船", level: 3, layout: "three", say: "黏土怎麼捏才會浮起來？", ask: "黏土怎麼捏才會浮起來？", guesses: ["long", "bowl", "balls"], right: "bowl", now: "捏成碗就浮起來了！", why: "碗中間空空的，可以推開好多水，水就把它托起來。" },
     { id: "shiny", theme: "磁鐵", name: "磁鐵吸誰", level: 2, layout: "three", all: true, say: "磁鐵會吸住誰？", ask: "磁鐵會吸住誰？", guesses: ["clip", "coin", "foil"], right: "clip", now: "吸住迴紋針了！", why: "迴紋針是鐵做的。亮亮的不一定是鐵。" },
-    { id: "rescue", theme: "磁鐵", name: "水裡的迴紋針", level: 3, layout: "three", say: "手不能碰水，用誰拿出迴紋針？", ask: "手不能碰水，用誰拿出迴紋針？", guesses: ["straw", "magnet", "sticker"], right: "magnet", now: "磁鐵把它帶上來了！", why: "磁鐵貼在杯子外面往上拉，隔著杯子和水也吸得到。" },
+    { id: "rescue", theme: "磁鐵", name: "瓶子裡的迴紋針", level: 3, layout: "three", say: "瓶子蓋著，用誰能讓迴紋針跑上來？", ask: "瓶子蓋著，誰能讓迴紋針上來？", guesses: ["straw", "magnet", "sticker"], right: "magnet", now: "磁鐵把它吸上來了！", why: "磁鐵貼在瓶子外面往上移，隔著瓶子也吸得到。" },
     { id: "redred", theme: "磁鐵", name: "紅色對紅色", level: 2, layout: "two", say: "磁鐵的紅色對紅色，會怎麼樣？", ask: "磁鐵的紅色對紅色，會怎麼樣？", guesses: ["stick", "push"], right: "push", now: "它們互相推開了！", why: "一樣的頭會推開，不一樣的頭才會黏在一起。" },
     { id: "side", theme: "影子", name: "影子在哪邊", level: 1, layout: "two", fixed: true, say: "太陽在左邊，影子會在哪一邊？", ask: "太陽在左邊，影子會在哪一邊？", guesses: ["left", "right"], right: "right", now: "影子在這裡！", why: "太陽在這一邊，影子就跑到另外一邊。", turn: { say: "太陽在右邊，影子會在哪一邊？", right: "left" } },
     { id: "noon", theme: "影子", name: "中午的影子", level: 2, layout: "rows", all: true, say: "哪一張是中午？", ask: "哪一張是中午？", guesses: ["morning", "noon", "evening"], right: "noon", now: "影子短短的，就是中午！", why: "中午太陽爬得最高，影子就變得最短。" },
@@ -56,12 +57,12 @@
     { id: "icecup", theme: "冷和熱", name: "冰水的杯子", level: 3, layout: "two", say: "裝冰水的杯子，外面會怎麼樣？", ask: "裝冰水的杯子，外面會怎麼樣？", guesses: ["dry", "drops"], right: "drops", now: "杯子外面有小水珠！", why: "空氣裡有看不到的水，碰到冰冰的杯子就變成水珠。" },
     { id: "sugar", theme: "水", name: "糖不見了", level: 2, layout: "three", all: true, say: "放進水裡攪一攪，誰會不見？", ask: "放進水裡攪一攪，誰會不見？", guesses: ["sugar", "sand", "marbles"], right: "sugar", now: "糖不見了！", why: "糖還在水裡，只是看不到。不認識的水，不可以喝。" },
     { id: "dive", theme: "空氣", name: "杯子裡的紙", level: 3, layout: "two", say: "杯子倒過來壓進水裡，紙會濕掉嗎？", ask: "杯子倒著進水，紙會濕掉嗎？", guesses: ["wet", "dry"], right: "dry", now: "紙還是乾的！", why: "杯子裡有空氣，水跑不進去。" },
-    { id: "balloon", theme: "空氣", name: "放開氣球", level: 1, layout: "three", say: "沒有綁的氣球，放開會怎麼樣？", ask: "沒有綁的氣球，放開會怎麼樣？", guesses: ["fly", "fall", "pop"], right: "fly", now: "氣球飛出去了！", why: "裡面的空氣往後噴，氣球就往前飛。" },
+    { id: "balloon", theme: "空氣", name: "放開氣球", level: 1, layout: "three", say: "沒有綁的氣球，一放開會怎麼樣？", ask: "沒綁的氣球，一放開會怎麼樣？", guesses: ["fly", "fall", "pop"], right: "fly", now: "氣球飛出去了！", why: "裡面的空氣往後噴，氣球就往前飛。" },
     { id: "ramp", theme: "滾和滑", name: "斜斜的木板", level: 1, layout: "three", say: "誰會一直滾下去？", ask: "誰會一直滾下去？", guesses: ["ball", "block", "book"], right: "ball", now: "球滾下去了！", why: "圓圓的會滾，方方的不會滾。" },
     { id: "seesaw", theme: "翹翹板", name: "爸爸坐哪裡", level: 3, layout: "rows", say: "爸爸坐哪裡，翹翹板才會平？", ask: "爸爸坐哪裡，翹翹板才會平？", guesses: ["end", "near"], right: "near", now: "坐靠近中間的地方！", why: "重的人往中間坐，兩邊就可以平平的。" },
     { id: "through", theme: "光", name: "小貓躲起來", level: 1, layout: "three", say: "隔著誰還看得到小貓？", ask: "隔著誰還看得到小貓？", guesses: ["glass", "door", "box"], right: "glass", now: "隔著玻璃看得到！", why: "光可以穿過玻璃，穿不過木頭和紙箱。" },
     { id: "moon", theme: "月亮", name: "每天的月亮", level: 2, layout: "rows", say: "月亮每天的樣子都一樣嗎？", ask: "月亮每天的樣子都一樣嗎？", guesses: ["same", "change"], right: "change", now: "月亮的樣子會慢慢變！", why: "有時彎彎的，有時圓圓的，大約一個月輪一次。" },
-    { id: "rainbow", theme: "天氣", name: "雨停了", level: 1, layout: "three", say: "雨停了，天空可能看到誰？", ask: "雨停了，天空可能看到誰？", guesses: ["rainbow", "snowflake", "lightning"], right: "rainbow", now: "天空有彩虹！", why: "太陽照到天上的小水滴，有時候就會出現彩虹。" },
+    { id: "rainbow", theme: "天氣", name: "雨停了", level: 1, layout: "three", say: "雨停了，太陽出來，可能看到誰？", ask: "雨停了太陽出來，可能看到誰？", guesses: ["rainbow", "snowflake", "stars"], right: "rainbow", now: "天空有彩虹！", why: "太陽照到天上的小水滴，有時候就會出現彩虹。" },
     { id: "thunder", theme: "天氣", name: "閃電和雷聲", level: 2, layout: "two", say: "打雷了，先看到閃電還是先聽到雷聲？", ask: "先看到閃電，還是先聽到雷聲？", guesses: ["see", "hear"], right: "see", now: "先看到閃電！", why: "光跑得比聲音快。看到閃電，要趕快躲進屋子裡。" },
     { id: "clouds", theme: "天氣", name: "要下雨的雲", level: 1, layout: "tall", say: "哪一朵雲比較會下雨？", ask: "哪一朵雲比較會下雨？", guesses: ["white", "dark"], right: "dark", now: "黑黑的雲比較會下雨！", why: "雲裡的小水滴越來越多，雲就變得又厚又黑。" },
     { id: "legs", theme: "小動物", name: "誰的腳最多", level: 2, layout: "tall", all: true, say: "誰的腳最多？", ask: "誰的腳最多？", guesses: ["ant", "ladybug", "spider"], right: "spider", now: "蜘蛛的腳最多！", why: "蜘蛛有八隻腳，螞蟻和瓢蟲有六隻腳。" },
@@ -73,8 +74,8 @@
     { id: "lean", theme: "植物", name: "窗邊的植物", level: 3, layout: "two", say: "小盆栽會往哪邊彎？", ask: "小盆栽會往哪邊彎？", guesses: ["toward", "away"], right: "toward", now: "往亮亮的窗戶那邊彎！", why: "植物喜歡陽光，會往亮的地方靠過去。" },
     { id: "dye", theme: "植物", name: "喝藍色水的花", level: 2, layout: "three", say: "白花喝藍色的水，會變什麼顏色？", ask: "白花喝藍水，會變什麼顏色？", guesses: ["white", "blue", "red"], right: "blue", now: "白色的花變藍了！", why: "花會喝水，藍色的水一直喝到花瓣裡。" },
     { id: "drum", theme: "聲音", name: "鼓上的米", level: 2, layout: "two", say: "敲一下鼓，鼓上的米會怎麼樣？", ask: "敲一下鼓，鼓上的米會怎麼樣？", guesses: ["jump", "still"], right: "jump", now: "米跳起來了！", why: "敲鼓的時候鼓皮會抖，聲音就是抖出來的。" },
-    { id: "nose", theme: "身體", name: "矇著眼睛猜", level: 1, layout: "three", say: "看不到，怎麼知道是香蕉？", ask: "看不到，怎麼知道是香蕉？", guesses: ["nose", "ear", "foot"], right: "nose", now: "用鼻子聞一聞！", why: "香蕉香香的，鼻子一聞就知道。" },
-    { id: "tooth", theme: "身體", name: "乳牙掉了", level: 2, layout: "two", say: "乳牙掉了，會怎麼樣？", ask: "乳牙掉了，會怎麼樣？", guesses: ["grow", "gap"], right: "grow", now: "會長出新的牙齒！", why: "乳牙只換一次。新的牙齒掉了就不會再長，要好好刷牙。" },
+    { id: "nose", theme: "身體", name: "矇著眼睛猜", level: 1, layout: "three", say: "看不到，怎麼知道是香蕉？", ask: "看不到，怎麼知道是香蕉？", guesses: ["nose", "ear", "eyes"], right: "nose", now: "用鼻子聞一聞！", why: "香蕉香香的，鼻子一聞就知道。" },
+    { id: "tooth", theme: "身體", name: "乳牙掉了", level: 2, layout: "two", say: "乳牙掉了，以後會怎麼樣？", ask: "乳牙掉了，以後會怎麼樣？", guesses: ["grow", "gap"], right: "grow", now: "會長出新的牙齒！", why: "乳牙只換一次。新的牙齒掉了就不會再長，要好好刷牙。" },
     // 社會
     { id: "quake", theme: "地震", name: "地震了", level: 2, layout: "three", say: "地震了！第一件事做什麼？", ask: "地震了！第一件事做什麼？", guesses: ["run", "table", "window"], right: "table", now: "躲到桌子下面，抓住桌腳！", why: "先趴下、躲好、抓穩，保護頭和脖子。" },
     { id: "hurt", theme: "打電話", name: "阿公跌倒了", level: 2, layout: "two", say: "阿公跌倒站不起來，電話打哪一個？", ask: "阿公站不起來，電話打哪一個？", guesses: ["police", "ambulance"], right: "ambulance", now: "打 119！", why: "有人受傷很嚴重，或是失火，都打 119。" },
@@ -97,7 +98,7 @@
     { id: "metro", theme: "坐車", name: "捷運開門了", level: 1, layout: "rows", say: "捷運開門了，誰先走？", ask: "捷運開門了，誰先走？", guesses: ["in", "out"], right: "out", now: "讓裡面的人先出來！", why: "裡面的人出來了，才有位子讓我們進去。" },
     { id: "truck", theme: "過馬路", name: "大卡車轉彎", level: 3, layout: "rows", say: "大卡車轉彎，站哪裡安全？", ask: "大卡車轉彎，站哪裡安全？", guesses: ["near", "far"], right: "far", now: "往後退，離大車遠一點！", why: "大車轉彎的時候，後面的輪子會靠過來。" },
     { id: "peel", theme: "環保", name: "香蕉皮丟哪裡", level: 2, layout: "three", say: "香蕉皮要丟哪裡？", ask: "香蕉皮要丟哪裡？", guesses: ["recycle", "food", "trash"], right: "food", now: "丟到廚餘桶！", why: "果皮可以做成肥料，給花和菜用。" },
-    { id: "garbage", theme: "社區", name: "聽到音樂", level: 1, layout: "three", say: "聽到音樂，是誰來了？", ask: "聽到音樂，是誰來了？", guesses: ["garbage", "ambulance", "snack"], right: "garbage", now: "垃圾車來了！", why: "台灣的垃圾車會放音樂，請大家出來丟垃圾。" },
+    { id: "garbage", theme: "社區", name: "聽到音樂", level: 1, layout: "three", say: "聽到音樂，是誰來了？", ask: "聽到音樂，是誰來了？", guesses: ["garbage", "ambulance", "fire"], right: "garbage", now: "垃圾車來了！", why: "台灣的垃圾車會放音樂，請大家出來丟垃圾。" },
     { id: "letter", theme: "社區", name: "寄信給阿嬤", level: 3, layout: "order", say: "排排看，信怎麼送到阿嬤家？", ask: "信怎麼送到阿嬤家？", order: ["write", "post", "carrier", "granny"], now: "寫信、寄信、送信、收到信！", why: "信封上寫了地址，郵差才知道要送到哪裡。" },
     { id: "cheese", theme: "從哪裡來", name: "起司是誰變的", level: 2, layout: "three", say: "黃黃的起司是誰變的？", ask: "起司是誰變的？", guesses: ["milk", "corn", "egg"], right: "milk", now: "起司是牛奶變的！", why: "牛奶變成一塊一塊，再壓得緊緊的，就是起司。" },
     { id: "sheet", theme: "從哪裡來", name: "紙是誰變的", level: 2, layout: "three", say: "畫畫用的紙是誰變的？", ask: "紙是誰變的？", guesses: ["tree", "sheep", "sand"], right: "tree", now: "大部分的紙是大樹變的！", why: "木頭弄得碎碎的，加水壓平，再弄乾就是紙。" },
