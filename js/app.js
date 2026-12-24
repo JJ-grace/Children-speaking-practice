@@ -133,6 +133,7 @@
   const analyticsApi = window.BOBO.analytics.createAnalytics({
     storage: window.localStorage,
     fetch: (url, options) => window.fetch(url, options),
+    family: () => (syncEngine ? syncEngine.usageFamily() : null),
   });
   analyticsApi.install(eventsApi);
 
@@ -353,7 +354,11 @@
       ui.step = "working";
       ui.error = "";
       render();
-      syncEngine.join(ui.code, pairs, ui.kids.map((kid) => kid.id)).then(afterJoin, syncFail);
+      const inFamily = ui.kids.map((kid) => kid.id);
+      syncEngine.join(ui.code, pairs, inFamily).then((code) => {
+        Object.keys(pairs).forEach((id) => { if (!inFamily.includes(id)) analyticsApi.moveProfile(id, pairs[id]); });
+        return afterJoin(code);
+      }).catch(syncFail);
       return;
     }
     if (act === "sync-now") { syncEngine.syncNow().then(() => render()); render(); return; }
@@ -1525,7 +1530,7 @@
       <section class="card" style="padding:14px" data-screen="consent">
         <h2>匿名使用摘要</h2>
         <p>預設打開，可在這裡關掉。用來知道有多少小朋友在用。</p>
-        <p><strong>會送：</strong>每天一筆，日期、版本、各單元做了幾題，和兩組看不出是誰的編號。</p>
+        <p><strong>會送：</strong>每天一筆，日期、版本、各單元做了幾題，和看不出是誰的編號（同一組家庭碼算一家）。</p>
         <p><strong>不送：</strong>名字、孩子說的話、錄音、哪一題、幾點練。</p>
         <button type="button" class="chip ${on ? "on" : ""}" data-act="analytics-toggle">${on ? "已打開，點一下關掉" : "已關掉，點一下打開"}</button>
       </section>

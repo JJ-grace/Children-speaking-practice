@@ -8,6 +8,8 @@
   // Each phone sends one row per child per day: a random phone id, a random child id, the date,
   // the app version and how many items of each kind were done. No names, no words, no audio,
   // no question ids and no time of day. The same row is updated when more is done that day.
+  // Phones with a 家庭碼 add a scrambled family number and child number (js/sync.js usageId), so that
+  // one family counts once (TY 2026-12-25: 「同一個家庭碼的算同一個家庭」). The code never goes along.
   const ENDPOINT = "https://txwludwjmknmowukiqyy.supabase.co/rest/v1/rpc/usage_report";
   const API_KEY = "sb_publishable_2JIo3-4mb5KcoQTZW4VZLg_CG6bsPw5";
   const VERSION = "2.0.0";
@@ -89,6 +91,7 @@
     const KEY = "bobo.analytics.v1";
     let profileKey = "";
     let sending = false;
+    let noFamily = false; // this server does not know p_family yet: not tried again until the app reopens
 
     function load() {
       try {
@@ -163,6 +166,16 @@
       return state.profiles[profileKey];
     }
 
+    // Joining a family can give a child on this phone the family's child id: same child, same row.
+    function moveProfile(fromId, toId) {
+      const own = state.profiles[fromId];
+      if (!own || !toId || fromId === toId) return;
+      if (!state.profiles[toId]) state.profiles[toId] = own;
+      delete state.profiles[fromId];
+      if (profileKey === fromId) profileKey = String(toId);
+      save();
+    }
+
     function setConsent(on) {
       state.choice = on ? "on" : "off";
       if (!on) state.days = {};
@@ -202,11 +215,34 @@
       }));
     }
 
-    function send(day) {
-      const change = day.change;
+    // The scrambled numbers for this phone's family, or null (no family code, or it cannot tell now).
+    function askFamily() {
+      if (noFamily || !deps.family) return Promise.resolve(null);
+      return Promise.resolve().then(() => deps.family()).then((got) => (got && got.family ? got : null)).catch(() => null);
+    }
+
+    function withFamily(day, home) {
       const report = toReport(day);
-      return post(report).then((response) => {
-        // A server without the english / taigi / math / explore columns yet answers 404 (no such function):
+      if (!home) return Promise.resolve(report);
+      report.p_family = home.family;
+      const localId = Object.keys(state.profiles).find((key) => state.profiles[key] === day.profileId);
+      if (!localId) return Promise.resolve(report);
+      return Promise.resolve(home.child(localId)).then((child) => Object.assign(report, { p_child: child }));
+    }
+
+    function send(day, home) {
+      const change = day.change;
+      let family = home ? home.family : "";
+      return withFamily(day, home).then((report) => post(report).then((response) => {
+        // A server without the family numbers yet answers 404 (no such function): send the row without them.
+        if (!(home && response && response.status === 404)) return response;
+        noFamily = true;
+        family = "";
+        delete report.p_family;
+        delete report.p_child;
+        return post(report);
+      }).then((response) => {
+        // The same for a server without the english / taigi / math / explore columns:
         // send the four older counts so the row still goes out.
         if (response && response.status === 404) {
           const older = Object.assign({}, report);
@@ -217,36 +253,42 @@
           return post(older);
         }
         return response;
-      }).then((response) => {
+      })).then((response) => {
         if (!(response && response.ok)) return false;
         day.sent = change;
+        if (family) day.family = family;
         save();
         return true;
       });
     }
 
     // Sends every day row (today's and any earlier one that could not go out) that changed since
-    // it was last sent. Rows stay on the phone when offline and go out on a later try.
+    // it was last sent, or that went out before this phone was in its family. Rows stay on the
+    // phone when offline and go out on a later try.
     function flush() {
       if (!consented() || sending || !fetchImpl) return Promise.resolve(false);
       today();
       trim(taipeiDate(now()));
-      const waiting = Object.keys(state.days)
-        .map((key) => state.days[key])
-        .filter((day) => day && day.sent !== day.change)
-        .sort((a, b) => String(a.date).localeCompare(String(b.date)));
-      if (!waiting.length) return Promise.resolve(false);
       sending = true;
-      let ok = true;
-      return waiting.reduce((chain, day) => chain.then(() => (ok ? send(day).then((done) => { ok = done; }) : null)), Promise.resolve())
-        .then(() => {
-          sending = false;
-          return ok;
-        })
-        .catch(() => {
-          sending = false;
-          return false;
-        });
+      return askFamily().then((home) => {
+        const waiting = Object.keys(state.days)
+          .map((key) => state.days[key])
+          .filter((day) => day && (day.sent !== day.change || (home && day.family !== home.family)))
+          .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+        if (!waiting.length) return false;
+        let ok = true;
+        // After a 404 the rest go without the family numbers, and only if their counts are new.
+        return waiting.reduce((chain, day) => chain.then(() => {
+          if (!ok || (noFamily && day.sent === day.change)) return null;
+          return send(day, noFamily ? null : home).then((done) => { ok = done; });
+        }), Promise.resolve()).then(() => ok);
+      }).then((ok) => {
+        sending = false;
+        return ok;
+      }, () => {
+        sending = false;
+        return false;
+      });
     }
 
     function install(events) {
@@ -259,6 +301,7 @@
       consented,
       choice: () => state.choice,
       noteProfile,
+      moveProfile,
       enqueue,
       flush,
       install,

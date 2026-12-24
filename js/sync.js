@@ -511,6 +511,14 @@
       async familyId(code) {
         return hex(await subtle.digest("SHA-256", enc.encode(`bobo-family-id|${normalizeCode(code)}`)));
       },
+      // Random-looking numbers for the anonymous usage summary (js/analytics.js): one for the family,
+      // one per child, the same on every phone with this code. Made with their own prefixes, so they
+      // are not the key of the synced data and the code cannot be read back from them.
+      async usageId(code, childId) {
+        const text = childId ? `bobo-usage-child|${normalizeCode(code)}|${childId}` : `bobo-usage-family|${normalizeCode(code)}`;
+        const h = hex(await subtle.digest("SHA-256", enc.encode(text)));
+        return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`;
+      },
       async key(code) {
         const raw = await subtle.digest("SHA-256", enc.encode(`bobo-family-key|${normalizeCode(code)}`));
         return subtle.importKey("raw", raw, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
@@ -892,8 +900,16 @@
       onStatus(status());
     }
 
+    // null on a phone without a family code; else { family, child(profileId) }.
+    async function usageFamily() {
+      const code = state.code;
+      if (!code || !box.available) return null;
+      return { family: await box.usageId(code), child: (profileId) => box.usageId(code, profileId) };
+    }
+
     return {
       status,
+      usageFamily,
       syncNow,
       schedule,
       create,
