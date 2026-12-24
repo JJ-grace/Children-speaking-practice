@@ -402,7 +402,7 @@
           && Number.isFinite(row.right) && Number.isFinite(row.total)).slice(-10) : [],
         mathMet: Array.isArray(saved.mathMet) ? saved.mathMet.filter((key) => typeof key === "string").slice(0, 60) : [],
         mathKnown: Array.isArray(saved.mathKnown) ? saved.mathKnown.filter((key) => typeof key === "string").slice(0, 60) : [],
-        mathNext: ["count", "compare", "order", "shape", "reason"].includes(saved.mathNext) ? saved.mathNext : "count",
+        mathNext: ["count", "compare", "order", "shape", "reason", "add"].includes(saved.mathNext) ? saved.mathNext : "count",
         // 小小探險家, the same way: the questions seen, and the ones guessed right (js/explore.js).
         exploreLevelPick: [0, 1, 2, 3].includes(saved.exploreLevelPick) ? saved.exploreLevelPick : 0,
         exploreAuto: [1, 2, 3].includes(saved.exploreAuto) ? saved.exploreAuto : 0,

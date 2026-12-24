@@ -73,7 +73,7 @@ test("數積木: no other pile makes the same picture, and nothing is hidden at 
 test("數積木: the number that shows is among the cards, a wrong tap on it says that some are hidden, then the pile comes apart", () => {
   const rng = seeded(5);
   let asked = 0;
-  for (let i = 0; i < 80; i += 1) {
+  for (let i = 0; i < 160; i += 1) {
     math.makeRound(3, { met: math.KEYS, known: math.KEYS }, rng).steps.filter((step) => step.type === "blocks").forEach((step) => {
       asked += 1;
       const shows = String(step.n - step.hidden);

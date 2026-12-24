@@ -482,7 +482,7 @@
         <p class="whisper">${(Number(S.meta.taigiLevelPick) || 0) ? "" : `現在：${esc(taigiApi.levelOf(twLevel()).name)}。`}自動同注音。簡單：一組一組學。中等：各組混著出。困難：混著出、4 張圖，學過的直接考。</p>
         <p><strong>學數學</strong></p>
         <div class="filters">${chips("mt-pick-level", Number(S.meta.mathLevelPick) || 0, 3)}</div>
-        <p class="whisper">${(Number(S.meta.mathLevelPick) || 0) ? "" : `現在：${esc(mathApi.levelOf(mtLevel()).name)}。`}自動同注音。簡單：1 到 5、2 個選。中等：1 到 10、3 個選，題目混著出。困難：數字很接近、有藏起來的積木、4 個選。</p>
+        <p class="whisper">${(Number(S.meta.mathLevelPick) || 0) ? "" : `現在：${esc(mathApi.levelOf(mtLevel()).name)}。`}自動同注音。簡單：1 到 5，看圖加。中等：1 到 10，題目混著出，開始有 3 + 2。困難：更難的推理，加法連兩輪全對就會超過 10。</p>
         <p><strong>小小探險家</strong></p>
         <div class="filters">${chips("ex-pick-level", Number(S.meta.exploreLevelPick) || 0, 3)}</div>
         <p class="whisper">${(Number(S.meta.exploreLevelPick) || 0) ? "" : `現在：${esc(exploreApi.levelOf(exLevel()).name)}。`}自動同注音，看猜對多少。簡單：2 個選。中等：3 個選。困難：3 個選，難的題目比較多。猜錯不會說錯，都會看到答案。</p>
@@ -3583,7 +3583,7 @@
     mt.round.steps.slice(from, mt.at).forEach((step) => {
       met.add(step.key);
       eventsApi.record({
-        itemId: `${step.type}-${step.key}`,
+        itemId: `${step.type}-${mathApi.isSum(step.key) ? step.note : step.key}`,
         category: "math",
         focus: step.key,
         attempt: 1,
@@ -3704,6 +3704,8 @@
     const { round } = mt;
     mt.phase = "done";
     mt.result = mathApi.stars(mt.log);
+    // A round of additions all right at the first try is a step toward the ones past ten.
+    S.meta.mathKnown = (S.meta.mathKnown || []).concat(mathApi.marks(S.meta.mathKnown, mt.log));
     S.meta.mathRounds = mathApi.addRound(S.meta.mathRounds, mathApi.roundScore(mt.log, round.level));
     if (mtAuto()) S.meta.mathAuto = mathApi.nextAutoLevel(round.level, S.meta.mathRounds, S.meta.mathMet);
     if (round.deck !== "mixed") S.meta.mathNext = mathApi.nextDeck(round.deck);
@@ -3842,6 +3844,36 @@
     return `${ask}${options}`;
   }
 
+  // 加法 (js/math-sums.js): two groups with a plus between them, the numbers under them at the
+  // higher levels. Once it is answered (or shown) the groups are one, every thing counted.
+  function mtSum(step, mt, ask, digits) {
+    const plus = "<svg class=\"mt-plus\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 4 V20 M4 12 H20\" fill=\"none\" stroke=\"#d9921a\" stroke-width=\"5\" stroke-linecap=\"round\"/></svg>";
+    const answered = mt.phase === "feedback";
+    // Half the width: two across up to four things, then three.
+    const sides = (n) => `--cols:${n === 1 ? 1 : n <= 4 ? 2 : 3};--rows:${n <= 2 ? 1 : n <= 4 ? 2 : Math.ceil(n / 3)}`;
+    if (step.type === "join") {
+      const group = (from, count) => `<div class="mt-side"><div class="mt-things" style="${sides(count)}">${Array.from({ length: count }, (_, i) => {
+        const at = mt.tapped.indexOf(from + i);
+        return `<button type="button" class="mt-thing ${at >= 0 ? "counted" : ""}" data-act="mt-touch" data-value="${from + i}" aria-label="點一下">${mtPic(step.pic)}${at >= 0 ? `<b class="mt-count">${at + 1}</b>` : ""}</button>`;
+      }).join("")}</div></div>`;
+      return `${ask}<div class="mt-sum big">${group(0, step.a)}${plus}${group(step.a, step.b)}</div>${mtEquation(step, answered)}`;
+    }
+    const open = answered || mt.hint;
+    const side = (n) => `<div class="mt-side"><span class="mt-things" style="${sides(n)}">${mtPic(step.pic).repeat(n)}</span></div>`;
+    let art = "";
+    if (step.look === "tens") art = `<div class="mt-board mt-tens-board">${mathArt.tens(step.a, step.b, open)}</div>`;
+    else if (open) {
+      art = `<div class="mt-board"><div class="mt-things" style="${mtGrid(step.n)}">${Array.from({ length: step.n }, (_, i) => `<span class="mt-thing${i < step.a ? "" : " more"}">${mtPic(step.pic)}<b class="mt-count">${i + 1}</b></span>`).join("")}</div></div>`;
+    } else if (step.look !== "digits") {
+      art = `<div class="mt-sum">${side(step.a)}${plus}${side(step.b)}</div>`;
+    }
+    const equation = step.look === "pics" && !open ? "" : mtEquation(step, answered);
+    return `${ask}${art}${equation}${digits()}`;
+  }
+  function mtEquation(step, answered) {
+    return `<p class="mt-eq" aria-hidden="true"><b>${step.a}</b><i>+</i><b>${step.b}</b><i>=</i>${answered ? `<b class="got">${step.n}</b>` : "<b class=\"ask\">？</b>"}</p>`;
+  }
+
   function mtBody(step, mt) {
     const answered = mt.phase === "feedback";
     const mark = (value) => [
@@ -3852,6 +3884,7 @@
     const ask = `<p class="lead mt-ask">${esc(mathApi.askText(step))}</p>`;
     const digits = () => `<div class="zy-cards mt-digits n${step.cards.length}">${step.cards.map((value) => `
       <button type="button" class="zy-card mt-digit ${mark(value)}" data-act="mt-pick" data-value="${esc(value)}" aria-label="${esc(value)}">${esc(value)}</button>`).join("")}</div>`;
+    if (mathApi.isSum(step.key)) return mtSum(step, mt, ask, digits);
     if (mathApi.isLogic(step.key)) return mtLogic(step, mt, mark, ask, digits);
     if (step.type === "touch") {
       return `${ask}
@@ -3893,6 +3926,8 @@
     if (key === "turn") return mathArt.piece([[0, 0], [0, 1], [0, 2], [1, 2]], "green", 3);
     if (key === "pattern") return `${mathArt.shape("circle", "red")}${mathArt.shape("triangle", "yellow")}<b class="ask">？</b>`;
     if (key === "odd") return `<span class="mt-idea-four">${mtPic("apple")}${mtPic("apple")}${mtPic("apple")}${mtPic("bus")}</span>`;
+    if (key === "add") return `${mtPic("apple")}<b class="ask">+</b>${mtPic("apple")}`;
+    if (key === "addten") return "<b>9<span class=\"ask\">+</span>4</b>";
     if (key === "view") return mathArt.topView([[2, 1], [1, 0]]);
     if (key === "fill") return mathArt.box([[2, 2], [2, 1]], 2, true);
     if (key === "over") return mathArt.sheet([[0, 0, "red"], [1, 1, "blue"], [2, 2, "red"]]);
@@ -3964,7 +3999,7 @@
         </div>
       `;
     }
-    const STAGES = { stack: "數積木", blocks: "數積木", gap: "缺哪一塊", turn: "轉一轉", pattern: "找規律", odd: "哪個不一樣", who: "猜猜是誰", view: "從上面看", fill: "還缺幾塊", over: "疊起來", fold: "剪紙", grow: "會變的規律", weigh: "翹翹板", line: "排隊", sudo: "都不一樣", touch: `認識 ${step.n}`, count: "數一數", match: "找一樣多", queue: "排第幾個", nth: "排第幾個", train: "下一個", next: "下一個" };
+    const STAGES = { join: "加法", sum: "加法", stack: "數積木", blocks: "數積木", gap: "缺哪一塊", turn: "轉一轉", pattern: "找規律", odd: "哪個不一樣", who: "猜猜是誰", view: "從上面看", fill: "還缺幾塊", over: "疊起來", fold: "剪紙", grow: "會變的規律", weigh: "翹翹板", line: "排隊", sudo: "都不一樣", touch: `認識 ${step.n}`, count: "數一數", match: "找一樣多", queue: "排第幾個", nth: "排第幾個", train: "下一個", next: "下一個" };
     const COMPARE = { long: "比長短", tall: "比高矮", more: "比多少" };
     const dots = mt.round.steps.map((_, index) => `<i class="${index < mt.at ? "on" : index === mt.at ? "now" : ""}"></i>`).join("");
     const answered = mt.phase === "feedback";
