@@ -109,6 +109,8 @@ READ_AS = {
     "毛巾先乾": "毛巾先甘",  # voice said ㄑㄧㄢˊ (compared with 甘 and 錢); ㄍㄢ
     "會長出新": "會掌出新",
     "不會再長": "不會再掌",  # voice said ㄔㄤˊ (compared with 掌 and 常); ㄓㄤˇ
+    "積木倒了": "積木島了",  # voice said ㄉㄠˋ (compared with 島 and 到); ㄉㄠˇ
+    "蓋的倒了": "蓋的島了",
     "119": "一一九",  # not 一百一十九
 }
 
