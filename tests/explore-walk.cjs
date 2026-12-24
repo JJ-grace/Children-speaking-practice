@@ -91,7 +91,7 @@ async function playRound(p, right, stopAt, waits = {}) {
       const cards = p.all('[data-act="ex-guess"]');
       const turned = row.turn && p.q(".ex-scene .flip");
       // 看地圖: the building at the end of the way that was asked, by where it is drawn.
-      const way = row.ways && ["左轉", "一直往前走", "右轉"].findIndex((word) => p.spoken.slice().reverse().find((line) => line.startsWith("從家裡")).includes(word));
+      const way = row.ways && ["左轉", "一直往前走", "右轉"].findIndex((word) => p.spoken.slice().reverse().find((line) => line.startsWith("走到公園")).includes(word));
       const PICS = { school: "school", post: "post-office", library: "library" };
       const spot = (name) => { const el = p.all(".ex-town image").find((img) => img.getAttribute("href").endsWith(`/${PICS[name]}.webp`)); return [Number(el.getAttribute("x")), Number(el.getAttribute("y"))]; };
       const byWay = [(a, b) => spot(a)[0] - spot(b)[0], (a, b) => spot(a)[1] - spot(b)[1], (a, b) => spot(b)[0] - spot(a)[0]];
