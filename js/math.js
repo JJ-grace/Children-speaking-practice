@@ -1,6 +1,6 @@
 (function (root, factory) {
   const inNode = typeof require === "function";
-  const api = factory(inNode ? require("./played.js") : root.BOBO.played, inNode ? require("./logic.js") : root.BOBO.logic);
+  const api = factory(inNode ? require("./played.js") : root.BOBO.played, inNode ? require("./logic-hard.js") : root.BOBO.logicHard);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.math = api;
@@ -10,7 +10,7 @@
   // (第幾個, 下一個). Every answer is a tap; HsiaoChen asks in Chinese, and a new thing is
   // always shown before it is asked.
   //
-  // Then the logic questions (js/logic.js): piles of blocks, a missing piece, turned shapes,
+  // Then the logic questions (js/logic.js, and harder ones for 中等 and 困難 in js/logic-hard.js): piles of blocks, a missing piece, turned shapes,
   // patterns, the odd one out and clues.
   //
   // 簡單: one kind a round, the five kinds take turns, numbers 1–5, 2 cards.
@@ -36,6 +36,7 @@
     { key: "next", name: "下一個", deck: "order" },
   ].concat(logic.IDEAS);
   const IDEA_KEYS = IDEAS.map((idea) => idea.key);
+  const HARD_KEYS = IDEAS.filter((idea) => idea.from).map((idea) => idea.key);
   const KEYS = NUMBER_KEYS.concat(IDEA_KEYS);
   const isNumber = (key) => NUMBER_KEYS.includes(String(key));
 
@@ -235,6 +236,10 @@
   const isLogic = (key) => logic.KEYS.includes(key);
   function logicStep(m, key, level, teach) {
     const step = logic.make(key, m, level, teach);
+    if (step.type === "fill") {
+      step.right = String(step.n);
+      step.cards = numberCards(m, step.n, teach ? LEVELS[0] : Object.assign({}, LEVELS[2], { cards: level.cards }), teach ? 5 : 10);
+    }
     if (step.type === "blocks") {
       step.right = String(step.n);
       step.cards = numberCards(m, step.n, level, level.top);
@@ -293,7 +298,7 @@
         ["long", "tall", "more"].forEach((key) => { steps.push(compareStep(m, key, level, false, true), compareStep(m, key, level, false)); });
         steps = steps.concat(m.shuffle(["long", "tall", "more"]).map((key) => compareStep(m, key, level, true)));
       } else if (deck === "shape" || deck === "reason") {
-        const keys = logic.IDEAS.filter((idea) => idea.deck === deck).map((idea) => idea.key);
+        const keys = logic.IDEAS.filter((idea) => idea.deck === deck && !idea.from).map((idea) => idea.key);
         keys.forEach((key) => { steps.push(logicStep(m, key, level, true), logicStep(m, key, level)); });
         steps = steps.concat(m.shuffle(keys).map((key) => logicStep(m, key, level)));
       } else {
@@ -308,16 +313,22 @@
       // hardly anything yet), each shown just before it is asked; other new ones wait.
       let budget = KEYS.filter((key) => met.has(key)).length < 4 ? 3 : 2;
       const oldNumbers = NUMBER_KEYS.some((key) => met.has(key));
-      const newIdeas = IDEA_KEYS.filter((key) => !met.has(key)).slice(0, budget - (oldNumbers ? 0 : 1));
+      // The kinds of this level; the harder ones have a level they start at (from).
+      const kinds = IDEAS.filter((idea) => !(idea.from > level.id)).map((idea) => idea.key);
+      const newIdeas = kinds.filter((key) => !met.has(key)).slice(0, budget - (oldNumbers ? 0 : 1));
       budget -= newIdeas.length;
       const numbers = pickNumbers(m, level.top, 4, budget, st)
         .filter((n, index) => met.has(String(n)) || index < budget).map(String);
-      // Six ideas a round, the new ones and the ones that wait longest, and two numbers.
-      const ideas = newIdeas.concat(played.order(IDEA_KEYS.filter((key) => met.has(key)), st.times, m.rand)).slice(0, 6);
+      // Six ideas a round, the new ones and the ones that wait longest, and two numbers. 困難 has
+      // seven, and four of them are the harder kinds.
+      const old = played.order(kinds.filter((key) => met.has(key)), st.times, m.rand);
+      const hard = level.id === 3 ? old.filter((key) => HARD_KEYS.includes(key)).slice(0, Math.max(0, 4 - newIdeas.filter((key) => HARD_KEYS.includes(key)).length)) : [];
+      const ideas = newIdeas.concat(hard, old.filter((key) => !hard.includes(key))).slice(0, level.id === 3 ? 7 : 6);
       const asks = ideas.map((key) => ({ key }));
+      const turn = m.int(0, 1);
       for (let i = 0; asks.length < 8; i += 1) {
         const key = numbers.length && (i < 4 || !ideas.length) ? numbers[i % numbers.length] : ideas[i % ideas.length];
-        asks.push(isNumber(key) ? { key, as: i % 2 ? "match" : "count" } : { key });
+        asks.push(isNumber(key) ? { key, as: (i + turn) % 2 ? "match" : "count" } : { key });
       }
       const small = {};
       const last = {};
@@ -458,7 +469,7 @@
     if (latest && latest.level === level && level > 1 && rate(latest) < AUTO_DOWN) return level - 1;
     const lastTwo = list.slice(-2);
     const seen = new Set(listOf(met));
-    if (level === 1 && !IDEA_KEYS.every((key) => seen.has(key))) return level;
+    if (level === 1 && !IDEAS.every((idea) => idea.from || seen.has(idea.key))) return level;
     if (level < 3 && lastTwo.length === 2 && lastTwo.every((row) => row.level === level && rate(row) >= AUTO_UP)) return level + 1;
     return level;
   }
@@ -488,7 +499,7 @@
   }
 
   return {
-    NUMBERS, NUMBER_KEYS, NUMBER_PICS, IDEAS, IDEA_KEYS, KEYS, THINGS, FOOD, FRIENDS, ARTS, WORDS, COLORS, DECKS, LEVELS, LINES,
+    NUMBERS, NUMBER_KEYS, NUMBER_PICS, IDEAS, IDEA_KEYS, HARD_KEYS, KEYS, THINGS, FOOD, FRIENDS, ARTS, WORDS, COLORS, DECKS, LEVELS, LINES,
     isNumber, levelOf, nextDeck, lines, makeRound, isTouch, stepPrompt, askText, touchSay, answerLines, pick, doneLine, isLogic, maker,
     stars, roundScore, nextAutoLevel, addRound, look,
   };
