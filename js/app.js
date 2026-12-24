@@ -482,7 +482,7 @@
         <p class="whisper">${(Number(S.meta.taigiLevelPick) || 0) ? "" : `現在：${esc(taigiApi.levelOf(twLevel()).name)}。`}自動同注音。簡單：一組一組學。中等：各組混著出。困難：混著出、4 張圖，學過的直接考。</p>
         <p><strong>學數學</strong></p>
         <div class="filters">${chips("mt-pick-level", Number(S.meta.mathLevelPick) || 0, 3)}</div>
-        <p class="whisper">${(Number(S.meta.mathLevelPick) || 0) ? "" : `現在：${esc(mathApi.levelOf(mtLevel()).name)}。`}自動同注音。簡單：1 到 5，看圖加。中等：1 到 10，題目混著出，開始有 3 + 2。困難：更難的推理，加法連兩輪全對就會超過 10。</p>
+        <p class="whisper">${(Number(S.meta.mathLevelPick) || 0) ? "" : `現在：${esc(mathApi.levelOf(mtLevel()).name)}。`}自動同注音。簡單：1 到 5，看圖加。中等：1 到 10，題目混著出，開始有 3 + 2。困難：更難的推理。加法連兩輪全對，才會有減法和超過 10 的。</p>
         <p><strong>小小探險家</strong></p>
         <div class="filters">${chips("ex-pick-level", Number(S.meta.exploreLevelPick) || 0, 3)}</div>
         <p class="whisper">${(Number(S.meta.exploreLevelPick) || 0) ? "" : `現在：${esc(exploreApi.levelOf(exLevel()).name)}。`}自動同注音，看猜對多少。簡單：2 個選。中等：3 個選。困難：3 個選，難的題目比較多。猜錯不會說錯，都會看到答案。</p>
@@ -3645,13 +3645,13 @@
     const cur = currentMt();
     if (!cur || !mathApi.isTouch(cur.step) || cur.mt.phase !== "prompt") return;
     const { mt, step } = cur;
-    if (mt.tapped.includes(index) || index < 0 || index >= step.n) return;
+    if (mt.tapped.includes(index) || index < 0 || index >= mathApi.thingsOf(step)) return;
     if ((step.type === "queue" || step.type === "train") && index !== mt.tapped.length) return;
     mt.tapped.push(index);
     speech.cancel();
     speech.unlock();
     const said = mathApi.touchSay(step, mt.tapped.length);
-    if (mt.tapped.length === step.n) {
+    if (mt.tapped.length === mathApi.tapsOf(step)) {
       mtPass(mt, step, false, said);
       return;
     }
@@ -3708,7 +3708,7 @@
     S.meta.mathKnown = (S.meta.mathKnown || []).concat(mathApi.marks(S.meta.mathKnown, mt.log));
     S.meta.mathRounds = mathApi.addRound(S.meta.mathRounds, mathApi.roundScore(mt.log, round.level));
     if (mtAuto()) S.meta.mathAuto = mathApi.nextAutoLevel(round.level, S.meta.mathRounds, S.meta.mathMet);
-    if (round.deck !== "mixed") S.meta.mathNext = mathApi.nextDeck(round.deck);
+    if (round.deck !== "mixed") S.meta.mathNext = mathApi.nextDeck(round.deck, S.meta.mathKnown);
     store.saveMeta(S.meta);
     giveCoins(3);
     render();
@@ -3849,6 +3849,7 @@
   function mtSum(step, mt, ask, digits) {
     const plus = "<svg class=\"mt-plus\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 4 V20 M4 12 H20\" fill=\"none\" stroke=\"#d9921a\" stroke-width=\"5\" stroke-linecap=\"round\"/></svg>";
     const answered = mt.phase === "feedback";
+    if (mathApi.isMinus(step.key)) return mtMinus(step, mt, ask, digits, answered);
     // Half the width: two across up to four things, then three.
     const sides = (n) => `--cols:${n === 1 ? 1 : n <= 4 ? 2 : 3};--rows:${n <= 2 ? 1 : n <= 4 ? 2 : Math.ceil(n / 3)}`;
     if (step.type === "join") {
@@ -3863,15 +3864,34 @@
     let art = "";
     if (step.look === "tens") art = `<div class="mt-board mt-tens-board">${mathArt.tens(step.a, step.b, open)}</div>`;
     else if (open) {
-      art = `<div class="mt-board"><div class="mt-things" style="${mtGrid(step.n)}">${Array.from({ length: step.n }, (_, i) => `<span class="mt-thing${i < step.a ? "" : " more"}">${mtPic(step.pic)}<b class="mt-count">${i + 1}</b></span>`).join("")}</div></div>`;
+      art = `<div class="mt-board ${step.look === "digits" ? "small" : ""}"><div class="mt-things" style="${mtGrid(step.n)}">${Array.from({ length: step.n }, (_, i) => `<span class="mt-thing${i < step.a ? "" : " more"}">${mtPic(step.pic)}<b class="mt-count">${i + 1}</b></span>`).join("")}</div></div>`;
     } else if (step.look !== "digits") {
       art = `<div class="mt-sum">${side(step.a)}${plus}${side(step.b)}</div>`;
     }
     const equation = step.look === "pics" && !open ? "" : mtEquation(step, answered);
     return `${ask}${art}${equation}${digits()}`;
   }
+  // 減法: one group, and what was eaten stays as a faint one with a cross. The ones left get their
+  // numbers once it is answered (or shown).
+  function mtMinus(step, mt, ask, digits, answered) {
+    const cross = "<svg class=\"mt-cross\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 5 L19 19 M19 5 L5 19\" fill=\"none\" stroke=\"#c9566f\" stroke-width=\"3.4\" stroke-linecap=\"round\"/></svg>";
+    if (step.type === "eat") {
+      const things = Array.from({ length: step.a }, (_, i) => {
+        const gone = mt.tapped.includes(i);
+        return `<button type="button" class="mt-thing ${gone ? "eaten" : ""}" data-act="mt-touch" data-value="${i}" aria-label="點一下">${mtPic(step.pic)}${gone ? cross : ""}</button>`;
+      }).join("");
+      return `${ask}<div class="mt-board"><div class="mt-things" style="${mtGrid(step.a)}">${things}</div></div>${mtEquation(step, answered)}`;
+    }
+    const open = answered || mt.hint;
+    let art = "";
+    if (step.look === "tens") art = `<div class="mt-board mt-tens-board">${mathArt.tensLess(step.a, step.b, open)}</div>`;
+    else if (open || step.look !== "digits") {
+      art = `<div class="mt-board ${step.look === "digits" ? "small" : ""}"><div class="mt-things" style="${mtGrid(step.a)}">${Array.from({ length: step.a }, (_, i) => `<span class="mt-thing${i < step.n ? "" : " eaten"}">${mtPic(step.pic)}${i >= step.n ? cross : open ? `<b class="mt-count">${i + 1}</b>` : ""}</span>`).join("")}</div></div>`;
+    }
+    return `${ask}${art}${step.look === "pics" && !open ? "" : mtEquation(step, answered)}${digits()}`;
+  }
   function mtEquation(step, answered) {
-    return `<p class="mt-eq" aria-hidden="true"><b>${step.a}</b><i>+</i><b>${step.b}</b><i>=</i>${answered ? `<b class="got">${step.n}</b>` : "<b class=\"ask\">？</b>"}</p>`;
+    return `<p class="mt-eq" aria-hidden="true"><b>${step.a}</b><i>${mathApi.isMinus(step.key) ? "−" : "+"}</i><b>${step.b}</b><i>=</i>${answered ? `<b class="got">${step.n}</b>` : "<b class=\"ask\">？</b>"}</p>`;
   }
 
   function mtBody(step, mt) {
@@ -3928,6 +3948,8 @@
     if (key === "odd") return `<span class="mt-idea-four">${mtPic("apple")}${mtPic("apple")}${mtPic("apple")}${mtPic("bus")}</span>`;
     if (key === "add") return `${mtPic("apple")}<b class="ask">+</b>${mtPic("apple")}`;
     if (key === "addten") return "<b>9<span class=\"ask\">+</span>4</b>";
+    if (key === "sub") return `${mtPic("apple")}<b class="ask">−</b>${mtPic("apple")}`;
+    if (key === "subten") return "<b>13<span class=\"ask\">−</span>9</b>";
     if (key === "view") return mathArt.topView([[2, 1], [1, 0]]);
     if (key === "fill") return mathArt.box([[2, 2], [2, 1]], 2, true);
     if (key === "over") return mathArt.sheet([[0, 0, "red"], [1, 1, "blue"], [2, 2, "red"]]);
@@ -3999,7 +4021,7 @@
         </div>
       `;
     }
-    const STAGES = { join: "加法", sum: "加法", stack: "數積木", blocks: "數積木", gap: "缺哪一塊", turn: "轉一轉", pattern: "找規律", odd: "哪個不一樣", who: "猜猜是誰", view: "從上面看", fill: "還缺幾塊", over: "疊起來", fold: "剪紙", grow: "會變的規律", weigh: "翹翹板", line: "排隊", sudo: "都不一樣", touch: `認識 ${step.n}`, count: "數一數", match: "找一樣多", queue: "排第幾個", nth: "排第幾個", train: "下一個", next: "下一個" };
+    const STAGES = { join: "加法", sum: "加法", eat: "減法", minus: "減法", stack: "數積木", blocks: "數積木", gap: "缺哪一塊", turn: "轉一轉", pattern: "找規律", odd: "哪個不一樣", who: "猜猜是誰", view: "從上面看", fill: "還缺幾塊", over: "疊起來", fold: "剪紙", grow: "會變的規律", weigh: "翹翹板", line: "排隊", sudo: "都不一樣", touch: `認識 ${step.n}`, count: "數一數", match: "找一樣多", queue: "排第幾個", nth: "排第幾個", train: "下一個", next: "下一個" };
     const COMPARE = { long: "比長短", tall: "比高矮", more: "比多少" };
     const dots = mt.round.steps.map((_, index) => `<i class="${index < mt.at ? "on" : index === mt.at ? "now" : ""}"></i>`).join("");
     const answered = mt.phase === "feedback";

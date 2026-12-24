@@ -63,6 +63,13 @@ function rightAnswer(p, kind) {
     const [a, b] = eq.length ? eq : things;
     return String(Number(a) + Number(b));
   }
+  if (kind === "minus") {
+    const eq = p.all(".mt-eq b").map((el) => el.textContent);
+    const things = p.all(".mt-board .mt-thing").length;
+    const gone = p.all(".mt-board .mt-thing.eaten").length;
+    if (eq.length && things) check(things === Number(eq[0]) && gone === Number(eq[1]), `minus: ${gone} of ${things} eaten, ${eq.slice(0, 2).join(" − ")}`);
+    return String(eq.length ? Number(eq[0]) - Number(eq[1]) : things - gone);
+  }
   if (kind === "count") return String(p.all(".mt-board .mt-things img, .mt-board .mt-loose img").length);
   if (kind === "match" || kind === "nth") return ask.match(/\d+/)[0];
   if (kind === "next") {
@@ -208,7 +215,8 @@ function rightAnswer(p, kind) {
   return String(sizes.indexOf(target));
 }
 
-async function playRound(p, stopAt) {
+// sumsRight: the wrong tap of the round is not at a sum.
+async function playRound(p, stopAt, sumsRight) {
   const kinds = [];
   const counts = new Set();
   let missed = false;
@@ -229,12 +237,18 @@ async function playRound(p, stopAt) {
       }
       for (let i = 0; i < n; i += 1) { p.tap(p.all('[data-act="mt-touch"]')[i]); await sleep(4); }
       check(p.q('[data-screen="math-play"]').dataset.phase === "feedback", `${kind}: all ${n} tapped, then it goes on by itself`);
+    } else if (kind === "eat") {
+      const [a, b] = p.all(".mt-eq b").map((el) => Number(el.textContent));
+      check(p.all('[data-act="mt-touch"]').length === a, `eat: ${a} things`);
+      // From the last one, and one of them twice.
+      for (let i = 0; i < b; i += 1) { p.tap(p.all('[data-act="mt-touch"]')[a - 1 - i]); if (!i && b > 1) p.tap(p.all('[data-act="mt-touch"]')[a - 1]); await sleep(4); }
+      check(p.q('[data-screen="math-play"]').dataset.phase === "feedback" && p.all(".mt-thing.eaten").length === b && p.q(".mt-eq .got").textContent === String(a - b), `eat: ${b} eaten, ${a - b} left, then it goes on by itself`);
     } else {
       const right = rightAnswer(p, kind);
       const cards = p.all('[data-act="mt-pick"]');
-      if (["count", "match", "next", "blocks", "fill", "sum"].includes(kind) && !p.q('[data-act="mt-pick"].hinted')) counts.add(cards.length);
+      if (["count", "match", "next", "blocks", "fill", "sum", "minus"].includes(kind) && !p.q('[data-act="mt-pick"].hinted')) counts.add(cards.length);
       check(cards.filter((el) => el.dataset.value === right).length === 1, `${kind}: the right answer is there once (${right})`);
-      if (!missed && !cards.some((el) => el.classList.contains("hinted"))) {
+      if (!missed && !(sumsRight && (kind === "sum" || kind === "minus")) && !cards.some((el) => el.classList.contains("hinted"))) {
         missed = true;
         const before = p.coins();
         p.tap(cards.find((el) => el.dataset.value !== right));
@@ -293,15 +307,28 @@ async function playRound(p, stopAt) {
     p.doc.getElementById("app").appendChild(chip);
     p.tap(chip);
     p.click('[data-act="mt-open"]');
-    const e = await playRound(p);
+    const e = await playRound(p, 0, true);
     check(e.kinds.length >= 8 && new Set(e.kinds).size >= 5, `level ${level} mixes: ${e.kinds.join(", ")}`);
     e.kinds.forEach((kind) => seen.add(kind));
     check([...e.counts].join() === cards, `level ${level} has ${cards} cards`);
   }
   check(p.spoken.includes("這一輪數學完成了！你好棒！"), "a mixed round has its own last line");
   check((p.meta().mathKnown || []).filter((key) => key.startsWith("add-ok")).length === 2, "two rounds of additions right at the first try leave two marks");
-  check(p.meta().mathMet.includes("addten"), "then 困難 goes past ten");
+  check((p.meta().mathKnown || []).filter((key) => key.startsWith("sub-ok")).length === 2, "then 減法 comes, and two rounds of it leave two marks");
+  check(["addten", "subten"].every((key) => p.meta().mathMet.includes(key)), "then 困難 goes past ten, both ways");
   check(["加", "是多少？"].every((part) => p.spoken.some((line) => line.includes(part))), "additions are asked in HsiaoChen's voice");
+  // Steady at 加法: 減法 takes its turn at 簡單.
+  const kept = p.keep();
+  kept[`bobo.meta.v1.${kid}`] = JSON.stringify(Object.assign(JSON.parse(kept[`bobo.meta.v1.${kid}`]), { mathLevelPick: 1, mathNext: "add" }));
+  p = phone(kept);
+  await sleep(300);
+  p.click('[data-act="math"]');
+  await playRound(p);
+  check(p.meta().mathNext === "sub", "減法 comes after 加法");
+  p.click('[data-act="mt-open"]');
+  const less = await playRound(p);
+  check([...new Set(less.kinds)].join() === "eat,minus" && [...less.counts].join() === "2", `減法: ${less.kinds.join(", ")}`);
+  check(p.spoken.includes("減法完成了！你好棒！") && p.meta().mathNext === "count", "減法 has its own last line, then it starts again");
   const hard = logic.HARD.map((idea) => idea.key);
   check(hard.filter((kind) => seen.has(kind)).length >= 6, `the harder logic questions come at the harder levels too: ${[...seen].join(", ")}`);
   check((p.meta().mathRounds || []).length >= 5, "the rounds are scored for 自動");
@@ -310,8 +337,8 @@ async function playRound(p, stopAt) {
   p.doc.getElementById("app").appendChild(parent);
   p.tap(parent);
   p.click('[data-act="unit-cards"][data-id="math"]');
-  check(p.all(".mt-mini").length === 31 && !p.q('[data-screen="math"] [data-act="mt-open"]'), "家長: 10 number cards and 21 idea cards, no 開始");
-  for (const key of ["7", "long", "tall", "more", "nth", "next", "blocks", "gap", "turn", "pattern", "odd", "who", "view", "fill", "over", "fold", "grow", "weigh", "line", "sudo", "add", "addten"]) {
+  check(p.all(".mt-mini").length === 33 && !p.q('[data-screen="math"] [data-act="mt-open"]'), "家長: 10 number cards and 23 idea cards, no 開始");
+  for (const key of ["7", "long", "tall", "more", "nth", "next", "blocks", "gap", "turn", "pattern", "odd", "who", "view", "fill", "over", "fold", "grow", "weigh", "line", "sudo", "add", "addten", "sub", "subten"]) {
     p.click(`[data-act="mt-look"][data-key="${key}"]`);
     check(!!p.q(".mt-look") && !!p.q(key === "7" ? ".mt-look .en-num-pic" : ".mt-look .mt-still"), `card ${key} opens big`);
     p.click('[data-act="mt-look-close"]');

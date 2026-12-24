@@ -145,8 +145,8 @@ test("中等 and 困難 mix every kind; 困難 has near numbers, untidy things, 
   });
   const hard = { 2: math.HARD_KEYS.filter((key) => key !== "fold"), 3: math.HARD_KEYS };
   [2, 3].forEach((id) => assert.deepEqual([...types[id]].sort(), ["blocks", "compare", "count", "gap", "match", "next", "nth", "odd", "pattern", "sum", "turn", "who"].concat(hard[id]).sort()));
-  // Past ten waits for a steady child (tests/math-sums.test.js).
-  assert.deepEqual([...ideas].sort(), math.IDEA_KEYS.filter((key) => key !== "addten").sort());
+  // Past ten and 減法 wait for a steady child (tests/math-sums.test.js).
+  assert.deepEqual([...ideas].sort(), math.IDEA_KEYS.filter((key) => !["addten", "sub", "subten"].includes(key)).sort());
   const gaps = new Set();
   everyRound((round, level) => { if (level.id === 3) round.steps.forEach((step) => { if (step.type === "next") gaps.add(step.at); }); });
   assert.deepEqual([...gaps].sort(), [1, 2, 3]);

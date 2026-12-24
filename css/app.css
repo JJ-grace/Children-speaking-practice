@@ -2564,6 +2564,9 @@ body {
 .mt-sum.big .mt-things { --h: calc(min(230px, 36svh) - 16px); }
 .mt-thing.more img { opacity: 1; }
 .mt-board .mt-thing .mt-count { width: 24px; height: 24px; font-size: 0.85rem; line-height: 19px; border-width: 2.5px; }
+/* Four cards below it. */
+.mt-board.small { height: min(150px, 21svh); }
+.mt-board.small .mt-things { --h: calc(min(150px, 21svh) - 20px); }
 .mt-tens-board { height: min(130px, 19svh); }
 .mt-tens { width: 100%; height: 100%; }
 .mt-eq { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 6px 0 8px; font-size: min(48px, 7.4svh); font-weight: 900; line-height: 1.1; color: #b94570; }
@@ -2571,6 +2574,8 @@ body {
 .mt-eq b { min-width: 1.1em; text-align: center; }
 .mt-eq .ask { border: 3px dashed var(--gold); border-radius: 14px; color: #d9921a; }
 .mt-eq .got { border-radius: 14px; background: #e7f6f1; color: var(--teal-dark); box-shadow: 0 0 0 3px var(--teal); animation: pop-in 0.3s ease-out; }
+.mt-thing.eaten img { opacity: 0.25; }
+.mt-cross { position: absolute; inset: 14%; width: 72%; height: 72%; }
 .mt-clues { display: flex; align-items: center; gap: 10px; margin: 4px 0 6px; }
 .mt-clue-pet { position: relative; flex: 0 0 min(84px, 13svh); height: min(84px, 13svh); }
 .mt-clue-pet .pet-art, .mt-clue-pet img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }

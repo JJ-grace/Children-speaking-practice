@@ -334,5 +334,26 @@
     return `<svg class="mt-tens" viewBox="-3 1 ${right + cell * 5 + 14} ${cell * 2 + 14}" aria-hidden="true" focusable="false">${frameOf(0, one)}${plus}${frameOf(right, two)}</svg>`;
   }
 
-  return { tens, box, boxApart, topView, sheet, paper, bars, seesaw, shape, piece, pile, apart, long, tall, plate, towerBlocks, LONG_NAMES: Object.keys(LONG_ART), TALL_NAMES: Object.keys(TALL_ART) };
+  // a − b past ten: the ten in red, the rest in blue; open: b of the ten are taken away.
+  function tensLess(a, b, open) {
+    const cell = 26;
+    const frame = (left, count, color, gone) => {
+      let out = `<rect x="${left}" y="4" width="${cell * 5 + 8}" height="${cell * 2 + 8}" rx="8" fill="#fff" ${pen(2.6)}/>`;
+      for (let i = 0; i < 10; i += 1) {
+        const x = left + 4 + (i % 5) * cell;
+        const y = 8 + Math.floor(i / 5) * cell;
+        const cx = x + cell / 2;
+        const cy = y + cell / 2;
+        out += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" fill="none" stroke="#e3d3bd" stroke-width="1.6"/>`;
+        if (i >= count) continue;
+        if (i >= 10 - gone) out += `<g class="gone"><circle cx="${cx}" cy="${cy}" r="9.5" fill="#fff" stroke="#cdbda6" stroke-width="2.2" stroke-dasharray="4 4"/><path d="M${cx - 5} ${cy - 5} l10 10 m0 -10 l-10 10" stroke="#c9566f" stroke-width="3" stroke-linecap="round" fill="none"/></g>`;
+        else out += `<circle cx="${cx}" cy="${cy}" r="9.5" fill="${FILL[color]}" ${pen(2.2)}/>`;
+      }
+      return out;
+    };
+    const right = cell * 5 + 22;
+    return `<svg class="mt-tens" viewBox="-3 1 ${right + cell * 5 + 14} ${cell * 2 + 14}" aria-hidden="true" focusable="false">${frame(0, 10, "red", open ? b : 0)}${frame(right, a - 10, "blue", 0)}</svg>`;
+  }
+
+  return { tens, tensLess, box, boxApart, topView, sheet, paper, bars, seesaw, shape, piece, pile, apart, long, tall, plate, towerBlocks, LONG_NAMES: Object.keys(LONG_ART), TALL_NAMES: Object.keys(TALL_ART) };
 });
