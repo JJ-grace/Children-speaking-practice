@@ -272,7 +272,7 @@
       id: "say-dog",
       emoji: "🐶",
       tint: "#D5EBD4",
-      speak: "這是什麼？說給波波聽。",
+      speak: "這是什麼？",
       parent: "目標是說出「狗」。孩子說「狗」或「這是狗」都可以。",
       keyword: "狗",
       accept: ["狗", "小狗", "狗狗", "這是狗", "一隻狗"],
@@ -281,7 +281,7 @@
       id: "say-apple",
       emoji: "🍎",
       tint: "#F8D3C4",
-      speak: "這是什麼？說給波波聽。",
+      speak: "這是什麼？",
       parent: "目標是說出「蘋果」。",
       keyword: "蘋果",
       accept: ["蘋果", "這是蘋果", "蘋果果"],
@@ -290,7 +290,7 @@
       id: "say-cat",
       emoji: "🐱",
       tint: "#F8D3C4",
-      speak: "你看到什麼？說給波波聽。",
+      speak: "你看到什麼？",
       parent: "目標是「貓」或「我看到貓」。",
       keyword: "貓",
       accept: ["貓", "小貓", "這是貓", "我看到貓", "看到貓"],
@@ -299,7 +299,7 @@
       id: "say-fly",
       emoji: "🕊️",
       tint: "#F8E3B0",
-      speak: "小鳥在做什麼？說給波波聽。",
+      speak: "小鳥在做什麼？",
       parent: "目標是「飛」或「鳥在飛」。",
       keyword: "飛",
       accept: ["飛", "在飛", "鳥在飛", "小鳥在飛"],
@@ -317,7 +317,7 @@
       id: "say-banana",
       emoji: "🍌",
       tint: "#F8E3B0",
-      speak: "你想吃什麼？說給波波聽。",
+      speak: "你想吃什麼？",
       parent: "目標是「香蕉」或「我想吃香蕉」。",
       keyword: "香蕉",
       accept: ["香蕉", "我想吃香蕉", "吃香蕉", "要香蕉"],
@@ -326,7 +326,7 @@
       id: "say-rain",
       emoji: "🌧️",
       tint: "#D4E6F8",
-      speak: "天氣怎麼樣？說給波波聽。",
+      speak: "天氣怎麼樣？",
       parent: "目標是「下雨」。",
       keyword: "雨",
       accept: ["雨", "下雨", "在下雨", "雨天"],
@@ -335,7 +335,7 @@
       id: "say-shoe",
       emoji: "👟",
       tint: "#D4E6F8",
-      speak: "這是什麼？說給波波聽。",
+      speak: "這是什麼？",
       parent: "目標是「鞋子」。",
       keyword: "鞋",
       accept: ["鞋", "鞋子", "鞋鞋", "這是鞋子"],
@@ -344,7 +344,7 @@
       id: "say-taxi",
       emoji: "🚕",
       tint: "#F8E3B0",
-      speak: "這是什麼？說給波波聽。",
+      speak: "這是什麼？",
       parent: "目標是說出「計程車」。台灣用計程車。",
       keyword: "計程車",
       accept: ["計程車", "這是計程車"],
@@ -353,7 +353,7 @@
       id: "say-pineapple",
       emoji: "🍍",
       tint: "#F8E3B0",
-      speak: "這是什麼？說給波波聽。",
+      speak: "這是什麼？",
       parent: "目標是說出「鳳梨」。台灣用鳳梨。",
       keyword: "鳳梨",
       accept: ["鳳梨", "這是鳳梨"],
@@ -636,7 +636,7 @@
           id: `pn-${entry.key}`,
           pic,
           tint: shade,
-          speak: "這是什麼？說給波波聽。",
+          speak: "這是什麼？",
           parent: `目標是說出「${entry.word}」。`,
           keyword: entry.word,
           accept: [entry.word],
@@ -667,7 +667,7 @@
   // TY (2026-12-22): 「說話練習也可以用注音的圖片 增加說話練習的詞彙」. The picture words of 認識注音
   // (js/zhuyin.js, drawn in img/zhuyin/) join 說話練習 twice over: as 跟波波說 words
   // (picture: true, 「跟我說：斑馬」) and, for things a child can name from the picture, as
-  // 說一說 items (「這是什麼？說給波波聽。」; a miss gets 「我說一次，你跟著說：斑馬」).
+  // 說一說 items (「這是什麼？」; a miss gets 「我說一次，你跟著說：斑馬」).
   // daily.js keeps them to two of the four words and one of the two 說一說 items a round, so the
   // hand-made sound bank still comes every day. A word already in the bank keeps its bank entry.
   addPictureWords();

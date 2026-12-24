@@ -1058,16 +1058,8 @@
   };
 
   const LINES = {
-    // The 注音 screen: the child picks a way to play and a level; the symbols come at random
-    // (TY, 2026-12-21: 沒得選注音 是亂數選的).
-    pick: "我們來認識注音！準備好了，就按開始。",
-    start: "我們來認識注音。先聽一聽，跟我說。",
-    startFind: "我們來玩注音。聽一聽，找出注音卡。",
     think: "再想一想，說說看。",
-    toSpell: "聽詞語，選出對的注音。",
     spellHere: "是這一個，看看它的注音。",
-    toFind: "聽一聽，找出注音卡。",
-    toSay: "換你說。看到注音，說出它的聲音。",
     sayAsk: "這是什麼？說說看。",
     right: "對了！",
     got: "對！",
@@ -1076,8 +1068,9 @@
     effort: "你很努力囉！我們看下一個。",
     done: "這一組注音學會了！你好棒！",
     tap: "按下麥克風，說給我聽。",
-    startPic: "看注音，找出對的圖片。",
-    startSym: "看圖片，找出對的注音。",
+    askPic: "是哪一張圖？",
+    askSpell: "是哪一個注音？",
+    readPic: "看注音，是哪一張圖？",
   };
 
 
@@ -1388,11 +1381,12 @@
     return { ok: false, lines: [LINES.again, word], hint: false, then: "wait" };
   }
 
-  // What 再聽一次 says: the prompt, or for a quiet 看注音 question the word itself.
+  // What 再聽一次 says: the whole question, with what to look for; for a quiet 看注音 question
+  // the word itself.
   function againLines(step) {
     if (!step) return [];
-    if (step.type === "sym2pic") return [step.word || BY_SYM[step.sym].word];
-    return stepPrompt(step);
+    if (step.type === "sym2pic") return [step.word || BY_SYM[step.sym].word, LINES.askPic];
+    return stepLines(null, step);
   }
 
   // A tap on a spelling in 聽詞語，選注音: same steps as a card (named, then the right one shown).
@@ -1420,26 +1414,30 @@
     return meet.concat(find, say);
   }
 
-  // The words the pet says before the child's turn, and the lead line when a new part starts.
+  // The words the pet says before the child's turn.
   function stepPrompt(step) {
     if (!step) return [];
     if (step.type === "meet") return [isThis(step.sym), keyLine(step.sym), repeatLine(step.sym)];
     if (step.type === "find") return [whereLine(step.sym)];
     if (step.type === "spell") return [step.word];
-    if (step.type === "sym2pic") return step.quiet ? [] : [step.word || BY_SYM[step.sym].word];
+    if (step.type === "sym2pic") return [step.quiet ? LINES.readPic : step.word || BY_SYM[step.sym].word];
     if (step.type === "pic2sym") return [step.word || BY_SYM[step.sym].word];
     return [LINES.sayAsk];
   }
 
-  function partLead(prev, step) {
-    if (!step) return "";
-    if ((!prev || prev.type !== step.type) && step.type === "sym2pic") return LINES.startPic;
-    if ((!prev || prev.type !== step.type) && step.type === "pic2sym") return LINES.startSym;
-    if (!prev) return step.type === "meet" ? LINES.start : LINES.startFind;
-    if (prev.type !== step.type && step.type === "find") return LINES.toFind;
-    if (prev.type !== step.type && step.type === "say") return LINES.toSay;
-    if (prev.type !== step.type && step.type === "spell") return LINES.toSpell;
+  // Everything the pet says when a step starts. The question comes first, with no opening line
+  // (TY, 2026-12-24: 「語音可以直接出題 現在前面會講一小段 小朋友會沒耐心」, 「其他單元也這樣改」).
+  // A picture word alone does not say what to look for, so when the kind of question changes a
+  // short cue follows the word: 是哪一張圖？ or 是哪一個注音？.
+  function askCue(step) {
+    if (step.type === "sym2pic") return step.quiet ? "" : LINES.askPic;
+    if (step.type === "pic2sym" || step.type === "spell") return LINES.askSpell;
     return "";
+  }
+
+  function stepLines(prev, step) {
+    const cue = step && (!prev || askCue(prev) !== askCue(step)) ? askCue(step) : "";
+    return stepPrompt(step).concat(cue || []);
   }
 
   function strip(text) {
@@ -1579,7 +1577,7 @@
     spoken,
     steps,
     stepPrompt,
-    partLead,
+    stepLines,
     keyLine,
     isThis,
     repeatLine,

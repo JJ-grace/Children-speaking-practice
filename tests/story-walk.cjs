@@ -88,7 +88,7 @@ const story = dataNode.pictureStoriesById[STORY];
   if (!story) {
     // 聽故事再說 (STORY=kite): the same task starts by reading the first picture.
     check(await until(() => stepType() === "listen"), "說話練習 goes straight to 聽故事再說: the pet reads first");
-    check(await until(() => spoken.includes("我們來聽故事。看圖片，聽波波說。")) && spoken.some((line) => /^第[四五]個小任務。$/.test(line)), "the pet says which small task it is");
+    check(await until(() => spoken.length > 0) && spoken[0] === dataNode.listenStoriesById[STORY].panels[0].text, "the first thing heard is the story's first sentence");
     // 聽完回答問題: each picture is read, then one question about it; 8 steps in all.
     const ls = dataNode.listenStoriesById[STORY];
     for (let i = 0; i < 4; i += 1) {
@@ -107,9 +107,9 @@ const story = dataNode.pictureStoriesById[STORY];
   check(doc.querySelectorAll(".ls-slot").length === 4 && doc.querySelectorAll(".ls-pick-card").length === 4, "four numbered spots and four pictures to tap");
   check(!q('[data-act="parent"]') && !/做到了/.test(screen()), "no grown-up button");
   check(!!q('[data-act="ls-next"]') && /下一個/.test(q('[data-act="ls-next"]').textContent), "排排看 has a 下一個 button (TY: 看圖說故事沒有下一個的鈕)");
-  await until(() => spoken.includes("聽波波說，點那一張圖。"));
+  check(await until(() => spoken.includes("是哪一張圖？")), "then 是哪一張圖？");
   check(await until(() => spoken.includes(story.panels[0].text)), "聽一句找一張: the pet says the first picture's sentence (TY picked 聽一句找一張)");
-  check(spoken.some((line) => /^第[四五]個小任務。$/.test(line)) && spoken.includes("我們來看圖說故事。先把圖片排好順序。"), "the pet says which small task it is and how to play");
+  check(spoken[0] === story.panels[0].text, "the first thing heard is that sentence");
   const tapImg = (n) => {
     const card = [...doc.querySelectorAll(".ls-pick-card")].find((el) => Number(el.dataset.index) === n);
     card.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
@@ -155,6 +155,6 @@ const story = dataNode.pictureStoriesById[STORY];
   check(spoken.includes(story.panels[1].hint), "a picture the child could not tell gets a question about it first (TY: 引導要用問問題的)");
   const saved = JSON.parse(w.localStorage.getItem(`bobo.daily.v1.${kid}`));
   check(saved.tasks.find((task) => task.id === "story").done, "the story task is done in today's plan");
-  check(await until(() => q('[data-screen="session"]') || /再玩兩個音|再跟/.test(screen()), 12000), "說話練習 goes on to the last small task by itself");
+  check(await until(() => q('[data-screen="item"]') && spoken.some((line) => line.startsWith("跟我說：")), 12000), "說話練習 goes straight to the last small task's first question by itself");
   process.exit(process.exitCode || 0);
 })().catch((err) => { console.log("FAIL", err.message); process.exit(1); });

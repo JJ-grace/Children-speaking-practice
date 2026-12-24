@@ -111,9 +111,10 @@ test("a round: hear each card twice, tap each picture, say each card", () => {
     assert.equal(s.cards.length, 3);
     assert.ok(s.cards.includes(s.key));
   });
-  assert.deepEqual(taigi.stepLines(null, steps[0]), ["我們來學水果的台語。先聽一聽。", "tw:弓蕉", "tw:弓蕉"]);
-  assert.deepEqual(taigi.stepLines(steps[2], steps[3]), ["聽一聽，是哪一張？", `tw:${steps[3].key}`]);
-  assert.deepEqual(taigi.stepLines(steps[5], steps[6]), ["換你說。跟著說台語。", `tw:${steps[6].key}`]);
+  assert.deepEqual(taigi.stepLines(null, steps[0]), ["tw:弓蕉", "tw:弓蕉"]);
+  assert.deepEqual(taigi.stepLines(steps[2], steps[3]), [`tw:${steps[3].key}`, "是哪一張圖？"]);
+  assert.deepEqual(taigi.stepLines(steps[5], steps[6]), ["換你說！", `tw:${steps[6].key}`]);
+  assert.deepEqual(taigi.stepLines(steps[3], steps[4]), [`tw:${steps[4].key}`], "the cue only when the way of playing changes");
 });
 
 test("iPhone cannot understand 台語: anything said counts, silence does not; two tries then go on", () => {
@@ -156,9 +157,6 @@ test("能做的都做 (TY, 2026-12-24): every other picture word with a dictiona
   more.forEach((id) => {
     const deck = taigi.DECKS[id];
     assert.ok(deck.name && deck.items.length >= 6 && deck.items.length <= 13, id);
-    const lead = taigi.stepLines(null, { type: "meet", deck: id, key: deck.items[0].key })[0];
-    assert.match(lead, /^我們來學.+的台語。先聽一聽。$/, id);
-    assert.ok(manifest.byText[lead], `${lead} is recorded`);
   });
   const lo = (key) => all().find((row) => row.key === key).lo;
   assert.equal(lo("火"), "hué");
@@ -254,15 +252,15 @@ test("no wrong picture could also be the answer (牛 beside 水牛, 小鳥 besid
   }));
 });
 
-test("a mixed round's opening and ending name no single group, and are recorded", () => {
+test("a mixed round starts with its first word; its ending names no single group", () => {
   const p = progressOf(6);
   const round = taigi.nextRound(p, 2);
   const steps = taigi.steps(round, p, null, 2);
-  assert.deepEqual(taigi.stepLines(null, steps[0]), ["這次混著玩，什麼台語都有喔！"].concat(taigi.cardLines(taigi.word(steps[0].key))));
+  assert.deepEqual(taigi.stepLines(null, steps[0]), taigi.cardLines(taigi.word(steps[0].key)));
   // 困難 with every card met starts at the question.
   const find = { type: "find", deck: "fruits", key: "弓蕉", mixed: true, cards: [] };
-  assert.deepEqual(taigi.stepLines(null, find), ["這次混著玩，什麼台語都有喔！", "聽一聽，是哪一張？", "tw:弓蕉"]);
-  [taigi.LINES.startMixed, taigi.LINES.doneMixed].forEach((line) => assert.ok(manifest.byText[line], line));
+  assert.deepEqual(taigi.stepLines(null, find), ["tw:弓蕉", "是哪一張圖？"]);
+  [taigi.LINES.toFind, taigi.LINES.toSay, taigi.LINES.doneMixed].forEach((line) => assert.ok(manifest.byText[line], line));
 });
 
 test("a mixed round saves each card in its own group and leaves 簡單's turn alone", () => {
@@ -334,8 +332,8 @@ test("the Chinese comes first only where the picture alone is unclear, and never
   assert.deepEqual(taigi.cardLines(taigi.word("弓蕉")), ["tw:弓蕉", "tw:弓蕉"]);
   const meet = { type: "meet", deck: "feels", key: "枵" };
   const find = { type: "find", deck: "feels", key: "枵", cards: ["枵", "癢", "破病"] };
-  assert.deepEqual(taigi.stepLines(meet, find), ["聽一聽，是哪一張？", "tw:枵"], "the question is 台語 only");
-  assert.deepEqual(taigi.stepLines(find, { type: "say", deck: "feels", key: "枵" }), ["換你說。跟著說台語。", "tw:枵"]);
+  assert.deepEqual(taigi.stepLines(meet, find), ["tw:枵", "是哪一張圖？"], "the question is 台語 only");
+  assert.deepEqual(taigi.stepLines(find, { type: "say", deck: "feels", key: "枵" }), ["換你說！", "tw:枵"]);
   assert.deepEqual(taigi.pick(find, "癢", 0).lines, ["再聽一次，找找看。", "tw:枵", "肚子餓了。", "tw:枵"], "a wrong tap: the Chinese as a hint");
   assert.deepEqual(taigi.pick({ type: "find", deck: "fruits", key: "弓蕉", cards: [] }, "西瓜", 0).lines, ["再聽一次，找找看。", "tw:弓蕉"]);
 });

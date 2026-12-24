@@ -7832,7 +7832,7 @@
       "id": "b2-say-fish",
       "emoji": "🐟",
       "tint": "#F8E3B0",
-      "speak": "這是什麼？說給波波聽。",
+      "speak": "這是什麼？",
       "parent": "目標是說出「魚」。",
       "keyword": "魚",
       "accept": [
@@ -7848,7 +7848,7 @@
       "id": "b2-say-rabbit",
       "emoji": "🐰",
       "tint": "#F8E3B0",
-      "speak": "這是什麼動物？說給波波聽。",
+      "speak": "這是什麼動物？",
       "parent": "目標是說出「兔子」。",
       "keyword": "兔",
       "accept": [
@@ -7863,7 +7863,7 @@
       "id": "b2-say-car",
       "emoji": "🚗",
       "tint": "#F8E3B0",
-      "speak": "這是什麼？說給波波聽。",
+      "speak": "這是什麼？",
       "parent": "目標是說出「車」或「汽車」。",
       "keyword": "車",
       "accept": [
@@ -7879,7 +7879,7 @@
       "id": "b2-say-ball",
       "emoji": "⚽",
       "tint": "#F8E3B0",
-      "speak": "這是什麼？說給波波聽。",
+      "speak": "這是什麼？",
       "parent": "目標是說出「球」。",
       "keyword": "球",
       "accept": [
@@ -7894,7 +7894,7 @@
       "id": "b2-say-flower",
       "emoji": "🌸",
       "tint": "#F8E3B0",
-      "speak": "你看到什麼？說給波波聽。",
+      "speak": "你看到什麼？",
       "parent": "目標是說出「花」。",
       "keyword": "花",
       "accept": [
@@ -7910,7 +7910,7 @@
       "id": "b2-say-watermelon",
       "emoji": "🍉",
       "tint": "#F8E3B0",
-      "speak": "這是什麼水果？說給波波聽。",
+      "speak": "這是什麼水果？",
       "parent": "目標是說出「西瓜」。",
       "keyword": "西瓜",
       "accept": [
@@ -7923,7 +7923,7 @@
       "id": "b2-say-cap",
       "emoji": "🧢",
       "tint": "#F8E3B0",
-      "speak": "這是什麼？說給波波聽。",
+      "speak": "這是什麼？",
       "parent": "目標是說出「帽子」。",
       "keyword": "帽",
       "accept": [
@@ -7937,7 +7937,7 @@
       "id": "b2-say-chair",
       "emoji": "🪑",
       "tint": "#F8E3B0",
-      "speak": "這是什麼？說給波波聽。",
+      "speak": "這是什麼？",
       "parent": "目標是說出「椅子」。",
       "keyword": "椅",
       "accept": [
@@ -7950,7 +7950,7 @@
       "id": "b2-say-star",
       "emoji": "⭐",
       "tint": "#F8E3B0",
-      "speak": "你看到什麼？說給波波聽。",
+      "speak": "你看到什麼？",
       "parent": "目標是說出「星星」。",
       "keyword": "星",
       "accept": [
@@ -7964,7 +7964,7 @@
       "id": "b2-say-moon",
       "emoji": "🌙",
       "tint": "#F8E3B0",
-      "speak": "晚上天上有什麼？說給波波聽。",
+      "speak": "晚上天上有什麼？",
       "parent": "目標是說出「月亮」。",
       "keyword": "月亮",
       "accept": [
@@ -7978,7 +7978,7 @@
       "id": "b2-say-cake",
       "emoji": "🎂",
       "tint": "#F8E3B0",
-      "speak": "這是什麼？說給波波聽。",
+      "speak": "這是什麼？",
       "parent": "目標是說出「蛋糕」。",
       "keyword": "蛋糕",
       "accept": [
@@ -7992,7 +7992,7 @@
       "id": "b2-say-brush",
       "emoji": "🪥",
       "tint": "#F8E3B0",
-      "speak": "這是什麼？說給波波聽。",
+      "speak": "這是什麼？",
       "parent": "目標是說出「牙刷」。",
       "keyword": "牙刷",
       "accept": [
@@ -8006,7 +8006,7 @@
       "id": "b2-say-pig",
       "emoji": "🐷",
       "tint": "#F8E3B0",
-      "speak": "這是什麼動物？說給波波聽。",
+      "speak": "這是什麼動物？",
       "parent": "目標是說出「豬」。",
       "keyword": "豬",
       "accept": [
@@ -8021,7 +8021,7 @@
       "id": "b2-say-elephant",
       "emoji": "🐘",
       "tint": "#F8E3B0",
-      "speak": "這是什麼動物？說給波波聽。",
+      "speak": "這是什麼動物？",
       "parent": "目標是說出「大象」。",
       "keyword": "象",
       "accept": [
@@ -8035,7 +8035,7 @@
       "id": "b2-say-bear",
       "emoji": "🐻",
       "tint": "#F8E3B0",
-      "speak": "你看到什麼？說給波波聽。",
+      "speak": "你看到什麼？",
       "parent": "目標是說出「熊」。",
       "keyword": "熊",
       "accept": [
@@ -8050,7 +8050,7 @@
       "id": "b2-say-strawberry",
       "emoji": "🍓",
       "tint": "#F8E3B0",
-      "speak": "這是什麼水果？說給波波聽。",
+      "speak": "這是什麼水果？",
       "parent": "目標是說出「草莓」。",
       "keyword": "草莓",
       "accept": [
@@ -8063,7 +8063,7 @@
       "id": "b2-say-cookie",
       "emoji": "🍪",
       "tint": "#F8E3B0",
-      "speak": "這是什麼？說給波波聽。",
+      "speak": "這是什麼？",
       "parent": "目標是說出「餅乾」。",
       "keyword": "餅",
       "accept": [
@@ -8077,7 +8077,7 @@
       "id": "b2-say-egg",
       "emoji": "🥚",
       "tint": "#F8E3B0",
-      "speak": "這是什麼？說給波波聽。",
+      "speak": "這是什麼？",
       "parent": "目標是說出「蛋」。",
       "keyword": "蛋",
       "accept": [
@@ -8091,7 +8091,7 @@
       "id": "b2-say-duck",
       "emoji": "🦆",
       "tint": "#F8E3B0",
-      "speak": "這是什麼動物？說給波波聽。",
+      "speak": "這是什麼動物？",
       "parent": "目標是說出「鴨子」。",
       "keyword": "鴨",
       "accept": [
@@ -8106,7 +8106,7 @@
       "id": "b2-say-boat",
       "emoji": "🚢",
       "tint": "#F8E3B0",
-      "speak": "這是什麼？說給波波聽。",
+      "speak": "這是什麼？",
       "parent": "目標是說出「船」。",
       "keyword": "船",
       "accept": [
@@ -8121,7 +8121,7 @@
       "id": "b2-say-train",
       "emoji": "🚂",
       "tint": "#F8E3B0",
-      "speak": "這是什麼車？說給波波聽。",
+      "speak": "這是什麼車？",
       "parent": "目標是說出「火車」。",
       "keyword": "火車",
       "accept": [
@@ -8134,7 +8134,7 @@
       "id": "b2-say-grape",
       "emoji": "🍇",
       "tint": "#F8E3B0",
-      "speak": "這是什麼水果？說給波波聽。",
+      "speak": "這是什麼水果？",
       "parent": "目標是說出「葡萄」。",
       "keyword": "葡萄",
       "accept": [
@@ -8147,7 +8147,7 @@
       "id": "b2-say-eye",
       "emoji": "👀",
       "tint": "#F8E3B0",
-      "speak": "這是什麼？說給波波聽。",
+      "speak": "這是什麼？",
       "parent": "目標是說出「眼睛」。",
       "keyword": "眼睛",
       "accept": [
@@ -8161,7 +8161,7 @@
       "id": "b2-say-sun",
       "emoji": "☀️",
       "tint": "#F8E3B0",
-      "speak": "天上有什麼？說給波波聽。",
+      "speak": "天上有什麼？",
       "parent": "目標是說出「太陽」。",
       "keyword": "太陽",
       "accept": [

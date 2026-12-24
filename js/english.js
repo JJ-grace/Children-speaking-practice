@@ -65,9 +65,6 @@
   // What the pet says, in Chinese (HsiaoChen). Lines are joined with the English between them:
   // 「這是」 A 「跟我說」 A; A 「在哪裡？」.
   const LINES = {
-    pick: "我們來學英文！準備好了，就按開始。",
-    startLetters: "我們來學英文字母。",
-    startNumbers: "我們來學英文數字。",
     thisIs: "這是",
     repeat: "跟我說",
     where: "在哪裡？",
@@ -85,7 +82,6 @@
     tap: "按下麥克風，說給我聽。",
     done: "這一組字母學會了！你好棒！",
     doneNum: "這一組數字學會了！你好棒！",
-    startMixed: "這次字母和數字混著玩！",
     doneMixed: "這一輪英文完成了！你好棒！",
   };
 
@@ -241,13 +237,6 @@
     return [LINES.sayAsk];
   }
 
-  // The line at the very start of a round.
-  function partLead(prev, step) {
-    if (!step || prev) return "";
-    if (step.mixed) return LINES.startMixed;
-    return isNumber(step.sym) ? LINES.startNumbers : LINES.startLetters;
-  }
-
   // The line at the end of a round.
   function doneLine(round) {
     if (round.deck === "mixed") return LINES.doneMixed;
@@ -366,7 +355,7 @@
   return {
     EN, en, LETTERS, SYMBOLS, NUMBERS, NUMBER_SYMS, COUNT_ITEMS, BY_SYM, CARD_PICS, ALIKE, LOWER_ALIKE,
     LEVELS, levelOf, LINES, ROUND, isNumber, sayOf, letterLine, lines, englishLines, shuffle,
-    pickRound, pickMixed, nextRound, doneLine, nextDeck, nearNumbers, findCards, caseCards, countCards, steps, stepPrompt, partLead,
+    pickRound, pickMixed, nextRound, doneLine, nextDeck, nearNumbers, findCards, caseCards, countCards, steps, stepPrompt,
     againLines, judgeSay, respond, pick, pickCase, pickCount, stars, roundScore, nextAutoLevel, addRound, words,
   };
 });

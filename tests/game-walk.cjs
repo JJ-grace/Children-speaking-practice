@@ -3,6 +3,7 @@
 // rewards, and the last small task starts by itself. Home has no 小遊戲 tile.
 // Needs jsdom: npm install --prefix /tmp/jsd jsdom@24 (or set JSDOM_PATH).
 // Run: node tests/game-walk.cjs            (GAME=listen|jump|match|mole picks one; default all four)
+// KNOWN=1: the child has finished that game before, so it starts with the question, no rules.
 const fs = require("fs");
 const path = require("path");
 const { execFileSync } = require("child_process");
@@ -11,7 +12,9 @@ if (!process.env.GAME) {
   let failed = false;
   ["listen", "jump", "match", "mole"].forEach((game) => {
     try {
-      process.stdout.write(execFileSync(process.execPath, [__filename], { env: Object.assign({}, process.env, { GAME: game }) }));
+      ["1", ""].forEach((known) => {
+        process.stdout.write(execFileSync(process.execPath, [__filename], { env: Object.assign({}, process.env, { GAME: game, KNOWN: known }) }));
+      });
     } catch (err) {
       process.stdout.write(err.stdout || "");
       failed = true;
@@ -47,7 +50,7 @@ Object.defineProperty(w, "crypto", { value: globalThis.crypto });
 w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder;
 w.console.error = (...a) => console.log("[page error]", ...a);
 w.localStorage.setItem("bobo.profiles.v1", JSON.stringify({ activeId: kid, profiles: [{ id: kid, name: "小明", avatar: "🍊", color: "#F4A261" }] }));
-w.localStorage.setItem(`bobo.meta.v1.${kid}`, JSON.stringify({ helloSeen: true, petChosen: true, petId: "bobo" }));
+w.localStorage.setItem(`bobo.meta.v1.${kid}`, JSON.stringify({ helloSeen: true, petChosen: true, petId: "bobo", gamesKnown: process.env.KNOWN ? [GAME] : [] }));
 const dataNode = require(path.join(repo, "js", "data.js"));
 const dailyNode = require(path.join(repo, "js", "daily.js"));
 const plan = dailyNode.makePractice(dailyNode.taipeiToday(), dataNode, { profileId: kid });
@@ -96,10 +99,18 @@ const game = () => q('[data-screen="game"]');
   check(doc.querySelectorAll(".cta-stars i").length === 6, "home shows six stars for six small tasks");
   click('[data-act="start-day"]');
   check(await until(() => game() && game().dataset.game === GAME), "說話練習 goes straight into the game");
-  const at = plan.tasks.indexOf(gameTask);
-  const ordinal = `${dailyNode.ORDINALS[at]}小任務。`;
   const start = w.BOBO.pets.gameStart[GAME];
-  check(await until(() => spoken.includes(ordinal) && spoken.includes(start)), `the pet says 「${ordinal}」 and 「${start}」`);
+  await until(() => spoken.length >= (GAME === "match" ? 1 : process.env.KNOWN ? 1 : 2));
+  if (process.env.KNOWN) {
+    check(spoken[0] !== start && !/小任務|我們來/.test(spoken[0]), `a game played before starts with its question (${spoken[0]})`);
+    if (GAME === "match") check(spoken[0] === "找出一樣的！", "翻牌配對 has no question, so a short cue");
+    if (GAME === "mole") await until(() => game().dataset.phase === "up");
+    const before = spoken.length;
+    click('[data-act="game-again"]');
+    check(await until(() => spoken.slice(before).includes(start)), `再聽一次 says how to play again (${spoken.slice(before).join("／")})`);
+    process.exit(process.exitCode || 0);
+  }
+  check(spoken[0] === start, `the first time: how to play, once and short (${spoken.join("／")})`);
   check(!q('[data-act="parent"]') && !/做到了/.test(screen()), "no grown-up button");
   if (GAME === "listen") {
     const picks = () => [...doc.querySelectorAll('[data-act="hear-pick"]')];
@@ -146,7 +157,7 @@ const game = () => q('[data-screen="game"]');
     check(await until(() => g() === "up"), "the moles come up after the pet says the word");
     check(doc.querySelectorAll('[data-game="mole"] .mole-hole.up').length === 3, "three moles, each holding a picture");
     check(!!q(".mole-time.run i"), "a bar runs out while the moles are up");
-    check(!!q('[data-act="mole-again"] .btn-ico'), "再聽一次 has the speaker icon");
+    check(!!q('[data-act="game-again"] .btn-ico'), "再聽一次 has the speaker icon");
     // Round 1: a wrong mole, then the time runs out: the pet shows the right one.
     const wrong = [...doc.querySelectorAll('[data-act="mole-tap"]')].find((el) => el !== rightHole());
     click(wrong);
@@ -210,7 +221,9 @@ const game = () => q('[data-screen="game"]');
   const rewards = JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`) || "{}");
   check(Object.keys(rewards.granted || {}).some((key) => key.includes("|game")), "it gives the small-task rewards (sticker and growth)");
   check(!(rewards.gamePlays > 0), "it does not use up the parent's daily 扭蛋 count");
-  check(await until(() => spoken.some((line) => line.startsWith("最後一個小任務。")), 12000), "說話練習 goes on to the last small task by itself");
+  check(JSON.parse(w.localStorage.getItem(`bobo.meta.v1.${kid}`)).gamesKnown.join() === GAME, "the game is remembered as played");
+  const word = dataNode.wordsById[plan.tasks[plan.tasks.length - 1].itemIds[0]].text;
+  check(await until(() => spoken.includes(`跟我說：${word}`), 12000), `說話練習 goes straight to the last small task's first question (${word})`);
   const box = JSON.parse(w.localStorage.getItem("bobo.analytics.v1") || "{}");
   const day = Object.values(box.days || {})[0];
   check(!!day && day.counts.minigame === 1 && !JSON.stringify(day.counts).includes("game-"), "the finished game counts in today's anonymous summary (on by default)");

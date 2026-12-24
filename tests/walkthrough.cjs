@@ -94,7 +94,6 @@ async function main() {
     }
 
     await click(page, "[data-act=start-day]");
-    await click(page, "[data-act=begin]");
     await page.waitForSelector("[data-kind=articulation] [data-act=listen]");
     await shot(page, "articulation.png");
     await click(page, "[data-act=listen]");
@@ -117,7 +116,6 @@ async function main() {
     await click(page, "[data-act=next]");
     await click(page, "[data-act=continue-reward]");
 
-    await click(page, "[data-act=begin]");
     await page.waitForSelector("[data-kind=comprehension] [data-ok='1']");
     await shot(page, "comprehension.png");
     await click(page, "[data-ok='0']");
@@ -129,7 +127,6 @@ async function main() {
     await click(page, "[data-act=next]");
     await click(page, "[data-act=continue-reward]");
 
-    await click(page, "[data-act=begin]");
     await page.waitForSelector("[data-kind=expression] [data-act=listen]");
     await shot(page, "expression.png");
     await click(page, "[data-act=listen]");
@@ -144,7 +141,6 @@ async function main() {
     await click(page, "[data-act=next]");
     await click(page, "[data-act=continue-reward]");
 
-    await click(page, "[data-act=begin]");
     await click(page, "[data-act=listen]");
     await page.waitForSelector("[data-level]");
     await click(page, "[data-act=next]");
