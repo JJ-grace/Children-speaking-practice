@@ -1,5 +1,5 @@
 // Walk through 學數學 in a simulated phone (jsdom): the pink 學數學 button on the home screen, the
-// number and idea cards, then 簡單 rounds of 數一數, 比一比 and 順序, a 中等 and a 困難 round, answered
+// number and idea cards, then 簡單 rounds of 數一數, 比一比, 順序, 積木和拼圖 and 動動腦, a 中等 and a 困難 round, answered
 // by tapping what is asked, with one wrong tap in each round, and a refresh halfway.
 // Needs jsdom: npm install --prefix /tmp/jsd jsdom@24 (or set JSDOM_PATH). Run: node tests/math-walk.cjs
 const fs = require("fs");
@@ -9,6 +9,7 @@ const repo = path.join(__dirname, "..");
 const html = fs.readFileSync(path.join(repo, "index.html"), "utf8");
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
 const manifest = JSON.parse(fs.readFileSync(path.join(repo, "audio/manifest.json"), "utf8"));
+const logic = require(path.join(repo, "js/logic.js"));
 const textOf = Object.fromEntries(Object.keys(manifest.byText).map((text) => [manifest.byText[text], text]));
 const kid = "k1abc-mat001";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -60,6 +61,57 @@ function rightAnswer(p, kind) {
     const at = cars.indexOf("？");
     return String(Number(cars[at - 1]) + 1);
   }
+  const view = p.q('[data-screen="math-play"]');
+  if (p.q('[data-act="mt-pick"].hinted') && ["gap", "turn", "pattern", "odd", "who"].includes(kind)) return p.q('[data-act="mt-pick"].hinted').dataset.value;
+  if (kind === "blocks") {
+    // The pile that is drawn: its blocks are the ones js/logic.js finds for some pile.
+    const shapes = view.querySelectorAll(".mt-pile svg path").length;
+    const cards = p.all('[data-act="mt-pick"]').map((el) => Number(el.dataset.value));
+    const n = cards.find((value) => logic.piles().some((pile) => pile.n === value && shapes === 2 + pile.heights.length * pile.heights[0].length + 3 * value));
+    return String(n);
+  }
+  const looks = (el) => (el.querySelectorAll("img").length ? [...el.querySelectorAll("img")].map((img) => img.getAttribute("src")).join() : el.querySelector("svg") ? el.querySelector("svg").innerHTML : "？");
+  const options = p.all('[data-act="mt-pick"]');
+  const find = (test) => String(options.findIndex(test));
+  if (kind === "pattern") {
+    const row = p.all(".mt-row .mt-slot").map(looks);
+    const at = row.indexOf("？");
+    for (let period = 1; period < row.length; period += 1) {
+      const same = row.every((thing, i) => i === at || i < period || i - period === at || row[i - period] === thing);
+      const thing = row[at - period] || row[at + period];
+      if (same && thing) return find((el) => looks(el) === thing);
+    }
+  }
+  if (kind === "gap") {
+    const cells = p.all(".mt-table .mt-slot");
+    const size = Math.sqrt(cells.length);
+    const at = cells.findIndex((el) => el.classList.contains("ask"));
+    const shape = (el) => (el.querySelector("img") ? el.querySelector("img").getAttribute("src") : el.querySelector("svg").innerHTML.replace(/fill="[^"]+"/, ""));
+    const paint = (el) => (el.querySelector("img") ? el.querySelectorAll("img").length : el.querySelector("svg").innerHTML.match(/fill="([^"]+)"/)[1]);
+    const col = cells.find((_, i) => i !== at && i % size === at % size);
+    const row = cells.find((_, i) => i !== at && Math.floor(i / size) === Math.floor(at / size));
+    return find((el) => shape(el) === shape(col) && paint(el) === paint(row));
+  }
+  const cellsOf = (el) => [...el.querySelectorAll("rect")].map((rect) => [Math.round(Number(rect.getAttribute("x")) / 20 * 2) / 2, Math.round(Number(rect.getAttribute("y")) / 20 * 2) / 2]);
+  const turns = (cells) => [0, 1, 2, 3].map((q) => JSON.stringify(logic.turned(logic.settle(cells), q)));
+  if (kind === "turn") {
+    const all = turns(cellsOf(p.q(".mt-turn-piece")));
+    return find((el) => all.includes(turns(cellsOf(el))[0]));
+  }
+  if (kind === "odd") {
+    const key = (el) => (el.querySelector("img") ? el.querySelector("img").getAttribute("src").match(/([\w-]+)\.webp/)[1] : turns(cellsOf(el)).sort()[0]);
+    const keys = options.map(key);
+    const once = keys.filter((value) => keys.filter((other) => other === value).length === 1);
+    if (once.length === 1) return String(keys.indexOf(once[0]));
+    const groups = keys.map((name) => logic.groupOf(name));
+    return String(groups.findIndex((group) => groups.filter((other) => other === group).length === 1));
+  }
+  if (kind === "who") {
+    const said = [...view.querySelectorAll(".mt-clues p span")].map((el) => el.textContent);
+    const keys = Object.values(logic.CLUES).flatMap(({ key }) => [{ key, yes: true }, { key, yes: false }]).filter((clue) => said.includes(logic.clueLine(clue)));
+    check(keys.length === said.length, `who: ${said.join("")}`);
+    return find((el) => keys.every((clue) => logic.fits(el.querySelector("img").getAttribute("src").match(/([\w-]+)\.webp/)[1], clue)));
+  }
   const size = (el) => {
     if (el.querySelector(".mt-plate")) return el.querySelectorAll(".mt-things img").length;
     // The longest or highest point drawn.
@@ -87,9 +139,9 @@ async function playRound(p, stopAt) {
     const kind = view.dataset.step;
     kinds.push(kind);
     const title = view.querySelector(".progress").innerHTML;
-    if (["touch", "queue", "train"].includes(kind)) {
+    if (["touch", "queue", "train", "stack"].includes(kind)) {
       const n = p.all('[data-act="mt-touch"]').length;
-      if (kind !== "touch") {
+      if (kind === "queue" || kind === "train") {
         p.tap(p.all('[data-act="mt-touch"]')[2]);
         check(!p.q(".counted"), `${kind}: only the next one in the line counts`);
       }
@@ -98,9 +150,9 @@ async function playRound(p, stopAt) {
     } else {
       const right = rightAnswer(p, kind);
       const cards = p.all('[data-act="mt-pick"]');
-      if (kind === "count" || kind === "match" || kind === "next") counts.add(cards.length);
+      if (kind === "count" || kind === "match" || kind === "next" || kind === "blocks") counts.add(cards.length);
       check(cards.filter((el) => el.dataset.value === right).length === 1, `${kind}: the right answer is there once (${right})`);
-      if (!missed && kind !== "show") {
+      if (!missed && !cards.some((el) => el.classList.contains("hinted"))) {
         missed = true;
         const before = p.coins();
         p.tap(cards.find((el) => el.dataset.value !== right));
@@ -144,6 +196,14 @@ async function playRound(p, stopAt) {
   p.click('[data-act="mt-open"]');
   const d = await playRound(p);
   check(["queue", "nth", "train", "next"].every((kind) => d.kinds.includes(kind)), `順序: ${d.kinds.join(", ")}`);
+  for (const [name, kinds] of [["積木和拼圖", ["stack", "blocks", "gap", "turn"]], ["動動腦", ["pattern", "odd", "who"]]]) {
+    p.click('[data-act="mt-open"]');
+    const f = await playRound(p);
+    check(kinds.every((kind) => f.kinds.includes(kind)), `${name}: ${f.kinds.join(", ")}`);
+    check(p.spoken.includes(`${name}完成了！你好棒！`), `${name} has its own last line`);
+  }
+  check(p.meta().mathNext === "count", "after the five kinds it starts again");
+  const seen = new Set();
   for (const [level, cards] of [[2, "3"], [3, "4"]]) {
     const chip = p.doc.createElement("button");
     chip.dataset.act = "mt-pick-level";
@@ -152,18 +212,20 @@ async function playRound(p, stopAt) {
     p.tap(chip);
     p.click('[data-act="mt-open"]');
     const e = await playRound(p);
-    check(["count", "match", "compare", "nth", "next"].every((kind) => e.kinds.includes(kind)), `level ${level} mixes: ${e.kinds.join(", ")}`);
+    check(e.kinds.length >= 8 && new Set(e.kinds).size >= 5, `level ${level} mixes: ${e.kinds.join(", ")}`);
+    e.kinds.forEach((kind) => seen.add(kind));
     check([...e.counts].join() === cards, `level ${level} has ${cards} cards`);
   }
   check(p.spoken.includes("這一輪數學完成了！你好棒！"), "a mixed round has its own last line");
-  check((p.meta().mathRounds || []).length === 5, "five rounds are scored for 自動");
+  check(["blocks", "gap", "turn", "pattern", "odd", "who"].filter((kind) => seen.has(kind)).length >= 4, `the logic questions come at the harder levels too: ${[...seen].join(", ")}`);
+  check((p.meta().mathRounds || []).length >= 5, "the rounds are scored for 自動");
   const parent = p.doc.createElement("button");
   parent.dataset.act = "parent";
   p.doc.getElementById("app").appendChild(parent);
   p.tap(parent);
   p.click('[data-act="unit-cards"][data-id="math"]');
-  check(p.all(".mt-mini").length === 15 && !p.q('[data-screen="math"] [data-act="mt-open"]'), "家長: 10 number cards and 5 idea cards, no 開始");
-  for (const key of ["7", "long", "tall", "more", "nth", "next"]) {
+  check(p.all(".mt-mini").length === 21 && !p.q('[data-screen="math"] [data-act="mt-open"]'), "家長: 10 number cards and 11 idea cards, no 開始");
+  for (const key of ["7", "long", "tall", "more", "nth", "next", "blocks", "gap", "turn", "pattern", "odd", "who"]) {
     p.click(`[data-act="mt-look"][data-key="${key}"]`);
     check(!!p.q(".mt-look") && !!p.q(key === "7" ? ".mt-look .en-num-pic" : ".mt-look .mt-still"), `card ${key} opens big`);
     p.click('[data-act="mt-look-close"]');

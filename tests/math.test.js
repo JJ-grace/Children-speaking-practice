@@ -42,6 +42,7 @@ test("every question has exactly one right answer, and it is among the choices",
     round.steps.forEach((step) => {
       if (math.isTouch(step)) return;
       const where = JSON.stringify(step);
+      if (math.isLogic(step.key) && step.type !== "blocks") return; // tests/logic.test.js
       if (step.items) {
         const sizes = step.items.map((item) => item.size);
         const big = [math.WORDS.long.big, math.WORDS.tall.big, math.WORDS.more.big].includes(step.word);
@@ -108,7 +109,10 @@ test("簡單 is one kind a round, numbers up to 5 in counting order, 2 choices",
   assert.deepEqual(second.keys.slice(0, 2), ["4", "5"]);
   assert.deepEqual(math.makeRound(1, { deck: "compare" }, seeded(2)).keys, ["long", "tall", "more"]);
   assert.deepEqual(math.makeRound(1, { deck: "order" }, seeded(2)).keys.sort(), ["next", "nth"]);
-  assert.deepEqual([0, 1, 2].map((i) => math.nextDeck(math.DECKS[i])), ["compare", "order", "count"]);
+  assert.deepEqual([0, 1, 2].map((i) => math.nextDeck(math.DECKS[i])), ["compare", "order", "shape"]);
+  assert.equal(math.nextDeck("reason"), "count");
+  assert.deepEqual(math.makeRound(1, { deck: "shape" }, seeded(2)).keys, ["blocks", "gap", "turn"]);
+  assert.deepEqual(math.makeRound(1, { deck: "reason" }, seeded(2)).keys, ["pattern", "odd", "who"]);
   everyRound((round, level) => {
     if (level.id !== 1) return;
     round.steps.forEach((step) => (step.cards || []).forEach((card) => assert.ok(Number(card) <= 5, `card ${card}`)));
@@ -117,11 +121,14 @@ test("簡單 is one kind a round, numbers up to 5 in counting order, 2 choices",
 
 test("中等 and 困難 mix every kind; 困難 has near numbers, untidy things, three to compare and a gap inside the train", () => {
   const types = { 2: new Set(), 3: new Set() };
+  const ideas = new Set();
   everyRound((round, level, state) => {
     if (level.id === 1 || state.met.length < math.KEYS.length) return;
     assert.equal(round.deck, "mixed");
     assert.equal(round.steps.length, 8);
-    assert.ok(math.IDEA_KEYS.every((key) => round.keys.includes(key)), round.keys.join());
+    const asked = round.keys.filter((key) => !math.isNumber(key));
+    assert.equal(new Set(asked).size, 6, round.keys.join());
+    asked.forEach((key) => ideas.add(key));
     round.steps.forEach((step, index) => {
       types[level.id].add(step.type);
       if (index) assert.ok(!(step.key === round.steps[index - 1].key && step.type === round.steps[index - 1].type && step.n === round.steps[index - 1].n && !step.items), "the same question twice in a row");
@@ -134,7 +141,8 @@ test("中等 and 困難 mix every kind; 困難 has near numbers, untidy things, 
       if (level.id === 3 && step.type === "compare") assert.equal(step.items.length, 3);
     });
   });
-  [2, 3].forEach((id) => assert.deepEqual([...types[id]].sort(), ["compare", "count", "match", "next", "nth"]));
+  [2, 3].forEach((id) => assert.deepEqual([...types[id]].sort(), ["blocks", "compare", "count", "gap", "match", "next", "nth", "odd", "pattern", "turn", "who"]));
+  assert.deepEqual([...ideas].sort(), math.IDEA_KEYS.slice().sort());
   const gaps = new Set();
   everyRound((round, level) => { if (level.id === 3) round.steps.forEach((step) => { if (step.type === "next") gaps.add(step.at); }); });
   assert.deepEqual([...gaps].sort(), [1, 2, 3]);
@@ -187,7 +195,7 @@ test("every line said in any round is recorded in HsiaoChen, and every picture i
       math.stepPrompt(step).forEach((line) => said.add(line));
       said.add(math.partLead(round.steps[index - 1], step));
       if (math.isTouch(step)) { for (let i = 1; i <= step.n; i += 1) math.touchSay(step, i).forEach((line) => said.add(line)); return; }
-      const values = step.cards || (step.items || step.friends).map((_, i) => String(step.items ? i : i + 1));
+      const values = step.cards || step.options && step.options.map((_, i) => String(i)) || (step.items || step.friends).map((_, i) => String(step.items ? i : i + 1));
       values.forEach((value) => [0, 5].forEach((wrongs) => math.pick(step, value, wrongs, round.level).lines.forEach((line) => said.add(line))));
     });
   });

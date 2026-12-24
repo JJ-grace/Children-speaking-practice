@@ -1,15 +1,19 @@
 (function (root, factory) {
-  const api = factory(typeof require === "function" ? require("./played.js") : root.BOBO.played);
+  const inNode = typeof require === "function";
+  const api = factory(inNode ? require("./played.js") : root.BOBO.played, inNode ? require("./logic.js") : root.BOBO.logic);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.math = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (played) {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (played, logic) {
   // 學數學, to get a child ready for primary school (TY, 2026-12-24: 「上小學前的準備」「開始寫」 after
   // seeing the mockups). The order follows 一年級上學期: 1–10 的數, 比一比 (長短, 高矮, 多少), 順序
   // (第幾個, 下一個). Every answer is a tap; HsiaoChen asks in Chinese, and a new thing is
   // always shown before it is asked.
   //
-  // 簡單: one kind a round, the three kinds take turns, numbers 1–5, 2 cards.
+  // Then the logic questions (js/logic.js): piles of blocks, a missing piece, turned shapes,
+  // patterns, the odd one out and clues.
+  //
+  // 簡單: one kind a round, the five kinds take turns, numbers 1–5, 2 cards.
   // 中等: the kinds are mixed at random, 1–10, 3 cards (4 friends in the queue).
   // 困難: mixed, numbers next to each other, things laid out untidily, three to compare, a
   // number missing from the middle of the train, 4 cards.
@@ -30,7 +34,7 @@
     { key: "more", name: "多少", deck: "compare" },
     { key: "nth", name: "第幾個", deck: "order" },
     { key: "next", name: "下一個", deck: "order" },
-  ];
+  ].concat(logic.IDEAS);
   const IDEA_KEYS = IDEAS.map((idea) => idea.key);
   const KEYS = NUMBER_KEYS.concat(IDEA_KEYS);
   const isNumber = (key) => NUMBER_KEYS.includes(String(key));
@@ -56,7 +60,7 @@
   const WORDS = { long: { big: "長", small: "短" }, tall: { big: "高", small: "矮" }, more: { big: "多", small: "少" } };
   const COLORS = 4; // how many colours js/math-art.js has for the drawn things
 
-  const DECKS = ["count", "compare", "order"];
+  const DECKS = ["count", "compare", "order", "shape", "reason"];
   const nextDeck = (deck) => DECKS[(DECKS.indexOf(deck) + 1) % DECKS.length];
 
   const LEVELS = [
@@ -74,6 +78,8 @@
     startCount: "我們來數一數！",
     startCompare: "我們來比一比！",
     startOrder: "我們來排隊！",
+    startShape: "我們來玩積木和拼圖！",
+    startReason: "我們來動動腦！",
     startMixed: "這次什麼題目都有，混著玩！",
     touch: "點一點，一起數！",
     howMany: "有幾個？",
@@ -92,6 +98,8 @@
     doneCount: "數一數完成了！你好棒！",
     doneCompare: "比一比完成了！你好棒！",
     doneOrder: "排隊完成了！你好棒！",
+    doneShape: "積木和拼圖完成了！你好棒！",
+    doneReason: "動動腦完成了！你好棒！",
     doneMixed: "這一輪數學完成了！你好棒！",
   };
   const numberLine = (n) => ZH[n];
@@ -120,7 +128,7 @@
     });
     for (let n = 1; n <= 5; n += 1) out.push(nthLine(n), whoLine(n), isNthLine(n));
     for (let n = 2; n <= 10; n += 1) out.push(afterLine(n));
-    return Array.from(new Set(out));
+    return Array.from(new Set(out.concat(logic.lines())));
   }
 
   // ---------- making the questions ----------
@@ -229,6 +237,21 @@
     return { type: "next", key: "next", n: right, cars, at, right: String(right), cards: m.shuffle([right].concat(wrong.slice(0, level.cards - 1))).map(String) };
   }
 
+  // A logic question; the number cards of 數積木 are made here, like the other ones. Piles go up to
+  // 10 blocks, at 簡單 to 5.
+  const isLogic = (key) => logic.KEYS.includes(key);
+  function logicStep(m, key, level, teach) {
+    const step = logic.make(key, m, level, teach);
+    if (step.type === "blocks") {
+      step.right = String(step.n);
+      step.cards = numberCards(m, step.n, level, level.top);
+      // The number of blocks that show is always among the cards, so counting only those is a real choice.
+      const seen = String(step.n - step.hidden);
+      if (!step.cards.includes(seen)) step.cards[step.cards.findIndex((card) => card !== step.right)] = seen;
+    }
+    return step;
+  }
+
   // Never the same thing twice in a row, when it can be helped.
   function spread(list) {
     const out = [];
@@ -276,6 +299,10 @@
       } else if (deck === "compare") {
         ["long", "tall", "more"].forEach((key) => { steps.push(compareStep(m, key, level, false, true), compareStep(m, key, level, false)); });
         steps = steps.concat(m.shuffle(["long", "tall", "more"]).map((key) => compareStep(m, key, level, true)));
+      } else if (deck === "shape" || deck === "reason") {
+        const keys = logic.IDEAS.filter((idea) => idea.deck === deck).map((idea) => idea.key);
+        keys.forEach((key) => { steps.push(logicStep(m, key, level, true), logicStep(m, key, level)); });
+        steps = steps.concat(m.shuffle(keys).map((key) => logicStep(m, key, level)));
       } else {
         const first = queueStep(m, level);
         const train = trainStep(m, level);
@@ -292,7 +319,8 @@
       budget -= newIdeas.length;
       const numbers = pickNumbers(m, level.top, 4, budget, st)
         .filter((n, index) => met.has(String(n)) || index < budget).map(String);
-      const ideas = played.order(IDEA_KEYS.filter((key) => met.has(key) || newIdeas.includes(key)), st.times, m.rand);
+      // Six ideas a round, the new ones and the ones that wait longest, and two numbers.
+      const ideas = newIdeas.concat(played.order(IDEA_KEYS.filter((key) => met.has(key)), st.times, m.rand)).slice(0, 6);
       const asks = ideas.map((key) => ({ key }));
       for (let i = 0; asks.length < 8; i += 1) {
         const key = numbers.length && (i < 4 || !ideas.length) ? numbers[i % numbers.length] : ideas[i % ideas.length];
@@ -309,6 +337,9 @@
           const n = Number(key);
           if (fresh) steps.push(touchStep(m, n));
           steps.push(as === "match" ? matchStep(m, n, level) : countStep(m, n, level));
+        } else if (isLogic(key)) {
+          if (fresh) steps.push(logicStep(m, key, level, true));
+          steps.push(logicStep(m, key, level));
         } else if (key === "nth") {
           if (fresh) steps.push(queueStep(m, level, true));
           const step = queueStep(m, level, false, last.nth);
@@ -332,10 +363,11 @@
 
   // ---------- one question ----------
   // The steps where the child taps each thing in turn and hears it counted.
-  const isTouch = (step) => !!step && ["touch", "queue", "train"].includes(step.type);
+  const isTouch = (step) => !!step && ["touch", "queue", "train", "stack"].includes(step.type);
 
   function stepPrompt(step) {
     if (!step) return [];
+    if (isLogic(step.key)) return logic.prompt(step);
     if (step.type === "touch") return [LINES.touch];
     if (step.type === "queue") return [LINES.busCome];
     if (step.type === "train") return [LINES.train];
@@ -350,6 +382,8 @@
 
   // What the screen shows as the question (the same words).
   function askText(step) {
+    if (step.type === "stack") return LINES.touch;
+    if (isLogic(step.key)) return step.teach && step.type !== "who" ? logic.prompt(step)[0] : logic.ask(step).slice(-1)[0];
     if (step.type === "queue") return LINES.touch;
     if (step.type === "train") return LINES.touch;
     if (step.type === "show") return tellLine(step.cl, step.word);
@@ -363,7 +397,7 @@
     if (!step || prev) return "";
     if (step.mixed) return LINES.startMixed;
     if (isNumber(step.key)) return LINES.startCount;
-    return IDEAS.find((idea) => idea.key === step.key).deck === "compare" ? LINES.startCompare : LINES.startOrder;
+    return { compare: LINES.startCompare, order: LINES.startOrder, shape: LINES.startShape, reason: LINES.startReason }[IDEAS.find((idea) => idea.key === step.key).deck];
   }
 
   // The tap that comes `count`-th in a touch step (1 = the first): what is said, and what is said
@@ -373,10 +407,14 @@
     if (count < step.n) return said;
     if (step.type === "touch") return said.concat(haveLine(step.n, step.cl));
     if (step.type === "queue") return said.concat(LINES.busReady);
+    if (step.type === "stack") return said.concat(logic.haveBlocks(step.n));
     return said.concat(afterLine(step.cars[3]));
   }
 
   // What the answer is, said after 對了！.
+  function answerLines(step) {
+    return isLogic(step.key) ? logic.answer(step) : [answerLine(step)];
+  }
   function answerLine(step) {
     if (step.type === "count" || step.type === "match") return haveLine(step.n, step.cl);
     if (step.type === "nth") return isNthLine(step.n);
@@ -386,6 +424,7 @@
 
   // What is said after a wrong tap: what the child did tap, then the question again.
   function missLines(step, value) {
+    if (isLogic(step.key)) return logic.miss(step, value);
     const n = Number(value);
     if (step.type === "count") return [LINES.thisIs, numberLine(n), LINES.countAgain];
     if (step.type === "match") return [haveLine(n, step.cl), plateLine(step.n)];
@@ -398,13 +437,14 @@
 
   // A tap on an answer. coin: right at the first try. At the level's limit the answer is shown.
   function pick(step, value, wrongs, levelId) {
-    if (String(value) === step.right) return { ok: true, lines: [LINES.right, answerLine(step)], coin: !step.teach && wrongs === 0 };
-    if (step.type === "show" || wrongs + 1 >= levelOf(levelId).showAt) return { ok: false, lines: [LINES.here, answerLine(step)], hint: true };
+    if (String(value) === step.right) return { ok: true, lines: [LINES.right].concat(answerLines(step)), coin: !step.teach && wrongs === 0 };
+    if (step.teach) return { ok: false, lines: [LINES.here].concat(answerLines(step)), hint: true };
+    if (wrongs + 1 >= levelOf(levelId).showAt) return { ok: false, lines: (isLogic(step.key) && logic.show(step)) || [LINES.here].concat(answerLines(step)), hint: true };
     return { ok: false, lines: missLines(step, value), hint: false };
   }
 
   function doneLine(round) {
-    return { count: LINES.doneCount, compare: LINES.doneCompare, order: LINES.doneOrder }[round.deck] || LINES.doneMixed;
+    return { count: LINES.doneCount, compare: LINES.doneCompare, order: LINES.doneOrder, shape: LINES.doneShape, reason: LINES.doneReason }[round.deck] || LINES.doneMixed;
   }
 
   // Three stars at the end: how many questions were right at the first try.
@@ -416,7 +456,7 @@
   }
 
   // 自動, the same rule as 學英文: two rounds in a row with 80% or more first-try answers move up
-  // a level; a round under 40% moves down. 簡單 has three kinds, so all three have to be met first.
+  // a level; a round under 40% moves down. 簡單 has five kinds, so all five have to be met first.
   const AUTO_UP = 0.8;
   const AUTO_DOWN = 0.4;
   const AUTO_KEEP = 10;
@@ -444,6 +484,10 @@
   function look(key) {
     if (isNumber(key)) return { key, lines: [numberLine(Number(key))] };
     const m = maker(() => 0, {});
+    if (isLogic(key)) {
+      const step = logicStep(m, key, LEVELS[0], true);
+      return { key, step, lines: step.type === "stack" ? NUMBERS.slice(0, step.n).map(numberLine).concat(logic.haveBlocks(step.n)) : logic.prompt(step).slice(0, -1) };
+    }
     if (key === "nth") {
       const step = queueStep(m, LEVELS[0], true);
       return { key, step, lines: [1, 2, 3].map(nthLine) };
@@ -459,7 +503,7 @@
 
   return {
     NUMBERS, NUMBER_KEYS, NUMBER_PICS, IDEAS, IDEA_KEYS, KEYS, THINGS, FOOD, FRIENDS, ARTS, WORDS, COLORS, DECKS, LEVELS, LINES,
-    isNumber, levelOf, nextDeck, lines, makeRound, isTouch, stepPrompt, askText, partLead, touchSay, answerLine, pick, doneLine,
+    isNumber, levelOf, nextDeck, lines, makeRound, isTouch, stepPrompt, askText, partLead, touchSay, answerLines, pick, doneLine, isLogic, maker,
     stars, roundScore, nextAutoLevel, addRound, look,
   };
 });

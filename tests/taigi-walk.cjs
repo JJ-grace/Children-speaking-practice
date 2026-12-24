@@ -147,7 +147,7 @@ const openCards = (unit) => {
   // The cards, from 家長.
   openCards("taigi");
   const minis = [...doc.querySelectorAll('[data-screen="taigi"] .tw-mini')];
-  check(minis.length === 305 && minis.every((b) => b.querySelector('img[loading="lazy"]')), `305 cards in 32 decks, each with its picture, loaded as it scrolls in (${minis.length})`);
+  check(minis.length === 363 && minis.every((b) => b.querySelector('img[loading="lazy"]')), `363 cards in 35 decks, each with its picture, loaded as it scrolls in (${minis.length})`);
   check(minis.filter((b) => b.dataset.deck === "numbers").length === 10, "數字 1 to 10");
   check(!q('[data-screen="taigi"] [data-act="tw-open"]'), "no 開始 on the cards page");
   check(/教育部《臺灣台語常用詞辭典》/.test(screen()), "the page credits the MOE dictionary");
@@ -157,6 +157,9 @@ const openCards = (unit) => {
   check(volumes["tw:阿公"] === manifest.gain["audio/taigi/4508.mp3"] && volumes["tw:阿公"] < 1, `and plays quieter, at its own volume (${volumes["tw:阿公"]})`);
   click('[data-act="tw-look-close"]');
   check(!q(".tw-look"), "關起來 closes it");
+  click('.tw-mini[data-deck="opposites"][data-key="大"]');
+  check(await until(() => spoken.slice(-2).join() === "大大的。,tw:大"), "大: 大大的 in Chinese, then the 台語");
+  click('[data-act="tw-look-close"]');
   click('.cards-back');
   check(!!q('[data-screen="parent"]'), "回家長 goes back to 家長");
   process.exit(process.exitCode || 0);
