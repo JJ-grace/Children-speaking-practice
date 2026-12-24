@@ -49,5 +49,18 @@
   }
   const lasts = (step, says) => movie(step, says).reduce((sum, scene) => sum + (scene.ms || 0) + (scene.rest || 0), 0);
 
-  return { MOVIES, TYPES: Object.keys(MOVIES), has, movie, last, lasts };
+  // Where to look while the question is said (TY, 2026-12-25: 「題目說明不清楚 小朋友很難理解」):
+  // at (ms after it starts, measured in the recordings) the row or the column of the gap lights up.
+  // After the last one both keep a soft ground. js/app.js mtLight.
+  const rowOf = (step, i) => Math.floor(i / step.size) === Math.floor(step.at / step.size);
+  const colOf = (step, i) => i % step.size === step.at % step.size;
+  function lights(step) {
+    if (step.type === "sudo") {
+      return step.teach ? [{ at: 1100, row: true }, { at: 1650, col: true }, { at: 2500 }] : [{ at: 150, row: true }, { at: 1850, col: true }, { at: 3700 }];
+    }
+    if (step.type === "gap") return [{ at: 150, row: true }, { at: 700, col: true }, { at: 1400 }];
+    return [];
+  }
+
+  return { rowOf, colOf, lights, MOVIES, TYPES: Object.keys(MOVIES), has, movie, last, lasts };
 });

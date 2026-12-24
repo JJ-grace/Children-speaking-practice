@@ -36,15 +36,15 @@
 
   const LINES = {
     viewShow: "你看，從上面看，是這個樣子。",
-    viewAsk: "從上面看，是哪一個？",
+    viewAsk: "小鳥往下看，會看到哪一個？",
     viewRight: "從上面看，就是這樣！",
     fillShow: "你看，盒子裡還缺一塊。",
-    fillAsk: "還缺幾塊？",
+    fillAsk: "還要放幾塊，盒子才會滿？",
     overShow: "你看，疊在一起會變成這樣。",
-    overAsk: "疊起來是哪一個？",
+    overAsk: "兩張疊在一起，會變成哪一個？",
     overRight: "疊起來就是這樣！",
     foldShow: "你看，剪一個洞，打開有兩個。",
-    foldAsk: "打開會是哪一個？",
+    foldAsk: "紙剪了洞，打開來是哪一個？",
     foldRight: "打開來，兩邊一樣！",
     growShow: "你看，每次多一個。",
     more1: "每次多一個。",
@@ -60,7 +60,9 @@
     isHeavy: "它往下了，比較重喔。",
     lineRight: "排好了！",
     sudoShow: "你看，橫的直的都不一樣。",
-    sudoAsk: "都不能一樣，是哪一個？",
+    sudoAsk: "橫的這排不能一樣，直的這排也不能一樣，問號要放哪一個？",
+    // On the screen, and after a wrong tap.
+    sudoShort: "問號要放哪一個？",
     sudoRow: "橫的這一排已經有了。",
     sudoCol: "直的這一排已經有了。",
     sudoRight: "這樣就都不一樣了！",
@@ -358,7 +360,7 @@
     if (step.key === "sudo") {
       const mine = step.options[at];
       const inRow = step.cells.some((cell, i) => cell && i !== step.at && Math.floor(i / step.size) === Math.floor(step.at / step.size) && same(cell, mine));
-      return [inRow ? LINES.sudoRow : LINES.sudoCol, LINES.sudoAsk];
+      return [inRow ? LINES.sudoRow : LINES.sudoCol, LINES.sudoShort];
     }
     if (step.key === "fill") return [base.LINES.countAgain].concat(ask(step));
     return (step.key === "line" ? [] : [lookAgain]).concat(ask(step));

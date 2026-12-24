@@ -261,6 +261,14 @@ async function playRound(p, stopAt, sumsRight) {
     } else {
       right = rightAnswer(p, kind);
       const cards = p.all('[data-act="mt-pick"]');
+      if (kind === "sudo" && !p.q('[data-act="mt-pick"].hinted') && !acted.has(kind)) {
+        acted.add(kind);
+        const lit = () => p.all(".mt-table .mt-slot").map((el, i) => (el.classList.contains("lit") ? i : -1)).filter((i) => i >= 0);
+        const size = Math.sqrt(p.all(".mt-table .mt-slot").length);
+        check(await until(() => lit().length === size && lit()[1] - lit()[0] === 1, 1200), "sudo: the row lights up while it is said");
+        check(await until(() => lit().length === size && lit()[1] - lit()[0] === size, 2600), "sudo: then the column");
+        check(await until(() => !lit().length, 2600), "sudo: then the light goes out");
+      }
       if (["count", "match", "next", "blocks", "fill", "sum", "minus"].includes(kind) && !p.q('[data-act="mt-pick"].hinted')) counts.add(cards.length);
       check(cards.filter((el) => el.dataset.value === right).length === 1, `${kind}: the right answer is there once (${right})`);
       if (!missed && !(sumsRight && (kind === "sum" || kind === "minus")) && !cards.some((el) => el.classList.contains("hinted"))) {

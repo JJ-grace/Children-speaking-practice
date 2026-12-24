@@ -3596,8 +3596,24 @@
     mt.phase = "prompt";
     if (step.teach && !mathApi.isTouch(step)) mt.hint = true;
     render();
+    mtLight(mt, mathShow.lights(step));
     speech.speakSeq(mathApi.stepPrompt(step));
   }
+
+  // The row or the column a question is about lights up while it is said (mathShow.lights).
+  let mtLights = [];
+  function mtLight(mt, list) {
+    mtLights.forEach(clearTimeout);
+    mt.light = null;
+    const at = mt.at;
+    mtLights = list.map((one) => setTimeout(() => {
+      if (S.mt !== mt || mt.at !== at || mt.phase !== "prompt" || S.route !== "math-play") return;
+      mt.light = one;
+      const { step } = currentMt();
+      document.querySelectorAll(".mt-table .mt-slot").forEach((slot, index) => slot.classList.toggle("lit", mtLit(step, one, index)));
+    }, one.at));
+  }
+  const mtLit = (step, light, index) => Boolean(light && ((light.row && mathShow.rowOf(step, index)) || (light.col && mathShow.colOf(step, index))));
 
   // The answer explained by a short animation (js/math-show.js), on a page of its own. mt.show is
   // what it shows now; done is set once all is shown and said. lead is said first.
@@ -3748,6 +3764,8 @@
     if (res.hint) mt.hint = true;
     render();
     chime("try");
+    // 都不一樣: the row (or the column) that has it already.
+    if (step.type === "sudo" && !res.hint) mtLight(mt, [{ at: 0, row: res.lines[0] === logicApi.HARD_LINES.sudoRow, col: res.lines[0] !== logicApi.HARD_LINES.sudoRow }, { at: 2600 }]);
     speech.speakSeq(res.lines);
   }
 
@@ -3758,8 +3776,12 @@
     if (mt.phase !== "prompt" && mt.phase !== "reveal") return;
     speech.cancel();
     speech.unlock();
-    if (mt.phase === "reveal") mtPlay(mt);
-    else speech.speakSeq(mathApi.stepPrompt(step));
+    if (mt.phase === "reveal") {
+      mtPlay(mt);
+      return;
+    }
+    mtLight(mt, mathShow.lights(step));
+    speech.speakSeq(mathApi.stepPrompt(step));
   }
 
   function mtNext() {
@@ -3875,11 +3897,13 @@
     const hole = (spec) => (answered ? `<span class="mt-slot filled">${mtSpec(spec, box)}</span>` : "<span class=\"mt-slot ask\"><b>？</b></span>");
     const options = `<div class="mt-options n${step.options.length} mt-options-${esc(step.type)}">${step.options.map((spec, index) => `
       <button type="button" class="zy-card mt-pick mt-option ${mark(String(index))}" data-act="mt-pick" data-value="${index}" aria-label="第 ${index + 1} 個">${mtSpec(spec, box)}</button>`).join("")}</div>`;
+    // While it is asked, the row and the column of the gap have a soft ground.
+    const near = (index) => `${!answered && (mathShow.rowOf(step, index) || mathShow.colOf(step, index)) ? " near" : ""}${!answered && mtLit(step, mt.light, index) ? " lit" : ""}`;
     if (step.type === "gap") {
-      return `${ask}<div class="mt-table s${step.size}">${step.cells.map((spec, index) => (index === step.at ? hole(right) : `<span class="mt-slot">${mtSpec(spec, box)}</span>`)).join("")}</div>${options}`;
+      return `${ask}<div class="mt-table s${step.size}">${step.cells.map((spec, index) => (index === step.at ? hole(right) : `<span class="mt-slot${near(index)}">${mtSpec(spec, box)}</span>`)).join("")}</div>${options}`;
     }
     if (step.type === "sudo") {
-      return `${ask}<div class="mt-table s${step.size}">${step.cells.map((spec, index) => (index === step.at ? hole(right) : `<span class="mt-slot${spec ? "" : " empty"}">${spec ? mtSpec(spec, box) : ""}</span>`)).join("")}</div>${options}`;
+      return `${ask}<div class="mt-table s${step.size}">${step.cells.map((spec, index) => (index === step.at ? hole(right) : `<span class="mt-slot${spec ? "" : " empty"}${near(index)}">${spec ? mtSpec(spec, box) : ""}</span>`)).join("")}</div>${options}`;
     }
     if (step.type === "view") {
       return `${ask}<div class="mt-board mt-pile mt-view">${mtBirdArt(0)}${mtMoving(step)}</div>${options}`;

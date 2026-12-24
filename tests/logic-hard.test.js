@@ -324,3 +324,30 @@ test("剪紙: the paper opens to the picture of the right card, each hole and it
     assert.equal((end.match(/r="11"/g) || []).length, step.holes.length * 2, "both of each pair are marked");
   });
 });
+
+// TY, 2026-12-25: 「題目說明不清楚 小朋友很難理解」 (都不一樣).
+test("the questions say what to look at, and the row and the column light up as they are said", () => {
+  assert.equal(base.LINES.gapAsk, "看看旁邊，問號要放哪一個？");
+  assert.match(logic.HARD_LINES.viewAsk, /小鳥/);
+  assert.match(logic.HARD_LINES.fillAsk, /盒子/);
+  assert.match(logic.HARD_LINES.overAsk, /兩張/);
+  assert.match(logic.HARD_LINES.foldAsk, /紙/);
+  assert.match(logic.HARD_LINES.sudoAsk, /^橫的這排不能一樣，直的這排也不能一樣，/);
+  many("sudo", (step, level, teach) => {
+    const lit = show.lights(step);
+    assert.deepEqual(lit.map(({ row, col }) => (row ? "row" : col ? "col" : "")), ["row", "col", ""]);
+    assert.ok(lit[0].at < lit[1].at && lit[1].at < lit[2].at);
+    if (!teach) assert.equal(math.askText(step), "問號要放哪一個？", "the screen has only the short question");
+    const all = step.cells.map((_, i) => i);
+    const row = all.filter((i) => show.rowOf(step, i));
+    const col = all.filter((i) => show.colOf(step, i));
+    assert.equal(row.length, step.size);
+    assert.equal(col.length, step.size);
+    assert.deepEqual(row.filter((i) => col.includes(i)), [step.at]);
+    // What the rule needs is in sight: every other card is in the lit row or column.
+    if (!teach) step.options.forEach((option, i) => {
+      if (String(i) === step.right) return;
+      assert.ok(row.concat(col).some((at) => at !== step.at && id(step.cells[at]) === id(option)), "a wrong card is there already, in the row or the column");
+    });
+  });
+});
