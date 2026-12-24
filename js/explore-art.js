@@ -345,6 +345,8 @@
   // A smile seen close, with one tooth gone; fresh: how much of the new one is there (0 to 1).
   const smileOf = (x, y, s, fresh) => at(x, y, s, `<path d="M-62 -22 Q0 -40 62 -22 Q56 42 0 42 Q-56 42 -62 -22Z" fill="#a8423f" stroke="#e27a72" stroke-width="9" stroke-linejoin="round"/><path d="M-26 34 Q0 14 26 34 Q0 44 -26 34Z" fill="#f2948b"/>`
     + `${[-46, -23, 23, 46].map((a) => `<rect x="${a - 11}" y="-26" width="21" height="${Math.abs(a) > 30 ? 21 : 27}" rx="6" fill="#fff" ${pen(1.8)}/>`).join("")}<path d="M-60 -24 Q0 -42 60 -24" fill="none" stroke="#f2948b" stroke-width="9" stroke-linecap="round"/>${fresh || ""}`);
+  // A child who has lost a milk tooth.
+  const toothlessKid = (x, y, s) => at(x, y, s, kidHead(`<path d="M-9 4 Q0 2 9 4 Q8 13 0 13 Q-8 13 -9 4Z" fill="#a8423f" stroke="#e27a72" stroke-width="1.4" stroke-linejoin="round"/>${[-7.6, -4.4, 2, 5.2].map((a) => `<rect x="${a}" y="3.6" width="2.8" height="3.8" rx=".9" fill="#fff" stroke="${LINE}" stroke-width=".4"/>`).join("")}`));
   const newTooth = (h) => `<rect x="-10.5" y="-28" width="21" height="${h}" rx="5" fill="#fff" ${pen(1.8)}/><path d="M-10 -31 H10" stroke="#f2948b" stroke-width="8" stroke-linecap="round"/>`;
 
   const smoke = (x, y, s) => at(x, y, s, `<path d="M-30 20 a16 16 0 0 1 -2 -31 a21 21 0 0 1 34 -13 a19 19 0 0 1 31 11 a17 17 0 0 1 3 33Z" fill="#a7abb3" stroke="#868b95" stroke-width="2.4"/><path d="M-14 2 q8 -10 17 -2 M8 8 q7 -9 14 -2" fill="none" stroke="#868b95" stroke-width="2.6" stroke-linecap="round"/>`);
@@ -565,14 +567,14 @@
       reveal: () => `<rect x="-400" y="-300" width="1200" height="900" fill="#e3f3fd"/>${ground(118)}${pic("sun", 62, 46, 66)}${move("ex-show", drops([[150, 26], [176, 42], [212, 24], [250, 38], [288, 24], [318, 46]]), 0.2)}${move("ex-rise", pic("rainbow", 232, 82, 150), 0.7)}`,
     },
     thunder: {
-      stage: () => `<rect x="-400" y="-100" width="1200" height="700" fill="#e6e9f3"/>${ground(256)}${pic("mountain", 176, 226, 72)}${pic("thunder", 286, 206, 118)}${pic("boy", 74, 222, 104)}`,
+      stage: () => `<rect x="-400" y="-100" width="1200" height="700" fill="#e6e9f3"/>${ground(256)}${pic("mountain", 186, 228, 66)}${pic("thunder", 292, 206, 112)}${roomOf(84, 222, 1.05, pic("boy", 0, 14, 66))}`,
       guess: {
         see: () => pic("eyes", 0, 26, 96) + `<path d="M6 -60 L-14 -30 H0 L-8 -8 L18 -40 H4 L14 -60Z" fill="#f9d04b" ${pen(2.4)}/>`,
         hear: () => pic("ear", -16, 0, 100) + [0, 14, 28].map((a) => `<path d="M${34 + a} ${-14 - a * 0.5} q${8 + a * 0.2} ${14 + a * 0.5} 0 ${28 + a}" stroke="${GOLD}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`).join(""),
       },
-      reveal: () => `<rect x="-400" y="-300" width="1200" height="900" fill="#e6e9f3"/>${ground(124)}${pic("boy", 60, 84, 92)}${pic("thunder", 312, 70, 96)}`
-        + move("ex-show", arrow(262, 40, 104, 40, 6) + `<path d="M190 8 L176 28 H186 L180 42 L200 22 H190 L196 8Z" fill="#f9d04b" ${pen(2)}/>`, 0.4)
-        + [250, 216, 182, 148, 114].map((a, i) => move("ex-show", `<path d="M${a} 76 q-9 14 0 28" stroke="#7b8496" stroke-width="4.5" fill="none" stroke-linecap="round"/>`, 1.2 + i * 0.4)).join(""),
+      reveal: () => `<rect x="-400" y="-300" width="1200" height="900" fill="#e6e9f3"/>${ground(124)}${roomOf(62, 86, 0.95, pic("boy", 0, 14, 66))}${pic("thunder", 312, 70, 96)}`
+        + move("ex-show", arrow(262, 40, 122, 40, 6) + `<path d="M190 8 L176 28 H186 L180 42 L200 22 H190 L196 8Z" fill="#f9d04b" ${pen(2)}/>`, 0.4)
+        + [252, 222, 192, 162, 132].map((a, i) => move("ex-show", `<path d="M${a} 76 q-9 14 0 28" stroke="#7b8496" stroke-width="4.5" fill="none" stroke-linecap="round"/>`, 1.2 + i * 0.4)).join(""),
     },
     clouds: {
       guess: {
@@ -633,7 +635,7 @@
       reveal: () => pic("nose", 92, 74, 128) + pic("banana", 284, 78, 112) + [0, 1, 2].map((i) => move("ex-wave", `<path d="M${228 - i * 26} 56 q-9 9 0 18 t0 18" stroke="${GOLD}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`, i * 0.3)).join(""),
     },
     tooth: {
-      stage: () => smileOf(150, 212, 1.35) + pic("tooth", 290, 214, 82),
+      stage: () => toothlessKid(134, 214, 3.3) + arrow(206, 236, 236, 236) + pic("tooth", 286, 228, 74),
       guess: { grow: () => smileOf(0, 0, 0.98, newTooth(18) + `<path d="M0 26 V6 M-9 14 L0 4 L9 14" fill="none" stroke="${GOLD}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`), gap: () => smileOf(0, 0, 0.98) },
       reveal: () => at(140, 72, 1.45, smileOf(0, 0, 1)) + move("ex-slide", at(140, 72, 1.45, newTooth(29)), 0.7, 0, -24) + at(140, 72, 1.45, '<path d="M-60 -24 Q0 -42 60 -24" fill="none" stroke="#f2948b" stroke-width="9" stroke-linecap="round"/><path d="M-50 -44 Q0 -56 50 -44 V-34 Q0 -48 -50 -34Z" fill="#fffdf8"/><path d="M-62 -22 Q0 -40 62 -22" fill="none" stroke="#e27a72" stroke-width="9" stroke-linecap="round"/>') + move("ex-slide", pic("toothbrush", 292, 80, 104), 1.6, 60),
     },
@@ -799,8 +801,8 @@
     },
     typhoon: {
       stage: () => `<rect x="-400" y="-100" width="1200" height="700" fill="#dfe6ee"/>${pic("typhoon", 92, 200, 112)}${balcony(262, 244, 150)}${pic("potted-plant", 232, 212, 66)}${pic("potted-plant", 292, 212, 66)}`,
-      guess: { leave: () => balcony(0, 20, 92) + pic("potted-plant", 0, -14, 66) + gusts([[-48, -40, 22], [18, -46, 18]]), inside: () => roomOf(0, 4, 0.9, pic("potted-plant", 0, 16, 60)), umbrella: () => pic("umbrella", 2, -26, 76) + pic("potted-plant", 0, 28, 62) },
-      reveal: () => `<rect x="-400" y="-300" width="1200" height="900" fill="#dfe6ee"/>${pic("typhoon", 74, 60, 104)}${move("ex-gust", gusts([[116, 40, 40], [104, 78, 44], [118, 116, 34]]), 0, -30)}${roomOf(262, 86, 1.2, "")}${move("ex-slide", pic("potted-plant", 240, 108, 52) + pic("potted-plant", 286, 108, 52), 0.4, -90)}`,
+      guess: { leave: () => balcony(0, 20, 92) + pic("potted-plant", 0, -14, 66) + gusts([[-48, -40, 22], [18, -46, 18]]), inside: () => roomOf(0, 4, 0.9, pic("mom", -19, 16, 50) + pic("potted-plant", 20, 18, 48)), umbrella: () => pic("umbrella", 2, -26, 76) + pic("potted-plant", 0, 28, 62) },
+      reveal: () => `<rect x="-400" y="-300" width="1200" height="900" fill="#dfe6ee"/>${pic("typhoon", 74, 60, 104)}${move("ex-gust", gusts([[116, 40, 40], [104, 78, 44], [118, 116, 34]]), 0, -30)}${roomOf(262, 86, 1.2, pic("mom", -24, 18, 50))}${move("ex-slide", pic("potted-plant", 270, 112, 44) + pic("potted-plant", 298, 112, 44), 0.4, -90)}`,
     },
     map: {
       box: "16 138 343 200",
