@@ -29,15 +29,12 @@
     { key: "bus", name: "上下車", deck: "life", from: 3 },
   ];
   const KEYS = IDEAS.map((idea) => idea.key);
-  const { glow, lookAgain, countAgain } = base.LINES;
+  const { lookAgain, countAgain } = base.LINES;
   const LINES = {
     landAsk: "數一數格子，哪一塊最大？",
-    landShow: "你看，數一數格子，格子最多的最大。",
     landCount: "數一數有幾格。",
-    chartShow: "一個笑臉，就是一個人。",
     mostAsk: "最多人喜歡的是哪一個？",
     fewAsk: "最少人喜歡的是哪一個？",
-    timesShow: "你看，每一盤都一樣多。",
   };
 
   // ---------- 在哪裡 ----------
@@ -106,11 +103,13 @@
   // ---------- 看圖表 ----------
   const LIKED = { apple: "蘋果", banana: "香蕉", grapes: "葡萄", donut: "甜甜圈" };
   const likeLine = (food) => `喜歡${LIKED[food]}的有幾個人？`;
-  const peopleLine = (n) => `有${zhOf(n)}個人。`;
+  const peopleLine = (food, n) => `喜歡${LIKED[food]}的有${zhOf(n)}個人。`;
+  // Said before the faces are counted.
+  const whoseLine = (food) => `喜歡${LIKED[food]}的，`;
   const mostLine = (food) => `最多人喜歡${LIKED[food]}。`;
   const fewLine = (food) => `最少人喜歡${LIKED[food]}。`;
   const moreLine = (a, b) => `喜歡${LIKED[a]}的，比喜歡${LIKED[b]}的多幾個人？`;
-  const moreIsLine = (n) => `多${zhOf(n)}個人。`;
+  const moreIsLine = (food, n) => `喜歡${LIKED[food]}的，多${zhOf(n)}個人。`;
   function makeChart(m, level, teach) {
     const foods = m.shuffle(Object.keys(LIKED)).slice(0, level.id === 3 && !teach ? 4 : 3);
     const counts = teach ? [3, 1, 2] : m.shuffle([1, 2, 3, 4, 5, 6]).slice(0, foods.length);
@@ -201,7 +200,7 @@
   const busLine = ([on, off, more]) => `車上有${zhOf(on)}隻小熊，下去${zhOf(off)}隻，又上來${zhOf(more)}隻。現在車上有幾隻？`;
   const offLine = (off, left) => `下去${zhOf(off)}隻，剩${zhOf(left)}隻。`;
   const onLine = (more, n) => `上來${zhOf(more)}隻，變成${zhOf(n)}隻。`;
-  const nowLine = (n) => `現在有${zhOf(n)}隻。`;
+  const nowLine = (n) => `現在車上有${zhOf(n)}隻。`;
   function makeBus(m, level, teach) {
     const { row, name } = teach ? { row: [4, 1, 3], name: "bus:4-1-3" } : pickOne(m, RIDES, (one) => `bus:${one.join("-")}`);
     const [on, off, more] = row;
@@ -236,19 +235,13 @@
     if (step.key === "bus") return "現在車上有幾隻？";
     return MAKERS[step.key] ? ask(step)[0] : base.askText(step);
   }
-  const SHOW = { chart: LINES.chartShow, land: LINES.landShow, times: LINES.timesShow };
-  function prompt(step) {
-    if (!MAKERS[step.key]) return base.prompt(step);
-    if (!step.teach) return ask(step);
-    // The bus is told as it goes.
-    return (SHOW[step.key] ? [SHOW[step.key]] : step.key === "bus" ? show(step) : []).concat(step.key === "bus" ? [] : answer(step), glow);
-  }
+  const prompt = ask;
   function answer(step) {
     switch (step.key) {
       case "where": return right(step).who.map(([who, place]) => `${at(who, right(step).thing, place)}。`);
       case "solid": return [SOLIDS[step.form].why];
       case "both": return [thisLine(right(step), step.sized)];
-      case "chart": return [step.way === "how" ? peopleLine(step.n) : step.way === "more" ? moreIsLine(step.n) : (step.way === "most" ? mostLine : fewLine)(step.it)];
+      case "chart": return [step.way === "how" ? peopleLine(step.it, step.n) : step.way === "more" ? moreIsLine(step.it, step.n) : (step.way === "most" ? mostLine : fewLine)(step.it)];
       case "land": return [landLine(step.n)];
       case "patch": return [joinedLine(step.target)];
       case "times": return [allLine(step.n)];
@@ -260,7 +253,7 @@
   function show(step) {
     switch (step.key) {
       case "both": return sortsOf(step).map((sort) => FIRST[sort](right(step)));
-      case "chart": return step.cards ? Array.from({ length: step.n }, (_, i) => zh(i + 1)) : [];
+      case "chart": return step.cards ? [whoseLine(step.it)].concat(Array.from({ length: step.n }, (_, i) => zh(i + 1))) : [];
       case "land": return [LINES.landCount];
       case "times": return Array.from({ length: step.plates }, (_, i) => zh((i + 1) * step.per));
       case "bus": return [offLine(step.off, step.on - step.off), onLine(step.more, step.n)];
@@ -283,11 +276,11 @@
       });
     }));
     Object.keys(LIKED).forEach((a) => {
-      out.push(likeLine(a), mostLine(a), fewLine(a));
+      out.push(likeLine(a), whoseLine(a), mostLine(a), fewLine(a));
+      for (let n = 1; n <= 6; n += 1) out.push(peopleLine(a, n));
+      for (let n = 1; n <= 5; n += 1) out.push(moreIsLine(a, n));
       Object.keys(LIKED).forEach((b) => { if (a !== b) out.push(moreLine(a, b)); });
     });
-    for (let n = 1; n <= 6; n += 1) out.push(peopleLine(n));
-    for (let n = 1; n <= 5; n += 1) out.push(moreIsLine(n));
     for (let n = 6; n <= 12; n += 1) out.push(landLine(n));
     Object.keys(TARGETS).forEach((target) => out.push(joinLine(target), joinedLine(target)));
     TIMES.forEach(([per, plates]) => out.push(timesLine(per, plates), allLine(per * plates), ...show({ key: "times", per, plates })));

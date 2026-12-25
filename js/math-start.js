@@ -48,47 +48,34 @@
     { key: "spin", name: "轉積木", deck: "start", from: 3 },
   ];
   const KEYS = IDEAS.map((idea) => idea.key);
-  const { glow, lookAgain, countAgain } = base.LINES;
+  const { lookAgain, countAgain } = base.LINES;
   const LINES = {
-    holeShow: "你看，積木和洞的形狀要一樣。",
     holeAsk: "這塊積木，剛好放得進哪一個洞？",
-    holeRight: "形狀一樣，剛好放進去。",
-    restShow: "你看，兩個一半合起來。",
+    holeRight: "形狀和洞一樣，剛好放進去。",
     restAsk: "哪一個是另外一半？",
-    hideShow: "你看，箱子後面躲著一隻動物。",
     hideAsk: "躲在箱子後面的是誰？",
-    fenceShow: "你看，圍牆繞了一圈。",
     fenceAsk: "哪一隻在圍牆裡面？",
     outAsk: "哪一隻在圍牆外面？",
-    floorShow: "你看，最下面是一樓。",
-    lackShow: "你看，每一個都要有。",
     sizesAsk: "哪一排是從小排到大？",
     sizesDownAsk: "哪一排是從大排到小？",
-    sizesRight: "一個比一個大。",
-    sizesDownRight: "一個比一個小。",
-    stageShow: "你看，一張一張看。",
+    sizesRight: "從小排到大，一個比一個大。",
+    sizesDownRight: "從大排到小，一個比一個小。",
     moreAsk: "哪一杯的水比較多？",
     moreRight: "倒出來比一比，這杯比較多。",
     mostAsk: "哪一杯的水最多？",
     leastAsk: "哪一杯的水最少？",
     mostRight: "倒出來比一比，這杯最多。",
     leastRight: "倒出來比一比，這杯最少。",
-    hopShow: "從旗子出發，跳一下，就到下一號。",
-    boxesShow: "你看，沒有球的，先打叉。",
-    toppleShow: "你看，上面歪出去太多，就會倒下來。",
     toppleAsk: "哪一疊積木會倒下來？",
     standAsk: "哪一疊積木不會倒下來？",
     toppleRight: "上面歪出去太多，會倒下來。",
     standRight: "這一疊站得很穩。",
-    tenShow: "你看，一盒可以裝十顆。",
     tenAsk: "一盒裝十顆蛋，還要放幾顆才會滿？",
     tenLooseAsk: "把這些蛋放進盒子裡，還少幾顆才會滿？",
-    codeShow: "你看，每個圖都有一個數字。",
     codeAsk: "把下面的三個圖換成數字，是哪一個？",
-    codeRight: "換成數字，就是這個。",
-    spinShow: "你看，積木慢慢轉過來。",
+    codeRight: "三個圖換成數字，就是這一個。",
     spinAsk: "把積木轉一轉，會變成哪一個？",
-    spinRight: "轉過來，就是這個樣子。",
+    spinRight: "積木轉過來，就變成這一個。",
   };
 
   // ---------- 放進哪個洞 ----------
@@ -269,7 +256,17 @@
   const PLACES = { first: "一開始是哪一張", last: "最後是哪一張", second: "哪一張排第二", third: "哪一張排第三" };
   // Said with the rule; short: as on the screen.
   const stageAsk = (story, ask, short) => `${STORIES[story]}，${!short && ["second", "third"].includes(ask) ? "從一開始排起，" : ""}${PLACES[ask]}？`;
-  const STAGE_RIGHT = { first: "一開始是這樣。", last: "最後變成這樣。", second: "這張排第二。", third: "這張排第三。" };
+  // It says again what was asked, and what to see on the picture (TY, 2026-12-26: 「他說 你看 一開始是這樣
+  // 但這樣完全不知道在問什麼」).
+  const ENDS = {
+    apple: ["還沒咬", "吃到剩下中間"], candle: ["還很長", "變得很短"], plant: ["種下種子", "開花了"],
+    balloon: ["還沒有吹", "吹得很大"], blocks: ["只有一塊", "疊得最高"], snowman: ["還沒有融化", "變成水了"],
+  };
+  // short: as on the screen, on one line.
+  function stageRight(story, ask, short) {
+    const it = ask === "first" ? `一開始${ENDS[story][0]}，是這一張。` : ask === "last" ? `最後${ENDS[story][1]}，是這一張。` : `${short ? "" : "從一開始排起，"}排第${ask === "second" ? "二" : "三"}的是這一張。`;
+    return `${short ? "" : story === "snowman" ? "雪人" : `${STORIES[story]}，`}${it}`;
+  }
   function makeStage(m, level, teach) {
     const { row: story, name } = teach ? { row: "apple", name: "stage:apple" } : pickOne(m, Object.keys(STORIES), (one) => `stage:${one}`);
     const ask = teach ? "first" : m.shuffle(level.id === 3 ? ["second", "third"] : ["first", "last"])[0];
@@ -508,11 +505,7 @@
     if (step.key === "spin") return "轉一轉，會變成哪一個？";
     return MAKERS[step.key] ? ask(step)[0] : base.askText(step);
   }
-  const SHOW = { hole: LINES.holeShow, rest: LINES.restShow, hide: LINES.hideShow, fence: LINES.fenceShow, floor: LINES.floorShow, lack: LINES.lackShow, stage: LINES.stageShow, hop: LINES.hopShow, boxes: LINES.boxesShow, topple: LINES.toppleShow, ten: LINES.tenShow, code: LINES.codeShow, spin: LINES.spinShow };
-  function prompt(step) {
-    if (!MAKERS[step.key]) return base.prompt(step);
-    return step.teach ? (SHOW[step.key] ? [SHOW[step.key]] : []).concat(answer(step), glow) : ask(step);
-  }
+  const prompt = ask;
   function answer(step) {
     switch (step.key) {
       case "hole": return [LINES.holeRight];
@@ -522,7 +515,7 @@
       case "floor": return [homeLine(step.who[step.n - 1], step.n)];
       case "lack": return [lackLine(MEALS[step.at][2], step.n)];
       case "sizes": return [step.down ? LINES.sizesDownRight : LINES.sizesRight];
-      case "stage": return [STAGE_RIGHT[step.ask]];
+      case "stage": return [stageRight(step.story, step.ask)];
       case "basket": return [kindLine(step.kind, step.it)];
       case "water": return [step.options.length < 3 ? LINES.moreRight : step.least ? LINES.leastRight : LINES.mostRight];
       case "hop": return [landLine(step.n)];
@@ -545,14 +538,14 @@
   }
 
   function lines() {
-    const out = base.lines().concat(Object.values(LINES), Object.values(STAGE_RIGHT));
+    const out = base.lines().concat(Object.values(LINES));
     WHOLE_NAMES.forEach((name) => out.push(wholeLine(name)));
     HIDER_NAMES.forEach((who) => out.push(hiderLine(who)));
     PET_NAMES.forEach((who) => { out.push(insideLine(who), insideLine(who, true)); for (let n = 1; n <= HIGHEST; n += 1) out.push(homeLine(who, n)); });
     for (let n = 1; n <= HIGHEST; n += 1) out.push(floorName(n), floorAsk(n));
     WAYS.forEach(([from, by]) => out.push(wayAsk(from, by)));
     MEALS.forEach((row) => { out.push(mealAsk(row, 1), mealAsk(row, 2)); [1, 2, 3, 4].forEach((n) => out.push(lackLine(row[2], n), zh(n))); });
-    Object.keys(STORIES).forEach((story) => Object.keys(PLACES).forEach((place) => out.push(stageAsk(story, place))));
+    Object.keys(STORIES).forEach((story) => Object.keys(PLACES).forEach((place) => out.push(stageAsk(story, place), stageRight(story, place))));
     KIND_NAMES.forEach((kind) => { out.push(kindAsk(kind)); Object.keys(KINDS[kind][1]).forEach((name) => out.push(kindLine(kind, name))); });
     Object.values(HOPS).flat().forEach(([from, by, size]) => out.push(hopAsk(by, size), landLine(from + by * size)));
     TINTS.forEach((color) => {
@@ -567,7 +560,7 @@
 
   return Object.assign({}, base, {
     START: IDEAS, IDEAS: base.IDEAS.concat(IDEAS), KEYS: base.KEYS.concat(KEYS), START_KEYS: KEYS, START_LINES: LINES,
-    BLOCKS, BLOCK_NAMES, WHOLES, HIDERS, PETS, YARDS, beside, FLOOR_WAYS: WAYS, HIGHEST, MEALS, ROW_PICS, ROW_SIZES: SIZES, STORIES, STORY_PLACES: PLACES,
+    BLOCKS, BLOCK_NAMES, WHOLES, HIDERS, PETS, YARDS, beside, FLOOR_WAYS: WAYS, HIGHEST, MEALS, ROW_PICS, ROW_SIZES: SIZES, STORIES, stageRight, STORY_PLACES: PLACES,
     THINGS_OF: KINDS, muchOf, HOPS, overhang, falls, turnPile, anyWay, seenAll, spinPiles,
     make, ask, askText, prompt, answer, miss, show, lines, pics,
   });

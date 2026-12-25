@@ -40,37 +40,28 @@
     { key: "swap", name: "換一換", deck: "space", from: 3 },
   ];
   const KEYS = IDEAS.map((idea) => idea.key);
-  const { glow, lookAgain, countAgain } = base.LINES;
+  const { lookAgain, countAgain } = base.LINES;
   const LINES = {
     doneLook: "你好棒，看一看的題目做完了！",
-    sameShow: "你看，每個地方都要一樣。",
     sameAsk: "哪一個和上面的一模一樣？",
-    sameRight: "這個，每個地方都一樣。",
+    sameRight: "這一個，和上面的一模一樣。",
     ear: "耳朵不一樣。",
     bow: "蝴蝶結不一樣。",
     belly: "肚子不一樣。",
     shadowAsk: "這是誰的影子？",
-    topShow: "你看，上面的紙會蓋住下面的紙。",
     topAsk: "紙疊在一起，哪一張在最上面？",
     lowAsk: "紙疊在一起，哪一張在最下面？",
-    stringShow: "你看，跟著線慢慢找。",
-    mazeShow: "你看，跟著路走，不可以穿過牆。",
     mazeAsk: "小狗要回家，從哪一個門進去？",
-    frontShow: "你看，小熊站在這裡看。",
     frontAsk: "小熊從前面看積木，會看到哪一個？",
-    frontRight: "小熊看到的，就是這樣。",
+    frontRight: "小熊從前面看，看到這一個。",
     cupAsk: "杯子歪了，裡面的水會變成哪一個？",
     cupRight: "杯子歪了，水面還是平平的。",
-    changeShow: "你看，東西放進機器，會變得不一樣。",
-    netShow: "你看，沿著線摺起來。",
     netAsk: "哪一張紙可以摺成這個盒子？",
-    netRight: "這張摺起來，就是一個盒子。",
-    gearShow: "你看，齒輪靠在一起，會推著對方轉。",
+    netRight: "這張紙摺起來，就是這個盒子。",
     gearAsk: "紅色往這邊轉，藍色會往哪邊轉？",
     gearAsk3: "紅色往這邊轉，藍色和黃色會怎麼轉？",
     gearBlue: "藍色和紅色，轉的方向不一樣。",
     gearYellow: "黃色和藍色，方向也不一樣。",
-    swapShow: "你看，每個蘋果都換一樣多。",
   };
   const COLORS = Object.keys(COLOR_NAMES);
 
@@ -447,11 +438,7 @@
       default: return MAKERS[step.key] ? ask(step)[0] : base.askText(step);
     }
   }
-  const SHOW = { same: LINES.sameShow, top: LINES.topShow, string: LINES.stringShow, maze: LINES.mazeShow, front: LINES.frontShow, change: LINES.changeShow, net: LINES.netShow, gear: LINES.gearShow, swap: LINES.swapShow };
-  function prompt(step) {
-    if (!MAKERS[step.key]) return base.prompt(step);
-    return step.teach ? (SHOW[step.key] ? [SHOW[step.key]] : []).concat(answer(step), glow) : ask(step);
-  }
+  const prompt = ask;
   function answer(step) {
     switch (step.key) {
       case "same": return [LINES.sameRight];

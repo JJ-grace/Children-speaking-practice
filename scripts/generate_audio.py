@@ -116,6 +116,7 @@ READ_AS = {
     "咖哩": "咖里",  # voice said ㄌㄧ; ㄎㄚ ㄌㄧˇ
     "長毛象": "常毛象",  # voice said ㄓㄤˇ; ㄔㄤˊ ㄇㄠˊ ㄒㄧㄤˋ
     "一起數": "一起鼠",  # voice said ㄕㄨˋ (compared with 鼠 and 樹 in the same line); ㄧˋ ㄑㄧˇ ㄕㄨˇ
+    "開始數": "開始鼠",  # voice said ㄕㄨˋ (as 樹 in the same line); ㄎㄞ ㄕˇ ㄕㄨˇ
     "數一數有幾格": "鼠一數有幾格",  # the first 數 was ㄕㄨˋ (as 樹 in the same line); ㄕㄨˇ ˙ㄧ ㄕㄨˇ
     "數一數格子": "鼠一數格子",
     "一模一樣": "一膜一樣",  # voice said ㄇㄨˊ (vowel measured against 膜 and 母); ㄧˋ ㄇㄛˊ ㄧˊ ㄧㄤˋ (簡編本)
@@ -179,6 +180,19 @@ READ_AS = {
     "剛倒的": "剛到的",
     "時候倒的": "時候到的",
 
+    # 小小探險家, TY on an iPhone 2026-12-26: 「語音有錯 地發音發成ㄉㄜ 但要是ㄉㄧ、」. Then every line of the unit
+    # was compared with stand-ins for its characters that have more than one reading.
+    "下面的地": "下面的第",  # voice said ㄉㄜ˙; ㄉㄧˋ
+    "地底下": "第底下",
+    "都會飄": "兜會飄",  # voice said ㄉㄨ; ㄉㄡ
+    "乾玉米粒": "甘玉米粒",  # voice said ㄑㄧㄢˊ; ㄍㄢ
+    "再擦乾": "再擦甘",
+    "數一數樹幹": "鼠一數樹幹",  # voice said ㄕㄨˋ; ㄕㄨˇ
+    "每天量一量": "每天良一量",  # voice said ㄌㄧㄤˋ; ㄌㄧㄤˊ
+    "小芽、長高": "小芽、掌高",  # voice said ㄔㄤˊ; ㄓㄤˇ
+    "藕長在": "藕掌在",
+    "捲成長長的": "捲成常常的",  # voice said ㄓㄤˇ; ㄔㄤˊ
+
     # --- sea
     # compared with stand-ins in the same lines (2026-12-25); readings from 簡編本 (當作, 酵母)
     "當成什麼吃掉": "蕩成什麼吃掉",  # voice said ㄉㄤ; ㄉㄤˋ
@@ -197,6 +211,19 @@ READ_AS = {
     "塞滿棉": "腮滿棉",
 
     # --- body
+    # each compared in its own line with characters that have only one reading, and with 簡編本
+    "巴會再長": "巴會再掌",  # voice said ㄔㄤˊ; ㄓㄤˇ
+    "才能長大": "才能掌大",  # voice said ㄔㄤˊ; ㄓㄤˇ
+    "海獺": "海榻",  # voice said ㄊㄚˇ; ㄊㄚˋ, as in 水獺
+    "的，不會乾": "的，不會甘",  # voice said ㄑㄧㄢˊ; ㄍㄢ
+    "聽彈回來": "聽談回來",  # voice said ㄉㄢˋ; ㄊㄢˊ
+    "塞住": "腮住",  # voice said it in the fourth tone; ㄙㄞ
+    "結出": "節出",  # voice said ㄐㄧㄝ; ㄐㄧㄝˊ
+    "真的在轉": "真的在賺",  # voice said ㄓㄨㄢˇ; ㄓㄨㄢˋ, going round
+    # then every place with a character that has more than one reading (623) was compared the same way
+    "都會放屁": "兜會放屁",  # voice said ㄉㄨ; ㄉㄡ
+    "土裡鑽洞": "土裡鑽動",  # voice said ㄗㄨㄢˋ, the tool; ㄗㄨㄢ
+    "叔叔阿姨": "孰鼠阿姨",  # voice said ㄕㄨ ㄕㄨ; ㄕㄨˊ ˙ㄕㄨ (its own light tone falls low, as in 婆婆)
 
     # --- end
 }

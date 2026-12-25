@@ -164,7 +164,7 @@ test("哪個不一樣: three go together and one does not, and colour never poin
       // The same piece turned over, or another one.
       const turns = (cells) => [0, 1, 2, 3].map((q) => id(logic.turned(cells, q)));
       const over = turns(logic.flipped(rest[0].cells)).includes(id(logic.settle(odd.cells)));
-      assert.equal(step.why, over ? "別的轉一轉都一樣，它是翻過來的。" : "別的轉一轉都一樣。");
+      assert.equal(step.why, over ? "別的轉一轉都一樣，它是翻過來的。" : "別的轉一轉一樣，它不一樣。");
       kinds.add(over ? "over" : "piece");
       const main = new Set(turns(rest[0].cells));
       assert.ok(rest.every((spec) => main.has(id(logic.settle(spec.cells)))));
@@ -177,7 +177,7 @@ test("哪個不一樣: three go together and one does not, and colour never poin
     const group = logic.groupOf(rest[0].pic);
     assert.ok(rest.every((spec) => logic.groupOf(spec.pic) === group));
     assert.notEqual(logic.groupOf(odd.pic), group);
-    assert.equal(step.why, `別的都是${group}。`);
+    assert.equal(step.why, `別的都是${group}，只有它不是。`);
     step.options.forEach((spec, i) => {
       if (i === right) return;
       const others = step.options.filter((_, j) => j !== i).map((other) => logic.colorOf(other.pic));

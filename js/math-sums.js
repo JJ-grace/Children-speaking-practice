@@ -38,7 +38,6 @@
     join: "點一點，加起來有幾個？",
     doneAdd: "你好棒，加法的題目做完了！",
     countAgain: "再數一數。",
-    glow: "點一點亮亮的那個。",
   };
   const thingsLine = (a, b) => `${zhOf(a)}個加${zhOf(b)}個，一共幾個？`;
   const askLine = (a, b) => `${ZH[a]}加${ZH[b]}是多少？`;
@@ -157,10 +156,7 @@
     if (step.type === "join") return [LINES.join];
     return [step.look === "pics" ? thingsLine(step.a, step.b) : askLine(step.a, step.b)];
   }
-  function prompt(step) {
-    if (step.teach && step.type === "minus") return [fromTenLine(step.a, step.b), LINES.glow];
-    return step.teach && step.type === "sum" ? [tenLine(step.n), LINES.glow] : ask(step);
-  }
+  const prompt = ask;
   const answer = (step) => step.c ? [threeIsLine([step.a, step.b, step.c])] : (step.type === "eat" ? [leftLine(step.n), lessIsLine(step.a, step.b)] : [isMinus(step.key) ? lessIsLine(step.a, step.b) : isLine(step.a, step.b)]);
   const miss = (step) => [LINES.countAgain].concat(ask(step));
   // The answer is shown: the things counted together, or the ten filled up.

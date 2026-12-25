@@ -4106,8 +4106,9 @@
 
   // ---------- 學數學 ----------
   // TY, 2026-12-24: 「開始寫」, after the mockups. Every answer is a tap and HsiaoChen asks in Chinese
-  // (js/math.js makes the questions, js/math-art.js draws what is compared). A new thing is
-  // shown first: things to tap one by one while they are counted, or the longer one glowing.
+  // (js/math.js makes the questions, js/math-art.js draws what is compared). Numbers, the
+  // bus queue and the train start with things to tap one by one while they are counted; every other
+  // kind asks its question from the first time on.
 
   function openMathList() {
     clearTimeout(mtTimer);
@@ -4183,7 +4184,6 @@
     mtKeep(mt, mt.at);
     mt.ticket += 1;
     mt.tapped = [];
-    mt.hint = false;
     mt.show = null;
     mt.since = Date.now();
     if (!step) {
@@ -4193,7 +4193,6 @@
     noteStep(mt, "math", step.key);
     noteStep(mt, "math", step.note);
     mt.phase = "prompt";
-    if (step.teach && !mathApi.isTouch(step)) mt.hint = true;
     render();
     mtLight(mt, []);
     // Counted from when the question starts to sound: the button's name may come before it.
@@ -4287,7 +4286,8 @@
     const turn = mt.turn;
     const alive = () => S.mt === mt && mt.at === at && mt.turn === turn && S.route === "math-play";
     const says = { answer: mathApi.answerLines(step), show: mathApi.showLines(step), why: mathApi.whyLines(step), clash: mathApi.clash(step, mt.picked) };
-    const slow = !mt.right || !lead;
+    // The first time of a kind it is told slowly, whatever was tapped.
+    const slow = !mt.right || !lead || Boolean(step.teach);
     const draw = (now, whole) => {
       const before = JSON.stringify(mt.show);
       mt.show = Object.assign({}, mt.show, now);
@@ -4386,8 +4386,8 @@
     mt.right = String(value) === step.right;
     mt.picked = String(value);
     mt.log.push({ type: step.type, key: step.key, own, teach: Boolean(step.teach) });
-    // Not the ones that show how: the right card glows there.
-    if (!step.teach) countAnswer(mt, mt.at, [["math", step.type === step.key ? step.key : `${step.key}/${step.type}`]], own);
+    const type = step.type === "show" ? "compare" : step.type;
+    countAnswer(mt, mt.at, [["math", type === step.key ? step.key : `${step.key}/${type}`]], own);
     if (own) giveCoins(1);
     mtKeep(mt, mt.at + 1);
     mt.since = Date.now();
@@ -4657,7 +4657,7 @@
   }
 
   function mtBody(step, mt) {
-    // The first time of a kind the right one glows.
+    // On the card of the 學數學 page the right one glows.
     const mark = (value) => (mt.hint && value === step.right ? "hinted" : "");
     const ask = `<p class="lead mt-ask mt-ask-${esc(step.type)}">${esc(mathApi.askText(step))}</p>`;
     const digits = () => `<div class="zy-cards mt-digits n${step.cards.length}">${step.cards.map((value) => `
@@ -4911,7 +4911,7 @@
     return `
       <div data-screen="math-play" class="view zy mt mt-explain${told}" data-phase="reveal" data-step="${esc(step.type)}" data-right="${esc(step.right)}">
         ${top}
-        <p class="ex-ask ex-now">${esc((step.type === "clock" ? mathApi.answerLines(step).slice(0, 1) : mathApi.answerLines(step).slice(step.second ? -1 : 0)).join(""))}</p>
+        <p class="ex-ask ex-now">${esc(mathApi.answerText(step))}</p>
         <div class="mt-stage">${mtScene(step, mt)}</div>
         ${mt.log.length && mt.log[mt.log.length - 1].own ? confetti() : ""}
         <div class="btn-row zy-row zy-row-go ex-row-go">
@@ -4950,8 +4950,8 @@
     return `
       <div data-screen="math-play" class="view zy mt" data-phase="${esc(mt.phase)}" data-step="${esc(step.type)}">
         ${top}
-        <div class="mt-stage">${mtBody(step, mt)}</div>
-        ${answered && !step.teach ? `<div class="feedback ls-feedback" data-level="got-it">${confetti()}</div>` : ""}
+        <div class="mt-stage">${mtBody(Object.assign({}, step, { teach: false }), mt)}</div>
+        ${answered && !mathApi.isTouch(step) ? `<div class="feedback ls-feedback" data-level="got-it">${confetti()}</div>` : ""}
         <div class="btn-row zy-row${answered ? " zy-row-go" : ""}">${again}${next}</div>
       </div>
     `;

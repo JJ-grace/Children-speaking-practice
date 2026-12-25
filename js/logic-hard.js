@@ -35,40 +35,32 @@
   const zhOf = (n) => (n === 2 ? "兩" : ZH[n]);
 
   const LINES = {
-    viewShow: "你看，從上面看，是這個樣子。",
     viewAsk: "小鳥往下看，會看到哪一個？",
-    viewRight: "從上面看，就是這樣！",
-    fillShow: "你看，盒子裡還缺一塊。",
+    viewRight: "小鳥往下看，會看到這一個。",
     fillAsk: "還要放幾塊，盒子才會滿？",
-    overShow: "你看，疊在一起會變成這樣。",
     overAsk: "兩張疊在一起，會變成哪一個？",
     overAsk3: "三張疊在一起，會變成哪一個？",
-    overRight: "疊起來就是這樣！",
-    foldShow: "你看，剪一個洞，打開有兩個。",
+    overRight: "疊在一起，就變成這一個。",
     foldAsk: "紙剪了洞，打開來是哪一個？",
     foldTwice: "紙對折，再對折，剪一個洞，打開來是哪一個？",
     foldFour: "打開兩次，一個洞變四個！",
-    foldRight: "打開來，兩邊一樣！",
-    growShow: "你看，每次多一個。",
-    more1: "每次多一個。",
-    more2: "每次多兩個。",
-    less1: "每次少一個。",
-    less2: "每次少兩個。",
-    twoTurns: "形狀在輪流，顏色也在輪流。",
-    weighShow: "你看，重的會往下。",
+    foldRight: "打開來，兩邊的洞一樣。",
+    more1: "每次多一個，所以是這一個。",
+    more2: "每次多兩個，所以是這一個。",
+    less1: "每次少一個，所以是這一個。",
+    less2: "每次少兩個，所以是這一個。",
+    twoTurns: "形狀和顏色，都在輪流。",
     heavyAsk: "誰最重？",
     lightAsk: "誰最輕？",
     secondAsk: "誰第二重？",
-    secondRight: "它第二重！",
-    heavyRight: "它最重！",
-    lightRight: "它最輕！",
+    secondRight: "再來是它，它第二重。",
+    heavyRight: "重的會往下，它最重。",
+    lightRight: "輕的會往上，它最輕。",
     isLight: "它翹起來了，比較輕喔。",
     isHeavy: "它往下了，比較重喔。",
-    lineRight: "排好了！",
     // TY's words, 2026-12-25: 「圖案數獨的說明 要用橫的這排圖案不能重複出現」.
     sudoRow: "橫的這排，圖案不能重複出現。",
     sudoCol: "直的這排，圖案不能重複出現。",
-    sudoShow: "橫的這排，圖案不能重複出現。直的這排，圖案也不能重複出現。",
     sudoAsk: "橫的這排，圖案不能重複出現。直的這排，圖案也不能重複出現。問號要放哪一個？",
     // On the screen, and after a wrong tap.
     sudoShort: "問號要放哪一個？",
@@ -79,7 +71,6 @@
     colTwo: "直的也都不一樣。",
   };
   const missingLine = (n) => `還缺${zhOf(n)}塊。`;
-  const glow = base.LINES.glow;
 
   // 都不一樣 is explained with the names of the pictures, one step at a time (TY, 2026-12-25: 「圖案數獨的說明
   // 還是很不清楚」): what the row has already, what the column has already, and the one that is left.
@@ -269,6 +260,8 @@
   const FRIENDS = { rabbit: "兔子", dog: "小狗", cat: "小貓", bear: "小熊", pig: "小豬" };
   const NAMES = Object.keys(FRIENDS);
   const LINE_ASK = { first: "誰排第一個？", middle: "誰排在中間？", second: "誰排第二個？", third: "誰排第三個？", last: "誰排最後一個？" };
+  const LINE_PLACE = { first: "排第一個", middle: "排在中間", second: "排第二個", third: "排第三個", last: "排最後一個" };
+  const placeLine = (ask, name) => `${LINE_PLACE[ask]}的是${FRIENDS[name]}。`;
   function clueLine(clue) {
     if (clue.is === "before") return `${FRIENDS[clue.a]}在${FRIENDS[clue.b]}前面。`;
     return `${FRIENDS[clue.a]}排${clue.is === "first" ? "最前面" : "最後面"}。`;
@@ -397,12 +390,8 @@
       default: return base.ask(step);
     }
   }
-  const SHOW = { view: LINES.viewShow, fill: LINES.fillShow, over: LINES.overShow, fold: LINES.foldShow, grow: LINES.growShow, weigh: LINES.weighShow, sudo: LINES.sudoShow };
   function prompt(step) {
-    if (!isMine(step)) return base.prompt(step);
-    if (!step.teach) return ask(step);
-    if (step.key === "line") return ask(step).concat(glow);
-    return [SHOW[step.key], glow];
+    return isMine(step) ? ask(step) : base.prompt(step);
   }
   function answer(step) {
     switch (isMine(step) ? step.key : "") {
@@ -412,7 +401,7 @@
       case "fold": return [step.twice ? LINES.foldFour : LINES.foldRight];
       case "grow": return [step.why];
       case "weigh": return step.second ? [LINES.heavyRight, LINES.secondRight] : [step.heavy ? LINES.heavyRight : LINES.lightRight];
-      case "line": return [LINES.lineRight];
+      case "line": return [placeLine(step.ask, step.options[Number(step.right)].pic)];
       case "sudo": return [leftLine(step.options[Number(step.right)].pic)];
       default: return base.answer(step);
     }
@@ -446,7 +435,7 @@
   }
 
   function lines() {
-    const out = base.lines().concat(Object.values(LINES), Object.values(LINE_ASK));
+    const out = base.lines().concat(Object.values(LINES), Object.values(LINE_ASK), Object.keys(LINE_ASK).flatMap((ask) => NAMES.map((name) => placeLine(ask, name))));
     for (let n = 1; n <= 8; n += 1) out.push(missingLine(n));
     PIC_LIST.forEach((a, i) => {
       out.push(leftLine(a));
