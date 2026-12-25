@@ -66,7 +66,7 @@ const bigKey = () => { const img = q(".tw-card.en-big img"); const pic = img && 
     dump(`meet-${key}`);
     check(await until(() => spoken.slice(-3).join() === `${line},tw:${key},tw:${key}`), `${line} then ${key} twice`);
   }
-  check(spoken[0] === "大大的。", `the first thing heard is the first word (${spoken[0]})`);
+  check(spoken.slice(0, 2).join() === "學台語，,大大的。", `after the button's name, the first thing heard is the first word (${spoken.slice(0, 2).join(" ")})`);
   for (let i = 0; i < 4; i += 1) {
     check(await until(() => step() === "find" && !q(".tw-pick.ok"), 15000), `question ${i + 1}`);
     await sleep(80);

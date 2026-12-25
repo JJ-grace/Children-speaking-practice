@@ -91,7 +91,7 @@ const openCards = (unit) => {
     check(await until(() => step() === "meet" && bigKey() === key), `meet ${key}`);
     check(await until(() => spoken.filter((l) => l === `tw:${key}`).length >= 2), `${key} said twice`);
   }
-  check(spoken[0].startsWith("tw:"), `the first thing heard is the 台語 (${spoken[0]})`);
+  check(spoken[0] === "學台語，" && spoken[1].startsWith("tw:"), `after the button's name, the first thing heard is the 台語 (${spoken.slice(0, 2).join(" ")})`);
   check(await until(() => step() === "find", 15000), "then 聽台語，點圖片");
   const lastWord = () => { const words = spoken.filter((l) => l.startsWith("tw:")); return words[words.length - 1].slice(3); };
   for (let i = 0; i < 3; i += 1) {
