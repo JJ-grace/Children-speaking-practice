@@ -752,6 +752,10 @@
       difficulty: item && item.difficulty ? item.difficulty : 1,
       round: S.plan && S.plan.round ? S.plan.round : 0,
     }, fields);
+    if (payload.area === "expression" && item && !item.picture && S.session.told !== item.id) {
+      S.session.told = item.id;
+      notePlayed("tell", [item.id]);
+    }
     if ((S.plan && S.plan.round > 0) || (S.session && S.session.mode === "extra")) payload.mode = "extra";
     if (eventsApi && !payload.skipped) {
       eventsApi.record({
@@ -8712,7 +8716,7 @@
     base.profileId = profile ? profile.id : "";
     base.level = daily.practiceLevel(history, data);
     base.recentIds = daily.recentIds(history);
-    Object.assign(base, daily.historyInfo(history));
+    Object.assign(base, daily.withOlder(daily.historyInfo(history), playedTimes("tell")));
     return base;
   }
 

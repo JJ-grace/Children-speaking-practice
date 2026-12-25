@@ -303,12 +303,18 @@
     // Answers already met today (earlier rounds) and in this round so far stay out while
     // enough other items are left.
     const usedKeys = new Set();
+    // 「冰淇淋為什麼要放在冰箱裡？」 (its answer: 融化) shows and names 冰淇淋: `about`. Then 冰淇淋 is
+    // used up too, and it is not asked itself on a day 冰淇淋 already came up.
+    const useUp = (item) => {
+      usedKeys.add(keyOf(item));
+      if (item.about) usedKeys.add(item.about);
+    };
     avoid.forEach((id) => {
       const item = data.wordsById[id] || data.comprehensionById[id] || data.expressionById[id];
-      if (item) usedKeys.add(keyOf(item));
+      if (item) useUp(item);
     });
     const freshKeys = (list, count) => {
-      const kept = list.filter((item) => !usedKeys.has(keyOf(item)));
+      const kept = list.filter((item) => !usedKeys.has(keyOf(item)) && !usedKeys.has(item.about));
       return kept.length >= count * 2 ? kept : list;
     };
     // The 認識注音 picture words (picture: true) are picked on their own below, so the hand-made
@@ -390,7 +396,7 @@
     let expr = pickKind(freshKeys(data.expression.filter((item) => !item.picture), 2), 2, rng, sayLevel, recent, avoid, Boolean(speakPick), pickOpts);
     // One 「這是什麼？」 picture to name in 說一說, after the bank's question.
     if (withPictures) {
-      expr.forEach((item) => usedKeys.add(keyOf(item)));
+      expr.forEach(useUp);
       const named = pickPictures(data.expression.filter((item) => item.picture), 1, picLevel, focus, rng, recent, avoid, usedKeys, pickOpts, Boolean(speakPick));
       if (named.length) expr = [expr[0], named[0]].filter(Boolean);
     }
@@ -552,6 +558,18 @@
     return { seenRank: rank, missedIds: missed };
   }
 
+  // The record keeps about a week (history.js), so a 說一說 question asked before that looked as if it
+  // had never been asked, and came back while others still waited. times: { id: seconds }, when each
+  // was last asked (js/played.js); those rank after everything in the record, the longest ago last.
+  function withOlder(info, times) {
+    const rank = Object.assign({}, info.seenRank);
+    const from = Object.keys(rank).reduce((most, id) => Math.max(most, rank[id] + 1), 0);
+    Object.keys(times || {}).filter((id) => rank[id] === undefined)
+      .sort((a, b) => times[b] - times[a])
+      .forEach((id, index) => { rank[id] = from + index; });
+    return Object.assign({}, info, { seenRank: rank });
+  }
+
   // What an item is about: a word's text, a picture question's right answer, a speaking
   // prompt's keyword. find-red, find-eat and say-apple are three items but all 「蘋果」, and a
   // child who meets 蘋果 three times in a day hears the same question (TY: 題目會一直重複).
@@ -686,6 +704,7 @@
     GAMES,
     gameName,
     answerKey,
+    withOlder,
     storyLevel,
     storyPool,
     pickStory,

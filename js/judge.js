@@ -602,6 +602,15 @@
     return best;
   }
 
+  // For 「會怎麼樣？」 questions marked plain: the word counts, but not right after a 不 or 沒有
+  // (「破掉」, not 「不會破掉」). Words that have the 不 in them (「飛不起來」, 「不會亮」) count as they are.
+  function saysSo(heard, answer) {
+    for (let at = heard.indexOf(answer); at !== -1; at = heard.indexOf(answer, at + 1)) {
+      if (!/(不|不會|不用|不能|沒|沒有)$/.test(heard.slice(0, at))) return true;
+    }
+    return false;
+  }
+
   function judgeExpression(item, transcript) {
     const heard = normalizeHeard(transcript);
     if (!heard) {
@@ -615,7 +624,7 @@
     }
     const keyword = normalizeHeard(item.keyword || "");
     const accepted = (item.accept || []).map(normalizeHeard).filter(Boolean);
-    const hit = (keyword && heard.includes(keyword)) || accepted.some((answer) => heard.includes(answer));
+    const hit = [keyword].concat(accepted).some((answer) => answer && (item.plain ? saysSo(heard, answer) : heard.includes(answer)));
     if (hit) {
       return {
         level: "got-it",
