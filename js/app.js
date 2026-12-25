@@ -1095,6 +1095,7 @@
   }
 
   function renderHome() {
+    speech.warm(petsApi.homeNames);
     const action = homeAction();
     const gate = capsuleApi.playGate(S.rewards, S.plan.date, playLimit());
     const pet = currentPet();
@@ -4128,8 +4129,9 @@
     mt.phase = "prompt";
     if (step.teach && !mathApi.isTouch(step)) mt.hint = true;
     render();
-    mtLight(mt, mathShow.lights(step));
-    speech.speakSeq(mathApi.stepPrompt(step));
+    mtLight(mt, []);
+    // Counted from when the question starts to sound: the button's name may come before it.
+    speech.speakSeq(mathApi.stepPrompt(step), (part) => { if (part === 0) mtLight(mt, mathShow.lights(step)); });
   }
 
   // The row or the column a question is about lights up while it is said (mathShow.lights).
@@ -6130,6 +6132,15 @@
       return;
     }
     goHome();
+  }
+
+  // A tap on a home button says the words on it first (TY, 2026-12-25: 「首頁點按鈕時講按鈕的文字」).
+  // The friend, the arrows, 「全部的家」 and the apple have no such words and say what they always did.
+  function onTap(event) {
+    const btn = event.target.closest(".home-learn [data-act], .home-tiles [data-act]");
+    speech.sayFirst(btn ? `${btn.querySelector(".cta-text b, .zy-cta-text b, .tile-label").textContent}，` : "");
+    onClick(event);
+    speech.sayLeft();
   }
 
   function onClick(event) {
@@ -8686,7 +8697,7 @@
     document.addEventListener("pointercancel", () => { swipeStart = null; });
     document.addEventListener("pointerup", () => { clearTimeout(holdTimer); });
     document.addEventListener("pointercancel", () => { clearTimeout(holdTimer); });
-    document.addEventListener("click", onClick);
+    document.addEventListener("click", onTap);
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") {
         cancelAutoListen();

@@ -88,7 +88,7 @@ const story = dataNode.pictureStoriesById[STORY];
   if (!story) {
     // 聽故事再說 (STORY=kite): the same task starts by reading the first picture.
     check(await until(() => stepType() === "listen"), "說話練習 goes straight to 聽故事再說: the pet reads first");
-    check(await until(() => spoken.length > 0) && spoken[0] === dataNode.listenStoriesById[STORY].panels[0].text, "the first thing heard is the story's first sentence");
+    check(await until(() => spoken.length > 1) && spoken[0] === "說話練習，" && spoken[1] === dataNode.listenStoriesById[STORY].panels[0].text, "after the button's name, the first thing heard is the story's first sentence");
     // 聽完回答問題: each picture is read, then one question about it; 8 steps in all.
     const ls = dataNode.listenStoriesById[STORY];
     for (let i = 0; i < 4; i += 1) {
@@ -109,7 +109,7 @@ const story = dataNode.pictureStoriesById[STORY];
   check(!!q('[data-act="ls-next"]') && /下一個/.test(q('[data-act="ls-next"]').textContent), "排排看 has a 下一個 button (TY: 看圖說故事沒有下一個的鈕)");
   check(await until(() => spoken.includes("是哪一張圖？")), "then 是哪一張圖？");
   check(await until(() => spoken.includes(story.panels[0].text)), "聽一句找一張: the pet says the first picture's sentence (TY picked 聽一句找一張)");
-  check(spoken[0] === story.panels[0].text, "the first thing heard is that sentence");
+  check(spoken[0] === "說話練習，" && spoken[1] === story.panels[0].text, "after the button's name, the first thing heard is that sentence");
   const tapImg = (n) => {
     const card = [...doc.querySelectorAll(".ls-pick-card")].find((el) => Number(el.dataset.index) === n);
     card.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));

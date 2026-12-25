@@ -600,10 +600,32 @@
     return left > 0 ? new Promise((resolve) => setTimeout(resolve, left)).then(run) : run();
   }
 
+  // The name of the home button that was just tapped, "學數學，". It is said at once and what the tap
+  // leads to follows it as one line, so the two never talk over each other and a next tap stops
+  // both. The rest of the app does not notice: onPart still counts from the line it asked for.
+  let nameFirst = "";
+  function sayFirst(name) {
+    nameFirst = name || "";
+  }
+
+  // The tap led to nothing that is said: the name alone.
+  function sayLeft() {
+    const name = nameFirst;
+    nameFirst = "";
+    if (name) speak(name);
+  }
+
   // onPart(i): called when the i-th of the lines starts to sound, to light up what is being said.
   // flow: see joinAt.
   function speak(text, onPart, flow) {
     if (!text || (Array.isArray(text) && !text.length)) return Promise.resolve(false);
+    const name = nameFirst;
+    nameFirst = "";
+    // 「扭蛋轉一轉。」 already begins with the words on its button.
+    if (name && !String([].concat(text)[0]).startsWith(name.replace("，", ""))) {
+      const told = onPart && ((part) => { if (part > 0) onPart(part - 1); });
+      return speak([name].concat(text), told, Object.assign({}, flow, { after: true, name: true }));
+    }
     const token = ++playToken;
     const engine = synth();
     if (engine && (engine.speaking || engine.pending)) {
@@ -621,6 +643,22 @@
   function ready(lines) {
     if (waitsForList() || !useWebAudio() || !audioContext()) return;
     planUtterance(lines).clips.forEach((clip) => { if (clip.src) loadBuffer(clip.src).catch(() => {}); });
+  }
+
+  // The same for a few short lines that must sound the moment they are asked for. Before the first
+  // tap there is no audio context yet, so they only go into the browser's cache.
+  const warmed = new Set();
+  function warm(lines) {
+    if (!hasBundled()) return;
+    lines.forEach((line) => {
+      const src = manifest.byText[line];
+      if (!src) return;
+      if (useWebAudio() && audioCtx && !ctxStale) loadBuffer(src).catch(() => {});
+      else if (!warmed.has(src)) {
+        warmed.add(src);
+        fetch(src).catch(() => {});
+      }
+    });
   }
 
   function playLines(text, token, onPart, flow) {
@@ -645,7 +683,11 @@
       const clip = plan.clips[index];
       const rest = () => playFrom(index + 1);
       const begin = () => { if (onPart && starts.has(index)) onPart(starts.get(index)); };
-      if (clip.src) return playClip(clip.src, token, joinAt(plan.clips, index, flow), begin).then((ok) => (ok ? rest() : false));
+      if (clip.src) return playClip(clip.src, token, joinAt(plan.clips, index, flow), begin).then((ok) => {
+        // A button's name that could not be played must not take the question with it.
+        const skip = index === 0 && flow && flow.name && token === playToken;
+        return ok || skip ? rest() : false;
+      });
       // An English line (en:…) is only ever played from its recording, never by the Taiwan voice.
       if (String(clip.text).startsWith("en:")) return rest();
       // Nor is a 台語 word (tw:…): only the dictionary's recording says it.
@@ -873,7 +915,10 @@
     markStale,
     speak,
     speakSeq,
+    sayFirst,
+    sayLeft,
     ready,
+    warm,
     cancel,
     unlock,
     listen,

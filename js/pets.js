@@ -137,6 +137,11 @@
     fair: { go: "goFair", open: "fairOpen", shut: "fairShut", shop: "shopFair", shopShut: "shopFairShut", ask: "askOpenFair" },
   };
 
+  // The words on the home buttons, said when one is tapped (TY, 2026-12-25: 「首頁點按鈕時講按鈕的文字」).
+  // The 「，」 keeps only 0.2 s of quiet after the name (RUN_ON in scripts/generate_audio.py), so the
+  // first question follows at once. js/app.js reads the name off the button itself.
+  const homeNames = ["說話練習，", "學數學，", "小小探險家，", "認識注音，", "學英文，", "學台語，", "商店，", "扭蛋，", "收藏，"];
+
   function roomLine(room, kind) {
     const keys = ROOM_KEYS[room] || {};
     return lines[keys[kind]] || "";
@@ -207,6 +212,7 @@
     roomLine,
     gameStart,
     MATCH_CUE,
+    homeNames,
     FULL_MAX,
     GAME_LIMIT,
     foodById,
