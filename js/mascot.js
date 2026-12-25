@@ -34,7 +34,7 @@
   function petHtml(id, mood, outfit) {
     const who = id || "bobo";
     const face = artMood(mood);
-    const hat = outfit && HATS[outfit] ? `<span class="pet-hat" aria-hidden="true">${HATS[outfit]}</span>` : "";
+    const hat = Object.prototype.hasOwnProperty.call(HATS, outfit) ? `<span class="pet-hat" aria-hidden="true">${HATS[outfit]}</span>` : "";
     const zzz = face === "sleepy" ? `<span class="pet-zzz" aria-hidden="true">z</span>` : "";
     return `<span class="pet-art" data-pet="${who}" data-mood="${face}"><img src="${petSrc(who, face)}" alt="" width="256" height="256">${hat}${zzz}</span>`;
   }
