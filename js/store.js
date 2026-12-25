@@ -205,7 +205,10 @@
     function book() {
       const saved = read(BOOK, null);
       if (!saved || !Array.isArray(saved.profiles)) return { activeId: "", profiles: [] };
-      return { activeId: saved.activeId || "", profiles: saved.profiles };
+      // The colour goes into a style on the page, so anything that is not a plain colour is replaced.
+      const profiles = saved.profiles.map((item) => (item && item.color && !/^#[0-9a-f]{6}$/i.test(item.color)
+        ? Object.assign({}, item, { color: COLORS[0] }) : item));
+      return { activeId: saved.activeId || "", profiles };
     }
 
     function saveBook(next) {

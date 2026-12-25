@@ -279,9 +279,10 @@
       delete out[META_TIMES];
       Object.keys(d.m).filter((name) => name.startsWith(`${META_TIMES}:`)).sort().forEach((name) => {
         const [, list, ...rest] = name.split(":");
+        if (list === "__proto__") return; // never a list of ours; as a key it would not stay in this box
         out[META_TIMES] = out[META_TIMES] || {};
-        out[META_TIMES][list] = out[META_TIMES][list] || {};
-        out[META_TIMES][list][rest.join(":")] = d.m[name];
+        if (!own(out[META_TIMES], list)) out[META_TIMES][list] = {};
+        out[META_TIMES][list][rest.join(":")] = Number(d.m[name]) || 0;
       });
       return out;
     }
@@ -722,6 +723,9 @@
             break;
           }
         }
+        // No room on the server for this doc. It stays whole on this phone, the other docs go on,
+        // and it is tried again at the next sync.
+        if (res && res.full) { ctx.full = true; break; }
       }
       const next = value(kind, doc);
       if (canon(next) !== canon(plain)) {
@@ -768,7 +772,7 @@
         for (let i = 0; i < keys.length; i += 1) await syncOne(keys[i], remote[keys[i]], ctx);
         if (!ctx.busy && !ctx.errors) state.importing = false;
         state.lastOk = now();
-        state.lastError = ctx.errors ? "decrypt" : "";
+        state.lastError = ctx.errors ? "decrypt" : ctx.full ? "full" : "";
         return true;
       } catch (err) {
         state.lastError = "offline";
@@ -849,8 +853,9 @@
       await begin(code, false);
       const ok = await syncNow();
       if (!ok || state.lastError) {
+        const why = state.lastError === "full" ? "full" : "offline";
         forget();
-        throw new Error("offline");
+        throw new Error(why);
       }
       onStatus(status());
       return formatCode(code);
