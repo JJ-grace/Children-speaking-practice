@@ -36,7 +36,6 @@
     // 看圖說故事: 聽一句找一張 (TY's pick, 2026-12-21), then tell the pictures. No opening lines:
     // a story starts with its first sentence (TY, 2026-12-24).
     orderAsk: "是哪一張圖？",
-    pickWrong: "不是這一張，再聽一次。",
     pickShow: "是這一張。",
     orderRight: "排對了！",
   };
@@ -248,7 +247,7 @@
   // for this picture.
   function judgePick(target, index, misses) {
     if (index === target) return { right: true, line: LINES.gotFill, then: "place" };
-    if ((Number(misses) || 0) < 1) return { right: false, line: LINES.pickWrong, then: "again" };
+    if ((Number(misses) || 0) < 1) return { right: false, line: "", then: "again" };
     return { right: false, line: LINES.pickShow, then: "show" };
   }
 

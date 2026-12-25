@@ -117,7 +117,7 @@ const story = dataNode.pictureStoriesById[STORY];
   const filled = () => doc.querySelectorAll(".ls-slot.filled").length;
   // Picture 1: a wrong tap hears the sentence again, then the right one goes in spot 1.
   tapImg(2);
-  check(filled() === 0 && spoken.includes("不是這一張，再聽一次。") && q(".ls-pick-card.wrong"), "a wrong picture: 不是這一張，再聽一次。 and the sentence again");
+  check(filled() === 0 && spoken.includes("答錯囉，沒關係。") && q(".ls-pick-card.wrong"), "a wrong picture: 答錯囉，沒關係。 and the sentence again");
   tapImg(0);
   check(filled() === 1 && await until(() => spoken.includes(story.panels[1].text), 4000), "the right picture goes in spot 1, then the next sentence");
   // Picture 2: two wrong taps and the pet shows it (two tries, then on).
