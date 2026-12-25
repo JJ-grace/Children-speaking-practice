@@ -135,12 +135,31 @@
   const playedApi = window.BOBO.played;
   const wordGames = window.BOBO.wordGames;
   const molesApi = window.BOBO.moles;
+  const bankApi = window.BOBO.questionBank;
   const analyticsApi = window.BOBO.analytics.createAnalytics({
+    bank: bankApi.make({ data, zhuyin: zhuyinApi, house: houseApi, english: englishApi, taigi: taigiApi, math: mathApi, explore: exploreApi, moles: molesApi }),
     storage: window.localStorage,
     fetch: (url, options) => window.fetch(url, options),
     family: () => (syncEngine ? syncEngine.usageFamily() : null),
   });
   analyticsApi.install(eventsApi);
+
+  // 每題累計 (TY, 2026-12-25): answered how many times, right at the first answer how many times.
+  // Every unit comes here at each answer, and only the first one of a question counts: round is the
+  // round, game or session it is in and at its place there. what: [[unit, question], …] (js/question-bank.js).
+  function countAnswer(round, at, what, right) {
+    if (!round || round.countedAt === at) return;
+    round.countedAt = at;
+    what.forEach(([unit, id]) => analyticsApi.tally(unit, id, right));
+  }
+
+  // The same for a spoken answer. When the phone heard nothing it is not an answer (the microphone
+  // may be the reason): the next try can still be the first. If the question ends that way (over)
+  // it was met, without a count.
+  function countSpoken(round, at, what, level, heard, over) {
+    if (level === "got-it" || heard) countAnswer(round, at, what, level === "got-it");
+    else if (over && round.countedAt !== at) what.forEach(([unit, id]) => analyticsApi.met({ [unit]: [id] }));
+  }
 
   // 家庭碼同步 (js/sync.js). Screens where nothing is half-done, so new data from another device can be shown.
   const syncLib = window.BOBO.sync;
@@ -1559,9 +1578,9 @@
     return `
       <section class="card" style="padding:14px" data-screen="consent">
         <h2>匿名使用摘要</h2>
-        <p>預設打開，可在這裡關掉。用來知道有多少小朋友在用。</p>
-        <p><strong>會送：</strong>每天一筆，日期、版本、各單元做了幾題，和看不出是誰的編號（同一組家庭碼算一家）。</p>
-        <p><strong>不送：</strong>名字、孩子說的話、錄音、哪一題、幾點練。</p>
+        <p>預設打開，可在這裡關掉。用來知道有多少小朋友在用、哪些題目不夠或太難。</p>
+        <p><strong>會送：</strong>每天各單元做了幾題，每一題做過幾次、答對幾次，日期、版本，和看不出是誰的編號（同一組家庭碼算一家）。</p>
+        <p><strong>不送：</strong>名字、孩子說的話、錄音、幾點練。</p>
         <button type="button" class="chip ${on ? "on" : ""}" data-act="analytics-toggle">${on ? "已打開，點一下關掉" : "已關掉，點一下打開"}</button>
       </section>
     `;
@@ -1649,6 +1668,7 @@
       ls.misses += 1;
       ls.orderMisses += 1;
       ls.wrong = index;
+      countAnswer(ls, ls.at, [["story", `${story.id}/order`]], false);
       render();
       speech.speakSeq(missed(true, lsPickLine(ls, story)));
       return;
@@ -1670,6 +1690,7 @@
     ls.say = storyTalk.LINES.orderRight;
     ls.log.push({ type: "order", own });
     ls.stepLogged = true;
+    countAnswer(ls, ls.at, [["story", `${story.id}/order`]], own);
     eventsApi.record({
       itemId: `${story.id}-order`,
       category: "story",
@@ -1857,11 +1878,13 @@
     ls.say = reply.line;
     ls.phase = reply.then === "wait" ? "wait" : "feedback";
     ls.level = judged.level;
+    const place = step.type === "ask" || step.type === "fill" ? step.index + 1 : step.panel + 1;
+    countSpoken(ls, ls.at, [["story", `${story.id}/${step.type}-${place}`]], judged.level, judged.heard, reply.then !== "listen");
     if (reply.then !== "listen") {
       ls.log.push({ type: step.type, own: reply.own });
       ls.stepLogged = true;
       eventsApi.record({
-        itemId: `${story.id}-${step.type}-${step.type === "ask" || step.type === "fill" ? step.index + 1 : step.panel + 1}`,
+        itemId: `${story.id}-${step.type}-${place}`,
         category: "story",
         focus: "",
         attempt: ls.attempts + 1,
@@ -2337,6 +2360,7 @@
     zy.phase = reply.then === "wait" ? "wait" : "feedback";
     zy.level = judged.level;
     if (reply.pic) zy.pic = true;
+    if (step.type === "say") countSpoken(zy, zy.at, [["zhuyin", `${step.sym}/say`]], judged.level, judged.heard, reply.then !== "listen");
     if (reply.then !== "listen") {
       zy.log.push({ type: step.type, own: reply.own, sym: step.sym });
       eventsApi.record({
@@ -2390,6 +2414,7 @@
     const res = step.type === "spell" ? zhuyinApi.pickSpell(step, sym, zy.wrongs, zy.grade)
       : step.type === "find" ? zhuyinApi.pick(step, sym, zy.wrongs, zy.grade)
         : zhuyinApi.pickPic(step, sym, zy.wrongs, zy.grade);
+    countAnswer(zy, zy.at, [["zhuyin", `${step.sym}/${step.type}`]].concat(step.key ? [["zyword", step.key]] : []), res.ok);
     zy.tapped = sym;
     zy.say = res.lines.join("");
     zy.ticket += 1;
@@ -2819,6 +2844,7 @@
   // First miss: hear it again and try once more. Second: the pet spells it, and no floor is added
   // (TY: 「答對才加一樓」).
   function hsWrong(zy, step, drop) {
+    countAnswer(zy, zy.at, [["house", step.word]], false);
     zy.wrongs += 1;
     if (zy.wrongs < houseApi.TRIES) {
       drop();
@@ -2866,6 +2892,7 @@
   function hsAnswered(zy, step, ok) {
     const hs = zy.hs;
     const own = ok && !zy.missed && zy.wrongs === 0;
+    countAnswer(zy, zy.at, [["house", step.word]], own);
     zy.phase = "feedback";
     zy.level = ok ? "got-it" : "try";
     hs.stage = ok ? "right" : "shown";
@@ -3354,6 +3381,7 @@
     en.phase = reply.then === "wait" ? "wait" : "feedback";
     en.level = judged.level;
     if (reply.pic) en.pic = true;
+    if (step.type === "say") countSpoken(en, en.at, [["english", `${step.sym}/say`]], judged.level, judged.heard, reply.then !== "listen");
     if (reply.then !== "listen") en.log.push({ type: step.type, own: reply.own, sym: step.sym });
     if (judged.level === "got-it" && step.type === "say" && reply.own) giveCoins(1);
     render();
@@ -3396,6 +3424,7 @@
     const res = step.type === "find" ? englishApi.pick(step, value, en.wrongs, level)
       : step.type === "case" ? englishApi.pickCase(step, value, en.wrongs, level)
         : englishApi.pickCount(step, value, en.wrongs, level);
+    countAnswer(en, en.at, [["english", `${step.sym}/${step.type}`]], res.ok);
     en.tapped = value;
     en.ticket += 1;
     const ticket = en.ticket;
@@ -3838,6 +3867,7 @@
     tw.micNote = judged.level !== "got-it" && reason && OPEN_PARENT.has(reason) ? (FAIL_CHILD[reason] || "") : "";
     tw.phase = reply.then === "wait" ? "wait" : "feedback";
     tw.level = judged.level;
+    countSpoken(tw, tw.at, [["taigi", `${step.key}/say`]], judged.level, judged.heard, reply.then !== "listen");
     if (reply.then !== "listen") tw.log.push({ type: "say", own: reply.own, key: step.key });
     if (judged.level === "got-it" && reply.own) giveCoins(1);
     render();
@@ -3864,6 +3894,7 @@
     speech.cancel();
     speech.unlock();
     const res = taigiApi.pick(step, key, tw.wrongs);
+    countAnswer(tw, tw.at, [["taigi", `${step.key}/find`]], res.ok);
     tw.tapped = key;
     tw.ticket += 1;
     const ticket = tw.ticket;
@@ -4334,6 +4365,8 @@
     mt.right = String(value) === step.right;
     mt.picked = String(value);
     mt.log.push({ type: step.type, key: step.key, own, teach: Boolean(step.teach) });
+    // Not the ones that show how: the right card glows there.
+    if (!step.teach) countAnswer(mt, mt.at, [["math", step.type === step.key ? step.key : `${step.key}/${step.type}`]], own);
     if (own) giveCoins(1);
     mtKeep(mt, mt.at + 1);
     mt.since = Date.now();
@@ -4966,6 +4999,7 @@
   // Kept as soon as the guess is made, so leaving halfway or a refresh loses nothing.
   function exKeep(ex, step) {
     ex.log.push({ id: step.id, own: ex.own });
+    countAnswer(ex, ex.at, [["explore", step.id]], ex.own);
     if (!S.meta) return;
     const add = (list, key) => Array.from(new Set((list || []).concat(key)));
     S.meta.exploreMet = add(S.meta.exploreMet, step.id);
@@ -5507,6 +5541,13 @@
     return `<span class="confetti" aria-hidden="true">${["⭐", "🌟", "✨", "🎉", "💛", "🍃"].map((bit, index) => `<i style="--i:${index}">${bit}</i>`).join("")}</span>`;
   }
 
+  const SESSION_UNIT = { articulation: "say", comprehension: "find", expression: "tell" };
+  function countSession(level, heard, over) {
+    const item = currentItem();
+    const unit = SESSION_UNIT[S.session.kind];
+    if (item && unit) countSpoken(S.session, S.session.index, [[unit, item.id]], level, heard, over);
+  }
+
   function showFeedback(result, path) {
     S.session.judge = result;
     S.session.heard = result.heard || S.session.heard || "";
@@ -5541,6 +5582,7 @@
       canListen: canListenAgain(),
     });
     S.session.selfStep = step;
+    countSession(result.level, result.heard, step.then === "advance");
     render();
     const ok = result.level === "got-it";
     if (S.session.kind === "comprehension") chime(ok ? "right" : "wrong");
@@ -5986,6 +6028,7 @@
     }
     S.session.attempts = (S.session.attempts || 0) + 1;
     S.session.misses = S.session.attempts;
+    countSession("try", name, false);
     markEffort(false);
     upsertRecord({
       level: "try",
@@ -6780,6 +6823,7 @@
 
   function pickHeard(say) {
     const round = S.game.rounds[S.game.step];
+    countAnswer(S.game, S.game.step, [["game", `listen:${round.say}`]], say === round.say);
     if (say !== round.say) {
       const first = !S.game.note;
       S.game.note = "再聽一次。";
@@ -6836,7 +6880,10 @@
       const heard = result && result.ok ? result.transcript : "";
       if (S.game !== game) return;
       game.listening = false;
-      if (heard && heard.includes(S.game.word)) {
+      // One word for all three steps: it counts once.
+      const said = Boolean(heard && heard.includes(game.word));
+      countSpoken(game, 0, [["game", `jump:${game.word}`]], said ? "got-it" : "try", heard, (game.misses || 0) + 1 >= flowApi.RETRY_AFTER);
+      if (said) {
         S.game.misses = 0;
         S.game.retry = false;
         jumpStep(true);
@@ -6924,11 +6971,14 @@
     const mole = round && round.moles[index];
     if (!mole) return;
     const right = mole.text === round.target.text;
+    const word = [["game", `mole:${round.target.text}`]];
     if (game.phase === "help") {
+      if (right) countAnswer(game, game.step, word, false); // shown to the child, after two misses
       if (right) moleDone(game, index, false);
       return;
     }
     if (game.phase !== "up" || game.gone.includes(index)) return;
+    countAnswer(game, game.step, word, right);
     if (right) moleDone(game, index, true);
     else moleMiss(game, index);
   }
@@ -6984,7 +7034,11 @@
     S.plan = daily.loadToday(data, store, null, focusOptions());
     S.memory = store.isMemory();
     S.session = null;
-    if (store.activeProfile()) analyticsApi.noteProfile(store.activeProfile().id);
+    if (store.activeProfile()) {
+      analyticsApi.noteProfile(store.activeProfile().id);
+      // What was met before the counting began, or on a phone with an older version of the app.
+      analyticsApi.met(bankApi.metBefore(S.meta, store.loadHistory()));
+    }
     S.route = !S.meta.petChosen ? "pick-pet" : (S.meta.helloSeen ? "home" : "hello");
   }
 
