@@ -583,6 +583,19 @@
   }
 
   // onPart(i): called when the i-th of the lines starts to sound, to light up what is being said.
+  // The next line waits this long (ms) first, so it does not talk over the sound for a right or
+  // wrong pick (chime in app.js). With no such sound it starts at once, inside the tap.
+  let quietUntil = 0;
+
+  function waitFor(ms) {
+    quietUntil = Math.max(quietUntil, Date.now() + ms);
+  }
+
+  function afterSound(run) {
+    const left = quietUntil - Date.now();
+    return left > 0 ? new Promise((resolve) => setTimeout(resolve, left)).then(run) : run();
+  }
+
   function speak(text, onPart) {
     if (!text || (Array.isArray(text) && !text.length)) return Promise.resolve(false);
     const token = ++playToken;
@@ -629,7 +642,7 @@
       begin();
       return speakTaiwan(clip.text, 0.88).then(() => rest());
     };
-    return playFrom(0);
+    return afterSound(() => playFrom(0));
   }
 
   function speakSeq(lines, onPart) {
@@ -865,6 +878,7 @@
     loadManifest,
     hasBundled,
     planUtterance,
+    waitFor,
     clipSpan,
     joinAt,
     sayable,

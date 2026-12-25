@@ -370,6 +370,14 @@ python3 scripts/generate_audio.py /tmp/bobo-lines.json
 
 來源：McKechnie 等（2018），〈Automated speech analysis tools for children's speech production: A systematic literature review〉，International Journal of Speech-Language Pathology 20(6)。Zhou 等（2025），ChildMandarin 資料集，arXiv:2409.18584。
 
+## 答對和答錯的音效
+
+點選答案的題目（認識注音、蓋房子、學英文、學台語、學數學、小小探險家、找圖片、排排看、聽聽看找圖、打地鼠），答對和答錯各有自己的聲音（2026-12-25 TY：「選答案類型 答對答錯的時候音效區別」）：答對是小木琴四個音往上，答錯是「叭叭」兩聲一樣低的短音（TY：「答錯我想要 八八 的那種聲音」）。波波等聲音放完才開口。
+
+跟著說的題目不放這兩種聲音，因為手機常常聽錯，還是用原來的柔和提示音。沒有對錯的點選（一起數、排排看放圖片、翻牌）也不放。打地鼠時間到、沒有點，也不算答錯。
+
+聲音是程式當場算出來的，不是錄音，在 `js/chimes.js`；要換另一種「叭叭」只要改 `WRONG` 那一行。想先聽：`node scripts/render-chimes.cjs <資料夾>` 會做成 mp3（需要 ffmpeg）。每個單元亂點一遍，檢查聲音和對錯一致：`node tests/sound-walk.cjs`。
+
 ## 檢查
 
 ```bash
