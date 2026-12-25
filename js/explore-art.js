@@ -1196,7 +1196,7 @@
     return at(x, y, s, `${twice("M0 56 V-40", color || "#a5cf8a", 7, 3.6)}${pairs}`);
   }
   const potatoCut = (x, y, s) => at(x, y, s, `<ellipse rx="36" ry="27" fill="#c99a62" ${pen(2.6)}/><ellipse rx="29" ry="20.5" fill="#fbe7a6"/><path d="M-14 -4 q8 -8 18 -5" stroke="#fff6d8" stroke-width="4" fill="none" stroke-linecap="round"/>`);
-  const lotusCut = (x, y, s) => at(x, y, s, `<circle r="36" fill="#f3d9bd" ${pen(2.6)}/><circle r="30" fill="#fdf1e2"/><circle r="6" fill="#fffdf8" ${pen(1.8)}/>${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<ellipse cx="0" cy="-19" rx="5.4" ry="7.4" fill="#fffdf8" ${pen(1.8)} transform="rotate(${a})"/>`).join("")}`);
+  const lotusCut = (x, y, s) => at(x, y, s, `<circle r="36" fill="#f3d9bd" ${pen(2.6)}/><circle r="30" fill="#fdf1e2"/><circle r="6" fill="#7d573d"/>${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<ellipse cx="0" cy="-19" rx="5.4" ry="7.4" fill="#7d573d" transform="rotate(${a})"/>`).join("")}`);
   const soilBed = '<rect x="-60" y="34" width="120" height="60" fill="#d9b48c"/><path d="M-60 34 H60" stroke="#b98a62" stroke-width="3"/>';
   const FLOWER = {
     seed: (x, y, s) => at(x, y, s, '<path d="M0 -30 C18 -10 20 18 0 26 C-20 18 -18 -10 0 -30Z" fill="#4a4440" stroke="#2f2a27" stroke-width="2.6"/><path d="M-7 -8 C-9 4 -7 14 -4 20 M7 -8 C9 4 7 14 4 20 M0 -20 V22" stroke="#fff6e6" stroke-width="3" fill="none" stroke-linecap="round"/>'),
@@ -1239,8 +1239,10 @@
   const soupOf = (x, y, s, inner) => at(x, y, s, `${inner || ""}<path d="M-78 0 H78 C74 38 44 54 0 54 C-44 54 -74 38 -78 0Z" fill="#f48f9b" ${pen(3)}/><path d="M-78 0 H78" ${pen(5)}/><path d="M-50 20 q12 9 25 0 t25 0 t25 0 t25 0" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round" opacity=".8"/>`);
   const shirtOf = (x, y, s, black) => at(x, y, s, `<path d="M-14 -34 q14 12 28 0 L44 -18 L34 6 L24 0 V38 H-24 V0 L-34 6 L-44 -18Z" fill="${black ? "#3d3d46" : "#fff"}" ${pen(3)}/><path d="M-14 -34 q14 12 28 0" fill="none" ${pen(2.4)}/>${face(0, 10, 0.9).replace(/#4a3a32/g, black ? "#fff" : "#4a3a32")}`);
   const sunRays = (x, y) => [-24, 0, 24].map((d) => `<path d="M${x + d} ${y} v22 m-6 -7 l6 8 l6 -8" stroke="${GOLD}" stroke-width="4.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`).join("");
+  const breeze = `<path d="M-14 -10 H6 a6 6 0 1 0 -6 -7 M-16 0 H14 a6 6 0 1 1 -6 7 M-14 10 H-2" stroke="#6bb3e0" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
   const heatOf = (x, y, s) => at(x, y, s, [-16, 0, 16].map((a) => `<path d="M${a} 12 q-7 -7 0 -13 t0 -13" stroke="#e8694a" stroke-width="4.4" fill="none" stroke-linecap="round"/>`).join(""));
   const STRAW = (d, color) => `<path d="${d}" stroke="${LINE}" stroke-width="12" stroke-linecap="round" fill="none"/><path d="${d}" stroke="${color || "#fff"}" stroke-width="7.4" stroke-linecap="round" fill="none"/><path d="${d}" stroke="${color ? "#d94a3d" : "#5b9fe0"}" stroke-width="7.4" stroke-dasharray="6 7" fill="none"/>`;
+  const redStraw = (x, y, s) => glass(x, y, s) + at(x, y, s, STRAW("M34 -66 L-14 42", "#ee6055"));
   const strawGlass = (x, y, s, broken, color) => glass(x, y, s, broken ? STRAW("M2 -10 L-20 42", color) : STRAW("M12 -14 L-14 42", color)) + at(x, y, s, broken ? STRAW("M24 -66 L10 -17", color) : STRAW("M34 -66 L12 -14", color));
   // A glass with a band of oil on the water, or under it.
   const oilGlass = (x, y, s, up) => at(x, y, s, `<path d="M-33 ${up ? -4 : -22} H33 L29 46 a6 6 0 0 1 -6 5 H-23 a6 6 0 0 1 -6 -5Z" fill="#a9d6f2"/>${up ? '<path d="M-35 -24 H35 L33.4 -3 H-33.4Z" fill="#f6c93f"/><path d="M-33 -3 H33" stroke="#d9a02e" stroke-width="2.4"/>' : '<path d="M-31 28 H31 L29 46 a6 6 0 0 1 -6 5 H-23 a6 6 0 0 1 -6 -5Z" fill="#f6c93f"/><path d="M-31 28 H31" stroke="#d9a02e" stroke-width="2.4"/>'}<path d="M-40 -50 L-30 46 a8 8 0 0 0 8 7 H22 a8 8 0 0 0 8 -7 L40 -50" fill="none" ${pen(3)}/>`);
@@ -1292,13 +1294,16 @@
   const rawEgg = (x, y, s) => at(x, y, s, `<path d="M0 -26 C14 -26 21 -6 21 4 C21 17 12 23 0 23 C-12 23 -21 17 -21 4 C-21 -6 -14 -26 0 -26Z" fill="#fbe6cf" ${pen(2.6)}/>${face(0, 2, 0.8)}`);
   const eggGlass = (x, y, s, up) => glass(x, y, s, rawEgg(0, up ? -14 : 28, 0.86));
   const barMagnet = (x, y, w, h) => bar(x - w / 2, y, w, h) ;
+  const ring = (x, y) => `<circle cx="${x}" cy="${y}" r="23" fill="none" stroke="${GOLD}" stroke-width="5"/>`;
   const clipBunch = (x, y, s) => at(x, y, s, clip(-6, 8, 0.72, 78) + clip(9, 10, 0.72, 100) + clip(1, 34, 0.72, 90));
   const sharpRock = (x, y, s) => at(x, y, s, `<path d="M-30 20 L-34 -4 L-12 -10 L-6 -30 L16 -18 L34 -22 L30 6 L36 22Z" fill="#a9b1bd" ${pen(2.8)}/><path d="M-12 -10 L2 4 L-4 20 M16 -18 L10 -2 L2 4" stroke="#7f8a99" stroke-width="2.6" fill="none"/>`);
   const midRock = (x, y, s) => at(x, y, s, `<path d="M-32 14 Q-34 -8 -16 -14 L6 -24 Q28 -22 31 0 L28 20 Q-8 26 -32 14Z" fill="#b1b7c2" ${pen(2.8)}/>`);
   const roundRock = (x, y, s) => at(x, y, s, `<ellipse rx="31" ry="23" fill="#b9bec8" ${pen(2.8)}/><path d="M-16 -8 q7 -8 17 -8" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/>`);
   const wavesOf = (x, y, w) => [0, 13, 26].map((d) => `<path d="M${x - w / 2} ${y + d} ${"q7 -9 14 0 t14 0 ".repeat(Math.floor(w / 28))}" stroke="#5aa9dc" stroke-width="4.4" fill="none" stroke-linecap="round"/>`).join("");
+  // Mung bean sprouts as they are bought: a white stalk, a small green-yellow head, a thin root.
+  const sproutsOf = (x, y, s) => at(x, y, s, [[-46, 10, -24], [-24, -4, -10], [0, 6, 3], [24, -4, 14], [47, 10, 26]].map(([a, b, t]) => at(a, b, 1, `<path d="M0 30 q-3 14 3 24" stroke="#c9a77c" stroke-width="3" fill="none" stroke-linecap="round"/>${twice("M0 32 Q8 4 0 -24", "#fffef6", 13, 8)}<path d="M-1 -24 C-16 -22 -20 -36 -10 -42 C-2 -44 2 -34 -1 -24Z M1 -24 C16 -22 20 -36 10 -42 C2 -44 -2 -34 1 -24Z" fill="#b9d469" ${pen(2.2)}/><path d="M9 -46 q9 1 9 9 q-8 1 -9 -9z" fill="#6f9c45" ${pen(1.6)}/>`, t)).join(""));
   // An empty see-through bag, open at the top.
-  const flatBag = (x, y, s, turn) => at(x, y, s, `<path d="M-26 -34 L-30 36 Q0 42 30 36 L26 -34 Q13 -28 0 -34 Q-13 -28 -26 -34Z" fill="#fff" fill-opacity=".75" ${pen(2.6)}/><path d="M-14 -18 L-17 22 M10 -14 L14 26" stroke="#d5dbe3" stroke-width="4" fill="none" stroke-linecap="round"/>`, turn);
+  const flatBag = (x, y, s, turn) => at(x, y, s, `<path d="M-26 -14 C-30 -52 -12 -52 -13 -22 Q0 -14 13 -22 C12 -52 30 -52 26 -14 L30 38 Q0 45 -30 38Z" fill="#fff" fill-opacity=".8" ${pen(2.6)}/><path d="M-14 2 q4 12 -2 26 M12 0 q-5 12 3 24" stroke="#d5dbe3" stroke-width="4" fill="none" stroke-linecap="round"/>`, turn);
 
   Object.assign(ART, {
     pouch: {
@@ -1387,12 +1392,12 @@
       reveal: () => ground(122) + pic("chicken", 112, 74, 120) + [[44, 128], [58, 134], [34, 136]].map(([a, b]) => `<ellipse cx="${a}" cy="${b}" rx="5" ry="3.6" fill="#f6c453" ${pen(1.6)}/>`).join("") + move("ex-pop", pic("tooth", 268, 70, 96) + no(268, 70, 50), 0.6),
     },
     sprouts: {
-      stage: () => pic("bean-sprouts", 187, 212, 142),
+      stage: () => sproutsOf(187, 214, 1.18),
       guess: { mung: () => mungs(0, 6, 1.08), rice: () => bowlOf("rice", 0, 4, 1.05), melon: () => pic("watermelon", 0, 0, 102) },
-      reveal: () => mungs(70, 82, 0.95) + drops([[46, 26], [70, 18], [94, 28]]) + move("ex-show", arrow(122, 80, 142, 80), 0.4) + move("ex-pop", darkBox(192, 84, 0.86, at(0, 16, 0.8, beans(0, 0, 0.9, false, false))), 0.7) + move("ex-show", arrow(250, 80, 268, 80), 1.5) + move("ex-pop", pic("bean-sprouts", 314, 74, 84), 1.8),
+      reveal: () => mungs(70, 82, 0.95) + drops([[46, 26], [70, 18], [94, 28]]) + move("ex-show", arrow(122, 80, 142, 80), 0.4) + move("ex-pop", darkBox(192, 84, 0.86, at(0, 16, 0.8, beans(0, 0, 0.9, false, false))), 0.7) + move("ex-show", arrow(250, 80, 268, 80), 1.5) + move("ex-pop", sproutsOf(312, 78, 0.5), 1.8),
     },
     biggest: {
-      guess: { sun: () => pic("sun", 0, 0, 100), earth: () => pic("earth", 0, 0, 100), moon: () => moonOf("full", 0, 0, 38) },
+      guess: { sun: () => pic("sun", 0, 0, 100), earth: () => pic("earth", 0, 0, 100), moon: () => moonOf("full", 0, 0, 34) },
       reveal: () => wash("#2c3557") + twinkle([[210, 20], [250, 130], [330, 26], [300, 118], [200, 80]]) + move("ex-bigger", `<circle cx="70" cy="75" r="112" fill="#f9d04b" stroke="#f0a04b" stroke-width="5"/>${face(84, 72, 2.6)}`, 0) + move("ex-pop", pic("earth", 256, 74, 26), 1.4) + move("ex-pop", `<circle cx="292" cy="74" r="3.6" fill="#f3ecc8"/>`, 1.8) + `<path d="M256 106 V94 M292 106 V86" stroke="${GOLD}" stroke-width="4" stroke-linecap="round"/>`,
     },
     thermo: {
@@ -1411,7 +1416,7 @@
       reveal: () => child("me", 108, 52, 1.36, { mood: "happy", l: [-24, 22], r: [24, 22] }) + move("ex-show", arrow(168, 76, 200, 76), 0.4) + move("ex-pop", xray(268, 75, 1.12), 0.7),
     },
     spoon: {
-      stage: () => soupOf(187, 230, 1, spoonOf(-44, -6, 0.86, "iron", -14) + spoonOf(0, -10, 0.86, "wood") + spoonOf(44, -6, 0.86, "plastic", 14)) + steam(84, 214) + steam(292, 214),
+      stage: () => soupOf(187, 230, 1, spoonOf(-44, -6, 0.86, "iron", -14) + spoonOf(0, -10, 0.86, "wood") + spoonOf(44, -6, 0.86, "plastic", 14)) + heatOf(84, 196, 0.9) + heatOf(292, 196, 0.9),
       guess: { iron: () => spoonOf(0, 4, 1.08, "iron"), wood: () => spoonOf(0, 4, 1.08, "wood"), plastic: () => spoonOf(0, 4, 1.08, "plastic") },
       reveal: () => soupOf(187, 88, 1, spoonOf(-46, -6, 0.9, "iron", -16) + spoonOf(4, -12, 0.9, "wood", 0) + spoonOf(50, -6, 0.9, "plastic", 16)) + move("ex-steam", heatOf(98, 38, 1.1), 0.2),
     },
@@ -1421,7 +1426,7 @@
     },
     bent: {
       stage: () => glass(206, 222, 1.12) + at(96, 206, 1, STRAW("M28 -48 L-20 44")) + arrow(132, 190, 160, 190, 5),
-      guess: { broken: () => strawGlass(0, 12, 0.98, true), star: () => glass(0, 12, 0.98, starOf(0, 14, 0.8, "#5b9fe0")), red: () => strawGlass(0, 12, 0.98, false, "#ee6055") },
+      guess: { broken: () => strawGlass(0, 12, 0.98, true), star: () => glass(0, 12, 0.98, starOf(0, 14, 0.8, "#5b9fe0")), red: () => redStraw(0, 12, 0.98) },
       reveal: () => strawGlass(116, 90, 1.02, true) + move("ex-show", arrow(174, 78, 204, 78), 0.8) + move("ex-pop", at(262, 78, 1, STRAW("M32 -56 L-22 54")), 1.1),
     },
     oil: {
@@ -1459,17 +1464,17 @@
       reveal: () => wash("#dff1fb") + fishOf(192, 76, 1.75) + at(192, 76, 1.75, `<path d="M-22 -17 q12 17 0 34 M-14 -13 q9 13 0 26" stroke="${RED}" stroke-width="6" fill="none" stroke-linecap="round"/>`) + move("ex-show", arrow(34, 82, 88, 82, 6), 0.3) + move("ex-show", `<path d="M160 112 q14 24 44 26" stroke="#5b9fe0" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M194 128 l12 10 l-13 8" stroke="#5b9fe0" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`, 1),
     },
     camel: {
-      stage: () => ground(256, "#f3dfb4") + pic("camel", 187, 212, 138) + ask(222, 176, 1.8) + arrow(262, 172, 240, 182, 5),
+      stage: () => ground(256, "#f3dfb4") + pic("camel", 187, 212, 138) + ask(268, 176, 1.5) + arrow(252, 188, 232, 196, 5),
       guess: { fat: () => fatBlob(0, 0, 1.16), water: () => pic("water", 0, 0, 98), sand: () => pic("sand", 0, 0, 102) },
       reveal: () => ground(122, "#f3dfb4") + pic("camel", 108, 74, 134) + move("ex-show", arrow(168, 44, 200, 52), 0.4) + move("ex-pop", fatBlob(248, 62, 1.15), 0.7) + move("ex-pop", pic("water", 324, 78, 52) + no(324, 78, 28), 1.5),
     },
     ants: {
       stage: () => ground(244, "#ecd9b8") + [70, 150, 230, 310].map((a) => pic("ant", a, 220, 68)).join("") + arrow(168, 168, 126, 168, 5),
-      guess: { smell: () => `<rect x="-300" y="22" width="600" height="300" fill="#ecd9b8"/>` + trailOf(-42, 44, 34) + scentOf(0, 2, 1.2), shadow: () => `<rect x="-300" y="22" width="600" height="300" fill="#d6ecc6"/>` + `<ellipse cx="6" cy="38" rx="40" ry="9" fill="#5d6f55" opacity=".75"/>` + pic("ant", 0, 2, 78), cloud: () => `<rect x="-300" y="-300" width="600" height="600" fill="${skyDay}"/>` + cloudOf(0, 0, 0.8) },
+      guess: { smell: () => `<rect x="-300" y="22" width="600" height="300" fill="#ecd9b8"/>` + trailOf(-42, 44, 40) + scentOf(12, 2, 1.1) + pic("ant", -26, 18, 44), shadow: () => `<rect x="-300" y="22" width="600" height="300" fill="#d6ecc6"/>` + `<ellipse cx="6" cy="40" rx="44" ry="13" fill="#4c5c46" opacity=".9"/>` + pic("ant", 0, 0, 56) + arrow(-34, 6, -22, 26, 5), cloud: () => `<rect x="-300" y="-300" width="600" height="600" fill="${skyDay}"/>` + cloudOf(0, 0, 0.8) },
       reveal: () => ground(112, "#ecd9b8") + trailOf(30, 346, 122) + move("ex-wave", scentOf(170, 34, 0.9) + scentOf(262, 34, 0.9), 0.2) + [70, 166, 262].map((a, i) => move("ex-slide", pic("ant", a + 4, 88, 72), 0.1 * i, 70)).join(""),
     },
     seahorse: {
-      stage: () => wash("#dff1fb") + pic("seahorse", 187, 212, 134) + ask(178, 226, 1.7) + [[70, 186, 36], [102, 244, 32], [280, 180, 34], [322, 218, 36], [268, 250, 32]].map(([a, b, w]) => pic("seahorse", a, b, w)).join(""),
+      stage: () => wash("#dff1fb") + pic("seahorse", 187, 212, 134) + `<circle cx="180" cy="226" r="20" fill="#fff" ${pen(2)}/>` + ask(180, 227, 1.4) + [[70, 186, 36], [102, 244, 32], [280, 180, 34], [322, 218, 36], [268, 250, 32]].map(([a, b, w]) => pic("seahorse", a, b, w)).join(""),
       guess: { dad: () => seaDad(0, 4, 112), mom: () => seaMom(0, 10, 104) },
       reveal: () => wash("#dff1fb") + pic("seahorse", 118, 76, 138) + `<ellipse cx="110" cy="90" rx="21" ry="24" fill="#fbd3a4" ${pen(2.6)}/><path d="M97 80 q13 9 26 0" fill="none" ${pen(2.4)}/>` + pic("necktie", 114, 56, 34) + [[200, 96, 34], [240, 50, 36], [276, 102, 34], [316, 58, 36]].map(([a, b, w], i) => move("ex-slide", pic("seahorse", a, b, w), 0.3 + i * 0.35, 110 - a, 86 - b)).join(""),
     },
@@ -1484,12 +1489,12 @@
     },
     daystar: {
       stage: () => wash(skyDay) + ground(258) + pic("sun", 92, 190, 90) + pic("house", 292, 240, 62) + `<g opacity=".95">${ask(206, 186, 2)}</g>`,
-      guess: { bright: () => `<rect x="-300" y="-300" width="600" height="600" fill="#e6f6ff"/>` + [0, 30, 60, 90, 120, 150].map((a) => `<path d="M-70 0 H70" stroke="#ffe9a0" stroke-width="7" stroke-linecap="round" transform="rotate(${a})"/>`).join("") + pic("sun", 0, 0, 84), home: () => pic("house", 0, 24, 76) + starOf(0, -36, 0.72) + arrow(34, -40, 34, -12, 4), off: () => pic("light-switch", 0, 26, 84) + starOf(0, -36, 0.78, "#b9bec8") },
+      guess: { bright: () => `<rect x="-300" y="-300" width="600" height="600" fill="#e6f6ff"/>` + [0, 30, 60, 90, 120, 150].map((a) => `<path d="M-70 0 H70" stroke="#ffe9a0" stroke-width="7" stroke-linecap="round" transform="rotate(${a})"/>`).join("") + pic("sun", 0, 0, 84), home: () => pic("house", 0, 24, 76) + starOf(0, -36, 0.72) + arrow(34, -40, 34, -12, 4), off: () => at(0, 2, 1.55, `<path d="M0 -26 L7 -9 L26 -7 L12 5 L17 24 L0 14 L-17 24 L-12 5 L-26 -7 L-7 -9Z" fill="#8a91a0" ${pen(2.4)}/>${face(0, 2, 0.6)}`) },
       reveal: () => wash(skyDay) + ground(126) + pic("sun", 72, 54, 90) + [[160, 36], [206, 82], [252, 34], [300, 78], [334, 28]].map(([a, b], i) => move("ex-show", `<g opacity=".6">${at(a, b, 0.52, '<path d="M0 -26 L7 -9 L26 -7 L12 5 L17 24 L0 14 L-17 24 L-12 5 L-26 -7 L-7 -9Z" fill="#fffbe6" stroke="#8fb9d6" stroke-width="4" stroke-dasharray="7 6" stroke-linejoin="round"/>')}</g>`, 0.6 + i * 0.25)).join(""),
     },
     spin: {
       stage: () => `<rect x="-400" y="-100" width="587" height="700" fill="${skyDay}"/><rect x="187" y="-100" width="600" height="700" fill="${NIGHT}"/>` + ground(256, "#9fbf8d") + pic("sun", 96, 200, 88) + pic("moon", 276, 200, 80) + twinkle([[224, 172], [330, 178], [318, 236]]),
-      guess: { earth: () => pic("earth", 0, -8, 88) + turnRound(-2, 4, 43), off: () => greySun(0, -20, 0.84) + pic("light-switch", 0, 42, 48), cloud: () => pic("sun", -14, -14, 84) + cloudOf(7, 16, 0.76) },
+      guess: { earth: () => pic("earth", 0, -8, 88) + turnRound(-2, 4, 43), off: () => greySun(0, 0, 1.05), cloud: () => pic("sun", -14, -14, 84) + cloudOf(7, 16, 0.76) },
       reveal: () => wash("#2c3557") + twinkle([[120, 20], [330, 24], [320, 126], [140, 130]]) + pic("sun", 64, 74, 100) + sunRays(0, 0).replace(/^/, '<g transform="translate(136,75) rotate(-90)">') + "</g>" + earthHalf(248, 74, 122) + move("ex-show", turnRound(248, 88, 72), 0.5),
     },
     moonlight: {
@@ -1513,29 +1518,29 @@
       reveal: () => teaKettle(100, 82, 1.12) + flameOf(102, 138, 0.9) + move("ex-show", mistOf(216, 40, 1.2), 0.2) + move("ex-show", arrow(250, 48, 270, 56, 4), 0.8) + move("ex-pop", lensOf(312, 72, 0.98, tinyDrops(-1, 0, 0.74)), 1) + move("ex-pop", pic("hand", 228, 104, 44) + no(228, 104, 27), 1.8),
     },
     icegrow: {
-      stage: () => iceCup(96, 218, 0.96, -14) + pic("snowflake", 170, 176, 46) + arrow(152, 222, 190, 222) + at(256, 218, 0.96, `<path d="M-44 -54 L-33 46 a8 8 0 0 0 8 7 H25 a8 8 0 0 0 8 -7 L44 -54" fill="#eaf6fd" ${pen(3)}/><path d="M-52 -14 H-40 M40 -14 H52" stroke="${RED}" stroke-width="5" stroke-linecap="round"/>`) + ask(256, 222, 2),
-      guess: { big: () => iceCup(0, 2, 0.98, -34, true), small: () => iceCup(0, 2, 0.98, 10, true) },
-      reveal: () => iceCup(76, 80, 0.94, -14) + move("ex-show", arrow(128, 78, 150, 78), 0.3) + move("ex-pop", iceCup(204, 80, 0.94, -34, true), 0.6) + move("ex-pop", at(308, 80, 1, `<path d="M-13 -58 V-46 C-13 -38 -28 -34 -28 -20 V40 a9 9 0 0 0 9 9 H19 a9 9 0 0 0 9 -9 V-20 C28 -34 13 -38 13 -46 V-58Z" fill="#d9f0fd" ${pen(3)}/><path d="M-4 -44 L8 -22 L-8 -4 L10 14 L-6 30 L4 48 M10 14 L28 8 M-8 -4 L-28 2" fill="none" stroke="#d94a3d" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>`) + bang(340, 28, 1), 1.6),
+      stage: () => iceCup(96, 218, 0.96, -14) + pic("snowflake", 170, 176, 46) + arrow(152, 222, 190, 222) + at(256, 218, 0.96, `<path d="M-44 -54 L-33 46 a8 8 0 0 0 8 7 H25 a8 8 0 0 0 8 -7 L44 -54" fill="#fffdf8" ${pen(3)}/><path d="M-52 -14 H-40 M40 -14 H52" stroke="${RED}" stroke-width="5" stroke-linecap="round"/>`) + ask(256, 222, 2),
+      guess: { big: () => iceCup(0, 2, 0.98, -27, true), small: () => iceCup(0, 2, 0.98, 10, true) },
+      reveal: () => iceCup(76, 80, 0.94, -14) + move("ex-show", arrow(128, 78, 150, 78), 0.3) + move("ex-pop", iceCup(204, 80, 0.94, -27, true), 0.6) + move("ex-pop", at(308, 80, 1, `<path d="M-13 -58 V-46 C-13 -38 -28 -34 -28 -20 V40 a9 9 0 0 0 9 9 H19 a9 9 0 0 0 9 -9 V-20 C28 -34 13 -38 13 -46 V-58Z" fill="#d9f0fd" ${pen(3)}/><path d="M-4 -44 L8 -22 L-8 -4 L10 14 L-6 30 L4 48 M10 14 L28 8 M-8 -4 L-28 2" fill="none" stroke="#d94a3d" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>`) + bang(340, 28, 1), 1.6),
     },
     saltegg: {
-      stage: () => pic("salt", 72, 206, 88) + arrow(112, 214, 136, 214) + glass(196, 222, 1.12, [[-14, 8], [6, 0], [16, 18], [-6, 28], [12, 38], [-18, 36]].map(([a, b]) => `<rect x="${a}" y="${b}" width="6" height="6" rx="1" fill="#fff" stroke="#b9c3d0" stroke-width="1.4"/>`).join("")) + arrow(276, 214, 252, 214) + rawEgg(312, 212, 1.05),
+      stage: () => pic("salt", 72, 206, 88) + arrow(112, 214, 136, 214) + glass(196, 222, 1.12, [[-14, 8], [6, 0], [16, 18], [-6, 28], [12, 38], [-18, 36]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="2.4" fill="#fff"/><circle cx="${a + 8}" cy="${b + 5}" r="2" fill="#fff"/>`).join("")) + arrow(276, 214, 252, 214) + rawEgg(312, 212, 1.05),
       guess: { float: () => eggGlass(0, 2, 1.04, true), sink: () => eggGlass(0, 2, 1.04, false) },
       reveal: () => glass(122, 84, 1.12, move("ex-bob", rawEgg(0, -14, 0.86), 0)) + move("ex-pop", pic("salt", 48, 44, 56), 0.2) + glass(252, 84, 1.12, move("ex-sink", rawEgg(0, 28, 0.86), 0.8)) + move("ex-show", pic("salt", 332, 46, 42) + no(332, 46, 22), 1.6),
     },
     ends: {
       stage: () => barMagnet(187, 186, 190, 32) + [[70, 250], [112, 262], [156, 252], [200, 264], [244, 250], [290, 262]].map(([a, b], i) => clip(a, b, 0.8, (i * 31) % 40 - 20)).join(""),
-      guess: { ends: () => barMagnet(0, -28, 136, 26) + clipBunch(-52, -8, 1) + clipBunch(52, -8, 1), middle: () => barMagnet(0, -28, 136, 26) + clipBunch(0, -8, 1) },
+      guess: { ends: () => barMagnet(0, 0, 136, 30) + arrow(-54, 52, -54, 26) + arrow(54, 52, 54, 26) + ring(-54, 0) + ring(54, 0), middle: () => barMagnet(0, 0, 136, 30) + arrow(0, 52, 0, 26) + ring(0, 0) },
       reveal: () => barMagnet(187, 38, 240, 36) + move("ex-slide", clipBunch(84, 62, 1.35) + clip(112, 70, 0.9, 70), 0.3, 0, 60) + move("ex-slide", clipBunch(290, 62, 1.35) + clip(262, 70, 0.9, 110), 0.5, 0, 60) + move("ex-show", clip(187, 132, 0.8, 0), 0.6),
     },
     pebble: {
       stage: () => `<rect x="-400" y="-100" width="1200" height="700" fill="#eaf3dc"/><rect x="-400" y="138" width="1200" height="58" fill="#8fc9ee"/>${wavesOf(187, 156, 340)}<path d="M-400 196 q30 -9 60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 V214 H-400Z" fill="#d9c7a0"/>` + [[70, 246, 1], [140, 262, 0.78], [204, 236, 1.1], [272, 260, 0.86], [328, 240, 0.72]].map(([a, b, s]) => roundRock(a, b, s)).join(""),
-      guess: { water: () => wavesOf(0, -46, 88) + sharpRock(0, 16, 1) + arrow(-46, 52, 40, 52, 5), hand: () => roundRock(0, -8, 0.92) + at(-32, 24, 1, pic("hand", 0, 0, 58), 52) + at(32, 24, 1, `<g transform="scale(-1 1)">${pic("hand", 0, 0, 58)}</g>`, -52), sun: () => pic("sun", 0, -32, 70) + roundRock(0, 36, 1) },
+      guess: { water: () => `<rect x="-300" y="14" width="600" height="300" fill="#8fc9ee"/>${wavesOf(0, 28, 88)}` + roundRock(0, -10, 0.92) + arrow(-44, -46, 40, -46, 5), hand: () => roundRock(0, -8, 0.92) + at(-32, 24, 1, pic("hand", 0, 0, 58), 52) + at(32, 24, 1, `<g transform="scale(-1 1)">${pic("hand", 0, 0, 58)}</g>`, -52), sun: () => pic("sun", 0, -32, 70) + roundRock(0, 36, 1) },
       reveal: () => `<rect x="-400" y="86" width="1200" height="400" fill="#8fc9ee"/>${wavesOf(187, 104, 340)}` + sharpRock(72, 58, 1) + move("ex-show", arrow(118, 58, 142, 58), 0.4) + move("ex-pop", midRock(188, 58, 1), 0.8) + move("ex-show", arrow(232, 58, 256, 58), 1.4) + move("ex-pop", roundRock(306, 60, 1), 1.8),
     },
     sweat: {
       stage: () => child("me", 96, 186, 1.36, { mood: "sleepy" }) + drops([[66, 172], [125, 176], [62, 200], [130, 204]]) + arrow(160, 214, 190, 214) + child("me", 256, 186, 1.36, { mood: "calm" }) + [[220, 168], [292, 168], [206, 200], [306, 200]].map(([a, b]) => at(a, b, 0.8, steam(0, 8))).join("") + ask(334, 170, 1.4),
-      guess: { cool: () => child("me", 0, -14, 1.2, { mood: "happy" }) + pic("snowflake", -52, -30, 38) + pic("snowflake", 52, -30, 38), hot: () => at(0, 0, 1, child("me", 0, -14, 1.2, { mood: "hurt" })) + heatOf(-52, -20, 0.9) + heatOf(52, -20, 0.9) },
-      reveal: () => child("me", 118, 52, 1.36, { mood: "happy" }) + drops([[92, 44], [146, 46], [86, 72], [152, 76]]) + move("ex-steam", heatOf(196, 52, 1) + heatOf(40, 52, 1), 0.2) + move("ex-show", arrow(220, 76, 246, 76), 1) + move("ex-pop", pic("snowflake", 300, 74, 88), 1.3),
+      guess: { cool: () => child("me", 0, -14, 1.2, { mood: "happy" }) + at(-52, -20, 1.1, breeze) + at(54, -20, 1.1, breeze), hot: () => at(0, 0, 1, child("me", 0, -14, 1.2, { mood: "hurt" })) + heatOf(-52, -20, 0.9) + heatOf(52, -20, 0.9) },
+      reveal: () => child("me", 118, 52, 1.36, { mood: "happy" }) + drops([[92, 44], [146, 46], [86, 72], [152, 76]]) + move("ex-steam", heatOf(196, 52, 1) + heatOf(40, 52, 1), 0.2) + move("ex-show", arrow(220, 76, 246, 76), 1) + move("ex-pop", child("me", 292, 52, 1.36, { mood: "happy" }) + at(338, 44, 1, breeze) + at(338, 84, 1, breeze), 1.3),
     },
   });
 

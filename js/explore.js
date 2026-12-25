@@ -121,7 +121,7 @@
     { id: "ants", theme: "小動物", name: "螞蟻排隊", level: 3, layout: "three", say: "螞蟻排隊走，是跟著什麼走？", ask: "螞蟻排隊走，是跟著什麼走？", guesses: ["smell", "shadow", "cloud"], right: "smell", now: "跟著地上的味道！", why: "前面的螞蟻留下味道，後面的用觸角聞，就跟著走。" },
     { id: "seahorse", theme: "大海", name: "海馬寶寶", level: 3, layout: "two", say: "海馬寶寶是從誰的肚子裡生出來的？", ask: "海馬寶寶從誰的肚子生出來？", guesses: ["dad", "mom"], right: "dad", now: "從爸爸的肚子出來！", why: "海馬媽媽把蛋放進爸爸肚子的袋子，寶寶在裡面長大。" },
     { id: "snake", theme: "動物", name: "蛇吐舌頭", level: 3, layout: "three", say: "蛇一直吐舌頭，是在做什麼？", ask: "蛇一直吐舌頭，是在做什麼？", guesses: ["smell", "funny", "drink"], right: "smell", now: "蛇在聞味道！", why: "蛇用舌頭收集空氣裡的味道，再放進嘴巴裡聞。" },
-    { id: "mushroom", theme: "植物", name: "誰不是植物", level: 3, layout: "tall", say: "誰不是植物？", ask: "誰不是植物？", guesses: ["shiitake", "grass", "sunflower"], right: "shiitake", now: "香菇不是植物！", why: "香菇是真菌，不能像小草一樣，用陽光做養分。" },
+    { id: "mushroom", theme: "植物", name: "誰不是植物", level: 3, layout: "tall", say: "哪一個不是植物？", ask: "哪一個不是植物？", guesses: ["shiitake", "grass", "sunflower"], right: "shiitake", now: "香菇不是植物！", why: "香菇是真菌，不能像小草一樣，用陽光做養分。" },
     { id: "daystar", theme: "天空", name: "白天的星星", level: 3, layout: "three", say: "白天為什麼看不到星星？", ask: "白天為什麼看不到星星？", guesses: ["bright", "home", "off"], right: "bright", now: "天空太亮了！", why: "白天星星也在天上，只是太陽把天空照得好亮。" },
     { id: "spin", theme: "天空", name: "白天和晚上", level: 3, layout: "three", say: "為什麼會有白天和晚上？", ask: "為什麼會有白天和晚上？", guesses: ["earth", "off", "cloud"], right: "earth", now: "因為地球在轉！", why: "我們這一面對著太陽，就是白天。背對太陽，就是晚上。" },
     { id: "moonlight", theme: "月亮", name: "月亮的光", level: 3, layout: "three", say: "月亮的光是從哪裡來的？", ask: "月亮的光是從哪裡來的？", guesses: ["sun", "lamp", "cloud"], right: "sun", now: "是太陽的光！", why: "月亮自己不會發光，是太陽照在月亮上。" },
@@ -131,8 +131,8 @@
     { id: "icegrow", theme: "水", name: "水變成冰", level: 3, layout: "two", say: "水結成冰，會變大還是變小？", ask: "水結成冰，會變大還是變小？", guesses: ["big", "small"], right: "big", now: "變大了一點！", why: "水結成冰會脹大。裝滿水的玻璃瓶會破，不可以放冷凍庫。" },
     { id: "saltegg", theme: "浮沉", name: "鹹水裡的雞蛋", level: 3, layout: "two", say: "生雞蛋放進很鹹很鹹的水裡，會怎麼樣？", ask: "雞蛋放進很鹹的水會怎樣？", guesses: ["float", "sink"], right: "float", now: "雞蛋浮起來了！", why: "一樣多的水，鹹水比較重，托得住雞蛋。" },
     { id: "ends", theme: "磁鐵", name: "長條磁鐵", level: 3, layout: "two", say: "長長的磁鐵，哪裡吸的迴紋針最多？", ask: "長長的磁鐵，哪裡吸最多？", guesses: ["ends", "middle"], right: "ends", now: "兩頭吸最多！", why: "長條磁鐵的兩頭力氣最大，中間最小。磁鐵不可以放進嘴巴。" },
-    { id: "pebble", theme: "石頭", name: "圓圓的石頭", level: 3, layout: "three", say: "河邊的石頭，為什麼常常圓圓的？", ask: "河邊石頭為什麼常常圓圓的？", guesses: ["water", "hand", "sun"], right: "water", now: "是水沖來沖去！", why: "石頭在水裡互相碰撞，過了很久很久，尖尖的角就磨掉了。" },
-    { id: "sweat", theme: "身體", name: "汗乾掉了", level: 3, layout: "two", say: "流汗以後，汗乾掉，身體會怎麼樣？", ask: "汗乾掉，身體會怎麼樣？", guesses: ["cool", "hot"], right: "cool", now: "身體變涼一點！", why: "汗乾掉的時候，會把身體的熱帶走。" },
+    { id: "pebble", theme: "石頭", name: "圓圓的石頭", level: 3, layout: "three", say: "河邊的石頭，為什麼常常圓圓的？", ask: "河邊石頭為什麼常常圓圓的？", guesses: ["water", "hand", "sun"], right: "water", now: "是水慢慢沖圓的！", why: "石頭在水裡互相碰撞，過了很久很久，尖尖的角就磨掉了。" },
+    { id: "sweat", theme: "身體", name: "汗乾掉了", level: 3, layout: "two", say: "汗慢慢乾掉，身體會覺得怎麼樣？", ask: "汗乾掉，身體覺得怎麼樣？", guesses: ["cool", "hot"], right: "cool", now: "身體變涼一點！", why: "汗乾掉的時候，會把身體的熱帶走。" },
     // 社會
     { id: "quake", theme: "地震", name: "地震了", level: 2, layout: "three", say: "地震了！第一件事做什麼？", ask: "地震了！第一件事做什麼？", guesses: ["run", "table", "window"], right: "table", now: "躲到桌子下面，抓住桌腳！", why: "先趴下、躲好、抓穩，保護頭和脖子。" },
     { id: "hurt", theme: "打電話", name: "阿公跌倒了", level: 2, layout: "two", say: "阿公跌倒站不起來，電話打哪一個？", ask: "阿公站不起來，電話打哪一個？", guesses: ["police", "ambulance"], right: "ambulance", now: "打 119！", why: "有人受傷很嚴重，或是失火，都打 119。" },
@@ -377,7 +377,7 @@
     icegrow: { big: "變大一點", small: "變小一點" },
     saltegg: { float: "浮起來", sink: "沉下去" },
     ends: { ends: "最旁邊兩頭", middle: "正中間" },
-    pebble: { water: "水沖來沖去", hand: "有人捏圓的", sun: "太陽曬圓的" },
+    pebble: { water: "水沖圓的", hand: "有人捏圓的", sun: "太陽曬圓的" },
     sweat: { cool: "變涼一點", hot: "變更熱" },
   };
   // The number on the card is said first: 「一，」「深呼吸。」 (TY: 「並加上1 2 3」). Two recordings, since the
@@ -441,13 +441,20 @@
     const wait = played.held(KEYS, state.times);
     const picked = [];
     level.slots.forEach((want) => {
+      const themes = picked.map((id) => byId(id).theme);
+      const nature = picked.filter(isNature).length;
       const cost = (id) => {
         const row = byId(id);
         const far = Math.abs(row.level - want);
-        return (far > 1 ? 40 : far * 2) + (met.has(id) ? 5 : 0) + (wait.has(id) ? 10 : 0) + (picked.some((other) => byId(other).theme === row.theme) ? 1 : 0)
-          + (picked.filter((other) => isNature(other) === isNature(id)).length >= SIDE_MOST ? 12 : 0);
+        const side = isNature(id) ? nature : picked.length - nature;
+        return (far > 1 ? 40 : far * 2) + (met.has(id) ? 5 : 0) + (wait.has(id) ? 10 : 0) + (themes.includes(row.theme) ? 1 : 0) + (side >= SIDE_MOST ? 12 : 0);
       };
-      const best = order.filter((id) => !picked.includes(id)).sort((a, b) => cost(a) - cost(b))[0];
+      let best = null;
+      let least = Infinity;
+      order.forEach((id) => {
+        const c = picked.includes(id) ? Infinity : cost(id);
+        if (c < least) [best, least] = [id, c];
+      });
       picked.push(best);
     });
     return picked;
