@@ -64,12 +64,12 @@
     changeShow: "你看，東西放進機器，會變得不一樣。",
     netShow: "你看，沿著線摺起來。",
     netAsk: "哪一張紙可以摺成這個盒子？",
-    netRight: "這張摺起來，剛剛好是一個盒子。",
+    netRight: "這張摺起來，就是一個盒子。",
     gearShow: "你看，齒輪靠在一起，會推著對方轉。",
     gearAsk: "紅色往這邊轉，藍色會往哪邊轉？",
     gearAsk3: "紅色往這邊轉，藍色和黃色會怎麼轉？",
     gearBlue: "藍色和紅色，轉的方向不一樣。",
-    gearYellow: "黃色和藍色，轉的方向也不一樣。",
+    gearYellow: "黃色和藍色，方向也不一樣。",
     swapShow: "你看，每個蘋果都換一樣多。",
   };
   const COLORS = Object.keys(COLOR_NAMES);
@@ -299,7 +299,7 @@
   const THINGS = { circle: "圓形", square: "正方形", triangle: "三角形", star: "星星", heart: "愛心" };
   const SIZES = { small: "變小", big: "變大", two: "變成兩個" };
   const changeLine = (shape) => `${THINGS[shape]}放進機器，會變成哪一個？`;
-  const didLine = (size, color) => `放進去，都會${[size ? SIZES[size] : "", color ? `變成${COLOR_NAMES[color]}` : ""].filter(Boolean).join("，也會")}。`;
+  const didLine = (size, color) => `${size && color ? "" : "放進去，"}都會${[size ? SIZES[size] : "", color ? `變成${COLOR_NAMES[color]}` : ""].filter(Boolean).join("，也會")}。`;
   // What the machine makes of a thing.
   const changed = (thing, size, color) => Object.assign({}, thing, size === "small" ? { size: 0 } : size === "big" ? { size: 2 } : size === "two" ? { twice: true } : {}, color ? { color } : {});
   function makeChange(m, level, teach) {
@@ -415,7 +415,7 @@
   }
   const shadowLine = (who) => `這是${SHADOWS[who][0]}的影子。`;
   const topLine = (color, low) => `${COLOR_NAMES[color]}的紙在${low ? "最下面" : "最上面"}。`;
-  const backLine = (who) => `鏡子裡的${LOOKERS[who][0]}，也看著${LOOKERS[who][0]}。`;
+  const backLine = (who) => `鏡子裡的${LOOKERS[who][0]}，也看著牠。`;
   function ask(step) {
     switch (step.key) {
       case "same": return [LINES.sameAsk];

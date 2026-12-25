@@ -218,7 +218,8 @@ test("every line is recorded, every picture is there", () => {
   space.SPACE_KEYS.forEach((key) => many(key, (step) => {
     [space.prompt(step), space.answer(step), space.show(step), space.miss(step)].flat().forEach((line) => assert.ok(known.has(line) && clips[line], line));
     assert.ok(!/比你/.test(space.prompt(step).join("")));
-    assert.ok(space.askText(step).length <= 17, space.askText(step));
+    // One line each on an iPhone SE, so that no button moves.
+    [space.askText(step)].concat(space.answer(step)).forEach((line) => assert.ok(line.length <= 14, line));
   }, 60));
   space.pics().forEach((name) => assert.ok(fs.existsSync(path.join(__dirname, "../img/zhuyin", `${name}.webp`)), name));
   const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
