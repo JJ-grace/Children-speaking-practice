@@ -1,9 +1,9 @@
 (function (root, factory) {
-  const api = factory();
+  const api = factory(typeof require === "function" ? require("./history.js") : root.BOBO.history);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.sync = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (historyApi) {
   // 家庭碼同步。
   //
   // 每個小朋友的資料分成幾份文件（book = 小朋友名單；每個小朋友 rewards / meta / daily / history）。
@@ -13,7 +13,7 @@
   //   f  已經給過獎勵的記號（granted）：合起來，只留最近 14 天的。
   //   m  只會變大的數字（levelCelebrated）。
   //   r  選一個的（寵物、帽子、家具擺法、今天的題目、設定）：最後改的為準。
-  //   h  一筆一筆的（練習紀錄、小朋友名單）：每筆各自以最後改的為準。
+  //   h  一筆一筆的（練習紀錄、小朋友名單）：每筆各自以最後改的為準。練習紀錄留多久在 js/history.js。
   //   e  「清除資料」的時間：比較新的一方整份勝出，舊的資料不會再被合回來。
   //
   // 上傳前用家庭碼加密（AES-GCM）。伺服器只拿到家庭碼的 SHA-256 和加密後的內容。
@@ -25,7 +25,7 @@
   const STATE_KEY = "bobo.sync.v1";
   const DOC_PREFIX = "bobo.sync.v1.doc.";
   const KINDS = ["rewards", "meta", "daily", "history"];
-  const HISTORY_CAP = 200;
+  const HISTORY_CAP = historyApi.MOST;
   const GRANT_DAYS = 14;
 
   const REWARDS = {
@@ -153,10 +153,8 @@
 
   function finalize(kind, doc, nowMs) {
     if (kind === "history" && doc.h.rec) {
-      const keep = Object.keys(doc.h.rec)
-        .map((id) => ({ id, at: String((doc.h.rec[id].v && doc.h.rec[id].v.at) || "") }))
-        .sort((a, b) => (a.at === b.at ? (a.id < b.id ? 1 : -1) : (a.at < b.at ? 1 : -1)))
-        .slice(0, HISTORY_CAP);
+      // Older than js/history.js keeps: left out here too, also when it comes from another phone.
+      const keep = historyApi.keep(Object.keys(doc.h.rec).map((id) => Object.assign({}, doc.h.rec[id].v, { id })), nowMs);
       const next = {};
       keep.forEach((row) => { next[row.id] = doc.h.rec[row.id]; });
       doc.h.rec = next;

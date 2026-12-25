@@ -108,6 +108,7 @@
   }
 
   const petsApi = window.BOBO.pets;
+  const historyApi = window.BOBO.history;
   const flowApi = window.BOBO.flow;
   const eventsApi = window.BOBO.events;
   const reportApi = window.BOBO.report;
@@ -707,6 +708,8 @@
     return got.sticker ? Object.assign({ shiny: got.shiny }, got.sticker) : null;
   }
 
+  const historyTools = () => ({ data, judge: judgeApi, flow: flowApi });
+
   function upsertRecord(fields) {
     const item = currentItem();
     const payload = Object.assign({
@@ -744,10 +747,11 @@
         at: payload.at,
       });
     }
+    const short = historyApi.shorten(payload, historyTools());
     if (S.session.recordId) {
-      store.updateHistory(S.session.recordId, payload);
+      store.updateHistory(S.session.recordId, short);
     } else {
-      const record = store.addHistory(payload);
+      const record = store.addHistory(short);
       S.session.recordId = record.id;
     }
     S.session.saved = true;
@@ -5321,6 +5325,7 @@
       ${renderLearnProgress()}
       ${renderReport()}
       <h2>練習紀錄</h2>
+      <p class="whisper">留最近 7 天，至少 60 筆。</p>
       <div class="filters" role="tablist">
         ${[["all", "全部"], ["articulation", "發音"], ["comprehension", "理解"], ["expression", "表達"]].map(([id, label]) => `
           <button type="button" class="chip ${S.historyFilter === id ? "on" : ""}" data-act="filter" data-id="${id}">${label}</button>
@@ -5513,7 +5518,8 @@
     `;
   }
 
-  function renderHistoryCard(row) {
+  function renderHistoryCard(saved) {
+    const row = historyApi.whole(saved, historyTools());
     const mark = row.parentMark === "done" ? "做到了" : row.parentMark === "again" ? "再試一次" : "尚未標記";
     const when = formatWhen(row.at);
     return `
