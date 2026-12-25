@@ -108,6 +108,7 @@
   }
 
   const petsApi = window.BOBO.pets;
+  const historyApi = window.BOBO.history;
   const flowApi = window.BOBO.flow;
   const eventsApi = window.BOBO.events;
   const reportApi = window.BOBO.report;
@@ -202,6 +203,7 @@
     badcode: "家庭碼是 12 個英文字母和數字，橫線可以不打。",
     notfound: "找不到這組家庭碼。請對照第一台的「家長 → 設定」再輸入。",
     same: "兩個小朋友不能選同一個人。",
+    full: "同步的空間滿了。資料都還在這台，過一陣子再試。",
   };
 
   function syncUi() {
@@ -215,6 +217,7 @@
     if (st.lastError === "offline") return "沒有網路。改變先存著，連上網自動補傳。";
     if (st.lastError === "decrypt") return "有資料打不開，請按「現在同步」。";
     if (st.lastError === "nocrypto") return SYNC_ERR.nocrypto;
+    if (st.lastError === "full") return "同步的空間滿了，有些新資料還沒傳上去。都還在這台，會自動再試。";
     return when ? `上次同步：${when}` : "還沒同步過。";
   }
 
@@ -253,10 +256,10 @@
       return `
         <section class="card" style="padding:14px" data-sync="pick">
           <h2>加入家庭</h2>
-          <p>家庭裡有：${ui.kids.length ? ui.kids.map((kid) => `${kid.avatar} ${esc(kid.name)}`).join("、") : "還沒有小朋友"}。</p>
+          <p>家庭裡有：${ui.kids.length ? ui.kids.map((kid) => `${esc(kid.avatar)} ${esc(kid.name)}`).join("、") : "還沒有小朋友"}。</p>
           <p>這台的小朋友，是家庭裡的誰？選同一人：金幣、貼紙、紀錄會合併，名字和設定用家庭的。</p>
           ${locals.map((kid) => `
-            <label class="name-field sync-pick">${kid.avatar} ${esc(kid.name)}
+            <label class="name-field sync-pick">${esc(kid.avatar)} ${esc(kid.name)}
               <select data-same-as="${esc(kid.id)}">
                 <option value="">另外加一個新的小朋友</option>
                 ${ui.kids.map((fam) => `<option value="${esc(fam.id)}">就是家庭裡的 ${esc(fam.name)}</option>`).join("")}
@@ -705,6 +708,8 @@
     return got.sticker ? Object.assign({ shiny: got.shiny }, got.sticker) : null;
   }
 
+  const historyTools = () => ({ data, judge: judgeApi, flow: flowApi });
+
   function upsertRecord(fields) {
     const item = currentItem();
     const payload = Object.assign({
@@ -742,10 +747,11 @@
         at: payload.at,
       });
     }
+    const short = historyApi.shorten(payload, historyTools());
     if (S.session.recordId) {
-      store.updateHistory(S.session.recordId, payload);
+      store.updateHistory(S.session.recordId, short);
     } else {
-      const record = store.addHistory(payload);
+      const record = store.addHistory(short);
       S.session.recordId = record.id;
     }
     S.session.saved = true;
@@ -5314,11 +5320,12 @@
         <h2>這個星期</h2>
         <p class="report-num">${time.days} <small>天</small>　${time.minutes} <small>分鐘</small></p>
         <p>${esc(level.name)}。貼紙 ${S.rewards.stickers.length} 張。金幣 ${S.rewards.coins || 0}。</p>
-        <p>${S.plan.tasks.map((task) => `${task.title}${task.done ? " ✓" : ""}`).join("、")}</p>
+        <p>${S.plan.tasks.map((task) => `${esc(task.title)}${task.done ? " ✓" : ""}`).join("、")}</p>
       </section>
       ${renderLearnProgress()}
       ${renderReport()}
       <h2>練習紀錄</h2>
+      <p class="whisper">留最近 7 天，至少 60 筆。</p>
       <div class="filters" role="tablist">
         ${[["all", "全部"], ["articulation", "發音"], ["comprehension", "理解"], ["expression", "表達"]].map(([id, label]) => `
           <button type="button" class="chip ${S.historyFilter === id ? "on" : ""}" data-act="filter" data-id="${id}">${label}</button>
@@ -5444,7 +5451,7 @@
         <h2>孩子</h2>
         ${store.listProfiles().map((profile) => `
           <div class="profile-row">
-            <span class="avatar" style="background:${esc(profile.color)}">${profile.avatar}</span>
+            <span class="avatar" style="background:${esc(profile.color)}">${esc(profile.avatar)}</span>
             <input data-rename="${esc(profile.id)}" maxlength="6" value="${esc(profile.name)}" aria-label="小朋友的名字">
             <button type="button" class="btn btn-tiny" data-act="rename-profile" data-id="${esc(profile.id)}">改名字</button>
             <button type="button" class="btn btn-tiny" data-act="ask-delete" data-id="${esc(profile.id)}">刪除</button>
@@ -5511,7 +5518,8 @@
     `;
   }
 
-  function renderHistoryCard(row) {
+  function renderHistoryCard(saved) {
+    const row = historyApi.whole(saved, historyTools());
     const mark = row.parentMark === "done" ? "做到了" : row.parentMark === "again" ? "再試一次" : "尚未標記";
     const when = formatWhen(row.at);
     return `
@@ -7133,7 +7141,7 @@
         <div class="who-list">
           ${profiles.map((profile) => `
             <button type="button" class="who-card" data-act="use-profile" data-id="${esc(profile.id)}">
-              <span class="avatar big" style="background:${esc(profile.color)}">${profile.avatar}</span>
+              <span class="avatar big" style="background:${esc(profile.color)}">${esc(profile.avatar)}</span>
               <strong>${esc(profile.name)}</strong>
             </button>
           `).join("")}
@@ -7169,7 +7177,7 @@
     return `
       <div data-screen="confirm-delete" class="view">
         <h1>清掉這個小朋友？</h1>
-        <p class="lead">${profile ? `${profile.avatar} ${esc(profile.name)}` : ""}的練習、貼紙和好朋友會不見。其他小朋友還在。</p>
+        <p class="lead">${profile ? `${esc(profile.avatar)} ${esc(profile.name)}` : ""}的練習、貼紙和好朋友會不見。其他小朋友還在。</p>
         <button type="button" class="btn btn-ghost" data-act="parent">先保留</button>
         <button type="button" class="btn btn-primary" data-act="delete-yes">清掉</button>
       </div>

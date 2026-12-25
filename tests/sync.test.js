@@ -36,7 +36,12 @@ function fakeServer() {
         assert.match(body.p_doc_key, /^[A-Za-z0-9:._-]{1,80}$/);
         const id = `${body.p_family}|${body.p_doc_key}`;
         const cur = rows[id];
-        if (!body.p_version) {
+        // 20261225060000_size_limits.sql: no room, nothing written, the server's own copy comes back.
+        if (server.full && server.full(body, cur)) {
+          server.refused = (server.refused || 0) + 1;
+          out = { ok: false, version: cur ? cur.version : 0, blob: cur ? cur.blob : null };
+          if (!server.oldAnswer) out.full = true;
+        } else if (!body.p_version) {
           if (!cur) {
             rows[id] = { family: body.p_family, doc_key: body.p_doc_key, version: 1, blob: body.p_blob };
             out = { ok: true, version: 1 };
@@ -265,6 +270,49 @@ test("offline changes are kept and sent later", async () => {
   await b.sync.syncNow();
   await a.sync.syncNow();
   assert.equal(coinsOf(a, kid.id), 5);
+});
+
+for (const oldAnswer of [false, true]) {
+  test(`no room on the server${oldAnswer ? " (an app that only knows ok:false)" : ""}: the phone keeps everything, the rest syncs, and it goes up later`, async () => {
+    const server = fakeServer();
+    const a = device(server);
+    const one = addKid(a, "小明", 1);
+    const two = addKid(a, "小華", 2);
+    const code = await a.sync.create();
+    const b = device(server);
+    await b.sync.join(code, {});
+    // 小明's coins no longer fit; the other phone earned some first, which must still arrive.
+    earn(b, one.id, 10);
+    await b.sync.syncNow();
+    server.oldAnswer = oldAnswer;
+    server.full = (body) => body.p_doc_key === `p.${one.id}.rewards`;
+    earn(a, one.id, 4);
+    earn(a, two.id, 5);
+    assert.equal(await a.sync.syncNow(), true);
+    assert.equal(a.sync.status().lastError, oldAnswer ? "" : "full");
+    assert.ok(server.refused <= 4, "it does not keep knocking");
+    assert.equal(coinsOf(a, one.id), 15, "own coins and the other phone's");
+    await b.sync.syncNow();
+    assert.equal(coinsOf(b, two.id), 7, "the other child still syncs");
+    assert.equal(coinsOf(b, one.id), 11, "nothing is taken from the other phone");
+    await a.sync.syncNow();
+    assert.equal(coinsOf(a, one.id), 15);
+    server.full = null;
+    await a.sync.syncNow();
+    await b.sync.syncNow();
+    assert.equal(a.sync.status().lastError, "");
+    assert.equal(coinsOf(b, one.id), 15);
+  });
+}
+
+test("no room for a new family: no code is made and the phone keeps its children", async () => {
+  const server = fakeServer();
+  const a = device(server);
+  const kid = addKid(a, "小明", 3);
+  server.full = () => true;
+  await assert.rejects(a.sync.create(), /full/);
+  assert.equal(a.sync.status().on, false);
+  assert.equal(coinsOf(a, kid.id), 3);
 });
 
 test("joining with a child already on this device: same child adds coins, family keeps its pet and name", async () => {

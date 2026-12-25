@@ -1,9 +1,9 @@
 (function (root, factory) {
-  const api = factory();
+  const api = factory(typeof require === "function" ? require("./history.js") : root.BOBO.history);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.store = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (historyApi) {
   const LEGACY = {
     rewards: "bobo.rewards.v1",
     daily: "bobo.daily.v1",
@@ -205,7 +205,10 @@
     function book() {
       const saved = read(BOOK, null);
       if (!saved || !Array.isArray(saved.profiles)) return { activeId: "", profiles: [] };
-      return { activeId: saved.activeId || "", profiles: saved.profiles };
+      // The colour goes into a style on the page, so anything that is not a plain colour is replaced.
+      const profiles = saved.profiles.map((item) => (item && item.color && !/^#[0-9a-f]{6}$/i.test(item.color)
+        ? Object.assign({}, item, { color: COLORS[0] }) : item));
+      return { activeId: saved.activeId || "", profiles };
     }
 
     function saveBook(next) {
@@ -337,7 +340,7 @@
 
     function saveHistory(rows) {
       if (!activeId) return;
-      write(slot("history"), rows.slice(0, 200));
+      write(slot("history"), historyApi.keep(rows, Date.now()));
     }
 
     function addHistory(entry) {
