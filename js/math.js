@@ -520,7 +520,7 @@
     if (step.type === "queue") return LINES.touch;
     if (step.type === "train") return LINES.touch;
     if (step.type === "match") return `哪一盤有 ${step.n} 個？`;
-    if (step.type === "nth") return step.back ? `從最後開始數，第 ${step.n} 個是誰？` : `誰排第 ${step.n} 個？`;
+    if (step.type === "nth") return step.back ? `從最後開始數，第 ${step.n} 個是誰？` : `從公車開始，誰排第 ${step.n} 個？`;
     const said = stepPrompt(step);
     return said[said.length - 1];
   }

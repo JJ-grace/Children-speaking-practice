@@ -359,7 +359,10 @@ function rightAnswer(p, kind) {
     const pics = [...p.all(".mt-life-board image")].map((el) => ({ name: el.getAttribute("href").match(/([\w-]+)\.webp/)[1], x: Number(el.getAttribute("x")) + Number(el.getAttribute("width")) / 2, y: Number(el.getAttribute("y")) + Number(el.getAttribute("height")) / 2 }));
     const cell = Number(p.q(".mt-life-board rect").getAttribute("width"));
     const ways = [...p.q(".mt-life-board svg").innerHTML.matchAll(/M-11 0 H9[^>]*?rotate\((\d+)\)/g)].map((m) => Number(m[1]));
-    const walker = pics.pop();
+    // Who begins is drawn at the flag in the grid, and once more at the beginning of the row of arrows.
+    const [walker, first] = pics.splice(-2);
+    check(first.name === walker.name && first.y > walker.y && ways.length === p.all(".mt-life-board .mt-nth").length, "route: who begins stands before the arrows too");
+    check(ask.startsWith(`${life.WALKERS[walker.name]}從旗子出發`), `route: ${ask}`);
     ways.forEach((turn) => { walker.x += { 0: cell, 180: -cell }[turn] || 0; walker.y += { 90: cell, 270: -cell }[turn] || 0; });
     const there = pics.find((one) => Math.hypot(one.x - walker.x, one.y - walker.y) < 2);
     return String(options().findIndex((el) => el.querySelector("img").getAttribute("src").includes(`/${there.name}.webp`)));
@@ -504,6 +507,7 @@ function rightAnswer(p, kind) {
   return String(sizes.indexOf(target));
 }
 
+const rowed = new Set();
 const acted = new Set();
 // sumsRight: the wrong tap of the round is not at a sum.
 async function playRound(p, stopAt, sumsRight) {
@@ -545,6 +549,17 @@ async function playRound(p, stopAt, sumsRight) {
         check(await until(() => lit().length === size && lit()[1] - lit()[0] === 1, 1200), "sudo: the row lights up while it is said");
         check(await until(() => lit().length === size && lit()[1] - lit()[0] === size, 4500), "sudo: then the column");
         check(await until(() => !lit().length, 4500), "sudo: then the light goes out");
+      }
+      if ((kind === "route" || kind === "code") && !rowed.has(kind)) {
+        const row = p.all(".mt-life-board .mt-nth");
+        const inOrder = async () => {
+          for (let i = 0; i < row.length; i += 1) if (!await until(() => row.every((el, k) => el.classList.contains("lit") === (k === i)), 4000)) return false;
+          return until(() => row.every((el) => !el.classList.contains("lit")), 1500);
+        };
+        check(await inOrder(), `${kind}: the row lights up from its first one to its last once the question is said`);
+        p.click('[data-act="mt-again"]');
+        check(await inOrder(), `${kind}: again after 再聽一次`);
+        rowed.add(kind);
       }
       if (["count", "match", "next", "blocks", "fill", "sum", "minus", "diff", "money", "tens", "bignum", "share"].includes(kind)) counts.add(cards.length);
       check(cards.filter((el) => el.dataset.value === right).length === 1, `${kind}: the right answer is there once (${right})`);

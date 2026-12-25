@@ -4196,7 +4196,22 @@
     render();
     mtLight(mt, []);
     // Counted from when the question starts to sound: the button's name may come before it.
-    speech.speakSeq(mathApi.stepPrompt(step), (part) => { if (part === 0) mtLight(mt, mathShow.lights(step)); });
+    const ask = mtAsked(mt);
+    speech.speakSeq(mathApi.stepPrompt(step), (part) => { if (part === 0) mtLight(mt, mathShow.lights(step)); }).then(() => mtRow(mt, step, ask));
+  }
+
+  // The arrows of 照箭頭走 (mathShow.rowIn) light up from the first to the last one after the question is
+  // said, also after 再聽一次. ask: which time it was asked, so that one cut off for another does nothing.
+  const mtAsked = (mt) => { mt.asked = (mt.asked || 0) + 1; return mt.asked; };
+  function mtRow(mt, step, ask) {
+    const n = mathShow.rowIn(step);
+    const cur = currentMt();
+    if (!n || !cur || cur.mt !== mt || cur.step !== step || mt.asked !== ask || mt.phase !== "prompt" || S.route !== "math-play") return;
+    mtLights.forEach(clearTimeout);
+    mtLights = Array.from({ length: n + 1 }, (_, i) => setTimeout(() => {
+      if (S.mt !== mt || currentMt().step !== step || mt.asked !== ask || mt.phase !== "prompt") return;
+      document.querySelectorAll(".mt-life-board .mt-nth").forEach((one, index) => one.classList.toggle("lit", index === i));
+    }, 250 + i * 650));
   }
 
   // The row or the column a question is about lights up while it is said (mathShow.lights).
@@ -4422,7 +4437,8 @@
       return;
     }
     mtLight(mt, mathShow.lights(step));
-    speech.speakSeq(mathApi.stepPrompt(step));
+    const ask = mtAsked(mt);
+    speech.speakSeq(mathApi.stepPrompt(step)).then(() => mtRow(mt, step, ask));
   }
 
   function mtNext() {

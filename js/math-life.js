@@ -228,7 +228,7 @@
   const WAYS = { right: [1, 0, "往右。"], left: [-1, 0, "往左。"], up: [0, -1, "往上。"], down: [0, 1, "往下。"] };
   const WALKERS = { rabbit: "小兔子", dog: "小狗", cat: "小貓", bear: "小熊" };
   const GOALS = { house: "房子", tree: "大樹", carrot: "紅蘿蔔", flower: "花", ball: "球", cake: "蛋糕", gift: "禮物", car: "車子" };
-  const routeLine = (walker) => `一個箭頭走一格，${WALKERS[walker]}會走到哪裡？`;
+  const routeLine = (walker) => `${WALKERS[walker]}從旗子出發，一個箭頭走一格，會走到哪裡？`;
   const goalLine = (goal) => `照箭頭走，就走到${GOALS[goal]}了！`;
   const turnsIn = (ways) => ways.filter((way, i) => i && way !== ways[i - 1]).length;
   // Every square on the way, the start first.
@@ -300,7 +300,7 @@
     }
   }
   // On the screen; what is given is only said, and stands there as a picture.
-  const askText = (step) => (step.type === "share" ? shareShort(PARTIES[step.party]) : step.type === "route" ? "一個箭頭走一格，會走到哪裡？" : ask(step)[0]);
+  const askText = (step) => (step.type === "share" ? shareShort(PARTIES[step.party]) : ask(step)[0]);
   const prompt = ask;
   function answer(step) {
     switch (step.type) {

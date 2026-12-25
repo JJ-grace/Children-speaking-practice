@@ -2822,7 +2822,12 @@ body {
 .mt-life { display: block; width: 100%; height: 100%; }
 .mt-life-board { height: min(190px, 28svh); }
 .mt-life-board.mt-life-share, .mt-life-board.mt-life-clock { height: min(250px, 36svh); }
-.mt-life-board.mt-life-route { height: min(290px, 40svh); }
+.mt-life-board.mt-life-route { height: min(290px, 38svh); }
+/* One after another, from the first one of the row (js/app.js mtRow). */
+.mt-nth rect { transition: fill .15s, stroke .15s; }
+.mt-nth.lit rect { fill: #ffd966; stroke: #e0862a; stroke-width: 4px; }
+.mt-life-code .mt-nth { transform-box: fill-box; transform-origin: center; transition: transform .2s; }
+.mt-life-code .mt-nth.lit { transform: scale(1.32); }
 .mt-life-board.mt-life-bignum { height: min(150px, 24svh); }
 .mt-options-figure .mt-option, .mt-options-clock .mt-option, .mt-options-half .mt-option { height: min(142px, 23svh); padding: 6px; }
 .mt-options-figure .mt-option .mt-art, .mt-options-clock .mt-option .mt-art, .mt-options-half .mt-option .mt-art { max-width: 128px; }
@@ -2892,13 +2897,13 @@ body {
 .mt-options.mt-options-patch .mt-option { height: calc(min(122px, 16.4svh) + 6px); padding: 3px; }
 .mt-options-patch .mt-option .mt-art { max-width: none; }
 /* A line breaks where one stops for breath. */
-.mt-ask-where, .mt-ask-chart { word-break: keep-all; overflow-wrap: anywhere; }
+.mt-ask-route, .mt-ask-where, .mt-ask-chart { word-break: keep-all; overflow-wrap: anywhere; }
 .mt-life-swap + .mt-life-cards, .mt-life-chart + .mt-life-cards, .mt-life-times + .mt-life-cards, .mt-life-bus + .mt-life-cards { margin-top: 10px; }
 .mt-options.n4.mt-options-solid .mt-option { height: min(112px, 14svh); }
 .mt-life-board.mt-life-times, .mt-life-board.mt-life-bus { height: min(240px, 34svh); }
 .mt-life-board.mt-life-chart { height: min(240px, 28.5svh); }
 .mt-options-same, .mt-options-shadow, .mt-options-top, .mt-options-mirror, .mt-options-string, .mt-options-maze, .mt-options-front, .mt-options-cup, .mt-options-change, .mt-options-pair, .mt-options-net, .mt-options-gear, .mt-options-where, .mt-options-solid, .mt-options-both, .mt-options-chart, .mt-options-land, .mt-options-patch, .mt-options-figure, .mt-options-clock, .mt-options-half, .mt-options-route { gap: 16px 10px; margin-top: 16px; }
-.mt-options.mt-options-route .mt-option { height: min(100px, 15svh); padding: 5px; }
+.mt-options.mt-options-route .mt-option { height: min(100px, 14svh); padding: 5px; }
 .mt-options.n4.mt-options-route { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .mt-life-cards.alone { margin: 22px 0 14px; }
 .mt-life-cards.alone .mt-digits .zy-card { min-height: min(130px, 20svh); }
