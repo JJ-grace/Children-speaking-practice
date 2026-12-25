@@ -29,7 +29,7 @@ function everyRound(fn) {
 }
 
 test("every question has its pictures, one right guess, and a reveal", () => {
-  assert.equal(explore.QUESTIONS.length, 202);
+  assert.equal(explore.QUESTIONS.length, 242);
   assert.equal(new Set(explore.KEYS).size, explore.KEYS.length);
   explore.QUESTIONS.forEach((row) => {
     const names = row.guesses || row.order;
@@ -142,6 +142,32 @@ test("自然 is doubled and does not crowd out the others: at most three of five
       }
     }
   });
+});
+
+// TY, 2026-12-25: 「計算目前各區域小朋友答題coverage rate，要判斷題目是否不足」, then 「先加探險家」.
+test("a child who keeps playing meets no question twice in the first 150, on every level", () => {
+  explore.LEVELS.forEach((level) => {
+    for (let seed = 1; seed <= 20; seed += 1) {
+      const rng = seeded(seed);
+      let met = [];
+      let times = {};
+      for (let round = 0; round < 30; round += 1) {
+        const ids = explore.makeRound(level.id, { met, times }, rng).steps.map((step) => step.id);
+        ids.forEach((id) => assert.ok(!times[id], `${id} again in round ${round} (level ${level.id})`));
+        ids.forEach((id, i) => { times = Object.assign({}, times, { [id]: 1000 + round * 10 + i }); });
+        met = met.concat(ids);
+      }
+    }
+  });
+});
+
+// What to do when something is dangerous has to be right, and say to call a grown-up.
+test("the questions about danger teach the safe thing", () => {
+  assert.match(explore.byId("burn").now + explore.byId("burn").why, /沖冷水.*十五分鐘.*大人/);
+  assert.match(explore.byId("drown").why, /119/);
+  assert.match(explore.byId("onfire").now + explore.byId("onfire").why, /停下來.*滾.*遮住臉/);
+  assert.match(explore.byId("honey").why, /小寶寶不可以吃/);
+  assert.match(explore.byId("socket").why, /請大人/);
 });
 
 // TY, 2026-12-25: 「自然多加一些宇宙題目」, 「宇宙再找更多題」, and of how many a round may have: 「改成最多 3 題」.
