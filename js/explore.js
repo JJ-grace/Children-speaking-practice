@@ -256,7 +256,7 @@
     // 社會，再加 40 題 (TY, 2026-12-25: 「先加探險家」)
     { id: "haircut", theme: "社區", name: "剪頭髮", level: 1, layout: "three", say: "頭髮太長了，要請誰幫忙剪？", ask: "頭髮太長了，要請誰幫忙剪？", guesses: ["barber", "chef", "driver"], right: "barber", now: "請理髮師剪頭髮！", why: "理髮師用剪刀慢慢剪，剪的時候，頭不要動。" },
     { id: "borrowbook", theme: "社區", name: "借故事書", level: 1, layout: "three", say: "想借故事書回家看，去哪裡借？", ask: "想借故事書回家看，去哪裡借？", guesses: ["library", "post", "park"], right: "library", now: "去圖書館借書！", why: "圖書館的書是大家的，看完要記得還回去。" },
-    { id: "cough", theme: "健康", name: "想咳嗽", level: 1, layout: "three", say: "突然想咳嗽，沒有衛生紙，怎麼做？", ask: "沒有衛生紙，想咳嗽怎麼做？", guesses: ["sleeve", "friend", "food"], right: "sleeve", now: "用袖子遮住！", why: "咳嗽會噴出口水，遮起來，比較不會噴到別人。" },
+    { id: "cough", theme: "健康", name: "想咳嗽", level: 1, layout: "three", say: "突然想咳嗽，沒有衛生紙，怎麼做？", ask: "沒有衛生紙，想咳嗽怎麼做？", guesses: ["hand", "friend", "food"], right: "hand", now: "用手摀住嘴巴！", why: "口水才不會噴到別人。咳完以後，要把手洗乾淨。" },
     { id: "bedbrush", theme: "健康", name: "睡覺前", level: 1, layout: "three", say: "吃完糖果，要睡覺了，先做什麼？", ask: "吃完糖，要睡覺了，先做什麼？", guesses: ["brush", "sleep", "candy"], right: "brush", now: "先刷牙，再睡覺！", why: "睡覺的時候口水比較少，沒刷牙，牙齒容易蛀掉。" },
     { id: "bikehat", theme: "坐車", name: "騎腳踏車", level: 1, layout: "three", say: "騎腳踏車，頭上戴什麼最安全？", ask: "騎腳踏車，頭上戴什麼最安全？", guesses: ["helmet", "straw", "cap"], right: "helmet", now: "戴安全帽！", why: "安全帽硬硬的，會保護頭，帶子要扣好再出發。" },
     { id: "couplet", theme: "節日", name: "門上貼什麼", level: 1, layout: "three", say: "過年了，大門兩邊會貼什麼？", ask: "過年了，大門兩邊會貼什麼？", guesses: ["couplets", "calendar", "test"], right: "couplets", now: "貼紅紅的春聯！", why: "春聯上寫著吉祥話，祝大家新的一年平平安安。" },
@@ -507,7 +507,7 @@
     // 社會，再加 40 題 (TY, 2026-12-25: 「先加探險家」)
     haircut: { barber: "理髮師", chef: "廚師", driver: "公車司機" },
     borrowbook: { library: "圖書館", post: "郵局", park: "公園" },
-    cough: { sleeve: "用袖子遮住", friend: "對著同學咳", food: "對著飯菜咳" },
+    cough: { hand: "用手摀住嘴巴", friend: "對著同學咳", food: "對著飯菜咳" },
     bedbrush: { brush: "先刷牙", sleep: "直接睡", candy: "再吃一顆" },
     bikehat: { helmet: "安全帽", straw: "草帽", cap: "棒球帽" },
     couplet: { couplets: "春聯", calendar: "月曆", test: "考卷" },

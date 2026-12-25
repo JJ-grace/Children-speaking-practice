@@ -1862,8 +1862,8 @@
   MOOD.scared = DOTS + ink("M-11 -4 l5 -4 M11 -4 l-5 -4") + '<ellipse cx="0" cy="8" rx="4.6" ry="4.4" fill="#c9593a" stroke="#4a3a32" stroke-width="1.2"/>';
   const spray = (x, y, d, s) => at(x, y, s, [[8, -9], [10, 1], [8, 11], [20, -13], [22, -2], [20, 10], [32, -8], [33, 5]].map(([a, b]) => `<circle cx="${d * a}" cy="${b}" r="3" fill="#8fc9ee" stroke="#5aa9dc" stroke-width="1.3"/>`).join(""));
   const coughs = (x, y, s) => child("me", x, y, s, { mood: "hurt", l: [-9, 34], r: [13, 34] }) + longSleeves(x, y, s, [-9, 34], [13, 34]) + at(x, y, s, `<ellipse cy="9" rx="4.6" ry="4" fill="#c9593a" stroke="#4a3a32" stroke-width="1.2"/>`);
-  // The mouth hidden in the bend of the arm.
-  const sleeveUp = (x, y, s) => child("me", x, y, s, { mood: "rest", l: [-19, 37], r: [12, 24] }) + longSleeves(x, y, s, [-19, 37], [12, 24]) + at(x, y, s, `<path d="M13 24 L24 12 L-13 8" stroke="${LINE}" stroke-width="13" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 24 L24 12 L-11 8" stroke="#f6c453" stroke-width="8.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="-15" cy="7.500" r="5" fill="${SKIN}" ${pen(2)}/>`);
+  // One hand flat over the mouth, fingers side by side.
+  const handUp = (x, y, s) => child("me", x, y, s, { mood: "rest", l: [-13, 38], r: [21, 30] }) + longSleeves(x, y, s, [-13, 38], [21, 30]) + at(x, y, s, `<path d="M21 31 L17 19" stroke="${LINE}" stroke-width="9.600" stroke-linecap="round"/><path d="M20 30 L17 19" stroke="#f6c453" stroke-width="6" stroke-linecap="round"/><g transform="translate(0 1.5)"><path d="M16 16 C14 19 8 18 3 16.500 L-8 14.500 C-12 13.500 -11 10 -8 10 C-12 8.500 -11 5.500 -7.500 5.500 C-9 2.500 -6 1 -3 2 L10 4 C17 6 19 11 16 16Z" fill="${SKIN}" ${pen(2)}/><path d="M-8 10 L0 10.800 M-7.500 5.500 L1 6.800" ${pen(1.5)} fill="none"/></g>`);
   // One red strip of a couplet; empty: where it will hang.
   const strip = (x, y, w, h, words) => `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="2" fill="#e0473d" ${pen(2.4)}/>${Array.from(words).map((c, i) => label(c, x, round(y - h / 2 + h * (0.17 + i * 0.235) + w * 0.24), round(w * 0.7), "#ffe27a")).join("")}`;
   const gate = (x, y, s, how) => at(x, y, s, `<rect x="-68" y="-66" width="136" height="132" fill="#f3e2c8" ${pen(2.6)}/><rect x="-32" y="-46" width="64" height="112" rx="3" fill="#b8683f" ${pen(2.8)}/><path d="M0 -46 V66" ${pen(2.4)}/><circle cx="-7" cy="12" r="3.4" fill="${GOLD}" ${pen(1.6)}/><circle cx="7" cy="12" r="3.4" fill="${GOLD}" ${pen(1.6)}/>${how === "couplets" ? move("ex-pop", strip(-50, 8, 20, 100, "歡歡喜喜") + strip(50, 8, 20, 100, "平平安安") + `<rect x="-34" y="-62" width="68" height="13" fill="#e0473d" ${pen(2)}/><circle cx="-14" cy="-55" r="2.6" fill="#ffe27a"/><circle cy="-55" r="3.4" fill="#ffe27a"/><circle cx="14" cy="-55" r="2.6" fill="#ffe27a"/>`, 0.4) : [-50, 50].map((a) => `<rect x="${a - 11}" y="-42" width="22" height="100" rx="5" fill="#fff6e6" stroke="${GOLD}" stroke-width="3" stroke-dasharray="7 6"/>`).join("")}`);
@@ -1973,11 +1973,11 @@
     cough: {
       stage: () => coughs(126, 200, 1.35) + spray(150, 212, 1, 1.3) + says(272, 194, 96, 76, noTissue(-4, 12, 0.98) + no(0, 1, 31), -1, true),
       guess: {
-        sleeve: () => sleeveUp(0, -18, 1.28),
+        hand: () => handUp(0, -18, 1.28),
         friend: () => coughs(-28, -6, 0.88) + spray(-14, 4, 1, 0.72) + child("an", 32, -6, 0.84, { mood: "worry", l: [-10, 10], r: [20, 34] }),
         food: () => coughs(-28, -16, 0.92) + spray(-14, -6, 1, 0.76) + table(14, 26, 84) + pic("rice-bowl", 28, 4, 44),
       },
-      reveal: () => coughs(82, 58, 1.2) + move("ex-show", arrow(124, 74, 150, 74), 0.4) + move("ex-pop", sleeveUp(204, 58, 1.24), 0.6) + move("ex-show", child("an", 306, 58, 1.16, { mood: "smile" }), 1.2),
+      reveal: () => coughs(66, 58, 1.2) + move("ex-show", arrow(106, 74, 128, 74), 0.4) + move("ex-pop", handUp(174, 58, 1.24), 0.6) + move("ex-show", arrow(218, 74, 240, 74), 1.2) + move("ex-pop", washes.soap(292, 78, 0.9), 1.4),
     },
     bedbrush: {
       stage: () => `<rect x="-400" y="100" width="1200" height="400" fill="#dfe3f4"/>` + child("me", 96, 200, 1.3, { mood: "sleepy", r: [24, 26] }) + at(144, 236, 1, `<path d="M-19 -9 L-9 -5 Q0 -10 9 -5 L19 -9 L16 0 L19 9 L9 5 Q0 1 -9 5 L-19 9 L-16 0Z" fill="#f8c3d0" ${pen(2.2)}/><path d="M-6 -4 l4 7 M3 -5 l-2 7" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>`, -12) + pic("bed", 268, 214, 138) + pic("moon", 188, 164, 40),
