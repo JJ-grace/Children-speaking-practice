@@ -105,8 +105,8 @@ test("a 說一說 question does not come back while others wait, though the reco
   });
   assert.deepEqual(daily.withOlder({ seenRank: { a: 0, b: 3 }, missedIds: ["a"] }, { a: 9, c: 5, d: 7 }), { seenRank: { a: 0, b: 3, d: 4, c: 5 }, missedIds: ["a"] });
   const app = fs.readFileSync(path.join(root, "js", "app.js"), "utf8");
-  assert.match(app, /notePlayed\("tell", \[item\.id\]\)/);
-  assert.match(app, /withOlder\(daily\.historyInfo\(history\), playedTimes\("tell"\)\)/);
+  assert.match(app, /expression: "tell"[^\n]*\n[^\n]*!item\.picture[^\n]*\n[^\n]*\n\s*notePlayed\(list, \[item\.id\]\)/);
+  assert.match(app, /withOlder\(daily\.historyInfo\(history\), [^\n]*playedTimes\("tell"\)/);
 });
 
 test("the picture is not also asked as 「這是什麼？」 on the same day, nor the other way round", () => {

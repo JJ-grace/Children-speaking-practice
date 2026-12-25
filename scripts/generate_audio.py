@@ -153,6 +153,11 @@ READ_AS = {
     "比較不會倒": "比較不會島",  # voice said ㄉㄠˋ; ㄉㄠˇ
     "怎麼種花": "怎麼眾花",  # voice said ㄓㄨㄥˇ; ㄓㄨㄥˋ ㄏㄨㄚ
     "長多高，用什麼量": "長多高，用什麼良",  # voice said ㄌㄧㄤˋ; ㄌㄧㄤˊ
+    # 跟波波說 sentences, the pitch and sound compared with the stand-ins in the same line
+    "彈吉他": "談吉他",  # voice said ㄉㄢˋ; ㄊㄢˊ
+    "轉啊轉": "賺啊賺",  # the first was ㄓㄨㄢˇ; ㄓㄨㄢˋ
+    "籃框": "籃筐",  # voice said ㄎㄨㄤˋ; ㄌㄢˊ ㄎㄨㄤ (簡編本)
+    "剝了": "波了",  # voice said ㄅㄠ; ㄅㄛ (簡編本)
     "119": "一一九",  # not 一百一十九
     "110": "一一零",
 }

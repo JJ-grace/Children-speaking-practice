@@ -22,7 +22,8 @@
     关: "關", 机: "機", 麦: "麥", 国: "國", 万: "萬", 发: "發", 只: "只",
   };
 
-  // Heard-character readings. "-" means an empty initial or final.
+  // Heard-character readings. "-" means an empty initial or final. The last ones are what the phone
+  // may write for a character of a sentence (折紙 for 摺紙, 盪秋千, 3歲).
   const PHONE_TEXT = `
 冰 ㄅ ㄧㄥ 1
 兵 ㄅ ㄧㄥ 1
@@ -273,6 +274,37 @@
 林 ㄌ ㄧㄣ 2
 路 ㄌ ㄨ 4
 怒 ㄋ ㄨ 4
+折 ㄓ ㄜ 2
+支 ㄓ - 1
+枝 ㄓ - 1
+只 ㄓ - 1
+菸 - ㄧㄢ 1
+溼 ㄕ - 1
+撒 ㄙ ㄚ 3
+姊 ㄐ ㄧㄝ 3
+桔 ㄐ ㄩ 2
+蕩 ㄉ ㄤ 4
+當 ㄉ ㄤ 1
+千 ㄑ ㄧㄢ 1
+瞇 ㄇ ㄧ 1
+利 ㄌ ㄧ 4
+粘 ㄋ ㄧㄢ 2
+灣 - ㄨㄢ 1
+踩 ㄘ ㄞ 3
+采 ㄘ ㄞ 3
+根 ㄍ ㄣ 1
+勝 ㄕ ㄥ 4
+筐 ㄎ ㄨㄤ 1
+1 - ㄧ 1
+2 - ㄦ 4
+2 ㄌ ㄧㄤ 3
+3 ㄙ ㄢ 1
+4 ㄙ - 4
+5 - ㄨ 3
+6 ㄌ ㄧㄡ 4
+7 ㄑ ㄧ 1
+8 ㄅ ㄚ 1
+9 ㄐ ㄧㄡ 3
 `;
 
   const PHONES = {};
@@ -488,7 +520,8 @@
 
   function judgeOne(word, heard, lexicon) {
     const targetText = word.text;
-    const shown = String(targetText || "").replace(/[。！？]+$/, "");
+    // Said as one recording: a word's 「老虎。」, a sentence with its own 。 or ？ at the end.
+    const line = /[。！？]$/.test(targetText || "") ? targetText : `${targetText || ""}。`;
     if (!heard) return noneResult(word);
     if (heard.includes(String(targetText || "").replace(/[，。！？、,.!?\s]/g, ""))) {
       return {
@@ -520,7 +553,7 @@
     if (said && heard === said) {
       return {
         level: "try",
-        child: `你說的好像是${said}。我們再聽一次：${shown}。`,
+        child: `你說的好像是${said}。我們再聽一次：${line}`,
         parentHint: `辨識到的是另一個詞「${said}」。目標是「${targetText}」（${wordZhuyin(word)}）。可以再聽模範，或由你判斷。`,
         heard,
         score: totalScore,
@@ -555,15 +588,15 @@
         parent = `「${targetText}」還有一個音可以再聽（${wordZhuyin(word)}）。慢速再說一次就好。`;
       }
       const child = weak.score >= 72 || weak.score >= 32
-        ? `快要說對了！${cue}聽我說：${shown}。`
-        : `快要說對了！${cue}聽我說：${shown}。`;
+        ? `快要說對了！${cue}聽我說：${line}`
+        : `快要說對了！${cue}聽我說：${line}`;
       return { level: "close", child, parentHint: parent, heard, score: totalScore, parts };
     }
 
     if (said) {
       return {
         level: "try",
-        child: `你說的好像是${said}。我們再聽一次：${shown}。`,
+        child: `你說的好像是${said}。我們再聽一次：${line}`,
         parentHint: `辨識到「${heard}」，裡面有「${said}」。目標是「${targetText}」。可以再聽一次，或由你判斷。`,
         heard,
         score: totalScore,
@@ -573,7 +606,7 @@
 
     return {
       level: "try",
-      child: `你很勇敢喔，我們再聽一次：${shown}。`,
+      child: `你很勇敢喔，我們再聽一次：${line}`,
       parentHint: `這次辨識到「${heard}」，和「${targetText}」（${wordZhuyin(word)}）不一樣。可以再聽模範，或由你在旁邊判斷。`,
       heard,
       score: totalScore,

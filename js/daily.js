@@ -304,7 +304,8 @@
     // enough other items are left.
     const usedKeys = new Set();
     // 「冰淇淋為什麼要放在冰箱裡？」 (its answer: 融化) shows and names 冰淇淋: `about`. Then 冰淇淋 is
-    // used up too, and it is not asked itself on a day 冰淇淋 already came up.
+    // used up too, and it is not asked itself on a day 冰淇淋 already came up. The same for the 跟波波說
+    // sentences with a drawn picture (「老虎來了，我們快躲起來。」: 老虎).
     const useUp = (item) => {
       usedKeys.add(keyOf(item));
       if (item.about) usedKeys.add(item.about);
@@ -369,7 +370,7 @@
       });
     }
     art.splice(4);
-    art.forEach((item) => usedKeys.add(keyOf(item)));
+    art.forEach(useUp);
     // TY (2026-12-22): 「說話練習也可以用注音的圖片 增加說話練習的詞彙」. One picture word in each
     // 跟波波說 task, after the bank word: the bank's first two (the featured and the missed ones)
     // stay. Not at the parent-picked hard level, which is whole sentences.
@@ -558,8 +559,8 @@
     return { seenRank: rank, missedIds: missed };
   }
 
-  // The record keeps about a week (history.js), so a 說一說 question asked before that looked as if it
-  // had never been asked, and came back while others still waited. times: { id: seconds }, when each
+  // The record keeps about a week (history.js), so a 說一說 question or a 跟波波說 sentence asked before
+  // that looked as if it had never been asked, and came back while others still waited. times: { id: seconds }, when each
   // was last asked (js/played.js); those rank after everything in the record, the longest ago last.
   function withOlder(info, times) {
     const rank = Object.assign({}, info.seenRank);

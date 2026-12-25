@@ -14,6 +14,7 @@ const patterns = globalThis.BOBO.patterns;
 const say = {
   垃: "勒",
   圾: "色",
+  剝: "波", // the voice says ㄅㄠ; ㄅㄛ (簡編本)
 };
 
 const lines = new Map();
