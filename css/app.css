@@ -2868,6 +2868,25 @@ body {
 .mt-options.n4.mt-options-stage .mt-option { height: min(168px, 23svh); }
 .mt-options-hole, .mt-options-rest, .mt-options-hide, .mt-options-fence, .mt-options-floor, .mt-options-sizes, .mt-options-stage { gap: 16px 10px; margin-top: 16px; }
 .mt-life-lack + .mt-life-cards { margin-top: 10px; }
+.mt-life-board.mt-life-basket { height: min(180px, 25svh); }
+.mt-life-board.mt-life-hop { height: min(170px, 24svh); }
+.mt-life-board.mt-life-boxes { height: min(90px, 12.5svh); }
+.mt-life-board.mt-life-ten { height: min(190px, 27svh); }
+.mt-life-board.mt-life-code { height: min(200px, 28svh); }
+.mt-life-board.mt-life-spin { height: min(190px, 24.5svh); }
+.mt-options-basket .mt-option { height: min(116px, 17svh); padding: 5px; }
+.mt-options.n4.mt-options-basket .mt-option { height: min(112px, 15svh); }
+.mt-options-water .mt-option, .mt-options-topple .mt-option, .mt-options-boxes .mt-option { height: min(170px, 25svh); padding: 6px; }
+.mt-options.n3.mt-options-water .mt-option, .mt-options.n3.mt-options-topple .mt-option, .mt-options.n3.mt-options-boxes .mt-option { height: min(140px, 21svh); }
+.mt-options.n4.mt-options-water .mt-option, .mt-options.n4.mt-options-topple .mt-option { height: min(168px, 23svh); }
+.mt-options.n4.mt-options-boxes .mt-option { height: min(136px, 19svh); }
+.mt-options-water .mt-option .mt-art, .mt-options-topple .mt-option .mt-art, .mt-options-boxes .mt-option .mt-art { max-width: 134px; }
+.mt-options-code .mt-option { height: min(86px, 13svh); padding: 4px; }
+.mt-options-code .mt-option .mt-art { max-width: 124px; }
+.mt-options-spin .mt-option { height: min(120px, 15.5svh); padding: 5px; }
+.mt-options-spin .mt-option .mt-art { max-width: 134px; }
+.mt-options-basket, .mt-options-water, .mt-options-boxes, .mt-options-topple, .mt-options-code, .mt-options-spin { gap: 16px 10px; margin-top: 16px; }
+.mt-life-hop + .mt-life-cards, .mt-life-ten + .mt-life-cards { margin-top: 10px; }
 /* The gap and the pieces to one scale. */
 .mt-life-board.mt-life-patch { height: calc(min(122px, 16.4svh) + 20px); }
 .mt-options.mt-options-patch .mt-option { height: calc(min(122px, 16.4svh) + 6px); padding: 3px; }

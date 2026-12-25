@@ -358,6 +358,23 @@
     // One after another along the row.
     sizes: (step, says) => [{ set: { up: 0 }, ms: 300 }].concat(step.options[0].row.map((_, i) => ({ set: { up: i + 1 }, ms: 520 })), { set: {}, ms: 200, say: says.answer }),
     stage: (step, says) => [{ set: { up: 0, ok: false }, ms: 250 }].concat(step.all.map((_, i) => ({ set: { up: i + 1 }, ms: 800 })), { set: { ok: true }, ms: 200, say: says.answer }),
+    basket: (step, says) => [{ ms: 0, rest: 400, at: () => ({ go: 0 }) }, { ms: 1200, rest: 100, at: (p) => ({ go: smooth(p) }) }, { set: { go: 1 }, ms: 200, say: says.answer }],
+    // All of them are poured into tubes that are alike.
+    water: (step, says) => [{ ms: 0, rest: 450, at: () => ({ go: 0, ok: false }) }, { ms: 1900, rest: 150, at: (p) => ({ go: smooth(p) }) }, { set: { go: 1, ok: true }, ms: 200, say: says.answer }],
+    // Jump by jump, each with its number.
+    hop: (step, says, slow) => [{ ms: 0, rest: 350, at: () => ({ go: 0, ok: false }) }].concat(says.show.map((word, i) => ({ ms: 620, rest: 120, at: (p) => ({ go: i + p }), say: slow ? [word] : null })), { set: { ok: true }, ms: 200, say: says.answer }),
+    // Those it is not in are crossed, one after another; then the last one opens.
+    boxes: (step, says) => {
+      const not = step.options.map((one, i) => [one, i]).filter(([one, i]) => String(i) !== step.right);
+      // 困難: first the size, then the colour.
+      const turns = step.size === undefined ? step.not.map((color) => not.filter(([one]) => one.color === color)) : [not.filter(([one]) => one.size !== step.size), not.filter(([one]) => one.size === step.size)];
+      return [{ set: { out: [], open: 0 }, ms: 350 }].concat(turns.map((_, k) => ({ set: { out: turns.slice(0, k + 1).flat().map(([, i]) => i) }, ms: 750 })), { ms: 700, rest: 100, at: (p) => ({ open: smooth(p) }) }, { set: { open: 1 }, ms: 200, say: says.answer });
+    },
+    topple: (step, says) => [{ ms: 0, rest: 500, at: () => ({ fall: 0, ok: false }) }, { ms: 1100, rest: 200, at: (p) => ({ fall: p }) }, { set: { fall: 1, ok: true }, ms: 200, say: says.answer }],
+    ten: (step, says, slow) => [{ set: { had: step.loose ? 0 : step.have, count: 0 }, ms: 350 }].concat(step.loose ? { ms: 1000, rest: 200, at: (p) => ({ had: part(p, step.have) }) } : [], counted("count", 0, step.n, slow, (i) => says.show[i - 1], 260), { set: {}, ms: 200, say: says.answer }),
+    code: (step, says, slow) => [{ set: { known: 0 }, ms: 400 }].concat(says.show.map((word, i) => ({ set: { known: i + 1 }, ms: 800, say: slow ? [word] : null })), { set: {}, ms: 200, say: says.answer }),
+    // Quarter by quarter, slowly.
+    spin: (step, says) => [{ ms: 0, rest: 500, at: () => ({ go: 0, ok: false }) }, { ms: 1100 * step.by + 300, rest: 150, at: (p) => ({ go: step.by * smooth(p) }) }, { set: { go: step.by, ok: true }, ms: 200, say: says.answer }],
   };
   const has = (step) => Boolean(step && MOVIES[step.type]);
   const movie = (step, says, slow) => MOVIES[step.type](step, says, slow);
