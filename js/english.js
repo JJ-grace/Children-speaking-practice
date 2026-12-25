@@ -145,7 +145,7 @@
   // Pictures never put side by side: one shows the other (the monkey holds a banana, the bike has an
   // apple in its basket, 鼻子 is a whole face), one is a kind of the other (a duck is a bird), or the
   // two pictures are close.
-  const APART = ["duck bird", "chicken bird", "monkey banana", "juice orange", "cake strawberry", "bear panda",
+  const APART = ["duck bird", "chicken bird", "duck chicken", "monkey banana", "juice orange", "cake strawberry", "bear panda",
     "horse zebra", "mango lemon", "hat flower", "book sun", "shoes foot", "cup eyes", "cup mouth", "nose eyes",
     "nose ear", "nose mouth", "nose hand", "milk cow", "bike apple", "bag book", "sun star"].map((pair) => pair.split(" "));
   // Colours are asked only beside colours (an apple is red too). A part of the body is asked beside
