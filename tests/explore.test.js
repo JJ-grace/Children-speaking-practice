@@ -29,7 +29,7 @@ function everyRound(fn) {
 }
 
 test("every question has its pictures, one right guess, and a reveal", () => {
-  assert.equal(explore.QUESTIONS.length, 114);
+  assert.equal(explore.QUESTIONS.length, 113);
   assert.equal(new Set(explore.KEYS).size, explore.KEYS.length);
   explore.QUESTIONS.forEach((row) => {
     const names = row.guesses || row.order;
@@ -121,6 +121,15 @@ test("new questions come first, and nothing comes back soon (TY: 才剛玩完沒
         if (round < 3) assert.equal(met.length, (round + 1) * 5, `level ${level.id} round ${round}`);
       }
     }
+  });
+});
+
+// TY, 2026-12-25, of 餅乾搬家了: 「這題拿掉 沒有教育意義」. Phones that played it still have it in their records.
+test("a record of a question that was taken out does no harm", () => {
+  assert.equal(explore.byId("moved"), null);
+  const state = { met: ["moved", "melon"], times: { moved: 1, melon: 2 } };
+  explore.LEVELS.forEach((level) => {
+    for (let seed = 1; seed <= 60; seed += 1) explore.makeRound(level.id, state, seeded(seed)).steps.forEach((step) => assert.ok(explore.byId(step.id)));
   });
 });
 

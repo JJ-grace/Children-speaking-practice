@@ -153,9 +153,10 @@ async function playRound(p, right, stopAt, waits = {}) {
 }
 
 (async () => {
+  // The record holds 餅乾搬家了, a question that was taken out.
   const first = {
     "bobo.profiles.v1": JSON.stringify({ activeId: kid, profiles: [{ id: kid, name: "小明", avatar: "🍊", color: "#F4A261" }] }),
-    [`bobo.meta.v1.${kid}`]: JSON.stringify({ helloSeen: true, petChosen: true, petId: "bobo" }),
+    [`bobo.meta.v1.${kid}`]: JSON.stringify({ helloSeen: true, petChosen: true, petId: "bobo", exploreMet: ["moved"], exploreKnown: ["moved"], played: { explore: { moved: 5 } } }),
   };
   let p = phone(first);
   await sleep(300);
@@ -184,7 +185,7 @@ async function playRound(p, right, stopAt, waits = {}) {
     await playRound(p, (n) => n !== 3);
     if (seen.size === explore.KEYS.length) break;
   }
-  check(p.meta().exploreMet.length === explore.KEYS.length && seen.size === explore.KEYS.length, `all ${seen.size} questions were seen`);
+  check(p.meta().exploreMet.filter((id) => id !== "moved").length === explore.KEYS.length && seen.size === explore.KEYS.length, `all ${seen.size} questions were seen`);
   // A tap while the cards are being named: the voice and the light stop at once.
   const chip = p.doc.createElement("button");
   chip.dataset.act = "ex-pick-level";

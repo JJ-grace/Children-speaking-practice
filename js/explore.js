@@ -129,7 +129,6 @@
     { id: "ears", theme: "心情", name: "摀住耳朵", level: 2, layout: "three", say: "弟弟摀住耳朵，是怎麼了？", ask: "弟弟摀住耳朵，是怎麼了？", guesses: ["loud", "hungry", "thirsty"], right: "loud", now: "聲音太大了！", why: "有的人耳朵很怕吵，可以小聲一點，或帶他去安靜的地方。" },
     { id: "tired", theme: "心情", name: "媽媽好累", level: 2, layout: "three", say: "媽媽好累，想休息，我們怎麼做？", ask: "媽媽好累想休息，怎麼做？", guesses: ["read", "play", "drum"], right: "read", now: "在旁邊安靜的玩！", why: "累的時候會想安靜一下，媽媽休息好了，再一起玩。" },
     { id: "wait", theme: "心情", name: "還不想說話", level: 3, layout: "three", say: "小安還不想說話，我們可以怎麼做？", ask: "小安還不想說話，怎麼做？", guesses: ["smile", "ask", "pull"], right: "smile", now: "笑一笑，等小安準備好！", why: "有的人需要多一點時間，不說話沒關係，揮揮手也可以。" },
-    { id: "moved", theme: "心情", name: "餅乾搬家了", level: 3, layout: "three", say: "弟弟不知道餅乾搬家了，會先找哪裡？", ask: "弟弟不知道，會先找哪裡？", guesses: ["table", "cabinet", "fridge"], right: "table", now: "弟弟先去桌上找！", why: "弟弟沒看到餅乾搬走，還以為在桌上。" },
     { id: "splash", theme: "心情", name: "小美愛踩水", level: 3, layout: "three", say: "小美最愛踩水，下雨了，小美怎麼樣？", ask: "小美愛踩水，下雨會怎麼樣？", guesses: ["happy", "sad", "angry"], right: "happy", now: "小美可能很開心！", why: "有的人不喜歡下雨，愛踩水的人會高興，每個人不一樣。" },
     // 上學
     { id: "hand", theme: "上學", name: "上課想說話", level: 1, layout: "three", say: "上課的時候想說話，先怎麼做？", ask: "上課想說話，先怎麼做？", guesses: ["raise", "shout", "run"], right: "raise", now: "先舉手！", why: "一次一個人說，大家才聽得到，老師叫到你，就換你說。" },
@@ -250,7 +249,6 @@
     ears: { loud: "太吵了", hungry: "肚子餓", thirsty: "口渴了" },
     tired: { read: "安靜看書", play: "叫媽媽起來玩", drum: "大聲敲鼓" },
     wait: { smile: "揮揮手等小安", ask: "一直問小安", pull: "硬拉小安過來" },
-    moved: { table: "桌子上", cabinet: "櫃子裡", fridge: "冰箱裡" },
     splash: { happy: "開心", sad: "難過", angry: "生氣" },
     hand: { raise: "舉手", shout: "大聲叫", run: "跑來跑去" },
     line: { end: "排最後面", cut: "插到前面", climb: "從下面爬" },

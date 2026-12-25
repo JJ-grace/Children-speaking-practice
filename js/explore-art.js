@@ -447,7 +447,6 @@
   const deskOf = (x, y, w) => `<rect x="${x - w / 2}" y="${y}" width="${w}" height="8" rx="3" fill="#e0a86c" ${pen(2.2)}/><path d="M${x - w / 2 + 6} ${y + 8} v20 M${x + w / 2 - 6} ${y + 8} v20" ${pen(3.4)}/>`;
   // Shards of the pot, with the plant lying beside them.
   const brokenPot = (x, y, s) => at(x, y, s, `<ellipse cx="0" cy="17" rx="40" ry="7" fill="#b98a62"/><g transform="translate(16,-2) rotate(72)"><path d="M0 12 C-2 0 -14 -6 -20 -18 C-6 -16 0 -8 2 0 C2 -14 6 -24 14 -28 C16 -14 10 -2 4 6 C12 0 20 0 26 4 C20 12 12 14 4 13Z" fill="#7cc06a" ${pen(2.2)}/></g><path d="M-36 16 L-32 -4 L-20 2 L-14 16Z M-10 17 L-4 6 L6 17Z M22 17 L26 6 L38 10 L36 17Z" fill="${CLAY}" ${pen(2.2)}/>`);
-  const cookieGone = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff6e6" stroke="${GOLD}" stroke-width="2.6" stroke-dasharray="5 5"/>`;
   const table = (x, y, w) => `<rect x="${x - w / 2}" y="${y}" width="${w}" height="9" rx="4" fill="#e0a86c" ${pen(2.4)}/><path d="M${x - w / 2 + 9} ${y + 9} v34 M${x + w / 2 - 9} ${y + 9} v34" stroke="${LINE}" stroke-width="8" stroke-linecap="round"/><path d="M${x - w / 2 + 9} ${y + 9} v34 M${x + w / 2 - 9} ${y + 9} v34" stroke="#e0a86c" stroke-width="4" stroke-linecap="round"/>`;
   // The quilt somebody hides under.
   const under = (x, y, s, inner) => at(x, y, s, `${inner || ""}<path d="M-56 40 C-60 -4 -30 -26 2 -26 C36 -26 60 -2 56 40Z" fill="#f7b7c8" ${pen(2.8)}/><path d="M-40 6 q10 10 20 0 t20 0 t20 0 t18 0 M-50 26 q12 9 24 0 t24 0 t24 0 t24 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/>`);
@@ -975,11 +974,6 @@
         pull: () => pulls("an"),
       },
       reveal: () => child("me", 86, 52, 1.28, { mood: "happy", r: [25, -2] }) + move("ex-wave", `<path d="M130 30 q9 9 2 20 M140 24 q12 14 3 30" stroke="${GOLD}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`, 0) + move("ex-slide", child("an", 226, 56, 1.2, { mood: "smile", l: [-24, 0] }), 1, 44) + pic("mom", 300, 80, 124),
-    },
-    moved: {
-      stage: () => table(196, 236, 74) + cookieGone(196, 220, 13) + `<path d="M222 210 q24 -26 48 -10" stroke="${GOLD}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M258 196 L271 201 L265 213" stroke="${GOLD}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` + pic("cabinet", 312, 218, 104) + pic("cookie", 312, 200, 40) + `<path d="M130 138 V290" stroke="#e0a86c" stroke-width="9"/><path d="M125.500 138 V290 M134.500 138 V290" stroke="${LINE}" stroke-width="2"/>` + child("bro", 66, 204, 1.2, { mood: "happy", r: [24, 12] }) + football(106, 262, 34),
-      guess: { table: () => table(0, 6, 86), cabinet: () => pic("cabinet", 0, 0, 108), fridge: () => pic("fridge", 0, 0, 108) },
-      reveal: () => table(190, 84, 80) + move("ex-show", cookieGone(190, 66, 14), 1.4) + pic("cabinet", 306, 78, 108) + pic("cookie", 306, 60, 38) + move("ex-slide", child("bro", 98, 62, 1.12, { mood: "calm", r: [28, 20] }) + says(142, 24, 58, 38, pic("cookie", 0, 0, 30), -1, true), 0.4, -60),
     },
     splash: {
       stage: () => `<rect x="-400" y="-100" width="1200" height="700" fill="#dbe7f0"/>` + ground(254) + drops([[60, 160], [92, 190], [44, 214], [300, 164], [330, 196], [282, 206], [200, 158], [168, 184]]) + puddle(262, 268, 104) + child("mei", 134, 198, 1.25, { mood: "calm" }) + pic("rain-boots", 134, 272, 34) + says(212, 188, 74, 50, `<ellipse cx="-10" cy="8" rx="20" ry="7" fill="#8fc9ee" stroke="#5aa9dc" stroke-width="2"/>${heart(16, -6, 1)}`, -1, true),
