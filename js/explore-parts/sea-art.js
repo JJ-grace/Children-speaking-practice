@@ -309,7 +309,7 @@
       reveal: () => wash("#e6f3da") + ground(134) + bigTree(34, 142, 1.5) + bigTree(334, 142, 1.3) + move("ex-slide", at(190, 70, 1, `${OUT("M-54 -30 Q0 -14 54 -30 Q40 4 52 38 Q0 24 -52 38 Q-40 4 -54 -30Z", "#d9b48c", 2.8)}<path d="M-34 -14 Q0 -4 34 -14 Q26 4 32 22 Q0 14 -32 22 Q-26 4 -34 -14Z" fill="#fff6e6"/>${line("M0 30 q-4 22 8 34", LINE, 15)}${line("M0 30 q-4 22 8 34", "#a8713f", 9.6)}<ellipse cy="6" rx="16" ry="26" fill="#b9804c" ${pen(2.4)}/><circle cy="-30" r="16" fill="#b9804c" ${pen(2.4)}/><circle cx="-12" cy="-44" r="5" fill="#b9804c" ${pen(2)}/><circle cx="12" cy="-44" r="5" fill="#b9804c" ${pen(2)}/>${eyes(0, -31, 6, 3)}${smile(0, -24, 3)}`), 0.2, -100, -30) + `<path d="M76 34 q30 -8 52 4" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>`,
     },
     coldsalmon: {
-      stage: () => wash("#dcecf3") + pic("mountain", 84, 186, 96) + pic("mountain", 296, 186, 96) + streamAt(236, 200) + troutOf(150, 218, 1.45) + ask(284, 222, 2.4),
+      stage: () => wash("#dcecf3") + troutOf(140, 216, 1.9) + ask(286, 218, 2.6),
       guess: { stream: () => wash("#dcecf3") + pic("forest", 0, -36, 96) + streamAt(4, 200) + rockAt(-34, 50, 0.7) + rockAt(32, 28, 0.6) + pic("snowflake", 0, 34, 28), spring: () => pic("hot-spring", 0, 0, 106), sea: () => pic("sea", 0, 0, 106) },
       reveal: () => wash("#dcecf3") + pic("mountain", 64, 38, 84) + pic("forest", 166, 38, 76) + pic("mountain", 282, 38, 84) + streamAt(76, 200) + move("ex-pop", troutOf(66, 104, 0.8), 0.2) + move("ex-pop", troutOf(158, 122, 0.8), 0.9) + move("ex-pop", troutOf(214, 92, 0.8), 1.3) + move("ex-pop", troutOf(304, 116, 0.8), 1.7) + heart(336, 78, 1.2),
     },
