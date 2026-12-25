@@ -22,6 +22,18 @@ python3 -m http.server 8765
 
 部署時（`.github/workflows/pages.yml` 的 Stamp build）會在每個 js/css 網址加上 `?v=<commit>`，並寫出 `version.json`。打開的頁面在首頁或選人畫面時，會用 `js/update-check.js` 問 `version.json`，有新版就換到 `?v=<新版>` 的網址重新載入，進度存在 localStorage，不會不見。練習中途不會重新載入。
 
+## 放到 Cloudflare（準備好了，還沒用）
+
+TY 2026-12-25：「會公開分享」。計畫是公開前先換成自己的網址加 Cloudflare，資料庫留在 Supabase。現在還是 GitHub Pages，這些設定要等 TY 在 Cloudflare 接上這個 repo 才會動。
+
+- `scripts/build_site.sh` 做出 Cloudflare 要的資料夾 `dist/`：只放 app 用到的檔案，蓋上跟 `pages.yml` 一樣的版本號，寫好快取設定，檔案超過 2 萬個或單檔超過 25 MiB 就停下來。`wrangler.jsonc` 會自己呼叫它，Cloudflare 上的 Worker 名稱要是 `children-speaking-practice`。
+- 進度和設定跟著網址走（localStorage，iPhone 主畫面的 app 和 Safari 還各有一份）。換網址時，每支手機先在舊網址打開家庭同步，再到新網址按鑰匙輸入家庭碼。麥克風要再允許一次，「匿名使用摘要」關掉的要再關一次，「辨識測試」的紀錄不會過去。
+- **換好之前不要**在 GitHub Pages 的設定填自己的網址，也不要把這個 repo 改名或改成私人：舊網址會轉走或打不開，還沒有家庭碼的手機就拿不到舊的進度。
+- 新網址能用之後，把 `workers_dev` 改成 `false`，才不會有人的進度存在測試網址。
+- Cloudflare 不回應「只要檔案的一部分」（Range）。iPhone 平常把整個錄音抓下來再播，不受影響；備用的 `<audio>` 播法可能播不出來，換之前要在 iPhone 上試。
+- 程式裡的路徑都是相對的，Supabase 的 API 不限制從哪個網址來，所以 app 本身不用改。
+- 測試：`node --test tests/build-site.test.js`。
+
 ## 每天怎麼玩
 
 首頁按「說話練習」。一天有六個小任務：八題、一個故事和一個小遊戲，大約 10 分鐘：
