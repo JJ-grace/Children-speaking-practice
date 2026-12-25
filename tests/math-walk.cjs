@@ -9,6 +9,7 @@ const repo = path.join(__dirname, "..");
 const html = fs.readFileSync(path.join(repo, "index.html"), "utf8");
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
 const manifest = JSON.parse(fs.readFileSync(path.join(repo, "audio/manifest.json"), "utf8"));
+const math = require("../js/math.js");
 const logic = require(path.join(repo, "js/logic-hard.js"));
 const art = require(path.join(repo, "js/math-art.js"));
 const movies = require(path.join(repo, "js/math-show.js"));
@@ -73,6 +74,9 @@ function rightAnswer(p, kind) {
     const things = p.all(".mt-side").map((el) => el.querySelectorAll("img").length);
     if (eq.length && things.length) check(things.join() === eq.slice(0, 2).join(), `sum: ${things.join(" and ")} things, ${eq.slice(0, 2).join(" + ")}`);
     const [a, b] = eq.length ? eq : things;
+    // 困難: 3 + ？ = 8, or three numbers.
+    if (b === "？") return String(Number(eq[2]) - Number(a));
+    if (eq.length === 4) return String(Number(a) + Number(b) + Number(eq[2]));
     return String(Number(a) + Number(b));
   }
   if (kind === "minus") {
@@ -80,14 +84,22 @@ function rightAnswer(p, kind) {
     const things = p.all(".mt-board .mt-thing").length;
     const gone = p.all(".mt-board .mt-thing.eaten").length;
     if (eq.length && things) check(things === Number(eq[0]) && gone === Number(eq[1]), `minus: ${gone} of ${things} eaten, ${eq.slice(0, 2).join(" − ")}`);
+    if (eq[1] === "？") return String(Number(eq[0]) - Number(eq[2]));
     return String(eq.length ? Number(eq[0]) - Number(eq[1]) : things - gone);
   }
+  const named = (text) => Object.keys(math.NAMES).filter((pic) => text.includes(math.NAMES[pic])).sort((a, b) => text.indexOf(math.NAMES[a]) - text.indexOf(math.NAMES[b]));
+  const shown = (pic) => p.all(".mt-stage img").filter((img) => img.getAttribute("src").includes(`/${pic}.webp`)).length;
+  if (kind === "diff") { const [more, few] = named(ask); return String(shown(more) - shown(few)); }
+  if (kind === "count" && named(ask).length) return String(shown(named(ask)[0]));
   if (kind === "count") return String(p.all(".mt-board .mt-things img, .mt-board .mt-loose img").length);
+  if (kind === "nth" && ask.includes("從最後")) return String(p.all(".mt-friend").length + 1 - Number(ask.match(/\d+/)[0]));
   if (kind === "match" || kind === "nth") return ask.match(/\d+/)[0];
   if (kind === "next") {
     const cars = p.all(".mt-car-face").map((el) => el.textContent);
     const at = cars.indexOf("？");
-    return String(Number(cars[at - 1]) + 1);
+    // As much more (or less) as between two that stand next to each other.
+    const i = cars.findIndex((n, k) => k > 0 && k !== at && k - 1 !== at);
+    return String(Number(cars[at - 1]) + Number(cars[i]) - Number(cars[i - 1]));
   }
   const view = p.q('[data-screen="math-play"]');
   if (p.q('[data-act="mt-pick"].hinted') && logic.KEYS.includes(kind)) return p.q('[data-act="mt-pick"].hinted').dataset.value;
@@ -134,7 +146,8 @@ function rightAnswer(p, kind) {
   if (kind === "fold") {
     const holes = (el) => [...el.querySelectorAll("circle")].map((c) => [Number(c.getAttribute("cx")), Number(c.getAttribute("cy"))]);
     const cut = holes(p.q(".mt-over-one"));
-    const open = cut.concat(cut.map(([x, y]) => [100 - x, y])).map(String).sort().join("|");
+    const half = cut.length ? cut : [...p.q(".mt-over-one").querySelectorAll("ellipse")].map((c) => [Number(c.getAttribute("cx")), Number(c.getAttribute("cy"))]).flatMap(([x, y]) => [[x, y], [x, 100 - y]]);
+    const open = half.concat(half.map(([x, y]) => [100 - x, y])).map(String).sort().join("|");
     return find((el) => holes(el).map(String).sort().join("|") === open);
   }
   if (kind === "grow") {
@@ -142,13 +155,15 @@ function rightAnswer(p, kind) {
     const at = cells.findIndex((el) => el.classList.contains("ask"));
     if (cells[0].querySelector("rect") && cells[0].querySelector(".mt-bars")) {
       const count = (el) => el.querySelectorAll("rect").length;
-      return find((el) => count(el) === count(cells[0]) + at * (count(cells[1]) - count(cells[0])));
+      const i = cells.findIndex((_, k) => k > 0 && k !== at && k - 1 !== at);
+      const by = count(cells[i]) - count(cells[i - 1]);
+      return find((el) => count(el) === count(cells[at ? 0 : 1]) + at * by);
     }
-    const body = (el) => svgIn(el).replace(/fill="[^"]+"/, "");
-    const paint = (el) => svgIn(el).match(/fill="([^"]+)"/)[1];
-    const next = (list) => { for (let k = 1; k < list.length - 1; k += 1) if (list.every((v, i) => i < k || list[i - k] === v)) return list[list.length - k]; return null; };
-    const bodyNext = next(cells.slice(0, at).map(body));
-    const paintNext = next(cells.slice(0, at).map(paint));
+    const body = (el) => (el.classList.contains("ask") ? null : svgIn(el).replace(/fill="[^"]+"/, ""));
+    const paint = (el) => (el.classList.contains("ask") ? null : svgIn(el).match(/fill="([^"]+)"/)[1]);
+    const next = (list) => { for (let k = 1; k < list.length - 1; k += 1) if (list.every((v, i) => i < k || i === at || i - k === at || list[i - k] === v)) return list[at - k] || list[at + k]; return null; };
+    const bodyNext = next(cells.map(body));
+    const paintNext = next(cells.map(paint));
     return find((el) => body(el) === bodyNext && paint(el) === paintNext);
   }
   if (kind === "weigh") {
@@ -157,6 +172,10 @@ function rightAnswer(p, kind) {
       const [a, b] = [...svg.querySelectorAll("svg")].map((el) => ({ y: Number(el.getAttribute("y")), fill: el.innerHTML.match(/fill="([^"]+)"/)[1] }));
       return a.y > b.y ? [a.fill, b.fill] : [b.fill, a.fill];
     });
+    if (ask.includes("第二")) {
+      const order = logic.orders(options.map(fill)).find((one) => pairs.every(([down, up]) => one.indexOf(down) < one.indexOf(up)));
+      return find((el) => fill(el) === order[1]);
+    }
     const heavy = ask.includes("重");
     return find((el) => pairs.every(([down, up]) => (heavy ? up : down) !== fill(el)));
   }
@@ -211,7 +230,7 @@ function rightAnswer(p, kind) {
     const said = [...view.querySelectorAll(".mt-clues p span")].map((el) => el.textContent);
     const keys = Object.values(logic.CLUES).flatMap(({ key }) => [{ key, yes: true }, { key, yes: false }]).filter((clue) => said.includes(logic.clueLine(clue)));
     check(keys.length === said.length, `who: ${said.join("")}`);
-    return find((el) => keys.every((clue) => logic.fits(el.querySelector("img").getAttribute("src").match(/([\w-]+)\.webp/)[1], clue)));
+    return find((el) => !keys.some((clue) => logic.outBy(el.querySelector("img").getAttribute("src").match(/([\w-]+)\.webp/)[1], clue)));
   }
   const size = (el) => {
     if (el.querySelector(".mt-plate")) return el.querySelectorAll(".mt-things img").length;
@@ -222,7 +241,7 @@ function rightAnswer(p, kind) {
   };
   const sizes = p.all('[data-act="mt-pick"]').map(size);
   const word = ask.match(/(長|高|多|短|矮|少)/)[1];
-  const target = "長高多".includes(word) ? Math.max(...sizes) : Math.min(...sizes);
+  const target = sizes.slice().sort((a, b) => ("長高多".includes(word) ? b - a : a - b))[ask.includes("第二") ? 1 : 0];
   check(sizes.filter((value) => value === target).length === 1, `${ask} one picture is it (${sizes.join(", ")})`);
   return String(sizes.indexOf(target));
 }
@@ -269,13 +288,13 @@ async function playRound(p, stopAt, sumsRight) {
         check(await until(() => lit().length === size && lit()[1] - lit()[0] === size, 4500), "sudo: then the column");
         check(await until(() => !lit().length, 4500), "sudo: then the light goes out");
       }
-      if (["count", "match", "next", "blocks", "fill", "sum", "minus"].includes(kind) && !p.q('[data-act="mt-pick"].hinted')) counts.add(cards.length);
+      if (["count", "match", "next", "blocks", "fill", "sum", "minus", "diff"].includes(kind) && !p.q('[data-act="mt-pick"].hinted')) counts.add(cards.length);
       check(cards.filter((el) => el.dataset.value === right).length === 1, `${kind}: the right answer is there once (${right})`);
       // The number of 小小探險家 on every choice that looks like the question, never on an amount.
       const amounts = cards.some((el) => el.querySelectorAll("img").length > 1) || (kind === "grow" && !cards.some((el) => /circle|polygon|path/.test(el.innerHTML)));
       const numbers = cards.map((el) => (el.querySelector(".ex-no") ? Number(el.querySelector(".ex-no").textContent) : 0));
-      if (["weigh", "line", "sudo", "gap", "pattern", "turn", "view", "over", "fold", "odd", "who"].includes(kind) && !amounts) check(numbers.every((n, i) => n === i + 1), `${kind}: the choices are numbered (${numbers})`);
-      if (amounts || ["count", "match", "next", "blocks", "fill", "sum", "minus", "nth"].includes(kind)) check(numbers.every((n) => !n), `${kind}: no number on a choice that is an amount`);
+      if (["weigh", "line", "sudo", "gap", "pattern", "turn", "view", "over", "fold", "odd", "who"].includes(kind) && !amounts && !/第二|第 ?三/.test(p.q(".mt-ask").textContent)) check(numbers.every((n, i) => n === i + 1), `${kind}: the choices are numbered (${numbers})`);
+      if (amounts || ["count", "match", "next", "blocks", "fill", "sum", "minus", "nth", "diff"].includes(kind)) check(numbers.every((n) => !n), `${kind}: no number on a choice that is an amount`);
       const before = p.coins();
       const guided = cards.some((el) => el.classList.contains("hinted"));
       const wrong = !missed && !guided && !(sumsRight && (kind === "sum" || kind === "minus"));
@@ -289,7 +308,7 @@ async function playRound(p, stopAt, sumsRight) {
       const explain = p.q(".mt-explain");
       check(!!explain && explain.dataset.phase === "reveal" && !p.q('[data-act="mt-pick"]'), `${kind}: any tap goes straight to the page that explains it`);
       const shown = explain.querySelector(".mt-right");
-      check(shown ? !!shown.querySelector("svg, img, b") && (!["count", "next", "blocks", "fill", "sum", "minus"].includes(kind) || shown.textContent === right) : ["gap", "sudo"].includes(kind) && explain.querySelectorAll(".mt-why .mt-sc").length >= 2, `${kind}: that page shows the right answer`);
+      check(shown ? !!shown.querySelector("svg, img, b") && (!["count", "next", "blocks", "fill", "sum", "minus", "diff"].includes(kind) || shown.textContent === right) : ["gap", "sudo"].includes(kind) && explain.querySelectorAll(".mt-why .mt-sc").length >= 2, `${kind}: that page shows the right answer`);
       const buttons = p.all(".btn-row button").map((el) => el.textContent.trim());
       check(buttons.join() === "再看一次,下一題" && p.all(".btn-row button svg").length === 2, `${kind}: 再看一次 and 下一題, each with a picture`);
       p.click('[data-act="mt-next"]');

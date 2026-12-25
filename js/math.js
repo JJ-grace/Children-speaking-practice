@@ -22,7 +22,7 @@
 
   const NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   const NUMBER_KEYS = NUMBERS.map(String);
-  const ZH = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
+  const ZH = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八"];
   // Counting things says 兩個, not 二個.
   const zhOf = (n) => (n === 2 ? "兩" : ZH[n]);
   // The drawn number cards of 認識注音 (the digit with as many dots).
@@ -110,6 +110,17 @@
   const showLine = (cl, words) => `這${cl}比較${words.big}，那${cl}比較${words.small}。`;
   const touchLine = (cl, word) => `點一點比較${word}的那${cl}。`;
   const nthLine = (n) => `第${ZH[n]}個`;
+  // 困難 (TY, 2026-12-25: 「數學困難的題目再難一點」).
+  const NAMES = Object.assign({ butterfly: "蝴蝶", penguin: "企鵝" }, logic.PIC_NAMES);
+  const someLine = (pic, cl) => `${NAMES[pic]}有幾${cl}？`;
+  const moreThanLine = (a, b) => `${NAMES[a]}比${NAMES[b]}多幾個？`;
+  const byLine = (n) => `多${zhOf(n)}個。`;
+  const secondLine = (cl, word) => `哪一${cl}第二${word}？`;
+  const isSecondLine = (cl, word) => `這${cl}第二${word}。`;
+  const backLine = (n) => `從最後一個開始數，第${ZH[n]}個是誰？`;
+  const isBackLine = (n) => `從後面數，牠排第${ZH[n]}個。`;
+  const RULES = { two: "每次多二", back: "每次少一", ten: "每次多一" };
+  const ruleLine = (rule, n) => `${RULES[rule]}，問號是${ZH[n]}。`;
   const whoLine = (n) => `從公車這邊開始，誰排第${ZH[n]}個？`;
   const isNthLine = (n) => `牠排第${ZH[n]}個。`;
   const afterLine = (n) => `${ZH[n - 1]}的下一個是${ZH[n]}。`;
@@ -122,11 +133,17 @@
       new Set(ARTS[key].map((row) => row.cl)).forEach((cl) => {
         out.push(showLine(cl, words), touchLine(cl, words.big));
         [words.big, words.small].forEach((word) => {
+          out.push(secondLine(cl, word), isSecondLine(cl, word));
           [false, true].forEach((most) => out.push(askLine(cl, word, most), tellLine(cl, word, most)));
         });
       });
     });
     for (let n = 1; n <= 5; n += 1) out.push(nthLine(n), whoLine(n), isNthLine(n));
+    for (let n = 1; n <= 5; n += 1) out.push(backLine(n), isBackLine(n));
+    THINGS.forEach((thing) => out.push(someLine(thing.pic, thing.cl)));
+    FOOD.forEach((a) => FOOD.forEach((b) => { if (a !== b) out.push(moreThanLine(a.pic, b.pic)); }));
+    for (let n = 1; n <= 6; n += 1) out.push(byLine(n));
+    TRAINS.forEach(({ rule, cars }) => [1, 2, 3].forEach((at) => out.push(ruleLine(rule, cars[at]))));
     for (let n = 2; n <= 10; n += 1) out.push(afterLine(n));
     return Array.from(new Set(out.concat(logic.lines(), sums.lines())));
   }
@@ -178,7 +195,15 @@
   function countStep(m, n, level) {
     const { row, name } = m.pickPic(THINGS, (thing) => thing.pic);
     const step = { type: "count", key: String(n), n, pic: row.pic, cl: row.cl, note: name, right: String(n), cards: numberCards(m, n, level, level.top) };
-    if (level.id === 3) step.spots = scatter(m, n);
+    // 困難: another kind lies among them, and only the ones asked for count.
+    if (level.id === 3) {
+      const other = m.pickPic(THINGS.filter((thing) => thing.cl === row.cl && thing.pic !== row.pic), (thing) => thing.pic).row.pic;
+      const more = Math.min(12 - n, m.int(3, 4));
+      const spots = m.shuffle(scatter(m, n + more));
+      Object.assign(step, { spots: spots.slice(0, n), other, more: spots.slice(n) });
+      // All of them together is among the cards, for who counts everything.
+      if (n + more <= 10 && !step.cards.includes(String(n + more))) step.cards[step.cards.findIndex((card) => card !== step.right)] = String(n + more);
+    }
     return step;
   }
   function matchStep(m, n, level) {
@@ -186,22 +211,33 @@
     return { type: "match", key: String(n), n, pic: row.pic, cl: row.cl, note: name, right: String(n), cards: numberCards(m, n, level, level.top) };
   }
 
+  // 困難: how many more there are of the one than of the other.
+  function diffStep(m) {
+    const [one, two] = m.shuffle(FOOD);
+    const n = m.int(2, 5);
+    const few = m.int(2, 9 - n);
+    const near = m.shuffle([n - 1, n + 1]).concat(few === n ? few + n : few, few + n, n + 2).filter((k) => k !== n && k >= 1 && k <= 10);
+    return { type: "diff", key: "more", n, a: few + n, b: few, pic: one.pic, other: two.pic, right: String(n), cards: m.shuffle([n].concat(Array.from(new Set(near)).slice(0, 3))).map(String) };
+  }
+
   // Things to compare. size: 0–1 of the longest (長短, 高矮) or how many are on the plate.
   function sizesOf(m, key, level) {
     if (key === "more") {
-      if (level.id === 3) { const low = m.int(3, 8); return [low, low + 1, low + 2]; }
       const gap = level.id === 1 ? m.int(2, 3) : m.int(2, 4);
       const low = m.int(1, (level.id === 1 ? 5 : 9) - gap);
       return [low, low + gap];
     }
-    if (level.id === 3) return [0.62, 0.8, 0.98].map((size) => size - m.int(0, 2) / 100);
+    if (level.id === 3) return [0.5, 0.66, 0.82, 0.98].map((size) => size - m.int(0, 1) / 100);
     const big = m.int(86, 98) / 100;
     return [big - (level.id === 1 ? m.int(38, 48) : m.int(22, 32)) / 100, big];
   }
   function compareStep(m, key, level, small, teach) {
+    if (key === "more" && level.id === 3 && !teach) return diffStep(m);
     const { row, name } = m.pickPic(ARTS[key], (art) => art.art);
     const sizes = sizesOf(m, key, teach ? LEVELS[0] : level);
-    const target = small ? Math.min(...sizes) : Math.max(...sizes);
+    // 困難: four of them, mostly for the second longest (or shortest).
+    const second = !teach && sizes.length > 3 && m.rand() < 0.7;
+    const target = sizes.slice().sort((a, b) => (small ? a - b : b - a))[second ? 1 : 0];
     const color = m.int(0, COLORS - 1);
     const items = m.shuffle(sizes.map((size, index) => ({ size, color: (color + index) % COLORS })));
     const step = {
@@ -210,6 +246,7 @@
       items, right: String(items.findIndex((item) => item.size === target)),
     };
     if (key === "more") step.pic = m.pickPic(FOOD, (thing) => thing.pic).row.pic;
+    if (second) step.second = true;
     if (teach) step.teach = true;
     return step;
   }
@@ -219,11 +256,31 @@
     if (teach) return { type: "queue", key: "nth", n: friends.length, friends, teach: true };
     const places = m.shuffle(friends.map((_, i) => i + 1));
     const n = places.find((place) => place !== avoid);
+    // 困難: counted from the back, mostly; never the last one, or the one in the middle (the same from both ends).
+    if (level.id === 3 && m.rand() < 0.7) {
+      const back = m.shuffle([2, 4, 5].filter((place) => place <= friends.length))[0];
+      return { type: "nth", key: "nth", n: back, back: true, friends, right: String(friends.length + 1 - back) };
+    }
     return { type: "nth", key: "nth", n, friends, right: String(n) };
   }
 
   // Four carriages in counting order; the missing one is the last, or any but the first at 困難.
+  // 困難: by twos, backwards or past ten.
+  const TRAINS = [];
+  for (let from = 1; from <= 10; from += 1) TRAINS.push({ rule: "two", cars: [0, 2, 4, 6].map((i) => from + i) });
+  for (let from = 6; from <= 14; from += 1) TRAINS.push({ rule: "back", cars: [0, 1, 2, 3].map((i) => from - i) });
+  for (let from = 7; from <= 12; from += 1) TRAINS.push({ rule: "ten", cars: [0, 1, 2, 3].map((i) => from + i) });
+  function hardTrain(m, avoid) {
+    const rule = m.shuffle(["two", "two", "back", "back", "ten"])[0];
+    const at = m.int(1, 3);
+    const { cars } = m.shuffle(TRAINS.filter((row) => row.rule === rule && row.cars[at] !== avoid))[0];
+    const right = cars[at];
+    const near = m.shuffle([right - 1, right + 1]).concat(m.shuffle([right - 2, right + 2, right - 3, right + 3]), right + 4, right + 5, right - 4);
+    const wrong = near.filter((n) => n >= 1 && n <= 18 && !cars.includes(n)).slice(0, 3);
+    return { type: "next", key: "next", n: right, rule, cars, at, right: String(right), cards: m.shuffle([right].concat(wrong)).map(String) };
+  }
   function trainStep(m, level, teach, avoid) {
+    if (level.id === 3 && !teach) return hardTrain(m, avoid);
     const starts = m.shuffle(Array.from({ length: level.top - 3 }, (_, i) => i + 1));
     const at = level.id === 3 && !teach ? m.int(1, 3) : 3;
     const from = starts.find((start) => start + at !== avoid) || starts[0];
@@ -275,8 +332,8 @@
 
   // The numbers of a round: ones not met yet in counting order, then the ones that wait longest,
   // the ones not answered alone yet first (the half asked last waits, see js/played.js).
-  function pickNumbers(m, top, count, fresh, state) {
-    const pool = NUMBER_KEYS.slice(0, top);
+  function pickNumbers(m, from, top, count, fresh, state) {
+    const pool = NUMBER_KEYS.slice(from - 1, top);
     const met = new Set(listOf(state.met));
     const known = new Set(listOf(state.known));
     const news = pool.filter((key) => !met.has(key)).slice(0, fresh);
@@ -299,7 +356,7 @@
     if (!level.mixed) {
       deck = DECKS.includes(st.deck) && deckOpen(st.deck, st.known) ? st.deck : "count";
       if (deck === "count") {
-        const numbers = pickNumbers(m, level.top, 3, 3, st);
+        const numbers = pickNumbers(m, 1, level.top, 3, 3, st);
         steps = numbers.map((n) => touchStep(m, n))
           .concat(spread(m.shuffle(numbers.map((n) => countStep(m, n, level)))), spread(m.shuffle(numbers.map((n) => matchStep(m, n, level)))));
         steps = steps.slice(0, 3).concat(spread(steps.slice(3)));
@@ -336,7 +393,7 @@
       const newIdeas = news.filter((key) => !isSum(key));
       const sumKeys = sums.choose(m, openSums.filter((key) => met.has(key) || news.includes(key)), news, st.known);
       budget -= news.length;
-      const numbers = pickNumbers(m, level.top, 4, budget, st)
+      const numbers = pickNumbers(m, level.id === 3 ? 5 : 1, level.top, 4, budget, st)
         .filter((n, index) => met.has(String(n)) || index < budget).map(String);
       // Five ideas a round, the new ones and the ones that wait longest, two sums and a number. At
       // 困難 at least three of the ideas are the harder kinds.
@@ -401,10 +458,11 @@
     if (step.type === "queue") return [LINES.busCome];
     if (step.type === "train") return [LINES.train];
     if (step.type === "show") return [showLine(step.cl, WORDS[step.key]), touchLine(step.cl, step.word)];
-    if (step.type === "compare") return [askLine(step.cl, step.word, step.most)];
-    if (step.type === "count") return [step.cl === "隻" ? LINES.howManyAnimals : LINES.howMany];
+    if (step.type === "diff") return [moreThanLine(step.pic, step.other)];
+    if (step.type === "compare") return [step.second ? secondLine(step.cl, step.word) : askLine(step.cl, step.word, step.most)];
+    if (step.type === "count") return [step.other ? someLine(step.pic, step.cl) : step.cl === "隻" ? LINES.howManyAnimals : LINES.howMany];
     if (step.type === "match") return [plateLine(step.n)];
-    if (step.type === "nth") return [whoLine(step.n)];
+    if (step.type === "nth") return [step.back ? backLine(step.n) : whoLine(step.n)];
     if (step.at === 3) return step.cars.slice(0, 3).map(numberLine).concat(LINES.whatNext);
     return [LINES.whatMissing];
   }
@@ -419,7 +477,7 @@
     if (step.type === "train") return LINES.touch;
     if (step.type === "show") return tellLine(step.cl, step.word);
     if (step.type === "match") return `哪一盤有 ${step.n} 個？`;
-    if (step.type === "nth") return `誰排第 ${step.n} 個？`;
+    if (step.type === "nth") return step.back ? `從最後一個開始數，第 ${step.n} 個是誰？` : `誰排第 ${step.n} 個？`;
     const said = stepPrompt(step);
     return said[said.length - 1];
   }
@@ -438,12 +496,16 @@
 
   // What the answer is, said after 你答對了！.
   function answerLines(step) {
+    // The second longest: first the longest one, then it.
+    if (step.second && step.type === "compare") return [tellLine(step.cl, step.word, true), answerLine(step)];
     return sideOf(step.key) ? sideOf(step.key).answer(step) : [answerLine(step)];
   }
   function answerLine(step) {
     if (step.type === "count" || step.type === "match") return haveLine(step.n, step.cl);
-    if (step.type === "nth") return isNthLine(step.n);
-    if (step.type === "next") return afterLine(step.n);
+    if (step.type === "nth") return step.back ? isBackLine(step.n) : isNthLine(step.n);
+    if (step.type === "next") return step.rule ? ruleLine(step.rule, step.n) : afterLine(step.n);
+    if (step.type === "diff") return byLine(step.n);
+    if (step.second) return isSecondLine(step.cl, step.word);
     return tellLine(step.cl, step.word, step.most);
   }
 
@@ -453,9 +515,10 @@
     const n = Number(value);
     if (step.type === "count") return [LINES.thisIs, numberLine(n), LINES.countAgain];
     if (step.type === "match") return [haveLine(n, step.cl), plateLine(step.n)];
-    if (step.type === "nth") return [isNthLine(n), whoLine(step.n)];
+    if (step.type === "nth") return [step.back ? isBackLine(step.friends.length + 1 - n) : isNthLine(n)].concat(stepPrompt(step));
+    if (step.type === "diff") return [LINES.countAgain].concat(stepPrompt(step));
     if (step.type === "next") return [LINES.thisIs, numberLine(n), step.at === 3 ? LINES.whatNext : LINES.whatMissing];
-    if (step.most) return [LINES.lookAgain, askLine(step.cl, step.word, true)];
+    if (step.most) return [LINES.lookAgain].concat(stepPrompt(step));
     const words = WORDS[step.key];
     return [tellLine(step.cl, step.word === words.big ? words.small : words.big), askLine(step.cl, step.word)];
   }
@@ -531,7 +594,7 @@
   }
 
   return {
-    NUMBERS, NUMBER_KEYS, NUMBER_PICS, IDEAS, IDEA_KEYS, HARD_KEYS, KEYS, THINGS, FOOD, FRIENDS, ARTS, WORDS, COLORS, DECKS, LEVELS, LINES,
+    NUMBERS, NUMBER_KEYS, NUMBER_PICS, IDEAS, IDEA_KEYS, HARD_KEYS, KEYS, THINGS, FOOD, FRIENDS, NAMES, TRAINS, ARTS, WORDS, COLORS, DECKS, LEVELS, LINES,
     isNumber, levelOf, nextDeck, lines, makeRound, isTouch, tapsOf, thingsOf, stepPrompt, askText, touchSay, answerLines, pick, doneLine, isLogic, isSum, isMinus: sums.isMinus, clash: (step, value) => (isLogic(step.key) ? logic.clash(step, value) : null), whyLines: (step) => (isLogic(step.key) ? logic.why(step) : []), showLines: (step) => (sideOf(step.key) && sideOf(step.key).show(step)) || [], marks: sums.marks, steady: sums.steady, maker,
     stars, roundScore, nextAutoLevel, addRound, look,
   };

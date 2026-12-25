@@ -46,7 +46,8 @@ test("every question has exactly one right answer, and it is among the choices",
       if (step.items) {
         const sizes = step.items.map((item) => item.size);
         const big = [math.WORDS.long.big, math.WORDS.tall.big, math.WORDS.more.big].includes(step.word);
-        const target = big ? Math.max(...sizes) : Math.min(...sizes);
+        const target = sizes.slice().sort((a, b) => (big ? b - a : a - b))[step.second ? 1 : 0];
+        assert.ok(!step.second || (level.id === 3 && sizes.length === 4), where);
         assert.equal(sizes.filter((size) => size === target).length, 1, where);
         assert.equal(step.items[Number(step.right)].size, target, where);
         assert.equal(step.most, sizes.length > 2, where);
@@ -55,17 +56,25 @@ test("every question has exactly one right answer, and it is among the choices",
       if (step.type === "nth") {
         assert.ok(step.n >= 1 && step.n <= step.friends.length, where);
         assert.equal(new Set(step.friends).size, step.friends.length, where);
-        assert.equal(step.right, String(step.n), where);
+        // From the back, never the one that is the same place from both ends.
+        assert.equal(step.right, String(step.back ? step.friends.length + 1 - step.n : step.n), where);
+        assert.ok(!step.back || (level.id === 3 && step.right !== String(step.n)), where);
         return;
+      }
+      if (step.type === "diff") {
+        assert.equal(step.n, step.a - step.b, where);
+        assert.ok(step.n >= 2 && step.b >= 2 && step.a <= 9 && step.pic !== step.other, where);
       }
       assert.equal(step.cards.length, level.cards, where);
       assert.equal(new Set(step.cards).size, level.cards, where);
       assert.equal(step.cards.filter((card) => card === step.right).length, 1, where);
-      assert.equal(step.right, String(step.n), where);
+      assert.equal(step.right, String(step.blank ? step.b : step.n), where);
       if (step.type === "next") {
-        step.cars.forEach((n, i) => assert.equal(n, step.cars[0] + i, where));
+        const by = { two: 2, back: -1 }[step.rule] || 1;
+        assert.equal(Boolean(step.rule), level.id === 3, where);
+        step.cars.forEach((n, i) => assert.equal(n, step.cars[0] + i * by, where));
         assert.equal(step.cars[step.at], step.n, where);
-        assert.ok(step.at > 0 && step.cars[3] <= 10, where);
+        assert.ok(step.at > 0 && Math.min(...step.cars) >= 1 && Math.max(...step.cars) <= (level.id === 3 ? 18 : 10), where);
         // No wrong card is a number that already shows on the train.
         step.cards.filter((card) => card !== step.right).forEach((card) => assert.ok(!step.cars.includes(Number(card)), where));
       }
@@ -119,7 +128,7 @@ test("簡單 is one kind a round, numbers up to 5 in counting order, 2 choices",
   });
 });
 
-test("中等 and 困難 mix every kind; 困難 has near numbers, untidy things, three to compare and a gap inside the train", () => {
+test("中等 and 困難 mix every kind; 困難 has two kinds to count, near numbers, four to compare and a gap inside the train", () => {
   const types = { 2: new Set(), 3: new Set() };
   const ideas = new Set();
   everyRound((round, level, state) => {
@@ -136,15 +145,20 @@ test("中等 and 困難 mix every kind; 困難 has near numbers, untidy things, 
       if (index) assert.ok(!(step.key === round.steps[index - 1].key && step.type === round.steps[index - 1].type && step.n === round.steps[index - 1].n && !step.items), "the same question twice in a row");
       if (level.id === 3 && step.type === "count") {
         assert.equal(step.spots.length, step.n);
-        assert.ok(step.cards.every((card) => Math.abs(Number(card) - step.n) <= 3), JSON.stringify(step.cards));
+        assert.ok(step.cards.every((card) => Math.abs(Number(card) - step.n) <= 4), JSON.stringify(step.cards));
+        // Another kind lies among them, called by its own name in the question.
+        assert.ok(step.other !== step.pic && step.more.length >= 2 && math.stepPrompt(step)[0].startsWith(math.NAMES[step.pic]));
+        if (step.n + step.more.length <= 10) assert.ok(step.cards.includes(String(step.n + step.more.length)));
         // No two pictures (17% wide) lie on each other.
-        step.spots.forEach((a, i) => step.spots.slice(i + 1).forEach((b) => assert.ok(Math.abs(a.x - b.x) >= 17 || Math.abs(a.y - b.y) >= 28, JSON.stringify([a, b]))));
+        const all = step.spots.concat(step.more);
+        all.forEach((a, i) => all.slice(i + 1).forEach((b) => assert.ok(Math.abs(a.x - b.x) >= 17 || Math.abs(a.y - b.y) >= 28, JSON.stringify([a, b]))));
       }
-      if (level.id === 3 && step.type === "compare") assert.equal(step.items.length, 3);
+      if (level.id === 3 && step.type === "compare") assert.equal(step.items.length, 4);
+      if (level.id === 3 && ["count", "match"].includes(step.type)) assert.ok(step.n >= 5);
     });
   });
   const hard = { 2: math.HARD_KEYS.filter((key) => key !== "fold"), 3: math.HARD_KEYS };
-  [2, 3].forEach((id) => assert.deepEqual([...types[id]].sort(), ["blocks", "compare", "count", "gap", "match", "next", "nth", "odd", "pattern", "sum", "turn", "who"].concat(hard[id]).sort()));
+  [2, 3].forEach((id) => assert.deepEqual([...types[id]].sort(), ["blocks", "compare", "count", "gap", "match", "next", "nth", "odd", "pattern", "sum", "turn", "who"].concat(id === 3 ? "diff" : [], hard[id]).sort()));
   // Past ten and 減法 wait for a steady child (tests/math-sums.test.js).
   assert.deepEqual([...ideas].sort(), math.IDEA_KEYS.filter((key) => !["addten", "sub", "subten"].includes(key)).sort());
   const gaps = new Set();

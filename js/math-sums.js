@@ -28,6 +28,11 @@
 
   const EATEN = ["apple", "strawberry", "candy", "donut", "peach"];
 
+  // 困難, within ten: a number missing inside the sum, or three numbers (TY, 2026-12-25: 「數學困難的題目
+  // 再難一點」). A plain one still comes now and then.
+  const THREE = [];
+  for (let a = 1; a <= 5; a += 1) for (let b = 1; b <= 5; b += 1) for (let c = 1; c <= 5; c += 1) if (a + b + c >= 6 && a + b + c <= 10) THREE.push([a, b, c]);
+
   const LINES = {
     doneSub: "你好棒，減法的題目做完了！",
     join: "點一點，加起來有幾個？",
@@ -38,6 +43,10 @@
   const thingsLine = (a, b) => `${zhOf(a)}個加${zhOf(b)}個，一共幾個？`;
   const askLine = (a, b) => `${ZH[a]}加${ZH[b]}是多少？`;
   const isLine = (a, b) => `${ZH[a]}加${ZH[b]}是${ZH[a + b]}。`;
+  const blankLine = (a, b) => `${ZH[a]}加幾會變成${ZH[a + b]}？`;
+  const lessBlankLine = (a, b) => `${ZH[a]}減幾會變成${ZH[a - b]}？`;
+  const threeLine = ([a, b, c]) => `${ZH[a]}加${ZH[b]}加${ZH[c]}是多少？`;
+  const threeIsLine = ([a, b, c]) => `${ZH[a]}加${ZH[b]}加${ZH[c]}是${ZH[a + b + c]}。`;
   const tenLine = (n) => `湊成十，再加${ZH[n - 10]}，是${ZH[n]}。`;
 
   const eatLine = (b) => `點一點，吃掉${zhOf(b)}個！`;
@@ -93,14 +102,37 @@
   function make(key, m, level, teach) {
     if (isMinus(key)) return makeMinus(key, m, level, teach);
     const list = key === "addten" ? PAST_TEN : level.id === 1 || teach ? EASY.filter(([a, b]) => !teach || a + b >= 3) : TO_TEN.filter(([a, b]) => a + b >= (level.id === 3 ? 6 : 4));
+    const way = key === "add" && level.id === 3 && !teach ? m.rand() : 1;
+    if (way < 0.4) return makeThree(key, m, level);
     const { pair, name } = pairFor(m, list);
     const [a, b] = pair;
     const pic = m.pickPic(FOOD, (one) => one).row;
+    if (way < 0.85) return { type: "sum", key, a, b, n: a + b, blank: true, pic, note: name, right: String(b), look: "digits", cards: blankCards(m, b, a + b, level) };
     if (teach && key === "add") return { type: "join", key, a, b, n: a + b, pic, note: name, teach: true };
     const step = { type: "sum", key, a, b, n: a + b, pic, note: name, right: String(a + b), look: key === "addten" ? "tens" : ["", "pics", "both", "digits"][level.id] };
     step.cards = cardsFor(m, a + b, Math.max(a, b), teach ? Object.assign({}, level, { cards: 2 }) : level);
     if (teach) step.teach = true;
     return step;
+  }
+
+  // Not inside ＋ ＝: the whole itself is among the cards, for who only reads the numbers.
+  function blankCards(m, right, whole, level) {
+    const pool = [whole].concat(m.shuffle([right - 1, right + 1]), m.shuffle([right - 2, right + 2]), right + 3);
+    const others = Array.from(new Set(pool)).filter((n) => n >= 1 && n <= 10 && n !== right).slice(0, level.cards - 1);
+    return m.shuffle([right].concat(others)).map(String);
+  }
+  function makeThree(key, m, level) {
+    const names = THREE.map((three) => `add:${three.join("+")}`);
+    const free = played.order(names, m.times, m.rand).filter((one) => !m.used.includes(one));
+    const total = (one) => THREE[names.indexOf(one)].reduce((x, y) => x + y, 0);
+    const name = free.find((one) => !m.used.includes(`add=${total(one)}`)) || free[0];
+    const three = THREE[names.indexOf(name)];
+    const n = total(name);
+    m.used.push(name, `add=${n}`);
+    const pic = m.pickPic(FOOD, (one) => one).row;
+    const [a, b, c] = three;
+    // Two of the three alone are among the cards.
+    return { type: "sum", key, a, b, c, n, pic, note: name, right: String(n), look: "digits", cards: cardsFor(m, n, Math.max(a + b, b + c), level) };
   }
 
   function makeMinus(key, m, level, teach) {
@@ -110,6 +142,7 @@
     const pic = m.pickPic(EATEN, (one) => one).row;
     // Tapped away, one after another: b taps on any of the a things.
     if (teach && key === "sub") return { type: "eat", key, a, b, n: a - b, taps: b, things: a, pic, note: name, teach: true };
+    if (key === "sub" && level.id === 3 && !teach && m.rand() < 0.65) return { type: "minus", key, a, b, n: a - b, blank: true, pic, note: name, right: String(b), look: "digits", cards: blankCards(m, b, a - b === b ? a : a - b, level) };
     const step = { type: "minus", key, a, b, n: a - b, pic, note: name, right: String(a - b), look: key === "subten" ? "tens" : ["", "pics", "both", "digits"][level.id] };
     step.cards = cardsFor(m, a - b, b, teach ? Object.assign({}, level, { cards: 2 }) : level);
     if (teach) step.teach = true;
@@ -118,6 +151,8 @@
 
   function ask(step) {
     if (step.type === "eat") return [eatLine(step.b)];
+    if (step.blank) return [step.type === "minus" ? lessBlankLine(step.a, step.b) : blankLine(step.a, step.b)];
+    if (step.c) return [threeLine([step.a, step.b, step.c])];
     if (step.type === "minus") return [step.look === "pics" ? eatenLine(step.a, step.b) : lessLine(step.a, step.b)];
     if (step.type === "join") return [LINES.join];
     return [step.look === "pics" ? thingsLine(step.a, step.b) : askLine(step.a, step.b)];
@@ -126,7 +161,7 @@
     if (step.teach && step.type === "minus") return [fromTenLine(step.a, step.b), LINES.glow];
     return step.teach && step.type === "sum" ? [tenLine(step.n), LINES.glow] : ask(step);
   }
-  const answer = (step) => (step.type === "eat" ? [leftLine(step.n), lessIsLine(step.a, step.b)] : [isMinus(step.key) ? lessIsLine(step.a, step.b) : isLine(step.a, step.b)]);
+  const answer = (step) => step.c ? [threeIsLine([step.a, step.b, step.c])] : (step.type === "eat" ? [leftLine(step.n), lessIsLine(step.a, step.b)] : [isMinus(step.key) ? lessIsLine(step.a, step.b) : isLine(step.a, step.b)]);
   const miss = (step) => [LINES.countAgain].concat(ask(step));
   // The answer is shown: the things counted together, or the ten filled up.
   function show(step) {
@@ -141,6 +176,9 @@
     for (let n = 11; n <= 18; n += 1) out.push(tenLine(n));
     EAT.forEach(([a, b]) => out.push(eatLine(b), leftLine(a - b), eatenLine(a, b)));
     FROM_TEN.concat(FROM_TEENS).forEach(([a, b]) => out.push(lessLine(a, b), lessIsLine(a, b)));
+    TO_TEN.forEach(([a, b]) => { if (a + b >= 6) out.push(blankLine(a, b)); });
+    FROM_TEN.forEach(([a, b]) => { if (a >= 6) out.push(lessBlankLine(a, b)); });
+    THREE.forEach((three) => out.push(threeLine(three), threeIsLine(three)));
     FROM_TEENS.forEach(([a, b]) => out.push(fromTenLine(a, b)));
     return Array.from(new Set(out));
   }
@@ -170,5 +208,5 @@
     return steady(known, "sub") ? [one(plus), one(minus)] : [one(plus), "sub", "sub"];
   }
 
-  return { IDEAS, KEYS, FOOD, EATEN, LINES, EASY, TO_TEN, PAST_TEN, EAT, FROM_TEN, FROM_TEENS, STEADY, choose, isMinus, make, ask, prompt, answer, miss, show, lines, marks, steady, open };
+  return { IDEAS, KEYS, FOOD, EATEN, LINES, EASY, TO_TEN, THREE, PAST_TEN, EAT, FROM_TEN, FROM_TEENS, STEADY, choose, isMinus, make, ask, prompt, answer, miss, show, lines, marks, steady, open };
 });

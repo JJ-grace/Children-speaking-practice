@@ -2592,6 +2592,11 @@ body {
 .mt-blocks { display: block; width: 100%; height: 100%; }
 .mt-block { cursor: pointer; touch-action: manipulation; }
 .mt-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 8px 0; }
+.mt-cols.mt-tall.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 7px; }
+.mt-cols.mt-tall.n4 .mt-pick { height: min(320px, 45svh); padding: 8px 0 10px; }
+.mt-options.n6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mt-options.n6 .mt-option { height: min(108px, 16svh); }
+.mt-rows.n4 .mt-pick { height: min(84px, 12.2svh); }
 .mt-options.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .mt-option { position: relative; height: min(118px, 17.5svh); min-height: 0; padding: 8px; }
 .mt-option .mt-art { width: 100%; height: 100%; max-width: 96px; }
@@ -2677,6 +2682,9 @@ body {
 .mt-view-bird svg { display: block; width: 24px; height: 24px; margin: 2px auto 0; }
 .mt-over { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 8px 0; }
 .mt-over-one { width: min(126px, 20svh); height: min(126px, 20svh); }
+.mt-over.n3 { gap: 4px; }
+.mt-over.n3 .mt-over-one { width: min(98px, 27vw); height: min(98px, 27vw); }
+.mt-over.n3 .mt-plus { width: 16px; height: 16px; flex: none; }
 .mt-over-one.big { width: min(168px, 25svh); height: min(168px, 25svh); }
 .mt-over-one .mt-art { width: 100%; height: 100%; }
 .mt-plus { flex: 0 0 26px; width: 26px; height: 26px; }
@@ -2735,6 +2743,7 @@ body {
 .mt-rank { display: flex; align-items: flex-end; justify-content: center; gap: 8px; width: 100%; height: 100%; }
 .mt-rank span { flex: 0 1 76px; min-width: 0; padding: 4px; border: 3px solid transparent; border-radius: 16px; margin-bottom: calc(var(--up) * var(--sh) * 0.17); animation: pop-in 0.3s ease-out; }
 .mt-rank .mt-art { width: 100%; height: auto; }
+.mt-rank .first { border-color: #7db4de; background: #e2f0fb; }
 .mt-rank .it { border-color: #5fb584; background: #eef8f0; }
 .mt-scene .mt-line { width: 100%; margin: 0; }
 .mt-line-clue.lit { border-color: var(--gold); background: #fff6df; box-shadow: 0 0 0 3px rgba(246, 196, 83, 0.75); }
@@ -2771,6 +2780,21 @@ body {
 .mt-tens-board { height: min(130px, 19svh); }
 .mt-tens { width: 100%; height: 100%; }
 .mt-eq { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 6px 0 8px; font-size: min(48px, 7.4svh); font-weight: 900; line-height: 1.1; color: #b94570; }
+.mt-eq.long { gap: 6px; font-size: min(42px, 6.8svh); }
+.mt-sum.n3 { gap: 2px; }
+.mt-scene .mt-sum.n3 .mt-things { --w: 78px; }
+.mt-sum.n3 .mt-plus { width: 14px; height: 14px; }
+/* 多幾個: pair by pair, the ones over shine. */
+.mt-diff .mt-things { --w: 132px; }
+.mt-pairs { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px; width: 100%; }
+.mt-pairs > span { position: relative; display: flex; justify-content: center; padding: 6px 1px; border: 2px solid transparent; }
+.mt-pairs img { width: 100%; max-width: 44px; aspect-ratio: 1; }
+.mt-pairs .paired { background: #e2f0fb; border-color: #7db4de; }
+.mt-pairs.many .paired { border-bottom-color: transparent; border-radius: 14px 14px 0 0; }
+.mt-pairs.few .paired { border-top-color: transparent; border-radius: 0 0 14px 14px; }
+.mt-pairs .extra { border-color: var(--gold); border-radius: 14px; background: #ffe9b3; }
+.mt-col:has(> .mt-pairs) { gap: 0; }
+.mt-loose .aside { opacity: 0.35; }
 .mt-eq i { font-style: normal; color: #d9921a; }
 .mt-eq b { min-width: 1.1em; text-align: center; }
 .mt-eq .ask { border: 3px dashed var(--gold); border-radius: 14px; color: #d9921a; }
