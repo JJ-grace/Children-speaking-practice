@@ -52,7 +52,7 @@ test("on by default: opening the app sends one summary row for the child, with n
   assert.equal(calls.length, 1, "nothing new, nothing sent");
 });
 
-test("counts per kind, a repeat of the same item counts once, and no question id leaves the phone", async () => {
+test("counts per kind, a repeat of the same item counts once, and the daily row has no question id", async () => {
   const { analytics, calls } = client();
   analytics.install({ setDeliver });
   record({ itemId: "b1-zh-001", category: "articulation", level: "try", attempt: 1 });
@@ -284,4 +284,166 @@ test("when the family number cannot be made, the counts still go out", async () 
   analytics.noteProfile("kid-1");
   assert.equal(await analytics.flush(), true);
   assert.deepEqual(Object.keys(calls[0]), KEYS);
+});
+
+// ---------- 每題累計 (TY 2026-12-25: each question's times answered and times right at once) ----------
+
+const { ITEMS_ENDPOINT } = require("../js/analytics.js");
+
+// A small bank: melon and clay are questions, apple is a card asked in two ways.
+const BANK = { melon: "1.nature", clay: "3.nature", apple: "0.words" };
+const bankOf = (parts) => ({
+  part: (unit, id) => parts[String(id).split("/")[0]] || "",
+  sizes: () => Object.values(parts).reduce((sum, part) => Object.assign(sum, { [part]: (sum[part] || 0) + 1 }), {}),
+});
+
+function counter(opts) {
+  const box = Object.assign({ storage: memory(), calls: [], status: () => 204, parts: BANK, at: "2026-12-25T02:00:00Z" }, opts);
+  box.open = (child) => {
+    box.app = createAnalytics({
+      storage: box.storage,
+      bank: bankOf(box.parts),
+      now: () => new Date(box.at),
+      fetch: (url, options) => {
+        const call = { url, body: JSON.parse(options.body) };
+        const status = box.status(call);
+        if (status === 0) return Promise.reject(new Error("offline"));
+        box.calls.push(call);
+        return Promise.resolve({ ok: status < 300, status });
+      },
+    });
+    box.app.noteProfile(child || "kid-1");
+    return box.app;
+  };
+  box.items = () => box.calls.filter((call) => call.url === ITEMS_ENDPOINT).map((call) => call.body);
+  box.open();
+  return box;
+}
+
+test("each question keeps two totals; only what changed is sent, as totals", async () => {
+  const box = counter();
+  assert.deepEqual(box.app.tally("explore", "melon", true), [1, 1]);
+  assert.deepEqual(box.app.tally("explore", "melon", false), [2, 1]);
+  box.app.tally("english", "apple/find", false);
+  assert.equal(box.app.tally("explore", "no-such-question", true), null);
+  await box.app.flush();
+  assert.deepEqual(box.calls.map((call) => call.url), [ENDPOINT, ITEMS_ENDPOINT], "the daily row goes first");
+  assert.deepEqual(Object.keys(box.items()[0]), ["p_device", "p_profile", "p_items", "p_bank"]);
+  assert.deepEqual(box.items()[0].p_items, { explore: { melon: [2, 1, "1.nature"] }, english: { "apple/find": [1, 0, "0.words"] } });
+  assert.deepEqual(box.items()[0].p_bank.explore, { "1.nature": 1, "3.nature": 1, "0.words": 1 });
+  await box.app.flush();
+  assert.equal(box.items().length, 1, "nothing new, nothing sent");
+  box.app.tally("explore", "melon", true);
+  await box.app.flush();
+  assert.deepEqual(box.items()[1].p_items, { explore: { melon: [3, 2, "1.nature"] } });
+  box.open();
+  await box.app.flush();
+  assert.equal(box.items().length, 2, "not again after reopening");
+});
+
+test("met before the counting began: there, without a count, and it never lowers one", async () => {
+  const box = counter();
+  box.app.tally("explore", "melon", true);
+  assert.equal(box.app.met({ explore: ["melon", "clay", "gone"], english: [] }), 2);
+  await box.app.flush();
+  assert.deepEqual(box.items()[0].p_items, { explore: { melon: [1, 1, "1.nature"], clay: [0, 0, "3.nature"] } });
+  box.app.met({ explore: ["melon", "clay"] });
+  await box.app.flush();
+  assert.equal(box.items().length, 1);
+});
+
+test("the switch covers it: off counts nothing and sends nothing", async () => {
+  const box = counter();
+  box.app.tally("explore", "melon", true);
+  box.app.setConsent(false);
+  assert.equal(box.app.tally("explore", "melon", true), null);
+  assert.equal(box.app.met({ explore: ["clay"] }), 0);
+  await box.app.flush();
+  assert.equal(box.calls.length, 0);
+  box.app.setConsent(true);
+  box.app.tally("explore", "melon", false);
+  await new Promise((resolve) => setTimeout(resolve, 20)); // turning it on sends by itself
+  await box.app.flush();
+  assert.deepEqual(box.items().at(-1).p_items.explore.melon, [2, 1, "1.nature"]);
+});
+
+test("a server without the totals yet: the daily row goes out, the totals wait and are not lost", async () => {
+  let ready = false;
+  const box = counter({ status: (call) => (call.url === ITEMS_ENDPOINT && !ready ? 404 : 204) });
+  box.app.tally("explore", "melon", true);
+  box.app.enqueue({ itemId: "explore-melon", category: "explore" });
+  assert.equal(await box.app.flush(), true);
+  box.app.tally("explore", "melon", true);
+  box.app.enqueue({ itemId: "explore-clay", category: "explore" });
+  assert.equal(await box.app.flush(), true);
+  assert.equal(box.items().length, 1, "asked once until the app reopens");
+  ready = true;
+  box.open();
+  await box.app.flush();
+  assert.deepEqual(box.items()[1].p_items, { explore: { melon: [2, 2, "1.nature"] } });
+});
+
+test("offline: the totals wait; answered again while a report is on its way goes out once more", async () => {
+  let net = 0;
+  const box = counter({ status: () => net });
+  box.app.tally("explore", "melon", true);
+  await box.app.flush();
+  assert.equal(box.calls.length, 0);
+  net = 204;
+  box.status = (call) => {
+    if (call.url === ITEMS_ENDPOINT && box.items().length === 0) box.app.tally("explore", "melon", false);
+    return 204;
+  };
+  await box.app.flush();
+  assert.deepEqual(box.items().map((body) => body.p_items.explore.melon), [[1, 1, "1.nature"], [2, 1, "1.nature"]]);
+});
+
+test("two children on one phone have totals of their own, and both go out", async () => {
+  const box = counter();
+  box.app.tally("explore", "melon", true);
+  box.app.noteProfile("kid-2");
+  box.app.tally("explore", "melon", false);
+  await box.app.flush();
+  assert.equal(box.items().length, 2);
+  assert.notEqual(box.items()[0].p_profile, box.items()[1].p_profile);
+  assert.deepEqual(box.items().map((body) => body.p_items.explore.melon.join()).sort(), ["1,0,1.nature", "1,1,1.nature"]);
+  assert.equal(JSON.stringify(box.calls).includes("kid-"), false);
+});
+
+test("a child who takes the family's child id on joining keeps the totals", async () => {
+  const box = counter();
+  box.app.tally("explore", "melon", true);
+  await box.app.flush();
+  box.app.moveProfile("kid-1", "family-kid");
+  box.app.noteProfile("family-kid");
+  box.app.tally("explore", "melon", true);
+  await box.app.flush();
+  assert.equal(box.items()[1].p_profile, box.items()[0].p_profile);
+  assert.deepEqual(box.items()[1].p_items.explore.melon, [2, 2, "1.nature"]);
+});
+
+test("a question that got another level or was taken out is told once; a bigger bank too", async () => {
+  const box = counter();
+  box.app.tally("explore", "melon", true);
+  box.app.tally("explore", "clay", true);
+  await box.app.flush();
+  box.parts = { melon: "2.nature", rock: "2.nature" };
+  box.open();
+  await box.app.flush();
+  assert.deepEqual(box.items()[1].p_items, { explore: { melon: [1, 1, "2.nature"], clay: [1, 1, "-"] } });
+  assert.deepEqual(box.items()[1].p_bank, { explore: { "2.nature": 2 } });
+  box.parts = { melon: "2.nature", rock: "2.nature", sand: "2.nature" };
+  box.open();
+  await box.app.flush();
+  assert.deepEqual([box.items()[2].p_items, box.items()[2].p_bank], [{ explore: {} }, { explore: { "2.nature": 3 } }]);
+  await box.app.flush();
+  assert.equal(box.items().length, 3);
+});
+
+test("many questions go out in parts, all of them", async () => {
+  const parts = Object.fromEntries(Array.from({ length: 1200 }, (_, i) => [`q${i}`, "1.a"]));
+  const box = counter({ parts });
+  box.app.met({ say: Object.keys(parts) });
+  await box.app.flush();
+  assert.deepEqual(box.items().map((body) => Object.keys(body.p_items.say).length), [500, 500, 200]);
 });
