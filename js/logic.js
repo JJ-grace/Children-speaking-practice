@@ -32,28 +32,23 @@
     takeApart: "我們拿開來看。",
     countAgain: "再數一數。",
     lookAgain: "再看一看。",
-    glow: "點一點亮亮的那個。",
-    gapShow: "你看，這裡少了一塊。",
     gapAsk: "看看旁邊，問號要放哪一個？",
-    turnShow: "你看，轉一轉，還是一樣的形狀。",
     turnAsk: "轉一轉，會變成哪一個？",
-    turnRight: "轉一轉就一樣了！",
-    patternShow: "你看，它們一直重複。",
+    turnRight: "把它轉一轉，就和這一個一樣。",
     patternNext: "接下來是哪一個？",
     patternGap: "問號那裡是哪一個？",
-    patternRight: "它們一直重複！",
-    oddShow: "你看，這一個跟別人不一樣。",
+    patternRight: "照順序重複，所以是這一個。",
     oddAsk: "哪一個跟別人不一樣？",
-    oddSame: "別的都一樣。",
-    oddTurn: "別的轉一轉都一樣。",
+    oddSame: "別的都一樣，只有它不一樣。",
+    oddTurn: "別的轉一轉一樣，它不一樣。",
     oddTurnAsk: "有三個轉一轉會一樣，哪一個不一樣？",
     oddOver: "別的轉一轉都一樣，它是翻過來的。",
     whoAsk: "猜猜是誰？",
-    whoRight: "就是牠！",
+    whoRight: "說的都對，答案就是牠！",
   };
   const haveBlocks = (n) => `有${zhOf(n)}塊。`;
   const hiddenLine = (n) => `下面還藏了${zhOf(n)}塊。`;
-  const groupLine = (group) => `別的都是${group}。`;
+  const groupLine = (group) => `別的都是${group}，只有它不是。`;
 
   // ---------- 數積木 ----------
   // A pile stands in a corner (two walls), so nothing can hide behind it, and it never gets
@@ -403,9 +398,7 @@
   }
   function prompt(step) {
     if (step.type === "stack") return [LINES.stack];
-    if (!step.teach) return ask(step);
-    if (step.type === "who") return ask(step).concat(LINES.glow);
-    return [{ gap: LINES.gapShow, turn: LINES.turnShow, pattern: LINES.patternShow, odd: LINES.oddShow }[step.type], LINES.glow];
+    return ask(step);
   }
   function answer(step) {
     if (step.type === "blocks") return (step.hidden ? [hiddenLine(step.hidden)] : []).concat(haveBlocks(step.n));

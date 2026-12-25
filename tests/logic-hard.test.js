@@ -141,7 +141,7 @@ test("會變的: one step all along the row, or shape and colour each repeating 
       n.forEach((value, i) => assert.equal(value, n[0] + i * by));
       assert.ok(Math.min(...n) >= 1 && Math.max(...n) <= 8);
       assert.equal(right(step).n, n[step.at]);
-      assert.equal(step.why, { 1: "每次多一個。", 2: "每次多兩個。", "-1": "每次少一個。", "-2": "每次少兩個。" }[by]);
+      assert.equal(step.why, `${{ 1: "每次多一個", 2: "每次多兩個", "-1": "每次少一個", "-2": "每次少兩個" }[by]}，所以是這一個。`);
       kinds.add(by);
       return;
     }
@@ -167,7 +167,7 @@ test("翹翹板: the scales together leave one heaviest and one lightest, and a 
     const orders = logic.orders(all).filter((order) => step.scales.every(({ heavy, light }) => order.indexOf(id(heavy)) < order.indexOf(id(light))));
     assert.equal(orders.length, 1, "one order fits");
     assert.equal(id(right(step)), orders[0][step.second ? 1 : step.heavy ? 0 : all.length - 1]);
-    if (step.second) return assert.deepEqual(logic.answer(step), ["它最重！", "它第二重！"], "the heaviest first, then the second");
+    if (step.second) return assert.deepEqual(logic.answer(step), ["重的會往下，它最重。", "再來是它，它第二重。"], "the heaviest first, then the second");
     // 「它翹起來了」 is only said of one that is up (or down) on some scale.
     step.options.forEach((spec, i) => {
       if (String(i) === step.right) return;
@@ -348,7 +348,7 @@ test("剪紙: the paper opens to the picture of the right card, each hole and it
       return;
     }
     assert.equal(art.paperFrom(step.holes, { open: 0 }), art.paper(step.holes, true), "it starts as the paper of the question");
-    const end = art.paperFrom(step.holes, show.last(step, { answer: ["打開來，兩邊一樣！"], show: [] }));
+    const end = art.paperFrom(step.holes, show.last(step, { answer: ["打開來，兩邊的洞一樣。"], show: [] }));
     assert.deepEqual(holesOf(end), holesOf(art.paper(step.options[Number(step.right)].holes)));
     step.options.forEach((option, i) => { if (String(i) !== step.right) assert.notDeepEqual(holesOf(end), holesOf(art.paper(option.holes))); });
     assert.equal((end.match(/r="11"/g) || []).length, step.holes.length * 2, "both of each pair are marked");

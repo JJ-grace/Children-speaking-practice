@@ -252,7 +252,7 @@ test("every line is recorded and on one line, every picture is there", () => {
   start.START_KEYS.forEach((key) => many(key, (step) => {
     [start.prompt(step), start.answer(step), start.show(step), start.miss(step)].flat().forEach((line) => assert.ok(known.has(line) && clips[line], line));
     assert.ok(!/比你/.test(start.prompt(step).join("")));
-    [start.askText(step)].concat(start.answer(step)).forEach((line) => assert.ok(line.length <= 14, line));
+    [start.askText(step), math.answerText(step)].forEach((line) => assert.ok(line.length <= 14, line));
   }, 60));
   start.pics().forEach((name) => assert.ok(fs.existsSync(path.join(__dirname, "../img/zhuyin", `${name}.webp`)), name));
   const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");

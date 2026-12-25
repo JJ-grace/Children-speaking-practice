@@ -134,13 +134,14 @@ async function math() {
     const at = () => p.all(".dots i").findIndex((dot) => dot.className === "now");
     if (i === 0) { await p.until(() => { if (at() === 0) p.click('[data-act="mt-next"]'); return at() !== 0; }); continue; } // left without an answer
     await p.until(() => p.q('[data-act="mt-pick"]'));
-    const right = step.teach || i % 3 !== 0;
+    const right = i % 3 !== 0;
     const values = p.all('[data-act="mt-pick"]').map((el) => el.dataset.value);
     p.click(`[data-act="mt-pick"][data-value="${right ? step.right : values.find((value) => value !== step.right)}"]`);
-    if (!step.teach) p.count("math", step.type === step.key ? step.key : `${step.key}/${step.type}`, right);
+    const type = step.type === "show" ? "compare" : step.type;
+    p.count("math", type === step.key ? step.key : `${step.key}/${type}`, right);
     await p.next1('[data-act="mt-next"]', '[data-screen="math-play"][data-phase="reveal"]');
   }
-  same(p, "學數學 (a skipped one and the ones that show how do not count)");
+  same(p, "學數學 (a skipped one does not count, the first time of a kind does)");
 }
 
 async function english() {

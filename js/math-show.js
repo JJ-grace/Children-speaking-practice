@@ -294,7 +294,7 @@
     chart: (step, says, slow) => {
       const clear = { set: { row: -1, lit: false, pair: false, count: 0, ok: false }, ms: 150 };
       if (!step.cards) return [clear].concat(step.rows.map((_, i) => ({ set: { row: i }, ms: 380 })), { set: { row: -1, lit: true }, ms: 300 }, { set: { ok: true }, ms: 200, say: says.answer });
-      return [clear, { set: { lit: true, pair: step.way === "more" }, ms: 600 }].concat(counted("count", 0, step.n, slow, number, 200), { set: { ok: true }, ms: 200, say: says.answer });
+      return [clear, { set: { lit: true, pair: step.way === "more" }, ms: 600, say: slow ? says.show.slice(0, 1) : null }].concat(counted("count", 0, step.n, slow, number, 200), { set: { ok: true }, ms: 200, say: says.answer });
     },
     // The squares of all of them are counted at once.
     land: (step, says, slow) => {
