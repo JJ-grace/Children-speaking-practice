@@ -4,6 +4,7 @@ const capsule = require("../js/capsule.js");
 const eggs = require("../js/eggs.js");
 const storyTalk = require("../js/story-talk.js");
 const zhuyin = require("../js/zhuyin.js");
+const zyHouse = require("../js/zy-house.js");
 const english = require("../js/english.js");
 const taigi = require("../js/taigi.js");
 const math = require("../js/math.js");
@@ -132,6 +133,8 @@ storyTalk.lines(data.pictureStories).forEach((line) => add(line));
 Object.values(pets.gameStart).forEach((line) => add(line));
 add(pets.MATCH_CUE);
 zhuyin.lines().forEach((line) => add(line, zhuyin.spoken(line)));
+// 拼注音蓋房子: each symbol alone, the words, and each syllable in the four tones.
+zyHouse.lines().forEach((line) => add(line.text, line.spoken));
 // 學英文: the pet's Chinese lines, and the English ones (en:…, recorded in Jenny).
 english.lines().forEach((line) => add(line));
 english.englishLines().forEach((line) => add(line));

@@ -59,7 +59,7 @@ function boot(saved) {
 (async () => {
   const start = {
     "bobo.profiles.v1": JSON.stringify({ activeId: kid, profiles: [{ id: kid, name: "小明", avatar: "🍊", color: "#F4A261" }] }),
-    [`bobo.meta.v1.${kid}`]: JSON.stringify({ helloSeen: true, petChosen: true, petId: "bobo", taigi: { next: "animals", fruits: ["蘋果"] } }),
+    [`bobo.meta.v1.${kid}`]: JSON.stringify({ helloSeen: true, petChosen: true, petId: "bobo", taigi: { next: "animals", fruits: ["蘋果"] }, zhuyinHouse: { last: "house" } }),
   };
 
   // 學英文: meet A, then the app is closed.

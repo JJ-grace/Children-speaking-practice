@@ -12,9 +12,10 @@
   // sync.js puts two devices together by the later time of each word.
   //   game     the small games of 說話練習 (the word's text; the four games share it)
   //   taigi    學台語 (the 漢字)    english  學英文 (A … Z, 1 … 10)    zhuyin  認識注音 (the symbol)
+  //   house    拼注音蓋房子 (the word)
   //   math     學數學 (1 … 10, long, tall, more, nth, next, and pic:<picture> for what was shown)
   //   explore  小小探險家 (the id of each question)
-  const LISTS = ["game", "taigi", "english", "zhuyin", "math", "explore"];
+  const LISTS = ["game", "taigi", "english", "zhuyin", "house", "math", "explore"];
 
   const isBox = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 

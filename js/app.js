@@ -118,6 +118,9 @@
   const stickerArt = window.BOBO.stickerArt;
   const storyTalk = window.BOBO.storyTalk;
   const zhuyinApi = window.BOBO.zhuyin;
+  const houseApi = window.BOBO.zyHouse;
+  const houseArt = window.BOBO.houseArt;
+  const fireworksApi = window.BOBO.fireworks;
   const englishApi = window.BOBO.english;
   const taigiApi = window.BOBO.taigi;
   const mathApi = window.BOBO.math;
@@ -783,6 +786,7 @@
         : "";
       app.innerHTML = `${bare ? "" : topbar()}${banner()}${view()}${gate}`;
       showChosenPlace(app);
+      hsMount();
     } catch (err) {
       app.textContent = "畫面沒有順利打開。請重新整理一次。";
       console.error(err);
@@ -2154,8 +2158,14 @@
   function openZhuyin() {
     clearTimeout(zyTimer);
     const level = zyLevel();
+    if (hsResume(level)) return;
+    if (hsTurn()) {
+      hsOpen(level);
+      return;
+    }
     const group = zhuyinApi.pickRound(level, undefined, S.meta && S.meta.zhuyinKnown, playedTimes("zhuyin"));
-    S.zy = { id: group.id, group, level, steps: zhuyinApi.randomSteps(group, undefined, level, S.meta && S.meta.zhuyinWords), at: 0, attempts: 0, wrongs: 0, phase: "prompt", say: "", heard: "", log: [], ticket: 0 };
+    // grade: the round's level (1–3); zy.level is how the last answer went.
+    S.zy = { id: group.id, group, grade: level, steps: zhuyinApi.randomSteps(group, undefined, level, S.meta && S.meta.zhuyinWords), at: 0, attempts: 0, wrongs: 0, phase: "prompt", say: "", heard: "", log: [], ticket: 0 };
     S.route = "zhuyin-play";
     runZyStep();
   }
@@ -2192,6 +2202,11 @@
     zy.level = "";
     if (!step) {
       finishZy();
+      return;
+    }
+    if (zy.house) hsSave(zy);
+    if (hsStep(step)) {
+      hsBegin(zy, step);
       return;
     }
     noteStep(zy, "zhuyin", step.sym);
@@ -2291,7 +2306,7 @@
       reason: reason || undefined,
       canListen: lsCanAutoListen(),
     });
-    const reply = zhuyinApi.respond(step, judged, zy.attempts, self, zy.level);
+    const reply = zhuyinApi.respond(step, judged, zy.attempts, self, zy.grade);
     zy.heard = judged.heard;
     zy.micNote = reason && OPEN_PARENT.has(reason) ? (FAIL_CHILD[reason] || "") : "";
     zy.say = reply.lines.join("");
@@ -2348,9 +2363,9 @@
     clearTimeout(zyTimer);
     speech.cancel();
     speech.unlock();
-    const res = step.type === "spell" ? zhuyinApi.pickSpell(step, sym, zy.wrongs, zy.level)
-      : step.type === "find" ? zhuyinApi.pick(step, sym, zy.wrongs, zy.level)
-        : zhuyinApi.pickPic(step, sym, zy.wrongs, zy.level);
+    const res = step.type === "spell" ? zhuyinApi.pickSpell(step, sym, zy.wrongs, zy.grade)
+      : step.type === "find" ? zhuyinApi.pick(step, sym, zy.wrongs, zy.grade)
+        : zhuyinApi.pickPic(step, sym, zy.wrongs, zy.grade);
     zy.tapped = sym;
     zy.say = res.lines.join("");
     zy.ticket += 1;
@@ -2405,8 +2420,9 @@
     S.meta.zhuyinKnown = Array.from(known);
     // Picture words shown as answers, so the next rounds ask other ones first.
     S.meta.zhuyinWords = zhuyinApi.seenWords(S.meta.zhuyinWords, zy.steps);
-    S.meta.zhuyinRounds = zhuyinApi.addRound(S.meta.zhuyinRounds, zhuyinApi.roundScore(zy.log, zy.level));
-    if (zyAuto()) S.meta.zhuyinAuto = zhuyinApi.nextAutoLevel(zy.level, S.meta.zhuyinRounds);
+    S.meta.zhuyinRounds = zhuyinApi.addRound(S.meta.zhuyinRounds, zhuyinApi.roundScore(zy.log, zy.grade));
+    if (zyAuto()) S.meta.zhuyinAuto = zhuyinApi.nextAutoLevel(zy.grade, S.meta.zhuyinRounds);
+    hsRoundDone(zy);
     store.saveMeta(S.meta);
     giveCoins(3);
     analyticsApi.flush();
@@ -2419,6 +2435,10 @@
     const cur = currentZy();
     if (!cur || !cur.step) return;
     const { zy, step } = cur;
+    if (hsStep(step)) {
+      hsAgain(zy, step);
+      return;
+    }
     clearTimeout(zyTimer);
     zy.ticket += 1;
     const ticket = zy.ticket;
@@ -2455,7 +2475,7 @@
     const { zy, step } = cur;
     clearTimeout(zyTimer);
     speech.cancel();
-    if (step && zy.phase !== "feedback" && zy.phase !== "wait") zy.log.push({ type: step.type, own: false, sym: step.sym });
+    if (step && step.type !== "house-end" && zy.phase !== "feedback" && zy.phase !== "wait") zy.log.push({ type: step.type, own: false, sym: step.sym });
     zy.at += 1;
     runZyStep();
   }
@@ -2497,6 +2517,7 @@
         </div>
       `;
     }
+    if (hsStep(step)) return renderHouse(zy, step);
     const STAGES = { meet: "聽一聽，跟我說", find: "聽注音，選字卡", spell: "聽詞語，選注音", say: "看注音，自己說", sym2pic: "看注音，選圖片", pic2sym: "看圖片，選注音" };
     const tapStep = zyTap(step);
     // A picture question's answer is its picture word (key); a card question's, its symbol.
@@ -2506,7 +2527,8 @@
       zy.hint && choice === answer && zy.phase !== "feedback" ? "hinted" : "",
       zy.tapped === choice && choice !== answer ? "miss" : "",
     ].filter(Boolean).join(" ");
-    const dots = zy.steps.map((_, index) => `<i class="${index < zy.at ? "on" : index === zy.at ? "now" : ""}"></i>`).join("");
+    // The ten questions of a house are one dot here; the house has its own ten.
+    const dots = zy.steps.map((one, index) => (one.type === "house" ? "" : `<i class="${index < zy.at ? "on" : index === zy.at ? "now" : ""}"></i>`)).join("");
     const listening = zy.phase === "listening";
     // On 選字卡 the words of a miss (「再找找ㄅ」) stay unwritten, so the child finds the card by
     // listening, not by matching the shape in the sentence.
@@ -2617,6 +2639,489 @@
     if (zy.phase === "feedback") return next(gotIt);
     return `<button type="button" class="btn btn-primary ls-big" data-act="zy-mic">${ico("🎤", "我來說")}</button>${row(again + next(false))}`;
   }
+
+  // ---------- 拼注音蓋房子 ----------
+  // One kind of question of 認識注音 (js/zy-house.js has the words and rules, js/house-art.js the
+  // drawing). The page is drawn once for a question and then only the parts that change are
+  // changed (hsPaint), so the tower keeps moving while the child plays. Nothing makes the child
+  // wait: 下一題 is always there, also while a floor is still being built.
+  const HS_BUILD_DELAY = 250; // from the end of the spelling to the room appearing
+  const HS_NEXT_DELAY = 2600; // time to look at the new room before going on alone
+  const HS_VIEW = { ground: 34, peek: 30, build: 132, roof: 40, castle: 146, pet: 70 };
+  let hsShow = null;
+
+  const hsStep = (step) => Boolean(step) && (step.type === "house" || step.type === "house-end");
+  const hsBox = () => (S.meta && S.meta.zhuyinHouse && typeof S.meta.zhuyinHouse === "object" ? S.meta.zhuyinHouse : {});
+  const hsToday = () => (S.plan && S.plan.date) || "";
+  const hsStill = () => Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const hsKnows = (id) => ((S.meta && S.meta.gamesKnown) || []).includes(id);
+
+  // Every second round has a house.
+  function hsTurn() {
+    return Boolean(S.meta) && houseApi.turn(hsBox());
+  }
+
+  function hsOpen(level) {
+    const round = zhuyinApi.pickRound(level, undefined, S.meta.zhuyinKnown, playedTimes("zhuyin"));
+    const plan = zhuyinApi.houseRound(round, undefined, level, S.meta.zhuyinWords);
+    const steps = plan.before.concat(houseApi.steps(level, undefined, playedTimes("house")), plan.after);
+    S.zy = { id: plan.group.id, group: plan.group, grade: level, steps, at: 0, attempts: 0, wrongs: 0, phase: "prompt", say: "", heard: "", log: [], ticket: 0,
+      house: { rooms: houseApi.pickRooms(houseArt.ROOM_IDS, hsBox().seen), floors: 0 } };
+    S.route = "zhuyin-play";
+    runZyStep();
+  }
+
+  // The round is saved at each question, with the house's height: leaving halfway (home, a
+  // refresh, the app closed) and coming back the same day goes on at the same question.
+  function hsSave(zy, at) {
+    if (!S.meta) return;
+    S.meta.zhuyinHouse = Object.assign({}, hsBox(), {
+      round: { day: hsToday(), level: zy.grade, group: zy.group, steps: zy.steps, at: at === undefined ? zy.at : at, log: zy.log, kept: zy.kept || 0, noted: zy.noted || [], rooms: zy.house.rooms, floors: zy.house.floors },
+    });
+    store.saveMeta(S.meta);
+  }
+
+  function hsResume(level) {
+    const saved = hsBox();
+    if (!houseApi.canResume(saved, hsToday()) || saved.round.level !== level) return false;
+    const round = JSON.parse(JSON.stringify(saved.round));
+    S.zy = { id: round.group.id, group: round.group, grade: level, steps: round.steps, at: round.at, attempts: 0, wrongs: 0, phase: "prompt", say: "", heard: "", log: round.log || [], ticket: 0, kept: round.kept || 0, noted: round.noted || [],
+      house: { rooms: round.rooms, floors: round.floors } };
+    S.route = "zhuyin-play";
+    runZyStep();
+    return true;
+  }
+
+  function hsRoundDone(zy) {
+    const box = Object.assign({}, hsBox(), { last: zy.house ? "house" : "" });
+    delete box.round;
+    if (zy.house) box.seen = zy.house.rooms.slice(0, zy.house.floors);
+    S.meta.zhuyinHouse = box;
+  }
+
+  function hsBegin(zy, step) {
+    const prev = zy.steps[zy.at - 1];
+    zy.phase = "prompt";
+    zy.hs = { stage: step.type === "house-end" ? "end" : "spell", picks: {}, off: { ini: [], med: [], fin: [] }, tone: null, toneOff: [], miss: [], built: false };
+    if (step.type === "house-end") {
+      hsShowPage();
+      hsEnd(zy);
+      return;
+    }
+    notePlayed("house", [step.word]);
+    hsShowPage();
+    // Have the next sounds ready, so a tap is answered at once.
+    speech.planUtterance(houseApi.spellLines(step)).clips.forEach((clip) => { if (clip.src) fetch(clip.src).catch(() => {}); });
+    speech.speakSeq(houseApi.askLines(prev, step, !hsKnows("house")));
+  }
+
+  // The page of a house stays in place from one question to the next.
+  function hsShowPage() {
+    if (document.querySelector('[data-screen="zhuyin-play"] .hs-scene')) hsPaint();
+    else render();
+  }
+
+  // A symbol goes into its place in the house. When every place is full it is looked at.
+  function hsPick(slot, sym) {
+    const cur = currentZy();
+    if (!cur || cur.step.type !== "house" || cur.zy.phase !== "prompt") return;
+    const { zy, step } = cur;
+    const hs = zy.hs;
+    if (hs.stage !== "spell" || !step.slots.includes(slot) || hs.off[slot].includes(sym)) return;
+    if ((hs.locked || []).includes(slot)) return;
+    clearTimeout(zyTimer);
+    speech.unlock();
+    hs.picks[slot] = sym;
+    hs.miss = [];
+    if (step.slots.some((one) => !hs.picks[one])) {
+      hsPaint();
+      speech.speak(sym);
+      return;
+    }
+    const wrong = houseApi.wrongSlots(step, hs.picks);
+    if (!wrong.length) {
+      zy.missed = zy.wrongs > 0;
+      if (step.askTone) hsAskTone(zy, step);
+      else hsRight(zy, step);
+      return;
+    }
+    hsWrong(zy, step, () => {
+      // The right symbols stay; the wrong ones drop out and can't be picked again.
+      wrong.forEach((one) => { hs.off[one].push(hs.picks[one]); delete hs.picks[one]; });
+      hs.locked = step.slots.filter((one) => !wrong.includes(one));
+      hs.miss = wrong;
+    });
+  }
+
+  function hsAskTone(zy, step) {
+    const hs = zy.hs;
+    hs.stage = "tone";
+    zy.wrongs = 0; // the tone has its own two tries
+    chime("listen");
+    hsPaint();
+    const first = !zy.house.toneTold;
+    zy.house.toneTold = true;
+    speech.speakSeq([step.word].concat(first ? houseApi.LINES.tone : [], first && !hsKnows("house-tone") ? houseApi.LINES.toneRule : []));
+  }
+
+  // A tone circle says the syllable in that tone; ✓ is what answers, so the child can compare.
+  function hsTone(tone) {
+    const cur = currentZy();
+    if (!cur || cur.step.type !== "house" || cur.zy.phase !== "prompt" || cur.zy.hs.stage !== "tone") return;
+    if (cur.zy.hs.toneOff.includes(tone)) return;
+    clearTimeout(zyTimer);
+    speech.unlock();
+    cur.zy.hs.tone = tone;
+    hsPaint();
+    speech.speak(houseApi.toneLine(cur.step, tone));
+  }
+
+  function hsToneOk() {
+    const cur = currentZy();
+    if (!cur || cur.step.type !== "house" || cur.zy.phase !== "prompt") return;
+    const { zy, step } = cur;
+    const hs = zy.hs;
+    if (hs.stage !== "tone" || hs.tone === null) return;
+    clearTimeout(zyTimer);
+    speech.unlock();
+    if (hs.tone === step.tone) {
+      zy.missed = zy.missed || zy.wrongs > 0;
+      hsRight(zy, step);
+      return;
+    }
+    hsWrong(zy, step, () => { hs.toneOff.push(hs.tone); hs.tone = null; });
+  }
+
+  // First miss: hear it again and try once more. Second: the pet spells it, and no floor is added
+  // (TY: 「答對才加一樓」). Nothing says 錯了.
+  function hsWrong(zy, step, drop) {
+    zy.wrongs += 1;
+    chime("try");
+    if (zy.wrongs < houseApi.TRIES) {
+      drop();
+      hsPaint();
+      speech.speakSeq([houseApi.LINES.again, step.word]);
+      return;
+    }
+    hsAnswered(zy, step, false);
+    hsPaint();
+    zy.ticket += 1;
+    const ticket = zy.ticket;
+    Promise.resolve(speech.speakSeq([houseApi.LINES.show].concat(houseApi.spellLines(step)))).then(() => hsGoOn(zy, ticket, ZY_ADVANCE_DELAY * 2));
+  }
+
+  function hsRight(zy, step) {
+    hsAnswered(zy, step, true);
+    hsPaint();
+    chime("got");
+    zy.ticket += 1;
+    const ticket = zy.ticket;
+    Promise.resolve(speech.speakSeq(houseApi.spellLines(step))).then(() => {
+      if (!zyAlive(zy, ticket)) return;
+      zyTimer = setTimeout(() => {
+        if (!zyAlive(zy, ticket)) return;
+        zy.hs.built = true;
+        hsPaint();
+        chime("task");
+        hsGoOn(zy, ticket, HS_NEXT_DELAY);
+      }, HS_BUILD_DELAY);
+    });
+  }
+
+  function hsGoOn(zy, ticket, wait) {
+    if (!zyAlive(zy, ticket)) return;
+    zyTimer = setTimeout(() => {
+      if (!zyAlive(zy, ticket)) return;
+      zy.at += 1;
+      runZyStep();
+    }, wait);
+  }
+
+  // Counted once: the floor, the coin (right the first time), the log for 自動 and the parents'
+  // numbers, and the saved round, which now goes on at the next question.
+  function hsAnswered(zy, step, ok) {
+    const hs = zy.hs;
+    const own = ok && !zy.missed && zy.wrongs === 0;
+    zy.phase = "feedback";
+    zy.level = ok ? "got-it" : "try";
+    hs.stage = ok ? "right" : "shown";
+    step.slots.forEach((slot) => { hs.picks[slot] = step[slot]; });
+    hs.tone = step.tone;
+    hs.miss = [];
+    if (ok) zy.house.floors += 1;
+    zy.log.push({ type: "house", own, floor: ok, sym: step.ini });
+    eventsApi.record({
+      itemId: `${zy.group.id}-house-${step.word}`,
+      category: "zhuyin",
+      focus: step.ini,
+      attempt: own ? 1 : 2,
+      level: own ? "got-it" : "try",
+      date: S.plan ? S.plan.date : "",
+      round: S.plan && S.plan.round ? S.plan.round : 0,
+    });
+    zy.missed = false;
+    if (own) giveCoins(1);
+    hsSave(zy, zy.at + 1);
+  }
+
+  function hsAgain(zy, step) {
+    clearTimeout(zyTimer);
+    zy.ticket += 1;
+    speech.cancel();
+    speech.unlock();
+    if (step.type === "house-end") { speech.speak(houseApi.endLine(zy.house.floors)); return; }
+    if (zy.phase === "feedback") { speech.speakSeq(houseApi.spellLines(step)); return; }
+    speech.speakSeq([step.word, zy.hs.stage === "tone" ? houseApi.LINES.tone : houseApi.LINES.ask]);
+  }
+
+  // The tenth question is over: the whole house, and the fireworks for its height. It stays until
+  // the child goes on.
+  function hsEnd(zy) {
+    ["house"].concat(zy.house.toneTold ? "house-tone" : []).forEach((id) => {
+      if (!hsKnows(id)) S.meta.gamesKnown = (S.meta.gamesKnown || []).concat(id);
+    });
+    store.saveMeta(S.meta);
+    chime(zy.house.floors >= 7 ? "rare" : zy.house.floors ? "hatch" : "listen");
+    speech.speak(houseApi.endLine(zy.house.floors));
+  }
+
+  function hsFire() {
+    const cur = currentZy();
+    if (!cur || cur.step.type !== "house-end") return;
+    speech.unlock();
+    hsFireworks(cur.zy);
+    hsEnd(cur.zy);
+  }
+
+  function hsFireworks(zy) {
+    if (hsShow) hsShow.stop();
+    hsShow = null;
+    const canvas = document.querySelector(".hs-sky-show");
+    if (!canvas) return;
+    let pops = 0;
+    hsShow = fireworksApi.start(canvas, {
+      tier: houseApi.tierOf(zy.house.floors),
+      floors: zy.house.floors,
+      half: (houseArt.FLOOR_W / 2) * (parseFloat(canvas.parentNode.style.getPropertyValue("--hs-k")) || 0.6),
+      still: hsStill(),
+      onBurst: (size) => { pops += 1; if (pops < 26) hsPop(size); },
+    });
+  }
+
+  // A soft far-away pop, quieter than the voice.
+  function hsPop(size) {
+    if (!audioCtx || audioCtx.state !== "running" || !audioCtx.createBuffer) return;
+    const rate = audioCtx.sampleRate;
+    const long = { small: 0.16, big: 0.3, sky: 0.36 }[size] || 0.16;
+    const buffer = audioCtx.createBuffer(1, Math.floor(rate * long), rate);
+    const wave = buffer.getChannelData(0);
+    for (let i = 0; i < wave.length; i += 1) wave[i] = (Math.random() * 2 - 1) * (1 - i / wave.length) ** 3;
+    const source = audioCtx.createBufferSource();
+    const low = audioCtx.createBiquadFilter();
+    const gain = audioCtx.createGain();
+    source.buffer = buffer;
+    low.type = "lowpass";
+    low.frequency.value = size === "small" ? 1100 : 620;
+    gain.gain.value = CHIME_GAIN * 0.5;
+    source.connect(low);
+    low.connect(gain);
+    gain.connect(audioCtx.destination);
+    source.start();
+  }
+
+  // A tap on a finished room makes everything in it jump.
+  function hsPoke(el) {
+    el.classList.remove("poke");
+    void el.offsetWidth;
+    el.classList.add("poke");
+    speech.unlock();
+    chime("listen");
+    setTimeout(() => el.classList.remove("poke"), 900);
+  }
+
+  const HS_TONE = { "": "", "ˊ": "M15 33L33 15", "ˇ": "M13 17L24 32L35 17", "ˋ": "M15 15L33 33" };
+  const hsToneArt = (tone) => `<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">${HS_TONE[tone] ? `<path d="${HS_TONE[tone]}"/>` : ""}</svg>`;
+  const HS_TONE_NAME = { "": "一聲", "ˊ": "二聲", "ˇ": "三聲", "ˋ": "四聲" };
+
+  // Every changing part of the page, as HTML by name.
+  function hsParts(zy, step) {
+    const hs = zy.hs;
+    const done = zy.phase === "feedback";
+    const end = hs.stage === "end";
+    const pet = currentPet().id;
+    const floors = zy.house.floors;
+    const right = hs.stage === "right";
+    const parts = {};
+    const from = zy.steps.findIndex((one) => one.type === "house");
+    const rows = zy.log.filter((row) => row.type === "house");
+    parts.dots = zy.steps.filter((one) => one.type === "house").map((_, index) => {
+      // A lit window for each floor, a pale one for a word without a floor.
+      const row = rows[index];
+      return `<i class="${row ? (row.floor ? "on" : "past") : from + index === zy.at ? "now" : ""}"></i>`;
+    }).join("");
+    parts.ask = end || done ? "" : `<button type="button" class="hs-ask" data-act="zy-again" aria-label="${esc(step.word)}，再聽一次"><img src="img/zhuyin/${esc(step.pic)}.webp" alt="" draggable="false"></button>`;
+    if (end) {
+      parts.build = "";
+    } else {
+      const slot = (name) => {
+        const sym = hs.picks[name] || (step.slots.includes(name) ? "" : step[name]);
+        const wait = !sym && hs.stage === "spell" && step.slots.find((one) => !hs.picks[one]) === name;
+        return `<span class="hs-slot ${name}${sym ? " full" : ""}${wait ? " wait" : ""}${hs.miss.includes(name) ? " miss" : ""}">${sym ? esc(sym) : "?"}</span>`;
+      };
+      // The tone stands beside the last symbol. 簡單 and 中等 have it there from the start; the
+      // first tone is not written.
+      const tone = !step.askTone || done ? (step.tone ? `<span class="hs-tone-in">${hsToneArt(step.tone)}</span>` : "")
+        : hs.stage === "tone" ? `<span class="hs-tone-in${hs.tone === null ? " wait" : ""}">${hs.tone === null ? "" : hsToneArt(hs.tone)}</span>` : "";
+      parts.build = `
+        <div class="hs-spell${step.med ? " three" : ""}">${slot("ini")}${step.med ? slot("med") : ""}${slot("fin")}${tone}</div>
+        <div class="hs-window${done ? " lit" : ""}">${done ? `<img src="img/zhuyin/${esc(step.pic)}.webp" alt="" draggable="false">` : "<b>?</b>"}</div>`;
+    }
+    parts.roof = end && floors === houseApi.ROUND ? houseArt.castle() : end && !floors ? `<div class="hs-plot">${houseArt.plot()}</div>` : houseArt.roof();
+    parts.pet = `<img src="${mascot.petSrc(pet, right || (end && floors) ? "jump" : "happy")}" alt="" draggable="false">`;
+    const rowOf = (name) => `<div class="hs-row ${name}">${step.cards[name].map((sym) => {
+      const cls = [hs.picks[name] === sym ? "on" : "", hs.off[name].includes(sym) ? "off" : ""].filter(Boolean).join(" ");
+      return `<button type="button" class="hs-card ${name} ${cls}" data-act="hs-pick" data-slot="${name}" data-sym="${esc(sym)}" aria-label="${esc(sym)}"${hs.off[name].includes(sym) || (hs.locked || []).includes(name) ? " disabled" : ""}>${esc(sym)}</button>`;
+    }).join("")}</div>`;
+    if (end || done) parts.tray = "";
+    else if (hs.stage === "tone") {
+      parts.tray = `
+        <div class="hs-row tones">${houseApi.TONES.map((tone) => `<button type="button" class="hs-tone${hs.tone === tone ? " on" : ""}${hs.toneOff.includes(tone) ? " off" : ""}" data-act="hs-tone" data-tone="${tone}" aria-label="${HS_TONE_NAME[tone]}"${hs.toneOff.includes(tone) ? " disabled" : ""}>${hsToneArt(tone)}</button>`).join("")}</div>
+        <button type="button" class="hs-ok${hs.tone === null ? "" : " ready"}" data-act="hs-ok" aria-label="選好了"${hs.tone === null ? " disabled" : ""}><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M10 25l10 10 19-22"/></svg></button>`;
+    } else parts.tray = step.slots.map(rowOf).join("");
+    const big = done || end;
+    const next = `<button type="button" class="btn ${big ? "btn-primary ls-big" : "btn-ghost"} zy-skip" data-act="zy-next">${ico("➡️", "下一題")}</button>`;
+    const again = end
+      ? (floors ? `<button type="button" class="btn btn-ghost" data-act="hs-fire">${ico("🎆", "再放一次")}</button>` : `<button type="button" class="btn btn-ghost" data-act="zy-again">${ico("🔊", "再聽一次")}</button>`)
+      : `<button type="button" class="btn btn-ghost" data-act="zy-again">${ico("🔊", "再聽一次")}</button>`;
+    parts.actions = `<div class="btn-row zy-row${big ? " zy-row-go" : ""}">${again}${next}</div>`;
+    return parts;
+  }
+
+  // How many rooms stand now: a floor just earned shows as a room once the word has been said.
+  function hsRooms(zy) {
+    return zy.house.floors - (zy.hs.stage === "right" && !zy.hs.built ? 1 : 0);
+  }
+
+  const hsKind = (zy) => (zy.hs.stage === "end" ? "end" : zy.hs.stage === "right" && zy.hs.built ? "built" : zy.phase === "feedback" ? "lit" : zy.hs.stage);
+
+  function renderHouse(zy, step) {
+    const parts = hsParts(zy, step);
+    const rooms = zy.house.rooms.slice(0, hsRooms(zy)).map((id, index) => houseArt.room(id, index)).reverse().join("");
+    const part = (name, cls) => `<div class="${cls}" data-hs="${name}">${parts[name]}</div>`;
+    return `
+      <div data-screen="zhuyin-play" class="view zy hs" data-phase="${esc(zy.phase)}" data-step="${esc(step.type)}" data-hs-stage="${hsKind(zy)}" data-floors="${zy.house.floors}">
+        <div class="progress"><span class="whisper">注音・蓋房子</span><span class="dots" data-hs="dots">${parts.dots}</span></div>
+        <div class="hs-scene still">
+          <div class="hs-sky"><div class="hs-stars"></div></div>
+          <canvas class="hs-sky-show" aria-hidden="true"></canvas>
+          <div class="hs-world">
+            <div class="hs-around">${houseArt.around()}</div>
+            <div class="hs-ground">${houseArt.ground()}</div>
+            <div class="hs-tower">
+              <div class="hs-slide-in">${houseArt.slide()}</div>
+              ${part("pet", "hs-pet")}
+              ${part("roof", "hs-roof")}
+              ${part("build", "hs-build")}
+              <div class="hs-rooms">${rooms}</div>
+            </div>
+          </div>
+          <div data-hs="ask">${parts.ask}</div>
+        </div>
+        ${part("tray", "hs-tray")}
+        <div data-hs="actions">${parts.actions}</div>
+      </div>
+    `;
+  }
+
+  // Changes only what is different from what the page shows.
+  function hsPaint() {
+    const cur = currentZy();
+    const page = document.querySelector('[data-screen="zhuyin-play"].hs');
+    if (!cur || !hsStep(cur.step)) return;
+    if (!page) { render(); return; }
+    const { zy, step } = cur;
+    const parts = hsParts(zy, step);
+    page.hsShown = page.hsShown || {};
+    Object.keys(parts).forEach((name) => {
+      const node = page.querySelector(`[data-hs="${name}"]`);
+      if (!node || page.hsShown[name] === parts[name]) return;
+      page.hsShown[name] = parts[name];
+      node.innerHTML = parts[name];
+    });
+    page.dataset.phase = zy.phase;
+    page.dataset.step = step.type;
+    page.dataset.floors = String(zy.house.floors);
+    const kind = hsKind(zy);
+    const was = page.dataset.hsStage;
+    page.dataset.hsStage = kind;
+    const box = page.querySelector(".hs-rooms");
+    const want = hsRooms(zy);
+    while (box.children.length < want) {
+      const index = box.children.length;
+      box.insertAdjacentHTML("afterbegin", houseArt.room(zy.house.rooms[index], index));
+      box.firstElementChild.classList.add("fresh");
+    }
+    const bar = document.querySelector("header.top");
+    if (bar && S.coinPop) { bar.outerHTML = topbar(); S.coinPop = 0; }
+    const scene = page.querySelector(".hs-scene");
+    void scene.offsetWidth;
+    scene.classList.remove("still");
+    hsCamera();
+    if (kind === "end" && was !== "end") hsFireworks(zy);
+  }
+
+  // The camera: while the child spells, the floor being built and a little of what is under it;
+  // after a right answer the last rooms; at the end the whole house.
+  function hsCamera() {
+    const cur = currentZy();
+    const scene = document.querySelector(".hs-scene");
+    if (!cur || !cur.zy.house || !scene) return;
+    const { zy } = cur;
+    const kind = hsKind(zy);
+    const w = scene.clientWidth || 360;
+    const h = scene.clientHeight || 300;
+    const rooms = hsRooms(zy);
+    const top = rooms * houseArt.FLOOR_H;
+    const V = HS_VIEW;
+    let base = rooms ? V.ground + top - V.peek : 0;
+    let tall = V.build + V.roof + V.pet + (rooms ? V.peek : V.ground);
+    let wide = 330;
+    if (kind === "built") {
+      const seen = Math.min(rooms, 3);
+      base = rooms > 3 ? V.ground + top - seen * houseArt.FLOOR_H - 20 : 0;
+      tall = seen * houseArt.FLOOR_H + V.roof + V.pet + (rooms > 3 ? 20 : V.ground);
+      tall = Math.max(tall, 300);
+    } else if (kind === "end") {
+      base = 0;
+      tall = (V.ground + top + (rooms >= houseApi.ROUND ? V.castle : V.roof) + V.pet) * 1.06;
+      tall = Math.max(tall, 560);
+      wide = rooms && rooms < 4 ? 520 : 440;
+    }
+    const k = Math.min(h / tall, w / wide);
+    // A low screen (iPhone SE) leaves room at the sides: the house moves over, so the picture
+    // stands beside it and not in front of the symbols.
+    const asking = kind === "spell" || kind === "tone";
+    const side = asking ? Math.max(0, Math.min(46, (w - 324 * k) / 2)) : 0;
+    const beside = w / 2 + side - 150 * k - 16;
+    scene.style.setProperty("--hs-side", `${side.toFixed(1)}px`);
+    scene.style.setProperty("--hs-ask", `${Math.round(beside > 80 ? Math.min(104, beside) : Math.min(104, (V.pet + V.roof) * k - 4))}px`);
+    scene.style.setProperty("--hs-k", k.toFixed(4));
+    scene.style.setProperty("--hs-down", `${(base * k).toFixed(1)}px`);
+    const height = kind === "end" ? (rooms ? 1 : 0.55) : Math.min(1, rooms / houseApi.ROUND);
+    scene.style.setProperty("--hs-high", height.toFixed(3));
+  }
+
+  // After a full draw of the page (render): everything already in its place, no moving in.
+  function hsMount() {
+    if (hsShow) { hsShow.stop(); hsShow = null; }
+    const cur = currentZy();
+    const page = document.querySelector('[data-screen="zhuyin-play"].hs');
+    if (!page || !cur || !hsStep(cur.step)) return;
+    page.hsShown = hsParts(cur.zy, cur.step);
+    hsCamera();
+    if (cur.step.type === "house-end") hsFireworks(cur.zy);
+  }
+  window.addEventListener("resize", () => { if (S.route === "zhuyin-play") hsCamera(); });
 
   // ---------- 學英文 ----------
   // For a child whose first language is Chinese and who is just starting English (TY,
@@ -6094,6 +6599,11 @@
     if (act === "zy-next") { zyNext(); return; }
     if (act === "zy-card") { zyPick(el.dataset.sym); return; }
     if (act === "zy-word") { zySayWord(); return; }
+    if (act === "hs-pick") { hsPick(el.dataset.slot, el.dataset.sym); return; }
+    if (act === "hs-tone") { hsTone(el.dataset.tone); return; }
+    if (act === "hs-ok") { hsToneOk(); return; }
+    if (act === "hs-room") { hsPoke(el); return; }
+    if (act === "hs-fire") { hsFire(); return; }
     if (act === "english") { openEnglish(); return; }
     if (act === "taigi") { S.twLook = null; openTaigi(); return; }
     if (act === "math") { openMath(); return; }
