@@ -29,7 +29,7 @@ function everyRound(fn) {
 }
 
 test("every question has its pictures, one right guess, and a reveal", () => {
-  assert.equal(explore.QUESTIONS.length, 113);
+  assert.equal(explore.QUESTIONS.length, 162);
   assert.equal(new Set(explore.KEYS).size, explore.KEYS.length);
   explore.QUESTIONS.forEach((row) => {
     const names = row.guesses || row.order;
@@ -119,6 +119,26 @@ test("new questions come first, and nothing comes back soon (TY: 才剛玩完沒
         met = Array.from(new Set(met.concat(ids)));
         // The first rounds bring only new ones.
         if (round < 3) assert.equal(met.length, (round + 1) * 5, `level ${level.id} round ${round}`);
+      }
+    }
+  });
+});
+
+test("自然 is doubled and does not crowd out the others: at most three of five from one side", () => {
+  assert.equal(explore.QUESTIONS.filter((row) => explore.isNature(row.id)).length, 95);
+  // Every level has enough of its own.
+  [1, 2, 3].forEach((level) => assert.ok(explore.QUESTIONS.filter((row) => explore.isNature(row.id) && row.level === level).length >= 25));
+  explore.LEVELS.forEach((level) => {
+    for (let seed = 1; seed <= 30; seed += 1) {
+      const rng = seeded(seed);
+      let met = [];
+      let times = {};
+      for (let round = 0; round < 45; round += 1) {
+        const ids = explore.makeRound(level.id, { met, times }, rng).steps.map((step) => step.id);
+        const nature = ids.filter(explore.isNature).length;
+        assert.ok(nature >= 2 && nature <= 3, `level ${level.id} round ${round}: ${ids}`);
+        ids.forEach((id, i) => { times = Object.assign({}, times, { [id]: 1000 + round * 10 + i }); });
+        met = Array.from(new Set(met.concat(ids)));
       }
     }
   });

@@ -81,6 +81,58 @@
     { id: "drum", theme: "聲音", name: "鼓上的米", level: 2, layout: "two", say: "敲一下鼓，鼓上的米會怎麼樣？", ask: "敲一下鼓，鼓上的米會怎麼樣？", guesses: ["jump", "still"], right: "jump", now: "米跳起來了！", why: "敲鼓的時候鼓皮會抖，聲音就是抖出來的。" },
     { id: "nose", theme: "身體", name: "矇著眼睛猜", level: 1, layout: "three", say: "眼睛矇起來，怎麼知道是香蕉？", ask: "眼睛矇起來，怎麼知道是香蕉？", guesses: ["nose", "ear", "eyes"], right: "nose", now: "用鼻子聞一聞！", why: "香蕉香香的，鼻子一聞就知道。" },
     { id: "tooth", theme: "身體", name: "乳牙掉了", level: 2, layout: "two", say: "乳牙掉了，以後會怎麼樣？", ask: "乳牙掉了，以後會怎麼樣？", guesses: ["grow", "gap"], right: "grow", now: "會長出新的牙齒！", why: "乳牙只換一次。新的牙齒掉了就不會再長，要好好刷牙。" },
+    // 自然, as many again (TY, 2026-12-25: 「自然再加一倍的題目 要驗證正確性 和難易度是幼兒園到小學二年級左右」).
+    // Each fact was read on the page of a museum, a university or a government office; what is only
+    // mostly true says so (大部分, 常常, 現在).
+    { id: "pouch", theme: "動物", name: "肚子有口袋", level: 1, layout: "tall", say: "誰的肚子有口袋，可以放寶寶？", ask: "誰的肚子有口袋放寶寶？", guesses: ["kangaroo", "elephant", "giraffe"], right: "kangaroo", now: "袋鼠媽媽有口袋！", why: "袋鼠寶寶在媽媽的口袋裡喝奶、長大。" },
+    { id: "snail", theme: "小動物", name: "背著殼走路", level: 1, layout: "tall", say: "誰把家背在背上走？", ask: "誰把家背在背上走？", guesses: ["snail", "worm", "caterpillar"], right: "snail", now: "蝸牛背著自己的殼！", why: "蝸牛的殼和身體連在一起，遇到危險就躲進去。" },
+    { id: "web", theme: "小動物", name: "織網抓蟲", level: 1, layout: "three", say: "誰會吐絲織網抓蟲吃？", ask: "誰會吐絲織網抓蟲吃？", guesses: ["spider", "ant", "butterfly"], right: "spider", now: "蜘蛛織好網了！", why: "小蟲黏在網子上，蜘蛛就來吃。" },
+    { id: "hang", theme: "動物", name: "倒掛著睡", level: 1, layout: "tall", say: "誰睡覺的時候倒掛著？", ask: "誰睡覺的時候倒掛著？", guesses: ["bat", "dog", "hen"], right: "bat", now: "蝙蝠倒掛著睡覺！", why: "大部分的蝙蝠用腳鉤住，頭下腳上睡覺。" },
+    { id: "nofly", theme: "動物", name: "不會飛的鳥", level: 1, layout: "tall", say: "誰是鳥，可是不會飛？", ask: "誰是鳥，可是不會飛？", guesses: ["penguin", "sparrow", "eagle"], right: "penguin", now: "企鵝不會飛！", why: "企鵝的翅膀像船槳，用來游泳。" },
+    { id: "glow", theme: "小動物", name: "會發光的蟲", level: 1, layout: "tall", say: "晚上，哪隻蟲會一閃一閃發光？", ask: "晚上，哪隻蟲會發光？", guesses: ["firefly", "bee", "ladybug"], right: "firefly", now: "螢火蟲發光了！", why: "螢火蟲的肚子會發光，跟同伴打招呼。" },
+    { id: "bigegg", theme: "動物", name: "最大的蛋", level: 1, layout: "tall", say: "誰生的蛋最大？", ask: "誰生的蛋最大？", guesses: ["ostrich", "hen", "duck"], right: "ostrich", now: "鴕鳥的蛋最大！", why: "鴕鳥是現在最大的鳥，一顆蛋差不多有二十四顆雞蛋那麼重。" },
+    { id: "mimosa", theme: "植物", name: "含羞草", level: 1, layout: "three", say: "摸一下含羞草，葉子會怎麼樣？", ask: "摸含羞草，葉子會怎麼樣？", guesses: ["fold", "bigger", "red"], right: "fold", now: "葉子合起來了！", why: "一碰到就合起來，不碰它，過一會兒又會打開。" },
+    { id: "holes", theme: "植物", name: "好多洞洞", level: 1, layout: "tall", say: "切開來，誰有好多洞洞？", ask: "切開來，誰有好多洞洞？", guesses: ["lotus", "carrot", "potato"], right: "lotus", now: "蓮藕有好多洞洞！", why: "蓮藕長在水底的泥巴裡，洞洞可以讓空氣通過。" },
+    { id: "sunflower", theme: "植物", name: "向日葵長大", level: 1, layout: "order", say: "從種子開始，花怎麼長大？一張一張排。", ask: "從種子開始，花怎麼長大？", order: ["seed", "sprout", "tall", "flower"], now: "種子、小芽、長高、開花！", why: "種子先發芽，再長高、長出很多葉子，最後才開花。" },
+    { id: "chick", theme: "小動物", name: "小雞長大", level: 1, layout: "order", say: "從蛋開始，小雞怎麼長大？一張一張排。", ask: "從蛋開始，小雞怎麼長大？", order: ["egg", "crack", "chick", "rooster"], now: "雞蛋、蛋殼裂開、小雞、大公雞！", why: "小雞在蛋裡慢慢長大，再自己啄破蛋殼出來。" },
+    { id: "rain", theme: "天氣", name: "雨從哪裡來", level: 1, layout: "three", say: "雨是從哪裡掉下來的？", ask: "雨是從哪裡掉下來的？", guesses: ["cloud", "sun", "moon"], right: "cloud", now: "雨從雲裡掉下來！", why: "雲裡有好多小水滴，碰在一起變大變重，就掉下來變成雨。" },
+    { id: "feather", theme: "力氣", name: "皮球和羽毛", level: 1, layout: "two", say: "從一樣高的地方放手，誰先到地上？", ask: "從一樣高放手，誰先到地上？", guesses: ["ball", "feather"], right: "ball", now: "皮球先到地上！", why: "羽毛又輕又寬，空氣會托住它，慢慢飄下來。" },
+    { id: "lens", theme: "光", name: "放大鏡看螞蟻", level: 1, layout: "three", say: "用放大鏡靠近看，螞蟻看起來怎麼樣？", ask: "用放大鏡看，螞蟻怎麼樣？", guesses: ["bigger", "smaller", "gone"], right: "bigger", now: "螞蟻看起來變大了！", why: "螞蟻其實沒有變大。不可以用放大鏡看太陽，眼睛會受傷。" },
+    { id: "pink", theme: "顏色", name: "紅色加白色", level: 1, layout: "three", say: "紅色水彩加白色水彩，變成什麼顏色？", ask: "紅色加白色，變什麼顏色？", guesses: ["pink", "green", "black"], right: "pink", now: "變成粉紅色了！", why: "白色讓紅色變淡，就變成粉紅色。" },
+    { id: "sail", theme: "風", name: "帆船往前跑", level: 1, layout: "three", say: "帆船靠什麼往前跑？", ask: "帆船靠什麼往前跑？", guesses: ["wind", "moon", "rain"], right: "wind", now: "風推著帆船跑！", why: "風吹在帆上，推著船走。" },
+    { id: "hermit", theme: "大海", name: "寄居蟹換殼", level: 2, layout: "three", say: "寄居蟹長大了，殼太小怎麼辦？", ask: "寄居蟹長大了，殼太小怎麼辦？", guesses: ["big", "small", "none"], right: "big", now: "換一個大的殼！", why: "寄居蟹住在撿來的空殼裡，長大了就換大一點的。" },
+    { id: "silkworm", theme: "小動物", name: "蠶寶寶吃什麼", level: 2, layout: "three", say: "蠶寶寶最愛吃什麼？", ask: "蠶寶寶最愛吃什麼？", guesses: ["mulberry", "grass", "carrot"], right: "mulberry", now: "蠶寶寶吃桑葉！", why: "蠶寶寶吃桑葉長大，再吐絲做繭。" },
+    { id: "noteeth", theme: "動物", name: "沒有牙齒", level: 2, layout: "tall", say: "誰的嘴巴裡沒有牙齒？", ask: "誰的嘴巴裡沒有牙齒？", guesses: ["hen", "shark", "crocodile"], right: "hen", now: "母雞沒有牙齒！", why: "鳥沒有牙齒，不能嚼，東西吃下去，在肚子裡磨碎。" },
+    { id: "sprouts", theme: "種子", name: "豆芽菜", level: 2, layout: "three", say: "豆芽菜是什麼發芽長出來的？", ask: "豆芽菜是什麼發芽長出來的？", guesses: ["mung", "rice", "melon"], right: "mung", now: "綠豆變成豆芽菜了！", why: "綠豆泡過水，放在暗暗的地方，就會長出白白的豆芽。" },
+    { id: "biggest", theme: "天空", name: "誰最大", level: 2, layout: "tall", say: "太陽、地球、月亮，誰最大？", ask: "太陽、地球、月亮，誰最大？", guesses: ["sun", "earth", "moon"], right: "sun", now: "太陽最大！", why: "太陽看起來小小的，是因為離我們很遠很遠。" },
+    { id: "thermo", theme: "冷和熱", name: "溫度計", level: 2, layout: "two", say: "溫度計的紅線變高，是變熱還是變冷？", ask: "紅線變高，是變熱還是變冷？", guesses: ["hot", "cold"], right: "hot", now: "變熱了！", why: "裡面紅色的液體變熱，會脹大一點點，就往上跑。" },
+    { id: "pulse", theme: "身體", name: "跑步的心跳", level: 2, layout: "three", say: "跑步的時候，心跳會怎麼樣？", ask: "跑步的時候，心跳會怎麼樣？", guesses: ["fast", "slow", "same"], right: "fast", now: "心跳變快了！", why: "跑步的時候，身體要用更多氧氣，心臟就跳得比較快。" },
+    { id: "bones", theme: "身體", name: "撐住身體", level: 2, layout: "three", say: "身體裡面，硬硬的撐住我們的是什麼？", ask: "硬硬的撐住身體，是什麼？", guesses: ["bone", "blood", "heart"], right: "bone", now: "是骨頭撐住我們！", why: "沒有骨頭，我們就軟軟的，站不起來。" },
+    { id: "spoon", theme: "冷和熱", name: "熱湯裡的湯匙", level: 2, layout: "three", say: "放進熱湯裡，哪支湯匙的把手先變燙？", ask: "哪支湯匙的把手先變燙？", guesses: ["iron", "wood", "plastic"], right: "iron", now: "鐵湯匙先變燙！", why: "鐵傳熱比木頭和塑膠快，拿的時候要小心。" },
+    { id: "shirt", theme: "光", name: "曬太陽的衣服", level: 2, layout: "tall", say: "黑衣服白衣服一起曬太陽，哪件比較熱？", ask: "曬太陽，哪件衣服比較熱？", guesses: ["black", "white"], right: "black", now: "黑色的比較熱！", why: "一樣的衣服，黑色吸收比較多光，白色把比較多光反射回去。" },
+    { id: "bent", theme: "光", name: "水裡的吸管", level: 2, layout: "three", say: "吸管斜斜插進水裡，看起來怎麼樣？", ask: "吸管插進水裡，看起來怎麼樣？", guesses: ["broken", "star", "red"], right: "broken", now: "吸管好像斷掉了！", why: "光從水裡跑出來會轉彎，吸管其實沒有斷。" },
+    { id: "oil", theme: "浮沉", name: "油和水", level: 2, layout: "two", say: "沙拉油倒進水裡放著，油會在哪裡？", ask: "沙拉油倒進水裡，會在哪裡？", guesses: ["up", "down"], right: "up", now: "油浮在上面！", why: "一樣多的油和水，油比較輕，也不會和水混在一起。" },
+    { id: "floor", theme: "滾和滑", name: "小車跑得遠", level: 2, layout: "three", say: "一樣用力推小車，在哪裡跑最遠？", ask: "推小車，在哪裡跑得最遠？", guesses: ["floor", "grass", "sand"], right: "floor", now: "地板上跑得最遠！", why: "地板又平又硬，車子好滾。草和沙會擋住輪子。" },
+    { id: "cart", theme: "力氣", name: "搬重重的箱子", level: 2, layout: "three", say: "箱子好重，怎麼搬最輕鬆？", ask: "箱子好重，怎麼搬最輕鬆？", guesses: ["cart", "carry", "drag"], right: "cart", now: "用推車最輕鬆！", why: "輪子會滾，比在地上拖省力。太重要請大人幫忙。" },
+    { id: "bagair", theme: "空氣", name: "鼓鼓的袋子", level: 2, layout: "three", say: "袋子揮一揮，變得鼓鼓的，裡面是什麼？", ask: "鼓鼓的袋子，裡面是什麼？", guesses: ["air", "water", "sand"], right: "air", now: "裡面是空氣！", why: "空氣看不到，可是會占地方。塑膠袋不可以套在頭上。" },
+    { id: "cactus", theme: "植物", name: "仙人掌的刺", level: 2, layout: "three", say: "仙人掌身上的刺，有什麼用？", ask: "仙人掌身上的刺，有什麼用？", guesses: ["guard", "hear", "smell"], right: "guard", now: "刺會保護仙人掌！", why: "刺尖尖的，很多動物就不敢吃它。" },
+    { id: "gills", theme: "大海", name: "魚怎麼呼吸", level: 3, layout: "three", say: "魚在水裡用什麼呼吸？", ask: "魚在水裡用什麼呼吸？", guesses: ["gills", "tail", "scales"], right: "gills", now: "魚用魚鰓呼吸！", why: "魚鰓在頭的兩邊，水流過去，就能拿到水裡的氧氣。" },
+    { id: "camel", theme: "動物", name: "駱駝的駝峰", level: 3, layout: "three", say: "駱駝背上的駝峰，裡面是什麼？", ask: "駱駝背上的駝峰，裡面是什麼？", guesses: ["fat", "water", "sand"], right: "fat", now: "是油油的脂肪！", why: "很多人以為是水。沒東西吃的時候，脂肪可以變成力氣。" },
+    { id: "ants", theme: "小動物", name: "螞蟻排隊", level: 3, layout: "three", say: "螞蟻排隊走，是跟著什麼走？", ask: "螞蟻排隊走，是跟著什麼走？", guesses: ["smell", "shadow", "cloud"], right: "smell", now: "跟著地上的味道！", why: "前面的螞蟻留下味道，後面的用觸角聞，就跟著走。" },
+    { id: "seahorse", theme: "大海", name: "海馬寶寶", level: 3, layout: "two", say: "海馬寶寶是從誰的肚子裡生出來的？", ask: "海馬寶寶從誰的肚子生出來？", guesses: ["dad", "mom"], right: "dad", now: "從爸爸的肚子出來！", why: "海馬媽媽把蛋放進爸爸肚子的袋子，寶寶在裡面長大。" },
+    { id: "snake", theme: "動物", name: "蛇吐舌頭", level: 3, layout: "three", say: "蛇一直吐舌頭，是在做什麼？", ask: "蛇一直吐舌頭，是在做什麼？", guesses: ["smell", "funny", "drink"], right: "smell", now: "蛇在聞味道！", why: "蛇用舌頭收集空氣裡的味道，再放進嘴巴裡聞。" },
+    { id: "mushroom", theme: "植物", name: "誰不是植物", level: 3, layout: "tall", say: "誰不是植物？", ask: "誰不是植物？", guesses: ["shiitake", "grass", "sunflower"], right: "shiitake", now: "香菇不是植物！", why: "香菇是真菌，不能像小草一樣，用陽光做養分。" },
+    { id: "daystar", theme: "天空", name: "白天的星星", level: 3, layout: "three", say: "白天為什麼看不到星星？", ask: "白天為什麼看不到星星？", guesses: ["bright", "home", "off"], right: "bright", now: "天空太亮了！", why: "白天星星也在天上，只是太陽把天空照得好亮。" },
+    { id: "spin", theme: "天空", name: "白天和晚上", level: 3, layout: "three", say: "為什麼會有白天和晚上？", ask: "為什麼會有白天和晚上？", guesses: ["earth", "off", "cloud"], right: "earth", now: "因為地球在轉！", why: "我們這一面對著太陽，就是白天。背對太陽，就是晚上。" },
+    { id: "moonlight", theme: "月亮", name: "月亮的光", level: 3, layout: "three", say: "月亮的光是從哪裡來的？", ask: "月亮的光是從哪裡來的？", guesses: ["sun", "lamp", "cloud"], right: "sun", now: "是太陽的光！", why: "月亮自己不會發光，是太陽照在月亮上。" },
+    { id: "bowtop", theme: "天氣", name: "彩虹的顏色", level: 3, layout: "three", say: "天上一道彩虹，最外面是什麼顏色？", ask: "彩虹最外面是什麼顏色？", guesses: ["red", "purple", "green"], right: "red", now: "最外面是紅色！", why: "從外面到裡面，是紅、橙、黃、綠、藍、靛、紫。" },
+    { id: "pupil", theme: "身體", name: "眼睛的黑圓點", level: 3, layout: "two", say: "燈一亮，眼睛中間黑黑的圓點會怎樣？", ask: "燈亮了，黑黑的圓點會怎樣？", guesses: ["small", "big"], right: "small", now: "黑黑的圓點變小了！", why: "黑黑的圓點叫瞳孔，亮的時候變小，暗的時候變大。" },
+    { id: "steam", theme: "水", name: "水壺口的白霧", level: 3, layout: "three", say: "水煮開了，水壺口冒出的白霧是什麼？", ask: "水壺口冒出的白霧是什麼？", guesses: ["drops", "smoke", "flour"], right: "drops", now: "是好多小水珠！", why: "水蒸氣碰到冷一點的空氣，變成小水珠。很燙，不可以靠近。" },
+    { id: "icegrow", theme: "水", name: "水變成冰", level: 3, layout: "two", say: "水結成冰，會變大還是變小？", ask: "水結成冰，會變大還是變小？", guesses: ["big", "small"], right: "big", now: "變大了一點！", why: "水結成冰會脹大。裝滿水的玻璃瓶會破，不可以放冷凍庫。" },
+    { id: "saltegg", theme: "浮沉", name: "鹹水裡的雞蛋", level: 3, layout: "two", say: "生雞蛋放進很鹹很鹹的水裡，會怎麼樣？", ask: "雞蛋放進很鹹的水會怎樣？", guesses: ["float", "sink"], right: "float", now: "雞蛋浮起來了！", why: "一樣多的水，鹹水比較重，托得住雞蛋。" },
+    { id: "ends", theme: "磁鐵", name: "長條磁鐵", level: 3, layout: "two", say: "長長的磁鐵，哪裡吸的迴紋針最多？", ask: "長長的磁鐵，哪裡吸最多？", guesses: ["ends", "middle"], right: "ends", now: "兩頭吸最多！", why: "長條磁鐵的兩頭力氣最大，中間最小。磁鐵不可以放進嘴巴。" },
+    { id: "pebble", theme: "石頭", name: "圓圓的石頭", level: 3, layout: "three", say: "河邊的石頭，為什麼常常圓圓的？", ask: "河邊石頭為什麼常常圓圓的？", guesses: ["water", "hand", "sun"], right: "water", now: "是水沖來沖去！", why: "石頭在水裡互相碰撞，過了很久很久，尖尖的角就磨掉了。" },
+    { id: "sweat", theme: "身體", name: "汗乾掉了", level: 3, layout: "two", say: "流汗以後，汗乾掉，身體會怎麼樣？", ask: "汗乾掉，身體會怎麼樣？", guesses: ["cool", "hot"], right: "cool", now: "身體變涼一點！", why: "汗乾掉的時候，會把身體的熱帶走。" },
     // 社會
     { id: "quake", theme: "地震", name: "地震了", level: 2, layout: "three", say: "地震了！第一件事做什麼？", ask: "地震了！第一件事做什麼？", guesses: ["run", "table", "window"], right: "table", now: "躲到桌子下面，抓住桌腳！", why: "先趴下、躲好、抓穩，保護頭和脖子。" },
     { id: "hurt", theme: "打電話", name: "阿公跌倒了", level: 2, layout: "two", say: "阿公跌倒站不起來，電話打哪一個？", ask: "阿公站不起來，電話打哪一個？", guesses: ["police", "ambulance"], right: "ambulance", now: "打 119！", why: "有人受傷很嚴重，或是失火，都打 119。" },
@@ -277,6 +329,56 @@
     apart: { draw: "自己去畫畫", shout: "對同學大叫", hide: "把球藏起來" },
     teased: { tell: "和他說，我不喜歡，請你不要這樣子", push: "推同學", yell: "罵回去" },
     stop: { stop: "請不要拉我", pull: "拉回去", yell: "罵同學" },
+    // the second half of 自然
+    pouch: { kangaroo: "袋鼠", elephant: "大象", giraffe: "長頸鹿" },
+    snail: { snail: "蝸牛", worm: "蚯蚓", caterpillar: "毛毛蟲" },
+    web: { spider: "蜘蛛", ant: "螞蟻", butterfly: "蝴蝶" },
+    hang: { bat: "蝙蝠", dog: "小狗", hen: "母雞" },
+    nofly: { penguin: "企鵝", sparrow: "麻雀", eagle: "老鷹" },
+    glow: { firefly: "螢火蟲", bee: "蜜蜂", ladybug: "瓢蟲" },
+    bigegg: { ostrich: "鴕鳥", hen: "母雞", duck: "鴨子" },
+    mimosa: { fold: "合起來", bigger: "變更大", red: "變紅色" },
+    holes: { lotus: "蓮藕", carrot: "紅蘿蔔", potato: "馬鈴薯" },
+    sunflower: { seed: "種子", sprout: "小芽", tall: "長高了", flower: "開花了" },
+    chick: { egg: "雞蛋", crack: "蛋殼裂開", chick: "小雞", rooster: "大公雞" },
+    rain: { cloud: "雲", sun: "太陽", moon: "月亮" },
+    feather: { ball: "皮球", feather: "羽毛" },
+    lens: { bigger: "變大", smaller: "變小", gone: "不見了" },
+    pink: { pink: "粉紅色", green: "綠色", black: "黑色" },
+    sail: { wind: "風", moon: "月亮", rain: "下雨" },
+    hermit: { big: "換大的殼", small: "換小的殼", none: "不要殼了" },
+    silkworm: { mulberry: "桑葉", grass: "青草", carrot: "紅蘿蔔" },
+    noteeth: { hen: "母雞", shark: "鯊魚", crocodile: "鱷魚" },
+    sprouts: { mung: "綠豆", rice: "白米", melon: "西瓜" },
+    biggest: { sun: "太陽", earth: "地球", moon: "月亮" },
+    thermo: { hot: "變熱", cold: "變冷" },
+    pulse: { fast: "變快", slow: "變慢", same: "都一樣" },
+    bones: { bone: "骨頭", blood: "血", heart: "心臟" },
+    spoon: { iron: "鐵湯匙", wood: "木湯匙", plastic: "塑膠湯匙" },
+    shirt: { black: "黑色的", white: "白色的" },
+    bent: { broken: "好像斷掉了", star: "變成星星", red: "變成紅色" },
+    oil: { up: "浮在上面", down: "沉到下面" },
+    floor: { floor: "地板上", grass: "草地上", sand: "沙地上" },
+    cart: { cart: "用推車推", carry: "自己抱著走", drag: "在地上拖" },
+    bagair: { air: "空氣", water: "水", sand: "沙子" },
+    cactus: { guard: "保護自己", hear: "聽聲音", smell: "聞味道" },
+    gills: { gills: "魚鰓", tail: "尾巴", scales: "鱗片" },
+    camel: { fat: "油油的脂肪", water: "好多水", sand: "好多沙子" },
+    ants: { smell: "地上的味道", shadow: "自己的影子", cloud: "天上的雲" },
+    seahorse: { dad: "海馬爸爸", mom: "海馬媽媽" },
+    snake: { smell: "聞味道", funny: "扮鬼臉", drink: "喝水" },
+    mushroom: { shiitake: "香菇", grass: "小草", sunflower: "向日葵" },
+    daystar: { bright: "天空太亮了", home: "星星回家了", off: "星星關燈了" },
+    spin: { earth: "地球在轉", off: "太陽關燈了", cloud: "雲遮住太陽" },
+    moonlight: { sun: "太陽", lamp: "路燈", cloud: "雲" },
+    bowtop: { red: "紅色", purple: "紫色", green: "綠色" },
+    pupil: { small: "變小", big: "變大" },
+    steam: { drops: "好多小水珠", smoke: "燒焦的煙", flour: "白白的麵粉" },
+    icegrow: { big: "變大一點", small: "變小一點" },
+    saltegg: { float: "浮起來", sink: "沉下去" },
+    ends: { ends: "最旁邊兩頭", middle: "正中間" },
+    pebble: { water: "水沖來沖去", hand: "有人捏圓的", sun: "太陽曬圓的" },
+    sweat: { cool: "變涼一點", hot: "變更熱" },
   };
   // The number on the card is said first: 「一，」「深呼吸。」 (TY: 「並加上1 2 3」). Two recordings, since the
   // cards lie in another order each time.
@@ -323,6 +425,13 @@
     return out;
   }
 
+  // The themes of 自然. There are more of them than of 社會, so a round takes at most three of its five
+  // from the same side as long as the other has one that was not just asked: 自然 does not crowd out
+  // 社會, 心情, 上學 and 朋友.
+  const NATURE = new Set(["浮沉", "磁鐵", "影子", "泡泡", "風", "種子", "小動物", "水", "冷和熱", "顏色", "聲音", "空氣", "滾和滑", "翹翹板", "光", "月亮", "天氣", "大海", "植物", "身體", "動物", "力氣", "天空", "石頭"]);
+  const isNature = (id) => NATURE.has(byId(id).theme);
+  const SIDE_MOST = 3;
+
   // Which questions: ones never seen first, from the slot's own level and then from the levels
   // next to it, so nothing comes back while there is something new near the child's level. After
   // that the ones asked longest ago (js/played.js). A theme comes twice only when it has to.
@@ -335,7 +444,8 @@
       const cost = (id) => {
         const row = byId(id);
         const far = Math.abs(row.level - want);
-        return (far > 1 ? 40 : far * 2) + (met.has(id) ? 5 : 0) + (wait.has(id) ? 10 : 0) + (picked.some((other) => byId(other).theme === row.theme) ? 1 : 0);
+        return (far > 1 ? 40 : far * 2) + (met.has(id) ? 5 : 0) + (wait.has(id) ? 10 : 0) + (picked.some((other) => byId(other).theme === row.theme) ? 1 : 0)
+          + (picked.filter((other) => isNature(other) === isNature(id)).length >= SIDE_MOST ? 12 : 0);
       };
       const best = order.filter((id) => !picked.includes(id)).sort((a, b) => cost(a) - cost(b))[0];
       picked.push(best);
@@ -432,5 +542,5 @@
     return listOf(rounds).concat([score]).slice(-AUTO_KEEP);
   }
 
-  return { QUESTIONS, SAYS, NUMBERS, KEYS, LEVELS, ROUND, LINES, byId, levelOf, lines, makeRound, makeStep, sizeOf, askParts, revealLines, isRight, roundScore, nextAutoLevel, addRound };
+  return { QUESTIONS, SAYS, isNature, NUMBERS, KEYS, LEVELS, ROUND, LINES, byId, levelOf, lines, makeRound, makeStep, sizeOf, askParts, revealLines, isRight, roundScore, nextAutoLevel, addRound };
 });
