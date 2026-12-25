@@ -140,6 +140,10 @@ READ_AS = {
     # same line); ㄈㄥ. With 封 it stays high and level. The other lines with 風 match 封 already (all 90 compared).
     "沒有風": "沒有封",
     "還回去": "環回去",  # voice said ㄏㄞˊ (compared with 環 and 孩 in the same line); ㄏㄨㄢˊ
+    "不容易倒": "不容易島",  # voice said ㄉㄠˋ; ㄉㄠˇ
+    "比較不會倒": "比較不會島",  # voice said ㄉㄠˋ; ㄉㄠˇ
+    "怎麼種花": "怎麼眾花",  # voice said ㄓㄨㄥˇ; ㄓㄨㄥˋ ㄏㄨㄚ
+    "長多高，用什麼量": "長多高，用什麼良",  # voice said ㄌㄧㄤˋ; ㄌㄧㄤˊ
     "119": "一一九",  # not 一百一十九
     "110": "一一零",
 }

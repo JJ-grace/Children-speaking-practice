@@ -29,7 +29,7 @@ function everyRound(fn) {
 }
 
 test("every question has its pictures, one right guess, and a reveal", () => {
-  assert.equal(explore.QUESTIONS.length, 242);
+  assert.equal(explore.QUESTIONS.length, 282);
   assert.equal(new Set(explore.KEYS).size, explore.KEYS.length);
   explore.QUESTIONS.forEach((row) => {
     const names = row.guesses || row.order;
@@ -125,7 +125,7 @@ test("new questions come first, and nothing comes back soon (TY: 才剛玩完沒
 });
 
 test("自然 is doubled and does not crowd out the others: at most three of five from one side", () => {
-  assert.equal(explore.QUESTIONS.filter((row) => explore.isNature(row.id)).length, 135);
+  assert.equal(explore.QUESTIONS.filter((row) => explore.isNature(row.id)).length, 140);
   // Every level has enough of its own.
   [1, 2, 3].forEach((level) => assert.ok(explore.QUESTIONS.filter((row) => explore.isNature(row.id) && row.level === level).length >= 25));
   explore.LEVELS.forEach((level) => {
@@ -136,7 +136,8 @@ test("自然 is doubled and does not crowd out the others: at most three of five
       for (let round = 0; round < 45; round += 1) {
         const ids = explore.makeRound(level.id, { met, times }, rng).steps.map((step) => step.id);
         const nature = ids.filter(explore.isNature).length;
-        assert.ok(nature >= 2 && nature <= 3, `level ${level.id} round ${round}: ${ids}`);
+        const society = ids.filter((id) => !explore.isNature(id) && !explore.isSteam(id)).length;
+        assert.ok(nature >= 1 && nature <= 3 && society <= 3, `level ${level.id} round ${round}: ${ids}`);
         ids.forEach((id, i) => { times = Object.assign({}, times, { [id]: 1000 + round * 10 + i }); });
         met = Array.from(new Set(met.concat(ids)));
       }
@@ -145,19 +146,44 @@ test("自然 is doubled and does not crowd out the others: at most three of five
 });
 
 // TY, 2026-12-25: 「計算目前各區域小朋友答題coverage rate，要判斷題目是否不足」, then 「先加探險家」.
-test("a child who keeps playing meets no question twice in the first 150, on every level", () => {
+test("a child who keeps playing meets no question twice in the first 180, on every level", () => {
   explore.LEVELS.forEach((level) => {
     for (let seed = 1; seed <= 20; seed += 1) {
       const rng = seeded(seed);
       let met = [];
       let times = {};
-      for (let round = 0; round < 30; round += 1) {
+      for (let round = 0; round < 36; round += 1) {
         const ids = explore.makeRound(level.id, { met, times }, rng).steps.map((step) => step.id);
         ids.forEach((id) => assert.ok(!times[id], `${id} again in round ${round} (level ${level.id})`));
         ids.forEach((id, i) => { times = Object.assign({}, times, { [id]: 1000 + round * 10 + i }); });
         met = met.concat(ids);
       }
     }
+  });
+});
+
+// TY, 2026-12-25: 「探險家也再找題目 可以往steam想」.
+test("STEAM questions: some on every level, and at most two of five in a round so they mix", () => {
+  const steam = explore.QUESTIONS.filter((row) => explore.isSteam(row.id));
+  assert.equal(steam.length, 35);
+  assert.ok(steam.every((row) => !explore.isNature(row.id)));
+  [1, 2, 3].forEach((level) => assert.ok(steam.filter((row) => row.level === level).length >= 8));
+  explore.LEVELS.forEach((level) => {
+    let seen = 0;
+    for (let seed = 1; seed <= 30; seed += 1) {
+      const rng = seeded(seed);
+      let met = [];
+      let times = {};
+      for (let round = 0; round < 30; round += 1) {
+        const ids = explore.makeRound(level.id, { met, times }, rng).steps.map((step) => step.id);
+        const count = ids.filter(explore.isSteam).length;
+        assert.ok(count <= 2, `level ${level.id} round ${round}: ${ids}`);
+        seen += count;
+        ids.forEach((id, i) => { times = Object.assign({}, times, { [id]: 1000 + round * 10 + i }); });
+        met = Array.from(new Set(met.concat(ids)));
+      }
+    }
+    assert.ok(seen > 0);
   });
 });
 
@@ -168,6 +194,9 @@ test("the questions about danger teach the safe thing", () => {
   assert.match(explore.byId("onfire").now + explore.byId("onfire").why, /停下來.*滾.*遮住臉/);
   assert.match(explore.byId("honey").why, /小寶寶不可以吃/);
   assert.match(explore.byId("socket").why, /請大人/);
+  assert.match(explore.byId("mysterywater").now, /不要碰.*問大人/);
+  assert.match(explore.byId("hammer").why, /請大人/);
+  assert.match(explore.byId("dimtorch").why, /請大人/);
 });
 
 // TY, 2026-12-25: 「自然多加一些宇宙題目」, 「宇宙再找更多題」, and of how many a round may have: 「改成最多 3 題」.

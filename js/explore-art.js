@@ -2226,6 +2226,389 @@
     },
   });
 
+  // STEAM，40 題 (TY, 2026-12-25: 「探險家也再找題目 可以往steam想」).
+  const WOOD = "#e0a86c";
+  const room = (floor) => `<rect x="-400" y="-300" width="1200" height="${floor + 300}" fill="#fdf3e2"/><rect x="-400" y="${floor}" width="1200" height="400" fill="#f0d9b5"/><path d="M-400 ${floor} H800" ${pen(2.4)}/>`;
+  const tick = (x, y, s) => at(x, y, s, `<path d="M-13 1 L-4 10 L14 -10" stroke="#4fb58a" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`);
+  // A bottle that is wide, slim or pointed at the foot, with juice in it.
+  const BOTTLES = {
+    wide: ["M-9 -58 H9 V-34 C12 -14 42 6 42 46 Q42 60 28 60 H-28 Q-42 60 -42 46 C-42 6 -12 -14 -9 -34Z", "M-37 22 H37 Q42 34 42 46 Q42 60 28 60 H-28 Q-42 60 -42 46 Q-42 34 -37 22Z"],
+    slim: ["M-8 -96 H8 V-74 C9 -66 17 -64 17 -52 V50 Q17 60 9 60 H-9 Q-17 60 -17 50 V-52 C-17 -64 -9 -66 -8 -74Z", "M-17 -26 H17 V50 Q17 60 9 60 H-9 Q-17 60 -17 50Z"],
+    point: ["M-9 -58 H9 V-42 C18 -36 38 -28 36 -14 C34 16 12 34 8 60 H-8 C-12 34 -34 16 -36 -14 C-38 -28 -18 -36 -9 -42Z", "M-36 -10 H36 C32 16 12 34 8 60 H-8 C-12 34 -32 16 -36 -10Z"],
+  };
+  const bottleOf = (x, y, s, kind, turn) => at(x, y, s, `<path d="${BOTTLES[kind][0]}" fill="#eaf6fc"/><path d="${BOTTLES[kind][1]}" fill="#f9b25e"/><path d="${BOTTLES[kind][0]}" fill="none" ${pen(3.2)}/><rect x="-12" y="${kind === "slim" ? -108 : -70}" width="24" height="14" rx="4" fill="#5b9fe0" ${pen(2.6)}/>`, turn);
+  // A little cart on round, square or three-cornered wheels.
+  const wheelOf = (x, y, r, kind) => at(x, y, 1, `${{ round: `<circle r="${r}"`, square: `<rect x="${-r * 0.92}" y="${-r * 0.92}" width="${r * 1.84}" height="${r * 1.84}" rx="2"`, tri: `<path d="M0 ${-r * 1.1} L${r * 1.15} ${r * 0.92} H${-r * 1.15}Z"` }[kind]} fill="#8d99a8" ${pen(3)}/><circle r="${r * 0.28}" fill="#fff" ${pen(1.8)}/>`);
+  const cartOf = (x, y, s, kind, turn) => at(x, y, s, `<path d="M-46 -26 H46 L40 6 H-40Z" fill="${RED}" ${pen(3)}/>${pic("bear", 0, -40, 48)}<path d="M-46 -26 H46 L43 -10 H-43Z" fill="${RED}" ${pen(3)}/>${kind ? wheelOf(-24, 17, 15, kind) + wheelOf(24, 17, 15, kind) : ""}`, turn);
+  const RAINS = [[-62, -40], [-38, -58], [-14, -44], [10, -60], [34, -46], [58, -58]];
+  const rainOn = (x, y) => drops(RAINS.map(([a, b]) => [x + a, y + b]));
+  // Two posts and a roof of some stuff; wet: it drips on the bear.
+  const shelter = (x, y, s, roof, wet) => at(x, y, s, `<path d="M-40 -10 V44 M40 -10 V44" ${pen(5)}/>${pic("bear", 0, 22, 50)}${wet ? drops([[-24, 8], [0, 0], [24, 10]]) : ""}${roof}`);
+  const ROOFS = {
+    plastic: `<path d="M-50 -6 L0 -34 L50 -6 L44 4 L0 -20 L-44 4Z" fill="#6bb3e0" ${pen(2.8)}/><path d="M-26 -14 L-4 -26" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`,
+    tissue: `<path d="M-50 -4 Q-24 -18 0 -30 Q24 -18 50 -4 q-5 9 -12 3 q-6 8 -12 0 q-6 8 -13 -2 q-7 6 -13 -2 q-7 8 -13 2 q-6 8 -12 0 q-8 6 -13 -1Z" fill="#fff" ${pen(2.2)}/>`,
+    net: `<path d="M-50 -6 L0 -34 L50 -6 L44 4 L0 -20 L-44 4Z" fill="none" ${pen(2.6)}/><path d="M-40 -11 L-34 -1 M-28 -18 L-20 -8 M-14 -26 L-8 -15 M14 -26 L8 -15 M28 -18 L20 -8 M40 -11 L34 -1 M-46 -1 L0 -27 L46 -1" ${pen(1.8)} fill="none"/>`,
+  };
+  // The light of a torch, strong or weak, on the picture of the torch.
+  const torchOf = (x, y, w, light) => `<path d="M${x + w * 0.24} ${y - w * 0.16} L${x + w * 1.2} ${y - w * 0.5} V${y + w * 0.36} L${x + w * 0.3} ${y + w * 0.1}Z" fill="#ffe27a" opacity="${light}"/>` + at(x, y, w / 100, twice("M-34 16 L16 -6", BLUE, 24, 18) + `<path d="M12 -20 L36 -30 L46 -2 L24 10Z" fill="${YELLOW}" ${pen(3)}/><rect x="-16" y="-8" width="14" height="9" rx="4" fill="${RED}" ${pen(2)}/>`);
+  const powerOf = (x, y, s, full) => at(x, y, s, `<rect x="-22" y="-34" width="44" height="72" rx="8" fill="#fff" ${pen(3)}/><rect x="-10" y="-44" width="20" height="11" rx="3" fill="#8d99a8" ${pen(2.6)}/>${[0, 1, 2].map((i) => `<rect x="-15" y="${19 - i * 21}" width="30" height="14" rx="3" fill="${i < full ? (full === 1 ? RED : "#7cc06a") : "#e7eaee"}"/>`).join("")}`);
+  // The sweeping robot seen from the side.
+  const sweeper = (x, y, s, turn) => at(x, y, s, `<path d="M-36 6 Q-36 -14 0 -14 Q36 -14 36 6 Q36 12 30 12 H-30 Q-36 12 -36 6Z" fill="#6bb3e0" ${pen(3)}/><circle cx="-10" cy="-2" r="2.600" fill="#4a3a32"/><circle cx="10" cy="-2" r="2.600" fill="#4a3a32"/><path d="M-5 4 q5 4 10 0" ${pen(2)} fill="none"/><rect x="-9" y="-21" width="18" height="8" rx="4" fill="${YELLOW}" ${pen(2.2)}/><path d="M-32 16 l-8 4 M32 16 l8 4" ${pen(2.6)}/>`, turn);
+  const wallAt = (x, top, bottom) => `<rect x="${x}" y="${top}" width="26" height="${bottom - top}" fill="#f3b48f" ${pen(3)}/><path d="M${x} ${top + 22} h26 M${x} ${top + 44} h26 M${x} ${top + 66} h26 M${x + 13} ${top} v22 M${x + 13} ${top + 44} v22" ${pen(1.8)}/>`;
+  const nailIn = (x, y, s, out) => at(x, y, s, `<path d="M0 ${-out} V6" stroke="${LINE}" stroke-width="5.500"/><path d="M0 ${-out} V6" stroke="#b9c3d0" stroke-width="2.600"/><path d="M-7 ${-out} H7" ${pen(4.4)}/><rect x="-60" y="4" width="120" height="24" rx="4" fill="${WOOD}" ${pen(3)}/><path d="M-46 13 h34 M10 19 h36" stroke="#c98d5b" stroke-width="2.4" stroke-linecap="round"/>`);
+  // A steel beam, and a house that is still being built.
+  const beam = (x, y, s) => at(x, y, s, `<path d="M-30 -9 H30 V-3 H5 V4 H30 V10 H-30 V4 H-5 V-3 H-30Z" fill="#8d99a8" ${pen(2.4)}/>`);
+  const tallHouse = (x, y, s) => at(x, y, s, `<rect x="-32" y="-60" width="64" height="120" fill="#fff6e6" ${pen(3)}/><path d="M-32 -30 H32 M-32 0 H32 M-32 30 H32 M0 -60 V30" ${pen(2.4)}/><rect x="-10" y="38" width="20" height="22" fill="#b8683f" ${pen(2.2)}/>`);
+  // Hands making a bird, and its shadow.
+  const birdHands = (x, y, s, fill, line) => at(x, y, s, [-1, 1].map((d) => `<g transform="scale(${d} 1)"><path d="M2 20 C6 6 22 -22 44 -30 Q54 -32 52 -23 Q62 -22 57 -12 Q64 -8 57 0 Q60 7 50 10 C36 20 18 26 2 20Z" fill="${fill}" ${line ? pen(2.6) : ""}/>${line ? `<path d="M52 -23 L28 -4 M57 -12 L31 4 M57 0 L33 11" ${pen(1.8)} fill="none"/>` : ""}</g>`).join("") + [-1, 1].map((d) => `<g transform="scale(${d} 1)"><path d="M4 18 C-2 8 -14 -6 -12 -17 Q-7 -25 -1 -16 C1 -6 8 4 15 9Z" fill="${fill}" ${line ? pen(2.6) : ""}/></g>`).join(""));
+  const tinOf = (x, y, s, inside) => at(x, y, s, `<path d="M-30 -34 V32 a30 9 0 0 0 60 0 V-34Z" fill="#e4ebf2" ${pen(3)}/><ellipse cy="-34" rx="30" ry="9" fill="#c3ced9" ${pen(3)}/><path d="M-24 -14 H24 V28 Q0 36 -24 28Z" fill="#fff" opacity=".85"/>${inside || ""}<path d="M-33 -46 H33 V-32 H-33Z" fill="${BLUE}" ${pen(2.8)}/>`);
+  const beansIn = (y) => [[-14, 0], [-2, -5], [10, 1], [-8, 10], [5, 11], [16, 10], [-18, 13]].map(([a, b]) => `<ellipse cx="${a}" cy="${y + b}" rx="6.500" ry="5" fill="#c0504a" ${pen(1.6)}/>`).join("");
+  const sounds = (x, y, s) => loud(x + 40 * s, y, 1, s) + loud(x - 40 * s, y, -1, s);
+  const cupOf = (x, y, s, fill) => at(x, y, s, `<path d="M-24 -10 H24 L20 32 a5 5 0 0 1 -5 4 H-15 a5 5 0 0 1 -5 -4Z" fill="${fill || "#d3e6c4"}"/><path d="M-28 -36 L-21 32 a6 6 0 0 0 6 5 H15 a6 6 0 0 0 6 -5 L28 -36" fill="none" ${pen(3)}/>`);
+  // Frames of sticks with a pin at each corner; lean: pushed over.
+  const FRAMES = {
+    tri: [[-36, 32], [36, 32], [0, -32]], square: [[-32, 32], [32, 32], [32, -32], [-32, -32]], five: [[-24, 34], [24, 34], [38, -8], [0, -38], [-38, -8]],
+  };
+  function frameOf(x, y, s, kind, lean) {
+    const spots = FRAMES[kind].map(([a, b]) => [lean ? round(a + (32 - b) * 0.5) : a, lean ? round(b + (32 - b) * 0.2) : b]);
+    const d = `M${spots.map((p) => p.join(" ")).join(" L")}Z`;
+    return at(x, y, s, `<path d="${d}" fill="none" stroke="${LINE}" stroke-width="13" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${WOOD}" stroke-width="7.500" stroke-linejoin="round"/>${spots.map(([a, b]) => `<circle cx="${a}" cy="${b}" r="6" fill="#dfe5ec" ${pen(2)}/>`).join("")}`);
+  }
+  const pushHand = (x, y, s) => at(x, y, s, `<g transform="scale(-1 1)">${pic("hand", 0, 0, 60)}</g>`);
+  // A paper bridge between two piles of books, with a toy car on it.
+  function paperBridge(x, y, s, how) {
+    const pile = (d) => [0, 1, 2].map((i) => `<rect x="${d * 58 - 24}" y="${6 + i * 13}" width="48" height="13" rx="2" fill="${[RED, "#8fc3ea", "#9fd48d"][i]}" ${pen(2.4)}/>`).join("");
+    const zig = [0, 1, 2, 3, 4, 5, 6].map((k) => [k * 11, round(5 - k * 3 - (k % 2) * 17)]);
+    const paper = how === "fold" ? zig.slice(0, 6).map(([a, b], k) => `<path d="M${-82 + a} ${b} H${20 + a} L${20 + zig[k + 1][0]} ${zig[k + 1][1]} H${-82 + zig[k + 1][0]}Z" fill="${k % 2 ? "#8fb9d8" : "#dceefa"}" ${pen(1.6)}/>`).reverse().join("") + `<path d="M${zig.map(([a, b]) => `${20 + a} ${b}`).join(" L")}" ${pen(3.4)} fill="none"/>`
+      : how === "flat" ? `<path d="M-76 4 H48 L74 -16 H-50Z" fill="#fff" ${pen(2.4)}/>`
+        : how !== "sag" ? "" : `<path d="M-76 4 H-42 Q-14 8 -8 40 Q2 10 28 4 H50 L74 -14 H50 Q24 -8 12 26 Q8 -10 -20 -14 H-52Z" fill="#fff" ${pen(2.4)}/>`;
+    return at(x, y, s, pile(-1) + pile(1) + paper);
+  }
+  // The flagpole with its rope; h: how high the flag is.
+  const poleOf = (x, y, s, h, rope) => at(x, y, s, `<path d="M0 60 V-62" stroke="${LINE}" stroke-width="9" stroke-linecap="round"/><path d="M0 60 V-62" stroke="#dfe5ec" stroke-width="4.600" stroke-linecap="round"/><circle cx="0" cy="-64" r="8" fill="${GOLD}" ${pen(2.4)}/><path d="M7 -62 Q12 -60 12 -54 V48 Q12 54 0 54 Q-12 54 -12 48 V-54 Q-12 -60 -7 -62" ${pen(2.2)} fill="none"/><path d="M-12 ${h} H-62 L-52 ${h + 17} L-62 ${h + 34} H-12Z" fill="#7cc06a" ${pen(2.8)}/>${heart(-32, h + 17, 0.8)}${rope || ""}`);
+  // The propeller plane that a rubber band drives; twisted or slack.
+  const TWISTED = Array.from({ length: 9 }, (_, i) => `<ellipse cx="${-32 + i * 8}" cy="13" rx="5" ry="6" fill="none" stroke="#e8745a" stroke-width="3"/>`).join("");
+  const bandPlane = (x, y, s, spins) => at(x, y, s, `<path d="M-62 0 H50" stroke="${LINE}" stroke-width="10" stroke-linecap="round"/><path d="M-62 0 H50" stroke="${WOOD}" stroke-width="5.500" stroke-linecap="round"/><path d="M-22 -4 L-8 -30 H18 L10 -4Z" fill="#8fc3ea" ${pen(2.6)}/><path d="M-62 -2 L-72 -24 H-54 L-46 -2Z" fill="#8fc3ea" ${pen(2.6)}/><path d="M-40 2 V13 M42 2 V13" ${pen(3)}/>${spins === "slack" ? '<path d="M-40 13 Q0 26 42 13" stroke="#e8745a" stroke-width="3" fill="none"/>' : TWISTED}<circle cx="54" cy="0" r="6" fill="${GOLD}" ${pen(2.4)}/>${spins === true ? `<ellipse cx="60" cy="0" rx="9" ry="38" fill="#f9d04b" opacity=".55"/><path d="M70 -34 q12 12 8 28 M70 34 q12 -12 8 -28" stroke="${GOLD}" stroke-width="4" fill="none" stroke-linecap="round"/>` : `<path d="M60 0 C52 -14 56 -34 60 -38 C68 -32 68 -14 60 0 C52 14 56 34 60 38 C68 32 68 14 60 0Z" fill="${YELLOW}" ${pen(2.6)}/>`}`);
+  // A bear on a parachute, bigger, smaller or with a big tear.
+  function bearChute(x, y, w, torn) {
+    const k = w / 48;
+    const cloth = torn ? `<path d="M-48 -18 C-47 -50 -24 -58 -12 -56 L-4 -40 L-12 -30 L0 -18 Q-20 -26 -48 -18Z M48 -18 C47 -48 28 -58 16 -56 L10 -42 L20 -34 L14 -19 Q32 -26 48 -18Z" fill="${RED}" ${pen(2.6 / k)}/>`
+      : `<path d="M-48 -18 C-46 -66 46 -66 48 -18 Q32 -26 16 -14 Q0 -24 -16 -14 Q-32 -26 -48 -18Z" fill="${RED}" ${pen(2.6 / k)}/><path d="M-16 -14 C-18 -36 -10 -52 0 -54 C10 -52 18 -36 16 -14 Q0 -24 -16 -14Z" fill="#fff" ${pen(2 / k)}/>`;
+    return `<path d="M${x - w} ${round(y - 18 * k)} L${x - 8} ${y + 40} M${x + w} ${round(y - 18 * k)} L${x + 8} ${y + 40}" ${pen(2)}/>` + at(x, y, k, cloth) + pic("bear", x, y + 58, 46);
+  }
+  const glassCup = (x, y, s) => at(x, y, s, `<path d="M-22 -30 L-17 28 a6 6 0 0 0 6 5 H11 a6 6 0 0 0 6 -5 L22 -30Z" fill="#e2f3fb" ${pen(3)}/><path d="M-12 -18 L-9 18" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`);
+  const WRAPS = {
+    bubble: `<rect x="-44" y="-40" width="88" height="84" rx="16" fill="#d9f0fd" opacity=".3" ${pen(2.8)}/>${[-30, -10, 10, 30].flatMap((a) => [-26, -8, 10, 28].map((b) => `<circle cx="${a}" cy="${b}" r="8" fill="#fff" fill-opacity=".35" stroke="#6bb3e0" stroke-width="2.200"/>`)).join("")}`,
+    paper: `<path d="M-40 -8 L36 -24 L44 26 L-34 42Z" fill="#f7a1bd" opacity=".9" ${pen(2.6)}/>`,
+    bag: `<path d="M-34 -34 H-20 V-14 Q0 -4 20 -14 V-34 H34 L40 44 H-40Z" fill="#fbd3df" opacity=".6"/><path d="M-34 -34 H-20 V-14 Q0 -4 20 -14 V-34 H34 L40 44 H-40Z" fill="none" ${pen(2.6)}/>`,
+  };
+  const wrapOf = (x, y, s, how) => at(x, y, s, glassCup(0, 2, 0.98) + WRAPS[how]);
+  // The robot at work in the garden, one step after the other.
+  const soilOf = (x, y, w, how) => `<path d="M${x - w} ${y} ${how === "hole" ? `H${x - 15} Q${x - 12} ${y + 19} ${x} ${y + 19} Q${x + 12} ${y + 19} ${x + 15} ${y}` : how === "mound" ? `H${x - 14} Q${x + 6} ${y - 20} ${x + 26} ${y}` : ""} H${x + w} V${y + 60} H${x - w}Z" fill="#b98a62" ${pen(2.6)}/>`;
+  const GARDEN = {
+    dig: () => soilOf(4, 36, 76, "hole") + pic("robot", -30, 2, 68) + at(16, 20, 1, pic("shovel", 0, 0, 58), 4),
+    seed: () => soilOf(4, 36, 76, "hole") + pic("robot", -30, 2, 68) + [[4, 12], [9, 28], [-1, 44]].map(([a, b]) => `<ellipse cx="${a}" cy="${b}" rx="5" ry="7" fill="${YELLOW}" ${pen(2)}/>`).join("") + arrow(26, 4, 26, 26, 4),
+    cover: () => soilOf(0, 34, 70, "mound") + pic("robot", -31, 2, 68) + at(24, 0, 1, pic("shovel", 0, 0, 50), 60) + [[6, 10], [14, 14], [-2, 14]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="3.600" fill="#b98a62" ${pen(1.4)}/>`).join(""),
+    water: () => soilOf(0, 38, 70, "mound") + pic("robot", -31, 6, 66) + at(24, -14, 1, `<path d="M-6 -10 H18 V12 H-6Z" fill="#7cc06a" ${pen(2.6)}/><path d="M-6 6 L-20 -4 M-24 -8 L-16 -2 M18 -6 q10 0 10 8 t-10 8" ${pen(3)} fill="none"/>`, -14) + drops([[0, 2], [-6, 14], [6, 14]]),
+  };
+  const doorAuto = (x, y, s, open) => at(x, y, s, `<rect x="-58" y="-52" width="116" height="108" rx="4" fill="#8d99a8" ${pen(3)}/><rect x="-50" y="-38" width="100" height="94" fill="${open ? "#fff3d6" : "#d8effa"}"/>${open ? `<rect x="-50" y="-38" width="18" height="94" fill="#d8effa" ${pen(2.4)}/><rect x="32" y="-38" width="18" height="94" fill="#d8effa" ${pen(2.4)}/>` : `<path d="M0 -38 V56" ${pen(3)}/><rect x="-50" y="-38" width="100" height="94" fill="none" ${pen(2.4)}/><path d="M-36 -20 L-22 -32 M14 -20 L28 -32" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`}<rect x="-13" y="-62" width="26" height="15" rx="6" fill="#4a4a55" ${pen(2.4)}/><circle cy="-54" r="4" fill="${RED}"/>`);
+  const seeing = (x, y, h, w) => `<path d="M${x} ${y} L${x - w} ${y + h} H${x + w}Z" fill="#f9d04b" opacity=".45"/>`;
+  const BARS = [[-24, 4], [-17, 2], [-12, 5], [-4, 2], [1, 3], [7, 6], [16, 2], [21, 4]];
+  const codeOf = (x, y, s) => at(x, y, s, `<rect x="-32" y="-22" width="64" height="44" rx="4" fill="#fff" ${pen(2.4)}/>${BARS.map(([a, w]) => `<rect x="${a}" y="-15" width="${w}" height="30" fill="#3d3d46"/>`).join("")}`);
+  const snackBox = (x, y, s, mark) => at(x, y, s, `<rect x="-36" y="-48" width="72" height="96" rx="6" fill="#f9b25e" ${pen(3)}/>${pic("bear", 0, -20, 50)}${mark || pic("cookie", 0, 26, 38)}`);
+  const scanner = (x, y, s) => at(x, y, s, `<path d="M-22 -16 H16 Q24 -16 24 -6 Q24 4 16 4 H4 L10 30 H-6 L-10 4 H-22Z" fill="#8d99a8" ${pen(2.8)}/><path d="M-22 -11 V-1" stroke="${RED}" stroke-width="5" stroke-linecap="round"/>`);
+  // A house with a solar panel on its roof.
+  const sunHouse = (x, y, s, lit) => at(x, y, s, `<rect x="-46" y="-8" width="92" height="58" fill="#fff6e6" ${pen(3)}/><path d="M-60 -6 L-28 -48 H52 L60 -6Z" fill="${CLAY}" ${pen(3)}/><path d="M-38 -13 L-18 -41 H36 L41 -13Z" fill="#3f6fb0" ${pen(2.6)}/><path d="M-28 -27 H38 M-13 -13 L0 -41 M14 -13 L18 -41" stroke="#bfe0f6" stroke-width="2.4"/><rect x="-32" y="8" width="26" height="22" fill="${lit ? "#ffe27a" : "#c9d3dd"}" ${pen(2.4)}/><rect x="12" y="8" width="20" height="42" rx="2" fill="#b8683f" ${pen(2.4)}/>`);
+  // The big white windmill by the sea.
+  const turbine = (x, y, s, turns) => at(x, y, s, `<path d="M-5 74 L-3 -20 H3 L5 74Z" fill="#fff" ${pen(2.6)}/><g transform="translate(0,-22)">${turns ? '<circle r="44" fill="#fff" opacity=".45"/>' : ""}${[0, 120, 240].map((a) => `<path d="M0 0 C-8 -14 -5 -38 0 -46 C5 -36 6 -14 0 0Z" fill="#fff" ${pen(2.4)} transform="rotate(${a + (turns ? 40 : 0)})"/>`).join("")}<circle r="6" fill="#dfe5ec" ${pen(2.4)}/></g>`);
+  const starPath = (r) => `M${Array.from({ length: 10 }, (_, i) => { const a = (Math.PI * i) / 5 - Math.PI / 2; const k = i % 2 ? r * 0.45 : r; return `${round(k * Math.cos(a))} ${round(k * Math.sin(a))}`; }).join(" L")}Z`;
+  const paperOf = (x, y, w, h, inner) => at(x, y, 1, `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="4" fill="#fff" ${pen(2.6)}/>${inner || ""}`);
+  const BLUEWASH = (w, h) => `<path d="M${-w / 2} ${-h / 2 + 6} q${w / 8} -10 ${w / 4} 0 t${w / 4} 0 t${w / 4} 0 t${w / 4} 0 V${h / 2 - 6} q${-w / 8} 10 ${-w / 4} 0 t${-w / 4} 0 t${-w / 4} 0 t${-w / 4} 0Z" fill="#5fa8e6"/>`;
+  // One page of the flip book: the wings up, level or down.
+  const flap = (x, y, s, wing) => at(x, y, s, `${[-1, 1].map((d) => `<path d="M${d * 6} -4 Q${d * 22} ${round(wing * 0.5 - 8)} ${d * 42} ${wing} Q${d * 32} ${wing + 12} ${d * 6} 9Z" fill="#5b9fe0" ${pen(2.4)}/>`).join("")}<ellipse rx="11" ry="13" fill="#8fc3ea" ${pen(2.4)}/><circle cx="-4" cy="-3" r="1.800" fill="#4a3a32"/><circle cx="4" cy="-3" r="1.800" fill="#4a3a32"/><path d="M-3 2 L0 7 L3 2Z" fill="${GOLD}" ${pen(1.2)}/>`);
+  const flipBook = (x, y, s, inner) => at(x, y, s, `${[12, 8, 4].map((d) => `<rect x="${-50 + d}" y="${-34 + d}" width="100" height="70" rx="3" fill="#fff" ${pen(2)}/>`).join("")}<rect x="-50" y="-34" width="100" height="70" rx="3" fill="#fff" ${pen(2.6)}/><path d="M-42 -34 V36" stroke="${RED}" stroke-width="5"/>${inner}`);
+  const sproutSt = (x, y, h) => `<path d="M${x} ${y} C${x - 4} ${y - h * 0.4} ${x + 5} ${y - h * 0.7} ${x} ${y - h}" stroke="${LINE}" stroke-width="7.500" fill="none" stroke-linecap="round"/><path d="M${x} ${y} C${x - 4} ${y - h * 0.4} ${x + 5} ${y - h * 0.7} ${x} ${y - h}" stroke="#eef6da" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M${x} ${y - h} C${x - 16} ${y - h - 4} ${x - 14} ${y - h - 16} ${x - 2} ${y - h - 6} C${x + 10} ${y - h - 18} ${x + 16} ${y - h - 4} ${x} ${y - h}Z" fill="#9fd48d" ${pen(2)}/>`;
+  const standRuler = (x, y, h) => `<rect x="${x - 10}" y="${y - h}" width="20" height="${h}" rx="3" fill="${YELLOW}" ${pen(2.4)}/>${Array.from({ length: Math.floor(h / 9) }, (_, i) => `<path d="M${x - 10} ${y - 6 - i * 9} h${i % 2 ? 6 : 11}" ${pen(1.8)}/>`).join("")}`;
+  const vinegarOf = (x, y, s, turn) => at(x, y, s, `<path d="M-7 -40 H7 V-24 C9 -16 20 -14 20 0 V36 Q20 42 14 42 H-14 Q-20 42 -20 36 V0 C-20 -14 -9 -16 -7 -24Z" fill="#eef7fb" ${pen(2.8)}/><path d="M-18 2 H18 V35 Q18 40 13 40 H-13 Q-18 40 -18 35Z" fill="#fbf3cf"/><rect x="-15" y="10" width="30" height="20" rx="3" fill="#fff" ${pen(1.8)}/>${label("醋", 0, 26, 15, "#4a3a2e")}`, turn);
+  const powderSpoon = (x, y, s) => at(x, y, s, `<path d="M10 0 H46" ${pen(6)}/><path d="M-18 -4 H14 Q12 10 -2 10 Q-16 10 -18 -4Z" fill="#dfe5ec" ${pen(2.6)}/><path d="M-15 -4 Q-2 -22 11 -4Z" fill="#fff" ${pen(2)}/>`);
+  const froth = (x, y, s) => at(x, y, s, [[-26, 0, 11], [-10, -8, 13], [8, -4, 12], [25, 1, 11], [-18, -20, 9], [0, -24, 11], [18, -18, 9], [6, -40, 7], [-10, -42, 5], [22, -38, 5]].map(([a, b, r]) => `<circle cx="${a}" cy="${b}" r="${r}" fill="#fff" stroke="#8fc9ee" stroke-width="2.4"/>`).join(""));
+  // The stick under a big stone, over a small one; at: where the hand presses, 0 at its end.
+  const leverOf = (x, y, s, hand, up) => at(x, y, s, `<path d="M-90 40 H90" ${pen(3)}/><path d="M14 40 L26 22 L38 40Z" fill="#f6964b" ${pen(2.6)}/>${up ? twice("M-80 35 L78 9", WOOD, 11, 6.5) : twice("M-80 -8 L78 35", WOOD, 11, 6.5)}${at(62, up ? -14 : 8, 1, `<path d="M-26 22 C-32 -4 -14 -26 4 -26 C24 -26 32 -4 26 22 Q0 28 -26 22Z" fill="#b9bec8" ${pen(2.8)}/>`)}${hand === undefined ? "" : at(hand, up ? 10 : round(-26 + (hand + 80) * 0.27), 1, `<g transform="rotate(180)">${pic("hand", 0, 0, 56)}</g>`) + arrow(hand, (up ? 10 : -26 + (hand + 80) * 0.27) - 54, hand, (up ? 10 : -26 + (hand + 80) * 0.27) - 30, 5)}`);
+  // A hill with a road straight up or winding round.
+  const hill = (x, y, s, road) => at(x, y, s, `<path d="M-84 58 Q-40 40 -26 -20 Q0 -66 26 -20 Q40 40 84 58Z" fill="#9fd48d" ${pen(3)}/>${road === "winding" ? twice("M-54 52 C10 56 56 46 40 32 C20 18 -40 26 -34 8 C-26 -8 26 4 22 -12 C16 -24 -8 -18 -4 -34", "#e6d3b3", 13, 9) : road === "straight" ? twice("M0 56 V-34", "#e6d3b3", 13, 9) : ""}`);
+  // Bricks laid across each other, or one straight above the other.
+  function bricksOf(x, y, s, across, apart) {
+    let out = "";
+    for (let r = 0; r < 3; r += 1) {
+      const spots = across && r % 2 ? [[-63, 21], [-42, 42], [0, 42], [42, 21]] : [[-63, 42], [-21, 42], [21, 42]];
+      spots.forEach(([left, wide], c) => {
+        const push = apart ? (c < 2 ? -7 : 7) : 0;
+        const mark = r === 2 ? c === 1 : r === 1 && (across ? c === 1 || c === 2 : c === 1);
+        out += `<rect x="${left + push}" y="${21 - r * 24}" width="${wide}" height="24" rx="2" fill="${mark ? (r === 2 ? RED : "#f9c86b") : "#eab69c"}" ${pen(2.6)}/>`;
+      });
+    }
+    return at(x, y, s, out);
+  }
+  // The tall tower with the golden ball hanging near its top.
+  const tower = (x, y, s, turn, ball) => at(x, y, s, `<path d="M-3 -70 V-86 M3 -70 V-86 M0 -70 V-92" ${pen(2)}/><path d="M-10 -58 L-7 -72 H7 L10 -58Z" fill="#8cc7bd" ${pen(2.4)}/>${[0, 1, 2, 3, 4].map((i) => `<path d="M${-14 - (i === 4 ? 2 : 0)} ${-34 + i * 24} L-19 ${-58 + i * 24} H19 L${14 + (i === 4 ? 2 : 0)} ${-34 + i * 24}Z" fill="#8cc7bd" ${pen(2.4)}/>`).join("")}<path d="M-18 62 L-26 80 H26 L18 62Z" fill="#8cc7bd" ${pen(2.4)}/>${ball ? `<rect x="-13" y="-55" width="26" height="42" rx="4" fill="#fff6e6" ${pen(2)}/><path d="M-7 -55 V-32 M7 -55 V-32" ${pen(1.8)}/><circle cy="-28" r="10" fill="${GOLD}" ${pen(2.2)}/>` : ""}`, turn);
+  const goldBall = (x, y, s) => at(x, y, s, `<path d="M-18 -60 V-14 M18 -60 V-14 M-6 -60 V-22 M6 -60 V-22" ${pen(2.6)}/><circle r="28" fill="${GOLD}" ${pen(3)}/><path d="M-26 -10 H26 M-28 2 H28 M-24 14 H24" stroke="#d99a1a" stroke-width="2.6"/><path d="M-14 -16 q4 -5 10 -6" stroke="#fff6cf" stroke-width="5" stroke-linecap="round" fill="none"/>`);
+  // A foot in a shoe with the sock over it, or the sock inside.
+  const footOf = (x, y, s, how) => at(x, y, s, how === "over"
+    ? `<path d="M-18 -4 H18 C24 10 54 6 60 28 V36 H-22 Q-26 12 -18 -4Z" fill="#5b9fe0" ${pen(3)}/><path d="M-24 35 H61 V41 Q61 47 54 47 H-17 Q-24 47 -24 41Z" fill="#fff" ${pen(2.8)}/><path d="M-15 -54 H17 V-2 C22 8 36 6 42 14 L36 34 H-22 Q-24 12 -17 -2Z" fill="#f7a1bd" ${pen(3)}/><path d="M-15 -40 H17 M-15 -26 H17 M-16 -12 H17" stroke="#fff" stroke-width="6"/>`
+    : `<path d="M-14 -54 H16 V4 H-16Z" fill="#f7a1bd" ${pen(3)}/><path d="M-14 -40 H16 M-14 -26 H16" stroke="#fff" stroke-width="6"/><path d="M-18 -8 H18 C22 8 50 8 54 26 V34 H-20 Q-24 10 -18 -8Z" fill="#5b9fe0" ${pen(3)}/><path d="M-22 34 H55 V40 Q55 45 49 45 H-16 Q-22 45 -22 40Z" fill="#fff" ${pen(2.8)}/><path d="M18 2 l10 -4 M26 9 l10 -5" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`);
+  // A battery, a wire and a small bulb: joined in a loop, cut, or without the battery.
+  function loopOf(x, y, s, how) {
+    const lit = how === "loop";
+    const wire = `M-12 -44 C-46 -44 -44 0 -42 26 C-42 50 -34 56 -26 56 ${how === "cut" ? "M12 -44 C40 -44 46 -26 45 -12 M43 18 C43 48 36 56 26 56" : "M12 -44 C46 -44 44 0 42 26 C42 50 34 56 26 56"}`;
+    return at(x, y, s, `${lit ? `<circle cy="-66" r="36" fill="#ffe27a" opacity=".55"/>` : ""}<path d="${wire}" stroke="${LINE}" stroke-width="8" fill="none" stroke-linecap="round"/><path d="${wire}" stroke="#e8745a" stroke-width="4" fill="none" stroke-linecap="round"/><circle cy="-70" r="20" fill="${lit ? "#ffe27a" : "#eef1f5"}" ${pen(2.8)}/><path d="M-6 -56 L-4 -72 L0 -64 L4 -72 L6 -56" ${pen(2)} fill="none"/><rect x="-11" y="-53" width="22" height="16" rx="3" fill="#8d99a8" ${pen(2.6)}/>`
+      + (how === "none" ? `<rect x="-26" y="43" width="52" height="26" rx="5" fill="none" stroke="${GOLD}" stroke-width="2.6" stroke-dasharray="6 5"/>` : `<rect x="-26" y="43" width="46" height="26" rx="5" fill="#4a4a55" ${pen(2.6)}/><rect x="-10" y="43" width="30" height="26" fill="${GOLD}"/><rect x="20" y="49" width="7" height="14" rx="2" fill="#c9d3dd" ${pen(2)}/><path d="M9 50 L0 58 H8 L3 65" ${pen(2)} fill="none"/>`)
+      + (lit ? [[-30, -92], [0, -104], [30, -92]].map(([a, b]) => `<path d="M${a} ${b} l${a * 0.22} -8" stroke="${GOLD}" stroke-width="4.500" stroke-linecap="round"/>`).join("") : ""));
+  }
+  const burr = (x, y, s) => at(x, y, s, `${Array.from({ length: 14 }, (_, i) => `<g transform="rotate(${round((360 / 14) * i)})"><path d="M0 -20 V-34 q0 -6 6 -5" stroke="${LINE}" stroke-width="3" fill="none" stroke-linecap="round"/></g>`).join("")}<circle r="22" fill="#a98a4f" ${pen(2.8)}/>${[[-9, -8], [3, -11], [11, -1], [-3, 1], [-12, 5], [5, 10], [-3, 13]].map(([a, b]) => `<path d="M${a - 3} ${b} l3 -4 l3 4" stroke="#7d6334" stroke-width="2.4" fill="none" stroke-linecap="round"/>`).join("")}`);
+  const strapShoe = (x, y, s, open) => at(x, y, s, `<path d="M-44 -24 H-6 C0 -4 40 -6 46 18 V26 H-48 Q-52 0 -44 -24Z" fill="#9fd48d" ${pen(3)}/><path d="M-50 26 H48 V32 Q48 38 41 38 H-43 Q-50 38 -50 32Z" fill="#fff" ${pen(2.8)}/>${open ? `<path d="M-14 6 L2 -14 L22 -4 L8 14Z" fill="#4a4a55" ${pen(2)}/><path d="M-6 4 l3 -5 M1 2 l3 -5 M6 8 l3 -5 M8 -2 l3 -5" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M-2 -18 C6 -46 24 -52 38 -48 L42 -34 C30 -36 20 -30 16 -8Z" fill="${RED}" ${pen(2.8)}/>` : `<path d="M-16 6 L2 -18 L26 -6 L10 16Z" fill="${RED}" ${pen(2.8)}/>`}`);
+  // The fast train with the long beak of a nose, seen from the side.
+  const beakTrain = (x, y, s) => at(x, y, s, `<path d="M-90 -24 H-34 C-8 -24 22 6 96 18 Q104 21 96 25 L70 28 H-90Z" fill="#cfd8e6" ${pen(3)}/><path d="M-90 6 H18 Q50 14 94 21 L70 24 H-90Z" fill="#3f5fae"/><path d="M-28 -17 C-12 -15 0 -7 8 1 H-24Z" fill="#4a4a55" ${pen(2)}/>${[-84, -66, -48].map((a) => `<rect x="${a}" y="-14" width="14" height="12" rx="3" fill="#4a4a55"/>`).join("")}<path d="M-90 28 H78" ${pen(3)}/>`);
+  const longBars = (x, y, s) => at(x, y, s, [118, 102, 86, 70, 54].map((w, i) => at(0, -40 + i * 20, 1, `<rect x="${-w / 2}" y="-8" width="${w}" height="16" rx="4" fill="${[RED, "#f6964b", YELLOW, "#9fd48d", "#8fc3ea"][i]}" ${pen(2.4)}/><circle cx="${-w / 2 + 7}" r="2.200" fill="${LINE}"/><circle cx="${w / 2 - 7}" r="2.200" fill="${LINE}"/>`)).join(""));
+  const oneBar = (x, y, w, fill) => `<rect x="${x - w / 2}" y="${y - 15}" width="${w}" height="30" rx="5" fill="${fill}" ${pen(3)}/><circle cx="${x - w / 2 + 10}" cy="${y}" r="3" fill="${LINE}"/><circle cx="${x + w / 2 - 10}" cy="${y}" r="3" fill="${LINE}"/>`;
+  const mallet = (x, y, s, turn) => at(x, y, s, twice("M8 -8 L44 -44", WOOD, 8, 4.4) + `<circle r="11" fill="#5b9fe0" ${pen(2.6)}/>`, turn);
+  const noteOf = (x, y, s, fill) => at(x, y, s, `<path d="M4 8 V-20 L18 -16 V-6 L8 -9" fill="none" stroke="${fill || "#5b9fe0"}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="-2" cy="9" rx="7" ry="5.500" fill="${fill || "#5b9fe0"}"/>`);
+  const tumbler = (x, y, s, water) => at(x, y, s, `${water ? `<path d="M${-25 - water * 0.06} ${50 - water} H${25 + water * 0.06} L24 46 a5 5 0 0 1 -5 5 H-19 a5 5 0 0 1 -5 -5Z" fill="#8fc9ee"/><path d="M${-26 - water * 0.06} ${50 - water} H${26 + water * 0.06}" stroke="#5aa9dc" stroke-width="3"/>` : ""}<path d="M-32 -54 L-25 46 a7 7 0 0 0 7 6 H18 a7 7 0 0 0 7 -6 L32 -54Z" fill="#cfe8f7" fill-opacity=".35" ${pen(3.2)}/><path d="M-22 -40 L-19 -16" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`);
+  const lineAt = (x, y, h) => `<path d="M${x} ${y} V${y + h}" stroke="#fff" stroke-width="7"/><path d="M${x} ${y} V${y + h}" stroke="${RED}" stroke-width="7" stroke-dasharray="8 8"/>`;
+  const sidecar = (x, y, w, blue) => (blue ? at(x, y, w / 100, `<path d="M-46 6 C-46 -8 -34 -10 -26 -12 L-14 -28 H16 L30 -12 C42 -10 46 -4 46 8 V18 H-46Z" fill="#6bb3e0" ${pen(3)}/><path d="M-10 -22 H0 V-11 H-18Z M6 -22 H13 L22 -11 H6Z" fill="#e2f3fb" ${pen(2)}/><circle cx="-24" cy="19" r="10" fill="#4a4a55" ${pen(2.6)}/><circle cx="24" cy="19" r="10" fill="#4a4a55" ${pen(2.6)}/>`) : at(x, y, w / 100, `<path d="M-46 6 C-46 -8 -34 -10 -26 -12 L-14 -28 H16 L30 -12 C42 -10 46 -4 46 8 V18 H-46Z" fill="${RED}" ${pen(3)}/><path d="M-10 -22 H0 V-11 H-18Z M6 -22 H13 L22 -11 H6Z" fill="#e2f3fb" ${pen(2)}/><circle cx="-24" cy="19" r="10" fill="#4a4a55" ${pen(2.6)}/><circle cx="24" cy="19" r="10" fill="#4a4a55" ${pen(2.6)}/>`));
+  // The same flower in a pot, in the sun, or shut in a dark box; faded after some days.
+  const potOf = (x, y, s, tired) => at(x, y, s, `${tired ? `<path d="M0 6 C0 -14 6 -26 20 -22" ${pen(4)} fill="none"/><circle cx="23" cy="-15" r="9" fill="#d9b98a" ${pen(2)}/>` : `<path d="M0 6 V-26" stroke="#6fae5c" stroke-width="5" stroke-linecap="round"/><path d="M0 -6 q-16 -2 -18 -14 q16 0 18 14 M0 -2 q16 -2 18 -14 q-16 0 -18 14" fill="#9fd48d" ${pen(2)}/>${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-45" rx="6.500" ry="8.500" fill="#f7a1bd" ${pen(1.8)} transform="rotate(${a} 0 -35)"/>`).join("")}<circle cy="-35" r="6" fill="${YELLOW}" ${pen(1.8)}/>`}<path d="M-18 6 H18 L13 32 H-13Z" fill="${CLAY}" ${pen(2.6)}/><rect x="-21" y="2" width="42" height="9" rx="3" fill="${CLAY}" ${pen(2.6)}/>`);
+  const inDark = (x, y, s) => at(x, y, s, `<rect x="-27" y="-54" width="54" height="92" rx="4" fill="#5f6b86" ${pen(2.8)}/><path d="M-27 -54 L-19 -62 H35 L27 -54 M35 -62 V30 L27 38" fill="#46506a" ${pen(2.4)}/>`);
+  const shaded = (x, y, s) => inDark(x, y, s) + potOf(x, y + 2 * s, s * 0.84) + at(x, y, s, `<rect x="-27" y="-54" width="54" height="92" rx="4" fill="#2f3850" opacity=".62"/><rect x="-27" y="-54" width="54" height="92" rx="4" fill="none" ${pen(2.8)}/>`);
+  const sunny = (x, y, s) => sunBall(x + 16 * s, y - 62 * s, 10 * s) + potOf(x, y + 4 * s, s * 0.84);
+  const GRAINS = [[-38, -4], [-22, 6], [-10, -8], [4, 4], [16, -6], [30, 5], [42, -3], [-30, 10], [-4, 12], [22, 12], [-16, -2], [10, -11], [36, -9], [-46, 4]];
+  const pepperIn = (x, y, s, away) => at(x, y, s, `<ellipse rx="66" ry="30" fill="#fff" ${pen(3)}/><ellipse rx="57" ry="23" fill="#bfe3f8"/>${GRAINS.map(([a, b], i) => { const t = (Math.PI * 2 * i) / GRAINS.length; const [p, q] = away ? [round(50 * Math.cos(t)), round(18 * Math.sin(t))] : [a, b]; return `<ellipse cx="${p}" cy="${q}" rx="3" ry="2.200" fill="#4a4a55"/>`; }).join("")}`);
+  const soapDrop = (x, y, s) => at(x, y, s, `<g transform="translate(26 -44) rotate(-128)"><path d="M-13 -14 H13 V26 Q13 32 7 32 H-7 Q-13 32 -13 26Z" fill="#9fd48d" ${pen(2.6)}/><rect x="-9" y="-2" width="18" height="18" rx="3" fill="#fff"/><path d="M-6 -14 V-22 H-3 V-28 H3 V-22 H6 V-14Z" fill="${YELLOW}" ${pen(2.2)}/></g><path d="M0 -14 q-7 10 0 14 q7 -4 0 -14Z" fill="#7cc06a" ${pen(1.8)}/>`);
+
+  Object.assign(ART, {
+    bottlebase: {
+      guess: { wide: () => bottleOf(0, 20, 1, "wide"), slim: () => bottleOf(0, 20, 1, "slim"), point: () => bottleOf(0, 20, 1, "point") },
+      reveal: () => room(118) + bottleOf(92, 72, 0.78, "wide") + move("ex-pop", tick(134, 34, 1.1), 0.6) + move("ex-show", bottleOf(170, 108, 0.62, "slim", 90), 0.3) + move("ex-show", bottleOf(278, 97, 0.58, "point", 76), 0.3),
+    },
+    wheelshape: {
+      stage: () => `<rect x="-400" y="262" width="1200" height="200" fill="#cfd6de"/><path d="M-400 262 H800" ${pen(2.6)}/>` + cartOf(178, 224, 1.05) + [152, 204].map((x) => ask(x, 246, 1.1)).join("") + arrow(262, 226, 318, 226, 6),
+      guess: { round: () => wheelOf(0, 0, 38, "round"), square: () => wheelOf(0, 0, 36, "square"), tri: () => wheelOf(0, 4, 38, "tri") },
+      reveal: () => `<rect x="-400" y="124" width="1200" height="200" fill="#cfd6de"/><path d="M-400 124 H800" ${pen(2.6)}/>` + move("ex-slide", cartOf(98, 87, 1.12, "round"), 0.2, -70) + tick(98, 18, 0) + arrow(156, 90, 186, 90, 5) + move("ex-show", cartOf(270, 88, 0.86, "square", -9) + bang(316, 118, 0.9), 0.9),
+    },
+    tentroof: {
+      stage: () => wash("#dbe8f2") + `<rect x="-400" y="270" width="1200" height="100" fill="#b9d8a6"/>` + shelter(187, 224, 1.05, `<path d="M-54 -4 L0 -36 L54 -4 L46 6 L0 -20 L-46 6Z" fill="#fff6e6" stroke="${GOLD}" stroke-width="3" stroke-dasharray="7 5"/>`) + ask(187, 178, 1.3) + rainOn(90, 206) + rainOn(292, 206),
+      guess: Object.assign({}, ...Object.keys(ROOFS).map((name) => ({ [name]: () => (name === "tissue" ? pic("toilet-paper", 0, 0, 104) : name === "net" ? pic("net", 0, 0, 104) : `<path d="M-42 -30 Q-20 -40 0 -30 T42 -30 V34 Q20 24 0 34 T-42 34Z" fill="#6bb3e0" ${pen(3)}/><path d="M-30 -18 Q-18 -24 -8 -20 M-30 -4 Q-24 -8 -18 -7" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/>` + drops([[8, -4], [22, 8], [2, 18]])) }))),
+      reveal: () => wash("#dbe8f2") + `<rect x="-400" y="126" width="1200" height="100" fill="#b9d8a6"/>` + move("ex-pop", shelter(94, 82, 1, ROOFS.plastic), 0.2) + move("ex-slide", drops([[34, 66], [28, 92], [154, 66], [160, 92], [70, 36], [94, 26], [120, 36]]), 0.4, 0, -24) + move("ex-show", shelter(220, 88, 0.76, ROOFS.tissue, true) + shelter(312, 88, 0.76, ROOFS.net, true), 1),
+    },
+    dimtorch: {
+      stage: () => wash("#6d7694") + torchOf(56, 214, 76, 0.9) + arrow(164, 214, 188, 214, 5) + torchOf(232, 214, 76, 0.2),
+      guess: { power: () => powerOf(0, 2, 1.15, 1), water: () => pic("water-bottle", 0, 0, 104), air: () => at(0, 0, 1, `<circle r="40" fill="#4a4a55" ${pen(3)}/><circle r="24" fill="#dfe5ec" ${pen(2.6)}/><circle r="7" fill="#8d99a8" ${pen(2)}/><path d="M0 -24 V-8 M0 24 V8 M-24 0 H-8 M24 0 H8" ${pen(2.6)}/>`) },
+      reveal: () => powerOf(60, 80, 0.92, 1) + move("ex-show", arrow(100, 82, 122, 82), 0.4) + move("ex-pop", pic("mom", 164, 76, 72), 0.6) + move("ex-pop", powerOf(214, 82, 0.86, 3), 0.9) + move("ex-show", `<rect x="246" y="10" width="106" height="130" rx="14" fill="#6d7694"/>` + torchOf(274, 88, 58, 0.9), 1.4),
+    },
+    vacuumbot: {
+      stage: () => room(262) + sweeper(150, 245, 1.3) + arrow(206, 226, 246, 226, 6) + wallAt(280, 150, 262) + [[92, 254], [76, 250], [106, 257]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="2.400" fill="#b9a58a"/>`).join(""),
+      guess: {
+        turn: () => room(46) + wallAt(26, -30, 46) + sweeper(-14, 32, 0.8) + `<path d="M10 2 C10 -26 -14 -28 -30 -26" stroke="${GOLD}" stroke-width="5" fill="none" stroke-linecap="round"/>` + arrow(-28, -26, -40, -25, 5),
+        climb: () => room(46) + wallAt(22, -58, 46) + sweeper(4, -8, 0.72, -90) + arrow(-24, 14, -24, -24, 5),
+        push: () => room(46) + sweeper(-22, 32, 0.74) + at(28, 30, 0.84, wallAt(-13, -66, 8), 66) + bang(12, 6, 0.9),
+      },
+      reveal: () => room(122) + wallAt(300, 24, 122) + move("ex-slide", sweeper(246, 106, 1.05), 0.2, -60) + move("ex-wave", `<path d="M284 78 q8 10 0 20 M292 72 q12 16 0 32" stroke="${GOLD}" stroke-width="4" fill="none" stroke-linecap="round"/>`, 0.8) + move("ex-show", `<path d="M232 66 C232 34 180 34 150 38" stroke="${GOLD}" stroke-width="6" fill="none" stroke-linecap="round"/>` + arrow(156, 38, 142, 39, 6), 1.1) + move("ex-slide", sweeper(92, 106, 1.05), 1.4, 60),
+    },
+    hammer: {
+      stage: () => nailIn(150, 236, 1.5, 40) + question(262, 172, 70, 74),
+      guess: { hammer: () => pic("hammer", 0, 0, 106), scissors: () => pic("scissors", 0, 0, 104), brush: () => pic("toothbrush", 0, 0, 104) },
+      reveal: () => pic("dad", 76, 70, 96) + nailIn(210, 116, 1, 6) + move("ex-slide", pic("hammer", 232, 72, 96), 0.2, 24, -46) + move("ex-pop", bang(196, 96, 1.1), 0.9) + tick(318, 74, 1.4),
+    },
+    crane: {
+      stage: () => `<rect x="-400" y="274" width="1200" height="100" fill="#e6d3b3"/>` + tallHouse(286, 214, 1.05) + beam(96, 258, 1.4) + `<path d="M150 254 C196 250 220 220 230 178" stroke="${GOLD}" stroke-width="5" stroke-dasharray="2 11" stroke-linecap="round" fill="none"/>` + ask(180, 190, 1.9),
+      guess: { crane: () => pic("construction-crane", 0, 0, 108), bike: () => pic("bicycle", 0, 0, 106), slide: () => pic("slide", 0, 0, 104) },
+      reveal: () => `<rect x="-400" y="136" width="1200" height="100" fill="#e6d3b3"/>` + tallHouse(284, 90, 0.8) + `<path d="M94 136 V26 M112 136 V26 M94 116 L112 98 M94 98 L112 80 M94 80 L112 62 M94 62 L112 44" ${pen(3.4)}/><path d="M62 24 H314 M62 24 L103 6 L314 24" ${pen(3.4)} fill="none"/><rect x="56" y="24" width="26" height="22" fill="#8d99a8" ${pen(2.6)}/><rect x="90" y="24" width="26" height="22" rx="3" fill="${YELLOW}" ${pen(2.6)}/>` + `<svg x="150" y="26" width="100" height="120" viewBox="150 26 100 120">${move("ex-slide", `<path d="M198 -80 V44" ${pen(2.4)}/>` + beam(198, 52, 1), 0.3, 0, 74)}</svg>`,
+    },
+    orangemix: {
+      stage: () => paint(76, 214, YELLOW, 32) + plus(136, 214) + paint(188, 214, RED, 32) + same(250, 214, 0.9) + ask(306, 214, 2.4),
+      guess: { orange: () => paint(-3, 0, "#f6964b", 34), purple: () => paint(-3, 0, "#9b7fd0", 34), blue: () => paint(-3, 0, "#5b9fe0", 34) },
+      reveal: () => paint(60, 76, YELLOW, 27) + move("ex-show", plus(110, 76), 0.3) + move("ex-pop", paint(156, 76, RED, 27), 0.5) + move("ex-show", arrow(200, 76, 220, 76), 1) + move("ex-pop", paint(262, 76, "#f6964b", 31), 1.4) + move("ex-pop", orange(326, 78, 20), 1.8),
+    },
+    handshadow: {
+      stage: () => wash("#59607c") + `<rect x="230" y="146" width="112" height="124" rx="6" fill="#7d86a5"/>` + birdHands(158, 212, 0.86, SKIN, true) + ask(286, 206, 2.2) + question(30, 176, 56, 68),
+      guess: { lamp: () => pic("desk-lamp", 0, 0, 104), tap: () => pic("faucet", 0, 0, 104), radio: () => pic("radio", 0, 0, 102) },
+      reveal: () => wash("#59607c") + `<path d="M76 74 L346 6 V146Z" fill="#fff3b8" opacity=".5"/><rect x="246" y="12" width="104" height="126" rx="6" fill="#fff3d6"/>` + pic("desk-lamp", 56, 82, 80) + birdHands(158, 76, 0.72, SKIN, true) + move("ex-bigger", birdHands(298, 80, 0.74, "#6c6a78"), 0.4),
+    },
+    shaker: {
+      stage: () => tinOf(180, 218, 1.35) + sounds(180, 214, 1.5) + ask(180, 226, 1.8),
+      guess: { beans: () => pic("red-beans", 0, 0, 106), cotton: () => pic("cotton", 0, 0, 104), feather: () => pic("feather", 0, 0, 104) },
+      reveal: () => `<g class="ex-shake">${tinOf(110, 80, 1.24, beansIn(16))}</g>` + move("ex-wave", sounds(110, 76, 1.5), 0.2) + move("ex-show", tinOf(268, 86, 0.9, `<path d="M-20 18 a9 9 0 0 1 8 -13 a10 10 0 0 1 18 -2 a9 9 0 0 1 13 9 a8 8 0 0 1 -5 13 H-14 a8 8 0 0 1 -6 -7Z" fill="#fff" ${pen(2)}/>`) + label("z", 312, 46, 20, "#8d99a8") + label("z", 326, 32, 14, "#8d99a8"), 1.1),
+    },
+    mysterywater: {
+      stage: () => table(214, 246, 170) + cupOf(214, 207, 1) + child("me", 92, 200, 1.25, { mood: "calm" }) + ask(268, 190, 1.8),
+      guess: {
+        ask: () => pic("mom", 20, 8, 84) + child("me", -32, 16, 0.76, { r: [20, 8] }) + says(-20, -44, 54, 38, cupOf(0, 0, 0.36), -1),
+        drink: () => child("me", 0, -14, 1.24, { mood: "calm", r: [22, 24] }) + cupOf(18, 8, 0.6),
+        pour: () => at(14, -28, 1, cupOf(0, 0, 0.8), -112) + drops([[-14, -4], [-20, 10], [-10, 14]]).replace(/fill="#[0-9a-f]+"/g, `fill="#b5d79c"`) + at(-10, 38, 1, pic("hand", 0, 0, 72), -84),
+      },
+      reveal: () => cupOf(66, 78, 1.05) + move("ex-show", no(66, 74, 50), 0.4) + move("ex-show", arrow(130, 78, 156, 78), 0.8) + move("ex-pop", child("me", 200, 62, 1.1, { mood: "smile", r: [22, 16] }) + pic("mom", 286, 72, 104), 1),
+    },
+    triframe: {
+      guess: { tri: () => frameOf(0, 4, 1.06, "tri"), square: () => frameOf(0, 4, 1.06, "square"), five: () => frameOf(0, 4, 1.04, "five") },
+      reveal: () => frameOf(92, 82, 1.1, "tri") + pushHand(38, 64, 0.95) + move("ex-pop", tick(132, 40, 1.2), 0.7) + move("ex-show", frameOf(196, 86, 0.8, "square", true) + frameOf(296, 86, 0.8, "five", true), 0.4) + move("ex-show", arrow(164, 26, 186, 26, 5) + arrow(258, 26, 280, 26, 5), 0.3),
+    },
+    foldbridge: {
+      stage: () => paperBridge(187, 224, 1.2) + `<path d="M134 224 H240" stroke="${GOLD}" stroke-width="4" stroke-dasharray="8 7"/>` + ask(187, 246, 1.6) + pic("car", 187, 184, 62),
+      guess: { fold: () => paperBridge(0, 4, 1.02, "fold"), flat: () => paperBridge(0, 4, 1.02, "flat") },
+      reveal: () => paperBridge(100, 80, 0.94, "fold") + move("ex-slide", pic("car", 104, 44, 46), 0.3, 0, -40) + move("ex-pop", tick(100, 112, 1), 1) + move("ex-show", paperBridge(275, 80, 0.94, "sag") + pic("car", 277, 88, 36), 0.9),
+    },
+    flagup: {
+      stage: () => wash("#e3f3fd") + ground(276) + poleOf(190, 212, 1.02, 8) + child("me", 238, 214, 1, { mood: "happy", l: [-34, 22] }) + arrow(286, 206, 286, 254, 6),
+      guess: { up: () => wash("#e3f3fd") + ground(60) + poleOf(22, 0, 0.94, -54) + arrow(-54, 30, -54, -26, 7), down: () => wash("#e3f3fd") + ground(60) + poleOf(22, 0, 0.94, 22) + arrow(-54, -44, -54, 14, 7) },
+      reveal: () => wash("#e3f3fd") + ground(138) + poleOf(128, 78, 1.02, 200) + move("ex-slide", at(128, 78, 1.02, `<path d="M-12 -54 H-62 L-52 -37 L-62 -20 H-12Z" fill="#7cc06a" ${pen(2.8)}/>` + heart(-32, -37, 0.8)), 0.4, 0, 72) + arrow(166, 74, 166, 112, 5) + at(276, 74, 1, `<circle r="50" fill="#fff" ${pen(3)}/><circle cy="-8" r="24" fill="${GOLD}" ${pen(3)}/><circle cy="-8" r="6" fill="#fff" ${pen(2)}/><path d="M-27 40 V-8 A27 27 0 0 1 27 -8 V40" ${pen(4)} fill="none"/>`) + move("ex-show", arrow(303, 78, 303, 104, 5) + arrow(249, 104, 249, 78, 5), 0.9),
+    },
+    rubberprop: {
+      stage: () => bandPlane(176, 214, 1.35) + ask(296, 172, 2),
+      guess: { spin: () => bandPlane(-6, 0, 0.92, true), still: () => bandPlane(-6, 0, 0.92, "slack") },
+      reveal: () => bandPlane(152, 80, 1.45, true) + move("ex-wave", dash(296, 80, 1, 1.5), 0),
+    },
+    bigchute: {
+      guess: { big: () => bearChute(0, -18, 46), small: () => bearChute(0, -18, 24), hole: () => bearChute(0, -18, 46, true) },
+      reveal: () => wash("#e3f3fd") + ground(140) + move("ex-slide", bearChute(84, 58, 46), 0.2, 0, -20) + move("ex-slide", at(212, 62, 0.92, bearChute(0, 0, 24)), 0.2, 0, -90) + move("ex-slide", at(306, 62, 0.92, bearChute(0, 0, 44, true)), 0.2, 0, -90) + arrow(152, 62, 152, 80, 4) + arrow(250, 34, 250, 96, 5),
+    },
+    wrapglass: {
+      stage: () => glassCup(96, 216, 1.3) + arrow(148, 216, 178, 216, 6) + pic("cardboard-box", 262, 212, 132) + ask(324, 162, 1.6),
+      guess: { bubble: () => wrapOf(0, 0, 0.98, "bubble"), paper: () => wrapOf(0, 0, 0.98, "paper"), bag: () => wrapOf(0, 0, 0.98, "bag") },
+      reveal: () => wrapOf(88, 76, 1.05, "bubble") + move("ex-pop", tick(158, 46, 0.9), 0.5) + move("ex-show", arrow(146, 80, 170, 80), 0.6) + move("ex-pop", pic("mail-carrier", 238, 74, 104), 0.8) + move("ex-pop", glassCup(320, 80, 0.94) + `<path d="M344 40 l6 -8 M350 52 l9 -3" stroke="${GOLD}" stroke-width="4" stroke-linecap="round"/>`, 1.3),
+    },
+    robotplant: {
+      guess: Object.assign({}, ...Object.keys(GARDEN).map((name) => ({ [name]: () => GARDEN[name]() }))),
+      reveal: () => ["dig", "seed", "cover", "water"].map((name, i) => move("ex-pop", at(58 + i * 86, 70, 0.72, `<svg x="-54" y="-68" width="108" height="136" viewBox="-54 -68 108 136">${GARDEN[name]()}</svg>`), i * 0.7) + (i < 3 ? move("ex-show", arrow(93 + i * 86, 134, 109 + i * 86, 134, 4), 0.4 + i * 0.7) : "")).join(""),
+    },
+    autodoor: {
+      stage: () => room(272) + doorAuto(214, 216, 1) + child("me", 84, 208, 1.15, { mood: "happy", run: true, r: [22, 26], l: [-20, 26] }) + arrow(116, 226, 140, 226, 5) + ask(310, 176, 2),
+      guess: {
+        sensor: () => `<rect x="-60" y="-52" width="120" height="20" fill="#8d99a8" ${pen(2.6)}/>` + at(0, -46, 1, `<rect x="-26" y="-13" width="52" height="24" rx="10" fill="#4a4a55" ${pen(2.8)}/><circle r="6.500" fill="${RED}"/>`) + seeing(0, -34, 94, 40) + child("me", 0, 14, 0.8, { mood: "happy" }),
+        wind: () => room(40) + at(14, 6, 0.62, doorAuto(0, 0, 1, true)) + windOf(-30, -30, 0.5),
+        tummy: () => room(46) + at(22, 10, 0.62, doorAuto(0, 0, 1)) + child("me", -30, 6, 0.8, { mood: "sad", l: [-8, 34], r: [8, 34] }) + loud(-12, 34, 1, 0.8),
+      },
+      reveal: () => room(134) + doorAuto(228, 80, 0.98, true) + move("ex-show", seeing(228, 32, 102, 66), 0.5) + move("ex-slide", child("me", 216, 66, 1.02, { mood: "happy" }), 0.2, -110) + move("ex-wave", `<path d="M212 14 q16 -12 32 0" stroke="${GOLD}" stroke-width="4" fill="none" stroke-linecap="round"/>`, 0.6),
+    },
+    barcode: {
+      stage: () => pic("shop-clerk", 78, 212, 112) + `<g transform="translate(356 0) scale(-1 1)">${scanner(178, 214, 1.3)}</g>` + `<path d="M210 208 L252 194 V236 L210 210Z" fill="${RED}" opacity=".22"/>` + at(290, 212, 1, `<rect x="-38" y="-54" width="78" height="106" rx="6" fill="#f9b25e" ${pen(3)}/><path d="M-38 -34 H40 M-38 34 H40" ${pen(2)}/>`) + question(258, 184, 66, 56),
+      guess: { code: () => codeOf(0, 0, 1.46), pic: () => paperOf(0, 0, 92, 84, pic("bear", 0, 0, 72)), color: () => `<rect x="-40" y="-46" width="80" height="92" rx="8" fill="#f9b25e" ${pen(3)}/><path d="M-40 -24 H40" ${pen(2)}/>` },
+      reveal: () => snackBox(86, 74, 1.28, codeOf(0, 30, 0.72)) + scanner(178, 104, 1.25) + move("ex-wave", `<path d="M148 100 L124 106" stroke="${RED}" stroke-width="6" stroke-linecap="round"/>`, 0) + move("ex-show", arrow(216, 80, 240, 80), 0.6) + move("ex-pop", `<rect x="256" y="30" width="92" height="74" rx="8" fill="#4a4a55" ${pen(3)}/><rect x="264" y="38" width="76" height="58" rx="4" fill="#e9f8ef"/>` + pic("cookie", 286, 66, 34) + label("30元", 320, 73, 15, "#4a3a2e") + `<path d="M302 104 v14 M284 120 h36" ${pen(4)}/>`, 0.8),
+    },
+    solar: {
+      stage: () => wash("#e3f3fd") + ground(272) + sunBall(74, 180, 22) + [[106, 190, 142, 202], [100, 206, 134, 224], [108, 172, 148, 180]].map((a) => arrow(...a, 4)).join("") + sunHouse(222, 222, 1.12) + ask(324, 190, 2),
+      guess: { power: () => at(0, 0, 1, `<path d="M8 -50 L-28 6 H-4 L-12 50 L30 -12 H4Z" fill="${YELLOW}" stroke="#e8894a" stroke-width="4" stroke-linejoin="round"/>`), water: () => pic("ice-cubes", 0, 0, 104), candy: () => pic("candy", 0, 0, 104) },
+      reveal: () => wash("#e3f3fd") + ground(134) + sunBall(56, 38, 20) + [[86, 48, 124, 60], [80, 64, 116, 82]].map((a, i) => move("ex-show", arrow(...a, 4), 0.2 + i * 0.2)).join("") + sunHouse(190, 82, 1.06) + move("ex-show", sunHouse(190, 82, 1.06, true), 0.9) + move("ex-pop", zap(268, 74, 1.3), 0.7) + move("ex-pop", pic("light-bulb", 320, 72, 76), 1.1),
+    },
+    windpower: {
+      stage: () => wash("#e3f3fd") + seaAt(256) + turbine(120, 214, 0.86) + turbine(212, 208, 0.98) + turbine(302, 214, 0.86) + windOf(50, 176, 0.42),
+      guess: { power: () => pic("light-bulb", 0, 0, 106), fish: () => pic("fish", 0, 16, 92) + `<path d="M-34 -42 H8 q14 0 10 -12 M-42 -26 H28 q12 0 12 10" stroke="#6bb3e0" stroke-width="5" fill="none" stroke-linecap="round"/>`, bird: () => at(0, 16, 0.8, turbine(0, 0, 0.9)) + pic("bird", 0, -26, 46) },
+      reveal: () => wash("#e3f3fd") + seaAt(120) + move("ex-gust", windOf(56, 54, 0.62), 0) + turbine(140, 74, 0.96, true) + move("ex-show", arrow(194, 76, 216, 76), 0.5) + move("ex-pop", zap(238, 76, 1.5), 0.7) + move("ex-show", arrow(258, 76, 276, 76), 1) + move("ex-pop", pic("house", 316, 76, 78) + sunBall(316, 26, 9), 1.2),
+    },
+    waxstar: {
+      stage: () => paperOf(116, 214, 132, 104, `<path d="${starPath(34)}" fill="#fdfdfd" stroke="#eceff3" stroke-width="3"/>` + at(38, 24, 1, `<rect x="-6" y="-22" width="13" height="40" rx="4" fill="#fff" ${pen(2.4)}/><path d="M-6 -22 L0 -34 L7 -22Z" fill="#fff" ${pen(2.4)}/>`, -136)) + arrow(198, 214, 226, 214, 6) + paint(294, 214, "#5fa8e6", 34) + at(322, 186, 1, twice("M-10 10 L16 -26", WOOD, 9, 5) + `<path d="M-6 4 L-20 22 L-2 12Z" fill="#5fa8e6" ${pen(2)}/>`),
+      guess: { show: () => paperOf(0, 0, 136, 104, BLUEWASH(130, 98) + `<path d="${starPath(36)}" fill="#fff"/>`), gone: () => paperOf(0, 0, 136, 104, BLUEWASH(130, 98)) },
+      reveal: () => paperOf(92, 76, 130, 106, `<path d="${starPath(34)}" fill="#fdfdfd" stroke="#eceff3" stroke-width="3"/>`) + move("ex-show", arrow(170, 78, 196, 78), 0.3) + paperOf(276, 76, 130, 106) + move("ex-show", at(276, 76, 1, BLUEWASH(124, 100) + `<path d="${starPath(36)}" fill="#fff"/>`), 0.7),
+    },
+    flipbook: {
+      stage: () => flipBook(116, 212, 1.05, flap(4, 2, 0.8, -26)) + flipBook(258, 212, 1.05, flap(4, 2, 0.8, 26)) + arrow(176, 176, 200, 176, 5) + ask(330, 160, 1.4),
+      guess: { move: () => flap(0, 6, 1.24, -30) + `<g opacity=".35">${flap(0, 6, 1.24, 22)}</g>` + dash(-74, -20, 1, 0.9) + `<path d="M58 -30 q12 14 2 30 M-52 38 q-8 -4 -10 -12" stroke="${GOLD}" stroke-width="4" fill="none" stroke-linecap="round"/>`, still: () => flipBook(-4, -2, 1.12, flap(4, 2, 0.84, 4)) },
+      reveal: () => [-26, -6, 24].map((w, i) => move("ex-show", paperOf(56 + i * 62, 76, 56, 56, flap(0, 2, 0.58, w)), i * 0.3)).join("") + move("ex-show", arrow(212, 76, 232, 76), 1) + move("ex-pop", flap(296, 80, 1.24, -28), 1.2) + move("ex-wave", `<g opacity=".4">${flap(296, 80, 1.24, 24)}</g>`, 1.4),
+    },
+    beanruler: {
+      stage: () => [[84, 26], [146, 48], [208, 74]].map(([x, h]) => sproutSt(x, 262, h) + at(x, 266, 1, `<path d="M-20 -2 H20 L15 16 H-15Z" fill="${CLAY}" ${pen(2.4)}/>`)).join("") + `<path d="M238 262 V178 M230 262 H246 M230 178 H246" ${pen(2.6)}/>` + question(268, 180, 72, 76),
+      guess: { ruler: () => pic("ruler", 0, 0, 106), scale: () => pic("bathroom-scale", 0, 0, 102), thermo: () => pic("thermometer", 0, 0, 104) },
+      reveal: () => [[70, 24], [164, 48], [260, 78]].map(([x, h], i) => move("ex-show", sproutSt(x, 122, h) + `<path d="M${x - 20} 122 H${x + 20} L${x + 15} 140 H${x - 15}Z" fill="${CLAY}" ${pen(2.4)}/>` + standRuler(x + 32, 122, 104) + `<path d="M${x + 4} ${122 - h} H${x + 42}" stroke="${RED}" stroke-width="3.400" stroke-linecap="round"/>`, i * 0.6)).join(""),
+    },
+    wrongguess: {
+      stage: () => child("me", 86, 204, 1.25, { mood: "worry" }) + says(150, 172, 66, 58, cupOf(0, 2, 0.6, "#5fa8e6"), -1, true) + label("≠", 218, 228, 44, "#d94a3d") + at(290, 212, 1, ``) + cupOf(290, 214, 1.15, "#f7a1bd"),
+      guess: {
+        again: () => child("me", -16, -4, 1, { mood: "happy", r: [24, 20] }) + pic("test-tube", 28, 20, 50) + `<path d="M8 -46 a16 16 0 1 1 -6 14" stroke="${GOLD}" stroke-width="5" fill="none" stroke-linecap="round"/>` + arrow(4, -40, 1, -30, 4),
+        angry: () => child("me", 0, -14, 1.2, { mood: "angry", l: [14, 30], r: [-14, 30] }) + pic("test-tube", -30, 48, 34),
+        lie: () => child("me", 4, 0, 1.08, { mood: "calm" }) + says(20, -46, 50, 34, tick(0, 0, 0.8), -1) + `<path d="M-40 -6 q-8 -6 0 -12 M-34 -20 q-6 -8 4 -10" stroke="#8fc9ee" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+      },
+      reveal: () => pic("scientist", 76, 74, 116) + move("ex-show", `<path d="M166 40 a34 34 0 1 1 -14 28" stroke="${GOLD}" stroke-width="7" fill="none" stroke-linecap="round"/>` + arrow(158, 52, 151, 70, 6), 0.4) + move("ex-pop", child("me", 246, 60, 1.14, { mood: "happy", r: [26, 20] }), 0.9) + move("ex-pop", pic("light-bulb", 320, 62, 74), 1.3),
+    },
+    fizz: {
+      stage: () => powderSpoon(76, 220, 1.3) + plus(158, 220) + vinegarOf(208, 214, 1.25) + same(258, 220, 0.8) + ask(312, 218, 2.2),
+      guess: { bubble: () => cupOf(0, 22, 1.05, "#dff1fb") + froth(0, -18, 1.02), ice: () => cupOf(0, 14, 1.15, "#d6eefb") + at(0, 18, 1, `<rect x="-19" y="-12" width="20" height="20" rx="4" fill="#fff" ${pen(2)}/><rect x="2" y="-4" width="17" height="17" rx="4" fill="#fff" ${pen(2)}/><rect x="-12" y="10" width="18" height="17" rx="4" fill="#fff" ${pen(2)}/>`), stone: () => cupOf(0, 14, 1.15, "#eef1f5") + stone(0, 32, 0.7) },
+      reveal: () => powderSpoon(44, 104, 0.9) + vinegarOf(108, 62, 0.94, 58) + cupOf(206, 98, 1.16, "#dff1fb") + move("ex-rise", froth(206, 60, 1.16), 0.6) + move("ex-wave", [[272, 44, 9], [294, 70, 6], [288, 26, 5], [312, 48, 11]].map(([a, b, r]) => `<circle cx="${a}" cy="${b}" r="${r}" fill="#fff" stroke="#8fc9ee" stroke-width="2.4"/>`).join(""), 1),
+    },
+    lever: {
+      stage: () => leverOf(190, 224, 1.28) + ask(120, 172, 1.8),
+      guess: { far: () => at(0, 10, 0.54, leverOf(0, 0, 1.06, -72)), mid: () => at(0, 10, 0.54, leverOf(0, 0, 1.06, -32)), near: () => at(0, 10, 0.54, leverOf(0, 0, 1.06, 8)) },
+      reveal: () => `<rect x="-400" y="130" width="1200" height="60" fill="#e6d3b3"/>` + move("ex-show", leverOf(180, 82, 1.2, -72, true), 0.2) + move("ex-show", arrow(296, 60, 296, 30, 6), 0.7),
+    },
+    hillroad: {
+      stage: () => wash("#e3f3fd") + hill(180, 226, 1.32, "winding") + pic("car", 206, 246, 38) + ask(316, 180, 2.2),
+      guess: { gentle: () => hill(0, 6, 0.6, "winding") + pic("car", -22, 32, 28), snake: () => pic("snake", 0, 0, 104), shade: () => pic("sun", 22, -28, 62) + pic("car", -20, 28, 64) + dash(26, 30, 1, 0.8) },
+      reveal: () => wash("#e3f3fd") + hill(98, 80, 0.98, "winding") + move("ex-slide", pic("car", 76, 100, 34), 0.3, -26, 26) + move("ex-pop", tick(166, 34, 1.1), 0.9) + move("ex-show", hill(272, 80, 0.98, "straight") + at(272, 88, 1, pic("car", 0, 0, 34), -40) + drops([[298, 62], [304, 78], [246, 66]]), 1),
+    },
+    brickwall: {
+      stage: () => child("me", 72, 204, 1.2, { mood: "smile", r: [30, 24] }) + `<rect x="100" y="216" width="36" height="20" rx="3" fill="#e88f6b" ${pen(2.6)}/>` + [0, 1, 2, 3, 4].map((i) => `<rect x="${166 + i * 34}" y="250" width="34" height="20" rx="2" fill="#e88f6b" ${pen(2.4)}/>`).join("") + question(200, 172, 104, 64),
+      guess: { cross: () => bricksOf(0, 0, 1.12, true), line: () => bricksOf(0, 0, 1.12, false) },
+      reveal: () => bricksOf(102, 82, 1.1, true) + move("ex-pop", tick(102, 24, 1.2), 0.6) + move("ex-show", bricksOf(272, 82, 1.0, false, true) + `<path d="M293 34 l-6 12 l12 12 l-10 14 l8 16 l-6 14 l4 12" stroke="${RED}" stroke-width="4.500" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`, 0.9),
+    },
+    ball101: {
+      stage: () => wash("#e3f3fd") + tower(104, 216, 0.78, 0, true) + `<path d="M118 194 L204 160 M118 206 L204 266" ${pen(2.4)} stroke-dasharray="6 6"/>` + at(256, 214, 1, `<circle r="64" fill="#fff6e6" ${pen(3)}/>`) + goldBall(256, 226, 1.1),
+      guess: {
+        sway: () => at(-34, -34, 0.44, windOf(0, 0, 1)) + tower(10, 0, 0.7, 0, true) + `<path d="M34 -52 q5 7 0 14 M-14 -52 q-5 7 0 14" stroke="${GOLD}" stroke-width="3.400" fill="none" stroke-linecap="round"/>`,
+        play: () => child("me", -28, 2, 0.84, { mood: "happy", l: [-22, 4], r: [22, 4] }) + child("an", 28, 2, 0.84, { mood: "happy", l: [-22, 4], r: [22, 4] }) + `<circle cy="-40" r="17" fill="${GOLD}" ${pen(2.6)}/>`,
+        moon: () => `<rect x="-60" y="-70" width="120" height="140" fill="#3f4a72"/><circle cx="0" cy="-16" r="28" fill="${GOLD}" ${pen(2.6)}/>` + [[-36, -48], [36, -50], [-38, 10], [40, 6]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="2.600" fill="#fff"/>`).join("") + `<rect x="-60" y="40" width="120" height="40" fill="#59648f"/>`,
+      },
+      reveal: () => wash("#e3f3fd") + move("ex-gust", windOf(54, 50, 0.62), 0) + move("ex-sway", tower(158, 82, 0.72, 0, true), 0) + move("ex-show", at(276, 78, 1, `<circle r="56" fill="#fff6e6" ${pen(3)}/>`) + goldBall(276, 88, 0.94), 0.5) + move("ex-show", arrow(250, 124, 236, 118, 0) + `<path d="M246 122 q30 14 60 0" stroke="${GOLD}" stroke-width="5" fill="none" stroke-linecap="round"/>`, 0.9),
+    },
+    robotsocks: {
+      stage: () => pic("robot", 78, 212, 118) + label("1", 172, 180, 26, "#d9921a") + pic("shoes", 190, 220, 74) + arrow(232, 220, 252, 220, 5) + label("2", 284, 180, 26, "#d9921a") + pic("socks", 302, 220, 74),
+      guess: { over: () => footOf(-12, 4, 1.22, "over"), under: () => footOf(-12, 4, 1.22, "under") },
+      reveal: () => pic("robot", 74, 76, 112) + move("ex-show", footOf(176, 74, 0.86, "under").replace(/<path d="M-14 -54[^>]*>|<path d="M-14 -40[^>]*>/g, ""), 0.1) + move("ex-show", arrow(230, 84, 250, 84), 0.7) + move("ex-pop", footOf(282, 74, 0.96, "over"), 0.9),
+    },
+    circuit: {
+      guess: { loop: () => loopOf(0, 10, 1, "whole"), cut: () => loopOf(0, 10, 1, "cut"), none: () => loopOf(0, 10, 1, "none") },
+      reveal: () => at(98, 84, 0.78, loopOf(0, 8, 1, "loop")) + move("ex-show", arrow(46, 96, 46, 66, 5) + arrow(150, 66, 150, 96, 5), 0.4) + move("ex-pop", tick(166, 32, 1.1), 0.7) + move("ex-show", at(228, 88, 0.62, loopOf(0, 8, 1, "cut")) + at(312, 88, 0.62, loopOf(0, 8, 1, "none")), 0.9),
+    },
+    velcro: {
+      stage: () => strapShoe(178, 218, 1.5, true) + ask(306, 184, 2.2),
+      guess: { seed: () => burr(0, 0, 1.12), gum: () => pic("candy", 0, 0, 104), snail: () => pic("snail", 0, 0, 104) },
+      reveal: () => pic("dog", 70, 74, 100) + move("ex-pop", burr(98, 96, 0.4) + burr(54, 112, 0.36) + burr(44, 88, 0.32), 0.2) + move("ex-show", arrow(126, 78, 146, 78), 0.6) + move("ex-pop", burr(196, 76, 0.86), 0.8) + move("ex-show", arrow(240, 78, 258, 78), 1.2) + move("ex-pop", strapShoe(312, 82, 0.82, true), 1.4),
+    },
+    kingfisher: {
+      stage: () => `<rect x="-400" y="262" width="1200" height="100" fill="#cfd6de"/><path d="M-400 262 H800" ${pen(3)}/>` + `<g transform="translate(374 0) scale(-1 1)">${beakTrain(166, 226, 1.5)}</g>` + ask(52, 176, 2),
+      guess: { king: () => pic("kingfisher", 0, 0, 106), duck: () => pic("duck", 0, 0, 104), parrot: () => pic("parrot", 0, 0, 106) },
+      reveal: () => pic("kingfisher", 84, 74, 124) + move("ex-show", same(172, 78, 1), 0.4) + `<path d="M200 116 H380" ${pen(3)}/>` + move("ex-slide", `<g transform="translate(560 0) scale(-1 1)">${beakTrain(280, 86, 0.8)}</g>`, 0.6, 40),
+    },
+    xylo: {
+      stage: () => longBars(140, 214, 1.4) + mallet(256, 214, 1.2) + ask(326, 246, 1.6),
+      guess: { short: () => oneBar(-6, 14, 52, "#8fc3ea") + mallet(0, -2, 0.9), long: () => oneBar(-6, 14, 130, RED) + mallet(0, -2, 0.9) },
+      reveal: () => oneBar(78, 84, 52, "#8fc3ea") + move("ex-wave", `<path d="M62 60 q6 -6 12 0 t12 0 M62 108 q6 -6 12 0 t12 0" stroke="${GOLD}" stroke-width="4" fill="none" stroke-linecap="round"/>`, 0) + move("ex-pop", noteOf(136, 34, 1.2) + noteOf(158, 22, 0.8) + arrow(138, 104, 138, 66, 6), 0.4) + move("ex-show", oneBar(240, 84, 120, RED) + noteOf(324, 122, 1.1, "#8a5a3c") + arrow(328, 40, 328, 74, 6), 0.9),
+    },
+    glasslow: {
+      guess: { full: () => tumbler(0, 10, 1.1, 90) + mallet(37, -40, 0.62, -42), half: () => tumbler(0, 10, 1.1, 48) + mallet(37, -40, 0.62, -42), empty: () => tumbler(0, 10, 1.1, 0) + mallet(37, -40, 0.62, -42) },
+      reveal: () => [[78, 90, 104, "#3f5fae", 1.5], [188, 48, 70, "#5b9fe0", 1.1], [290, 0, 40, "#8fc3ea", 0.8]].map(([x, w, n, c, s], i) => move("ex-show", tumbler(x, 84, 0.94, w) + noteOf(x + 46, n, s, c), i * 0.4)).join(""),
+    },
+    fairrace: {
+      stage: () => `<rect x="-400" y="150" width="1200" height="120" fill="#d9dfe6"/><path d="M-400 210 H800" stroke="#fff" stroke-width="4" stroke-dasharray="20 14"/>` + sidecar(100, 178, 76) + sidecar(100, 236, 76, true) + arrow(168, 178, 196, 178, 5) + arrow(168, 236, 196, 236, 5) + ask(268, 210, 2.6),
+      guess: {
+        same: () => `<rect x="-60" y="-70" width="120" height="140" fill="#d9dfe6"/>` + lineAt(20, -70, 140) + sidecar(-12, -30, 58) + sidecar(-12, 32, 58, true),
+        push: () => `<rect x="-60" y="-70" width="120" height="140" fill="#d9dfe6"/>` + sidecar(16, -28, 56) + sidecar(16, 34, 56, true) + at(-32, -26, 0.8, pic("hand", 0, 0, 60), 90) + dash(-52, -52, 1, 1.1),
+        ahead: () => `<rect x="-60" y="-70" width="120" height="140" fill="#d9dfe6"/>` + lineAt(-8, -70, 140) + sidecar(26, -30, 48) + sidecar(-34, 32, 44, true),
+      },
+      reveal: () => `<rect x="-400" y="10" width="1200" height="130" fill="#d9dfe6"/><path d="M-400 75 H800" stroke="#fff" stroke-width="4" stroke-dasharray="20 14"/>` + lineAt(92, 10, 130) + move("ex-slide", sidecar(196, 42, 72), 0.4, -142) + move("ex-slide", sidecar(288, 106, 72, true), 0.4, -234),
+    },
+    suntest: {
+      stage: () => potOf(120, 216, 1.3) + potOf(208, 216, 1.3) + sunBall(306, 178, 20) + ask(306, 238, 1.8),
+      guess: {
+        one: () => sunny(-28, 14, 0.86) + shaded(24, 14, 0.74),
+        both: () => sunBall(0, -42, 13) + potOf(-27, 18, 0.76) + potOf(26, 18, 0.76),
+        none: () => shaded(-28, 14, 0.74) + shaded(24, 14, 0.74),
+      },
+      reveal: () => sunny(62, 84, 1.05) + shaded(132, 84, 1.02) + move("ex-show", arrow(180, 84, 202, 84), 0.6) + move("ex-pop", potOf(244, 92, 1.16), 0.9) + move("ex-pop", potOf(312, 92, 1.16, true), 1.2),
+    },
+    pepper: {
+      stage: () => pepperIn(168, 238, 1.32) + soapDrop(168, 212, 1.05) + pic("pepper", 304, 208, 92),
+      guess: { away: () => pepperIn(0, 8, 1.08, true) + arrow(-12, 8, -32, 8, 4) + arrow(12, 8, 32, 8, 4) + arrow(0, 2, 0, -8, 3) + arrow(0, 14, 0, 24, 3), still: () => pepperIn(0, 8, 1.08) },
+      reveal: () => pepperIn(100, 92, 1) + soapDrop(100, 74, 0.86) + move("ex-show", arrow(172, 92, 194, 92), 0.4) + move("ex-pop", pepperIn(276, 92, 1.05, true), 0.7) + move("ex-show", arrow(262, 92, 242, 92, 5) + arrow(290, 92, 310, 92, 5), 1),
+    },
+  });
+
   const PET = "pets/bobo-happy";
   const svg = (box, inner, cls) => `<svg class="ex-art${cls ? ` ${cls}` : ""}" viewBox="${box}" aria-hidden="true">${inner}</svg>`;
   // How big a guess is drawn: [width, height] of its card, by how the cards are laid out.
