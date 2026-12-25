@@ -452,6 +452,10 @@
   const GAP_TAIL = 0.35;
   const GAP_TIGHT = 0.1;
   const GAP_HEAD = 0.05;
+  // 學英文's Chinese and English inside one sentence (「這是 apple」, 「banana 在哪裡？」) run on almost
+  // without a pause (TY, 2026-12-25: 「英文和中文中間的停頓有點長」).
+  const RUN_TAIL = 0.06;
+  const RUN_HEAD = 0.03;
   const wholeClip = (src) => String(src).includes("audio/taigi/");
 
   function clipSpan(buffer, join) {
@@ -463,9 +467,19 @@
     if (first === wave.length) return all;
     let last = wave.length - 1;
     while (last > first && Math.abs(wave[last]) < QUIET) last -= 1;
-    const from = join.head ? Math.max(0, first / buffer.sampleRate - GAP_HEAD) : 0;
-    const to = join.tail ? Math.min(buffer.duration, last / buffer.sampleRate + (join.tight ? GAP_TIGHT : GAP_TAIL)) : buffer.duration;
+    const from = join.head ? Math.max(0, first / buffer.sampleRate - (join.runHead ? RUN_HEAD : GAP_HEAD)) : 0;
+    const to = join.tail ? Math.min(buffer.duration, last / buffer.sampleRate + (join.runTail ? RUN_TAIL : join.tight ? GAP_TIGHT : GAP_TAIL)) : buffer.duration;
     return { from, length: to - from };
+  }
+
+  // Two clips of one sentence, one in Chinese and one in English: Chinese with no 「，」 or 「。」 at its
+  // end goes straight on into the English, and the English straight on into 「在哪裡？」 or 「在這裡。」.
+  // Anywhere else (「…apple，跟我說…」, 「你答對了！apple」) the usual pause stays.
+  function runsOn(one, next) {
+    if (!one || !next || !one.src || !next.src) return false;
+    const english = (clip) => String(clip.text || "").startsWith("en:");
+    if (english(one) === english(next)) return false;
+    return english(one) ? /^在/.test(next.text) : !/[，。！？、：；]$/.test(one.text || "。");
   }
 
   // join: which ends of this clip meet another clip of the same line (head, tail).
@@ -476,6 +490,8 @@
     const cut = (clip) => Boolean(clip && clip.src && !wholeClip(clip.src));
     const own = cut(clips[index]);
     const join = { head: own && (cut(clips[index - 1]) || (index === 0 && Boolean(after))), tail: own && (index < clips.length - 1 || Boolean(more)) };
+    if (join.head && runsOn(clips[index - 1], clips[index])) join.runHead = true;
+    if (join.tail && runsOn(clips[index], clips[index + 1])) join.runTail = true;
     return tight ? Object.assign(join, { tight: true }) : join;
   }
 

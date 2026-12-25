@@ -59,3 +59,39 @@ test("between two clips of one line only a short pause is left; the ends and 台
   assert.equal(speech.clipSpan(buffer, { head: false, tail: false }).length, 2);
   assert.equal(speech.clipSpan({ duration: 2, sampleRate: rate, getChannelData: () => new Float32Array(2000) }, { head: true, tail: true }).length, 2, "a silent file is played as it is");
 });
+
+// TY 2026-12-25: 「英文和中文中間的停頓有點長」.
+test("學英文: Chinese and English inside one sentence run on; a comma or a new sentence keeps its pause", () => {
+  const manifest = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "..", "audio", "manifest.json"), "utf8")).byText;
+  const english = require("../js/english.js");
+  // Between clip i and the next: "on" (one sentence) or "pause".
+  const joins = (lines) => {
+    const { clips, missing } = planUtterance(lines, manifest);
+    assert.deepEqual(missing, []);
+    return clips.slice(1).map((clip, i) => {
+      const tail = speech.joinAt(clips, i);
+      const head = speech.joinAt(clips, i + 1);
+      assert.ok(tail.tail && head.head);
+      assert.equal(Boolean(tail.runTail), Boolean(head.runHead), `${clips[i].text} | ${clip.text}`);
+      return tail.runTail ? "on" : "pause";
+    });
+  };
+  ["apple", "A", "3"].forEach((sym) => {
+    assert.deepEqual(joins(english.stepPrompt({ type: "meet", sym })), ["on", "pause", "on"], "這是 apple，跟我說 apple");
+    assert.deepEqual(joins(english.stepPrompt({ type: "find", sym })), ["on"], "apple 在哪裡？");
+    assert.deepEqual(joins(english.pick({ sym }, "banana", 0, 1).lines), ["on", "pause", "on"], "這是 banana。apple 在哪裡？");
+    assert.deepEqual(joins(english.pick({ sym }, "banana", 1, 1).lines), ["on"], "apple 在這裡。");
+    assert.deepEqual(joins(english.pick({ sym }, sym, 0, 1).lines), ["pause"], "你答對了！apple");
+  });
+  assert.deepEqual(joins(english.stepPrompt({ type: "case", sym: "G" })), ["on", "pause"], "這是大寫的 G，小寫的在哪裡？");
+  // Chinese beside Chinese is as it was.
+  assert.deepEqual(joins(["這是", "在哪裡？"]), ["pause"]);
+  const rate = 1000;
+  const wave = new Float32Array(2000);
+  for (let i = 220; i < 1000; i += 1) wave[i] = 0.2;
+  const buffer = { duration: 2, sampleRate: rate, getChannelData: () => wave };
+  const one = speech.clipSpan(buffer, { head: false, tail: true, runTail: true });
+  const two = speech.clipSpan(buffer, { head: true, tail: false, runHead: true });
+  const gap = one.from + one.length - 0.999 + (0.22 - two.from);
+  assert.ok(gap > 0.06 && gap < 0.12, `${gap} s between the two`);
+});
