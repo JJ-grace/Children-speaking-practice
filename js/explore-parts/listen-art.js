@@ -6,7 +6,7 @@
   // The pictures for js/explore-parts/listen.js. kit: everything js/explore-art.js draws with.
   const {
     LINE, GOLD, RED, round, pen, at, pic, move, face, arrow, plus, no, same, ground, drops, twice, wash, night, twinkle,
-    child, spray, doorOf, noteOf, loud, tick, ask, cloudOf, rainOn, windOf, boughOf, sharpRock, midRock, cupOf, oilBottle,
+    child, spray, handUp, doorOf, noteOf, loud, tick, ask, cloudOf, rainOn, windOf, boughOf, sharpRock, midRock, cupOf, oilBottle,
     drawnSheet, balloonOf, webOf, starOf, heart, heatOf, worm, WOOD,
   } = kit;
   const ring = (deg, n) => Array.from({ length: n }, (_, i) => (i * deg));
@@ -26,7 +26,6 @@
   const swing = (x, y, s, held) => at(x, y, s, `${held ? "" : `<path d="M0 -42 V-66" stroke="#d9552b" stroke-width="4" stroke-linecap="round"/>`}<path d="${TRI}" fill="none" stroke="${LINE}" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/><path d="${TRI}" fill="none" stroke="#cfd6de" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round"/>`);
   const beater = (x, y, s) => at(x, y, s, twice("M0 0 L40 26", "#cfd6de", 9, 5) + twice("M30 19 L40 26", "#e0564b", 12, 8));
   const sneezes = (x, y, s) => child("me", x, y, s, { mood: "hurt", l: [-16, 38], r: [15, 38] }) + at(x, y, s, '<ellipse cy="9" rx="4.6" ry="4" fill="#c9593a" stroke="#4a3a32" stroke-width="1.2"/>');
-  const mouthHid = (x, y, s) => child("me", x, y, s, { mood: "rest", l: [-19, 37], r: [6, 11] });
   const rattler = (x, y, s) => at(x, y, s, twice("M-44 34 C-44 12 28 14 28 32 C28 48 -34 48 -34 32 C-34 16 6 8 6 -8 C6 -22 -20 -20 -22 -34", "#d9b877", 21, 16)
     + `<path d="M-30 24 l8 6 M-8 20 l6 7 M14 22 l2 8 M-22 42 l6 -6 M4 44 l4 -7 M-2 4 l8 4" stroke="#a5763f" stroke-width="5" stroke-linecap="round"/><path d="M-20 33 a17 4 0 0 0 34 0 a17 4 0 0 0 -34 0" fill="#a5763f" opacity=".6"/><ellipse cx="-24" cy="-38" rx="17" ry="12" fill="#d9b877" ${pen(2.6)}/><circle cx="-30" cy="-41" r="2.6" fill="#4a3a32"/><path d="M-41 -36 l-10 2 l-5 -4 M-51 -34 l-5 4" stroke="#d94a3d" stroke-width="2.4" fill="none" stroke-linecap="round"/>`);
   const rattleTail = (x, y, s) => at(x, y, s, `${twice("M-14 34 C2 28 2 14 2 6", "#d9b877", 14, 9)}${[0, 1, 2, 3, 4].map((i) => `<ellipse cx="${2 + i * 0.6}" cy="${4 - i * 9}" rx="${9 - i * 1.2}" ry="5.6" fill="#f3dfae" ${pen(2.2)}/>`).join("")}`);
@@ -100,6 +99,8 @@
   const onionShut = (x, y, s) => at(x, y, s, `<path d="M-3 -46 q-4 -8 -9 -10 M2 -46 q3 -8 9 -9" ${pen(2.6)}/><path d="M0 -52 C4 -40 44 -30 44 6 C44 34 22 44 0 44 C-22 44 -44 34 -44 6 C-44 -30 -4 -40 0 -52Z" fill="#e6ac5c" ${pen(3)}/><path d="M0 -44 C-10 -26 -26 -18 -26 8 C-26 26 -16 36 -6 42 M0 -44 V42 M0 -44 C10 -26 26 -18 26 8 C26 26 16 36 6 42" stroke="#c98a3c" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M-34 -2 C-32 -14 -24 -20 -18 -24" stroke="#f7d9a4" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M-8 44 l-3 9 M0 45 v10 M8 44 l3 9" ${pen(2.6)}/>`);
   const skins = [29, 21, 13, 5].map((r) => `<path d="M0 ${-r - 6} C3 ${-r} ${r} ${round(-r * 0.7)} ${r} 7 C${r} ${round(7 + r * 0.7)} ${round(r * 0.5)} ${7 + r * 0.92} 0 ${7 + r * 0.92} C${round(-r * 0.5)} ${7 + r * 0.92} ${-r} ${round(7 + r * 0.7)} ${-r} 7 C${-r} ${round(-r * 0.7)} -3 ${-r} 0 ${-r - 6}Z" fill="none" stroke="#c9b06a" stroke-width="3"/>`).join("");
   const felt = (x, y, s, turn) => at(x, y, s, `${twice("M6 34 L-2 -18", WOOD, 11, 6.5)}<path d="M-24 -40 H14 C24 -40 24 -16 14 -16 H-18 C-26 -20 -28 -34 -24 -40Z" fill="#fff" ${pen(2.8)}/><path d="M-10 -38 V-18" stroke="#c9d3dd" stroke-width="3"/>`, turn);
+  // One that grows in the sand, not in a pot.
+  const cactusWhole = (x, y, s) => at(x, y, s, `${twice("M-18 12 H-36 V-14 M18 0 H36 V-30", "#7cc06a", 22, 16)}<path d="M-20 52 V-34 a20 20 0 0 1 40 0 V52Z" fill="#7cc06a" ${pen(3)}/><path d="M-10 48 V-34 M0 48 V-44 M10 48 V-34" stroke="#5a9d4c" stroke-width="2.4" stroke-linecap="round"/><path d="M-20 -20 l-7 -3 M-20 34 l-7 2 M20 -16 l7 -3 M20 24 l7 2 M20 42 l7 3 M-44 -6 l-7 -3 M44 -16 l7 -3 M0 -54 v-8" ${pen(2.2)}/>`);
   const cactusCut = (x, y, s) => at(x, y, s, `<path d="M-26 52 V-24 a26 26 0 0 1 52 0 V52Z" fill="#7cc06a" ${pen(3)}/><path d="M-15 52 V-22 a15 15 0 0 1 30 0 V52Z" fill="#8fc9ee" stroke="#5aa9dc" stroke-width="3"/>${[[-7, -14], [6, -2], [-5, 14], [7, 30], [-7, 38]].map(([a, b]) => `<path d="M${a} ${b - 7} q-6 9 0 12 q6 -3 0 -12z" fill="#e2f3fb" stroke="#5aa9dc" stroke-width="1.6"/>`).join("")}<path d="M-26 -10 l-10 -4 M-26 10 l-10 0 M-26 30 l-10 4 M26 -10 l10 -4 M26 10 l10 0 M26 30 l10 4 M0 -50 v-9" ${pen(2.6)}/>`);
   const leadRock = (x, y, s) => at(x, y, s, `<path d="M-30 18 L-34 -4 L-14 -24 L14 -22 L34 -4 L28 20 L-4 28Z" fill="#59616c" ${pen(2.8)}/><path d="M-34 -4 L-8 2 L14 -22 M-8 2 L-4 28 M-8 2 L34 -4" stroke="#8b95a1" stroke-width="2.8" fill="none"/><path d="M-20 -8 l8 -8" stroke="#dbe2e9" stroke-width="4" stroke-linecap="round"/>`);
   const clayLump = (x, y, s) => at(x, y, s, `<path d="M-30 14 C-36 -10 -12 -24 6 -20 C30 -20 38 4 28 18 Q-2 30 -30 14Z" fill="#d9a07c" ${pen(2.8)}/><path d="M-14 -4 q10 -8 20 -4" stroke="#f0c8ac" stroke-width="4.4" fill="none" stroke-linecap="round"/>`);
@@ -138,7 +139,7 @@
     hearsneeze: {
       stage: player(),
       guess: { sneeze: () => sneezes(-14, -12, 1.12) + spray(6, -1, 1, 1.1), sing: () => child("me", -8, -8, 1.1, { mood: "shout", r: [15, 12] }) + pic("microphone", 12, 12, 36) + noteOf(36, -34, 1) + noteOf(-42, -36, 0.8, "#f58bb0"), brush: () => child("me", -8, -8, 1.1, { mood: "happy", r: [22, 16] }) + pic("toothbrush", 18, 0, 50) },
-      reveal: () => sneezes(80, 56, 1.3) + move("ex-gust", spray(104, 68, 1, 1.2) + `<g fill="#b9a48f">${[[158, 52], [166, 70], [156, 86], [176, 60], [178, 82]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.4"/>`).join("")}</g>`, 0.2) + move("ex-show", arrow(204, 78, 226, 78), 0.7) + move("ex-pop", mouthHid(282, 56, 1.3) + tick(332, 30, 1), 0.9),
+      reveal: () => sneezes(80, 56, 1.3) + move("ex-gust", spray(104, 68, 1, 1.2) + `<g fill="#b9a48f">${[[158, 52], [166, 70], [156, 86], [176, 60], [178, 82]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.4"/>`).join("")}</g>`, 0.2) + move("ex-show", arrow(204, 78, 226, 78), 0.7) + move("ex-pop", handUp(280, 58, 1.28) + tick(332, 30, 1), 0.9),
     },
     hearowl: {
       stage: player(DUSK),
@@ -262,7 +263,7 @@
       reveal: () => `<rect x="26" y="98" width="128" height="24" rx="4" fill="#fff" ${pen(3)}/><rect x="78" y="92" width="76" height="13" rx="3" fill="#4a3a32"/>` + pic("hand", 52, 70, 54) + move("ex-show", arrow(100, 40, 100, 74, 5), 0.2) + `<path d="M154 110 H206 V96" stroke="${LINE}" stroke-width="7" fill="none" stroke-linejoin="round"/>` + move("ex-rise", felt(206, 74, 1.1, 0), 0.6) + `<path d="M172 18 H352" stroke="#8b95a1" stroke-width="5" stroke-linecap="round"/><circle cx="352" cy="18" r="6" fill="${GOLD}" ${pen(2)}/>` + move("ex-wave", `<path d="M232 18 q8 -9 16 0 t16 0 t16 0 t16 0" stroke="${GOLD}" stroke-width="4.500" fill="none" stroke-linecap="round"/>`, 0.8) + move("ex-pop", noteOf(278, 70, 1.6) + noteOf(322, 90, 1.3, "#f58bb0"), 1.1),
     },
     cactusin: {
-      stage: () => wash("#fdf0cc") + ground(256, "#efd79a") + `<circle cx="78" cy="180" r="24" fill="#f9b233"/>` + pic("cactus", 190, 208, 124) + ask(290, 206, 2.4),
+      stage: () => wash("#fdf0cc") + ground(256, "#efd79a") + `<circle cx="78" cy="180" r="24" fill="#f9b233"/>` + cactusWhole(186, 210, 1) + ask(290, 206, 2.4),
       guess: { water: () => pic("water", 0, 0, 104), candy: () => pic("candy", 0, 0, 104), sand: () => pic("sand", 0, 0, 106) },
       reveal: () => wash("#fdf0cc") + ground(126, "#efd79a") + cloudOf(82, 34, 0.8, true) + move("ex-sink", falling(82, 70), 0.1) + move("ex-show", arrow(136, 78, 158, 78), 0.6) + move("ex-pop", cactusCut(236, 80, 1.16), 0.7) + `<circle cx="326" cy="38" r="20" fill="#f9b233"/>`,
     },
