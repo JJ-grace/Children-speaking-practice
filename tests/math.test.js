@@ -249,6 +249,10 @@ test("the child's record survives a refresh and joins across phones", () => {
   store.saveMeta(meta);
   const again = store.loadMeta();
   ["mathMet", "mathKnown", "mathNext", "mathLevelPick", "mathAuto", "mathRounds"].forEach((key) => assert.deepEqual(again[key], meta[key], key));
+  // Whichever kind is next, it is still next after a refresh, and no kind that was met is forgotten.
+  math.DECKS.forEach((deck) => { store.saveMeta(Object.assign(store.loadMeta(), { mathNext: deck })); assert.equal(store.loadMeta().mathNext, deck); });
+  store.saveMeta(Object.assign(store.loadMeta(), { mathMet: math.KEYS, mathKnown: math.KEYS }));
+  assert.deepEqual([store.loadMeta().mathMet, store.loadMeta().mathKnown], [math.KEYS, math.KEYS]);
   const sync = require("../js/sync.js");
   const a = sync.absorb("meta", null, { mathMet: ["1", "2"], mathKnown: ["1"], played: { math: { 1: 100 } } }, "A", 1000);
   const b = sync.absorb("meta", null, { mathMet: ["3"], mathKnown: ["3"], played: { math: { 1: 200 } } }, "B", 2000);
