@@ -365,6 +365,14 @@ def stars():
             face(322, 290, 0.38, eye_gap=22) + sparkle(64, 80, 0.8) + sparkle(370, 200, 0.6) + sparkle(220, 50, 0.5))
 
 
+def one_star():
+    """一顆星星: one star by itself, for 學英文's star (the 星星 picture has three)."""
+    big = f'<path d="{_star(200, 206, 150, 68)}" fill="#ffd36b" {LINE}/>'
+    shine = '<path d="M152 176 q8 -24 26 -36" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".75"/>'
+    return (shadow(200, 366, 110, 10) + big + shine + face(200, 218, 1.15) + sparkle(60, 96, 0.8) + sparkle(344, 84, 0.7) +
+            sparkle(352, 330, 0.5))
+
+
 def bear():
     """熊: a brown bear sitting."""
     legs = (f'<ellipse cx="146" cy="330" rx="40" ry="26" fill="#b07a4f" {LINE}/>'
@@ -445,6 +453,7 @@ ART = {
     "sheep": sheep,
     "house": house,
     "stars": stars,
+    "one-star": one_star,
     "bear": bear,
     "headphones": headphones,
     "earrings": earrings,

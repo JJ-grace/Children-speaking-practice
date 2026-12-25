@@ -486,7 +486,7 @@
         <p class="whisper">${(Number(S.meta.zhuyinLevelPick) || 0) ? "" : `現在：${esc(zhuyinApi.levelOf(zyLevel()).name)}。`}自動：連兩輪大多答對升一級，錯很多降一級。簡單：跟著念。中等：找注音卡、看注音找圖。困難：選項很像。</p>
         <p><strong>學英文</strong></p>
         <div class="filters">${chips("en-pick-level", Number(S.meta.englishLevelPick) || 0, 3)}</div>
-        <p class="whisper">${(Number(S.meta.englishLevelPick) || 0) ? "" : `現在：${esc(englishApi.levelOf(enLevel()).name)}。`}自動同注音。簡單：跟著說、2 張卡找。中等：3 張卡、數一數。困難：4 張很像的卡、找小寫。中等起字母和數字混著出。</p>
+        <p class="whisper">${(Number(S.meta.englishLevelPick) || 0) ? "" : `現在：${esc(englishApi.levelOf(enLevel()).name)}。`}自動同注音。簡單：跟著說、2 張卡找。中等：3 張卡、數一數。困難：4 張很像的卡、找小寫。中等起單字、字母、數字混著出。</p>
         <p><strong>學台語</strong></p>
         <div class="filters">${chips("tw-pick-level", Number(S.meta.taigiLevelPick) || 0, 3)}</div>
         <p class="whisper">${(Number(S.meta.taigiLevelPick) || 0) ? "" : `現在：${esc(taigiApi.levelOf(twLevel()).name)}。`}自動同注音。簡單：一組一組學。中等：各組混著出。困難：混著出、4 張圖，學過的直接考。</p>
@@ -3146,8 +3146,8 @@
   // ---------- 學英文 ----------
   // For a child whose first language is Chinese and who is just starting English (TY,
   // 2026-12-23: 「英文問問題時 要用中文問…請用非母語一開始學英文的小朋友立場設計流程」): the pet asks
-  // in Chinese, Jenny says only the letter or number. A round is 3 letters in ABC order or 3
-  // numbers (they take turns): meet each one (這是 A，跟我說 A, the microphone listens), find
+  // in Chinese, Jenny says only the word, letter or number. A round is 3 words, 3 letters in ABC
+  // order or 3 numbers (they take turns, every other round is words): meet each one (這是 A，跟我說 A, the microphone listens), find
   // each one (A 在哪裡？), then say each one. The microphone listens in en-US and the child goes
   // on alone. The level is a parent's pick in 家長, 自動 by default (english.js).
 
@@ -3191,8 +3191,8 @@
     clearTimeout(enTimer);
     S.enLook = null;
     const level = enLevel();
-    // Letters and numbers take turns (TY: 學英文 加上數字1-10的英文).
-    const deck = S.meta && S.meta.englishNext === "numbers" ? "numbers" : "letters";
+    // Every other round is words (TY, 2026-12-25: 增加簡單的英文 蘋果 香蕉 這種), then letters and numbers in turn.
+    const deck = englishApi.deckNow(S.meta && S.meta.englishNext, S.meta && S.meta.englishWords);
     const round = englishApi.nextRound(level, deck, S.meta && S.meta.englishMet, S.meta && S.meta.englishKnown, null, S.enLast, playedTimes("english"));
     S.enLast = round.syms;
     S.en = { round, roundLevel: level, steps: englishApi.steps(round, level), at: 0, attempts: 0, wrongs: 0, phase: "prompt", heard: "", log: [], ticket: 0 };
@@ -3214,7 +3214,7 @@
     en.steps.slice(from, en.at).forEach((step) => {
       if (!step || !step.sym) return;
       eventsApi.record({
-        itemId: `${englishApi.isNumber(step.sym) ? "numbers" : "letters"}-${step.type}-${step.sym}`,
+        itemId: `${englishApi.BY_SYM[step.sym].deck}-${step.type}-${step.sym}`,
         category: "english",
         focus: step.sym,
         attempt: 1,
@@ -3467,7 +3467,10 @@
     S.meta.englishMet = Array.from(met);
     S.meta.englishRounds = englishApi.addRound(S.meta.englishRounds, englishApi.roundScore(en.log, en.roundLevel));
     if (enAuto()) S.meta.englishAuto = englishApi.nextAutoLevel(en.roundLevel, S.meta.englishRounds);
-    if (round.deck !== "mixed") S.meta.englishNext = englishApi.nextDeck(round.deck);
+    if (round.deck !== "mixed") {
+      S.meta.englishWords = round.deck !== "words";
+      if (round.deck !== "words") S.meta.englishNext = englishApi.nextDeck(round.deck);
+    }
     store.saveMeta(S.meta);
     giveCoins(3);
     render();
@@ -3475,9 +3478,16 @@
     speech.speak(englishApi.doneLine(round));
   }
 
-  // A card: a letter (big capital, small letter, its hint picture) or a number's drawn card.
+  const enPic = (sym) => `<img class="en-pic" src="img/zhuyin/${esc(englishApi.BY_SYM[sym].pic)}.webp" alt="" draggable="false">`;
+  const enTint = (sym) => (englishApi.BY_SYM[sym].group === "colors" ? " en-color" : "");
+  // The English under a word's picture (for a grown-up; the child goes by the picture).
+  const enWord = (sym, zh) => `<p class="en-word" aria-hidden="true">${esc(sym)}${zh ? `<small>${esc(englishApi.BY_SYM[sym].zh)}</small>` : ""}</p>`;
+
+  // A card: a letter (big capital, small letter, its hint picture), a number's drawn card or a
+  // word's picture.
   function enCard(sym) {
     const row = englishApi.BY_SYM[sym];
+    if (englishApi.isWord(sym)) return enPic(sym);
     if (englishApi.isNumber(sym)) return `<img class="en-pic en-num-pic" src="img/zhuyin/${esc(row.pic)}.webp" alt="" draggable="false">`;
     return `<span class="en-letter">${esc(sym)}<small>${esc(sym.toLowerCase())}</small></span><img class="en-pic" src="img/zhuyin/${esc(row.pic)}.webp" alt="" draggable="false">`;
   }
@@ -3488,7 +3498,7 @@
     return `<span class="en-count n${esc(String(n))}" aria-hidden="true">${things}</span>`;
   }
 
-  // The 學英文 page: 開始, and a card for every letter and number (TY: 每個字母都要有字卡).
+  // The 學英文 page: a card for every word, letter and number (TY: 每個字母都要有字卡).
   // The ones the child has said alone are bright; every card opens big and Jenny says it.
   function renderEnglish() {
     const known = (S.meta && S.meta.englishKnown) || [];
@@ -3498,17 +3508,23 @@
         <h1>學英文</h1>
         <p class="whisper">點一張聽發音。有顏色的是自己說過的。</p>
         ${cardsBack()}
-        <div class="en-shelf" aria-label="自己說過 ${known.filter((sym) => !englishApi.isNumber(sym)).length} 個字母，共 26 個">${englishApi.SYMBOLS.map((row) => `
+        <div class="en-shelf" aria-label="自己說過 ${known.filter((sym) => englishApi.LETTERS.includes(sym)).length} 個字母，共 26 個">${englishApi.SYMBOLS.map((row) => `
           <button type="button" class="en-mini${known.includes(row.sym) ? " on" : ""}" data-act="en-look" data-sym="${esc(row.sym)}" aria-label="${esc(row.sym)}"><b>${esc(row.sym)}</b><img src="img/zhuyin/${esc(row.pic)}.webp" alt="" draggable="false"></button>`).join("")}
         </div>
         <div class="en-shelf en-shelf-num" aria-label="自己說過 ${known.filter((sym) => englishApi.isNumber(sym)).length} 個數字，共 10 個">${englishApi.NUMBERS.map((row) => `
           <button type="button" class="en-mini en-mini-num${known.includes(row.sym) ? " on" : ""}" data-act="en-look" data-sym="${esc(row.sym)}" aria-label="${esc(row.sym)}"><img src="img/zhuyin/${esc(row.pic)}.webp" alt="" draggable="false"></button>`).join("")}
         </div>
+        ${englishApi.WORD_GROUPS.map((group) => `
+        <h2 class="en-group">${esc(group.name)}</h2>
+        <div class="en-shelf tw-shelf" aria-label="${esc(group.name)}，自己說過 ${group.items.filter(([word]) => known.includes(word)).length} 個，共 ${group.items.length} 個">${group.items.map(([word, zh]) => `
+          <button type="button" class="en-mini en-mini-word${known.includes(word) ? " on" : ""}" data-act="en-look" data-sym="${esc(word)}" aria-label="${esc(word)}，${esc(zh)}"><img src="img/zhuyin/${esc(englishApi.BY_SYM[word].pic)}.webp" alt="" draggable="false"></button>`).join("")}
+        </div>`).join("")}
       </div>
       ${look ? `
       <div class="overlay">
         <div class="sheet en-look" role="dialog" aria-label="${esc(look.sym)}">
-          <button type="button" class="en-card en-big" data-act="en-look-hear" aria-label="再聽一次">${enCard(look.sym)}</button>
+          <button type="button" class="en-card en-big${enTint(look.sym)}" data-act="en-look-hear" aria-label="再聽一次">${enCard(look.sym)}</button>
+          ${englishApi.isWord(look.sym) ? enWord(look.sym, true) : ""}
           <div class="buy-btns">
             <button type="button" class="en-look-hear" data-act="en-look-hear" aria-label="再聽一次">${icons.svg("speaker")}<span>再聽一次</span></button>
             <button type="button" class="buy-no" data-act="en-look-close" aria-label="關起來">${BUY_NO}<span>關起來</span></button>
@@ -3536,7 +3552,7 @@
       return `
         <div data-screen="english-play" class="view zy en" data-phase="done">
           ${confetti()}
-          <p class="zy-done-syms en-done-syms">${round.syms.map((sym) => `<b>${esc(sym)}</b>`).join("")}</p>
+          <p class="zy-done-syms en-done-syms">${round.syms.map((sym) => (englishApi.isWord(sym) ? `<b class="en-done-word">${enPic(sym)}</b>` : `<b>${esc(sym)}</b>`)).join("")}</p>
           <p class="lead">${esc(englishApi.doneLine(round))}</p>
           <p class="ls-stars" aria-label="自己說到 ${res.own} 個">${Array.from({ length: res.total }, (_, index) => `<i class="${index < res.own ? "on" : ""}"></i>`).join("")}</p>
           <button type="button" class="btn btn-primary" data-act="en-open">${ico("🔁", "再玩一次")}</button>
@@ -3544,8 +3560,8 @@
         </div>
       `;
     }
-    const num = englishApi.isNumber(step.sym);
-    const STAGES = { meet: num ? "認識新數字" : "認識新字母", find: "找一找", case: "找小寫", count: "數一數", say: "說一說" };
+    const word = englishApi.isWord(step.sym);
+    const STAGES = { meet: { words: "認識新單字", numbers: "認識新數字", letters: "認識新字母" }[englishApi.BY_SYM[step.sym].deck], find: "找一找", case: "找小寫", count: "數一數", say: "說一說" };
     const answer = step.type === "case" ? step.right : step.sym;
     const mark = (choice) => [
       en.phase === "feedback" && choice === answer ? "ok" : "",
@@ -3560,10 +3576,15 @@
         <div class="zy-cards en-cards n${list.length}">
           ${list.map((value) => `<button type="button" class="zy-card en-letter-card ${mark(value)}" data-act="en-card" data-value="${esc(value)}" aria-label="${esc(value)}">${esc(value)}</button>`).join("")}
         </div>`;
+    // A word is found among pictures (laid out like 學台語's).
+    const pics = (list) => `
+        <div class="tw-cards en-pics n${list.length}">
+          ${list.map((value) => `<button type="button" class="en-card tw-card tw-pick${enTint(value)} ${mark(value)}" data-act="en-card" data-value="${esc(value)}" aria-label="${esc(value)}">${enPic(value)}</button>`).join("")}
+        </div>`;
     const big = `<button type="button" class="zy-big en-big-letter" data-act="en-again" aria-label="${esc(step.sym)}，再聽一次">${esc(step.sym)}</button>`;
     let body;
     if (step.type === "find") {
-      body = `<p class="lead en-ask">${esc(step.sym)} 在哪裡？</p>${cards(step.cards)}`;
+      body = `<p class="lead en-ask">${esc(step.sym)} 在哪裡？</p>${word ? pics(step.cards) : cards(step.cards)}`;
     } else if (step.type === "case") {
       body = `${big}<p class="lead en-ask">小寫的在哪裡？</p>${cards(step.cards)}`;
     } else if (step.type === "count") {
@@ -3572,6 +3593,11 @@
         <p class="lead en-ask">有幾個？</p>
         ${cards(step.cards)}
       `;
+    } else if (word) {
+      // A word always has its picture; its English is written under it, except while it is asked.
+      const told = step.type === "meet" || en.pic || gotIt;
+      body = `<button type="button" class="en-card en-big en-word-card${enTint(step.sym)}" data-act="en-again" aria-label="${esc(step.sym)}，再聽一次">${enCard(step.sym)}</button>
+        ${enWord(told ? step.sym : "\u00a0")}`;
     } else {
       // meet: the whole card (letter and its hint picture, or the number card); say: the
       // letter alone, with the card back after a miss.
@@ -5289,6 +5315,8 @@
     const zyWords = Array.isArray(meta.zhuyinWords) ? meta.zhuyinWords.length : 0;
     const enLetters = englishApi.LETTERS;
     const enNumbers = englishApi.NUMBER_SYMS;
+    const enWords = englishApi.WORD_SYMS;
+    const enAll = enWords.concat(enLetters, enNumbers);
     const met = meta.englishMet || [];
     const said = meta.englishKnown || [];
     const tw = taigiApi.cleanProgress(meta.taigi);
@@ -5301,7 +5329,7 @@
       <section class="card" style="padding:14px" data-learn-progress>
         <h2>注音・英文・台語・數學・探險</h2>
         <p><strong>認識注音</strong>　會說 ${count(meta.zhuyinKnown, zySyms)} / ${zySyms.length} 個注音・看過 ${zyWords} 個圖片詞${bar(count(meta.zhuyinKnown, zySyms) / zySyms.length)}</p>
-        <p><strong>學英文</strong>　認識 ${count(met, enLetters)} / ${enLetters.length} 個字母・${count(met, enNumbers)} / ${enNumbers.length} 個數字・會說 ${count(said, enLetters.concat(enNumbers))} 個${bar((count(met, enLetters) + count(met, enNumbers)) / (enLetters.length + enNumbers.length))}</p>
+        <p><strong>學英文</strong>　認識 ${count(met, enWords)} / ${enWords.length} 個單字・${count(met, enLetters)} / ${enLetters.length} 個字母・${count(met, enNumbers)} / ${enNumbers.length} 個數字・會說 ${count(said, enAll)} 個${bar(count(met, enAll) / enAll.length)}</p>
         <p><strong>學台語</strong>　認識 ${twMet} / ${twAll} 張卡${twDecks ? `（${esc(twDecks)}）` : ""}${bar(twAll ? twMet / twAll : 0)}</p>
         <p><strong>學數學</strong>　自己答對過 ${count(meta.mathKnown, mathApi.NUMBER_KEYS)} / ${mathApi.NUMBER_KEYS.length} 個數字${mtIdeas ? `・${esc(mtIdeas)}` : ""}${bar(count(meta.mathKnown, mathApi.KEYS) / mathApi.KEYS.length)}</p>
         <p><strong>小小探險家</strong>　看過 ${count(meta.exploreMet, exploreApi.KEYS)} / ${exploreApi.KEYS.length} 題・答對過 ${count(meta.exploreKnown, exploreApi.KEYS)} 題${bar(count(meta.exploreMet, exploreApi.KEYS) / exploreApi.KEYS.length)}</p>

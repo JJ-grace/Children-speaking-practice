@@ -8,10 +8,13 @@
   // (TY, 2026-12-23: 「英文問問題時 要用中文問，例如where is Y，要說Y在哪裡，請用非母語一開始學英文的
   // 小朋友立場設計流程，目前的太難了」「選哪個字母開頭是這個圖片也太難，小朋友根本還沒學會單字」;
   // he picked 「照改，Jenny念Y加曉臻」). Every question is asked in Chinese by the pet (HsiaoChen);
-  // Jenny (en-US) says only what is being learned: the letter or the number.
-  // 簡單: a round is 3 letters in ABC order, or 3 numbers in 1–10 order (letters and numbers take
-  // turns). 中等 and 困難 mix letters and numbers at random in one round (TY, 2026-12-24:
-  // 「難度變難後，題目可以混著出嗎 就是不是同一組的也全部亂數出」). Meet each one (這是 A，跟我說 A), find each one (A 在哪裡？), then say each one.
+  // Jenny (en-US) says only what is being learned: the word, the letter or the number.
+  // 簡單: a round is 3 of one kind in order. Every other round is words (TY, 2026-12-25: 「學英文增加簡單的
+  // 英文 蘋果 香蕉 這種」); letters (ABC) and numbers (1–10) take turns in between. 中等 and 困難 mix words,
+  // letters and numbers at random in one round (TY, 2026-12-24: 「難度變難後，題目可以混著出嗎 就是不是同一組的也全部
+  // 亂數出」). Meet each one (這是 A，跟我說 A), find each one (A 在哪裡？), then say each one.
+  // A word is always met (its picture, 這是 apple，跟我說 apple) before it is asked, and it is only asked with
+  // pictures: no spelling and no first letters.
   // The level is a parent's pick, 自動 by default (like 認識注音): 簡單 2 cards, 中等 3,
   // 困難 4 cards that look alike (or the numbers next to it) and 找小寫 / 數一數.
   // English is keyed "en:<text>" in audio/manifest.json, so it never mixes with a Chinese line.
@@ -34,9 +37,129 @@
   const NUMBERS = NUMBER_WORDS.map((word, index) => ({ sym: String(index + 1), say: word, word, pic: word, deck: "numbers" }));
   const NUMBER_SYMS = NUMBERS.map((row) => row.sym);
   const COUNT_ITEMS = ["apple", "ball", "fish", "duck", "one-egg", "strawberry", "car", "flower", "cat", "sun"];
+
+  // The first words (TY, 2026-12-25: 「學英文增加簡單的英文 蘋果 香蕉 這種」): things a small child already knows
+  // in Chinese, one clear picture each, in threes, a round at 簡單. The word is its own key.
+  // [English, 中文 (for a parent), picture, what the phone may write when a small child says it]
+  const WORD_GROUPS = [
+    { id: "fruits", name: "水果", items: [
+      ["apple", "蘋果", "apple", "apples|aple|appel|a pole|able|april|app"],
+      ["banana", "香蕉", "banana", "bananas|panama|nana"],
+      ["orange", "橘子", "orange", "oranges|range|arrange"],
+      ["grapes", "葡萄", "grapes", "grape|great|grace|crepes|drapes"],
+      ["watermelon", "西瓜", "watermelon", "watermelons|melon"],
+      ["strawberry", "草莓", "strawberry", "strawberries|berry|straw"],
+      ["mango", "芒果", "mango", "mangoes|mangos|man go|men go"],
+      ["pineapple", "鳳梨", "pineapple", "pineapples|fine apple|pine"],
+      ["lemon", "檸檬", "lemon", "lemons|layman|lemme"],
+    ] },
+    { id: "animals", name: "動物", items: [
+      ["cat", "貓", "cat", "cats|kat|cap|cad|kate"],
+      ["dog", "狗", "dog", "dogs|doug|dock|doc|dug"],
+      ["pig", "豬", "pig", "pigs|big|peg|pick|pink"],
+      ["duck", "鴨子", "duck", "ducks|dark|doc|dock|tuck"],
+      ["fish", "魚", "fish", "fishes|phish|wish|fit|fresh"],
+      ["rabbit", "兔子", "rabbit", "rabbits|robert|rapid|robin"],
+      ["cow", "牛", "cow", "cows|kao|how|ciao"],
+      ["bird", "小鳥", "bird", "birds|burt|bert|beard|bored"],
+      ["monkey", "猴子", "monkey", "monkeys|money|mommy"],
+      ["horse", "馬", "horse", "horses|house|hose|hoarse"],
+      ["sheep", "羊", "sheep", "sheeps|ship|cheap|jeep|chip"],
+      ["chicken", "雞", "chicken", "chickens|chick|kitchen|check in"],
+    ] },
+    { id: "zoo", name: "動物園", items: [
+      ["lion", "獅子", "lion", "lions|lying|line|lyon|ryan"],
+      ["elephant", "大象", "elephant", "elephants|elegant"],
+      ["panda", "熊貓", "panda", "pandas|pander"],
+      ["tiger", "老虎", "tiger", "tigers|taiga|tie"],
+      ["bear", "熊", "bear", "bears|bare|pair|pear|beer"],
+      ["frog", "青蛙", "frog", "frogs|flog|fog|fork|from"],
+      ["giraffe", "長頸鹿", "giraffe", "giraffes|graph|draft|jeff"],
+      ["zebra", "斑馬", "zebra", "zebras|deborah|libra"],
+      ["snake", "蛇", "snake", "snakes|snack|steak|neck"],
+    ] },
+    { id: "food", name: "好吃的", items: [
+      ["egg", "蛋", "one-egg", "eggs|ag|ed|x"],
+      ["milk", "牛奶", "milk", "mill|mick|melt"],
+      ["bread", "麵包", "bread", "breads|bred|brett|brad"],
+      ["cake", "蛋糕", "cake", "cakes|kate|cape|take"],
+      ["juice", "果汁", "juice", "juices|jews|use|goose|deuce"],
+      ["ice cream", "冰淇淋", "ice-cream", "ice creams|i scream|ice|cream"],
+      ["rice", "飯", "rice-bowl", "rise|lice|race|price|ice"],
+      ["pizza", "披薩", "pizza", "pizzas|pisa|pita|peter"],
+      ["candy", "糖果", "candy", "candies|kandy|andy"],
+    ] },
+    { id: "colors", name: "顏色", items: [
+      ["red", "紅色", "color-red", "read|wed|rad|ready"],
+      ["blue", "藍色", "color-blue", "blew|boo|glue|bloom"],
+      ["yellow", "黃色", "color-yellow", "hello|yell|jello"],
+      ["green", "綠色", "color-green", "greene|grin|screen|clean|queen"],
+      ["black", "黑色", "color-black", "blake|block|back"],
+      ["white", "白色", "color-white", "why|wide|wait|right"],
+    ] },
+    { id: "body", name: "身體", items: [
+      ["eyes", "眼睛", "eyes", "eye|ice|highs|i"],
+      ["hand", "手", "hand", "hands|hen|and|ham|han"],
+      ["foot", "腳", "foot", "feet|food|put|full"],
+      ["ear", "耳朵", "ear", "ears|year|here|hear"],
+      ["mouth", "嘴巴", "mouth", "mouths|mouse|mount|mao"],
+      ["nose", "鼻子", "nose", "noses|knows|no|know|those"],
+    ] },
+    { id: "vehicles", name: "交通工具", items: [
+      ["car", "汽車", "car", "cars|card|kar|call"],
+      ["bus", "公車", "bus", "buses|boss|bust|buzz|us"],
+      ["train", "火車", "train", "trains|chain|drain|crane"],
+      ["plane", "飛機", "plane", "planes|plain|airplane|play"],
+      ["bike", "腳踏車", "bike", "bikes|bite|byte|mike|bye"],
+      ["boat", "船", "sailboat", "boats|both|bolt|boot|vote"],
+    ] },
+    { id: "things", name: "身邊的東西", items: [
+      ["ball", "球", "ball", "balls|bowl|bar|bull|paul"],
+      ["book", "書", "book", "books|buck|brook"],
+      ["cup", "杯子", "cup", "cups|cop|cub|cap|up"],
+      ["hat", "帽子", "hat", "hats|head|had|hot|heart"],
+      ["shoes", "鞋子", "shoes", "shoe|choose|shoot|issues"],
+      ["bag", "書包", "school-bag", "bags|back|beg|bad|bug"],
+      ["bed", "床", "bed", "beds|bad|bet|bat"],
+      ["chair", "椅子", "chair", "chairs|share|cheer|hair"],
+      ["door", "門", "door", "doors|dough|though|tour"],
+    ] },
+    { id: "nature", name: "大自然", items: [
+      ["sun", "太陽", "sun", "suns|son|some|song|sung"],
+      ["moon", "月亮", "moon", "moons|move|mood|noon"],
+      ["star", "星星", "one-star", "stars|start|store"],
+      ["tree", "樹", "tree", "trees|three|free|true"],
+      ["flower", "花", "flower", "flowers|flour|follower"],
+      ["rain", "下雨", "rain", "rains|rainy|reign|ran|ring"],
+    ] },
+  ];
+  const WORDS = WORD_GROUPS.flatMap((group) => group.items.map(([word, zh, pic, near]) => (
+    { sym: word, say: word, word, zh, pic, near: near.split("|"), group: group.id, deck: "words" })));
+  const WORD_SYMS = WORDS.map((row) => row.sym);
+
   const BY_SYM = {};
-  SYMBOLS.concat(NUMBERS).forEach((row) => { BY_SYM[row.sym] = row; });
+  SYMBOLS.concat(NUMBERS, WORDS).forEach((row) => { BY_SYM[row.sym] = row; });
   const isNumber = (sym) => NUMBER_SYMS.includes(String(sym));
+  const isWord = (sym) => WORD_SYMS.includes(String(sym));
+
+  // Pictures never put side by side: one shows the other (the monkey holds a banana, the bike has an
+  // apple in its basket, 鼻子 is a whole face), one is a kind of the other (a duck is a bird), or the
+  // two pictures are close.
+  const APART = ["duck bird", "chicken bird", "monkey banana", "juice orange", "cake strawberry", "bear panda",
+    "horse zebra", "mango lemon", "hat flower", "book sun", "shoes foot", "cup eyes", "cup mouth", "nose eyes",
+    "nose ear", "nose mouth", "nose hand", "milk cow", "bike apple", "bag book", "sun star"].map((pair) => pair.split(" "));
+  // Colours are asked only beside colours (an apple is red too). A part of the body is asked beside
+  // the others and beside things with no body; it never stands beside an animal's question.
+  function besides(sym, other) {
+    if (sym === other || !isWord(other)) return false;
+    if (APART.some((pair) => pair.includes(sym) && pair.includes(other))) return false;
+    const a = BY_SYM[sym].group;
+    const b = BY_SYM[other].group;
+    if (a === "colors" || b === "colors") return a === b;
+    if (a === "body") return ["body", "vehicles", "things"].includes(b);
+    if (b === "body") return ["vehicles", "things"].includes(a);
+    return true;
+  }
 
   // Letters that look alike (困難's cards), and small letters that look alike (困難's 找小寫).
   const ALIKE = {
@@ -81,11 +204,12 @@
     countAgain: "再數一數。",
     tap: "按下麥克風，說給我聽。",
     done: "你好棒，這一組字母練完了！",
+    doneWords: "你好棒，這一組單字練完了！",
     doneNum: "你好棒，這一組數字練完了！",
     doneMixed: "你好棒，這一輪英文練完了！",
   };
 
-  // What Jenny says: only the letter (A) or the number (three).
+  // What Jenny says: only the letter (A), the number (three) or the word (apple).
   const sayOf = (sym) => (BY_SYM[sym] ? BY_SYM[sym].say : String(sym));
   const letterLine = (sym) => en(sayOf(sym));
 
@@ -93,7 +217,7 @@
     return Object.values(LINES);
   }
   function englishLines() {
-    return SYMBOLS.concat(NUMBERS).map((row) => letterLine(row.sym));
+    return SYMBOLS.concat(NUMBERS, WORDS).map((row) => letterLine(row.sym));
   }
 
   function shuffle(list, rng) {
@@ -107,13 +231,14 @@
   }
 
   // The next round: the deck whose turn it is, and the next 3 not met yet in order (A B C,
-  // then D E F …; 1 2 3, then 4 5 6 …). Once all are met, 3 at random, the ones not said yet first; the half asked
+  // then D E F …; 1 2 3, then 4 5 6 …; apple banana orange, then the next three words). Once all are met, 3 at random, the ones not said yet first; the half asked
   // most recently (times, see played.js) waits, so a letter that is hard to say does not come
   // back every round.
   const ROUND = 3;
+  const POOLS = { letters: LETTERS, numbers: NUMBER_SYMS, words: WORD_SYMS };
   function pickRound(deck, met, known, rng, times) {
-    const kind = deck === "numbers" ? "numbers" : "letters";
-    const pool = kind === "numbers" ? NUMBER_SYMS : LETTERS;
+    const kind = POOLS[deck] ? deck : "letters";
+    const pool = POOLS[kind];
     const seen = new Set(Array.isArray(met) ? met : []);
     const fresh = pool.filter((sym) => !seen.has(sym));
     let syms = fresh.slice(0, ROUND);
@@ -128,17 +253,17 @@
     return { id: kind, deck: kind, syms };
   }
 
-  // 中等 and 困難: one letter, one number and one of either, at random. `fresh` of them are new,
-  // the rest were met before. `avoid` is the round before, so 再玩一次 brings others;
-  // the half of the letters and of the numbers asked most recently waits too.
+  // 中等 and 困難: one word, one letter or number, and one of any kind, at random. `fresh` of them are
+  // new, the rest were met before. `avoid` is the round before, so 再玩一次 brings others;
+  // the half of the words, of the letters and of the numbers asked most recently waits too.
   function pickMixed(levelId, met, rng, avoid, times) {
     const level = levelOf(levelId);
     const seen = new Set(Array.isArray(met) ? met : []);
     const last = Array.isArray(avoid) ? avoid : [];
-    const every = LETTERS.concat(NUMBER_SYMS);
-    const kinds = shuffle([(sym) => !isNumber(sym), isNumber, () => true], rng);
+    const every = LETTERS.concat(NUMBER_SYMS, WORD_SYMS);
+    const kinds = shuffle([isWord, (sym) => !isWord(sym), () => true], rng);
     const syms = [];
-    const wait = new Set([...played.held(LETTERS, times), ...played.held(NUMBER_SYMS, times)]);
+    const wait = new Set(Object.values(POOLS).flatMap((pool) => [...played.held(pool, times)]));
     kinds.forEach((fits, index) => {
       const wantNew = index < level.fresh;
       const pool = shuffle(every.filter((sym) => fits(sym) && !syms.includes(sym) && !last.includes(sym)), rng)
@@ -152,9 +277,15 @@
     return levelOf(levelId).mixed ? pickMixed(levelId, met, rng, avoid, times) : pickRound(deck, met, known, rng, times);
   }
 
-  // Letters and numbers take turns (簡單).
+  // 簡單: letters and numbers take turns, and every other round is words, so a child meets words from the
+  // first round on. wordsTurn (meta.englishWords) is true when the next round is words, also for a
+  // child who played before there were words.
   function nextDeck(deck) {
     return deck === "numbers" ? "letters" : "numbers";
+  }
+  function deckNow(next, wordsTurn) {
+    if (wordsTurn !== false) return "words";
+    return next === "numbers" ? "numbers" : "letters";
   }
 
   function nearNumbers(sym) {
@@ -172,6 +303,22 @@
     if (level.extra === "alike") (isNumber(sym) ? nearNumbers(sym) : Array.from(ALIKE[sym] || "")).forEach(add);
     shuffle(round.syms, rng).forEach(add);
     shuffle(pool, rng).forEach(add);
+    return shuffle(deck, rng);
+  }
+
+  // The pictures of a word's 找一找. 簡單 and 中等: the round's other words first, then other groups
+  // (easier to tell apart). 困難: two of its own group first.
+  function wordCards(sym, round, level, rng) {
+    const deck = [sym];
+    const add = (list, upTo) => list.forEach((other) => {
+      if (deck.length < upTo && deck.every((have) => besides(have, other))) deck.push(other);
+    });
+    const every = shuffle(WORD_SYMS, rng);
+    const own = every.filter((other) => BY_SYM[other].group === BY_SYM[sym].group);
+    if (level.extra === "alike") add(own, level.cards - 1);
+    add(shuffle(round.syms.filter(isWord), rng), level.cards);
+    add(every.filter((other) => !own.includes(other)), level.cards);
+    add(own, level.cards);
     return shuffle(deck, rng);
   }
 
@@ -199,7 +346,8 @@
     return out;
   }
 
-  // 簡單 and 中等: meet, find, say. 困難: find, then 找小寫 (letters) or 數一數 (numbers), then say.
+  // 簡單 and 中等: meet, find, say. 困難: find, then 找小寫 (letters) or 數一數 (numbers), then say; a word
+  // has only find (4 pictures) and say.
   // 中等 numbers also count (數一數) in place of finding.
   function steps(round, levelId, rng) {
     const level = levelOf(levelId);
@@ -209,9 +357,10 @@
     round.syms.forEach((sym) => { if (level.meet || (mixed && !seen.includes(sym))) out.push({ type: "meet", sym }); });
     let last = out.length ? out[out.length - 1].sym : "";
     const part = (kindOf) => {
-      order(round.syms, rng, last).forEach((sym) => {
+      order(round.syms.filter(kindOf), rng, last).forEach((sym) => {
         const type = kindOf(sym);
-        if (type === "find") out.push({ type, sym, cards: findCards(sym, round, level, rng) });
+        if (type === "find" && isWord(sym)) out.push({ type, sym, cards: wordCards(sym, round, level, rng) });
+        else if (type === "find") out.push({ type, sym, cards: findCards(sym, round, level, rng) });
         else if (type === "case") out.push({ type, sym, right: sym.toLowerCase(), cards: caseCards(sym, level, rng) });
         else if (type === "count") out.push({ type, sym, item: shuffle(COUNT_ITEMS, rng)[0], cards: countCards(sym, level, rng) });
         else out.push({ type, sym });
@@ -220,7 +369,7 @@
     };
     if (level.id === 1) part(() => "find");
     if (level.id === 2) part((sym) => (isNumber(sym) ? "count" : "find"));
-    if (level.id === 3) { part(() => "find"); part((sym) => (isNumber(sym) ? "count" : "case")); }
+    if (level.id === 3) { part(() => "find"); part((sym) => (isWord(sym) ? "" : isNumber(sym) ? "count" : "case")); }
     part(() => "say");
     if (mixed) out.forEach((step) => { step.mixed = true; });
     return out;
@@ -240,6 +389,7 @@
   // The line at the end of a round.
   function doneLine(round) {
     if (round.deck === "mixed") return LINES.doneMixed;
+    if (round.deck === "words") return LINES.doneWords;
     return round.deck === "numbers" ? LINES.doneNum : LINES.done;
   }
 
@@ -251,8 +401,9 @@
   }
 
   // ---------- judging what the child said ----------
-  // A child saying a letter or a number to a phone is often written as something else, so it
-  // counts when the phone writes it or a word that sounds like it.
+  // A child saying a letter, a number or a word to a phone is often written as something else, so
+  // it counts when the phone writes it or a word that sounds like it (a word's own list is in
+  // WORD_GROUPS; another word taught here never counts).
   const LETTER_SOUNDS = {
     A: ["a", "ay", "eh", "hey", "hay", "eight"], B: ["b", "be", "bee", "bea"], C: ["c", "see", "sea", "si", "she"],
     D: ["d", "dee", "de", "the"], E: ["e", "ee", "he", "eat"], F: ["f", "ef", "eff", "if"],
@@ -279,10 +430,17 @@
     const heard = String(transcript || "").trim();
     const all = [heard].concat(Array.isArray(alternatives) ? alternatives : []).filter(Boolean);
     if (!BY_SYM[sym] || !all.length) return { level: heard ? "try" : "none", heard };
-    const sounds = (isNumber(sym) ? NUMBER_SOUNDS[sym] : LETTER_SOUNDS[sym]) || [];
+    const sounds = (isWord(sym) ? [sym].concat(BY_SYM[sym].near) : isNumber(sym) ? NUMBER_SOUNDS[sym] : LETTER_SOUNDS[sym]) || [];
+    const whole = (list) => list.join(" ");
+    const joined = (list) => list.join("");
     const got = all.some((text) => {
       const list = words(text);
-      return list.some((w) => sounds.includes(w)) || sounds.includes(list.join(" "));
+      // Another word taught here is that word, whatever part of it sounds alike (「ice cream」 for eyes).
+      if (isWord(sym) && whole(list) !== sym && isWord(whole(list))) return false;
+      if (list.some((w) => sounds.includes(w)) || sounds.includes(whole(list))) return true;
+      // 「a apple」, 「water melon」, 「an ice cream」.
+      const long = joined(words(sym)).length >= 8;
+      return isWord(sym) && ((long && joined(list).includes(joined(words(sym)))) || sounds.some((sound) => sound.includes(" ") && ` ${whole(list)} `.includes(` ${sound} `)));
     });
     return { level: got ? "got-it" : "try", heard };
   }
@@ -354,7 +512,7 @@
 
   return {
     EN, en, LETTERS, SYMBOLS, NUMBERS, NUMBER_SYMS, COUNT_ITEMS, BY_SYM, CARD_PICS, ALIKE, LOWER_ALIKE,
-    LEVELS, levelOf, LINES, ROUND, isNumber, sayOf, letterLine, lines, englishLines, shuffle,
+    LEVELS, levelOf, LINES, ROUND, WORD_GROUPS, WORDS, WORD_SYMS, isWord, besides, wordCards, deckNow, isNumber, sayOf, letterLine, lines, englishLines, shuffle,
     pickRound, pickMixed, nextRound, doneLine, nextDeck, nearNumbers, findCards, caseCards, countCards, steps, stepPrompt,
     againLines, judgeSay, respond, pick, pickCase, pickCount, stars, roundScore, nextAutoLevel, addRound, words,
   };
