@@ -178,6 +178,12 @@ READ_AS = {
     "時候倒的": "時候到的",
 
     # --- sea
+    # compared with stand-ins in the same lines (2026-12-25); readings from 簡編本 (當作, 酵母)
+    "當成什麼吃掉": "蕩成什麼吃掉",  # voice said ㄉㄤ; ㄉㄤˋ
+    "當成水母": "蕩成水母",
+    "當馬路": "蕩馬路",
+    "都會走到": "兜會走到",  # voice said ㄉㄨ; ㄉㄡ
+    "酵母": "孝母",  # ㄐㄧㄠˋ and ㄒㄧㄠˋ hard to tell apart in the voice; ㄒㄧㄠˋ ㄇㄨˇ
 
     # --- listen
 
