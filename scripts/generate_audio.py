@@ -168,6 +168,15 @@ READ_AS = {
     # --- listen
 
     # --- body
+    # each compared in its own line with characters that have only one reading, and with 簡編本
+    "巴會再長": "巴會再掌",  # voice said ㄔㄤˊ; ㄓㄤˇ
+    "才能長大": "才能掌大",  # voice said ㄔㄤˊ; ㄓㄤˇ
+    "海獺": "海榻",  # voice said ㄊㄚˇ; ㄊㄚˋ, as in 水獺
+    "的，不會乾": "的，不會甘",  # voice said ㄑㄧㄢˊ; ㄍㄢ
+    "聽彈回來": "聽談回來",  # voice said ㄉㄢˋ; ㄊㄢˊ
+    "塞住": "腮住",  # voice said it in the fourth tone; ㄙㄞ
+    "結出": "節出",  # voice said ㄐㄧㄝ; ㄐㄧㄝˊ
+    "真的在轉": "真的在賺",  # voice said ㄓㄨㄢˇ; ㄓㄨㄢˋ, going round
 
     # --- end
 }
