@@ -136,6 +136,9 @@ READ_AS = {
     "不會再長": "不會再掌",  # voice said ㄔㄤˊ (compared with 掌 and 常); ㄓㄤˇ
     "積木倒了": "積木島了",  # voice said ㄉㄠˋ (compared with 島 and 到); ㄉㄠˇ
     "蓋的倒了": "蓋的島了",
+    # TY heard it (2026-12-25): after 沒有 the voice said 風 as ㄈㄥˋ (260 falling to 173 Hz, the same as 諷 in the
+    # same line); ㄈㄥ. With 封 it stays high and level. The other lines with 風 match 封 already (all 90 compared).
+    "沒有風": "沒有封",
     "119": "一一九",  # not 一百一十九
     "110": "一一零",
 }
