@@ -112,6 +112,11 @@ test("the right guess is always among the cards; 簡單 has two, questions that 
     });
   });
   assert.deepEqual([...flips].sort(), ["false-太陽在左邊-right", "true-太陽在右邊-left"]);
+  // Among this many questions 看地圖 comes up too seldom in the rounds above, so it is also played by itself.
+  for (let seed = 1; seed <= 200; seed += 1) {
+    const step = explore.makeStep("map", explore.LEVELS[2], seeded(seed));
+    roads.add(`${["左轉", "一直往前走", "右轉"].findIndex((word) => step.say.includes(word))}-${step.right}`);
+  }
   assert.equal(roads.size, 9, "every way to every building");
   assert.ok(seenFirst.size > 1, "the right card is not always in the same place");
 });
