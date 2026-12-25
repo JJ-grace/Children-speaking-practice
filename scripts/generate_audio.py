@@ -179,6 +179,19 @@ READ_AS = {
     "剛倒的": "剛到的",
     "時候倒的": "時候到的",
 
+    # 小小探險家, TY on an iPhone 2026-12-26: 「語音有錯 地發音發成ㄉㄜ 但要是ㄉㄧ、」. Then every line of the unit
+    # was compared with stand-ins for its characters that have more than one reading.
+    "下面的地": "下面的第",  # voice said ㄉㄜ˙; ㄉㄧˋ
+    "地底下": "第底下",
+    "都會飄": "兜會飄",  # voice said ㄉㄨ; ㄉㄡ
+    "乾玉米粒": "甘玉米粒",  # voice said ㄑㄧㄢˊ; ㄍㄢ
+    "再擦乾": "再擦甘",
+    "數一數樹幹": "鼠一數樹幹",  # voice said ㄕㄨˋ; ㄕㄨˇ
+    "每天量一量": "每天良一量",  # voice said ㄌㄧㄤˋ; ㄌㄧㄤˊ
+    "小芽、長高": "小芽、掌高",  # voice said ㄔㄤˊ; ㄓㄤˇ
+    "藕長在": "藕掌在",
+    "捲成長長的": "捲成常常的",  # voice said ㄓㄤˇ; ㄔㄤˊ
+
     # --- sea
     # compared with stand-ins in the same lines (2026-12-25); readings from 簡編本 (當作, 酵母)
     "當成什麼吃掉": "蕩成什麼吃掉",  # voice said ㄉㄤ; ㄉㄤˋ
