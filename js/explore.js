@@ -642,7 +642,8 @@
   // A card that asks (可以借我鉛筆嗎？) has its own mark.
   const sayCard = (id, name) => (/[？！]$/.test(SAYS[id][name]) ? SAYS[id][name] : `${SAYS[id][name]}。`);
   const KEYS = QUESTIONS.map((row) => row.id);
-  const byId = (id) => QUESTIONS.find((row) => row.id === id) || null;
+  const ROWS = new Map(QUESTIONS.map((row) => [row.id, row]));
+  const byId = (id) => ROWS.get(id) || null;
 
   // A round is five questions. slots: the levels they come from.
   // 簡單: two pictures to pick from. 中等 and 困難: all of them.

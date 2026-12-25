@@ -162,6 +162,18 @@ READ_AS = {
     "110": "一一零",
     # 小小探險家, the later batches, each under its own heading so the branches do not meet
     # --- dino
+    # compared with same-sounding characters in the same lines (2026-12-25)
+    "哪隻恐龍": "哪之恐龍",  # voice said ㄓˇ; ㄓ
+    "長著羽毛": "掌著羽毛",  # voice said ㄔㄤˊ; ㄓㄤˇ
+    "鳥會長": "鳥會掌",
+    "一年長一圈": "一年掌一圈",
+    "長不好": "掌不好",  # voice said ㄔㄤˊ; ㄓㄤˇ
+    "花瓶倒了": "花瓶島了",  # voice said ㄉㄠˋ; ㄉㄠˇ
+    "剛剛倒的": "剛剛到的",  # voice said ㄉㄠˇ here; for pouring ㄉㄠˋ
+    "昨天倒的": "昨天到的",
+    "才倒的": "才到的",
+    "剛倒的": "剛到的",
+    "時候倒的": "時候到的",
 
     # --- sea
 
