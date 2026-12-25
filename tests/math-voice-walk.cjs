@@ -1,0 +1,154 @@
+// The page that explains a 學數學 answer says every line to its end (TY, 2026-12-25: 「數學的 語音有斷掉的
+// 2x2 格子 要選 邏輯的 解釋沒完整」). A simulated phone plays every recording for as long as it really
+// is, on a clock that runs faster, through every kind of question, right and wrong answers. It fails
+// when a line has no recording, is left out, or is stopped before its end.
+// Needs jsdom: npm install --prefix /tmp/jsd jsdom@24 (or set JSDOM_PATH). Run: node tests/math-voice-walk.cjs
+const fs = require("fs");
+const path = require("path");
+const { JSDOM } = require(process.env.JSDOM_PATH || "/tmp/jsd/node_modules/jsdom");
+const repo = path.join(__dirname, "..");
+const html = fs.readFileSync(path.join(repo, "index.html"), "utf8");
+const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
+const manifest = JSON.parse(fs.readFileSync(path.join(repo, "audio/manifest.json"), "utf8"));
+const math = require(path.join(repo, "js/math.js"));
+const movies = require(path.join(repo, "js/math-show.js"));
+const chimes = require(path.join(repo, "js/chimes.js"));
+const textOf = Object.fromEntries(Object.keys(manifest.byText).map((text) => [manifest.byText[text], text]));
+const kid = "k1abc-mat001";
+const FASTER = 10;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let failed = 0;
+function check(ok, msg) { console.log(`${ok ? "PASS" : "FAIL"} ${msg}`); if (!ok) { failed += 1; process.exitCode = 1; } }
+
+// How long an MP3 is, in ms: its frames, one after another.
+const lengths = new Map();
+function lengthOf(file) {
+  if (lengths.has(file)) return lengths.get(file);
+  const b = fs.readFileSync(path.join(repo, file));
+  let at = b.toString("latin1", 0, 3) === "ID3" ? 10 + ((b[6] << 21) | (b[7] << 14) | (b[8] << 7) | b[9]) : 0;
+  let ms = 0;
+  while (at + 4 <= b.length) {
+    if (b[at] !== 0xff || (b[at + 1] & 0xe0) !== 0xe0) { at += 1; continue; }
+    const v1 = ((b[at + 1] >> 3) & 3) === 3;
+    const kbps = (v1 ? [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320] : [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160])[b[at + 2] >> 4];
+    const rate = [44100, 48000, 32000][(b[at + 2] >> 2) & 3] / (v1 ? 1 : ((b[at + 1] >> 3) & 3) === 2 ? 2 : 4);
+    if (!kbps || !rate) { at += 1; continue; }
+    ms += ((v1 ? 1152 : 576) / rate) * 1000;
+    at += Math.floor(((v1 ? 144 : 72) * kbps * 1000) / rate) + ((b[at + 2] >> 1) & 1);
+  }
+  lengths.set(file, ms);
+  return ms;
+}
+
+// Several of every kind, at every level: 缺一塊 with shapes, with things to count and with two rules.
+function pickSteps() {
+  const per = {};
+  const out = [];
+  const want = (step) => `${step.type}${step.type === "gap" ? (step.two ? "-two" : `-${step.size}${step.cells[0].k}`) : ""}${step.look ? `-${step.look}` : ""}${step.teach ? "-teach" : ""}${step.type === "compare" ? step.key : ""}${step.hidden ? "-hidden" : ""}`;
+  for (let i = 0; i < 6000; i += 1) {
+    const round = math.makeRound(1 + (i % 3), { met: i % 4 ? math.KEYS : [], known: i % 2 ? ["add-ok1", "add-ok2", "sub-ok1", "sub-ok2"] : [], deck: i % 5 ? undefined : math.DECKS[i % math.DECKS.length] });
+    round.steps.filter((step) => movies.has(step)).forEach((step) => {
+      const name = want(step);
+      per[name] = (per[name] || 0) + 1;
+      if (per[name] <= (step.type === "gap" ? 4 : 2)) out.push([name, step, per[name] % 2 === 1]);
+    });
+  }
+  return out.sort((a, b) => (a[0] < b[0] ? -1 : 1));
+}
+
+(async () => {
+  const picked = pickSteps();
+  const times = {};
+  const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ""), { url: "https://example.test/", runScripts: "outside-only", pretendToBeVisual: true });
+  const w = dom.window;
+  const start = Date.now();
+  w.setTimeout = (fn, ms, ...rest) => setTimeout(fn, (ms || 0) / FASTER, ...rest);
+  w.clearTimeout = (id) => clearTimeout(id);
+  w.Date.now = () => start + (Date.now() - start) * FASTER;
+  // An iPhone: recordings are played with Web Audio, and the quiet around the words is cut short.
+  Object.defineProperty(w.navigator, "userAgent", { configurable: true, value: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1" });
+  w.fetch = async (url) => (String(url).includes("manifest.json")
+    ? { ok: true, status: 200, json: async () => manifest }
+    : { ok: Boolean(textOf[url]), status: textOf[url] ? 200 : 404, arrayBuffer: async () => url, json: async () => ({}), text: async () => "" });
+  // What sounds: one clip at a time, for as long as it is played. HsiaoChen's recordings have 0.23 s
+  // of quiet before the words and about 0.9 s after.
+  let now = null;
+  let said = [];
+  const RATE = 1000;
+  const wordsOf = (file) => { const ms = lengthOf(file); return { from: 230, to: Math.max(480, ms - 900), ms }; };
+  w.AudioContext = class {
+    constructor() { this.state = "running"; this.destination = {}; this.currentTime = 0; }
+    resume() { return Promise.resolve(); }
+    close() { this.state = "closed"; return Promise.resolve(); }
+    createGain() { return { gain: { value: 1, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {}, disconnect() {} }; }
+    createOscillator() { return { frequency: { value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {}, disconnect() {}, start() {}, stop() {} }; }
+    decodeAudioData(file) {
+      const words = wordsOf(file);
+      const wave = new Float32Array(Math.round(words.ms)).map((_, i) => (i >= words.from && i <= words.to ? 0.5 : 0));
+      return Promise.resolve({ duration: words.ms / 1000, sampleRate: RATE, getChannelData: () => wave, file, words });
+    }
+    createBufferSource() {
+      const one = { connect() {}, disconnect() {}, buffer: null, onended: null };
+      let timer = null;
+      let begun = 0;
+      let play = null;
+      one.start = (_, offset, length) => {
+        const from = (offset || 0) * 1000;
+        const ms = length === undefined ? one.buffer.duration * 1000 - from : length * 1000;
+        play = { text: textOf[one.buffer.file], words: one.buffer.words, from, ms, heard: from, begin: w.Date.now() };
+        begun = Date.now();
+        said.push(play);
+        if (now) play.over = now.text;
+        now = play;
+        timer = setTimeout(() => { play.heard = from + ms; if (now === play) now = null; if (one.onended) one.onended(); }, ms / FASTER);
+      };
+      one.stop = () => {
+        if (!play || now !== play) return;
+        clearTimeout(timer);
+        play.heard = from(play) + (Date.now() - begun) * FASTER;
+        now = null;
+        setTimeout(() => { if (one.onended) one.onended(); }, 0);
+      };
+      const from = (it) => it.from;
+      return one;
+    }
+  };
+  // From its first sound to its last.
+  const whole = (one) => one.from <= one.words.from && one.heard >= one.words.to && !one.over;
+  w.HTMLMediaElement.prototype.play = function play() { setTimeout(() => this.dispatchEvent(new w.Event("ended")), 1); return Promise.resolve(); };
+  w.HTMLMediaElement.prototype.pause = () => {};
+  Object.defineProperty(w, "crypto", { value: globalThis.crypto });
+  w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder;
+  w.console.error = (...a) => check(false, `[page error] ${a.join(" ")}`);
+  w.localStorage.setItem("bobo.profiles.v1", JSON.stringify({ activeId: kid, profiles: [{ id: kid, name: "小明", avatar: "🍊", color: "#F4A261" }] }));
+  w.localStorage.setItem(`bobo.meta.v1.${kid}`, JSON.stringify({ helloSeen: true, petChosen: true, petId: "bobo" }));
+  for (const src of scripts) w.eval(fs.readFileSync(path.join(repo, src), "utf8"));
+  w.BOBO.math.makeRound = () => ({ level: 3, deck: "mixed", steps: picked.map(([, step]) => step) });
+  const q = (sel) => w.document.querySelector(sel);
+  const tap = (el) => el.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  const until = async (fn, ms) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await sleep(3); } return false; };
+  await sleep(300);
+  tap(q('[data-act="math"]'));
+  for (const [name, step, right] of picked) {
+    await sleep(1100 / FASTER);
+    said = [];
+    const tapped = w.Date.now();
+    const value = right ? step.right : [...w.document.querySelectorAll('[data-act="mt-pick"]')].map((el) => el.dataset.value).find((one) => one !== step.right);
+    tap(q(`[data-act="mt-pick"][data-value="${value}"]`));
+    said = said.filter((one) => one === now);
+    const over = await until(() => q(".mt-explain.told"), 4000);
+    const says = { answer: math.answerLines(step), show: math.showLines(step), why: math.whyLines(step) };
+    const lines = [right ? math.LINES.right : chimes.MISSED].concat(movies.movie(step, says, !right).slice(right ? 1 : 0).flatMap((scene) => scene.say || []));
+    const missing = lines.filter((line) => !manifest.byText[line]);
+    const stopped = said.filter((one) => !whole(one));
+    const took = (w.Date.now() - tapped) / 1000;
+    (times[name] = times[name] || {})[right ? "right" : "wrong"] = took;
+    check(over && !missing.length && !stopped.length && said.map((one) => one.text).join("|") === lines.join("|"),
+      `${name} ${right ? "right" : "wrong"}: ${lines.join("")}${missing.length ? ` / no recording: ${missing.join("")}` : ""}${stopped.length ? ` / stopped: ${stopped.map((one) => `${one.text} at ${Math.round(one.heard)} of ${Math.round(one.words.to)} ms`).join(", ")}` : ""}${over ? "" : " / never came to its end"}${said.map((one) => one.text).join("|") === lines.join("|") ? "" : ` / said: ${said.map((one) => one.text).join("|")}`}`);
+    tap(q('[data-act="mt-next"]'));
+    await sleep(5);
+  }
+  Object.keys(times).forEach((name) => console.log(`${name}: ${Object.entries(times[name]).map(([how, s]) => `${how} ${s.toFixed(1)} s`).join(", ")}`));
+  console.log(`${picked.length} explanations, ${failed} not said to the end`);
+  process.exit(process.exitCode || 0);
+})().catch((err) => { console.log("FAIL", err.stack); process.exit(1); });

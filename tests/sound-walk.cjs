@@ -1,7 +1,8 @@
 // The sound for a right and for a wrong pick, in every place where a child taps an answer, in a
 // simulated phone (jsdom): TY, 2026-12-25: 「選答案類型 答對答錯的時候音效區別」. Each unit is played
 // with random taps; what the unit's own judge says of a tap must be what is heard, once, and the
-// voice must wait for the sound.
+// voice must wait for the sound. After the first miss of a question it says 「答錯囉，沒關係。」 (TY:
+// 「語音也要說 答錯囉 沒關係」), not again at the next ones.
 // Needs jsdom: npm install --prefix /tmp/jsd jsdom@24 (or set JSDOM_PATH). Run: node tests/sound-walk.cjs
 const fs = require("fs");
 const path = require("path");
@@ -88,23 +89,25 @@ function phone(meta, saved) {
 }
 const any = (list) => list[Math.floor(Math.random() * list.length)];
 
-// home: the button that starts it. cards: what the child taps. go: buttons that move on.
+// home: the button that starts it. cards: what the child taps. go: buttons that move on. tries: after
+// so many misses the next question comes. quiet: a timed game, where only the sound says it.
 const UNITS = [
   { name: "認識注音", home: '.home-zy', cards: ".zy-card, .zy-spell, .zy-pic-pick", go: '[data-act="zy-next"]', meta: { zhuyinLevelPick: 2, zhuyinHouse: { last: "house" } } },
-  { name: "蓋房子", home: '.home-zy', cards: ".hs-card", go: '[data-act="zy-next"]', meta: { zhuyinLevelPick: 1 } },
+  { name: "蓋房子", home: '.home-zy', cards: ".hs-card", go: '[data-act="zy-next"]', meta: { zhuyinLevelPick: 1 }, tries: 2 },
   { name: "學英文", home: '[data-act="english"]', cards: '[data-act="en-card"]', go: '[data-act="en-next"]' },
   { name: "學台語", home: '[data-act="taigi"]', cards: ".tw-pick", go: '[data-act="tw-next"]' },
-  { name: "學數學", home: '[data-act="math"]', cards: '[data-act="mt-pick"]', go: '[data-act="mt-next"]', touch: '[data-act="mt-touch"]:not([disabled])' },
-  { name: "小小探險家", home: '[data-act="explore"]', cards: '[data-act="ex-guess"], [data-act="ex-place"]', go: '[data-act="ex-next"]' },
-  { name: "看圖說故事 排排看", home: '[data-act="start-day"]', cards: ".ls-pick-card", saved: () => dayWith("story", ["pic-camp"]) },
-  { name: "找圖片", home: '[data-act="start-day"]', cards: ".choice", go: '[data-act="next"]', saved: () => dayWith("comprehension", data.comprehension.slice(0, 4).map((item) => item.id)), own: (el) => el.dataset.ok === "1" },
+  { name: "學數學", home: '[data-act="math"]', cards: '[data-act="mt-pick"]', go: '[data-act="mt-next"]', touch: '[data-act="mt-touch"]:not([disabled])', tries: 1 },
+  { name: "小小探險家", home: '[data-act="explore"]', cards: '[data-act="ex-guess"], [data-act="ex-place"]', go: '[data-act="ex-next"]', tries: 1 },
+  { name: "看圖說故事 排排看", home: '[data-act="start-day"]', cards: ".ls-pick-card", saved: () => dayWith("story", ["pic-camp"]), tries: 2 },
+  { name: "找圖片", home: '[data-act="start-day"]', cards: ".choice", go: '[data-act="next"]', saved: () => dayWith("comprehension", data.comprehension.slice(0, 4).map((item) => item.id)), own: (el) => el.dataset.ok === "1", tries: 3 },
   { name: "聽聽看找圖", home: '[data-act="start-day"]', cards: '[data-act="hear-pick"]', saved: () => dayWith("game", ["listen"]), own: (el, p) => el.dataset.say === p.spoken.filter((line) => p.all('[data-act="hear-pick"]').some((one) => one.dataset.say === line)).pop() },
-  { name: "打地鼠", home: '[data-act="start-day"]', cards: '[data-game="mole"][data-phase="up"] .mole-hole.up', saved: () => dayWith("game", ["mole"]), own: (el, p) => el.getAttribute("aria-label") === p.spoken.filter((line) => p.w.BOBO.moles.GROUPS.flat().includes(line)).pop(), go: '[data-phase="help"] .mole-hole.help' },
+  { name: "打地鼠", home: '[data-act="start-day"]', cards: '[data-game="mole"][data-phase="up"] .mole-hole.up', saved: () => dayWith("game", ["mole"]), own: (el, p) => el.getAttribute("aria-label") === p.spoken.filter((line) => p.w.BOBO.moles.GROUPS.flat().includes(line)).pop(), go: '[data-phase="help"] .mole-hole.help', quiet: true },
 ];
 
 async function walk(unit) {
   const count = { right: 0, wrong: 0 };
   const bad = [];
+  const said = [];
   let early = 0;
   const end = Date.now() + 40000;
   while (Date.now() < end && (count.right < 3 || count.wrong < 3)) {
@@ -112,13 +115,14 @@ async function walk(unit) {
     await sleep(150);
     p.tap(p.q(unit.home));
     let still = 0;
+    let misses = 0;
     while (Date.now() < end && still < 400 && (count.right < 3 || count.wrong < 3)) {
       const cards = p.all(unit.cards).filter((el) => !el.disabled && !el.classList.contains("miss") && !el.classList.contains("dizzy"));
       if (!cards.length) {
         const touch = unit.touch && any(p.all(unit.touch));
         const go = unit.go && p.q(unit.go);
         if (touch) p.tap(touch);
-        else if (go && !go.disabled) p.tap(go);
+        else if (go && !go.disabled) { p.tap(go); misses = 0; }
         still += 1;
         await sleep(20);
         continue;
@@ -138,14 +142,20 @@ async function walk(unit) {
       const want = p.verdict ? "right" : "wrong";
       if (heard.join() !== want) bad.push(`${want} pick: heard "${heard.join() || "nothing"}"`);
       count[want] += 1;
+      misses = p.verdict ? 0 : misses + 1;
+      const kind = !unit.quiet && misses === 1;
+      if (misses === unit.tries) misses = 0;
       await sleep(p.w.BOBO.chimes.voiceAfter(want) + 60);
       const voice = p.voices[voices];
       if (voice && voice - at < p.w.BOBO.chimes.voiceAfter(want) - 5) early += 1;
+      const line = p.spoken[voices];
+      if (voice && kind !== (line === p.w.BOBO.chimes.MISSED)) said.push(`${want}: ${line}`);
       if (!voice) bad.push(`${want}: no voice after the sound`);
     }
   }
   check(count.right >= 3 && count.wrong >= 3, `${unit.name}: picked right ${count.right} and wrong ${count.wrong} times`);
   check(!bad.length, `${unit.name}: right and wrong each have their own sound, once${bad.length ? `: ${[...new Set(bad)].join("; ")}` : ""}`);
+  check(!said.length, `${unit.name}: ${unit.quiet ? "no line, the game goes on" : "the first miss says 答錯囉，沒關係。 and nothing else does"}${said.length ? `: ${said.join("; ")}` : ""}`);
   check(!early, `${unit.name}: the voice waits for the sound`);
 }
 

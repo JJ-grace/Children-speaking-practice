@@ -589,6 +589,12 @@
     });
   }
 
+  // A wrong pick: 叭叭, and what is said next. first: the first miss of this question.
+  function missed(first, lines) {
+    chime("wrong");
+    return (first ? [chimesApi.MISSED] : []).concat(lines);
+  }
+
   function currentTask() {
     if (!S.session || S.session.mode !== "daily") return null;
     return S.plan.tasks.find((task) => task.id === S.session.taskId) || null;
@@ -1634,8 +1640,7 @@
       ls.orderMisses += 1;
       ls.wrong = index;
       render();
-      chime("wrong");
-      speech.speakSeq([judged.line, lsPickLine(ls, story)]);
+      speech.speakSeq(missed(true, lsPickLine(ls, story)));
       return;
     }
     if (judged.then === "show") ls.orderMisses += 1;
@@ -2380,12 +2385,12 @@
     zy.ticket += 1;
     const ticket = zy.ticket;
     if (!res.ok) {
+      const first = !zy.wrongs;
       zy.wrongs += 1;
       if (res.hint) zy.hint = true;
       zy.level = "try";
       render();
-      chime("wrong");
-      speech.speakSeq(res.lines);
+      speech.speakSeq(missed(first, res.lines));
       return;
     }
     zy.phase = "feedback";
@@ -2805,13 +2810,13 @@
   // (TY: 「答對才加一樓」). Nothing says 錯了.
   function hsWrong(zy, step, drop) {
     zy.wrongs += 1;
-    chime("wrong");
     if (zy.wrongs < houseApi.TRIES) {
       drop();
       hsPaint();
-      speech.speakSeq([houseApi.LINES.again, step.word]);
+      speech.speakSeq(missed(true, step.word));
       return;
     }
+    chime("wrong");
     hsAnswered(zy, step, false);
     hsPaint();
     zy.ticket += 1;
@@ -3385,12 +3390,12 @@
     en.ticket += 1;
     const ticket = en.ticket;
     if (!res.ok) {
+      const first = !en.wrongs;
       en.wrongs += 1;
       if (res.hint) en.hint = true;
       en.level = "try";
       render();
-      chime("wrong");
-      speech.speakSeq(res.lines);
+      speech.speakSeq(missed(first, res.lines));
       return;
     }
     en.phase = "feedback";
@@ -3827,12 +3832,12 @@
     tw.ticket += 1;
     const ticket = tw.ticket;
     if (!res.ok) {
+      const first = !tw.wrongs;
       tw.wrongs += 1;
       if (res.hint) tw.hint = true;
       tw.level = "try";
       render();
-      chime("wrong");
-      speech.speakSeq(res.lines);
+      speech.speakSeq(missed(first, res.lines));
       return;
     }
     tw.phase = "feedback";
@@ -4196,8 +4201,10 @@
       if (bird) bird.style.cssText = mtBird(mt.show.tilt || 0);
     };
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-    // Short lines all: a clip that never says it ended does not stop the picture.
-    const say = (lines) => Promise.race([speech.speakSeq(lines), wait(2000 * lines.length)]);
+    // The next scene waits until its lines are said to the end: a recording is up to 4 seconds long
+    // (TY, 2026-12-25: 「語音有斷掉的」, they were cut after 2). Only one that never says it ended is
+    // given up.
+    const say = (lines, flow, onPart) => Promise.race([speech.speakSeq(lines, onPart, flow), wait(9000 * lines.length)]);
     const move = (scene) => new Promise((resolve) => {
       const start = Date.now();
       const tick = () => {
@@ -4227,14 +4234,22 @@
       told();
       return;
     }
+    // 答錯囉，沒關係。 is said to its end before the picture moves and the first line explains.
+    const soothe = Boolean(!mt.right && lead && lead.length);
     const scenes = mathShow.movie(step, says, slow);
+    speech.ready((lead || []).concat(...scenes.map((scene) => scene.say || [])));
     draw(scenes[0].at ? scenes[0].at(0) : scenes[0].set, true);
+    if (soothe) await say(lead, { more: true });
+    if (!alive()) return;
     for (let index = 0; index < scenes.length; index += 1) {
       const scene = scenes[index];
       if (scene.set && index) draw(scene.set, true);
-      const words = index === 0 && lead && lead.length ? lead : scene.say;
-      await Promise.all([scene.at ? move(scene) : wait((scene.ms || 0) + (scene.rest || 0)), words && words.length ? say(words) : null]);
+      const words = index === 0 && !soothe && lead && lead.length ? lead : scene.say;
+      const flow = { after: index > 0 || soothe, more: true, tight: scene.tight };
+      const part = scene.parts && ((i) => { if (alive()) draw(scene.parts(i), true); });
+      await Promise.all([scene.at ? move(scene) : wait((scene.ms || 0) + (scene.rest || 0)), words && words.length ? say(words, flow, part) : null]);
       if (!alive()) return;
+      if (part) part(scene.say.length - 1);
     }
     told();
   }
@@ -4268,8 +4283,8 @@
     if (own) giveCoins(1);
     mtKeep(mt, mt.at + 1);
     mt.since = Date.now();
-    chime(mt.right ? "right" : "wrong");
-    mtPlay(mt, mt.right ? [mathApi.LINES.right] : []);
+    if (mt.right) chime("right");
+    mtPlay(mt, mt.right ? [mathApi.LINES.right] : missed(true, []));
   }
 
   // 點一點，一起數: each thing counts once. Things lying about count in any order; the queue and
@@ -4886,20 +4901,20 @@
     ex.own = exploreApi.isRight(step, guess);
     exKeep(ex, step);
     if (ex.own) giveCoins(1);
-    chime(ex.own ? "right" : "wrong");
-    exPlayReveal(ex, step);
+    if (ex.own) chime("right");
+    exPlayReveal(ex, step, ex.own ? [] : missed(true, []));
   }
 
   // It stays until the child taps ➡️ (TY, 2026-12-24: 「不要自己跳下一題 因為會來不及看完」). Once all is
   // said the arrow bounces; the class is added by hand, since a render would start the drawing over.
-  function exPlayReveal(ex, step) {
+  function exPlayReveal(ex, step, lead) {
     ex.phase = "reveal";
     ex.told = false;
     ex.since = Date.now();
     ex.ticket += 1;
     const ticket = ex.ticket;
     render();
-    Promise.resolve(speech.speakSeq(exploreApi.revealLines(step, ex.own))).then(() => {
+    Promise.resolve(speech.speakSeq((lead || []).concat(exploreApi.revealLines(step, ex.own)))).then(() => {
       if (S.route !== "explore-play" || S.ex !== ex || ex.ticket !== ticket) return;
       ex.told = true;
       const next = document.querySelector(".ex-go");
@@ -6016,8 +6031,7 @@
     render();
     const again = Array.from(document.querySelectorAll(".choice")).find((node) => node.dataset.name === name);
     if (again) again.classList.add("shake");
-    chime("wrong");
-    speech.speak(item.speak || "再看一看。");
+    speech.speak(missed(S.session.attempts === 1, item.speak || "再看一看。"));
   }
 
   function continueAfterReward() {
@@ -6828,10 +6842,10 @@
   function pickHeard(say) {
     const round = S.game.rounds[S.game.step];
     if (say !== round.say) {
+      const first = !S.game.note;
       S.game.note = "再聽一次。";
       render();
-      chime("wrong");
-      speech.speak(round.say);
+      speech.speak(missed(first, round.say));
       return;
     }
     chime("right");

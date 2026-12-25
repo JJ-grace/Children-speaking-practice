@@ -176,7 +176,7 @@ async function someRight() {
       if (i === 0) {
         check(p.page().dataset.phase === "prompt" && p.all(".hs-card.off").length === 1, "a miss: that choice is out, the question stays");
         check(p.q(".hs-slot.ini").textContent === row.ini && !p.q(".hs-slot.fin.full"), "the right 聲母 stays in the house");
-        check(await p.until(() => p.spoken.slice(said).join().endsWith(`差一點點，再聽一次。,${row.word}`)), "it is said again, kindly");
+        check(await p.until(() => p.spoken.slice(said).join().endsWith(`答錯囉，沒關係。,${row.word}`)), "it is said again, kindly");
       }
       spell(p, row);
       await sleep(4);
