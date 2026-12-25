@@ -100,6 +100,9 @@ const game = () => q('[data-screen="game"]');
   click('[data-act="start-day"]');
   check(await until(() => game() && game().dataset.game === GAME), "說話練習 goes straight into the game");
   const start = w.BOBO.pets.gameStart[GAME];
+  // The words on the button come first, then the game.
+  await until(() => spoken.length > 0);
+  check(spoken.shift() === "說話練習，", "the button says its name");
   await until(() => spoken.length >= (GAME === "match" ? 1 : process.env.KNOWN ? 1 : 2));
   if (process.env.KNOWN) {
     check(spoken[0] !== start && !/小任務|我們來/.test(spoken[0]), `a game played before starts with its question (${spoken[0]})`);
