@@ -31,6 +31,8 @@ w.console.error = (...a) => console.log("[page error]", ...a);
 w.localStorage.setItem("bobo.profiles.v1", JSON.stringify({ activeId: kid, profiles: [{ id: kid, name: "小明", avatar: "🍊", color: "#F4A261" }] }));
 w.localStorage.setItem(`bobo.meta.v1.${kid}`, JSON.stringify({ helloSeen: true, petChosen: true, petId: "bobo" }));
 for (const src of scripts) w.eval(fs.readFileSync(path.join(repo, src), "utf8"));
+// These are the rounds without 拼注音蓋房子; the house has its own walk (house-walk.cjs).
+w.BOBO.zyHouse.turn = () => false;
 let answer = () => "";
 let listens = 0;
 w.BOBO.speech.recognitionSupported = () => true;
@@ -198,6 +200,8 @@ const openCards = (unit) => {
   check(hardTypes.length === 8, `困難 asks two questions per symbol (${hardTypes.length})`);
   check(new Set(hardTypes).size === 4, `困難 mixes all four kinds of question (${Array.from(new Set(hardTypes))})`);
   check(meta().zhuyinAuto === 2 && meta().zhuyinLevelPick === 3, "a parent's pick does not move with the answers");
+  const levels = meta().zhuyinRounds.map((row) => row.level).join();
+  check(levels === "1,1,3", `each round is counted at its own level, so 自動 can go on past 中等 (${levels})`);
   const box = JSON.parse(w.localStorage.getItem("bobo.analytics.v1") || "{}");
   const day = Object.values(box.days || {})[0];
   check(!!day && day.counts.zhuyin > 0, "注音 answers count in today's anonymous summary");

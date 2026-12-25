@@ -1,0 +1,299 @@
+// Walks through 拼注音蓋房子 in a simulated phone (jsdom): all ten right, some right, none right,
+// leaving halfway, and 困難 with its tones.
+// Needs jsdom: npm install --prefix /tmp/jsd jsdom@24 (or set JSDOM_PATH). Run: node tests/house-walk.cjs
+const fs = require("fs");
+const path = require("path");
+const { JSDOM } = require(process.env.JSDOM_PATH || "/tmp/jsd/node_modules/jsdom");
+const repo = path.join(__dirname, "..");
+const html = fs.readFileSync(path.join(repo, "index.html"), "utf8");
+const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
+const manifest = JSON.parse(fs.readFileSync(path.join(repo, "audio/manifest.json"), "utf8"));
+const kid = "k1abc-xyz123";
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let bad = 0;
+function check(ok, msg) { console.log(`${ok ? "PASS" : "FAIL"} ${msg}`); if (!ok) { bad += 1; process.exitCode = 1; } }
+
+function boot(saved) {
+  const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ""), { url: "https://example.test/", runScripts: "outside-only", pretendToBeVisual: true });
+  const w = dom.window;
+  const spoken = [];
+  w.fetch = async (url) => (String(url).includes("manifest.json")
+    ? { ok: true, status: 200, json: async () => manifest }
+    : { ok: false, status: 404, json: async () => ({}), text: async () => "" });
+  const textOf = {};
+  Object.keys(manifest.byText).forEach((key) => { textOf[manifest.byText[key].split("/").pop()] = key; });
+  w.HTMLMediaElement.prototype.play = function play() {
+    const text = textOf[(this.src || "").split("/").pop()];
+    if (text) spoken.push(text);
+    setTimeout(() => this.dispatchEvent(new w.Event("ended")), 3);
+    return Promise.resolve();
+  };
+  w.HTMLMediaElement.prototype.pause = () => {};
+  w.HTMLCanvasElement.prototype.getContext = () => null;
+  Object.defineProperty(w, "crypto", { value: globalThis.crypto });
+  w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder;
+  w.console.error = (...a) => { console.log("[page error]", ...a); bad += 1; process.exitCode = 1; };
+  Object.keys(saved).forEach((key) => w.localStorage.setItem(key, saved[key]));
+  for (const src of scripts) w.eval(fs.readFileSync(path.join(repo, src), "utf8"));
+  const p = {
+    w, spoken,
+    q: (sel) => w.document.querySelector(sel),
+    all: (sel) => Array.from(w.document.querySelectorAll(sel)),
+    click(sel) {
+      const el = p.q(sel);
+      if (!el) throw new Error(`no ${sel}`);
+      if (!el.disabled) el.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+    },
+    async until(fn, ms = 6000) {
+      const end = Date.now() + ms;
+      while (Date.now() < end) { if (fn()) return true; await sleep(8); }
+      return false;
+    },
+    meta: () => JSON.parse(w.localStorage.getItem(`bobo.meta.v1.${kid}`)),
+    coins: () => (JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`) || "{}").coins || 0),
+    storage: () => Object.fromEntries(Array.from({ length: w.localStorage.length }, (_, i) => w.localStorage.key(i)).map((key) => [key, w.localStorage.getItem(key)])),
+    page: () => p.q('[data-screen="zhuyin-play"]'),
+    stage: () => (p.page() ? p.page().dataset.hsStage || "" : ""),
+    floors: () => p.all(".hs-room").length,
+    row: () => { const el = p.q(".hs-ask"); return el ? w.BOBO.zyHouse.BY_WORD[el.getAttribute("aria-label").split("，")[0]] : null; },
+    word: () => (p.row() || {}).word,
+  };
+  return p;
+}
+
+const start = (level, more) => ({
+  "bobo.profiles.v1": JSON.stringify({ activeId: kid, profiles: [{ id: kid, name: "小明", avatar: "🍊", color: "#F4A261" }] }),
+  [`bobo.meta.v1.${kid}`]: JSON.stringify(Object.assign({ helloSeen: true, petChosen: true, petId: "bobo", zhuyinLevelPick: level }, more)),
+});
+
+async function toHouse(p) {
+  await p.until(() => p.q('.home-zy[data-act="zhuyin"]'));
+  await sleep(60);
+  p.click('.home-zy[data-act="zhuyin"]');
+  let before = 0;
+  while (!p.q(".hs")) { p.click('[data-act="zy-next"]'); before += 1; if (before > 5) throw new Error("no house"); await sleep(10); }
+  return before;
+}
+
+const slotsOf = (p) => [...new Set(p.all(".hs-card").map((el) => el.dataset.slot))];
+function spell(p, row, wrong) {
+  slotsOf(p).forEach((slot) => {
+    const open = p.all(`.hs-card[data-slot="${slot}"]`).filter((el) => !el.disabled).map((el) => el.dataset.sym);
+    if (!open.length) return;
+    const sym = wrong ? open.find((x) => x !== row[slot]) : row[slot];
+    p.click(`.hs-card[data-slot="${slot}"][data-sym="${sym}"]`);
+  });
+}
+function tone(p, row, wrong) {
+  const mark = wrong ? p.all(".hs-tone").filter((el) => !el.disabled).map((el) => el.dataset.tone).find((x) => x !== row.tone) : row.tone;
+  p.click(`.hs-tone[data-tone="${mark}"]`);
+  p.click(".hs-ok");
+}
+const next = (p) => p.click('[data-act="zy-next"]');
+
+async function allRight() {
+  const p = boot(start(1));
+  const before = await toHouse(p);
+  check(before === 2, `簡單: two questions come before the house (${before})`);
+  check(p.all(".hs-card").length === 3 && slotsOf(p).join() === "fin", "簡單: only the 韻母 is picked, three choices");
+  check(!!p.q(".hs-slot.ini.full"), "簡單: the 聲母 is already in the house");
+  const first = p.row();
+  await p.until(() => p.spoken.includes("拼對了，就蓋一層樓！"));
+  const at = p.spoken.lastIndexOf(first.word);
+  check(p.spoken.slice(at, at + 3).join() === `${first.word},怎麼拼？,拼對了，就蓋一層樓！`, `the word first, then the question, and the rule once (${p.spoken.slice(at, at + 3)})`);
+  check(p.floors() === 0, "the house starts at the ground");
+  const words = [];
+  const mark = p.spoken.length;
+  for (let i = 0; i < 10; i += 1) {
+    const row = p.row();
+    words.push(row.word);
+    spell(p, row);
+    if (i === 0) {
+      check(p.page().dataset.phase === "feedback" && !!p.q(".hs-window.lit img"), "right: the light goes on with the picture");
+      check(!!p.q('.btn-primary[data-act="zy-next"]') && !p.q(".hs-card"), "下一題 is big at once");
+      check(await p.until(() => p.stage() === "built"), "then the floor becomes a room by itself");
+      check(p.floors() === 1, "one floor");
+      const saidAt = p.spoken.indexOf(row.ini, mark);
+      check(p.spoken.slice(saidAt, saidAt + 3).join() === [row.ini, row.fin, row.word].join(), `it is spelled aloud (${p.spoken.slice(saidAt, saidAt + 3)})`);
+      check(await p.until(() => p.word() && p.word() !== row.word, 5000), "and the next question comes without a tap");
+      p.click(".hs-room");
+      check(p.q(".hs-room").classList.contains("poke"), "a tap on a room makes it jump");
+    } else next(p);
+    await sleep(6);
+    if (i < 9 && p.floors() !== i + 1) check(false, `after ${i + 1} right words the house has ${p.floors()} floors`);
+  }
+  check(new Set(words).size === 10, "ten different words");
+  check(p.stage() === "end" && p.floors() === 10, "after ten the whole house is shown");
+  check(new Set(p.all(".hs-room").map((el) => el.dataset.room)).size === 10, "ten different rooms");
+  check(!!p.q(".hs-castle-art"), "ten floors: a castle on top");
+  check(await p.until(() => p.spoken.includes("你蓋了十層樓，變成城堡了！")), "the pet says how high it is");
+  check(!!p.q('[data-act="hs-fire"]'), "the fireworks can be seen again");
+  await sleep(700);
+  check(p.stage() === "end", "the fireworks stay until the child goes on");
+  p.click('[data-act="hs-fire"]');
+  check(p.coins() >= 10, `a coin for each word right at the first try (${p.coins()})`);
+  next(p);
+  await sleep(20);
+  check(p.page().dataset.step === "say", "then the round goes on with another kind of question");
+  next(p); await sleep(10); next(p); await sleep(30);
+  check(p.page().dataset.phase === "done", "and ends");
+  const meta = p.meta();
+  check(meta.zhuyinHouse.last === "house" && !meta.zhuyinHouse.round && meta.zhuyinHouse.seen.length === 10, "the house is put away; its rooms are remembered");
+  const score = meta.zhuyinRounds[meta.zhuyinRounds.length - 1];
+  check(score.total === 12 && score.right === 10, `the round's score for 自動 counts the ten words (${JSON.stringify(score)})`);
+  check(Object.keys(meta.played.house).length === 10, "the ten words are noted as just asked");
+  const box = JSON.parse(p.w.localStorage.getItem("bobo.analytics.v1") || "{}");
+  check(Object.values(box.days || {})[0].counts.zhuyin === 10, "the parents' numbers count them as 認識注音");
+  p.click('[data-act="zy-open"]');
+  await sleep(20);
+  let house = false;
+  for (let i = 0; i < 30 && p.page().dataset.phase !== "done"; i += 1) { house = house || !!p.q(".hs"); next(p); await sleep(6); }
+  check(!house, "the round after a house has none");
+  p.click('[data-act="zy-open"]');
+  await toHouseFrom(p);
+  check(p.floors() === 0, "the next house starts at the ground again");
+  check(!words.includes(p.word()), "with a word that was not just asked");
+  p.w.close();
+}
+
+async function toHouseFrom(p) {
+  for (let i = 0; i < 5 && !p.q(".hs"); i += 1) { await sleep(10); next(p); }
+}
+
+async function someRight() {
+  const p = boot(start(2));
+  await toHouse(p);
+  check(slotsOf(p).join() === "ini,fin" && p.all(".hs-card").length === 6, "中等: 聲母 and 韻母, three choices each");
+  let floors = 0;
+  for (let i = 0; i < 10; i += 1) {
+    const row = p.row();
+    if (i % 3 === 0) {
+      // A miss, a hint, then right: still a floor, without a coin.
+      const coins = p.coins();
+      const said = p.spoken.length;
+      p.click(`.hs-card[data-slot="ini"][data-sym="${row.ini}"]`);
+      p.click(`.hs-card[data-slot="fin"][data-sym="${p.all('.hs-card[data-slot="fin"]').map((el) => el.dataset.sym).find((x) => x !== row.fin)}"]`);
+      await sleep(4);
+      if (i === 0) {
+        check(p.page().dataset.phase === "prompt" && p.all(".hs-card.off").length === 1, "a miss: that choice is out, the question stays");
+        check(p.q(".hs-slot.ini").textContent === row.ini && !p.q(".hs-slot.fin.full"), "the right 聲母 stays in the house");
+        check(await p.until(() => p.spoken.slice(said).join().endsWith(`差一點點，再聽一次。,${row.word}`)), "it is said again, kindly");
+      }
+      spell(p, row);
+      await sleep(4);
+      if (i === 0) check(p.coins() === coins, "right after a hint: a floor, no coin");
+      floors += 1;
+    } else if (i % 3 === 1) {
+      const said = p.spoken.length;
+      spell(p, row, true); await sleep(4); spell(p, row, true); await sleep(4);
+      if (i === 1) {
+        check(p.stage() === "lit" && p.page().dataset.phase === "feedback" && p.q(".hs-slot.ini").textContent === row.ini && p.q(".hs-slot.fin").textContent === row.fin, "two misses: the pet shows how it is spelled");
+        check(await p.until(() => p.spoken.slice(said).join().includes(["我來拼給你看。", row.ini, row.fin, row.word].join())), "and says it");
+      }
+    } else { spell(p, row); floors += 1; }
+    await sleep(4);
+    next(p);
+    await sleep(6);
+    if (p.floors() !== floors) check(false, `question ${i + 1}: ${p.floors()} floors, not ${floors}`);
+  }
+  check(p.stage() === "end" && floors === 7 && p.floors() === 7, `only right words add floors (${p.floors()})`);
+  check(!p.q(".hs-castle-art") && p.w.BOBO.zyHouse.tierOf(7) === "big", "seven floors: no castle, big fireworks");
+  check(p.all(".hs .dots i.on").length === 7 && p.all(".hs .dots i.past").length === 3, "the ten windows show which words made a floor");
+  p.w.close();
+}
+
+async function noneRight() {
+  const p = boot(start(2));
+  await toHouse(p);
+  for (let i = 0; i < 10; i += 1) {
+    const row = p.row();
+    if (i < 8) { spell(p, row, true); await sleep(3); spell(p, row, true); await sleep(3); }
+    next(p); // the last two are passed without an answer
+    await sleep(6);
+  }
+  check(p.stage() === "end" && p.floors() === 0, "none right: the ten are over, no floor");
+  check(await p.until(() => p.spoken.includes("沒關係，下次再一起蓋。")), "a gentle end");
+  check(!p.q('[data-act="hs-fire"]') && !!p.q(".hs-plot"), "no fireworks button; bricks wait beside the friend");
+  check(!p.spoken.some((line) => /錯/.test(line)), "nothing said 錯");
+  next(p); await sleep(20);
+  check(p.page().dataset.step === "say", "the round goes on");
+  p.w.close();
+}
+
+async function leaveAndComeBack() {
+  let p = boot(start(2));
+  await toHouse(p);
+  for (let i = 0; i < 3; i += 1) { spell(p, p.row()); await sleep(4); next(p); await sleep(6); }
+  spell(p, p.row(), true); await sleep(4);
+  const word = p.word();
+  const rooms = p.all(".hs-room").map((el) => el.dataset.room).join();
+  p.click('[data-act="home"]');
+  await sleep(40);
+  check(!!p.q('[data-screen="home"]'), "home in the middle of a house");
+  p.click('.home-zy[data-act="zhuyin"]');
+  await sleep(20);
+  check(p.floors() === 3 && p.word() === word, `coming back: the same question and three floors (${p.word()}, ${p.floors()})`);
+  check(p.all(".hs-room").map((el) => el.dataset.room).join() === rooms, "the same rooms");
+  // Answered, then the app is closed before 下一題: the floor is kept and the question not asked again.
+  spell(p, p.row()); await sleep(4);
+  const saved = p.storage();
+  p.w.close();
+  p = boot(saved);
+  await p.until(() => p.q('.home-zy[data-act="zhuyin"]'));
+  await sleep(60);
+  p.click('.home-zy[data-act="zhuyin"]');
+  await sleep(20);
+  check(p.floors() === 4 && p.word() !== word, `after a refresh: four floors, the next question (${p.floors()})`);
+  check(p.all(".hs .dots i.on").length === 4, "and the windows are right");
+  p.w.close();
+  // Another day: a new house.
+  const key = `bobo.meta.v1.${kid}`;
+  const meta = JSON.parse(saved[key]);
+  meta.zhuyinHouse.round.day = "2020-01-01";
+  p = boot(Object.assign({}, saved, { [key]: JSON.stringify(meta) }));
+  const before = await toHouse(p);
+  check(before === 2 && p.floors() === 0, "another day: a new round, from the ground");
+  p.w.close();
+}
+
+async function hard() {
+  const p = boot(start(3));
+  await toHouse(p);
+  let three = 0;
+  let toneSaid = false;
+  for (let i = 0; i < 10; i += 1) {
+    const row = p.row();
+    if (row.med) three += 1;
+    if (slotsOf(p).join() !== (row.med ? "ini,med,fin" : "ini,fin")) check(false, `困難 ${row.word}: ${slotsOf(p)}`);
+    if (p.q(".hs-tone-in")) check(false, "困難: the tone is not given away");
+    spell(p, row);
+    await sleep(4);
+    if (p.stage() !== "tone" || p.all(".hs-tone").length !== 4) check(false, `困難 ${row.word}: four tone circles after the symbols`);
+    if (i === 0) {
+      check(p.q(".hs-ok").disabled, "✓ waits until a circle is picked");
+      check(p.all(".hs-tone svg path").length === 3, "the first tone's circle is empty");
+      const said = p.spoken.length;
+      for (const mark of ["", "ˊ", "ˇ", "ˋ"]) { p.click(`.hs-tone[data-tone="${mark}"]`); await sleep(12); }
+      check(["", "ˊ", "ˇ", "ˋ"].every((mark) => p.spoken.slice(said).includes(row.base + mark)), "each circle says the syllable in its tone");
+      check(p.page().dataset.phase === "prompt", "listening is not answering");
+      tone(p, row, true); await sleep(4);
+      check(p.stage() === "tone" && p.all(".hs-tone.off").length === 1, "a wrong tone: that circle is out, one more try");
+      toneSaid = p.spoken.includes("點圓圈聽聽看，選好按勾勾。");
+    }
+    tone(p, row);
+    await sleep(4);
+    next(p);
+    await sleep(6);
+  }
+  check(toneSaid, "how the circles work is said the first time");
+  check(three === 7, `困難: seven words with ㄧㄨㄩ (${three})`);
+  check(p.floors() === 10, "困難: ten floors");
+  check((p.meta().gamesKnown || []).includes("house") && p.meta().gamesKnown.includes("house-tone"), "the rules are not said again");
+  p.w.close();
+}
+
+(async () => {
+  await Promise.all([allRight(), someRight(), noneRight(), leaveAndComeBack(), hard()]);
+  console.log(bad ? `${bad} FAILED` : "all good");
+  process.exit();
+})().catch((err) => { console.log("FAIL", err); process.exit(1); });

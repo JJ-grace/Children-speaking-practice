@@ -1324,6 +1324,21 @@
     return meet.concat(middle, say);
   }
 
+  // Every second round has 拼注音蓋房子 in it (js/zy-house.js): ten words one after another, then the
+  // round goes on (TY, 2026-12-25: 「挑戰10題就下個題型」). So that such a round is hardly longer than
+  // the others (12 questions), it takes two symbols instead of four: two questions, the house,
+  // then the two symbols said alone.
+  function houseRound(round, rng, levelId, recent) {
+    const level = levelOf(levelId);
+    const seen = (Array.isArray(recent) ? recent : []).slice();
+    const group = { id: round.id, syms: round.syms.slice(0, 2), title: round.syms.slice(0, 2).join("") };
+    const kinds = shuffle(KINDS[level.id], rng);
+    const before = group.syms.map((sym, index) => (level.meet ? { type: "meet", sym }
+      : oneStep(kinds[index % kinds.length], sym, round, level, rng, seen)));
+    const after = spread(group.syms.map((sym) => ({ type: "say", sym })), rng);
+    return { group, before, after };
+  }
+
   // TY (2026-12-21): 「難度改成家長控制，預設是自動根據答題狀況升級難度」. In 自動, each round
   // counts the questions right on the first try (meeting a symbol does not count). Two rounds
   // in a row at a level with 80% or more move it up one; a round under 40% moves it down one,
@@ -1551,6 +1566,7 @@
     ROUND,
     modeSteps,
     randomSteps,
+    houseRound,
     KINDS,
     roundScore,
     nextAutoLevel,

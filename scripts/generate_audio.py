@@ -78,6 +78,18 @@ HISS_FROM = {"ㄈ": ("夫", 0.18, 24)}
 # and as loud as the voice's own slow ㄌ, so it sits in a line like the others. The value after
 # the path goes into the clip name, so raise it whenever the file changes.
 RECORDED = {"ㄌ": (ROOT / "scripts" / "recorded" / "ㄌ.wav", "ty1")}
+# {=龍4}: a syllable in a tone Mandarin does not use with it (ㄌㄨㄥˋ), which no character makes
+# the voice say. 拼注音蓋房子 plays the four tones side by side, so the wrong ones have to exist
+# too. The character is recorded as usual and its pitch is moved onto that tone's own shape:
+# the median of this voice's 44, 37, 44 and 42 real clips of each tone (2026-12-25), in Hz at
+# eight even points of the voiced part, and the voiced length in ms. Needs praat-parselmouth.
+MADE_TONE = re.compile(r"^\{=(.)([1-4])\}$")
+TONE_SHAPES = {
+    1: ([290, 280, 277, 276, 280, 287, 291, 293], 200),
+    2: ([229, 201, 194, 190, 192, 199, 215, 229], 235),
+    3: ([224, 206, 198, 185, 179, 171, 168, 172], 190),
+    4: ([316, 298, 286, 271, 252, 227, 209, 212], 200),
+}
 TOKEN = re.compile(r"\{(~[\u3105-\u3129]|[a-z]+)\}")
 # A symbol whose reading changed after its clips shipped. Every line with it gets a new clip
 # name, so a phone that kept the old file fetches the new one. Raise the number on each change.
@@ -134,6 +146,8 @@ def clip_name(text: str, spoken: str = "") -> str:
         key = f"reread-{reread}:{key}"
     if any(word in text for word in READ_AS):
         key = f"read-as-v1:{key}"
+    if MADE_TONE.match(spoken or ""):
+        key = f"made-tone-v1:{key}"
     if TOKEN.search(spoken or ""):
         key = f"held-slow-v1:{text}" if "{~" in spoken else f"syllable-v1:{text}"
         # v2: cut by the voice's word timings, not voiced stretches (see word_spans). A line
@@ -239,8 +253,65 @@ async def synthesize_english(text: str, dest: Path) -> None:
     raise RuntimeError(f"failed to synthesize {text!r}: {last_error}")
 
 
+def on_tone(x, tone: int, rate: int = 24000):
+    """One recorded syllable with its pitch moved onto TONE_SHAPES[tone] (Praat overlap-add:
+    the mouth's sound stays, only the pitch and a little of the length change)."""
+    import numpy as np
+    import parselmouth
+    from parselmouth.praat import call
+    regions = voiced_regions(x, rate)
+    if not regions:
+        raise RuntimeError("no voiced syllable")
+    start = regions[0][0] / rate
+    end = regions[-1][1] / rate
+    shape, length = TONE_SHAPES[tone]
+    sound = parselmouth.Sound(x / 32768, rate)
+    work = call(sound, "To Manipulation", 0.005, 110, 420)
+    tier = call(work, "Extract pitch tier")
+    call(tier, "Remove points between", 0, sound.duration)
+    for index, hz in enumerate(shape):
+        call(tier, "Add point", start + (end - start) * index / (len(shape) - 1), hz)
+    call([tier, work], "Replace pitch tier")
+    # Not longer or shorter than a third, so the consonant next to the voice is not smeared.
+    ratio = min(1.33, max(0.75, (length + 40) / 1000 / (end - start)))
+    timing = call("Create DurationTier", "length", 0, sound.duration)
+    for at, value in [(start, 1), (start + 0.001, ratio), (end - 0.001, ratio), (end, 1)]:
+        call(timing, "Add point", at, value)
+    call([timing, work], "Replace duration tier")
+    out = call(work, "Get resynthesis (overlap-add)")
+    return np.asarray(out.values[0]) * 32768
+
+
+async def synthesize_made_tone(char: str, tone: int, dest: Path) -> None:
+    import numpy as np
+    last_error = None
+    for attempt in range(4):
+        try:
+            source = dest.with_suffix(".source.mp3")
+            await edge_tts.Communicate(char, VOICE, rate=RATE).save(str(source))
+            x = on_tone(decode(source), tone)
+            raw = dest.with_suffix(".raw.wav")
+            subprocess.run(
+                ["ffmpeg", "-y", "-f", "s16le", "-ar", "24000", "-ac", "1", "-i", "-", str(raw)],
+                input=np.clip(x, -32768, 32767).astype(np.int16).tobytes(),
+                check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
+            source.unlink(missing_ok=True)
+            level(raw, dest)
+            raw.unlink(missing_ok=True)
+            return
+        except Exception as exc:  # noqa: BLE001 - retry transient voice errors
+            last_error = exc
+            await asyncio.sleep(1.5 * (attempt + 1))
+    raise RuntimeError(f"failed to make tone {tone} of {char!r}: {last_error}")
+
+
 async def synthesize(text: str, dest: Path) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
+    made = MADE_TONE.match(text)
+    if made:
+        await synthesize_made_tone(made.group(1), int(made.group(2)), dest)
+        return
     if text.startswith(ENGLISH_PREFIX):
         await synthesize_english(text[len(ENGLISH_PREFIX):], dest)
         return

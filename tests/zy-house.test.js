@@ -1,0 +1,164 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const house = require("../js/zy-house.js");
+const art = require("../js/house-art.js");
+const fire = require("../js/fireworks.js");
+const zhuyin = require("../js/zhuyin.js");
+const played = require("../js/played.js");
+
+const repo = path.join(__dirname, "..");
+const manifest = JSON.parse(fs.readFileSync(path.join(repo, "audio", "manifest.json"), "utf8")).byText;
+
+function seeded(seed) {
+  let x = seed * 2654435761 % 4294967296;
+  return () => { x = (x * 1664525 + 1013904223) % 4294967296; return x / 4294967296; };
+}
+
+test("every word: one character, a picture the app has, a spelling made of a 聲母 and a 韻母", () => {
+  assert.equal(new Set(house.WORDS.map((row) => row.word)).size, house.WORDS.length);
+  assert.equal(new Set(house.WORDS.map((row) => row.pic)).size, house.WORDS.length);
+  house.WORDS.forEach((row) => {
+    assert.equal(Array.from(row.word).length, 1, row.word);
+    assert.ok(fs.existsSync(path.join(repo, "img", "zhuyin", `${row.pic}.webp`)), row.pic);
+    assert.ok(house.INITIALS.includes(row.ini), row.word);
+    assert.ok(house.FINALS.concat(house.MEDIALS).includes(row.fin), row.word);
+    assert.equal(row.ini + row.med + row.fin + row.tone, row.spell);
+    assert.ok(house.TONES.includes(row.tone), `${row.word}: no neutral tone`);
+  });
+  assert.ok(house.TWO.every((row) => !row.med) && house.THREE.every((row) => house.MEDIALS.includes(row.med)));
+  assert.ok(house.TWO.length >= 30 && house.THREE.length >= 30, "enough words for many rounds");
+});
+
+test("a word that is also a picture word of 認識注音 is spelled the same there", () => {
+  house.WORDS.forEach((row) => {
+    if (zhuyin.SPELL[row.word]) assert.equal(row.spell, zhuyin.SPELL[row.word], row.word);
+  });
+});
+
+test("the choices: the right symbol once, never two that sound alike, and no other name of the picture", () => {
+  for (let seed = 1; seed <= 60; seed += 1) {
+    [1, 2, 3].forEach((level) => {
+      (level === 3 ? house.THREE.concat(house.TONE_TWO) : house.TWO).forEach((row) => {
+        const step = house.question(row, level, seeded(seed));
+        assert.deepEqual(step.slots, level === 1 ? ["fin"] : row.med ? ["ini", "med", "fin"] : ["ini", "fin"]);
+        step.slots.forEach((slot) => {
+          const list = step.cards[slot];
+          assert.equal(list.length, 3, `${row.word} ${slot}`);
+          assert.equal(new Set(list).size, 3);
+          assert.ok(list.includes(row[slot]));
+          if (slot !== "med") list.forEach((a) => list.forEach((b) => assert.ok(!house.tooClose(a, b), `${row.word}: ${a}${b}`)));
+        });
+        step.cards.ini.forEach((ini) => (step.cards.med || [""]).forEach((med) => step.cards.fin.forEach((fin) => {
+          assert.ok(!(house.ALSO[row.word] || []).includes(ini + med + fin), `${row.word} could also be ${ini}${med}${fin}`);
+        })));
+        assert.equal(step.askTone, level === 3);
+      });
+    });
+  }
+});
+
+test("one house: ten different words, the ones asked lately wait; 困難 has ㄧㄨㄩ words and plain ones", () => {
+  [1, 2, 3].forEach((level) => {
+    let book = {};
+    let last = [];
+    for (let round = 1; round <= 8; round += 1) {
+      const steps = house.steps(level, seeded(round * 7 + level), played.times(book, "house"));
+      assert.equal(steps.length, 11);
+      assert.equal(steps[10].type, "house-end");
+      const words = steps.slice(0, 10).map((step) => step.word);
+      assert.equal(new Set(words).size, 10);
+      if (level === 3) assert.equal(steps.filter((step) => step.med).length, 7);
+      else assert.ok(steps.slice(0, 10).every((step) => !step.med));
+      assert.ok(words.every((word) => !last.includes(word)), `level ${level}: nothing from the house before`);
+      words.forEach((word, i) => { book = played.note(book, "house", [word], (round * 1000 + i) * 1000); });
+      last = words;
+    }
+  });
+});
+
+test("the round with a house: two questions, ten words and the finish, then two symbols said alone", () => {
+  [1, 2, 3].forEach((level) => {
+    const round = zhuyin.pickRound(level, seeded(level), [], {});
+    const plan = zhuyin.houseRound(round, seeded(level), level, []);
+    assert.equal(plan.group.syms.length, 2);
+    assert.equal(plan.before.length, 2);
+    assert.ok(plan.before.every((step) => (level === 1 ? step.type === "meet" : ["find", "spell", "sym2pic", "pic2sym"].includes(step.type))));
+    assert.deepEqual(plan.after.map((step) => step.type), ["say", "say"]);
+    assert.ok(plan.before.every((step) => plan.group.syms.includes(step.sym)));
+  });
+  assert.ok(house.turn({}) && house.turn({ last: "" }) && !house.turn({ last: "house" }), "every second round");
+});
+
+test("the fireworks follow the height, and each show is plainly bigger than the one below", () => {
+  const tiers = Array.from({ length: 11 }, (_, floors) => house.tierOf(floors));
+  assert.deepEqual(tiers, ["none", "sparkler", "sparkler", "sparkler", "small", "small", "small", "big", "big", "big", "sky"]);
+  const { small, big, sky } = fire.SHOWS;
+  assert.ok(small.r[1] < big.r[0] && big.r[1] < sky.r[1]);
+  assert.ok(small.sparks < big.sparks && big.sparks < sky.sparks);
+  assert.ok(small.at_once < big.at_once && big.at_once < sky.at_once);
+  ["ball", "ring", "double", "willow", "heart", "star"].forEach((kind) => {
+    const sparks = fire.shape(kind, 40, seeded(3));
+    assert.equal(sparks.length, 40);
+    sparks.forEach(([x, y]) => assert.ok(Math.hypot(x, y) <= 1.1, kind));
+  });
+  assert.equal(house.endLine(0), "沒關係，下次再一起蓋。");
+  assert.equal(house.endLine(2), "你蓋了兩層樓，點仙女棒囉！");
+  assert.equal(house.endLine(10), "你蓋了十層樓，變成城堡了！");
+});
+
+test("rooms: fourteen, all pictures exist, ten different ones a house, the unseen ones first", () => {
+  assert.ok(art.ROOM_IDS.length >= 10);
+  const html = art.ROOM_IDS.map((id, i) => art.room(id, i)).join("") + art.around() + art.plot();
+  Array.from(html.matchAll(/src="([^"]+)"/g)).forEach((m) => assert.ok(fs.existsSync(path.join(repo, m[1])), m[1]));
+  for (let seed = 1; seed <= 40; seed += 1) {
+    const first = house.pickRooms(art.ROOM_IDS, [], seeded(seed));
+    assert.equal(new Set(first).size, 10);
+    const next = house.pickRooms(art.ROOM_IDS, first.slice(0, 4), seeded(seed + 1));
+    assert.ok(next.every((id) => !first.slice(0, 4).includes(id)), "a low house comes back with other rooms");
+  }
+});
+
+test("every line, symbol, word and tone of the house has a recording", () => {
+  house.lines().forEach(({ text }) => {
+    assert.ok(manifest[text], text);
+    assert.ok(fs.existsSync(path.join(repo, manifest[text])), text);
+  });
+  // The four tones of every word that asks for its tone, and the right one is the word itself.
+  house.THREE.concat(house.TONE_TWO).forEach((row) => {
+    const chars = Array.from(house.TONE_CHARS[row.base]);
+    assert.equal(chars.length, 4, row.word);
+    assert.equal(chars[house.TONES.indexOf(row.tone)] === "~", false, `${row.word}: never a made tone`);
+    house.TONES.forEach((tone) => assert.ok(manifest[house.toneLine(row, tone)], row.base + tone));
+  });
+});
+
+test("no line keeps the child waiting or says it was wrong", () => {
+  Object.values(house.LINES).forEach((line) => {
+    assert.ok(!/[！。？].+/.test(line), `one sentence without a stop inside: ${line}`);
+    assert.ok(!/錯/.test(line), line);
+  });
+  const step = house.question(house.BY_WORD.馬, 2, seeded(1));
+  assert.deepEqual(house.askLines(null, step, true), ["馬", "怎麼拼？", "拼對了，就蓋一層樓！"], "the question first, the rule once");
+  assert.deepEqual(house.askLines({ type: "house" }, step, false), ["馬"]);
+  assert.deepEqual(house.spellLines(house.question(house.BY_WORD.熊, 3, seeded(1))), ["ㄒ", "ㄩ", "ㄥ", "熊"]);
+});
+
+test("a round left halfway comes back the same day only, and only when it is whole", () => {
+  const steps = house.steps(2, seeded(5), {});
+  const round = { day: "2026-12-25", steps, rooms: house.pickRooms(art.ROOM_IDS, [], seeded(1)), at: 4, floors: 3 };
+  assert.ok(house.canResume({ round }, "2026-12-25"));
+  assert.ok(!house.canResume({ round }, "2026-12-26"));
+  assert.ok(!house.canResume({}, "2026-12-25"));
+  assert.ok(!house.canResume({ round: Object.assign({}, round, { at: 99 }) }, "2026-12-25"));
+  assert.ok(!house.canResume({ round: Object.assign({}, round, { rooms: [] }) }, "2026-12-25"));
+});
+
+test("the house's own css touches nothing else", () => {
+  const css = fs.readFileSync(path.join(repo, "css", "zy-house.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/@keyframes[^{]+\{(?:[^{}]*\{[^}]*\})*[^}]*\}/g, "");
+  Array.from(css.matchAll(/(?:^|[{}])\s*([^{}@]+)\{/g)).forEach((m) => m[1].split(",").forEach((sel) => {
+    if (sel.trim() && !sel.includes("(")) assert.match(sel.trim(), /^\.hs/, sel);
+  }));
+  assert.match(css, /prefers-reduced-motion/);
+});
