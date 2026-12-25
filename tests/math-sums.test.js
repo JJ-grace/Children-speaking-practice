@@ -31,10 +31,12 @@ function rounds(level, state, times = 200) {
 
 test("every addition is right, and its answer is among the choices once", () => {
   [1, 2, 3].forEach((level) => rounds(level, { deck: "add", met: math.KEYS, known: STEADY }).forEach((round) => round.steps.filter(isSum).forEach((step) => {
-    assert.equal(step.n, step.a + step.b);
+    assert.equal(step.n, step.a + step.b + (step.c || 0));
     assert.ok(step.a >= 1 && step.b >= 1);
     if (step.type === "join") return;
-    assert.equal(step.right, String(step.n));
+    assert.equal(step.right, String(step.blank ? step.b : step.n));
+    assert.ok(!(step.blank || step.c) || (level === 3 && !step.teach && step.key === "add"), "only at 困難");
+    if (step.blank) assert.ok(step.cards.includes(String(step.n)), "the whole is a choice too");
     assert.equal(step.cards.length, step.teach ? 2 : math.levelOf(level).cards);
     assert.equal(new Set(step.cards).size, step.cards.length);
     assert.equal(step.cards.filter((card) => card === step.right).length, 1);
@@ -149,6 +151,19 @@ test("the page loads it, and whose turn it is survives a refresh", () => {
   assert.deepEqual(store.loadMeta().mathKnown, STEADY);
 });
 
+// TY, 2026-12-25: 「數學困難的題目再難一點」.
+test("困難: three numbers, or the number missing inside, more often than a plain sum", () => {
+  const add = rounds(3, { met: math.KEYS, known: BOTH }, 300).flatMap((round) => round.steps).filter((step) => ["sum", "minus"].includes(step.type) && !step.teach);
+  const plain = (key) => add.filter((step) => step.key === key && !step.blank && !step.c).length / add.filter((step) => step.key === key).length;
+  assert.ok(plain("add") > 0.05 && plain("add") < 0.3, `${plain("add")}`);
+  assert.ok(plain("sub") > 0.15 && plain("sub") < 0.5, `${plain("sub")}`);
+  assert.ok(plain("addten") === 1 && plain("subten") === 1);
+  assert.ok(add.some((step) => step.c) && add.every((step) => !step.c || (step.n >= 6 && step.n <= 10)));
+  assert.equal(math.askText({ type: "sum", key: "add", a: 5, b: 5, n: 10, blank: true, look: "digits" }), "五加幾會變成十？");
+  assert.equal(math.askText({ type: "minus", key: "sub", a: 8, b: 4, n: 4, blank: true, look: "digits" }), "八減幾會變成四？");
+  assert.deepEqual(math.answerLines({ type: "sum", key: "add", a: 4, b: 5, c: 1, n: 10, look: "digits" }), ["四加五加一是十。"]);
+});
+
 // 減法 (TY, 2026-12-24: 「加法後接著做減法」).
 test("every subtraction is right, something is left, and its answer is among the choices once", () => {
   [1, 2, 3].forEach((level) => rounds(level, { deck: "sub", met: math.KEYS, known: BOTH }).forEach((round) => round.steps.filter(isMinus).forEach((step) => {
@@ -156,7 +171,8 @@ test("every subtraction is right, something is left, and its answer is among the
     assert.ok(step.n >= 1 && step.b >= 1);
     assert.ok(sums.EATEN.includes(step.pic), "only food is eaten");
     if (step.type === "eat") return;
-    assert.equal(step.right, String(step.n));
+    assert.equal(step.right, String(step.blank ? step.b : step.n));
+    assert.ok(!step.blank || (level === 3 && !step.teach && step.key === "sub"), "only at 困難");
     assert.equal(step.cards.length, step.teach ? 2 : math.levelOf(level).cards);
     assert.equal(new Set(step.cards).size, step.cards.length);
     assert.equal(step.cards.filter((card) => card === step.right).length, 1);

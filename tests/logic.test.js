@@ -31,7 +31,7 @@ function many(key, fn, times = 400) {
 
 test("the choices are all different, the right one is there once, and there are as many as the level says", () => {
   ["gap", "turn", "pattern", "odd", "who"].forEach((key) => many(key, (step, level, teach) => {
-    const want = key === "odd" ? 4 : teach ? 2 : math.levelOf(level).cards;
+    const want = key === "odd" ? 4 : teach ? 2 : key === "who" && level === 3 ? 6 : math.levelOf(level).cards;
     assert.equal(step.options.length, want, id(step));
     assert.ok(step.options[Number(step.right)], id(step));
     if (key !== "odd") assert.equal(new Set(step.options.map(id)).size, want, id(step));
@@ -62,12 +62,12 @@ test("數積木: no other pile makes the same picture, and nothing is hidden at 
     assert.equal(step.hidden, n - logic.seenBlocks(step.heights).size);
     assert.equal(logic.blocksOf(step.heights).length, n);
     if (teach || level === 1) assert.equal(step.hidden, 0);
-    if (level === 3 && !teach) assert.ok(step.hidden >= 1);
+    if (level === 3 && !teach) assert.ok(step.hidden >= 2);
     if (!teach) counts[level].add(n);
   });
   assert.deepEqual([...counts[1]].sort((a, b) => a - b), [2, 3, 4, 5]);
   assert.deepEqual([...counts[2]].sort((a, b) => a - b), [4, 5, 6, 7]);
-  assert.deepEqual([...counts[3]].sort((a, b) => a - b), [6, 7, 8, 9, 10]);
+  assert.deepEqual([...counts[3]].sort((a, b) => a - b), [7, 8, 9, 10]);
 });
 
 test("數積木: the number that shows is among the cards, a wrong tap on it says that some are hidden, then the pile comes apart", () => {
@@ -161,8 +161,12 @@ test("哪個不一樣: three go together and one does not, and colour never poin
     const rest = step.options.filter((_, i) => i !== right);
     const odd = step.options[right];
     if (odd.k === "piece") {
-      kinds.add("piece");
-      const main = new Set(ways(rest[0].cells));
+      // The same piece turned over, or another one.
+      const turns = (cells) => [0, 1, 2, 3].map((q) => id(logic.turned(cells, q)));
+      const over = turns(logic.flipped(rest[0].cells)).includes(id(logic.settle(odd.cells)));
+      assert.equal(step.why, over ? "別的轉一轉都一樣，它是翻過來的。" : "別的轉一轉都一樣。");
+      kinds.add(over ? "over" : "piece");
+      const main = new Set(turns(rest[0].cells));
       assert.ok(rest.every((spec) => main.has(id(logic.settle(spec.cells)))));
       assert.ok(!main.has(id(logic.settle(odd.cells))));
       assert.equal(new Set(step.options.map((spec) => spec.color)).size, 1);
@@ -180,7 +184,7 @@ test("哪個不一樣: three go together and one does not, and colour never poin
       assert.ok(!(new Set(others).size === 1 && logic.colorOf(spec.pic) !== others[0]), id(step.options));
     });
   });
-  assert.deepEqual([...kinds].sort(), ["group", "piece", "same"]);
+  assert.deepEqual([...kinds].sort(), ["group", "over", "piece", "same"]);
 });
 
 test("猜猜是誰: the clues fit one animal only, every clue is needed, and none can be argued about", () => {
@@ -188,9 +192,16 @@ test("猜猜是誰: the clues fit one animal only, every clue is needed, and non
   const clues = new Set();
   many("who", (step, level, teach) => {
     const names = step.options.map((spec) => spec.pic);
-    const left = (set) => names.filter((name) => set.every((clue) => logic.fits(name, clue)));
-    assert.deepEqual(left(step.clues), [names[Number(step.right)]], id(step));
-    step.clues.forEach((clue) => names.forEach((name) => assert.notEqual(logic.fact(name, clue.key), null, `${name} ${clue.key}`)));
+    // Every other animal is surely ruled out by a clue; at 困難 another clue may be unsure for it.
+    const left = (set) => names.filter((name) => !set.some((clue) => logic.fact(name, clue.key) === !clue.yes));
+    const mine = names[Number(step.right)];
+    assert.deepEqual(left(step.clues), [mine], id(step));
+    step.clues.forEach((clue) => {
+      assert.ok(logic.fits(mine, clue));
+      const unsure = names.filter((name) => logic.fact(name, clue.key) === null).length;
+      assert.ok(unsure <= (level === 3 && !teach ? 2 : 0), `${names} ${clue.key}`);
+    });
+    if (level === 3 && !teach) assert.equal(step.clues.length, 3);
     if (step.clues.length > 1) step.clues.forEach((clue) => assert.ok(left(step.clues.filter((other) => other !== clue)).length > 1, id(step)));
     if (teach || level === 1) assert.ok(step.clues.length === 1 && step.clues[0].yes);
     else assert.ok(step.clues.length >= 2 && step.clues.some((clue) => !clue.yes));
@@ -198,7 +209,7 @@ test("猜猜是誰: the clues fit one animal only, every clue is needed, and non
     names.forEach((name, i) => {
       if (String(i) === step.right) return;
       const said = logic.miss(step, String(i))[0];
-      assert.ok(step.clues.some((clue) => logic.clueLine(clue) === said && !logic.fits(name, clue)));
+      assert.ok(step.clues.some((clue) => logic.clueLine(clue) === said && logic.fact(name, clue.key) === !clue.yes));
     });
     if (!teach) who[level].add(names[Number(step.right)]);
     clues.add(step.clues.map(logic.clueLine).sort().join(""));

@@ -76,7 +76,7 @@
     return order;
   }
   // 猜猜是誰: the cards the first clues leave out.
-  const wrongBy = (step, clues) => step.options.map((option, i) => (step.clues.slice(0, clues).every((clue) => logic.fits(option.pic, clue)) ? -1 : i)).filter((i) => i >= 0);
+  const wrongBy = (step, clues) => step.options.map((option, i) => (step.clues.slice(0, clues).some((clue) => logic.outBy(option.pic, clue)) ? i : -1)).filter((i) => i >= 0);
   // 排隊: which place is asked, 1 is behind the bus.
   const placeOf = (step) => step.order.indexOf(step.options[Number(step.right)].pic) + 1;
 
@@ -107,7 +107,11 @@
   };
   // Longest, highest: a line at the end of the one that is meant, across all of them.
   const compare = (step, says, slow) => {
-    if (step.key !== "more") return [{ set: { line: 0 }, ms: 150 }, { ms: 550, rest: 100, at: (p) => ({ line: smooth(p) }), say: says.answer }];
+    if (step.key !== "more") return [{ set: { line: 0, first: false }, ms: 150 }].concat(
+      // 第二長: the longest one is shown first, then the one after it.
+      step.second ? { set: { first: true }, ms: 700, say: says.answer.slice(0, 1) } : [],
+      { ms: 550, rest: 100, at: (p) => ({ line: smooth(p) }), say: says.answer.slice(-1) },
+    );
     // One from each plate at a time; one plate runs out first.
     const most = Math.max(...step.items.map((item) => item.size));
     return [{ set: { count: 0, extra: false }, ms: 100 }].concat(counted("count", 0, most, slow, number, 140), { set: { extra: true }, ms: 300, say: says.answer });
@@ -129,8 +133,16 @@
       if (step.teach) return scenes.concat({ ms: 300, at: (p) => ({ room: 1 - p }), say: says.show.slice(-1) });
       return scenes.concat({ ms: 700, at: (p) => ({ open: smooth(p) }), say: says.show.slice(-1) });
     },
+    // 多幾個: one of each goes together, pair by pair; what is left over is counted.
+    diff: (step, says, slow) => [{ set: { pairs: 0, count: 0 }, ms: 250 }, { ms: 130 * step.b, rest: 200, at: (p) => ({ pairs: part(p, step.b) }) }]
+      .concat(counted("count", 0, step.n, slow, number, 160), { set: {}, ms: 200, say: says.answer }),
     // The folded paper opens along the fold: the other half brings its holes, just as far from it.
-    fold: (step, says) => [
+    fold: (step, says) => step.twice ? [
+      { ms: 0, rest: 150, at: () => ({ open: 0, pair: 0 }) },
+      { ms: 900, rest: 200, at: (p) => ({ open: smooth(p) }) },
+      { ms: 900, rest: 100, at: (p) => ({ open: 1 + smooth(p) }), say: says.answer },
+      { ms: 350, at: (p) => ({ pair: p }) },
+    ] : [
       { ms: 0, rest: 150, at: () => ({ open: 0, pair: 0 }) },
       { ms: 1000, rest: 100, at: (p) => ({ open: smooth(p) }), say: says.answer },
       { ms: 450, at: (p) => ({ pair: p }) },
@@ -182,10 +194,11 @@
     // The clear sheets slide onto each other.
     over: (step, says) => [{ ms: 0, rest: 150, at: () => ({ join: 0 }) }, { ms: 850, rest: 100, at: (p) => ({ join: smooth(p) }), say: says.answer }],
     // Scale by scale the heavier one, then all in a row by weight.
-    weigh: (step, says) => [{ set: { scale: 0, rank: false, pick: false }, ms: 150 }].concat(
+    weigh: (step, says) => [{ set: { scale: 0, rank: false, first: false, pick: false }, ms: 150 }].concat(
       step.scales.map((_, i) => ({ set: { scale: i + 1 }, ms: 550 })),
       { set: { scale: 0, rank: true }, ms: 450 },
-      { set: { pick: true }, ms: 200, say: says.answer },
+      step.second ? { set: { first: true }, ms: 500, say: says.answer.slice(0, 1) } : [],
+      { set: { pick: true, first: false }, ms: 200, say: says.answer.slice(-1) },
     ),
     // Clue by clue, then the queue they make, counted up to the place that is asked.
     line: (step, says, slow) => [{ set: { clue: 0, order: false, count: 0 }, ms: 150 }].concat(

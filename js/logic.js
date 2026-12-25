@@ -46,6 +46,8 @@
     oddAsk: "哪一個跟別人不一樣？",
     oddSame: "別的都一樣。",
     oddTurn: "別的轉一轉都一樣。",
+    oddTurnAsk: "有三個轉一轉會一樣，哪一個不一樣？",
+    oddOver: "別的轉一轉都一樣，它是翻過來的。",
     whoAsk: "猜猜是誰？",
     whoRight: "就是牠！",
   };
@@ -119,7 +121,7 @@
       if (teach) return pile.n <= 4 && pile.n >= 3 && !pile.hidden;
       if (level.id === 1) return pile.n >= 2 && pile.n <= 5 && !pile.hidden;
       if (level.id === 2) return pile.n >= 4 && pile.n <= 7 && pile.hidden <= 1;
-      return pile.n >= 6 && pile.hidden >= 1;
+      return pile.n >= 7 && pile.hidden >= 2;
     };
     const list = piles().filter(fits);
     // Every count comes up as often, though there are more piles of some counts.
@@ -160,7 +162,7 @@
   const PATTERNS = {
     1: [{ unit: [0, 1], length: 5, at: [4] }],
     2: [{ unit: [0, 1, 2], length: 6, at: [5] }, { unit: [0, 0, 1], length: 6, at: [5] }, { unit: [0, 1, 1], length: 6, at: [5] }],
-    3: [{ unit: [0, 1, 2], length: 7, at: [3, 4, 6] }, { unit: [0, 0, 1, 1], length: 8, at: [4, 5, 6, 7] }, { unit: [0, 1, 1], length: 7, at: [3, 4, 5, 6] }],
+    3: [{ unit: [0, 1, 2, 1], length: 8, at: [3, 4, 5, 6, 7] }, { unit: [0, 0, 1, 2], length: 8, at: [4, 5, 6, 7] }, { unit: [0, 1, 0, 2], length: 8, at: [3, 4, 5, 6, 7] }, { unit: [0, 0, 1, 1], length: 8, at: [2, 4, 5, 6] }],
   };
   function makePattern(m, level, teach) {
     const rule = m.shuffle(PATTERNS[teach ? 1 : level.id])[0];
@@ -224,6 +226,7 @@
     for (let i = 0; i < quarters; i += 1) out = out.map(([x, y]) => [-y, x]);
     return settle(out);
   }
+  const flipped = (cells) => settle(cells.map(([x, y]) => [-x, y]));
   const piece = (cells, color) => ({ k: "piece", cells: settle(cells), color });
   // The turns that make a piece look different.
   const turnsOf = (cells) => [1, 2, 3].filter((q) => !same(turned(cells, q), settle(cells)));
@@ -263,11 +266,18 @@
       const options = m.shuffle([0, 1, 2, 3]).map((i) => pic(names[i === 3 ? 1 : 0]));
       return Object.assign(step, { options, right: String(options.findIndex((option) => option.pic === names[1])), why: LINES.oddSame });
     }
-    if (level.id === 3 && m.rand() < 0.6) {
+    if (level.id === 3) {
       // Three times one piece, each turned another way, and one other piece.
       const set = PIECES[m.rand() < 0.5 ? 4 : 5];
       const names = m.shuffle(Object.keys(set));
       const main = names.find((one) => turnsOf(set[one]).length === 3);
+      // Half of the time the other one is the same piece turned over: no turning makes it like them.
+      const over = names.filter((one) => turnsOf(set[one]).length === 3 && [0, 1, 2, 3].every((q) => !same(turned(flipped(set[one]), q), settle(set[one]))))[0];
+      if (m.rand() < 0.5 && over) {
+        const color = m.shuffle(COLORS)[0];
+        const three = m.shuffle([0, 1, 2, 3]).slice(0, 3).map((q) => piece(turned(set[over], q), color));
+        return Object.assign(choose(m, step, piece(turned(flipped(set[over]), m.int(0, 3)), color), three), { why: LINES.oddOver });
+      }
       const other = names.find((one) => one !== main);
       const color = m.shuffle(COLORS)[0];
       const three = m.shuffle([0, 1, 2, 3]).slice(0, 3).map((q) => piece(turned(set[main], q), color));
@@ -332,12 +342,17 @@
   }
   const fits = (name, clue) => fact(name, clue.key) === clue.yes;
 
+  // Surely not this one. A clue that could be argued about for an animal never rules it out.
+  const outBy = (name, clue) => fact(name, clue.key) === !clue.yes;
+
   // Clue sets for one of these animals: together they leave only it, and none can be spared.
-  function clueSets(names, who, count, needNo) {
-    const clues = CLUES.filter(({ key }) => names.every((name) => fact(name, key) !== null))
+  // loose (困難, six animals): a clue may be unsure for one or two of the others, if another clue
+  // surely rules them out.
+  function clueSets(names, who, count, needNo, loose) {
+    const clues = CLUES.filter(({ key }) => fact(who, key) !== null && names.filter((name) => fact(name, key) === null).length <= (loose ? 2 : 0))
       .map(({ key }) => ({ key, yes: fact(who, key) }))
-      .filter((clue) => names.some((name) => !fits(name, clue)));
-    const left = (set) => names.filter((name) => set.every((clue) => fits(name, clue)));
+      .filter((clue) => names.some((name) => outBy(name, clue)));
+    const left = (set) => names.filter((name) => !set.some((clue) => outBy(name, clue)));
     const out = [];
     const grow = (set, from) => {
       if (set.length === count) {
@@ -359,10 +374,10 @@
     for (;;) {
       // The animal first, so that each comes up about as often, then others that make a good question.
       const who = m.shuffle(all)[0];
-      const count = easy ? 1 : level.id === 2 ? 2 : m.int(2, 3);
+      const count = easy ? 1 : level.id === 2 ? 2 : 3;
       for (let tries = 0; tries < 60; tries += 1) {
-        const names = [who].concat(m.shuffle(all.filter((name) => name !== who)).slice(0, (teach ? 2 : level.cards) - 1));
-        const sets = clueSets(names, who, count, !easy);
+        const names = [who].concat(m.shuffle(all.filter((name) => name !== who)).slice(0, (teach ? 2 : level.id === 3 ? 6 : level.cards) - 1));
+        const sets = clueSets(names, who, count, !easy, level.id === 3);
         if (sets.length) return choose(m, { type: "who", key: "who", clues: m.shuffle(sets)[0] }, pic(who), names.slice(1).map((name) => pic(name)));
       }
     }
@@ -381,7 +396,7 @@
     if (step.type === "gap") return [LINES.gapAsk];
     if (step.type === "turn") return [LINES.turnAsk];
     if (step.type === "pattern") return [step.at === step.row.length - 1 ? LINES.patternNext : LINES.patternGap];
-    if (step.type === "odd") return [LINES.oddAsk];
+    if (step.type === "odd") return [step.options[0].k === "piece" ? LINES.oddTurnAsk : LINES.oddAsk];
     return step.clues.map(clueLine).concat(LINES.whoAsk);
   }
   function prompt(step) {
@@ -403,7 +418,7 @@
     if (step.type === "blocks") return [Number(value) === step.n - step.hidden && step.hidden ? LINES.hiddenMiss : LINES.countAgain, LINES.howManyBlocks];
     if (step.type === "who") {
       const tapped = step.options[Number(value)].pic;
-      return [clueLine(step.clues.find((clue) => !fits(tapped, clue))), LINES.whoAsk];
+      return [clueLine(step.clues.find((clue) => outBy(tapped, clue))), LINES.whoAsk];
     }
     return [LINES.lookAgain].concat(ask(step));
   }
@@ -427,8 +442,8 @@
   }
 
   return {
-    IDEAS, KEYS: IDEAS.map((idea) => idea.key), LINES, lines, pics, make, ask, prompt, answer, miss, show, haveBlocks, clueLine, fact, fits,
-    piles, blocksOf, picture, seenBlocks, turned, settle, PIECES, GROUPS, groupOf, colorOf, ANIMALS, CLUES, HIGH,
+    IDEAS, KEYS: IDEAS.map((idea) => idea.key), LINES, lines, pics, make, ask, prompt, answer, miss, show, haveBlocks, clueLine, fact, fits, outBy,
+    piles, blocksOf, picture, seenBlocks, turned, flipped, settle, PIECES, GROUPS, groupOf, colorOf, ANIMALS, CLUES, HIGH,
     choose, same, shape, pic, piece, rowLine, colLine, pieceLine, PATTERN_PICS, PIC_NAMES, SHAPES, COLORS,
   };
 });

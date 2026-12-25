@@ -101,7 +101,7 @@ test("猜猜是誰, 翹翹板, 排隊: the clues lead to the right one", () => {
       const at = (thing) => order.findIndex((one) => logic.same(one, thing));
       assert.ok(at(heavy) >= 0 && at(heavy) < at(light));
     });
-    assert.ok(logic.same(order[step.heavy ? 0 : order.length - 1], step.options[Number(step.right)]));
+    assert.ok(logic.same(order[step.second ? 1 : step.heavy ? 0 : order.length - 1], step.options[Number(step.right)]));
   });
   of("line").forEach((step) => {
     assert.equal(step.order[show.placeOf(step) - 1], step.options[Number(step.right)].pic);

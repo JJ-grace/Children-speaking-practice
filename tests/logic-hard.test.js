@@ -73,6 +73,9 @@ test("從上面看: only the right card has every square's top", () => {
     assert.deepEqual(right(step).tops, step.heights);
     assert.equal(step.options.filter((spec) => id(spec.tops) === id(step.heights)).length, 1);
     // 中等: the floor plans differ, so the colours need not be compared.
+    const plans = new Set(step.options.map((spec) => id(spec.tops.map((row) => row.map(Boolean)))));
+    // 困難: nothing but the tops tells them apart.
+    if (level === 3 && step.options.length === 4) assert.equal(plans.size, 1);
     if (level === 2) assert.equal(new Set(step.options.map((spec) => id(spec.tops.map((row) => row.map(Boolean))))).size, step.options.length);
   });
 });
@@ -88,7 +91,7 @@ test("還缺幾塊: the number is what the box still needs, and with its layers 
     if (!teach) counts[level].add(step.n);
   });
   assert.deepEqual([...counts[2]].sort(), [1, 2, 3, 4]);
-  assert.deepEqual([...counts[3]].sort(), [3, 4, 5, 6, 7]);
+  assert.deepEqual([...counts[3]].sort(), [5, 6, 7, 8]);
   const rng = seeded(8);
   for (let i = 0; i < 100; i += 1) {
     math.makeRound(3, { met: math.KEYS, known: math.KEYS }, rng).steps.filter((step) => step.type === "fill" && !step.teach).forEach((step) => {
@@ -100,8 +103,9 @@ test("還缺幾塊: the number is what the box still needs, and with its layers 
   }
 });
 
-test("疊起來: the right card is both sheets and nothing else, and no square lies on another", () => {
-  many("over", (step) => {
+test("疊起來: the right card is all the sheets and nothing else, and no square lies on another", () => {
+  many("over", (step, level, teach) => {
+    assert.equal(step.sheets.length, level === 3 && !teach ? 3 : 2);
     const all = step.sheets.flatMap((spec) => spec.cells);
     assert.equal(new Set(all.map(([x, y]) => `${x},${y}`)).size, all.length);
     const want = id(all.map(id).sort());
@@ -111,6 +115,14 @@ test("疊起來: the right card is both sheets and nothing else, and no square l
 
 test("剪紙: only the right card is the same on both sides of the fold and has the holes that were cut", () => {
   many("fold", (step) => {
+    if (step.twice) {
+      // Folded twice: the hole of the quarter that shows, and its twin over each fold and over both.
+      const [[x, y]] = step.holes;
+      assert.ok(x >= 2 && y >= 2);
+      const want = id([[x, y], [3 - x, y], [x, 3 - y], [3 - x, 3 - y]].map(id).sort());
+      assert.deepEqual(step.options.map((spec) => id(spec.holes.map(id).sort()) === want), step.options.map((_, i) => String(i) === step.right));
+      return;
+    }
     const has = (spec, x, y) => spec.holes.some(([a, b]) => a === x && b === y);
     const good = step.options.filter((spec) => step.holes.every(([x, y]) => has(spec, x, y) && has(spec, 3 - x, y)) && spec.holes.length === step.holes.length * 2);
     assert.deepEqual(good, [right(step)]);
@@ -127,23 +139,24 @@ test("會變的: one step all along the row, or shape and colour each repeating 
       n.forEach((value, i) => assert.equal(value, n[0] + i * by));
       assert.ok(Math.min(...n) >= 1 && Math.max(...n) <= 8);
       assert.equal(right(step).n, n[step.at]);
-      assert.equal(step.why, { 1: "每次多一個。", 2: "每次多兩個。", "-1": "每次少一個。" }[by]);
+      assert.equal(step.why, { 1: "每次多一個。", 2: "每次多兩個。", "-1": "每次少一個。", "-2": "每次少兩個。" }[by]);
       kinds.add(by);
       return;
     }
     kinds.add("two");
     assert.equal(level, 3);
     // Whatever short part is taken to repeat for the shape and for the colour, it says the same.
-    const next = (list) => {
+    const gap = (list) => {
       for (let period = 1; period < list.length - 1; period += 1) {
-        if (list.every((thing, i) => i < period || list[i - period] === thing)) return list[list.length - period];
+        const fits = list.every((thing, i) => i === step.at || i < period || i - period === step.at || list[i - period] === thing);
+        const there = [step.at - period, step.at + period].map((i) => list[i]).filter(Boolean);
+        if (fits && there.length && new Set(there).size === 1) return there[0];
       }
       return null;
     };
-    const shown = step.row.slice(0, step.at);
-    assert.deepEqual({ shape: right(step).shape, color: right(step).color }, { shape: next(shown.map((spec) => spec.shape)), color: next(shown.map((spec) => spec.color)) });
+    assert.deepEqual({ shape: right(step).shape, color: right(step).color }, { shape: gap(step.row.map((spec) => spec.shape)), color: gap(step.row.map((spec) => spec.color)) });
   });
-  assert.deepEqual([...kinds].map(String).sort(), ["-1", "1", "2", "two"]);
+  assert.deepEqual([...kinds].map(String).sort(), ["-1", "-2", "1", "2", "two"]);
 });
 
 test("翹翹板: the scales together leave one heaviest and one lightest, and a wrong tap is told why", () => {
@@ -151,7 +164,8 @@ test("翹翹板: the scales together leave one heaviest and one lightest, and a 
     const all = step.options.map(id);
     const orders = logic.orders(all).filter((order) => step.scales.every(({ heavy, light }) => order.indexOf(id(heavy)) < order.indexOf(id(light))));
     assert.equal(orders.length, 1, "one order fits");
-    assert.equal(id(right(step)), orders[0][step.heavy ? 0 : all.length - 1]);
+    assert.equal(id(right(step)), orders[0][step.second ? 1 : step.heavy ? 0 : all.length - 1]);
+    if (step.second) return assert.deepEqual(logic.answer(step), ["它最重！", "它第二重！"], "the heaviest first, then the second");
     // 「它翹起來了」 is only said of one that is up (or down) on some scale.
     step.options.forEach((spec, i) => {
       if (String(i) === step.right) return;
@@ -196,6 +210,7 @@ test("都不一樣: one picture is missing from both its row and its column; at 
     assert.deepEqual(logic.why(step), [`橫的這排，已經有${names(row)}。`, size === 4 ? `直的這排，已經有${names(col)}。` : null]);
     assert.deepEqual(logic.answer(step), [`只剩下${logic.PIC_NAMES[right(step).pic]}，所以放${logic.PIC_NAMES[right(step).pic]}。`]);
     assert.equal(logic.clash(step, step.right), null);
+    assert.ok(step.cells.some((cell, i) => cell && i !== at && cell.pic === right(step).pic), "the answer stands somewhere too");
     if (level === 3 && !teach) { assert.ok(row.length < size - 1); assert.ok(col.length < size - 1); }
     // A wrong tap is told where that picture already is.
     step.options.forEach((spec, i) => {
@@ -323,6 +338,13 @@ test("還缺幾塊: the blocks go in one by one, always into a place that can be
 test("剪紙: the paper opens to the picture of the right card, each hole and its twin as far from the fold", () => {
   const holesOf = (svg) => [...svg.matchAll(/<(?:circle|ellipse) cx="([\d.]+)" cy="([\d.]+)" r[x]?="7\.5"/g)].map((m) => `${Math.round(m[1])},${Math.round(m[2])}`).sort();
   many("fold", (step) => {
+    if (step.twice) {
+      const done = art.paperTwice(step.holes, show.last(step, { answer: ["打開兩次，一個洞變四個！"], show: [] }));
+      const four = new Set(holesOf(done));
+      assert.deepEqual([...four].sort(), holesOf(art.paper(step.options[Number(step.right)].holes)));
+      assert.equal((done.match(/r="11"/g) || []).length, 4);
+      return;
+    }
     assert.equal(art.paperFrom(step.holes, { open: 0 }), art.paper(step.holes, true), "it starts as the paper of the question");
     const end = art.paperFrom(step.holes, show.last(step, { answer: ["打開來，兩邊一樣！"], show: [] }));
     assert.deepEqual(holesOf(end), holesOf(art.paper(step.options[Number(step.right)].holes)));

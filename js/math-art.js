@@ -373,16 +373,57 @@
   // Paper with holes, a fold line down the middle. folded: the left half lies on the right one.
   const HOLE_AT = (x, y) => [14 + x * 24, 14 + y * 24];
   const HOLE = (x, y) => `<circle cx="${HOLE_AT(x, y)[0]}" cy="${HOLE_AT(x, y)[1]}" r="7.5" fill="#f7efe3" ${pen(2.4)}/>`;
+  // Three sheets: the outer ones slide onto the middle one.
+  function overThree(a, [b, c], join) {
+    const inner = (cells, clear) => sheet(cells).replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "").replace(/^<rect[^>]*>/, `<rect x="3" y="3" width="94" height="94" rx="9" fill="#fff" fill-opacity="${clear ? two(1 - join) : 1}" stroke="#c9b59c" stroke-width="3"/>`);
+    const plus = join < 1 ? [110, 230].map((x) => `<path d="M${x} 41 v18 M${x - 9} 50 h18" stroke="#d9921a" stroke-width="4.5" stroke-linecap="round" opacity="${two(Math.max(0, 1 - join * 3))}"/>`).join("") : "";
+    const at = (x) => two(x + (120 - x) * join);
+    return `<svg class="mt-art mt-sheets" viewBox="0 0 340 100" aria-hidden="true" focusable="false"><g transform="translate(${at(0)} 0)">${inner(a)}</g>${plus}<g transform="translate(120 0)">${inner(b, true)}</g><g transform="translate(${at(240)} 0)">${inner(c, true)}</g></svg>`;
+  }
   // 疊起來 explained: the two sheets slide onto each other (join, 0 to 1).
   function overFrom(a, b, join) {
+    if (Array.isArray(b[0][0])) return overThree(a, b, join);
     const inner = (cells) => sheet(cells).replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
     const plus = join < 1 ? `<path d="M120 38 v24 M108 50 h24" stroke="#d9921a" stroke-width="5" stroke-linecap="round" opacity="${two(Math.max(0, 1 - join * 3))}"/>` : "";
     const above = inner(b).replace(/^<rect[^>]*>/, `<rect x="3" y="3" width="94" height="94" rx="9" fill="#fff" fill-opacity="${two(1 - join)}" stroke="#c9b59c" stroke-width="3"/>`);
     return `<svg class="mt-art mt-sheets" viewBox="0 0 240 100" aria-hidden="true" focusable="false"><g transform="translate(${two(70 * join)} 0)">${inner(a)}</g>${plus}<g transform="translate(${two(140 - 70 * join)} 0)">${above}</g></svg>`;
   }
-  function paper(holes, folded) {
+  // Folded twice, to the right and then down; open goes 0 to 1 (down again) and 1 to 2 (to the left).
+  // The hole of the quarter that shows comes back in every quarter.
+  function paperTwice([[x, y]], now) {
+    const { open, pair } = Object.assign({ open: 0, pair: 0 }, now);
+    const up = Math.min(1, open);
+    const out = Math.max(0, open - 1);
+    const BLUE = "#8fc3ea";
+    const BACK = "#a9d3f0";
+    const frame = (inner) => `<svg class="mt-art mt-paper" viewBox="0 0 100 100" style="overflow:visible" aria-hidden="true" focusable="false">${inner}</svg>`;
+    const outline = `<rect x="2" y="2" width="96" height="96" rx="5" fill="none" stroke="#b9cfdf" stroke-width="2.4" stroke-dasharray="6 5"/>`;
+    const arrow = (d, tip) => `<path d="${d}" fill="none" stroke="#f0b429" stroke-width="5" stroke-linecap="round"/><path d="${tip}" fill="none" stroke="#f0b429" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const [cx, cy] = HOLE_AT(x, y);
+    const hole = (hx, hy, rx, ry) => `<ellipse cx="${two(hx)}" cy="${two(hy)}" rx="${two(rx)}" ry="${two(ry)}" fill="#f7efe3" ${pen(2.4)}/>`;
+    const sheetAt = (left, top, w, h, fill) => `<rect x="${two(left)}" y="${two(top)}" width="${two(w)}" height="${two(h)}" rx="4" fill="${fill}" ${pen(2.6)}/>`;
+    if (!open) {
+      return frame(outline + `<path d="M50 4 V96 M4 50 H96" stroke="#b9cfdf" stroke-width="2.4" stroke-dasharray="6 5"/>${sheetAt(50, 50, 48, 48, BLUE)}<path d="M52 94 V52 H94" fill="none" stroke="#5d9dcc" stroke-width="4"/>${hole(cx, cy, 7.5, 7.5)}`
+        + arrow("M14 26 C18 8 40 8 48 20", "M37 20 L50 25 L52 11") + arrow("M74 12 C92 16 94 34 82 42", "M84 30 L80 44 L94 45"));
+    }
+    // First the upper quarter swings up over the fold in the middle.
+    const turn = Math.cos(Math.PI * up);
+    const tall = 48 * Math.abs(turn);
+    const flapTop = turn > 0 ? 50 : 50 - tall;
+    let inner = outline + sheetAt(50, 50, 48, 48, BLUE) + hole(cx, cy, 7.5, 7.5) + sheetAt(50, flapTop, 48, tall, turn > 0 ? BLUE : BACK) + hole(cx, 50 + (cy - 50) * turn, 7.5, 7.5 * Math.abs(turn));
+    if (out) {
+      const side = Math.cos(Math.PI * out);
+      const wide = 48 * Math.abs(side);
+      const flapLeft = side > 0 ? 50 : 50 - wide;
+      inner += sheetAt(flapLeft, 2, wide, 96, side > 0 ? BLUE : BACK) + [cy, 100 - cy].map((hy) => hole(50 + (cx - 50) * side, hy, 7.5 * Math.abs(side), 7.5)).join("");
+    }
+    if (open >= 2) inner += `<path d="M50 4 V96 M4 50 H96" stroke="#fff" stroke-width="2.4" stroke-dasharray="6 5"/>`;
+    if (pair) inner += [[cx, cy], [cx, 100 - cy], [100 - cx, cy], [100 - cx, 100 - cy]].map(([hx, hy]) => `<circle cx="${hx}" cy="${hy}" r="11" fill="none" stroke="#f0b429" stroke-width="3.4" opacity="${two(pair)}"/>`).join("");
+    return frame(inner);
+  }
+  function paper(holes, folded, twice) {
     const sheetOf = (x, w) => `<rect x="${x}" y="2" width="${w}" height="96" rx="5" fill="#8fc3ea" ${pen(2.6)}/>`;
-    if (!folded) return `<svg class="mt-art mt-paper" viewBox="0 0 100 100" aria-hidden="true" focusable="false">${sheetOf(2, 96)}<path d="M50 4 V96" stroke="#fff" stroke-width="2.4" stroke-dasharray="6 5"/>${holes.map(([x, y]) => HOLE(x, y)).join("")}</svg>`;
+    if (!folded) return `<svg class="mt-art mt-paper" viewBox="0 0 100 100" aria-hidden="true" focusable="false">${sheetOf(2, 96)}<path d="M50 4 V96${twice ? " M4 50 H96" : ""}" stroke="#fff" stroke-width="2.4" stroke-dasharray="6 5"/>${holes.map(([x, y]) => HOLE(x, y)).join("")}</svg>`;
     return `<svg class="mt-art mt-paper" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><rect x="2" y="2" width="48" height="96" rx="5" fill="none" stroke="#b9cfdf" stroke-width="2.4" stroke-dasharray="6 5"/>${sheetOf(50, 48)}`
       + `<path d="M52 6 V94" stroke="#5d9dcc" stroke-width="4"/>${holes.map(([x, y]) => HOLE(x, y)).join("")}<path d="M16 50 C20 24 34 24 40 40" fill="none" stroke="#f0b429" stroke-width="5" stroke-linecap="round"/><path d="M30 38 L42 44 L46 30" fill="none" stroke="#f0b429" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   }
@@ -490,5 +531,5 @@
     return `<svg class="mt-tens" viewBox="-3 1 ${right + cell * 5 + 14} ${cell * 2 + 14}" aria-hidden="true" focusable="false">${frame(0, 10, "red", gone, 0)}${frame(right, a - 10, "blue", 0, 10 - gone)}</svg>`;
   }
 
-  return { tens, tensFrom, tensLess, pileOpen, overFrom, box, boxFill, gaps, topView, sheet, paper, paperFrom, bars, seesaw, shape, dab, piece, pile, pileFrom, apart, long, tall, plate, towerBlocks, LONG_NAMES: Object.keys(LONG_ART), TALL_NAMES: Object.keys(TALL_ART) };
+  return { tens, tensFrom, tensLess, pileOpen, overFrom, box, boxFill, gaps, topView, sheet, paper, paperFrom, paperTwice, bars, seesaw, shape, dab, piece, pile, pileFrom, apart, long, tall, plate, towerBlocks, LONG_NAMES: Object.keys(LONG_ART), TALL_NAMES: Object.keys(TALL_ART) };
 });
