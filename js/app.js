@@ -145,7 +145,7 @@
 
   // 家庭碼同步 (js/sync.js). Screens where nothing is half-done, so new data from another device can be shown.
   const syncLib = window.BOBO.sync;
-  const SYNC_SAFE = new Set(["who", "welcome", "home", "stickers", "nest", "shop", "hatch", "collection", "parent", "stories", "family", "zhuyin", "english", "taigi", "math", "explore", "newhome"]);
+  const SYNC_SAFE = new Set(["who", "welcome", "home", "stickers", "nest", "shop", "hatch", "collection", "parent", "stories", "family", "zhuyin", "english", "taigi", "math", "explore"]);
   let syncEngine = null;
 
   function typingNow() {
@@ -303,8 +303,6 @@
 
   function afterJoin() {
     S.syncUi = null;
-    const metas = store.listProfiles().map((kid) => store.readRaw(store.slotKey("meta", kid.id)));
-    if (!analyticsApi.choice() && moveApi.optedOut(metas)) analyticsApi.setConsent(false);
     if (store.activeProfile()) {
       S.rewards = store.loadRewards();
       S.meta = store.loadMeta();
@@ -375,59 +373,6 @@
     if (act === "sync-leave") { ui.step = "leave"; render(); return; }
     if (act === "sync-leave-yes") { syncEngine.leave(); S.syncUi = null; render(); return; }
     if (act === "sync-cancel") { S.syncUi = null; render(); }
-  }
-
-  // ---------- 搬家提示 (js/move.js) ----------
-  // Off, and so nowhere on the screen, until js/move.js has the new address.
-  const moveApi = window.BOBO.move;
-  const moveTools = { esc: (text) => esc(text), icon: (name) => icons.svg(name) };
-  const newHome = () => moveApi.target(moveApi.SETTINGS, window.location.href);
-
-  function renderMove() {
-    const st = S.newhome || {};
-    const on = syncEngine && syncEngine.status().on;
-    return moveApi.page(newHome(), Object.assign({}, st, {
-      code: on ? syncEngine.status().code : "",
-      kids: store.listProfiles(),
-    }), moveTools);
-  }
-
-  // Everything this phone has goes up before the code can be copied.
-  function moveUpload(make) {
-    const st = { working: true };
-    S.newhome = st;
-    render();
-    const again = () => syncEngine.syncNow();
-    const job = make ? syncEngine.create() : (syncEngine.status().syncing ? again().then(again) : again());
-    const show = () => { if (S.newhome === st && S.route === "newhome") render(); };
-    job.then(() => { st.working = false; st.error = make ? "" : SYNC_ERR[syncEngine.status().lastError] || (syncEngine.status().lastError ? SYNC_ERR.offline : ""); show(); },
-      (err) => { st.working = false; st.error = SYNC_ERR[err && err.message] || SYNC_ERR.offline; show(); });
-  }
-
-  function onMoveAct(act) {
-    if (!newHome() || !syncEngine) return;
-    if (act === "newhome") {
-      S.route = "newhome";
-      const off = !analyticsApi.consented();
-      store.listProfiles().forEach((kid) => {
-        const key = store.slotKey("meta", kid.id);
-        const next = moveApi.withOptOut(store.readRaw(key), off);
-        if (next) store.writeRaw(key, next);
-      });
-      S.meta = store.loadMeta();
-      S.newhome = {};
-      if (syncEngine.status().on) moveUpload(false);
-      else render();
-      return;
-    }
-    if (act === "newhome-code") { moveUpload(!syncEngine.status().on); return; }
-    if (act === "newhome-copy") {
-      const code = syncEngine.status().code;
-      const st = S.newhome || {};
-      const done = () => { st.copied = true; if (S.route === "newhome") render(); };
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, () => window.prompt("複製家庭碼", code));
-      else window.prompt("複製家庭碼", code);
-    }
   }
 
   function ico(icon, label) {
@@ -853,7 +798,6 @@
       collection: renderCollection,
       game: renderGame,
       family: renderFamily,
-      newhome: renderMove,
     };
     const view = views[S.route] || renderHome;
     if (S.route !== "shop" && S.route !== "hatch") S.buyAsk = null;
@@ -863,7 +807,7 @@
       const gate = S.parentCheck && S.route !== "parent"
         ? `<div class="overlay"><div class="sheet" role="dialog" aria-label="家長"><p>這是給爸爸媽媽的。請按住「家長」或⚙️。</p><button type="button" class="btn btn-primary" data-act="parent">我是家長</button><button type="button" class="btn btn-ghost" data-act="parent-close">回去玩</button></div></div>`
         : "";
-      app.innerHTML = `${bare ? "" : topbar()}${moveApi.notice(newHome(), S.route, moveTools)}${banner()}${view()}${gate}`;
+      app.innerHTML = `${bare ? "" : topbar()}${banner()}${view()}${gate}`;
       showChosenPlace(app);
       hsMount();
     } catch (err) {
@@ -6259,7 +6203,6 @@
       onSyncAct(act);
       return;
     }
-    if (act.indexOf("newhome") === 0) { onMoveAct(act); return; }
     if (act === "family") { S.syncUi = null; S.route = "family"; render(); return; }
     if (act === "listen") {
       onListen(el);

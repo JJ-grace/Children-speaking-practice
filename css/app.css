@@ -3058,31 +3058,3 @@ body {
   .ex-why p { font-size: 1.05rem; padding: 8px 12px; }
   .ex-no { width: 30px; height: 30px; font-size: 1.15rem; line-height: 24px; }
 }
-
-/* 搬家提示 (js/move.js): only on the old address, once a new one is filled in. */
-.newhome-note {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 52px;
-  margin: 0 0 6px;
-  padding: 6px 12px;
-  border: 2px solid #f0c45c;
-  border-radius: 16px;
-  background: #fff4d8;
-  color: var(--gold-ink);
-  font: inherit;
-  text-align: left;
-  text-decoration: none;
-}
-.newhome-note b { display: block; font-size: 1.05rem; line-height: 1.25; }
-.newhome-note small { display: block; font-size: 0.95rem; line-height: 1.25; }
-.newhome-pic { display: inline-flex; align-items: center; gap: 2px; flex: none; }
-.newhome-pic i { font-style: normal; font-weight: 800; }
-.newhome-pic .ico { width: 30px; height: 30px; }
-.newhome-pic .ico:first-child { opacity: 0.45; }
-.newhome-step { padding: 14px; }
-.newhome-step p { margin: 8px 0 0; line-height: 1.5; }
-.newhome-step a.btn { box-sizing: border-box; flex-direction: row; gap: 8px; text-decoration: none; }
-.newhome-step a.btn .ico { width: 30px; height: 30px; }
