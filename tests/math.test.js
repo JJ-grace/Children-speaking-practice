@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const math = require("../js/math.js");
+const life = require("../js/math-life.js");
 const art = require("../js/math-art.js");
 const played = require("../js/played.js");
 const { createStore } = require("../js/store.js");
@@ -43,6 +44,7 @@ test("every question has exactly one right answer, and it is among the choices",
       if (math.isTouch(step)) return;
       const where = JSON.stringify(step);
       if (math.isLogic(step.key) && !["blocks", "fill"].includes(step.type)) return; // tests/logic.test.js, tests/logic-hard.test.js
+      if (math.isLife(step.key)) return; // tests/math-life.test.js
       if (step.items) {
         const sizes = step.items.map((item) => item.size);
         const big = [math.WORDS.long.big, math.WORDS.tall.big, math.WORDS.more.big].includes(step.word);
@@ -118,7 +120,7 @@ test("簡單 is one kind a round, numbers up to 5 in counting order, 2 choices",
   assert.deepEqual(second.keys.slice(0, 2), ["4", "5"]);
   assert.deepEqual(math.makeRound(1, { deck: "compare" }, seeded(2)).keys, ["long", "tall", "more"]);
   assert.deepEqual(math.makeRound(1, { deck: "order" }, seeded(2)).keys.sort(), ["next", "nth"]);
-  assert.deepEqual([0, 1, 2].map((i) => math.nextDeck(math.DECKS[i])), ["compare", "order", "shape"]);
+  assert.deepEqual([0, 1, 2, 3].map((i) => math.nextDeck(math.DECKS[i])), ["compare", "figure", "order", "shape"]);
   assert.equal(math.nextDeck("add"), "count");
   assert.deepEqual(math.makeRound(1, { deck: "shape" }, seeded(2)).keys, ["blocks", "gap", "turn"]);
   assert.deepEqual(math.makeRound(1, { deck: "reason" }, seeded(2)).keys, ["pattern", "odd", "who"]);
@@ -158,7 +160,7 @@ test("中等 and 困難 mix every kind; 困難 has two kinds to count, near numb
     });
   });
   const hard = { 2: math.HARD_KEYS.filter((key) => key !== "fold"), 3: math.HARD_KEYS };
-  [2, 3].forEach((id) => assert.deepEqual([...types[id]].sort(), ["blocks", "compare", "count", "gap", "match", "next", "nth", "odd", "pattern", "sum", "turn", "who"].concat(id === 3 ? "diff" : [], hard[id]).sort()));
+  [2, 3].forEach((id) => assert.deepEqual([...types[id]].sort(), ["blocks", "compare", "count", "gap", "match", "next", "nth", "odd", "pattern", "sum", "turn", "who"].concat(life.KEYS, id === 3 ? "diff" : [], hard[id]).sort()));
   // Past ten and 減法 wait for a steady child (tests/math-sums.test.js).
   assert.deepEqual([...ideas].sort(), math.IDEA_KEYS.filter((key) => !["addten", "sub", "subten"].includes(key)).sort());
   const gaps = new Set();

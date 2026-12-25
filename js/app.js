@@ -127,6 +127,7 @@
   const taigiApi = window.BOBO.taigi;
   const mathApi = window.BOBO.math;
   const mathArt = window.BOBO.mathArt;
+  const lifeArt = window.BOBO.mathLifeArt;
   const mathShow = window.BOBO.mathShow;
   const exploreApi = window.BOBO.explore;
   const exploreArt = window.BOBO.exploreArt;
@@ -4178,7 +4179,7 @@
   // 要有標示123」).
   // Not where a card shows an amount (a 1 on three frogs would mislead): there the pictures of the
   // question only lose their card (css .mt-plain).
-  const MT_NUMBERED = ["weigh", "line", "sudo", "gap", "pattern", "grow", "turn", "view", "over", "fold", "odd", "who"];
+  const MT_NUMBERED = ["weigh", "line", "sudo", "gap", "pattern", "grow", "turn", "view", "over", "fold", "odd", "who", "figure", "clock", "half", "route"];
   const mtAmounts = (step) => step.options.some((spec) => spec.k === "bars" || spec.n > 1);
   // Nor where the question itself says 第二 or 第三: a 2 on another card would mislead.
   const mtNumbered = (step) => MT_NUMBERED.includes(step.type) && !mtAmounts(step) && !step.second && !["second", "third"].includes(step.ask);
@@ -4294,7 +4295,7 @@
       if (scene.set && index) draw(scene.set, true);
       const words = index === 0 && !soothe && lead && lead.length ? lead : scene.say;
       // 缺哪一塊 and 都不一樣 give their reason step by step: the line on the screen is the one that is said.
-      if (words && words.length && words !== lead && (step.type === "gap" || step.type === "sudo")) caption(words.join(""));
+      if (words && words.length && words !== lead && (step.type === "gap" || step.type === "sudo" || step.type === "clock" || step.type === "half")) caption(words.join(""));
       const flow = { after: index > 0 || soothe, more: true, tight: scene.tight };
       const part = scene.parts && ((i) => { if (alive()) draw(scene.parts(i), true); });
       await Promise.all([scene.at ? move(scene) : wait((scene.ms || 0) + (scene.rest || 0)), words && words.length ? say(words, flow, part) : null]);
@@ -4462,6 +4463,7 @@
 
   // One thing of a logic question: a drawn shape, a piece made of squares, or some pictures.
   function mtSpec(spec, box) {
+    if (lifeArt.KINDS.includes(spec.k)) return lifeArt.spec(spec);
     if (spec.k === "shape") return mathArt.shape(spec.shape, spec.color);
     if (spec.k === "piece") return mathArt.piece(spec.cells, spec.color, box);
     if (spec.k === "top") return mathArt.topView(spec.tops);
@@ -4587,6 +4589,16 @@
     return `<p class="mt-eq" aria-hidden="true"><b>${step.a}</b><i>${mathApi.isMinus(step.key) ? "−" : "+"}</i><b>${step.b}</b><i>=</i>${answered ? `<b class="got">${step.n}</b>` : "<b class=\"ask\">？</b>"}</p>`;
   }
 
+  // Clocks, money, shapes and more (js/math-life.js): one drawing, then the cards. Where the cards are all
+  // there is to look at they are larger.
+  function mtLife(step, mark, ask, digits) {
+    const art = lifeArt.board(step);
+    const board = art ? `<div class="mt-board mt-life-board mt-life-${esc(step.type)}">${art}</div>` : "";
+    if (step.cards) return `${ask}${board}<div class="mt-life-cards${art ? "" : " alone"}">${digits()}</div>`;
+    return `${ask}${board}<div class="mt-options n${step.options.length} mt-options-${esc(step.type)}">${step.options.map((spec, index) => `
+      <button type="button" class="zy-card mt-pick mt-option ${mark(String(index))}" data-act="mt-pick" data-value="${index}" aria-label="第 ${index + 1} 個">${mtNumbered(step) ? mtNo(index) : ""}${mtSpec(spec)}</button>`).join("")}</div>`;
+  }
+
   function mtBody(step, mt) {
     // The first time of a kind the right one glows.
     const mark = (value) => (mt.hint && value === step.right ? "hinted" : "");
@@ -4594,6 +4606,7 @@
     const digits = () => `<div class="zy-cards mt-digits n${step.cards.length}">${step.cards.map((value) => `
       <button type="button" class="zy-card mt-digit ${mark(value)}" data-act="mt-pick" data-value="${esc(value)}" aria-label="${esc(value)}">${esc(value)}</button>`).join("")}</div>`;
     if (mathApi.isSum(step.key)) return mtSum(step, mt, ask, digits);
+    if (mathApi.isLife(step.key)) return mtLife(step, mark, ask, digits);
     if (mathApi.isLogic(step.key)) return mtLogic(step, mt, mark, ask, digits);
     if (step.type === "touch") {
       return `${ask}
@@ -4627,6 +4640,8 @@
 
   // The small picture of an idea on the 學數學 page.
   function mtIdeaArt(key) {
+    if (key === "bignum") return "<b>12<span class=\"ask\">?</span>21</b>";
+    if (mathApi.isLife(key)) return lifeArt.idea(key);
     if (key === "long") return `${mathArt.long("pencil", 0.98, 0)}${mathArt.long("pencil", 0.55, 1)}`;
     if (key === "tall") return `${mathArt.tall("flower", 0.55, 2)}${mathArt.tall("flower", 0.98, 1)}`;
     if (key === "more") return mtPlate(5, "strawberry");
@@ -4710,6 +4725,7 @@
   const mtSceneQueue = (friends, count, place, back) => `<span class="mt-queue n${friends.length}"><span class="mt-bus">${mtPic("bus")}</span>${friends.map((friend, i) => [friend, back ? friends.length - 1 - i : i]).map(([friend, index]) => `<span class="mt-friend${index + 1 === place && count >= place ? " ok" : ""}">${mtNumber(index, count)}${mtPic(friend)}</span>`).join("")}</span>`;
 
   function mtSceneArt(step, show) {
+    if (mathApi.isLife(step.key)) return lifeArt.scene(step, show);
     const isRight = (index) => String(index) === step.right;
     const right = step.options && step.options[Number(step.right)];
     const box = step.options ? mtBox(step) : 0;
@@ -4838,7 +4854,7 @@
     return `
       <div data-screen="math-play" class="view zy mt mt-explain${told}" data-phase="reveal" data-step="${esc(step.type)}" data-right="${esc(step.right)}">
         ${top}
-        <p class="ex-ask ex-now">${esc(mathApi.answerLines(step).slice(step.second ? -1 : 0).join(""))}</p>
+        <p class="ex-ask ex-now">${esc((step.type === "clock" ? mathApi.answerLines(step).slice(0, 1) : mathApi.answerLines(step).slice(step.second ? -1 : 0)).join(""))}</p>
         <div class="mt-stage">${mtScene(step, mt)}</div>
         ${mt.log.length && mt.log[mt.log.length - 1].own ? confetti() : ""}
         <div class="btn-row zy-row zy-row-go ex-row-go">
@@ -4866,7 +4882,7 @@
         </div>
       `;
     }
-    const STAGES = { join: "加法", sum: "加法", eat: "減法", minus: "減法", stack: "數積木", blocks: "數積木", gap: "缺哪一塊", turn: "轉一轉", pattern: "找規律", odd: "哪個不一樣", who: "猜猜是誰", view: "從上面看", fill: "還缺幾塊", over: "疊起來", fold: "剪紙", grow: "會變的規律", weigh: "翹翹板", line: "排隊", sudo: "都不一樣", touch: `認識 ${step.n}`, count: "數一數", match: "找一樣多", queue: "排第幾個", nth: "排第幾個", train: "下一個", next: "下一個" };
+    const STAGES = { join: "加法", sum: "加法", eat: "減法", minus: "減法", stack: "數積木", blocks: "數積木", gap: "缺哪一塊", turn: "轉一轉", pattern: "找規律", odd: "哪個不一樣", who: "猜猜是誰", view: "從上面看", fill: "還缺幾塊", over: "疊起來", fold: "剪紙", grow: "會變的規律", weigh: "翹翹板", line: "排隊", sudo: "都不一樣", figure: "認形狀", clock: "幾點鐘", money: "數錢", tens: "十幾和幾十", bignum: "比數字", share: "分一樣多", half: "切一樣大", route: "照箭頭走", touch: `認識 ${step.n}`, count: "數一數", match: "找一樣多", queue: "排第幾個", nth: "排第幾個", train: "下一個", next: "下一個" };
     const COMPARE = { long: "比長短", tall: "比高矮", more: "比多少" };
     const dots = mt.round.steps.map((_, index) => `<i class="${index < mt.at ? "on" : index === mt.at ? "now" : ""}"></i>`).join("");
     const top = `<div class="progress"><span class="whisper">數學・${esc(STAGES[step.type] || COMPARE[step.key])}</span><span class="dots">${dots}</span></div>`;

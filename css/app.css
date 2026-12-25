@@ -2811,6 +2811,24 @@ body {
 .mt-eq .got { border-radius: 14px; background: #e7f6f1; color: var(--teal-dark); box-shadow: 0 0 0 3px var(--teal); animation: pop-in 0.3s ease-out; }
 .mt-thing.eaten img { opacity: 0.25; }
 .mt-cross { position: absolute; inset: 14%; width: 72%; height: 72%; }
+/* js/math-life.js: clocks, money, shapes and more. Every picture is one SVG. */
+.mt-life { display: block; width: 100%; height: 100%; }
+.mt-life-board { height: min(190px, 28svh); }
+.mt-life-board.mt-life-share, .mt-life-board.mt-life-clock { height: min(250px, 36svh); }
+.mt-life-board.mt-life-route { height: min(290px, 40svh); }
+.mt-life-board.mt-life-bignum { height: min(150px, 24svh); }
+.mt-options-figure .mt-option, .mt-options-clock .mt-option, .mt-options-half .mt-option { height: min(142px, 23svh); padding: 6px; }
+.mt-options-figure .mt-option .mt-art, .mt-options-clock .mt-option .mt-art, .mt-options-half .mt-option .mt-art { max-width: 128px; }
+.mt-options.n2.mt-options-figure .mt-option { height: min(170px, 27svh); }
+.mt-options-figure, .mt-options-clock, .mt-options-half, .mt-options-route { gap: 16px 10px; margin-top: 16px; }
+.mt-options.mt-options-route .mt-option { height: min(100px, 15svh); padding: 5px; }
+.mt-options.n4.mt-options-route { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.mt-life-cards.alone { margin: 22px 0 14px; }
+.mt-life-cards.alone .mt-digits .zy-card { min-height: min(130px, 20svh); }
+/* Long lines there: room for two from the start, so that nothing moves when the next one is said. */
+.mt-explain[data-step="figure"] .ex-now, .mt-explain[data-step="clock"] .ex-now { display: flex; align-items: center; justify-content: center; min-height: 2.7em; }
+.mt-explain[data-step="figure"] .mt-scene, .mt-explain[data-step="clock"] .mt-scene { height: min(310px, 37svh); }
+.mt-idea-art .mt-life { height: 40px; }
 .mt-clues { display: flex; align-items: center; gap: 10px; margin: 4px 0 6px; }
 .mt-clue-pet { position: relative; flex: 0 0 min(84px, 13svh); height: min(84px, 13svh); }
 .mt-clue-pet .pet-art, .mt-clue-pet img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }

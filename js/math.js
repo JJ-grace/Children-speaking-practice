@@ -1,10 +1,10 @@
 (function (root, factory) {
   const inNode = typeof require === "function";
-  const api = factory(inNode ? require("./played.js") : root.BOBO.played, inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-sums.js") : root.BOBO.mathSums);
+  const api = factory(inNode ? require("./played.js") : root.BOBO.played, inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-sums.js") : root.BOBO.mathSums, inNode ? require("./math-life.js") : root.BOBO.mathLife);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.math = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (played, logic, sums) {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (played, logic, sums, life) {
   // 學數學, to get a child ready for primary school (TY, 2026-12-24: 「上小學前的準備」「開始寫」 after
   // seeing the mockups). The order follows 一年級上學期: 1–10 的數, 比一比 (長短, 高矮, 多少), 順序
   // (第幾個, 下一個). Every answer is a tap; HsiaoChen asks in Chinese, and a new thing is
@@ -12,9 +12,9 @@
   //
   // Then the logic questions (js/logic.js, and harder ones for 中等 and 困難 in js/logic-hard.js):
   // piles of blocks, a missing piece, turned shapes, patterns, the odd one out and clues. And 加法
-  // and 減法 (js/math-sums.js).
+  // and 減法 (js/math-sums.js). And clocks, money, shapes and more out of 小一 and 小二 (js/math-life.js).
   //
-  // 簡單: one kind a round, the six kinds take turns, numbers 1–5, 2 cards.
+  // 簡單: one kind a round, the seven kinds take turns, numbers 1–5, 2 cards.
   // 中等: the kinds are mixed at random, 1–10, 3 cards (4 friends in the queue).
   // 困難: mixed, numbers next to each other, things laid out untidily, three to compare, a
   // number missing from the middle of the train, 4 cards.
@@ -35,7 +35,7 @@
     { key: "more", name: "多少", deck: "compare" },
     { key: "nth", name: "第幾個", deck: "order" },
     { key: "next", name: "下一個", deck: "order" },
-  ].concat(logic.IDEAS.filter((idea) => !idea.from), sums.IDEAS, logic.IDEAS.filter((idea) => idea.from));
+  ].concat(logic.IDEAS.filter((idea) => !idea.from), sums.IDEAS, logic.IDEAS.filter((idea) => idea.from), life.IDEAS);
   const IDEA_KEYS = IDEAS.map((idea) => idea.key);
   const HARD_KEYS = logic.IDEAS.filter((idea) => idea.from).map((idea) => idea.key);
   const KEYS = NUMBER_KEYS.concat(IDEA_KEYS);
@@ -62,7 +62,7 @@
   const WORDS = { long: { big: "長", small: "短" }, tall: { big: "高", small: "矮" }, more: { big: "多", small: "少" } };
   const COLORS = 4; // how many colours js/math-art.js has for the drawn things
 
-  const DECKS = ["count", "compare", "order", "shape", "reason", "add", "sub"];
+  const DECKS = ["count", "compare", "figure", "order", "shape", "reason", "add", "sub"];
   // 減法 is left out until 加法 is steady (js/math-sums.js).
   const deckOpen = (deck, known) => deck !== "sub" || sums.open(known, 1).includes("sub");
   function nextDeck(deck, known) {
@@ -145,7 +145,7 @@
     for (let n = 1; n <= 6; n += 1) out.push(byLine(n));
     TRAINS.forEach(({ rule, cars }) => [1, 2, 3].forEach((at) => out.push(ruleLine(rule, cars[at]))));
     for (let n = 2; n <= 10; n += 1) out.push(afterLine(n));
-    return Array.from(new Set(out.concat(logic.lines(), sums.lines())));
+    return Array.from(new Set(out.concat(logic.lines(), sums.lines(), life.lines())));
   }
 
   // ---------- making the questions ----------
@@ -298,8 +298,9 @@
   // 10 blocks, at 簡單 to 5.
   const isLogic = (key) => logic.KEYS.includes(key);
   const isSum = (key) => sums.KEYS.includes(key);
+  const isLife = (key) => life.KEYS.includes(key);
   // The module that makes and words a question that is not one of this file's own.
-  const sideOf = (key) => (isLogic(key) ? logic : isSum(key) ? sums : null);
+  const sideOf = (key) => (isLogic(key) ? logic : isSum(key) ? sums : isLife(key) ? life : null);
   function logicStep(m, key, level, teach) {
     const step = logic.make(key, m, level, teach);
     if (step.type === "fill") {
@@ -315,6 +316,11 @@
     }
     return step;
   }
+
+  // How many of the five ideas of a mixed round are of the first kinds, of js/math-life.js and of the
+  // harder logic ones.
+  const SHARE = { 2: { basic: 2, life: 2, hard: 1 }, 3: { hard: 2, life: 2, basic: 1 } };
+  const sortOf = (key) => (isLife(key) ? "life" : HARD_KEYS.includes(key) ? "hard" : "basic");
 
   // Never the same thing twice in a row, when it can be helped.
   function spread(list) {
@@ -369,6 +375,11 @@
         ask(2);
         steps.push(sums.make(deck, m, level, true));
         ask(3);
+      } else if (deck === "figure") {
+        // Three shapes, each shown and asked, then asked again among the others.
+        const three = played.order(life.FIGURE_NAMES.map((name) => `figure:${name}`), m.times, m.rand).slice(0, 3).map((name) => name.split(":")[1]);
+        three.forEach((name) => { steps.push(life.make("figure", m, level, true, name), life.make("figure", m, level, false, name)); });
+        steps = steps.concat(m.shuffle(three).map((name) => life.make("figure", m, level, false, name)));
       } else if (deck === "shape" || deck === "reason") {
         const keys = logic.IDEAS.filter((idea) => idea.deck === deck && !idea.from).map((idea) => idea.key);
         keys.forEach((key) => { steps.push(logicStep(m, key, level, true), logicStep(m, key, level)); });
@@ -388,18 +399,27 @@
       // The kinds of this level; the harder ones have a level they start at (from).
       const openSums = sums.open(st.known, level.id);
       const kinds = IDEAS.filter((idea) => (isSum(idea.key) ? openSums.includes(idea.key) : !(idea.from > level.id))).map((idea) => idea.key);
-      const news = kinds.filter((key) => !met.has(key)).slice(0, budget - (oldNumbers ? 0 : 1));
+      // New ones: the first kinds, then a harder one and one of js/math-life.js by turns.
+      const unmet = kinds.filter((key) => !met.has(key));
+      const turns = (sort) => unmet.filter((key) => !isSum(key) && sortOf(key) === sort);
+      const [hards, lives] = [turns("hard"), turns("life")];
+      const later = hards.concat(lives).map((_, i) => [hards[i], lives[i]]).flat().filter(Boolean);
+      const news = unmet.filter((key) => !later.includes(key)).concat(later).slice(0, budget - (oldNumbers ? 0 : 1));
       // The sums of the round, once 加法 was met.
       const newIdeas = news.filter((key) => !isSum(key));
       const sumKeys = sums.choose(m, openSums.filter((key) => met.has(key) || news.includes(key)), news, st.known);
       budget -= news.length;
       const numbers = pickNumbers(m, level.id === 3 ? 5 : 1, level.top, 4, budget, st)
         .filter((n, index) => met.has(String(n)) || index < budget).map(String);
-      // Five ideas a round, the new ones and the ones that wait longest, two sums and a number. At
-      // 困難 at least three of the ideas are the harder kinds.
+      // Five ideas a round, the new ones and the ones that wait longest, two sums and a number. Each
+      // sort has its share (SHARE), so that the first kinds still come now that there are many.
       const old = played.order(kinds.filter((key) => met.has(key) && !isSum(key)), st.times, m.rand);
-      const hard = level.id === 3 ? old.filter((key) => HARD_KEYS.includes(key)).slice(0, Math.max(0, 3 - newIdeas.filter((key) => HARD_KEYS.includes(key)).length)) : [];
-      const ideas = newIdeas.concat(hard, old.filter((key) => !hard.includes(key))).slice(0, 5);
+      const room = Object.assign({}, SHARE[level.id]);
+      newIdeas.forEach((key) => { room[sortOf(key)] -= 1; });
+      // One that was there a moment ago is not taken just to fill the share of its sort.
+      const wait = played.held(old, st.times);
+      const due = old.filter((key) => { if (wait.has(key)) return false; room[sortOf(key)] -= 1; return room[sortOf(key)] >= 0; });
+      const ideas = newIdeas.concat(due, old.filter((key) => !due.includes(key))).slice(0, 5);
       const asks = ideas.concat(sumKeys).map((key) => ({ key }));
       const turn = m.int(0, 1);
       for (let i = 0; asks.length < 8; i += 1) {
@@ -420,6 +440,9 @@
         } else if (isSum(key)) {
           if (fresh) steps.push(sums.make(key, m, level, true));
           steps.push(sums.make(key, m, level));
+        } else if (isLife(key)) {
+          if (fresh) steps.push(life.make(key, m, level, true));
+          steps.push(life.make(key, m, level));
         } else if (isLogic(key)) {
           if (fresh) steps.push(logicStep(m, key, level, true));
           steps.push(logicStep(m, key, level));
@@ -471,6 +494,7 @@
   function askText(step) {
     if (step.type === "stack") return LINES.touch;
     if (isSum(step.key)) return sums.ask(step)[0];
+    if (isLife(step.key)) return life.askText(step);
     // The rule is only said; on a small iPhone the short question leaves room for the pictures.
     if ((step.type === "sudo" && !step.teach) || step.two) return logic.HARD_LINES.sudoShort;
     if (step.type === "odd" && !step.teach) return logic.LINES.oddAsk;
@@ -534,7 +558,7 @@
   }
 
   function doneLine(round) {
-    return { count: LINES.doneCount, compare: LINES.doneCompare, order: LINES.doneOrder, shape: LINES.doneShape, reason: LINES.doneReason, add: sums.LINES.doneAdd, sub: sums.LINES.doneSub }[round.deck] || LINES.doneMixed;
+    return { count: LINES.doneCount, compare: LINES.doneCompare, order: LINES.doneOrder, figure: life.LINES.doneFigure, shape: LINES.doneShape, reason: LINES.doneReason, add: sums.LINES.doneAdd, sub: sums.LINES.doneSub }[round.deck] || LINES.doneMixed;
   }
 
   // Three stars at the end: how many questions were right at the first try.
@@ -546,7 +570,7 @@
   }
 
   // 自動, the same rule as 學英文: two rounds in a row with 80% or more first-try answers move up
-  // a level; a round under 40% moves down. 簡單 has six kinds, so all six have to be met first.
+  // a level; a round under 40% moves down. All the kinds of 簡單 have to be met first.
   const AUTO_UP = 0.8;
   const AUTO_DOWN = 0.4;
   const AUTO_KEEP = 10;
@@ -582,6 +606,10 @@
       const step = logicStep(m, key, LEVELS[0], true);
       return { key, step, lines: step.type === "stack" ? NUMBERS.slice(0, step.n).map(numberLine).concat(logic.haveBlocks(step.n)) : logic.prompt(step).slice(0, -1) };
     }
+    if (isLife(key)) {
+      const step = life.make(key, m, LEVELS[1], true);
+      return { key, step, lines: life.prompt(step).slice(0, -1) };
+    }
     if (key === "nth") {
       const step = queueStep(m, LEVELS[0], true);
       return { key, step, lines: [1, 2, 3].map(nthLine) };
@@ -596,8 +624,8 @@
   }
 
   return {
-    NUMBERS, NUMBER_KEYS, NUMBER_PICS, IDEAS, IDEA_KEYS, HARD_KEYS, KEYS, THINGS, FOOD, FRIENDS, NAMES, TRAINS, ARTS, WORDS, COLORS, DECKS, LEVELS, LINES,
-    isNumber, levelOf, nextDeck, lines, makeRound, isTouch, tapsOf, thingsOf, stepPrompt, askText, touchSay, answerLines, pick, doneLine, isLogic, isSum, isMinus: sums.isMinus, clash: (step, value) => (isLogic(step.key) ? logic.clash(step, value) : null), whyLines: (step) => (isLogic(step.key) ? logic.why(step) : []), showLines: (step) => (sideOf(step.key) && sideOf(step.key).show(step)) || [], marks: sums.marks, steady: sums.steady, maker,
+    NUMBERS, NUMBER_KEYS, NUMBER_PICS, IDEAS, IDEA_KEYS, HARD_KEYS, SHARE, sortOf, KEYS, THINGS, FOOD, FRIENDS, NAMES, TRAINS, ARTS, WORDS, COLORS, DECKS, LEVELS, LINES,
+    isNumber, levelOf, nextDeck, lines, makeRound, isTouch, tapsOf, thingsOf, stepPrompt, askText, touchSay, answerLines, pick, doneLine, isLogic, isSum, isLife, isMinus: sums.isMinus, clash: (step, value) => (isLogic(step.key) ? logic.clash(step, value) : null), whyLines: (step) => (isLogic(step.key) ? logic.why(step) : []), showLines: (step) => (sideOf(step.key) && sideOf(step.key).show(step)) || [], marks: sums.marks, steady: sums.steady, maker,
     stars, roundScore, nextAutoLevel, addRound, look,
   };
 });

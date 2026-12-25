@@ -1,9 +1,10 @@
 (function (root, factory) {
-  const api = factory(typeof require === "function" ? require("./logic-hard.js") : root.BOBO.logicHard);
+  const inNode = typeof require === "function";
+  const api = factory(inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-life.js") : root.BOBO.mathLife);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.mathShow = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (logic) {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (logic, life) {
   // The answers of 學數學 explained by a short animation (TY, 2026-12-24 and 25: 「從上面看的解答
   // 可以用動畫解釋嗎」「這個說明也要動畫」「說明加上動畫」「全部都加動畫」). Each one acts out why it is
   // that answer, on a page of its own after any answer (js/app.js mtExplain), then stays on its last
@@ -232,6 +233,50 @@
         { set: { in: true }, ms: 200, say: says.answer },
       );
     },
+
+    // ---------- js/math-life.js ----------
+    // The sides are counted; a circle is drawn round once.
+    figure: (step, says, slow) => [{ set: { count: 0, trace: 0, corners: false }, ms: 150 }].concat(
+      step.sides ? counted("count", 0, step.sides, slow, number, 260) : { ms: 800, at: (p) => ({ trace: smooth(p) }) },
+      { set: { corners: true }, ms: 300, say: says.answer },
+    ),
+    // The hands come round to their place; then the long one, then the short one, with what it points at.
+    clock: (step, says) => [
+      { ms: 0, rest: 150, at: () => ({ turn: 0, long: false, short: false }) },
+      { ms: 1100, rest: 100, at: (p) => ({ turn: smooth(p) }) },
+      { set: { long: true }, ms: 400, say: says.answer.slice(0, 1) },
+      { set: { long: false, short: true }, ms: 400, say: says.answer.slice(1) },
+    ],
+    // Coin by coin, how much it is by then.
+    money: (step, says, slow) => [{ set: { count: 0, in: false }, ms: 150 }].concat(counted("count", 0, step.coins.length, slow, (i) => says.show[i - 1], 260), { set: { in: true }, ms: 200, say: says.answer }),
+    // By tens, then one by one; then how many each are.
+    tens: (step, says, slow) => [{ set: { count: 0, in: false }, ms: 150 }].concat(counted("count", 0, step.tens + step.ones, slow, (i) => says.show[i - 1], 150), { set: { in: true }, ms: 200, say: says.answer }),
+    // By their bundles; where these are alike, by the rest.
+    bignum: (step, says, slow) => {
+      const first = life.outByBundles(step);
+      const all = step.cards.map((_, i) => i).filter((i) => step.cards[i] !== step.right);
+      const scenes = [{ set: { tens: false, ones: false, out: [], in: false }, ms: 250 }, { set: { tens: true }, ms: 500, say: slow ? says.show.slice(0, 1) : null }, { set: { out: first }, ms: 500 }];
+      if (first.length < all.length) scenes.push({ set: { tens: false, ones: true }, ms: 500, say: slow ? says.show.slice(1) : null }, { set: { out: all }, ms: 400 });
+      return scenes.concat({ set: { tens: false, ones: false, in: true }, ms: 300, say: says.answer });
+    },
+    // One for each, round after round, until none is left.
+    share: (step, says, slow) => [{ ms: 0, rest: 200, at: () => ({ given: 0, in: false }) }].concat(
+      slow ? Array.from({ length: step.n }, (_, round) => ({ ms: 320 * step.by, rest: 60, at: (p) => ({ given: (round + p) * step.by }), say: says.show.slice(round, round + 1), tight: true })) : { ms: 230 * step.all, at: (p) => ({ given: p * step.all }) },
+      { set: { given: step.all, in: true }, ms: 200, say: says.answer },
+    ),
+    // Why the others are not it, one card after another; then the right one is folded together and opened again.
+    half: (step, says, slow) => {
+      const wrong = step.options.map((_, i) => i).filter((i) => String(i) !== step.right);
+      return [{ set: { look: -1, out: [], ok: false, fit: 0 }, ms: 200 }].concat(
+        wrong.map((at, i) => ({ set: { look: at, out: wrong.slice(0, i + 1) }, ms: 450, say: slow ? says.show.slice(i, i + 1) : null })),
+        { ms: 2200, rest: 100, at: (p) => ({ look: -1, ok: true, fit: Math.round(smooth(p < 0.45 ? p / 0.45 : p > 0.6 ? (1 - p) / 0.4 : 1) * 1000) / 1000 }), say: says.answer },
+      );
+    },
+    // Arrow by arrow.
+    route: (step, says, slow) => [{ ms: 0, rest: 250, at: () => ({ at: 0, in: false }) }].concat(
+      step.ways.map((_, i) => ({ ms: slow ? 520 : 380, rest: 40, at: (p) => ({ at: i + smooth(p) }), say: slow ? says.show.slice(i, i + 1) : null, tight: true })),
+      { set: { at: step.ways.length, in: true }, ms: 200, say: says.answer },
+    ),
   };
   const has = (step) => Boolean(step && MOVIES[step.type]);
   const movie = (step, says, slow) => MOVIES[step.type](step, says, slow);
