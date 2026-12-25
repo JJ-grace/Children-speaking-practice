@@ -257,7 +257,7 @@ function rightAnswer(p, kind) {
       }
     }
     if (kind === "pair") {
-      const row = life.MATCHES.find((one) => one[5] === ask);
+      const row = life.MATCHES.find((one) => one[5].endsWith(ask));
       return String(row[3] === "kennel" ? drawn().indexOf(card({ k: "kennel" })) : drawn().indexOf(row[3]));
     }
     if (kind === "net") return String(options().findIndex((el) => {
