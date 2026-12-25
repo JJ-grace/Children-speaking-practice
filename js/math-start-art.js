@@ -201,15 +201,21 @@
   // Each round (0, 0), 100 by 100, its ground at 44.
   const APPLE = "M0 -22 C-13 -36 -41 -30 -38 4 C-36 34 -15 44 0 36 C15 44 36 34 38 4 C41 -30 13 -36 0 -22 Z";
   const STALK = `<path d="M0 -22 C0 -32 3 -38 8 -42" fill="none" ${pen(4)}/><path d="M5 -32 C14 -47 29 -42 30 -39 C25 -27 12 -26 5 -32 Z" fill="${FILL.green}" ${pen(2.4)}/>`;
-  // What is left of an apple. The same picture has the same name for its mask, so that it is always the same drawing.
-  const BITES = [[], [[42, -8, 14], [42, 12, 13]], [[41, -15, 16], [34, 6, 15], [38, 26, 14], [-41, -13, 15], [-35, 8, 15], [-37, 27, 13]]];
+  // What is left of an apple: its sides are bitten in, the flesh shows along them.
   function apple(n) {
     if (n === 3) return `<path d="M-17 -20 C-5 -14 5 -14 17 -20 C7 -4 7 14 17 32 C7 39 -7 39 -17 32 C-7 14 -7 -4 -17 -20 Z" fill="#fff3cf" ${pen(3)}/><ellipse cx="0" cy="7" rx="2.6" ry="4.4" fill="${LINE}"/>${STALK}`;
     const shine = `<path d="M-24 -4 C-25 -13 -20 -19 -14 -20" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8"/>`;
     if (n === 0) return `<path d="${APPLE}" fill="${FILL.red}" ${pen(3)}/>${STALK}${shine}`;
-    const circles = (more) => BITES[n].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" ${more}/>`).join("");
-    return `<mask id="mt-bite-${n}" maskUnits="userSpaceOnUse" x="-50" y="-50" width="100" height="100"><rect x="-50" y="-50" width="100" height="100" fill="#fff"/>${circles(`fill="#000"`)}</mask><clipPath id="mt-core-${n}"><path d="${APPLE}"/></clipPath>`
-      + `<g mask="url(#mt-bite-${n})"><path d="${APPLE}" fill="${FILL.red}" ${pen(3)}/><g clip-path="url(#mt-core-${n})">${BITES[n].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r + 6}" fill="#fff3cf"/>`).join("")}</g></g><g clip-path="url(#mt-core-${n})">${circles(`fill="none" ${pen(3)}`)}</g>${STALK}${n === 1 ? shine : ""}`;
+    // How far from the middle the bitten side is.
+    const x = n === 1 ? 32 : 22;
+    const bites = `A13 13 0 0 1 ${x} 5 A14 14 0 0 1 ${x - 1} -19`;
+    const flesh = `<path d="M${x - 3} 27 ${bites} L${x - 9} -21 A14 14 0 0 0 ${x - 8} 5 A13 13 0 0 0 ${x - 11} 29 Z" fill="#fff3cf"/><path d="M${x - 3} 27 ${bites}" fill="none" ${pen(3)}/>`;
+    // From the middle below round the right side to the middle above.
+    const side = `C6 40 ${x - 9} 38 ${x - 3} 27 ${bites} C${x - 7} -32 9 -31 0 -22`;
+    if (n === 1) return `<path d="M0 -22 C-13 -36 -41 -30 -38 4 C-36 34 -15 44 0 36 ${side} Z" fill="${FILL.red}" ${pen(3)}/>${flesh}${STALK}${shine}`;
+    const outline = `M0 36 ${side}`;
+    const both = (inner) => inner + `<g transform="scale(-1 1)">${inner}</g>`;
+    return both(`<path d="${outline} Z" fill="${FILL.red}"/><path d="${outline}" fill="none" ${pen(3)}/>${flesh}`) + STALK;
   }
   const flame = (y) => `<path d="M0 ${y - 5} V${y}" ${pen(3)}/><path d="M0 ${y - 26} C9 ${y - 15} 9 ${y - 5} 0 ${y - 4} C-9 ${y - 5} -9 ${y - 15} 0 ${y - 26} Z" fill="#ffb648" stroke="#e0862a" stroke-width="2"/>`;
   function candle(n) {

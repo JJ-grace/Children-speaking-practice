@@ -310,7 +310,7 @@
 
   return Object.assign({}, base, {
     START: IDEAS, IDEAS: base.IDEAS.concat(IDEAS), KEYS: base.KEYS.concat(KEYS), START_KEYS: KEYS, START_LINES: LINES,
-    BLOCKS, BLOCK_NAMES, WHOLES, HIDERS, PETS, YARDS, beside, WAYS, HIGHEST, MEALS, ROW_PICS, ROW_SIZES: SIZES, STORIES, PLACES,
+    BLOCKS, BLOCK_NAMES, WHOLES, HIDERS, PETS, YARDS, beside, WAYS, HIGHEST, MEALS, ROW_PICS, ROW_SIZES: SIZES, STORIES, STORY_PLACES: PLACES,
     make, ask, askText, prompt, answer, miss, show, lines, pics,
   });
 });

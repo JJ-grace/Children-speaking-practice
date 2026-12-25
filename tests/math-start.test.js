@@ -35,6 +35,12 @@ function many(key, fn, times = 240) {
 }
 const right = (step) => step.options[Number(step.right)];
 
+test("nothing of js/math-space.js is taken away by a name that is there twice", () => {
+  const base = require("../js/math-space.js");
+  const more = ["IDEAS", "KEYS", "make", "ask", "askText", "prompt", "answer", "miss", "show", "lines", "pics"];
+  assert.deepEqual(Object.keys(base).filter((name) => base[name] !== start[name]), more.slice().sort((a, b) => Object.keys(base).indexOf(a) - Object.keys(base).indexOf(b)));
+});
+
 test("放進哪個洞: the hole of its own shape, turned only when that can be seen", () => {
   const seen = new Set();
   many("hole", (step, level, teach) => {
