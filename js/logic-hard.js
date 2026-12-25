@@ -67,13 +67,9 @@
     sudoCol: "直的這一排已經有了。",
     sudoRight: "這樣就都不一樣了！",
     turnedOver: "這一個翻過來了，不是用轉的。",
-    // 缺一塊: what the row and the column of the gap have in common, said while they light up.
-    rowColor: "橫的這排，顏色都一樣。",
-    colShape: "直的這排，形狀都一樣。",
-    rowMany: "橫的這排，都一樣多。",
-    colThing: "直的這排，東西都一樣。",
-    rowTwo: "橫的這排，全部都不一樣。",
-    colTwo: "直的這排，也全部都不一樣。",
+    // 缺一塊 with two rules, said while the row and the column of the gap light up.
+    rowTwo: "橫的都不一樣。",
+    colTwo: "直的也都不一樣。",
   };
   const missingLine = (n) => `還缺${zhOf(n)}塊。`;
   const glow = base.LINES.glow;
@@ -376,7 +372,8 @@
   function why(step) {
     if (step.key === "gap") {
       if (step.two) return [LINES.rowTwo, LINES.colTwo];
-      return step.cells[0].k === "shape" ? [LINES.rowColor, LINES.colShape] : [LINES.rowMany, LINES.colThing];
+      const right = step.options[Number(step.right)];
+      return [base.rowLine(right), base.colLine(right)];
     }
     if (step.key !== "sudo") return [];
     const there = (near) => step.options.some((option) => step.cells.some((cell, i) => cell && i !== step.at && near(i) === near(step.at) && same(cell, option)));
