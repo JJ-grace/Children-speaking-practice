@@ -8,6 +8,9 @@ const english = require("../js/english.js");
 const repo = path.join(__dirname, "..");
 const manifest = JSON.parse(fs.readFileSync(path.join(repo, "audio", "manifest.json"), "utf8"));
 const app = fs.readFileSync(path.join(repo, "js", "app.js"), "utf8");
+// What Jenny may say: a letter, a number or one of the words, never a sentence.
+const isEnglish = (line) => /^en:([A-Z]|one|two|three|four|five|six|seven|eight|nine|ten)$/.test(line)
+  || english.WORD_SYMS.includes(line.replace(/^en:/, ""));
 const seq = (values) => { let i = 0; return () => values[i++ % values.length]; };
 
 test("26 letters and 10 numbers, each card with its picture", () => {
@@ -19,9 +22,9 @@ test("26 letters and 10 numbers, each card with its picture", () => {
   english.COUNT_ITEMS.forEach((item) => assert.ok(fs.existsSync(path.join(repo, "img", "zhuyin", `${item}.webp`)), item));
 });
 
-test("questions in Chinese by HsiaoChen; Jenny says only the letter or number (TY: 英文問問題時 要用中文問…Y在哪裡；照改，Jenny念Y加曉臻)", () => {
+test("questions in Chinese by HsiaoChen; Jenny says only the word, letter or number (TY: 英文問問題時 要用中文問…Y在哪裡；照改，Jenny念Y加曉臻)", () => {
   english.englishLines().forEach((line) => {
-    assert.match(line, /^en:([A-Z]|one|two|three|four|five|six|seven|eight|nine|ten)$/, line);
+    assert.ok(isEnglish(line), line);
     assert.ok(manifest.byText[line] && fs.existsSync(path.join(repo, manifest.byText[line])), `recorded: ${line}`);
   });
   english.lines().forEach((line) => {
@@ -34,8 +37,10 @@ test("questions in Chinese by HsiaoChen; Jenny says only the letter or number (T
   assert.deepEqual(english.stepPrompt({ type: "say", sym: "B" }), ["這是什麼？用英文說說看。"]);
   assert.deepEqual(english.stepPrompt({ type: "case", sym: "G" }), ["這是大寫的", "en:G", "小寫的在哪裡？"]);
   assert.deepEqual(english.stepPrompt({ type: "count", sym: "4" }), ["數一數，有幾個？"]);
-  // Every English clip on the branch is the letter or number alone.
-  Object.keys(manifest.byText).filter((key) => key.startsWith("en:")).forEach((key) => assert.match(key, /^en:([A-Z]|one|two|three|four|five|six|seven|eight|nine|ten)$/, key));
+  assert.deepEqual(english.stepPrompt({ type: "meet", sym: "apple" }), ["這是", "en:apple", "跟我說", "en:apple"]);
+  assert.deepEqual(english.stepPrompt({ type: "find", sym: "apple" }), ["en:apple", "在哪裡？"]);
+  // Every English clip on the branch is the word, letter or number alone.
+  Object.keys(manifest.byText).filter((key) => key.startsWith("en:")).forEach((key) => assert.ok(isEnglish(key), key));
   assert.match(fs.readFileSync(path.join(repo, "scripts", "generate_audio.py"), "utf8"), /ENGLISH_VOICE = "en-US-JennyNeural"/);
 });
 
@@ -154,24 +159,24 @@ test("a parent sets the level for 學英文 like 認識注音; progress is kept 
   assert.match(app, /chips\("en-pick-level"/);
   assert.match(app, /act === "en-pick-level"/);
   const store = fs.readFileSync(path.join(repo, "js", "store.js"), "utf8");
-  ["englishLevelPick", "englishAuto", "englishRounds", "englishKnown", "englishMet", "englishNext"].forEach((key) => assert.match(store, new RegExp(`${key}:`), key));
+  ["englishLevelPick", "englishAuto", "englishRounds", "englishKnown", "englishMet", "englishNext", "englishWords"].forEach((key) => assert.match(store, new RegExp(`${key}:`), key));
 });
 
 
 // TY 2026-12-24: 「難度變難後，題目可以混著出嗎 就是不是同一組的也全部亂數出」.
-test("中等 and 困難 mix letters and numbers at random in one round; 簡單 keeps to one kind in order", () => {
+test("中等 and 困難 mix words, letters and numbers at random in one round; 簡單 keeps to one kind in order", () => {
   assert.deepEqual(english.nextRound(1, "letters", [], []).syms, ["A", "B", "C"]);
   assert.deepEqual(english.nextRound(1, "numbers", ["1", "2", "3"], []).syms, ["4", "5", "6"]);
-  const met = ["A", "B", "C", "D", "1", "2", "3", "4"];
+  const met = ["A", "B", "C", "D", "1", "2", "3", "4", "apple", "banana", "cat", "dog", "sun", "red"];
   [2, 3].forEach((level) => {
     const all = new Set();
     let last = [];
-    for (let i = 0; i < 400; i += 1) {
+    for (let i = 0; i < 900; i += 1) {
       const round = english.nextRound(level, "letters", met, [], null, last);
       assert.equal(round.deck, "mixed");
       assert.equal(new Set(round.syms).size, 3);
-      const numbers = round.syms.filter((sym) => english.isNumber(sym)).length;
-      assert.ok(numbers === 1 || numbers === 2, round.syms.join());
+      const count = round.syms.filter((sym) => english.isWord(sym)).length;
+      assert.ok(count === 1 || count === 2, round.syms.join());
       assert.equal(round.syms.filter((sym) => !met.includes(sym)).length, level === 2 ? 2 : 1);
       assert.ok(!round.syms.some((sym) => last.includes(sym)), "not the same ones as the round before");
       last = round.syms;
@@ -180,18 +185,18 @@ test("中等 and 困難 mix letters and numbers at random in one round; 簡單 k
       const kinds = (sym) => steps.filter((s) => s.sym === sym).map((s) => s.type).join();
       round.syms.forEach((sym) => {
         const num = english.isNumber(sym);
-        const ask = level === 2 ? (num ? "count" : "find") : (num ? "find,count" : "find,case");
+        const ask = english.isWord(sym) ? "find" : level === 2 ? (num ? "count" : "find") : (num ? "find,count" : "find,case");
         const meet = level === 2 || !met.includes(sym) ? "meet," : "";
         assert.equal(kinds(sym), `${meet}${ask},say`, `${sym} at ${level}`);
       });
       steps.filter((s) => s.cards).forEach((s) => assert.equal(new Set(s.cards).size, level === 2 ? 3 : 4));
       assert.ok(steps.every((s) => ["meet", "find", "case", "count", "say"].includes(s.type)), "no 看圖找字母");
     }
-    assert.equal(all.size, 36, "every letter and number comes up");
+    assert.equal(all.size, 108, "every word, letter and number comes up");
   });
   const fresh = english.nextRound(3, "letters", [], []);
   assert.equal(english.steps(fresh, 3).filter((s) => s.type === "meet").length, 3, "none is asked before it is shown");
-  const done = english.nextRound(3, "letters", english.LETTERS.concat(english.NUMBER_SYMS), []);
+  const done = english.nextRound(3, "letters", english.LETTERS.concat(english.NUMBER_SYMS, english.WORD_SYMS), []);
   assert.equal(english.steps(done, 3).filter((s) => s.type === "meet").length, 0);
 });
 
@@ -200,4 +205,82 @@ test("a mixed round's ending is its own, and recorded", () => {
   assert.equal(english.doneLine({ deck: "numbers" }), english.LINES.doneNum);
   const said = JSON.parse(fs.readFileSync(path.join(repo, "audio", "manifest.json"), "utf8")).byText;
   assert.ok(said[english.LINES.doneMixed]);
+});
+
+// TY 2026-12-25: 「學英文增加簡單的英文 蘋果 香蕉 這種」.
+test("words: 72 in 9 groups, a clear picture and a recording each; threes, so a round stays in its group", () => {
+  assert.equal(english.WORDS.length, 72);
+  assert.equal(new Set(english.WORD_SYMS).size, 72);
+  assert.equal(new Set(english.WORDS.map((row) => row.pic)).size, 72);
+  assert.deepEqual(english.WORD_SYMS.slice(0, 3), ["apple", "banana", "orange"]);
+  english.WORD_GROUPS.forEach((group) => assert.equal(group.items.length % 3, 0, group.name));
+  english.WORDS.forEach((row) => {
+    assert.ok(row.zh && fs.existsSync(path.join(repo, "img", "zhuyin", `${row.pic}.webp`)), row.sym);
+    assert.ok(!english.LETTERS.includes(row.sym) && !english.isNumber(row.sym));
+  });
+  assert.equal(english.doneLine({ deck: "words" }), "你好棒，這一組單字練完了！");
+});
+
+test("簡單: words every other round, from the first one, also for a child who played before there were words", () => {
+  const meta = { next: undefined, words: undefined };
+  const seen = [];
+  for (let i = 0; i < 6; i += 1) {
+    const deck = english.deckNow(meta.next, meta.words);
+    seen.push(deck);
+    meta.words = deck !== "words";
+    if (deck !== "words") meta.next = english.nextDeck(deck);
+  }
+  assert.deepEqual(seen, ["words", "letters", "words", "numbers", "words", "letters"]);
+  assert.match(app, /S\.meta\.englishWords = round\.deck !== "words"/);
+  assert.deepEqual(english.nextRound(1, "words", ["A", "B", "C", "1"], []).syms, ["apple", "banana", "orange"]);
+  assert.deepEqual(english.nextRound(1, "words", ["apple", "banana", "orange"], []).syms, ["grapes", "watermelon", "strawberry"]);
+});
+
+test("a word is met before it is asked, found among pictures that cannot be mixed up, then said", () => {
+  let met = [];
+  while (met.length < 72) {
+    const round = english.nextRound(1, "words", met, []);
+    const steps = english.steps(round, 1);
+    assert.deepEqual(steps.map((s) => s.type), ["meet", "meet", "meet", "find", "find", "find", "say", "say", "say"]);
+    met = met.concat(round.syms);
+  }
+  const group = (sym) => english.BY_SYM[sym].group;
+  [1, 2, 3].forEach((id) => english.WORD_SYMS.forEach((sym) => {
+    for (let i = 0; i < 20; i += 1) {
+      const cards = english.wordCards(sym, { syms: [sym, "apple", "sun"] }, english.levelOf(id));
+      assert.equal(cards.length, id + 1, `${sym}: ${cards}`);
+      assert.equal(new Set(cards).size, cards.length);
+      assert.ok(cards.includes(sym));
+      cards.forEach((a) => cards.forEach((b) => { if (a !== b) assert.ok(english.besides(a, b) && english.besides(b, a), `${a} beside ${b}`); }));
+      if (group(sym) === "colors") assert.ok(cards.every((c) => group(c) === "colors"), "a colour only beside colours");
+      if (id === 3 && !["body"].includes(group(sym))) assert.ok(cards.filter((c) => group(c) === group(sym)).length >= 3, `困難: ${cards}`);
+    }
+  }));
+  [["duck", "bird"], ["chicken", "bird"], ["juice", "orange"], ["monkey", "banana"], ["bike", "apple"], ["sun", "star"], ["red", "apple"], ["ear", "rabbit"]]
+    .forEach(([a, b]) => assert.ok(!english.besides(a, b) && !english.besides(b, a), `${a} beside ${b}`));
+});
+
+test("saying a word: near misses count, another word taught here never does", () => {
+  const said = (sym, text) => english.judgeSay(sym, text).level;
+  assert.equal(said("apple", "An apple."), "got-it");
+  assert.equal(said("apple", "a pole"), "got-it");
+  assert.equal(said("ice cream", "i scream"), "got-it");
+  assert.equal(said("ice cream", "ice cream"), "got-it");
+  assert.equal(said("watermelon", "water melon"), "got-it");
+  assert.equal(said("sheep", "ship"), "got-it");
+  assert.equal(said("tree", "three"), "got-it");
+  assert.equal(said("apple", ""), "none");
+  english.WORD_SYMS.forEach((sym) => english.WORD_SYMS.forEach((other) => {
+    assert.equal(said(sym, other), sym === other ? "got-it" : "try", `${other} for ${sym}`);
+  }));
+});
+
+test("progress on words fits the saved lists (72 words, 26 letters, 10 numbers) and syncs like the rest", () => {
+  const store = fs.readFileSync(path.join(repo, "js", "store.js"), "utf8");
+  ["englishKnown", "englishMet"].forEach((key) => {
+    const max = Number((store.match(new RegExp(`saved\\.${key}\\.filter\\(.*?slice\\(0, (\\d+)\\)`)) || [])[1]);
+    assert.ok(max >= 108, `${key} keeps ${max}`);
+  });
+  const page = app.slice(app.indexOf("function renderEnglish()"), app.indexOf("function enLook"));
+  assert.match(page, /englishApi\.WORD_GROUPS\.map/, "every word has its card in 家長");
 });

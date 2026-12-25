@@ -2416,6 +2416,16 @@ body {
 }
 .en-look-hear .ico { width: 40px; height: 40px; }
 .buy-btns .en-look-hear { min-height: 88px; flex-direction: column; gap: 2px; }
+/* Words (apple, banana): a picture, its English under it; found among pictures laid out like 學台語's. */
+.en-word { min-height: 1.4em; }
+.en-word small { display: block; font-size: 0.85rem; color: #a8998a; }
+.en-pics .tw-pick { width: 100%; min-height: min(150px, 20svh); }
+.en-pics .en-pic { max-width: min(120px, 16svh); }
+.en-pics.n2 .en-pic { max-width: min(150px, 21svh); }
+/* Colours on a tan card, so white is white and not an empty outline. */
+.en-color:not(.ok) { background: #dccab2; }
+.en-group { margin: 10px 2px 4px; font-size: 1rem; }
+.en-done-word .en-pic { width: 72px; height: 72px; display: block; }
 /* Numbers 1–10: a row of their cards, and things to count (5 to a row, no digits). */
 .en-shelf-num { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; }
 .en-mini-num { min-height: 40px; padding: 2px; }

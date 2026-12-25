@@ -62,15 +62,15 @@ function boot(saved) {
     [`bobo.meta.v1.${kid}`]: JSON.stringify({ helloSeen: true, petChosen: true, petId: "bobo", taigi: { next: "animals", fruits: ["蘋果"] }, zhuyinHouse: { last: "house" } }),
   };
 
-  // 學英文: meet A, then the app is closed.
+  // 學英文: meet apple, then the app is closed.
   let p = boot(start);
   await sleep(200);
   p.click('[data-act="english"]');
-  check(await p.until(() => p.spoken.includes("en:A")), "學英文 starts with A");
-  p.answer = () => "a";
-  check(await p.until(() => p.spoken.includes("en:B")), "the child says A and B comes next");
-  check((p.meta().englishMet || []).includes("A"), `A is kept as met at once (${(p.meta().englishMet || []).join("")})`);
-  check(!(p.meta().englishMet || []).includes("C"), "C is not met yet");
+  check(await p.until(() => p.spoken.includes("en:apple")), "學英文 starts with apple");
+  p.answer = () => "apple";
+  check(await p.until(() => p.spoken.includes("en:banana")), "the child says apple and banana comes next");
+  check((p.meta().englishMet || []).includes("apple"), `apple is kept as met at once (${(p.meta().englishMet || []).join()})`);
+  check(!(p.meta().englishMet || []).includes("orange"), "orange is not met yet");
   check(JSON.stringify(p.meta().taigi) === JSON.stringify({ next: "animals", fruits: ["蘋果"] }), "學台語's record is still there after 學英文 saves");
 
   // Refresh: a new page with the same storage.
@@ -80,7 +80,7 @@ function boot(saved) {
   p.click('[data-act="english"]');
   check(await p.until(() => p.spoken.some((line) => /^en:/.test(line))), "學英文 starts again");
   const first = p.spoken.find((line) => /^en:/.test(line));
-  check(first === "en:B", `after a refresh 學英文 goes on with B, not A again (${first})`);
+  check(first === "en:banana", `after a refresh 學英文 goes on with banana, not apple again (${first})`);
 
   // 認識注音: pass questions until a picture word has been asked, then refresh.
   p.click('[data-act="home"]');
@@ -121,7 +121,7 @@ function boot(saved) {
   await sleep(50);
   const card = p.q("[data-learn-progress]");
   const text = card ? card.textContent.replace(/\s+/g, " ") : "";
-  check(/學英文 認識 1 \/ 26 個字母/.test(text), `家長 shows 學英文 (${text.slice(0, 160)})`);
+  check(/學英文 認識 1 \/ 72 個單字・0 \/ 26 個字母/.test(text), `家長 shows 學英文 (${text.slice(0, 160)})`);
   check(/學台語 認識 4 \/ \d+ 張卡（水果 1\/8、動物 3\/10）/.test(text), "家長 shows 學台語, only the groups started");
   check(/認識注音 會說 \d+ \/ 37 個注音・看過 \d+ 個圖片詞/.test(text), "家長 shows 認識注音");
   process.exit(process.exitCode || 0);

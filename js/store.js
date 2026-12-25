@@ -398,11 +398,13 @@
         englishAuto: [1, 2, 3].includes(saved.englishAuto) ? saved.englishAuto : 0,
         englishRounds: Array.isArray(saved.englishRounds) ? saved.englishRounds.filter((row) => row && [1, 2, 3].includes(row.level)
           && Number.isFinite(row.right) && Number.isFinite(row.total)).slice(-10) : [],
-        englishKnown: Array.isArray(saved.englishKnown) ? saved.englishKnown.filter((sym) => typeof sym === "string").slice(0, 36) : [],
-        // Letters and numbers take turns: the deck of the next round.
+        englishKnown: Array.isArray(saved.englishKnown) ? saved.englishKnown.filter((sym) => typeof sym === "string").slice(0, 300) : [],
+        // Letters and numbers take turns: the deck of the next round that is not words. Every other round
+        // is words, the first one too (englishWords is true when the next one is).
         englishNext: saved.englishNext === "numbers" ? "numbers" : "letters",
-        // The letters and numbers met in a round (new rounds go on in ABC and 1–10 order).
-        englishMet: Array.isArray(saved.englishMet) ? saved.englishMet.filter((sym) => typeof sym === "string").slice(0, 36) : [],
+        englishWords: saved.englishWords !== false,
+        // The words, letters and numbers met in a round (new rounds go on in ABC and 1–10 order).
+        englishMet: Array.isArray(saved.englishMet) ? saved.englishMet.filter((sym) => typeof sym === "string").slice(0, 300) : [],
         // 學台語: the cards each deck has met and the deck of the next round (taigi.cleanProgress).
         taigi: saved.taigi && typeof saved.taigi === "object" && !Array.isArray(saved.taigi) ? saved.taigi : {},
         // When each word was last asked, per unit and in the small games (js/played.js).
