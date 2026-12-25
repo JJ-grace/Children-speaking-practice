@@ -352,7 +352,7 @@
 
   // ---------- all kinds ----------
   const CARDS = {
-    bunny: [104, 104, 54, (o) => bunny(o)], paper: [124, 92, 48, (o) => paper(o.color)], looker: [100, 100, 50, looker], door: [60, 56, 27, (o) => at(0, 0, door(o.color), "scale(1.35)")],
+    bunny: [104, 104, 54, (o) => bunny(o)], leaf: [124, 92, 48, (o) => paper(o.color)], looker: [100, 100, 50, looker], door: [60, 56, 27, (o) => at(0, 0, door(o.color), "scale(1.35)")],
     front: [104, 104, 52, (o) => flat(o.cols, 32)], cup: [84, 80, 40, glass], thing: [88, 62, 31, thing], kennel: [100, 90, 46, () => kennel], net: [100, 100, 50, (o) => net(o)], turns: [118, 56, 19, turns],
   };
   const KINDS = base.KINDS.concat(Object.keys(CARDS));

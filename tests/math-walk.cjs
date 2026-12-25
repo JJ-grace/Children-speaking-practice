@@ -1,7 +1,7 @@
 // Walk through 學數學 in a simulated phone (jsdom): the pink 學數學 button on the home screen, the
 // number and idea cards, then 簡單 rounds of 數一數, 比一比, 順序, 積木和拼圖 and 動動腦, a 中等 and a 困難 round, answered
 // by tapping what is asked, with one wrong tap in each round, and a refresh halfway.
-// node tests/math-walk.cjs each [keys] goes only through the kinds of js/math-life.js and what follows it, every
+// node tests/math-walk.cjs each [keys] goes only through the kinds of js/math-life.js and what follows it (or those of js/logic.js that are named, but blocks and fill), every
 // one of them at every level it has, taught and asked (a round takes just a few of them, so the walk above misses some).
 // Needs jsdom: npm install --prefix /tmp/jsd jsdom@24 (or set JSDOM_PATH). Run: node tests/math-walk.cjs
 const fs = require("fs");
@@ -215,7 +215,7 @@ function rightAnswer(p, kind) {
     const card = (spec) => clean(inside(lifeArt.spec(spec)));
     const colorIn = () => Object.keys(life.COLOR_NAMES).find((color) => ask.includes(life.COLOR_NAMES[color]));
     // The rabbit above is drawn just as on its card.
-    if (kind === "same") return String(drawn().findIndex((one) => board().includes(one.replace(/^<g[^>]*>|<\/g>$/g, ""))));
+    if (kind === "same") { const bare = (svg) => svg.replace(/translate\([^)]*\)/, ""); return String(drawn().findIndex((one) => bare(one) === bare(board()))); }
     if (kind === "shadow") return String(drawn().indexOf(board().match(/shadow\/([\w-]+)\.webp/)[1]));
     if (kind === "top") {
       // The one drawn last lies on top, the first one at the bottom.
@@ -322,10 +322,11 @@ function rightAnswer(p, kind) {
     return find((el) => squares(el).sort().join() === both);
   }
   if (kind === "fold") {
-    const holes = (el) => [...el.querySelectorAll("circle")].map((c) => [Number(c.getAttribute("cx")), Number(c.getAttribute("cy"))]);
+    const round = (n) => Math.round(Number(n) * 10) / 10;
+    const holes = (el) => [...el.querySelectorAll("circle")].map((c) => [round(c.getAttribute("cx")), round(c.getAttribute("cy"))]);
     const cut = holes(p.q(".mt-over-one"));
-    const half = cut.length ? cut : [...p.q(".mt-over-one").querySelectorAll("ellipse")].map((c) => [Number(c.getAttribute("cx")), Number(c.getAttribute("cy"))]).flatMap(([x, y]) => [[x, y], [x, 100 - y]]);
-    const open = half.concat(half.map(([x, y]) => [100 - x, y])).map(String).sort().join("|");
+    const half = cut.length ? cut : [...p.q(".mt-over-one").querySelectorAll("ellipse")].map((c) => [round(c.getAttribute("cx")), round(c.getAttribute("cy"))]).flatMap(([x, y]) => [[x, y], [x, round(100 - y)]]);
+    const open = half.concat(half.map(([x, y]) => [round(100 - x), y])).map(String).sort().join("|");
     return find((el) => holes(el).map(String).sort().join("|") === open);
   }
   if (kind === "grow") {
@@ -527,13 +528,13 @@ async function eachKind(keys) {
   const p = phone(first);
   await sleep(300);
   const api = p.w.BOBO.math;
-  const home = p.w.BOBO.mathSpace;
-  const steps = keys.flatMap((key) => math.LEVELS.filter((level) => level.id >= (life.IDEAS.find((idea) => idea.key === key).from || 1)).flatMap((level) => [true, false, false, false].map((teach) => [key, level.id, teach])));
+  const home = (key) => (logic.KEYS.includes(key) ? p.w.BOBO.logicHard : p.w.BOBO.mathSpace);
+  const steps = keys.flatMap((key) => math.LEVELS.filter((level) => level.id >= (life.IDEAS.concat(logic.IDEAS).find((idea) => idea.key === key).from || 1)).flatMap((level) => [true, false, false, false].map((teach) => [key, level.id, teach])));
   const seen = new Set();
   for (let i = 0; i < steps.length; i += 8) {
     const part = steps.slice(i, i + 8);
     const m = api.maker(Math.random, {});
-    api.makeRound = () => ({ level: 3, deck: "mixed", keys: part.map(([key]) => key), steps: part.map(([key, id, teach]) => home.make(key, m, api.levelOf(id), teach)) });
+    api.makeRound = () => ({ level: 3, deck: "mixed", keys: part.map(([key]) => key), steps: part.map(([key, id, teach]) => home(key).make(key, m, api.levelOf(id), teach)) });
     p.click(i ? '[data-act="mt-open"]' : '[data-act="math"]');
     (await playRound(p)).kinds.forEach((kind) => seen.add(kind));
   }

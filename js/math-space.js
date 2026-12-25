@@ -144,7 +144,7 @@
       if (Math.min(...seenShare(sheets)) >= 0.22) break;
     }
     const it = sheets[low ? 0 : n - 1].color;
-    const card = (color) => ({ k: "paper", color });
+    const card = (color) => ({ k: "leaf", color });
     return choose(m, { type: "top", key: "top", sheets, low, it, note: `top:${it}${low ? "-low" : ""}` }, card(it), colors.filter((color) => color !== it).map(card));
   }
 

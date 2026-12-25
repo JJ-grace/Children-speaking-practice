@@ -189,6 +189,13 @@ test("換一換: as many for each apple", () => {
   });
 });
 
+test("no kind of card is drawn by two modules (a sheet of 剪紙 once came out as one of 誰在最上面)", () => {
+  const hard = require("../js/logic-hard.js");
+  const rng = seeded(9);
+  hard.KEYS.forEach((key) => { for (let i = 0; i < 40; i += 1) (hard.make(key, math.maker(rng, {}), math.levelOf(3), i === 0).options || []).forEach((spec) => assert.ok(!art.KINDS.includes(spec.k), `${key}: ${spec.k}`)); });
+  assert.equal(new Set(art.KINDS).size, art.KINDS.length, "and none twice here");
+});
+
 test("看一看 has its turn at 簡單, and 數一數 comes twice before all begins again", () => {
   const round = math.makeRound(1, { deck: "look" }, seeded(3));
   assert.deepEqual(round.keys, ["same", "shadow", "top"]);
