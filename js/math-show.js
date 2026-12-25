@@ -1,6 +1,6 @@
 (function (root, factory) {
   const inNode = typeof require === "function";
-  const api = factory(inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-life.js") : root.BOBO.mathLife);
+  const api = factory(inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-more.js") : root.BOBO.mathMore);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.mathShow = api;
@@ -277,6 +277,41 @@
       step.ways.map((_, i) => ({ ms: slow ? 520 : 380, rest: 40, at: (p) => ({ at: i + smooth(p) }), say: slow ? says.show.slice(i, i + 1) : null, tight: true })),
       { set: { at: step.ways.length, in: true }, ms: 200, say: says.answer },
     ),
+
+    // ---------- js/math-more.js ----------
+    // Where each of them is, one after another.
+    where: (step, says) => [{ set: { spot: undefined }, ms: 250 }].concat(says.answer.map((line, i) => ({ set: { spot: i }, ms: 700, say: [line] }))),
+    // The two things turn into the plain form they share.
+    solid: (step, says) => [{ ms: 0, rest: 350, at: () => ({ morph: 0 }) }, { ms: 1000, rest: 100, at: (p) => ({ morph: smooth(p) }) }, { set: { morph: 1 }, ms: 200, say: says.answer }],
+    // First the colour, then the shape, at 困難 then the size; whatever is not so is out.
+    both: (step, says, slow) => [{ set: { out: [], ok: false }, ms: 200 }].concat(
+      life.sortsOf(step).map((_, i) => ({ set: { out: life.outBy(step, i + 1) }, ms: 650, say: slow ? says.show.slice(i, i + 1) : null })),
+      { set: { ok: true }, ms: 200, say: says.answer },
+    ),
+    // The row that is asked about, counted; the most or the fewest: row by row, then that one; how many
+    // more: the two rows, then what goes past the other one.
+    chart: (step, says, slow) => {
+      const clear = { set: { row: -1, lit: false, pair: false, count: 0, ok: false }, ms: 150 };
+      if (!step.cards) return [clear].concat(step.rows.map((_, i) => ({ set: { row: i }, ms: 380 })), { set: { row: -1, lit: true }, ms: 300 }, { set: { ok: true }, ms: 200, say: says.answer });
+      return [clear, { set: { lit: true, pair: step.way === "more" }, ms: 600 }].concat(counted("count", 0, step.n, slow, number, 200), { set: { ok: true }, ms: 200, say: says.answer });
+    },
+    // The squares of all of them are counted at once.
+    land: (step, says, slow) => {
+      const most = Math.max(...step.options.map((option) => option.cells.length));
+      return [{ set: { count: 0, total: false, ok: false }, ms: 200, say: slow ? says.show : null }, { ms: most * 130, rest: 100, at: (p) => ({ count: part(p, most) }) }, { set: { total: true }, ms: 500 }, { set: { ok: true }, ms: 200, say: says.answer }];
+    },
+    // The piece slides to its place.
+    patch: (step, says) => [{ ms: 0, rest: 300, at: () => ({ go: 0, ok: false }) }, { ms: 1100, rest: 100, at: (p) => ({ go: smooth(p) }) }, { set: { ok: true }, ms: 300, say: says.answer }],
+    // Plate by plate, how many it is by then.
+    times: (step, says, slow) => [{ set: { count: 0 }, ms: 200 }].concat(counted("count", 0, step.plates, slow, (i) => says.show[i - 1], 420), { set: {}, ms: 200, say: says.answer }),
+    // They get off, the others get on; then the ones on the bus are counted.
+    bus: (step, says, slow) => [
+      { ms: 0, rest: 400, at: () => ({ off: 0, on: 0, count: 0 }) },
+      { ms: 1100, rest: 150, at: (p) => ({ off: smooth(p) }), say: slow ? says.show.slice(0, 1) : null },
+      { ms: 1100, rest: 150, at: (p) => ({ on: smooth(p) }), say: slow ? says.show.slice(1) : null },
+      { ms: step.n * 110, at: (p) => ({ count: part(p, step.n) }) },
+      { set: { count: step.n }, ms: 200, say: says.answer },
+    ],
   };
   const has = (step) => Boolean(step && MOVIES[step.type]);
   const movie = (step, says, slow) => MOVIES[step.type](step, says, slow);

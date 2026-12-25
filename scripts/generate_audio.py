@@ -112,6 +112,8 @@ READ_AS = {
     "咖哩": "咖里",  # voice said ㄌㄧ; ㄎㄚ ㄌㄧˇ
     "長毛象": "常毛象",  # voice said ㄓㄤˇ; ㄔㄤˊ ㄇㄠˊ ㄒㄧㄤˋ
     "一起數": "一起鼠",  # voice said ㄕㄨˋ (compared with 鼠 and 樹 in the same line); ㄧˋ ㄑㄧˇ ㄕㄨˇ
+    "數一數有幾格": "鼠一數有幾格",  # the first 數 was ㄕㄨˋ (as 樹 in the same line); ㄕㄨˇ ˙ㄧ ㄕㄨˇ
+    "數一數格子": "鼠一數格子",
     "橫的": "恆的",  # voice did not say ㄏㄥˊ (compared with 恆 and 衡 in the same line); ㄏㄥˊ ˙ㄉㄜ
     # 小小探險家, compared with 掌 and 常 in the same lines: the voice said 長 as ㄔㄤˊ here; ㄓㄤˇ
     "長在土": "掌在土",

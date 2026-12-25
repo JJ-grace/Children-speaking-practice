@@ -1,6 +1,6 @@
 (function (root, factory) {
   const inNode = typeof require === "function";
-  const api = factory(inNode ? require("./played.js") : root.BOBO.played, inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-sums.js") : root.BOBO.mathSums, inNode ? require("./math-life.js") : root.BOBO.mathLife);
+  const api = factory(inNode ? require("./played.js") : root.BOBO.played, inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-sums.js") : root.BOBO.mathSums, inNode ? require("./math-more.js") : root.BOBO.mathMore);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.math = api;
@@ -12,7 +12,7 @@
   //
   // Then the logic questions (js/logic.js, and harder ones for 中等 and 困難 in js/logic-hard.js):
   // piles of blocks, a missing piece, turned shapes, patterns, the odd one out and clues. And 加法
-  // and 減法 (js/math-sums.js). And clocks, money, shapes and more out of 小一 and 小二 (js/math-life.js).
+  // and 減法 (js/math-sums.js). And clocks, money, shapes and more out of 小一 and 小二 (js/math-life.js, js/math-more.js).
   //
   // 簡單: one kind a round, the seven kinds take turns, numbers 1–5, 2 cards.
   // 中等: the kinds are mixed at random, 1–10, 3 cards (4 friends in the queue).
@@ -317,7 +317,7 @@
     return step;
   }
 
-  // How many of the five ideas of a mixed round are of the first kinds, of js/math-life.js and of the
+  // How many of the five ideas of a mixed round are of the first kinds, of js/math-life.js and js/math-more.js, and of the
   // harder logic ones.
   const SHARE = { 2: { basic: 2, life: 2, hard: 1 }, 3: { hard: 2, life: 2, basic: 1 } };
   const sortOf = (key) => (isLife(key) ? "life" : HARD_KEYS.includes(key) ? "hard" : "basic");
@@ -376,10 +376,11 @@
         steps.push(sums.make(deck, m, level, true));
         ask(3);
       } else if (deck === "figure") {
-        // Three shapes, each shown and asked, then asked again among the others.
-        const three = played.order(life.FIGURE_NAMES.map((name) => `figure:${name}`), m.times, m.rand).slice(0, 3).map((name) => name.split(":")[1]);
-        three.forEach((name) => { steps.push(life.make("figure", m, level, true, name), life.make("figure", m, level, false, name)); });
-        steps = steps.concat(m.shuffle(three).map((name) => life.make("figure", m, level, false, name)));
+        // Two shapes and where something is, each shown and asked, then asked again.
+        const two = played.order(life.FIGURE_NAMES.map((name) => `figure:${name}`), m.times, m.rand).slice(0, 2).map((name) => name.split(":")[1]);
+        two.forEach((name) => { steps.push(life.make("figure", m, level, true, name), life.make("figure", m, level, false, name)); });
+        steps.push(life.make("where", m, level, true));
+        steps = steps.concat([life.make("where", m, level)], spread(m.shuffle(two.map((name) => life.make("figure", m, level, false, name)).concat(life.make("where", m, level)))));
       } else if (deck === "shape" || deck === "reason") {
         const keys = logic.IDEAS.filter((idea) => idea.deck === deck && !idea.from).map((idea) => idea.key);
         keys.forEach((key) => { steps.push(logicStep(m, key, level, true), logicStep(m, key, level)); });
@@ -416,9 +417,12 @@
       const old = played.order(kinds.filter((key) => met.has(key) && !isSum(key)), st.times, m.rand);
       const room = Object.assign({}, SHARE[level.id]);
       newIdeas.forEach((key) => { room[sortOf(key)] -= 1; });
-      // One that was there a moment ago is not taken just to fill the share of its sort.
-      const wait = played.held(old, st.times);
-      const due = old.filter((key) => { if (wait.has(key)) return false; room[sortOf(key)] -= 1; return room[sortOf(key)] >= 0; });
+      // The half of a sort that was there last is not taken just to fill its share.
+      const due = Object.keys(room).flatMap((sort) => {
+        const all = old.filter((key) => sortOf(key) === sort);
+        const wait = played.latest(all, st.times, Math.ceil(all.length / 2));
+        return all.filter((key) => !wait.includes(key)).slice(0, Math.max(0, room[sort]));
+      });
       const ideas = newIdeas.concat(due, old.filter((key) => !due.includes(key))).slice(0, 5);
       const asks = ideas.concat(sumKeys).map((key) => ({ key }));
       const turn = m.int(0, 1);
