@@ -212,6 +212,13 @@
   const horseMan = flipX(0, 0, pic("horse", 0, 10, 82) + at(-2, -30, 0.7, `<path d="M-13 40 L-11 14 H11 L13 40Z" fill="#6d5a86" ${pen()}/>${headOf("bro", "angry")}`));
 
   const DESERT = "#f4d49a";
+  // One hump: the camels of Egypt are dromedaries. x, y: between the front feet and the back feet.
+  const camelAt = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})" stroke="#7a5638" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">`
+    + `<path d="M34 -44 q9 6 7 19" fill="none"/><path d="M38 -27 l6 0 l-2 8 l-4 -1 z" fill="#8a6242"/>`
+    + `<path d="M-12 -30 L-10 0 L-3 0 L-3 -28 Z M22 -30 L24 0 L31 0 L31 -28 Z" fill="#c99a63"/>`
+    + `<path d="M-44 -72 C-52 -72 -58 -68 -57 -63 C-56 -58 -48 -58 -43 -58 C-42 -44 -36 -30 -24 -26 L-23 0 L-15 0 L-14 -24 C-4 -20 6 -20 14 -23 L15 0 L23 0 L25 -26 C36 -30 37 -44 30 -50 C24 -54 20 -56 16 -66 C11 -80 -3 -80 -8 -66 C-11 -57 -17 -52 -24 -52 C-29 -53 -30 -60 -31 -66 C-32 -72 -38 -74 -44 -72 Z" fill="#e0b47c"/>`
+    + `<path d="M-36 -72 l1 -7 l5 5 z" fill="#e0b47c"/><path d="M-54 -61 q4 1 6 -1" fill="none" stroke-width="2"/><circle cx="-43" cy="-67" r="2.3" fill="#4a3426" stroke="none"/></g>`;
+
   return {
     // 大海
     clownfish: {
@@ -413,7 +420,7 @@
       reveal: () => wash(skyDay) + houseRow(10, 88, 0.74) + houseRow(244, 88, 0.74) + canal(88) + move("ex-slide", gondola(190, 104, 1.14, true), 0.2, -120),
     },
     pyramid: {
-      stage: () => wash("#fdebc4") + pic("sun", 322, 170, 54) + ground(246, DESERT) + pic("camel", 112, 220, 116) + ask(236, 206, 2.8),
+      stage: () => wash("#fdebc4") + pic("sun", 322, 170, 54) + ground(246, DESERT) + camelAt(122, 270, 1.15) + ask(236, 206, 2.8),
       guess: { pyramid: () => pic("pyramid", 0, 0, 106), wheel: () => pic("ferris-wheel", 0, 0, 104), snowman: () => pic("snowman", 0, 0, 104) },
       reveal: () => wash("#fdebc4") + ground(118, DESERT) + move("ex-rise", at(150, 122, 1, `${OUT("M-104 0 L0 -104 L104 0Z", "#edc06f", 3)}<path d="M0 -104 L30 0 H104Z" fill="#d9a650" ${pen(2.6)}/>${line("M-86 -17 H86 M-69 -35 H69 M-52 -52 H52 M-35 -69 H35 M-60 -17 v17 M-20 -17 v17 M50 -17 v17 M-40 -35 v18 M0 -35 v18 M36 -35 v18 M-22 -52 v17 M18 -52 v17", "#b98a3a", 2.4)}`), 0.2) + move("ex-pop", child("me", 316, 74, 0.86, {}) + at(316, 74, 0.86, `<path d="M-22 14 C-26 -30 26 -30 22 14 L15 12 C15 -10 8 -14 0 -14 C-8 -14 -15 -10 -15 12Z" fill="${YELLOW}" ${pen(2.4)}/><path d="M-21 0 h6 M-20 8 h5 M21 0 h-6 M20 8 h-5 M-12 -20 v6 M12 -20 v6 M0 -24 v8" stroke="${BLUE}" stroke-width="3.400"/>`), 0.9),
     },
