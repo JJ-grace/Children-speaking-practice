@@ -447,7 +447,6 @@
   const deskOf = (x, y, w) => `<rect x="${x - w / 2}" y="${y}" width="${w}" height="8" rx="3" fill="#e0a86c" ${pen(2.2)}/><path d="M${x - w / 2 + 6} ${y + 8} v20 M${x + w / 2 - 6} ${y + 8} v20" ${pen(3.4)}/>`;
   // Shards of the pot, with the plant lying beside them.
   const brokenPot = (x, y, s) => at(x, y, s, `<ellipse cx="0" cy="17" rx="40" ry="7" fill="#b98a62"/><g transform="translate(16,-2) rotate(72)"><path d="M0 12 C-2 0 -14 -6 -20 -18 C-6 -16 0 -8 2 0 C2 -14 6 -24 14 -28 C16 -14 10 -2 4 6 C12 0 20 0 26 4 C20 12 12 14 4 13Z" fill="#7cc06a" ${pen(2.2)}/></g><path d="M-36 16 L-32 -4 L-20 2 L-14 16Z M-10 17 L-4 6 L6 17Z M22 17 L26 6 L38 10 L36 17Z" fill="${CLAY}" ${pen(2.2)}/>`);
-  const cookieGone = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff6e6" stroke="${GOLD}" stroke-width="2.6" stroke-dasharray="5 5"/>`;
   const table = (x, y, w) => `<rect x="${x - w / 2}" y="${y}" width="${w}" height="9" rx="4" fill="#e0a86c" ${pen(2.4)}/><path d="M${x - w / 2 + 9} ${y + 9} v34 M${x + w / 2 - 9} ${y + 9} v34" stroke="${LINE}" stroke-width="8" stroke-linecap="round"/><path d="M${x - w / 2 + 9} ${y + 9} v34 M${x + w / 2 - 9} ${y + 9} v34" stroke="#e0a86c" stroke-width="4" stroke-linecap="round"/>`;
   // The quilt somebody hides under.
   const under = (x, y, s, inner) => at(x, y, s, `${inner || ""}<path d="M-56 40 C-60 -4 -30 -26 2 -26 C36 -26 60 -2 56 40Z" fill="#f7b7c8" ${pen(2.8)}/><path d="M-40 6 q10 10 20 0 t20 0 t20 0 t18 0 M-50 26 q12 9 24 0 t24 0 t24 0 t24 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/>`);
@@ -968,18 +967,13 @@
       reveal: () => pic("sofa", 112, 84, 138) + at(112, 60, 1, pic("mom", 0, 0, 78), -10) + move("ex-show", `<path d="M166 38 h12 l-12 12 h12 M186 20 h9 l-9 9 h9" ${pen(3)} fill="none"/>`, 0.3) + move("ex-slide", child("me", 266, 46, 1.25, { sit: true, mood: "calm", l: [2, 32], r: [20, 30] }) + pic("book", 288, 90, 54), 0.4, 80),
     },
     wait: {
-      stage: () => child("me", 86, 200, 1.25, { mood: "smile" }) + child("an", 292, 208, 1.15, { mood: "calm" }) + pic("mom", 246, 216, 136),
+      stage: () => child("me", 86, 200, 1.25, { mood: "smile" }) + child("an", 284, 210, 1.15, { mood: "worry", l: [-6, 34] }) + pic("mom", 244, 216, 136),
       guess: {
         smile: () => child("me", -10, -10, 1.12, { mood: "happy", r: [24, -2] }) + `<path d="M26 -28 q8 8 2 18 M35 -33 q11 13 3 28" stroke="${GOLD}" stroke-width="4" fill="none" stroke-linecap="round"/>` + pic("hourglass", 34, 36, 34),
         ask: () => child("me", -28, 12, 0.86, { mood: "shout" }) + child("an", 32, 14, 0.8, { mood: "worry" }) + says(-24, -46, 34, 30, ask(0, 0, 0.95), -1) + says(12, -50, 30, 26, ask(0, 0, 0.85), -1) + says(36, -26, 26, 24, ask(0, 0, 0.75), -1),
         pull: () => pulls("an"),
       },
       reveal: () => child("me", 86, 52, 1.28, { mood: "happy", r: [25, -2] }) + move("ex-wave", `<path d="M130 30 q9 9 2 20 M140 24 q12 14 3 30" stroke="${GOLD}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`, 0) + move("ex-slide", child("an", 226, 56, 1.2, { mood: "smile", l: [-24, 0] }), 1, 44) + pic("mom", 300, 80, 124),
-    },
-    moved: {
-      stage: () => table(196, 236, 74) + cookieGone(196, 220, 13) + `<path d="M222 210 q24 -26 48 -10" stroke="${GOLD}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M258 196 L271 201 L265 213" stroke="${GOLD}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` + pic("cabinet", 312, 218, 104) + pic("cookie", 312, 200, 40) + `<path d="M130 138 V290" stroke="#e0a86c" stroke-width="9"/><path d="M125.500 138 V290 M134.500 138 V290" stroke="${LINE}" stroke-width="2"/>` + child("bro", 66, 204, 1.2, { mood: "happy", r: [24, 12] }) + football(106, 262, 34),
-      guess: { table: () => table(0, 6, 86), cabinet: () => pic("cabinet", 0, 0, 108), fridge: () => pic("fridge", 0, 0, 108) },
-      reveal: () => table(190, 84, 80) + move("ex-show", cookieGone(190, 66, 14), 1.4) + pic("cabinet", 306, 78, 108) + pic("cookie", 306, 60, 38) + move("ex-slide", child("bro", 98, 62, 1.12, { mood: "calm", r: [28, 20] }) + says(142, 24, 58, 38, pic("cookie", 0, 0, 30), -1, true), 0.4, -60),
     },
     splash: {
       stage: () => `<rect x="-400" y="-100" width="1200" height="700" fill="#dbe7f0"/>` + ground(254) + drops([[60, 160], [92, 190], [44, 214], [300, 164], [330, 196], [282, 206], [200, 158], [168, 184]]) + puddle(262, 268, 104) + child("mei", 134, 198, 1.25, { mood: "calm" }) + pic("rain-boots", 134, 272, 34) + says(212, 188, 74, 50, `<ellipse cx="-10" cy="8" rx="20" ry="7" fill="#8fc9ee" stroke="#5aa9dc" stroke-width="2"/>${heart(16, -6, 1)}`, -1, true),
@@ -1169,11 +1163,11 @@
     teased: {
       stage: () => child("an", 92, 200, 1.2, { mood: "happy", r: [28, 18] }) + child("bro", 152, 208, 1.08, { mood: "happy", r: [28, 18] }) + child("me", 270, 198, 1.28, { mood: "sad" }) + loud(196, 200, 1, 0.9),
       guess: {
-        teacher: () => teacherAnd(at(0, 0, 0.62, headOf("me", "sad"))),
+        tell: () => child("me", -27, 4, 0.88, { mood: "calm", r: [28, 14] }) + child("an", 31, 9, 0.8, { mood: "calm" }) + says(4, -45, 60, 38, at(-8, 0, 0.72, headOf("an", "happy")) + no(18, 6, 9), -1),
         push: () => pushes("an"),
         yell: () => shouts("an"),
       },
-      reveal: () => child("me", 110, 58, 1.2, { mood: "calm", r: [22, 10] }) + move("ex-pop", says(162, 26, 56, 42, at(0, 1, 0.85, headOf("me", "sad")), -1), 0.2) + move("ex-slide", pic("teacher", 250, 74, 134), 0.5, 70) + move("ex-pop", heart(318, 26, 1.2), 1.4),
+      reveal: () => child("me", 66, 58, 1.18, { mood: "calm", r: [27, 14] }) + move("ex-pop", says(118, 24, 72, 40, at(-12, 0, 0.78, headOf("an", "happy")) + no(18, 6, 10), -1), 0.2) + child("an", 178, 60, 1.12, { mood: "calm" }) + move("ex-show", arrow(210, 80, 232, 80), 1.6) + move("ex-pop", pic("teacher", 298, 78, 106), 1.9),
     },
     stop: {
       stage: () => child("an", 128, 200, 1.28, { mood: "smile", r: [42, 24], l: [34, 32], tilt: -6 }) + child("me", 232, 200, 1.28, { mood: "worry", l: [-32, 26], tilt: -8 }) + arrow(190, 278, 158, 278, 5),

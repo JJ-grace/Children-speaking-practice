@@ -491,7 +491,7 @@
         <p class="whisper">${(Number(S.meta.mathLevelPick) || 0) ? "" : `現在：${esc(mathApi.levelOf(mtLevel()).name)}。`}自動同注音。簡單：1 到 5，看圖加。中等：1 到 10，題目混著出，開始有 3 + 2。困難：更難的推理。加法連兩輪全對，才會有減法和超過 10 的。</p>
         <p><strong>小小探險家</strong></p>
         <div class="filters">${chips("ex-pick-level", Number(S.meta.exploreLevelPick) || 0, 3)}</div>
-        <p class="whisper">${(Number(S.meta.exploreLevelPick) || 0) ? "" : `現在：${esc(exploreApi.levelOf(exLevel()).name)}。`}自動同注音，看猜對多少。簡單：2 個選。中等：3 個選。困難：3 個選，難的題目比較多。猜錯不會說錯，都會看到答案。</p>
+        <p class="whisper">${(Number(S.meta.exploreLevelPick) || 0) ? "" : `現在：${esc(exploreApi.levelOf(exLevel()).name)}。`}自動同注音，看答對多少。簡單：2 個選。中等：3 個選。困難：3 個選，難的題目比較多。答錯不會說錯，都會看到答案。</p>
         ${taskStarted() || (S.plan && S.plan.round > 0) ? `<p>今天已開始，新難度從下一輪或明天起。</p>` : ""}
       </section>
     `;
@@ -5238,7 +5238,7 @@
         <p><strong>學英文</strong>　認識 ${count(met, enLetters)} / ${enLetters.length} 個字母・${count(met, enNumbers)} / ${enNumbers.length} 個數字・會說 ${count(said, enLetters.concat(enNumbers))} 個${bar((count(met, enLetters) + count(met, enNumbers)) / (enLetters.length + enNumbers.length))}</p>
         <p><strong>學台語</strong>　認識 ${twMet} / ${twAll} 張卡${twDecks ? `（${esc(twDecks)}）` : ""}${bar(twAll ? twMet / twAll : 0)}</p>
         <p><strong>學數學</strong>　自己答對過 ${count(meta.mathKnown, mathApi.NUMBER_KEYS)} / ${mathApi.NUMBER_KEYS.length} 個數字${mtIdeas ? `・${esc(mtIdeas)}` : ""}${bar(count(meta.mathKnown, mathApi.KEYS) / mathApi.KEYS.length)}</p>
-        <p><strong>小小探險家</strong>　看過 ${count(meta.exploreMet, exploreApi.KEYS)} / ${exploreApi.KEYS.length} 題・猜對過 ${count(meta.exploreKnown, exploreApi.KEYS)} 題${bar(count(meta.exploreMet, exploreApi.KEYS) / exploreApi.KEYS.length)}</p>
+        <p><strong>小小探險家</strong>　看過 ${count(meta.exploreMet, exploreApi.KEYS)} / ${exploreApi.KEYS.length} 題・答對過 ${count(meta.exploreKnown, exploreApi.KEYS)} 題${bar(count(meta.exploreMet, exploreApi.KEYS) / exploreApi.KEYS.length)}</p>
         <p><strong>看全部字卡</strong></p>
         <div class="filters unit-cards">${CARD_PAGES.map(([id, label]) => `<button type="button" class="chip" data-act="unit-cards" data-id="${id}">${label}</button>`).join("")}</div>
       </section>
