@@ -177,6 +177,10 @@ READ_AS = {
     "塞住": "腮住",  # voice said it in the fourth tone; ㄙㄞ
     "結出": "節出",  # voice said ㄐㄧㄝ; ㄐㄧㄝˊ
     "真的在轉": "真的在賺",  # voice said ㄓㄨㄢˇ; ㄓㄨㄢˋ, going round
+    # then every place with a character that has more than one reading (623) was compared the same way
+    "都會放屁": "兜會放屁",  # voice said ㄉㄨ; ㄉㄡ
+    "土裡鑽洞": "土裡鑽動",  # voice said ㄗㄨㄢˋ, the tool; ㄗㄨㄢ
+    "叔叔阿姨": "孰鼠阿姨",  # voice said ㄕㄨ ㄕㄨ; ㄕㄨˊ ˙ㄕㄨ (its own light tone falls low, as in 婆婆)
 
     # --- end
 }
