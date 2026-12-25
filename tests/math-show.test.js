@@ -64,12 +64,24 @@ test("缺一塊 and 都不一樣: the row, then the column, leave only the right
       [show.rowOf, show.colOf].forEach((near) => assert.ok(kinds(cellsOf(near), (c) => c.shape) === step.size && kinds(cellsOf(near), (c) => c.color) === step.size));
       return;
     }
-    const L = logic.HARD_LINES;
     const shapes = step.cells[0].k === "shape";
-    assert.deepEqual([row, col], shapes ? [L.rowColor, L.colShape] : [L.rowMany, L.colThing]);
+    const right = step.options[Number(step.right)];
+    assert.deepEqual([row, col], [logic.rowLine(right), logic.colLine(right)]);
     assert.equal(kinds(cellsOf(show.rowOf), (c) => (shapes ? c.color : c.n)), 1);
     assert.equal(kinds(cellsOf(show.colOf), (c) => (shapes ? c.shape : c.pic)), 1);
   });
+});
+
+// TY, 2026-12-25: 「解釋沒完整」. It says what the row is, what the column is, and so which one it is.
+test("缺一塊 says the whole reason, and names the piece", () => {
+  assert.equal(logic.rowLine(logic.shape("triangle", "red")), "橫的都是紅色。");
+  assert.equal(logic.colLine(logic.shape("triangle", "red")), "直的都是三角形。");
+  assert.equal(logic.pieceLine(logic.shape("triangle", "red")), "所以是紅色的三角形。");
+  assert.equal(logic.pieceLine(logic.pic("frog", 2)), "所以是兩隻青蛙。");
+  const names = logic.SHAPES.flatMap((name) => logic.COLORS.map((color) => logic.shape(name, color))).concat(logic.PATTERN_PICS.flatMap((name) => [1, 2, 3].map((n) => logic.pic(name, n)))).map(logic.pieceLine);
+  assert.equal(new Set(names).size, names.length, "every piece has a name of its own");
+  assert.ok(!names.join("").includes("undefined"));
+  of("gap").forEach((step) => assert.deepEqual(math.answerLines(step), [logic.pieceLine(step.options[Number(step.right)])]));
 });
 
 test("猜猜是誰, 翹翹板, 排隊: the clues lead to the right one", () => {
