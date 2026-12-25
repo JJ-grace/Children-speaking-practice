@@ -6,7 +6,7 @@
   root.BOBO.mathStartArt = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function (base, start) {
   // The pictures of js/math-start.js, made like those of js/math-space-art.js: spec, board, scene and idea.
-  const { LINE, INK, pen, r1, svg, pic, text, badge, at } = base.kit;
+  const { LINE, INK, pen, r1, svg, pic, text, badge, cross, at } = base.kit;
   const { FILL, rightOf, mix, shade, path, area, ARROW, HEART, STAR } = base.tools;
   const WOOD = "#e2b27c";
   const OK = "#5fb584";
@@ -264,9 +264,216 @@
     }).join(""));
   }
 
+  // ---------- 可以放一起 ----------
+  const wicker = `<path d="M-92 0 H92 L76 58 H-76 Z" fill="${WOOD}" ${pen(3)}/><path d="M-87 19 H87 M-82 38 H82" ${pen(1.8)}/><rect x="-98" y="-6" width="196" height="13" rx="6" fill="${shade(WOOD, 1.08)}" ${pen(2.6)}/>`;
+  // go: 0 to 1, the one that belongs there comes in too.
+  function basket(step, high, now) {
+    const y = high - 64;
+    const all = step.inside.concat(now ? step.it : []);
+    const size = now ? 62 : 70;
+    const x = (i) => 160 + (i - (all.length - 1) / 2) * (now ? 48 : 60);
+    const go = now ? now.go || 0 : 0;
+    return svg(320, high, all.map((name, i) => (now && i === all.length - 1
+      ? pic(name, mix(250, x(i), go) - size / 2, mix(6, y - size + 14, go) - (1 - go) * 0 - 26 * Math.sin(Math.PI * go), size)
+      : pic(name, x(i) - size / 2, y - size + 14, size))).join("") + at(160, y, wicker, now ? "scale(1.12 1)" : ""));
+  }
+
+  // ---------- 哪一杯最多 ----------
+  // Round (0, 0), 100 high.
+  function jar({ wide, high }) {
+    const w = 43 * wide;
+    const y = 44 - 88 * high;
+    return `<path d="M${r1(-w)} ${r1(y)} H${r1(w)} V38 a6 6 0 0 1 -6 6 H${r1(6 - w)} a6 6 0 0 1 -6 -6 Z" fill="#8fc3ea"/><path d="M${r1(-w)} ${r1(y)} H${r1(w)}" stroke="#5d9dcc" stroke-width="2.4"/><path d="M${r1(-w)} -44 V38 a6 6 0 0 0 6 6 H${r1(w - 6)} a6 6 0 0 0 6 -6 V-44" fill="none" ${pen(3.6)}/>`;
+  }
+  // What was in each is poured into tubes of one kind. go: 0 to 1; ok: the one that is meant is framed.
+  function waterScene(step, now) {
+    const n = step.options.length;
+    const w = 312 / n;
+    const most = Math.max(...step.options.map(start.muchOf));
+    const go = now.go || 0;
+    return svg(320, 205, step.options.map((one, i) => {
+      const x = 160 + (i - (n - 1) / 2) * w;
+      const high = 84 * (start.muchOf(one) / most) * go;
+      const it = now.ok && String(i) === step.right;
+      return (it ? `<rect x="${r1(x - w / 2 + 3)}" y="3" width="${r1(w - 6)}" height="199" rx="14" fill="#eef8f0" stroke="${OK}" stroke-width="4"/>` : "")
+        + at(x, 45, jar({ wide: one.wide, high: one.high * (1 - go) }), "scale(.76)") + at(x, 97, ARROW(18), "rotate(90)")
+        + `<rect x="${r1(x - 15)}" y="${r1(196 - high)}" width="30" height="${r1(high)}" fill="#8fc3ea"/><path d="M${r1(x - 15)} 110 V196 H${r1(x + 15)} V110" fill="none" ${pen(3.2)}/>`;
+    }).join(""));
+  }
+
+  // ---------- 青蛙跳 ----------
+  // go: how many jumps were made (1.5: halfway through the second one).
+  function hop(step, high, now) {
+    const n = step.pads;
+    const w = 316 / n;
+    const x = (k) => 160 + (k - (n + 1) / 2) * w;
+    const y = high - 24;
+    const go = now ? now.go || 0 : 0;
+    const whole = Math.min(Math.abs(step.by), Math.floor(go + 0.0001));
+    const way = Math.sign(step.by) * step.size;
+    const at1 = step.from + whole * way;
+    const part = Math.max(0, go - whole);
+    const size = Math.min(62, w * 1.35);
+    const tall = Math.min(46, 20 + w * step.size * 0.4);
+    const arcs = Array.from({ length: whole }, (_, i) => {
+      const [a, b] = [x(step.from + i * way), x(step.from + (i + 1) * way)];
+      return `<path d="M${r1(a)} ${y - 15} Q${r1((a + b) / 2)} ${r1(y - 15 - tall * 1.9)} ${r1(b)} ${y - 15}" fill="none" stroke="#e0862a" stroke-width="3.6" stroke-dasharray="1 7" stroke-linecap="round"/>${badge(i + 1, (a + b) / 2, y - 24 - tall, 11)}`;
+    }).join("");
+    const pads = Array.from({ length: n }, (_, i) => {
+      const it = now && now.ok && i + 1 === step.n;
+      return `<ellipse cx="${r1(x(i + 1))}" cy="${y}" rx="${r1(w * 0.46)}" ry="${r1(Math.min(17, w * 0.42))}" fill="${it ? "#d9f2c8" : FILL.green}" stroke="${it ? OK : LINE}" stroke-width="${it ? 4 : 2.2}"/>${text(i + 1, x(i + 1), y, r1(Math.min(21, w * 0.56)), "#33502c")}`;
+    }).join("");
+    const fx = mix(x(at1), x(at1 + way), part);
+    const fy = y - Math.min(10, w * 0.2) - tall * Math.sin(Math.PI * part);
+    // Which way it goes, before it jumps.
+    const lead = now ? "" : at(x(step.from) + Math.sign(step.by) * (size / 2 + 20), y - 38, ARROW(26), step.by < 0 ? "rotate(180)" : "");
+    return svg(320, high, pads + arcs + lead + pic("frog", fx - size / 2, fy - size * 0.92, size));
+  }
+
+  // ---------- 球在哪裡 ----------
+  // Round (0, 0), 100 wide; open: 0 to 1, the lid goes up.
+  const BALL = `<circle r="17" fill="#fffdf8" ${pen(2.6)}/><path d="M-15 -8 Q0 3 15 -8 M-15 8 Q0 -3 15 8" fill="none" stroke="#e0626f" stroke-width="3.4"/>`;
+  function gift({ color, size }, open, inside) {
+    const s = size === 0 ? 0.62 : 1;
+    const lid = (open || 0) * 34;
+    return `<g transform="translate(0 ${r1((1 - s) * 38)}) scale(${s})">${lid ? `<rect x="-34" y="-12" width="68" height="16" fill="#6b5245"/>` : ""}${inside && lid ? at(0, -16, BALL, "scale(1.15)") : ""}<rect x="-36" y="-10" width="72" height="48" rx="4" fill="${FILL[color]}" ${pen(3)}/>${at(0, 0, `<rect x="-42" y="-26" width="84" height="18" rx="4" fill="${shade(FILL[color], 1.08)}" ${pen(3)}/>`, `translate(0 ${r1(-lid)}) rotate(${r1((open || 0) * 9)})`)}</g>`;
+  }
+  // out: which are crossed; open: 0 to 1, the right one is opened.
+  function boxesScene(step, now) {
+    const n = step.options.length;
+    const cols = n > 3 ? 2 : n;
+    const rows = Math.ceil(n / cols);
+    const [w, h] = [312 / cols, 196 / rows];
+    return svg(320, 205, step.options.map((one, i) => {
+      const [x, y] = [160 + ((i % cols) - (cols - 1) / 2) * w, 5 + (Math.floor(i / cols) + 0.5) * h];
+      const out = (now.out || []).includes(i);
+      const it = String(i) === step.right;
+      const s = rows > 1 ? 0.95 : Math.min(1.3, w / 96);
+      return `<g${out ? ` opacity=".5"` : ""}>${at(x, y + (rows > 1 ? 12 : 18), gift(one, it ? now.open || 0 : 0, it), `scale(${r1(s * 100) / 100})`)}</g>${out ? cross(r1(x), r1(y + 14), 22) : ""}`;
+    }).join(""));
+  }
+  const boxesBoard = () => svg(120, 60, at(38, 30, BALL, "scale(1.35)") + text("？", 88, 30, 40, "#d9921a"));
+
+  // ---------- 哪一疊會倒 ----------
+  const HEAP = ["red", "yellow", "blue", "green"];
+  // Round (0, 0), on the ground at 44. fall: 0 to 1, what lies over the edge goes over it.
+  function heap(x, fall, w, h) {
+    const mid = (Math.max(...x) + Math.min(...x)) / 2;
+    const one = (i) => `<rect x="${r1((x[i] - mid - 0.5) * w)}" y="${r1(44 - (i + 1) * h)}" width="${r1(w)}" height="${r1(h)}" rx="3" fill="${FILL[HEAP[i]]}" ${pen(2.8)}/>`;
+    const over = start.overhang(x);
+    const from = over.indexOf(Math.max(...over));
+    const all = x.map((_, i) => i);
+    if (!fall || !start.falls(x)) return all.map(one).join("");
+    // It turns about the edge it lies on and comes to rest on the ground beside the others.
+    const above = x.slice(from + 1);
+    const way = Math.sign(above.reduce((sum, v) => sum + v, 0) / above.length - x[from]);
+    const past = (list) => Math.max(0, ...list.map((v) => way * (v - x[from]) * w));
+    const [ex, ey] = [(x[from] - mid + way / 2) * w, 44 - (from + 1) * h];
+    const turn = Math.min(1, fall * 1.6);
+    const drop = Math.max(0, (fall - 0.35) / 0.65);
+    const across = way * drop * (past(x.slice(0, from)) + 5);
+    // Each of them down to the ground.
+    const down = (i) => drop * drop * ((from + 1) * h - way * (x[i] - x[from]) * w);
+    return all.map((i) => (i <= from ? one(i) : `<g transform="translate(${r1(across)} ${r1(down(i))}) rotate(${r1(way * turn * 90)} ${r1(ex)} ${r1(ey)})">${one(i)}</g>`)).join("");
+  }
+  // Which way it goes: 1, -1, or 0 when it stands.
+  function leaning(x) {
+    if (!start.falls(x)) return 0;
+    const over = start.overhang(x);
+    const from = over.indexOf(Math.max(...over));
+    const above = x.slice(from + 1);
+    return Math.sign(above.reduce((sum, v) => sum + v, 0) / above.length - x[from]);
+  }
+  const ground = (half) => `<path d="M${-half} 45.5 H${half}" ${pen(3)}/>`;
+  const pileCard = ({ x }) => heap(x, 0, 40, x.length > 3 ? 21 : 26) + ground(48);
+  function toppleScene(step, now) {
+    const n = step.options.length;
+    const cols = n > 3 ? 2 : n;
+    const rows = Math.ceil(n / cols);
+    const [w, h] = [312 / cols, 198 / rows];
+    return svg(320, 205, step.options.map((one, i) => {
+      const it = now.ok && String(i) === step.right;
+      const [x, y] = [160 + ((i % cols) - (cols - 1) / 2) * w, 3 + (Math.floor(i / cols) + 0.5) * h];
+      const s = Math.min(1.15, (w - 10) / (n > 3 ? 140 : 114), (h - 8) / 96);
+      return `${it ? `<rect x="${r1(x - w / 2 + 3)}" y="${r1(y - h / 2 + 2)}" width="${r1(w - 6)}" height="${r1(h - 4)}" rx="14" fill="#eef8f0" stroke="${OK}" stroke-width="4"/>` : ""}${at(x, y, at(-20 * leaning(one.x), 0, heap(one.x, now.fall || 0, 36, one.x.length > 3 ? 20 : 25)) + ground(n > 3 ? 68 : 56), `scale(${r1(s * 100) / 100})`)}`;
+    }).join(""));
+  }
+
+  // ---------- 裝滿十顆 ----------
+  const EGG = `<path d="M0 -19 C10 -19 15 -3 15 5 A15 14 0 0 1 -15 5 C-15 -3 -10 -19 0 -19 Z" fill="#fff6ea" ${pen(2.4)}/>`;
+  const NEW_EGG = EGG.replace("#fff6ea", "#ffd9a0");
+  // Five by two, 300 by 118 from (10, top). eggs: how many are in it; more: how many came after them.
+  function eggBox(top, eggs, more) {
+    return `<rect x="10" y="${top}" width="300" height="118" rx="18" fill="#e9d9bd" ${pen(3)}/>` + Array.from({ length: 10 }, (_, i) => {
+      const [x, y] = [42 + (i % 5) * 59, top + 33 + Math.floor(i / 5) * 53];
+      return `<ellipse cx="${x}" cy="${y + 4}" rx="22" ry="19" fill="#cdb68f"/>${i < eggs ? at(x, y, EGG) : i < eggs + more ? at(x, y, NEW_EGG) + badge(i - eggs + 1, x, y + 2, 11) : ""}`;
+    }).join("");
+  }
+  function tenBoard(step) {
+    if (!step.loose) return svg(320, 124, eggBox(3, step.have, 0));
+    // The box is still empty, the eggs lie before it.
+    const w = Math.min(38, 300 / step.have);
+    return svg(320, 150, at(160, 50, eggBox(-59, 0, 0), "scale(.8) translate(-160 0)") + Array.from({ length: step.have }, (_, i) => at(160 + (i - (step.have - 1) / 2) * w, 126, EGG)).join(""));
+  }
+  const tenScene = (step, now) => svg(320, 205, eggBox(43, Math.min(step.have, now.had === undefined ? step.have : now.had), now.count || 0));
+
+  // ---------- 密碼 ----------
+  const SIGN = { star: ["star", "yellow"], moon: ["moon", "blue"], heart: ["heart", "red"], drop: ["drop", "green"] };
+  const sign = (name, s) => `<g transform="scale(${s})">${shape(SIGN[name][0], FILL[SIGN[name][1]])}</g>`;
+  const digit = (n, x, y, size, fill) => text(n, x, y, size, fill || "#b94570");
+  const codeCard = ({ list }) => list.map((n, i) => digit(n, (i - 1) * 25, 0, 38)).join("");
+  // lit: which sign is looked up; known: how many numbers of the lock are there.
+  function codeTable(step, now) {
+    const n = step.signs.length;
+    const w = 316 / n;
+    const lit = now && now.known ? step.lock[now.known - 1] : -1;
+    return step.signs.map((name, i) => at(160 + (i - (n - 1) / 2) * w, 34, `<rect x="${r1(4 - w / 2)}" y="-30" width="${r1(w - 8)}" height="60" rx="13" fill="${i === lit ? "#ffe9a6" : "#fff6e2"}" stroke="${i === lit ? "#e0862a" : "#eadbc6"}" stroke-width="${i === lit ? 4 : 2}"/>${at(-w * 0.21, 0, sign(name, n > 3 ? 0.62 : 0.78))}${digit(step.digits[i], w * 0.23, 0, n > 3 ? 30 : 36)}`)).join("");
+  }
+  function codeBoard(step, now) {
+    const high = now ? 205 : 146;
+    return svg(320, high, codeTable(step, now) + `<rect x="40" y="${now ? 82 : 76}" width="240" height="${now ? 118 : 66}" rx="18" fill="#e7eef4" ${pen(3)}/>` + step.lock.map((one, i) => {
+      const x = 160 + (i - 1) * 72;
+      return at(x, 109 + (now ? 6 : 0), sign(step.signs[one], 0.95)) + (now ? (i < (now.known || 0) ? digit(step.digits[one], x, 170, 40) : `<rect x="${x - 19}" y="150" width="38" height="40" rx="8" fill="#fffdf8" stroke="#b9c6d0" stroke-width="2.4"/>`) : "");
+    }).join(""));
+  }
+
+  // ---------- 轉過來的積木 ----------
+  // The pile seen from above a corner, turned by so many quarters about its middle. Only the sides that
+  // look this way are drawn, the farthest block first.
+  // From a little lower than the other piles of the app: there a block may look as if it stood right on one behind it.
+  const LOW = 0.38;
+  // room: how high it may be; from every side it keeps one size.
+  function spun(cells, quarters, room) {
+    const a = (quarters * Math.PI) / 2;
+    const mid = [0, 1].map((k) => Math.max(...cells.map((cell) => cell[k])) / 2 + 0.5);
+    const top = Math.max(...cells.map((cell) => cell[2])) + 1;
+    const size = room / (top + (mid[0] + mid[1]) * 2 * LOW);
+    const turn = (x, y) => [(x - mid[0]) * Math.cos(a) - (y - mid[1]) * Math.sin(a), (x - mid[0]) * Math.sin(a) + (y - mid[1]) * Math.cos(a)];
+    const has = new Set(cells.map(String));
+    const flat = (x, y, z) => { const [u, v] = turn(x, y); return [(u - v) * size * 0.87, ((u + v) * LOW - (z - top / 2)) * size]; };
+    const faces = [];
+    cells.forEach(([x, y, z]) => {
+      const [u, v] = turn(x + 0.5, y + 0.5);
+      const deep = u + v + z * 1.01;
+      const add = (points, bright, more) => faces.push({ deep: deep + more, inner: area(points.map((p) => flat(...p)), shade(FILL.yellow, bright), pen(2.4)) });
+      if (!has.has(String([x, y, z + 1]))) add([[x, y, z + 1], [x + 1, y, z + 1], [x + 1, y + 1, z + 1], [x, y + 1, z + 1]], 1.06, 0.3);
+      [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(([dx, dy]) => {
+        if (has.has(String([x + dx, y + dy, z]))) return;
+        const [p, q] = [dx * Math.cos(a) - dy * Math.sin(a), dx * Math.sin(a) + dy * Math.cos(a)];
+        if (p + q <= 0.02) return;
+        const e = dx ? [[x + (dx + 1) / 2, y], [x + (dx + 1) / 2, y + 1]] : [[x, y + (dy + 1) / 2], [x + 1, y + (dy + 1) / 2]];
+        // The left side is lighter than the right one.
+        add([[...e[0], z + 1], [...e[1], z + 1], [...e[1], z], [...e[0], z]], 0.86 - 0.12 * (p - q) * 0.7, 0.2);
+      });
+    });
+    return faces.sort((one, two) => one.deep - two.deep).map((face) => face.inner).join("");
+  }
+  const spunCard = ({ cells }) => spun(cells, 0, 104);
+
   // ---------- all kinds ----------
   const CARDS = {
     hole: [100, 88, 46, holeCard], half: [104, 104, 52, halfCard], sizes: [288, 68, 34, (o) => sizesRow(o)], stage: [100, 100, 52, stage],
+    jar: [100, 100, 50, jar], gift: [96, 84, 42, (o) => gift(o)], pile: [100, 96, 48, pileCard], code: [92, 46, 23, codeCard], spun: [130, 112, 56, spunCard],
   };
   const KINDS = base.KINDS.concat(Object.keys(CARDS));
   function spec(option) {
@@ -283,7 +490,13 @@
       case "fence": return fence(step);
       case "floor": return tower(step, 205);
       case "lack": return lack(step, null, 150);
-      case "sizes": case "stage": return "";
+      case "sizes": case "stage": case "water": case "topple": return "";
+      case "basket": return basket(step, 126);
+      case "hop": return hop(step, 118);
+      case "boxes": return boxesBoard();
+      case "ten": return tenBoard(step);
+      case "code": return codeBoard(step);
+      case "spin": return svg(170, 130, at(85, 65, spun(step.cells, 0, 122)));
       default: return base.board(step);
     }
   }
@@ -298,6 +511,14 @@
       case "lack": return lack(step, now, 205);
       case "sizes": return sizesScene(step, now);
       case "stage": return stageScene(step, now);
+      case "basket": return basket(step, 190, now);
+      case "water": return waterScene(step, now);
+      case "hop": return hop(step, 180, now);
+      case "boxes": return boxesScene(step, now);
+      case "topple": return toppleScene(step, now);
+      case "ten": return tenScene(step, now);
+      case "code": return codeBoard(step, now);
+      case "spin": return svg(320, 205, at(160, 102, spun(step.cells, now.go || 0, 184)) + (now.ok ? `<rect x="50" y="4" width="220" height="197" rx="20" fill="none" stroke="${OK}" stroke-width="4"/>` : ""));
       default: return base.scene(step, now);
     }
   }
@@ -310,7 +531,15 @@
     if (key === "lack") return svg(120, 110, pic("rabbit", 0, 0, 58) + pic("rabbit", 60, 0, 58) + pic("carrot", 8, 62, 44) + `<circle cx="90" cy="84" r="19" fill="none" stroke="#e0862a" stroke-width="3.4" stroke-dasharray="5 5"/>`);
     if (key === "sizes") return svg(130, 60, pic("bear", 2, 34, 24) + pic("bear", 32, 19, 39) + pic("bear", 74, 2, 56));
     if (key === "stage") return svg(210, 100, at(50, 52, apple(0)) + at(108, 52, ARROW(24)) + at(160, 52, apple(3)));
+    if (key === "basket") return svg(210, 130, pic("apple", 22, 2, 62) + pic("banana", 74, 2, 62) + pic("grapes", 126, 2, 62) + at(105, 66, wicker));
+    if (key === "water") return svg(150, 100, at(38, 50, jar({ wide: 0.7, high: 0.3 })) + at(112, 50, jar({ wide: 0.7, high: 0.85 })));
+    if (key === "hop") return svg(150, 90, [0, 1, 2].map((i) => `<ellipse cx="${26 + i * 49}" cy="74" rx="22" ry="13" fill="${FILL.green}" ${pen(2.4)}/>`).join("") + `<path d="M34 50 Q75 -10 120 52" fill="none" stroke="#e0862a" stroke-width="4" stroke-dasharray="1 9" stroke-linecap="round"/>` + pic("frog", 2, 26, 48));
+    if (key === "boxes") return svg(100, 120, at(50, 78, gift({ color: "red" }, 1, true)));
+    if (key === "topple") return svg(120, 100, at(60, 50, heap([0, -0.1, 0.55], 0, 42, 27) + ground(52)));
+    if (key === "ten") return svg(320, 124, eggBox(3, 7, 0));
+    if (key === "code") return svg(120, 90, at(32, 26, sign("star", 0.8)) + digit(1, 84, 26, 38) + at(32, 68, sign("heart", 0.8)) + digit(2, 84, 68, 38));
+    if (key === "spin") return svg(130, 112, at(65, 56, spun([[0, 0, 0], [1, 0, 0], [2, 0, 0], [0, 0, 1]], 0, 104)));
     return base.idea(key);
   }
-  return Object.assign({}, base, { KINDS, spec, board, scene, idea, wallOf, startTools: { cut, crate, WOOD, OK } });
+  return Object.assign({}, base, { KINDS, spec, board, scene, idea, wallOf, startTools: { cut, crate, spun, WOOD, OK } });
 });

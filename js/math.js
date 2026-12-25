@@ -63,11 +63,11 @@
   const COLORS = 4; // how many colours js/math-art.js has for the drawn things
 
   // again, still: 數一數 a second and a third time, so that 1 to 10 stay as frequent among all the others.
-  const DECKS = ["count", "compare", "fit", "figure", "order", "again", "look", "place", "shape", "row", "still", "reason", "add", "sub"];
+  const DECKS = ["count", "compare", "fit", "figure", "order", "again", "look", "place", "shape", "row", "still", "reason", "think", "add", "sub"];
   const NUMBER_DECKS = ["count", "again", "still"];
   // 減法 is left out until 加法 is steady (js/math-sums.js).
   const deckOpen = (deck, known) => deck !== "sub" || sums.open(known, 1).includes("sub");
-  // The kinds of a round of 簡單; those of js/math-space.js and js/math-start.js come three (or two) at a time.
+  // The kinds of a round of 簡單; those of js/math-space.js and js/math-start.js come three at a time.
   const kindsOf = (deck) => (NUMBER_DECKS.includes(deck) ? NUMBER_KEYS.slice(0, LEVELS[0].top) : IDEAS.filter((idea) => idea.deck === deck && !idea.from).map((idea) => idea.key));
   // The next one with something the child has not met yet; when all was met, just the next one. So
   // new kinds come soon for who has seen all the others.
@@ -388,11 +388,10 @@
         two.forEach((name) => { steps.push(life.make("figure", m, level, true, name), life.make("figure", m, level, false, name)); });
         steps.push(life.make("where", m, level, true));
         steps = steps.concat([life.make("where", m, level)], spread(m.shuffle(two.map((name) => life.make("figure", m, level, false, name)).concat(life.make("where", m, level)))));
-      } else if (["look", "fit", "place", "row"].includes(deck)) {
+      } else if (["look", "fit", "place", "row", "think"].includes(deck)) {
         const keys = kindsOf(deck);
         keys.forEach((key) => { steps.push(life.make(key, m, level, true), life.make(key, m, level)); });
         steps = steps.concat(m.shuffle(keys).map((key) => life.make(key, m, level)));
-        if (keys.length < 3) steps = steps.concat(m.shuffle(keys).map((key) => life.make(key, m, level)));
       } else if (deck === "shape" || deck === "reason") {
         const keys = logic.IDEAS.filter((idea) => idea.deck === deck && !idea.from).map((idea) => idea.key);
         keys.forEach((key) => { steps.push(logicStep(m, key, level, true), logicStep(m, key, level)); });

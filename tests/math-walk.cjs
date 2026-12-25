@@ -253,6 +253,49 @@ function rightAnswer(p, kind) {
       const order = at.slice().sort();
       return String(at.indexOf(ask.includes("一開始") ? order[0] : ask.includes("最後") ? order[order.length - 1] : ask.includes("第二") ? order[1] : order[2]));
     }
+    if (kind === "basket") {
+      const [kind] = Object.keys(life.THINGS_OF).filter((one) => ask.includes(life.THINGS_OF[one][0]));
+      check(pictured().length === 3 && pictured().every((one) => life.THINGS_OF[kind][1][one.name]), `basket: all in it are ${kind}`);
+      return String(drawn().findIndex((one) => life.THINGS_OF[kind][1][one]));
+    }
+    if (kind === "water") {
+      // How wide the water is, times how high it stands.
+      const much = options().map((el) => { const [, x, y] = el.querySelector("path").getAttribute("d").match(/^M(-?[\d.]+) (-?[\d.]+)/).map(Number); return -x * (44 - y); });
+      return String(much.indexOf((ask.includes("最少") ? Math.min : Math.max)(...much)));
+    }
+    if (kind === "hop") {
+      const [frog] = pictured();
+      const on = p.all(".mt-life-board text").map((el) => [Math.abs(Number(el.getAttribute("x")) - frog.x), Number(el.textContent)]).sort((a, b) => a[0] - b[0])[0][1];
+      const jumps = { 一: 1, 兩: 2, 三: 3, 四: 4 }[ask.match(/跳(.)下/)[1]];
+      return String(on + jumps * (ask.includes("一次兩格") ? 2 : 1) * (ask.includes("往後") ? -1 : 1));
+    }
+    if (kind === "boxes") {
+      const tints = Object.keys(life.COLOR_NAMES);
+      const left = options().flatMap((el, i) => tints.flatMap((color) => [undefined, 0, 1].filter((size) => clean(svgIn(el)) === card({ k: "gift", color, size })).map((size) => ({ i, color, size }))))
+        .filter((one) => !ask.includes(life.COLOR_NAMES[one.color]) && (!/^[大小]的/.test(ask) || one.size === (ask[0] === "大" ? 1 : 0)));
+      check(new Set(left.map((one) => one.i)).size === 1, `boxes: one is left (${ask})`);
+      return String(left[0].i);
+    }
+    if (kind === "topple") {
+      const down = options().map((el) => { const all = [...el.querySelectorAll("rect")]; const w = Number(all[0].getAttribute("width")); return life.falls(all.map((one) => Number(one.getAttribute("x")) / w)); });
+      check(down.filter((one) => one !== ask.includes("不會")).length === 1, "topple: just one of them");
+      return String(down.indexOf(!ask.includes("不會")));
+    }
+    if (kind === "ten") return String(10 - (board().match(/fill="#fff6ea"/g) || []).length);
+    if (kind === "code") {
+      const digits = p.all(".mt-life-board text").map((el) => Number(el.textContent));
+      const names = Object.values(lifeArt.kit.FILL);
+      const signs = [...board().matchAll(/fill="(#\w+)"/g)].map((m) => m[1]).filter((fill) => names.includes(fill));
+      const list = signs.slice(digits.length).map((one) => digits[signs.indexOf(one)]);
+      check(list.length === 3, "code: three signs");
+      return String(drawn().indexOf(card({ k: "code", list })));
+    }
+    if (kind === "spin") {
+      const piles = life.spinPiles().filter((pile) => pile.turns.some((cells) => boardIs({ key: "spin", type: "spin", cells })));
+      const found = drawn().map((one, i) => [one, i]).filter(([one]) => piles.some((pile) => pile.turns.some((cells) => card({ k: "spun", cells }) === one)));
+      check(piles.length && found.length === 1, "spin: just one is the same pile");
+      return String(found[0][1]);
+    }
     if (kind === "same") { const bare = (svg) => svg.replace(/translate\([^)]*\)/, ""); return String(drawn().findIndex((one) => bare(one) === bare(board()))); }
     if (kind === "shadow") return String(drawn().indexOf(board().match(/shadow\/([\w-]+)\.webp/)[1]));
     if (kind === "top") {
@@ -627,7 +670,8 @@ else (async () => {
     const f = await playRound(p);
     check(kinds.every((kind) => f.kinds.includes(kind)), `${name}: ${f.kinds.join(", ")}`);
     check(p.spoken.includes(`你好棒，${name}的題目做完了！`), `${name} has its own last line`);
-    if (name === "積木和拼圖") await trio("大小、一開始", ["sizes", "stage"]);
+    if (name === "積木和拼圖") await trio("大小、一開始、水", ["sizes", "stage", "water"]);
+    if (name === "動動腦") await trio("放一起、青蛙跳、球", ["basket", "hop", "boxes"]);
   }
   check(p.meta().mathNext === "count", "after all the kinds it starts again");
   const seen = new Set();
@@ -661,7 +705,8 @@ else (async () => {
   check([...new Set(less.kinds)].join() === "eat,minus" && [...less.counts].join() === "2", `減法: ${less.kinds.join(", ")}`);
   check(p.spoken.includes("你好棒，減法的題目做完了！") && p.meta().mathNext === "count", "減法 has its own last line, then it starts again");
   const hard = logic.HARD.map((idea) => idea.key);
-  check(hard.filter((kind) => seen.has(kind)).length >= 6, `the harder logic questions come at the harder levels too: ${[...seen].join(", ")}`);
+  // One a round, and the new kinds of 中等 and 困難 go first (that none is crowded out: tests/math-life.test.js).
+  check(hard.filter((kind) => seen.has(kind)).length >= 3, `the harder logic questions come at the harder levels too: ${[...seen].join(", ")}`);
   check((p.meta().mathRounds || []).length >= 5, "the rounds are scored for 自動");
   check(!unsized.size, `every picture of a question has a size of its own ${[...unsized].join(" | ")}`);
   const parent = p.doc.createElement("button");
@@ -669,7 +714,7 @@ else (async () => {
   p.doc.getElementById("app").appendChild(parent);
   p.tap(parent);
   p.click('[data-act="unit-cards"][data-id="math"]');
-  check(p.all(".mt-mini").length === 70 && !p.q('[data-screen="math"] [data-act="mt-open"]'), "家長: 10 number cards and 60 idea cards, no 開始");
+  check(p.all(".mt-mini").length === 78 && !p.q('[data-screen="math"] [data-act="mt-open"]'), "家長: 10 number cards and 68 idea cards, no 開始");
   for (const key of ["7", "long", "tall", "more", "nth", "next", "blocks", "gap", "turn", "pattern", "odd", "who", "view", "fill", "over", "fold", "grow", "weigh", "line", "sudo", "add", "addten", "sub", "subten"].concat(life.KEYS)) {
     p.click(`[data-act="mt-look"][data-key="${key}"]`);
     check(!!p.q(".mt-look") && !!p.q(key === "7" ? ".mt-look .en-num-pic" : ".mt-look .mt-still"), `card ${key} opens big`);

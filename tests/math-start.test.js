@@ -132,6 +132,90 @@ test("一開始和最後: the right one of its place, every picture of a story i
   assert.equal(places.size, Object.keys(start.STORIES).length * 4);
 });
 
+test("可以放一起: just one belongs there, and it is not in the basket yet", () => {
+  many("basket", (step) => {
+    const [, those, others] = start.THINGS_OF[step.kind];
+    assert.ok(step.inside.length === 3 && step.inside.every((one) => those[one] && one !== step.it));
+    assert.deepEqual(step.options.map((spec) => spec.pic).filter((one) => those[one]), [step.it], id(step));
+    assert.ok(others.every((one) => !those[one]));
+  });
+});
+
+test("哪一杯最多: one has the most (or the least) in it, to be seen at a glance", () => {
+  many("water", (step, level, teach) => {
+    const much = step.options.map(start.muchOf).sort((a, b) => a - b);
+    assert.equal(start.muchOf(right(step)), step.least ? much[0] : much[much.length - 1]);
+    much.slice(1).forEach((one, i) => assert.ok(one - much[i] >= 0.1, id(step)));
+    if (level === 1 || teach) assert.ok(!step.least);
+    assert.equal(new Set(step.options.map((spec) => spec.high)).size === 1, level === 3 && !teach);
+  });
+});
+
+test("青蛙跳: it lands on a pad that is there, each jump counted", () => {
+  many("hop", (step) => {
+    assert.equal(step.n, step.from + step.by * step.size);
+    assert.ok(step.from >= 1 && step.from <= step.pads && step.n >= 1 && step.n <= step.pads, id(step));
+    assert.ok(step.cards.map(Number).every((card) => card >= 1 && card <= step.pads && card !== step.from), id(step));
+    assert.equal(start.show(step).length, Math.abs(step.by));
+    assert.equal(show.last(step, { answer: start.answer(step), show: start.show(step), why: [] }).go, Math.abs(step.by));
+  });
+});
+
+test("球在哪裡: what is said leaves one box, and all of it is on the screen too", () => {
+  many("boxes", (step) => {
+    const said = start.prompt(step).join("");
+    if (step.teach) return;
+    const left = step.options.filter((spec) => !step.not.includes(spec.color) && (step.size === undefined || spec.size === step.size));
+    assert.deepEqual(left, [right(step)], id(step));
+    step.not.forEach((color) => assert.ok(said.includes(start.COLOR_NAMES[color]) && start.askText(step).includes(start.COLOR_NAMES[color])));
+    assert.ok(!said.includes(start.COLOR_NAMES[step.it]));
+  });
+});
+
+test("哪一疊會倒: by where the middle of what lies above is, and never a close call", () => {
+  assert.ok(start.falls([0, 0.3, 0.9]) && !start.falls([0, 0.2, 0.4]) && start.falls([0, 0.4, 0.8]));
+  many("topple", (step, level, teach) => {
+    step.options.forEach((spec, i) => {
+      const most = Math.max(...start.overhang(spec.x));
+      assert.equal(start.falls(spec.x) !== step.stand, String(i) === step.right, id(step));
+      assert.ok(most >= 0.08 || most <= -0.2, id(step));
+    });
+    if (step.stand) assert.ok(level === 3 && !teach);
+  }, 80);
+});
+
+test("裝滿十顆: always ten together", () => {
+  many("ten", (step, level, teach) => {
+    assert.equal(step.have + step.n, 10);
+    assert.equal(step.loose, level === 3 && !teach);
+    assert.equal(art.board(step).split('fill="#fff6ea"').length - 1, step.have);
+  });
+});
+
+test("密碼: the numbers of the three signs, in their order", () => {
+  many("code", (step) => {
+    assert.equal(new Set(step.digits).size, step.signs.length);
+    assert.deepEqual(right(step).list, step.lock.map((i) => step.digits[i]));
+  });
+});
+
+test("轉過來的積木: the same pile from another side, the others are other piles, no block hidden", () => {
+  const ways = new Set();
+  many("spin", (step) => {
+    const way = start.anyWay(step.cells);
+    ways.add(way);
+    step.options.forEach((spec, i) => { assert.equal(start.anyWay(spec.cells) === way, String(i) === step.right, id(step)); assert.equal(spec.cells.length, step.cells.length); assert.ok(start.seenAll(spec.cells)); });
+    assert.ok(step.by >= 1 && step.by <= 3 && start.seenAll(step.cells));
+    let cells = step.cells;
+    for (let i = 0; i < step.by; i += 1) cells = start.turnPile(cells);
+    assert.deepEqual(cells, right(step).cells);
+    // Turned to its end in the explanation, it looks as on the card.
+    const bare = (svg) => svg.match(/fill="#\w+"/g).sort().join();
+    assert.equal(bare(art.startTools.spun(step.cells, step.by, 100)), bare(art.startTools.spun(cells, 0, 100)));
+  }, 60);
+  assert.ok(ways.size >= 6);
+});
+
 test("no kind of card is drawn by two modules", () => {
   const hard = require("../js/logic-hard.js");
   const rng = seeded(9);
@@ -139,8 +223,8 @@ test("no kind of card is drawn by two modules", () => {
   assert.equal(new Set(art.KINDS).size, art.KINDS.length);
 });
 
-test("at 簡單 three (or two) of them make a round, and who has met all the others gets them next", () => {
-  const decks = [...new Set(start.START.map((idea) => idea.deck))];
+test("at 簡單 three of them make a round, and who has met all the others gets them next", () => {
+  const decks = [...new Set(start.START.filter((idea) => !idea.from).map((idea) => idea.deck))];
   decks.forEach((deck) => {
     const keys = start.START.filter((idea) => idea.deck === deck && !idea.from).map((idea) => idea.key);
     const round = math.makeRound(1, { deck }, seeded(3));

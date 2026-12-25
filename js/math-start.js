@@ -16,6 +16,14 @@
   //   lack    一人一個: how many are missing; 困難: two for each
   //   sizes   從小排到大: 困難 also from big to small, four of them
   //   stage   一開始和最後: the pictures of something that goes on; 困難: the second or third one
+  //   basket  可以放一起: which one is also a fruit; 困難: among other things to eat
+  //   water   哪一杯最多: 困難: as high in all, but the glasses are not as wide
+  //   hop     青蛙跳: along the numbers, also back; 困難: two at a time
+  //   boxes   球在哪裡: not in this one, not in that one; 困難: a big one, not the red one
+  //   topple  哪一疊會倒: a pile whose upper part hangs over       from 中等
+  //   ten     裝滿十顆: how many are missing to ten                from 中等
+  //   code    密碼: numbers for pictures                           from 中等
+  //   spin    轉過來的積木: the same pile from another side        困難
   // js/math-start-art.js draws them.
   const { choose } = logic;
   const { zh, pickOne, cardsOf } = base;
@@ -30,6 +38,14 @@
     { key: "lack", name: "少幾個", deck: "place" },
     { key: "sizes", name: "排大小", deck: "row" },
     { key: "stage", name: "一開始", deck: "row" },
+    { key: "water", name: "水最多", deck: "row" },
+    { key: "basket", name: "放一起", deck: "think" },
+    { key: "hop", name: "青蛙跳", deck: "think" },
+    { key: "boxes", name: "球在哪", deck: "think" },
+    { key: "topple", name: "會倒嗎", deck: "start", from: 2 },
+    { key: "ten", name: "裝滿十", deck: "start", from: 2 },
+    { key: "code", name: "密碼", deck: "start", from: 2 },
+    { key: "spin", name: "轉積木", deck: "start", from: 3 },
   ];
   const KEYS = IDEAS.map((idea) => idea.key);
   const { glow, lookAgain, countAgain } = base.LINES;
@@ -51,6 +67,28 @@
     sizesRight: "一個比一個大。",
     sizesDownRight: "一個比一個小。",
     stageShow: "你看，一張一張看。",
+    moreAsk: "哪一杯的水比較多？",
+    moreRight: "倒出來比一比，這杯比較多。",
+    mostAsk: "哪一杯的水最多？",
+    leastAsk: "哪一杯的水最少？",
+    mostRight: "倒出來比一比，這杯最多。",
+    leastRight: "倒出來比一比，這杯最少。",
+    hopShow: "你看，跳一下，就到下一號。",
+    boxesShow: "你看，沒有球的，先打叉。",
+    toppleShow: "你看，上面歪出去太多，就會倒下來。",
+    toppleAsk: "哪一疊積木會倒下來？",
+    standAsk: "哪一疊積木不會倒下來？",
+    toppleRight: "上面歪出去太多，會倒下來。",
+    standRight: "這一疊站得很穩。",
+    tenShow: "你看，一盒可以裝十顆。",
+    tenAsk: "一盒裝十顆蛋，還要放幾顆才會滿？",
+    tenLooseAsk: "把這些蛋放進盒子裡，還少幾顆才會滿？",
+    codeShow: "你看，每個圖都有一個數字。",
+    codeAsk: "把下面的三個圖換成數字，是哪一個？",
+    codeRight: "換成數字，就是這個。",
+    spinShow: "你看，積木慢慢轉過來。",
+    spinAsk: "把積木轉一轉，會變成哪一個？",
+    spinRight: "轉過來，就是這個樣子。",
   };
 
   // ---------- 放進哪個洞 ----------
@@ -241,8 +279,195 @@
     return choose(m, { type: "stage", key: "stage", story, ask, all, note: name }, card(it), all.filter((n) => n !== it).map(card));
   }
 
+  // ---------- 可以放一起 ----------
+  // What they are, those that are, and others to eat (to ride in …) that are not, for 困難.
+  const KINDS = {
+    fruit: ["水果", { apple: "蘋果", banana: "香蕉", grapes: "葡萄", watermelon: "西瓜", strawberry: "草莓", pineapple: "鳳梨", peach: "桃子" }, ["bread", "milk", "cake", "carrot", "cabbage"]],
+    green: ["蔬菜", { carrot: "紅蘿蔔", eggplant: "茄子", cabbage: "高麗菜", cucumber: "小黃瓜", spinach: "菠菜", onion: "洋蔥" }, ["bread", "milk", "cake", "apple", "strawberry"]],
+    car: ["車子", { car: "汽車", bus: "公車", taxi: "計程車", truck: "卡車", "fire-truck": "消防車", ambulance: "救護車" }, ["plane", "ship", "helicopter"]],
+    wings: ["會飛的動物", { bird: "小鳥", butterfly: "蝴蝶", bee: "蜜蜂", dragonfly: "蜻蜓", swallow: "燕子" }, ["octopus", "crab", "cat", "elephant"]],
+    sea: ["海裡的動物", { octopus: "章魚", whale: "鯨魚", shark: "鯊魚", shrimp: "蝦子", jellyfish: "水母", dolphin: "海豚" }, ["butterfly", "cat", "elephant", "bee"]],
+    wear: ["衣服", { coat: "外套", pants: "褲子", skirt: "裙子", shirt: "上衣", sweater: "毛衣", dress: "洋裝" }, ["umbrella", "bed", "book", "cup"]],
+    music: ["樂器", { drum: "鼓", guitar: "吉他", piano: "鋼琴", flute: "笛子", violin: "小提琴", trumpet: "喇叭" }, ["ball", "book", "umbrella", "chair"]],
+  };
+  const KIND_NAMES = Object.keys(KINDS);
+  const kindAsk = (kind) => `這些都是${KINDS[kind][0]}，還有哪一個也是${KINDS[kind][0]}？`;
+  const kindLine = (kind, name) => `${KINDS[kind][1][name]}也是${KINDS[kind][0]}。`;
+  // Far from each other: never a carrot beside the fruit at 簡單.
+  const FAR = { fruit: ["car", "music", "wear"], green: ["car", "music", "wear"], car: ["fruit", "wear", "sea"], wings: ["fruit", "car", "wear"], sea: ["fruit", "car", "music"], wear: ["fruit", "car", "sea"], music: ["fruit", "wear", "wings"] };
+  function makeBasket(m, level, teach) {
+    const { row: kind, name } = teach ? { row: "fruit", name: "basket:fruit" } : pickOne(m, KIND_NAMES, (one) => `basket:${one}`);
+    const all = teach ? ["apple", "banana", "grapes", "watermelon"] : m.shuffle(Object.keys(KINDS[kind][1])).slice(0, 4);
+    const far = teach ? ["shoes"] : m.shuffle(FAR[kind]).map((other) => m.shuffle(Object.keys(KINDS[other][1]))[0]);
+    const near = m.shuffle(KINDS[kind][2]);
+    const others = (teach ? far : level.id === 3 ? near.concat(far) : level.id === 2 ? [near[0]].concat(far) : far).slice(0, (teach ? 2 : level.cards) - 1);
+    return choose(m, { type: "basket", key: "basket", kind, inside: all.slice(0, 3), it: all[3], note: name }, logic.pic(all[3]), others.map((one) => logic.pic(one)));
+  }
+
+  // ---------- 哪一杯最多 ----------
+  // wide: of the glass, high: of the water (both 0 to 1), so there is wide × high in it.
+  const muchOf = ({ wide, high }) => wide * high;
+  function makeWater(m, level, teach) {
+    const n = teach ? 2 : level.cards;
+    const least = !teach && level.id > 1 && m.rand() < 0.5;
+    // 困難: as high in all of them, the glasses differ.
+    const same = level.id === 3 && !teach;
+    const high = m.int(55, 75) / 100;
+    const levels = n === 2 ? [0.32, 0.8] : [0.25, 0.53, 0.84];
+    const all = same ? [0.4, 0.6, 0.8, 1].map((wide) => ({ k: "jar", wide, high })) : levels.map((one) => ({ k: "jar", wide: 0.7, high: one - m.int(0, 5) / 100 }));
+    const it = all[least ? 0 : n - 1];
+    return choose(m, { type: "water", key: "water", least, same, note: `water:${same ? "wide" : "high"}${least ? "-least" : ""}` }, it, all.filter((one) => one !== it));
+  }
+
+  // ---------- 青蛙跳 ----------
+  const PADS = { 1: 5, 2: 10, 3: 10 };
+  const hopAsk = (by, size) => (size > 1 ? `青蛙一次跳兩格，跳${zhOf(by)}下，會跳到幾號？` : `青蛙往${by > 0 ? "前" : "後"}跳${zhOf(Math.abs(by))}下，會跳到幾號？`);
+  const landLine = (n) => `跳到${zh(n)}號。`;
+  // [from, jumps (back: less than 0), how far each]
+  const HOPS = { 1: [], 2: [], 3: [] };
+  [1, 2].forEach((id) => { for (let from = 1; from <= PADS[id]; from += 1) (id === 1 ? [1, 2, 3] : [2, 3, 4, -2, -3, -4]).forEach((by) => { if (from + by >= 1 && from + by <= PADS[id]) HOPS[id].push([from, by, 1]); }); });
+  for (let from = 1; from <= 6; from += 1) [2, 3, 4].forEach((by) => { if (from + 2 * by <= PADS[3]) HOPS[3].push([from, by, 2]); });
+  function makeHop(m, level, teach) {
+    const { row: [from, by, size], name } = teach ? { row: [2, 2, 1], name: "hop:2-2-1" } : pickOne(m, HOPS[level.id], (one) => `hop:${one.join("-")}`);
+    const n = from + by * size;
+    const pads = PADS[teach ? 1 : level.id];
+    // Who counts the pad it sits on lands one too early; who jumps one by one, or takes the number that was said.
+    const near = (size > 1 ? [from + by, n - 1, n + 1, n - 2] : [n - Math.sign(by), Math.abs(by), n + Math.sign(by)]).filter((one) => one >= 1 && one <= pads && one !== n && one !== from);
+    const rest = m.shuffle(Array.from({ length: pads }, (_, i) => i + 1).filter((one) => one !== from && one !== n));
+    return { type: "hop", key: "hop", from, by, size, pads, n, note: name, right: String(n), cards: cardsOf(m, n, teach ? [5] : near.concat(rest), teach ? 2 : level.cards) };
+  }
+
+  // ---------- 球在哪裡 ----------
+  const TINTS = Object.keys(base.COLOR_NAMES);
+  const tint = (color) => base.COLOR_NAMES[color];
+  const notAsk = (list) => `球不在${tint(list[0])}盒子裡，${list[1] ? `也不在${tint(list[1])}盒子裡，` : ""}球在哪裡？`;
+  const sizeAsk = (size, color) => `球在${size ? "大" : "小"}盒子裡，不是${tint(color)}的，是哪一個？`;
+  const ballLine = (color, size) => `球在${tint(color)}的${size === undefined ? "" : size ? "大" : "小"}盒子裡。`;
+  function makeBoxes(m, level, teach) {
+    const colors = m.shuffle(TINTS);
+    const card = (color, size) => (size === undefined ? { k: "gift", color } : { k: "gift", color, size });
+    if (level.id === 3 && !teach) {
+      const size = m.int(0, 1);
+      const [it, not] = colors;
+      return choose(m, { type: "boxes", key: "boxes", it, not: [not], size, note: `boxes:${it}-${size}` }, card(it, size), [card(not, size), card(it, 1 - size), card(not, 1 - size)]);
+    }
+    const n = teach ? 2 : level.cards;
+    const it = colors[0];
+    // In the order in which they are said everywhere.
+    const not = TINTS.filter((color) => colors.slice(1, n).includes(color));
+    return choose(m, { type: "boxes", key: "boxes", it, not, note: `boxes:${it}` }, card(it), not.map((color) => card(color)));
+  }
+
+  // ---------- 哪一疊會倒 ----------
+  // A pile of blocks as wide as 1, x: how far the middle of each is to the right, from the lowest up.
+  // How far the middle of all that lies on a block is beyond its edge: more than 0, and it falls there.
+  const overhang = (x) => x.slice(0, -1).map((one, i) => { const above = x.slice(i + 1); return Math.abs(above.reduce((sum, v) => sum + v, 0) / above.length - one) - 0.5; });
+  const falls = (x) => Math.max(...overhang(x)) > 0;
+  function growPile(m, n, fall) {
+    for (;;) {
+      const x = [0];
+      while (x.length < n) x.push(Math.round((x[x.length - 1] + m.int(-8, 8) / 10) * 100) / 100);
+      const most = Math.max(...overhang(x));
+      const wide = Math.max(...x) - Math.min(...x);
+      // To be seen at a glance: far beyond the edge, or well on it.
+      if (fall ? most >= 0.14 && most <= 0.3 && wide <= 1 : most <= -0.25 && wide <= 0.35) return x;
+    }
+  }
+  function makeTopple(m, level, teach) {
+    const stand = level.id === 3 && !teach && m.rand() < 0.5;
+    const n = teach ? 3 : level.id + 1;
+    const wanted = teach ? [0, -0.1, 0.6] : growPile(m, n, !stand);
+    const others = [];
+    while (others.length < (teach ? 2 : level.cards) - 1) {
+      const x = teach ? [0, 0.1, 0] : growPile(m, n, stand);
+      if (!others.some((one) => one.every((v, i) => Math.abs(v - x[i]) < 0.15))) others.push(x);
+    }
+    const card = (x) => ({ k: "pile", x });
+    return choose(m, { type: "topple", key: "topple", stand, note: `topple:${stand ? "stand" : "fall"}` }, card(wanted), others.map(card));
+  }
+
+  // ---------- 裝滿十顆 ----------
+  const fillLine = (n) => `再放${zhOf(n)}顆，剛好十顆。`;
+  function makeTen(m, level, teach) {
+    const { row: n, name } = teach ? { row: 2, name: "ten:2" } : pickOne(m, level.id === 3 ? [2, 3, 4, 5, 6, 7] : [1, 2, 3, 4, 5, 6], (one) => `ten:${one}`);
+    // 困難: the eggs are not in the box yet.
+    const step = { type: "ten", key: "ten", n, have: 10 - n, loose: level.id === 3 && !teach, note: name, right: String(n) };
+    return Object.assign(step, { cards: cardsOf(m, n, teach ? [5] : [10 - n].concat(m.shuffle([n + 1, n - 1])), teach ? 2 : level.cards) });
+  }
+
+  // ---------- 密碼 ----------
+  const SIGNS = ["star", "moon", "heart", "drop"];
+  function makeCode(m, level, teach) {
+    const signs = m.shuffle(SIGNS).slice(0, level.id === 3 && !teach ? 4 : 3);
+    const digits = m.shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, signs.length);
+    // The signs of the lock, by their place in the table; never just as in the table.
+    let lock;
+    do lock = m.shuffle(signs.map((_, i) => i)).slice(0, 3); while (lock.every((one, i) => !i || one > lock[i - 1]));
+    const code = lock.map((i) => digits[i]);
+    const [a, b, c] = code;
+    // The same numbers in another order; 困難 also with the one that is not there.
+    const spare = digits.find((_, i) => !lock.includes(i));
+    const others = (spare ? [[a, b, spare], [a, spare, c], [spare, b, c]] : []).concat([[a, c, b], [b, a, c], [c, b, a]]);
+    const card = (list) => ({ k: "code", list });
+    return choose(m, { type: "code", key: "code", signs, digits, lock, note: `code:${signs[lock[0]]}` }, card(code), m.shuffle(others).slice(0, (teach ? 2 : level.cards) - 1).map(card));
+  }
+
+  // ---------- 轉過來的積木 ----------
+  // Piles of 4 or 5 blocks on 3 by 2 squares, 0 to 3 high, in one piece. views: the sides from which every block is seen.
+  const turnPile = (cells) => { const out = cells.map(([x, y, z]) => [-y, x, z]); const [left, top] = [0, 1].map((k) => Math.min(...out.map((cell) => cell[k]))); return out.map(([x, y, z]) => [x - left, y - top, z]).sort((a, b) => a[2] - b[2] || a[0] - b[0] || a[1] - b[1]); };
+  const pileName = (cells) => cells.map((cell) => cell.join("")).join(" ");
+  // The same however it is turned, laid down or mirrored.
+  function anyWay(cells) {
+    let best = "";
+    [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]].forEach((axes) => {
+      for (let flip = 0; flip < 8; flip += 1) {
+        const out = cells.map((cell) => axes.map((axis, k) => (flip & (1 << k) ? -cell[axis] : cell[axis])));
+        const low = [0, 1, 2].map((k) => Math.min(...out.map((cell) => cell[k])));
+        const name = out.map((cell) => cell.map((v, k) => v - low[k]).join("")).sort().join(" ");
+        if (!best || name < best) best = name;
+      }
+    });
+    return best;
+  }
+  // Easy to see from the corner: no block stands right before another one or half before it, and each shows a side.
+  const seenAll = (cells) => { const has = new Set(cells.map(String)); return cells.every(([x, y, z]) => ![[1, 1, 0], [1, 1, 1], [2, 2, 2]].some(([a, b, c]) => has.has(String([x + a, y + b, z + c]))) && [[1, 0, 0], [0, 1, 0], [0, 0, 1]].some(([a, b, c]) => !has.has(String([x + a, y + b, z + c])))); };
+  let spins = null;
+  function spinPiles() {
+    if (spins) return spins;
+    const seen = new Set();
+    spins = [];
+    for (let code = 0; code < 4 ** 6; code += 1) {
+      const heights = Array.from({ length: 6 }, (_, i) => Math.floor(code / 4 ** i) % 4);
+      const cells = heights.flatMap((h, i) => Array.from({ length: h }, (_, z) => [i % 3, Math.floor(i / 3), z]));
+      if (cells.length < 4 || cells.length > 5 || Math.max(...heights) < 2 || !cells.some((cell) => cell[0] === 0) || !cells.some((cell) => cell[1] === 0)) continue;
+      const has = new Set(cells.map(String));
+      const todo = [cells[0]];
+      const met = new Set([String(cells[0])]);
+      while (todo.length) { const [x, y, z] = todo.pop(); [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].forEach(([a, b, c]) => { const next = String([x + a, y + b, z + c]); if (has.has(next) && !met.has(next)) { met.add(next); todo.push([x + a, y + b, z + c]); } }); }
+      if (met.size < cells.length) continue;
+      const turns = [turnPile(turnPile(turnPile(turnPile(cells))))];
+      while (turns.length < 4) turns.push(turnPile(turns[turns.length - 1]));
+      const views = [0, 1, 2, 3].filter((k) => seenAll(turns[k]));
+      // Another picture from every side, and not there yet.
+      if (new Set(turns.map(pileName)).size < 4 || views.length < 2 || turns.some((one) => seen.has(pileName(one)))) continue;
+      seen.add(pileName(turns[0]));
+      spins.push({ turns, views, n: cells.length, way: anyWay(cells) });
+    }
+    return spins;
+  }
+  function makeSpin(m, level, teach) {
+    // Of 4 blocks there are only two such piles that differ however they are turned.
+    const all = spinPiles().filter((one) => teach || one.n === 5);
+    const it = all[m.int(0, all.length - 1)];
+    const [from, to] = m.shuffle(it.views);
+    const card = (cells) => ({ k: "spun", cells });
+    const others = [];
+    m.shuffle(all.filter((one) => one.n === it.n)).forEach((one) => { if (others.length < (teach ? 2 : level.cards) - 1 && one.way !== it.way && !others.some((other) => other.way === one.way)) others.push(one); });
+    return choose(m, { type: "spin", key: "spin", cells: it.turns[from], by: (to - from + 4) % 4, note: "spin" }, card(it.turns[to]), others.map((one) => card(one.turns[m.shuffle(one.views)[0]])));
+  }
+
   // ---------- all kinds ----------
-  const MAKERS = { hole: makeHole, rest: makeRest, hide: makeHide, fence: makeFence, floor: makeFloor, lack: makeLack, sizes: makeSizes, stage: makeStage };
+  const MAKERS = { hole: makeHole, rest: makeRest, hide: makeHide, fence: makeFence, floor: makeFloor, lack: makeLack, sizes: makeSizes, stage: makeStage, basket: makeBasket, water: makeWater, hop: makeHop, boxes: makeBoxes, topple: makeTopple, ten: makeTen, code: makeCode, spin: makeSpin };
   function make(key, m, level, teach, which) {
     if (!MAKERS[key]) return base.make(key, m, level, teach, which);
     const step = MAKERS[key](m, level, teach);
@@ -259,6 +484,14 @@
       case "lack": return [mealAsk(MEALS[step.at], step.each)];
       case "sizes": return [step.down ? LINES.sizesDownAsk : LINES.sizesAsk];
       case "stage": return [stageAsk(step.story, step.ask)];
+      case "basket": return [kindAsk(step.kind)];
+      case "water": return [step.options.length < 3 ? LINES.moreAsk : step.least ? LINES.leastAsk : LINES.mostAsk];
+      case "hop": return [hopAsk(step.by, step.size)];
+      case "boxes": return [step.size === undefined ? notAsk(step.not) : sizeAsk(step.size, step.not[0])];
+      case "topple": return [step.stand ? LINES.standAsk : LINES.toppleAsk];
+      case "ten": return [step.loose ? LINES.tenLooseAsk : LINES.tenAsk];
+      case "code": return [LINES.codeAsk];
+      case "spin": return [LINES.spinAsk];
       default: return base.ask(step);
     }
   }
@@ -267,9 +500,15 @@
     if (step.key === "hole") return "剛好放得進哪一個洞？";
     if (step.key === "lack") { const [who, , cl] = MEALS[step.at]; return `每${EATERS[who][1]}${zhOf(step.each)}${cl}，還少幾${cl}？`; }
     if (step.key === "stage") return stageAsk(step.story, step.ask, true);
+    if (step.key === "basket") return `哪一個也是${KINDS[step.kind][0]}？`;
+    if (step.key === "hop") return step.size > 1 ? `一次兩格，跳${zhOf(step.by)}下到幾號？` : `往${step.by > 0 ? "前" : "後"}跳${zhOf(Math.abs(step.by))}下，會到幾號？`;
+    if (step.key === "boxes") return step.size !== undefined ? `${step.size ? "大" : "小"}的，不是${tint(step.not[0])}，是哪一個？` : step.not.length > 1 ? `不在${step.not.map(tint).join("和")}裡，在哪裡？` : `不在${tint(step.not[0])}裡，球在哪裡？`;
+    if (step.key === "ten") return step.loose ? "放進去，還少幾顆才會滿？" : "還要放幾顆才會滿？";
+    if (step.key === "code") return "把圖換成數字，是哪一個？";
+    if (step.key === "spin") return "轉一轉，會變成哪一個？";
     return MAKERS[step.key] ? ask(step)[0] : base.askText(step);
   }
-  const SHOW = { hole: LINES.holeShow, rest: LINES.restShow, hide: LINES.hideShow, fence: LINES.fenceShow, floor: LINES.floorShow, lack: LINES.lackShow, stage: LINES.stageShow };
+  const SHOW = { hole: LINES.holeShow, rest: LINES.restShow, hide: LINES.hideShow, fence: LINES.fenceShow, floor: LINES.floorShow, lack: LINES.lackShow, stage: LINES.stageShow, hop: LINES.hopShow, boxes: LINES.boxesShow, topple: LINES.toppleShow, ten: LINES.tenShow, code: LINES.codeShow, spin: LINES.spinShow };
   function prompt(step) {
     if (!MAKERS[step.key]) return base.prompt(step);
     return step.teach ? (SHOW[step.key] ? [SHOW[step.key]] : []).concat(answer(step), glow) : ask(step);
@@ -284,6 +523,14 @@
       case "lack": return [lackLine(MEALS[step.at][2], step.n)];
       case "sizes": return [step.down ? LINES.sizesDownRight : LINES.sizesRight];
       case "stage": return [STAGE_RIGHT[step.ask]];
+      case "basket": return [kindLine(step.kind, step.it)];
+      case "water": return [step.options.length < 3 ? LINES.moreRight : step.least ? LINES.leastRight : LINES.mostRight];
+      case "hop": return [landLine(step.n)];
+      case "boxes": return [ballLine(step.it, step.size)];
+      case "topple": return [step.stand ? LINES.standRight : LINES.toppleRight];
+      case "ten": return [fillLine(step.n)];
+      case "code": return [LINES.codeRight];
+      case "spin": return [LINES.spinRight];
       default: return base.answer(step);
     }
   }
@@ -291,7 +538,9 @@
   // What is counted aloud in the explanation.
   function show(step) {
     if (step.key === "floor") return Array.from({ length: step.from ? Math.abs(step.by) + 1 : step.n }, (_, i) => floorName(step.from ? step.from + i * Math.sign(step.by) : i + 1));
-    if (step.key === "lack") return Array.from({ length: step.n }, (_, i) => zh(i + 1));
+    if (["lack", "ten"].includes(step.key)) return Array.from({ length: step.n }, (_, i) => zh(i + 1));
+    if (step.key === "hop") return Array.from({ length: Math.abs(step.by) }, (_, i) => zh(i + 1));
+    if (step.key === "code") return step.lock.map((i) => zh(step.digits[i]));
     return MAKERS[step.key] ? [] : base.show(step);
   }
 
@@ -304,13 +553,22 @@
     WAYS.forEach(([from, by]) => out.push(wayAsk(from, by)));
     MEALS.forEach((row) => { out.push(mealAsk(row, 1), mealAsk(row, 2)); [1, 2, 3, 4].forEach((n) => out.push(lackLine(row[2], n), zh(n))); });
     Object.keys(STORIES).forEach((story) => Object.keys(PLACES).forEach((place) => out.push(stageAsk(story, place))));
+    KIND_NAMES.forEach((kind) => { out.push(kindAsk(kind)); Object.keys(KINDS[kind][1]).forEach((name) => out.push(kindLine(kind, name))); });
+    Object.values(HOPS).flat().forEach(([from, by, size]) => out.push(hopAsk(by, size), landLine(from + by * size)));
+    TINTS.forEach((color) => {
+      out.push(notAsk([color]), ballLine(color), ballLine(color, 0), ballLine(color, 1), sizeAsk(0, color), sizeAsk(1, color));
+      TINTS.forEach((other) => { if (TINTS.indexOf(other) > TINTS.indexOf(color)) out.push(notAsk([color, other])); });
+    });
+    for (let n = 1; n <= 9; n += 1) out.push(zh(n));
+    for (let n = 1; n <= 7; n += 1) out.push(fillLine(n));
     return Array.from(new Set(out.filter((line) => line !== floorAsk(1))));
   }
-  const pics = () => Array.from(new Set(base.pics().concat(WHOLE_NAMES, HIDER_NAMES, PET_NAMES, MEALS.flatMap((row) => row.slice(0, 2)), ROW_PICS)));
+  const pics = () => Array.from(new Set(base.pics().concat(WHOLE_NAMES, HIDER_NAMES, PET_NAMES, MEALS.flatMap((row) => row.slice(0, 2)), ROW_PICS, KIND_NAMES.flatMap((kind) => Object.keys(KINDS[kind][1]).concat(KINDS[kind][2])), ["frog", "shoes", "ball"])));
 
   return Object.assign({}, base, {
     START: IDEAS, IDEAS: base.IDEAS.concat(IDEAS), KEYS: base.KEYS.concat(KEYS), START_KEYS: KEYS, START_LINES: LINES,
     BLOCKS, BLOCK_NAMES, WHOLES, HIDERS, PETS, YARDS, beside, FLOOR_WAYS: WAYS, HIGHEST, MEALS, ROW_PICS, ROW_SIZES: SIZES, STORIES, STORY_PLACES: PLACES,
+    THINGS_OF: KINDS, muchOf, HOPS, overhang, falls, turnPile, anyWay, seenAll, spinPiles,
     make, ask, askText, prompt, answer, miss, show, lines, pics,
   });
 });

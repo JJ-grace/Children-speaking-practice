@@ -61,7 +61,7 @@ test("簡單 adds things to 5, 中等 things and numbers to 10, 困難 the numbe
 test("加法 is one of the kinds that take turns at 簡單, and two of eight questions at 中等 and 困難", () => {
   const first = math.makeRound(1, { deck: "add" }, seeded(1));
   assert.deepEqual(first.steps.map((step) => step.type), ["join", "sum", "sum", "join", "sum", "sum", "sum"]);
-  assert.equal(math.nextDeck("reason"), "add");
+  assert.equal(math.nextDeck("think"), "add");
   assert.equal(math.nextDeck("add"), "count");
   [2, 3].forEach((level) => rounds(level, { met: math.KEYS, known: [] }).forEach((round) => {
     assert.equal(round.steps.length, 8);
