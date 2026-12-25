@@ -59,8 +59,11 @@
     isLight: "它翹起來了，比較輕喔。",
     isHeavy: "它往下了，比較重喔。",
     lineRight: "排好了！",
-    sudoShow: "你看，同一排，沒有兩個一樣的。",
-    sudoAsk: "同一排，不能有兩個一樣的。問號要放哪一個？",
+    // TY's words, 2026-12-25: 「圖案數獨的說明 要用橫的這排圖案不能重複出現」.
+    sudoRow: "橫的這排，圖案不能重複出現。",
+    sudoCol: "直的這排，圖案不能重複出現。",
+    sudoShow: "橫的這排，圖案不能重複出現。直的這排，圖案也不能重複出現。",
+    sudoAsk: "橫的這排，圖案不能重複出現。直的這排，圖案也不能重複出現。問號要放哪一個？",
     // On the screen, and after a wrong tap.
     sudoShort: "問號要放哪一個？",
     turnedOver: "這一個翻過來了，不是用轉的。",
@@ -76,8 +79,7 @@
   // Whole sentences, each one recorded, never glued together.
   const PIC_LIST = base.PATTERN_PICS;
   const inOrder = (names) => names.slice().sort((a, b) => PIC_LIST.indexOf(a) - PIC_LIST.indexOf(b));
-  const hasLine = (side, names) => `${side === "row" ? "橫的" : "直的"}這排，有${inOrder(names).map((name) => base.PIC_NAMES[name]).join("和")}。`;
-  const thereLine = (side, name) => `${side === "row" ? "橫的" : "直的"}這排，已經有${base.PIC_NAMES[name]}了。`;
+  const hasLine = (side, names) => `${side === "row" ? "橫的" : "直的"}這排，已經有${inOrder(names).map((name) => base.PIC_NAMES[name]).join("和")}。`;
   const leftLine = (name) => `只剩下${base.PIC_NAMES[name]}，所以放${base.PIC_NAMES[name]}。`;
   // The pictures in the row (or the column) of the gap.
   const beside = (step, side) => step.cells.filter((cell, i) => cell && i !== step.at && (side === "row" ? Math.floor(i / step.size) === Math.floor(step.at / step.size) : i % step.size === step.at % step.size)).map((cell) => cell.pic);
@@ -86,7 +88,7 @@
     if (step.key !== "sudo" || String(value) === step.right || !step.options[Number(value)]) return null;
     const { pic: name } = step.options[Number(value)];
     const side = beside(step, "row").includes(name) ? "row" : "col";
-    return { side, pick: Number(value), line: thereLine(side, name) };
+    return { side, pick: Number(value), line: side === "row" ? LINES.sudoRow : LINES.sudoCol };
   }
   const lookAgain = base.LINES.lookAgain;
   const sum = (heights) => heights.reduce((all, row) => all + row.reduce((a, b) => a + b, 0), 0);
@@ -401,7 +403,7 @@
     for (let n = 1; n <= 7; n += 1) out.push(missingLine(n));
     PIC_LIST.forEach((a, i) => {
       out.push(leftLine(a));
-      ["row", "col"].forEach((side) => out.push(thereLine(side, a), ...PIC_LIST.slice(i + 1).map((b) => hasLine(side, [a, b]))));
+      ["row", "col"].forEach((side) => out.push(...PIC_LIST.slice(i + 1).map((b) => hasLine(side, [a, b]))));
     });
     NAMES.forEach((a) => {
       out.push(clueLine({ is: "first", a }), clueLine({ is: "last", a }));
@@ -411,7 +413,7 @@
   }
 
   return Object.assign({}, base, {
-    clash, hasLine, thereLine, leftLine, beside,
+    clash, hasLine, leftLine, beside,
     HARD: IDEAS, IDEAS: base.IDEAS.concat(IDEAS), KEYS: base.KEYS.concat(KEYS), HARD_LINES: LINES, LINE_ASK,
     make, ask, prompt, answer, miss, show, why, lines, pics: () => Array.from(new Set(base.pics().concat(NAMES))),
     lineClue: clueLine, orders, holds, flipped, makeMirror, makeTwoRules,

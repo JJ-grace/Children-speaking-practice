@@ -65,7 +65,7 @@ test("缺一塊 and 都不一樣: the row, then the column, leave only the right
         const scenes = show.movie(step, Object.assign(says(step), { clash }), true);
         assert.deepEqual([scenes[1].set.pick, scenes[1].say], [i, [clash.line]]);
         assert.ok(show.wrongIn(step, clash.side === "row" ? show.rowOf : show.colOf).includes(i));
-        assert.deepEqual(scenes.slice(2).map((scene) => scene.say), show.movie(step, says(step), false).slice(1).map((scene) => scene.say));
+        assert.deepEqual(scenes.slice(2).map((scene) => scene.say), show.movie(step, says(step), false).slice(2).map((scene) => scene.say));
       });
       return;
     }

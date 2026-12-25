@@ -87,7 +87,8 @@
     { set: { row: false, col: true, out: together(wrongIn(step, rowOf), wrongIn(step, colOf)) }, ms: 800, say: says.why.slice(1).filter(Boolean) },
     { set: { col: false, in: true }, ms: 400, say: says.answer },
   ];
-  // 都不一樣. After a wrong tap first the two that would be alike: the one tapped stands in the gap, and
+  // 都不一樣. The rule first, once. After a wrong tap it is shown on the two that would be alike: the one
+  // tapped stands in the gap, and
   // the same one in its row (or column) shines. Then what the row has already, and those cards are
   // out (the tapped one is out from the start); the column too when the row leaves more than one; the one that is left goes in.
   const noTwo = (step, says) => {
@@ -97,7 +98,7 @@
     return [
       { set: { row: false, col: false, out: [], left: false, in: false, pick: null, twin: "" }, ms: 150 },
     ].concat(
-      clash ? { set: { pick: clash.pick, twin: clash.side, row: clash.side === "row", col: clash.side === "col" }, ms: 900, say: [clash.line] } : [],
+      clash ? { set: { pick: clash.pick, twin: clash.side, row: clash.side === "row", col: clash.side === "col" }, ms: 900, say: [clash.line] } : { set: { row: true }, ms: 900, say: [logic.HARD_LINES.sudoRow] },
       { set: { pick: null, twin: "", row: true, col: false, out: rowOut }, ms: 900, say: [row] },
       col ? { set: { row: false, col: true, out: together(rowOut, wrongIn(step, colOf)) }, ms: 900, say: [col] } : [],
       // It shines among the cards while 「只剩下糖果」 is said, then goes into the gap.
@@ -233,7 +234,7 @@
   // After the last one both keep a soft ground. js/app.js mtLight.
   function lights(step) {
     if (step.type === "sudo") {
-      return step.teach ? [{ at: 1100, row: true }, { at: 1650, col: true }, { at: 2500 }] : [{ at: 150, row: true }, { at: 1400, col: true }, { at: 2650 }];
+      return step.teach ? [{ at: 150, row: true }, { at: 3650, col: true }, { at: 6950 }] : [{ at: 150, row: true }, { at: 3650, col: true }, { at: 6950 }];
     }
     if (step.type === "gap") return [{ at: 150, row: true }, { at: 700, col: true }, { at: 1400 }];
     return [];
