@@ -73,6 +73,9 @@
   const bareFish = (x, y, s, dry) => at(x, y, s, `<path d="M-30 0 Q0 -26 28 0 L46 -14 V14 L28 0 Q0 26 -30 0Z" fill="${dry ? "#d9b98a" : "#f6a96b"}" ${pen(2.6)}/>${dry ? `<path d="M-19 6 l6 5 M-19 11 l6 -5" ${pen(2)}/>` : eye(-17, -3)}${dry ? [[-6, -8], [4, 2], [-4, 8], [14, -5], [12, 8]].map(([a, b]) => `<rect x="${a}" y="${b}" width="4" height="4" fill="#fff" stroke="#b9a48f" stroke-width="1"/>`).join("") : `<path d="M-4 -8 q6 8 0 16 M8 -6 q5 6 0 12" stroke="#e08a4a" stroke-width="2.200" fill="none"/>`}`);
   const hung = (x, y, s) => at(x, y, s, `<path d="M-50 -30 H50" stroke="${LINE}" stroke-width="7" stroke-linecap="round"/><path d="M-50 -30 H50" stroke="${WOOD}" stroke-width="3" stroke-linecap="round"/>${[-24, 24].map((a) => `<path d="M${a} -30 V-14" ${pen(2)}/>${at(a, 18, 0.72, bareFish(0, 0, 1, true), 90)}`).join("")}`);
   // A stick in the ground on a round of stone, and where its shadow falls (0: left, 1: middle, 2: right).
+  // Without the paper that the picture of the word has: the question is about a time before paper.
+  const brushAndInk = (x, y, s) => at(x, y, s, `<rect x="-52" y="4" width="58" height="38" rx="7" fill="#5f6678" ${pen(2.8)}/><ellipse cx="-23" cy="23" rx="20" ry="12" fill="#2d2a2e" ${pen(2.4)}/><ellipse cx="-30" cy="19" rx="6" ry="2.600" fill="#8b8b8b"/>`) + at(x + 24 * s, y - 2 * s, s, `<rect x="-6" y="-56" width="12" height="60" rx="5" fill="#e9c987" ${pen(2.6)}/><path d="M-6 -36 H6 M-6 -16 H6" ${pen(1.800)}/><rect x="-9" y="2" width="18" height="11" rx="3" fill="#c79a5b" ${pen(2.4)}/><path d="M-9 13 H9 Q13 26 0 46 Q-13 26 -9 13Z" fill="#fff6e6" ${pen(2.4)}/><path d="M-10 25 Q0 19 10 25 Q8 35 0 46 Q-8 35 -10 25Z" fill="#2d2a2e"/>`, 24);
+  // The shadow falls away from the sun, long when the sun is low and short when it is high.
   const stickDial = (x, y, s, when) => at(x, y, s, `<ellipse cx="0" cy="20" rx="46" ry="19" fill="#d5d9df" ${pen(2.8)}/>${[[-36, 20], [-22, 32], [0, 36], [22, 32], [36, 20]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="2.600" fill="#7d8794"/>`).join("")}<path d="M0 20 L${[-33, 0, 33][when]} ${[21, 34, 21][when]}" stroke="#6d7684" stroke-width="7" stroke-linecap="round"/>${twice("M0 20 V-22", WOOD, 9, 4.600)}`);
 
   // ---------- 小偵探 ----------
@@ -228,7 +231,7 @@
       reveal: () => room(128) + brickStove(168, 84, 1.12, `<path d="M-16 45 L16 38 M-16 38 L16 45" stroke="#c98d5b" stroke-width="7" stroke-linecap="round"/>`) + move("ex-wave", flame(168, 114, 1.1) + flame(154, 118, 0.7) + flame(182, 118, 0.7)) + move("ex-steam", steam(168, 34)) + move("ex-pop", pic("rice-bowl", 292, 86, 86), 0.8),
     },
     bamboobook: {
-      stage: () => pic("writing-brush", 118, 214, 108) + arrow(180, 214, 206, 214) + question(228, 174, 84, 82),
+      stage: () => brushAndInk(116, 214, 1) + arrow(182, 214, 208, 214) + question(230, 174, 84, 82),
       guess: { bamboo: () => strips(0, 0, 1), screen: () => pic("tv", 0, 0, 102), water: () => pic("water", 0, 0, 98) },
       reveal: () => pic("bamboo", 74, 76, 104) + move("ex-show", arrow(130, 76, 156, 76), 0.4) + move("ex-pop", strips(212, 76, 1.2, 6), 0.8) + move("ex-show", at(308, 76, 1, `<ellipse cx="0" cy="-34" rx="20" ry="9" fill="#dcc77c" ${pen(2.6)}/><path d="M-20 -34 V34 a20 9 0 0 0 40 0 V-34" fill="#dcc77c" ${pen(2.6)}/><path d="M-10 -26 V41 M0 -25 V43 M10 -26 V41" ${pen(1.800)}/><path d="M-20 -10 a20 9 0 0 0 40 0 M-20 14 a20 9 0 0 0 40 0" stroke="#b5533c" stroke-width="3.400" fill="none"/><ellipse cx="0" cy="-34" rx="10" ry="4" fill="none" ${pen(1.800)}/>`), 1.3),
     },
@@ -239,8 +242,8 @@
     },
     sundial: {
       stage: () => ground(230) + pic("sun", 92, 186, 74) + noneOf("wall-clock", 250, 208, 100),
-      guess: { shadow: () => pic("sun", 26, -38, 54) + stickDial(0, 26, 0.94, 0), shoe: () => pic("sneakers", 0, 0, 100), rice: () => pic("rice-bowl", 0, 0, 100) },
-      reveal: () => ground(104) + [[70, 46, 2], [188, 28, 1], [306, 46, 0]].map(([a, b, w], i) => move("ex-show", pic("sun", a, b, 48) + stickDial(a, 104, 0.92, w), 0.2 + i * 0.7)).join(""),
+      guess: { shadow: () => pic("sun", 30, -26, 42) + stickDial(-4, 28, 0.9, 0), shoe: () => pic("sneakers", 0, 0, 100), rice: () => pic("rice-bowl", 0, 0, 100) },
+      reveal: () => ground(104) + [[42, 68, 98, 2], [188, 28, 188, 1], [334, 68, 278, 0]].map(([a, b, dial, w], i) => move("ex-show", pic("sun", a, b, 46) + stickDial(dial, 104, 0.8, w), 0.2 + i * 0.7)).join(""),
     },
     // 小偵探
     wetboots: {
