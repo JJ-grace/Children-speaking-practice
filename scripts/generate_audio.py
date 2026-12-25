@@ -136,6 +136,12 @@ READ_AS = {
     "不會再長": "不會再掌",  # voice said ㄔㄤˊ (compared with 掌 and 常); ㄓㄤˇ
     "積木倒了": "積木島了",  # voice said ㄉㄠˋ (compared with 島 and 到); ㄉㄠˇ
     "蓋的倒了": "蓋的島了",
+    # stories, measured on the live clips against 島 and 到 (2026-12-25); TY: 「6 句都重錄」. 倒 for pouring stays ㄉㄠˋ.
+    "沙堡倒了": "沙堡島了",
+    "沙堡為什麼倒了": "沙堡為什麼島了",
+    "塔倒了": "塔島了",
+    "塔為什麼倒了": "塔為什麼島了",
+    "倒掉的積木塔": "島掉的積木塔",
     # TY heard it (2026-12-25): after 沒有 the voice said 風 as ㄈㄥˋ (260 falling to 173 Hz, the same as 諷 in the
     # same line); ㄈㄥ. With 封 it stays high and level. The other lines with 風 match 封 already (all 90 compared).
     "沒有風": "沒有封",
@@ -144,7 +150,6 @@ READ_AS = {
     "吹乾": "吹甘",  # voice said ㄑㄧㄢˊ; ㄍㄢ
     "還回去": "環回去",  # voice said ㄏㄞˊ (compared with 環 and 孩 in the same line); ㄏㄨㄢˊ
     "不容易倒": "不容易島",  # voice said ㄉㄠˋ; ㄉㄠˇ
-    "積木倒了，弟弟": "積木島了，弟弟",  # voice said ㄉㄠˋ; ㄉㄠˇ
     "比較不會倒": "比較不會島",  # voice said ㄉㄠˋ; ㄉㄠˇ
     "怎麼種花": "怎麼眾花",  # voice said ㄓㄨㄥˇ; ㄓㄨㄥˋ ㄏㄨㄚ
     "長多高，用什麼量": "長多高，用什麼良",  # voice said ㄌㄧㄤˋ; ㄌㄧㄤˊ
@@ -172,8 +177,6 @@ def clip_name(text: str, spoken: str = "") -> str:
         key = f"reread-{reread}:{key}"
     if any(word in text for word in READ_AS):
         key = f"read-as-v1:{key}"
-    if "積木倒了，弟弟" in text:  # recorded once already with another word of READ_AS
-        key = f"again:{key}"
     if MADE_TONE.match(spoken or ""):
         key = f"made-tone-v1:{key}"
     if TOKEN.search(spoken or ""):
