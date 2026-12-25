@@ -450,6 +450,7 @@
   // 台語 clips (MOE dictionary) are always played whole.
   const QUIET = 0.004;
   const GAP_TAIL = 0.35;
+  const GAP_TIGHT = 0.1;
   const GAP_HEAD = 0.05;
   const wholeClip = (src) => String(src).includes("audio/taigi/");
 
@@ -463,15 +464,19 @@
     let last = wave.length - 1;
     while (last > first && Math.abs(wave[last]) < QUIET) last -= 1;
     const from = join.head ? Math.max(0, first / buffer.sampleRate - GAP_HEAD) : 0;
-    const to = join.tail ? Math.min(buffer.duration, last / buffer.sampleRate + GAP_TAIL) : buffer.duration;
+    const to = join.tail ? Math.min(buffer.duration, last / buffer.sampleRate + (join.tight ? GAP_TIGHT : GAP_TAIL)) : buffer.duration;
     return { from, length: to - from };
   }
 
   // join: which ends of this clip meet another clip of the same line (head, tail).
-  function joinAt(clips, index) {
+  // flow: how these lines meet the ones around them. after: another line was just said; more: one
+  // follows; tight: said in one breath, like counting.
+  function joinAt(clips, index, flow) {
+    const { after, more, tight } = flow || {};
     const cut = (clip) => Boolean(clip && clip.src && !wholeClip(clip.src));
     const own = cut(clips[index]);
-    return { head: own && cut(clips[index - 1]), tail: own && index < clips.length - 1 };
+    const join = { head: own && (cut(clips[index - 1]) || (index === 0 && Boolean(after))), tail: own && (index < clips.length - 1 || Boolean(more)) };
+    return tight ? Object.assign(join, { tight: true }) : join;
   }
 
   // onStart: called when the clip really starts to sound.
@@ -583,7 +588,8 @@
   }
 
   // onPart(i): called when the i-th of the lines starts to sound, to light up what is being said.
-  function speak(text, onPart) {
+  // flow: see joinAt.
+  function speak(text, onPart, flow) {
     if (!text || (Array.isArray(text) && !text.length)) return Promise.resolve(false);
     const token = ++playToken;
     const engine = synth();
@@ -594,11 +600,17 @@
     if (audioEl) {
       try { audioEl.pause(); } catch (err) { /* ignore */ }
     }
-    if (waitsForList()) return listReady().then(() => (token === playToken ? playLines(text, token, onPart) : false));
-    return playLines(text, token, onPart);
+    if (waitsForList()) return listReady().then(() => (token === playToken ? playLines(text, token, onPart, flow) : false));
+    return playLines(text, token, onPart, flow);
   }
 
-  function playLines(text, token, onPart) {
+  // Loads what is about to be said, so that no line waits for its recording.
+  function ready(lines) {
+    if (waitsForList() || !useWebAudio() || !audioContext()) return;
+    planUtterance(lines).clips.forEach((clip) => { if (clip.src) loadBuffer(clip.src).catch(() => {}); });
+  }
+
+  function playLines(text, token, onPart, flow) {
     const plan = planUtterance(text);
     if (!plan.clips.length) return Promise.resolve(false);
     noteMissing(plan.missing);
@@ -620,7 +632,7 @@
       const clip = plan.clips[index];
       const rest = () => playFrom(index + 1);
       const begin = () => { if (onPart && starts.has(index)) onPart(starts.get(index)); };
-      if (clip.src) return playClip(clip.src, token, joinAt(plan.clips, index), begin).then((ok) => (ok ? rest() : false));
+      if (clip.src) return playClip(clip.src, token, joinAt(plan.clips, index, flow), begin).then((ok) => (ok ? rest() : false));
       // An English line (en:…) is only ever played from its recording, never by the Taiwan voice.
       if (String(clip.text).startsWith("en:")) return rest();
       // Nor is a 台語 word (tw:…): only the dictionary's recording says it.
@@ -632,8 +644,8 @@
     return playFrom(0);
   }
 
-  function speakSeq(lines, onPart) {
-    return speak(lines, onPart);
+  function speakSeq(lines, onPart, flow) {
+    return speak(lines, onPart, flow);
   }
 
   function cancel() {
@@ -848,6 +860,7 @@
     markStale,
     speak,
     speakSeq,
+    ready,
     cancel,
     unlock,
     listen,

@@ -4187,8 +4187,10 @@
       if (bird) bird.style.cssText = mtBird(mt.show.tilt || 0);
     };
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-    // Short lines all: a clip that never says it ended does not stop the picture.
-    const say = (lines) => Promise.race([speech.speakSeq(lines), wait(2000 * lines.length)]);
+    // The next scene waits until its lines are said to the end: a recording is up to 4 seconds long
+    // (TY, 2026-12-25: 「語音有斷掉的」, they were cut after 2). Only one that never says it ended is
+    // given up.
+    const say = (lines, flow, onPart) => Promise.race([speech.speakSeq(lines, onPart, flow), wait(9000 * lines.length)]);
     const move = (scene) => new Promise((resolve) => {
       const start = Date.now();
       const tick = () => {
@@ -4219,13 +4221,17 @@
       return;
     }
     const scenes = mathShow.movie(step, says, slow);
+    speech.ready((lead || []).concat(...scenes.map((scene) => scene.say || [])));
     draw(scenes[0].at ? scenes[0].at(0) : scenes[0].set, true);
     for (let index = 0; index < scenes.length; index += 1) {
       const scene = scenes[index];
       if (scene.set && index) draw(scene.set, true);
       const words = index === 0 && lead && lead.length ? lead : scene.say;
-      await Promise.all([scene.at ? move(scene) : wait((scene.ms || 0) + (scene.rest || 0)), words && words.length ? say(words) : null]);
+      const flow = { after: index > 0, more: true, tight: scene.tight };
+      const part = scene.parts && ((i) => { if (alive()) draw(scene.parts(i), true); });
+      await Promise.all([scene.at ? move(scene) : wait((scene.ms || 0) + (scene.rest || 0)), words && words.length ? say(words, flow, part) : null]);
       if (!alive()) return;
+      if (part) part(scene.say.length - 1);
     }
     told();
   }

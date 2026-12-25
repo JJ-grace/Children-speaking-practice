@@ -50,6 +50,8 @@ test("between two clips of one line only a short pause is left; the ends and 台
   assert.deepEqual(speech.joinAt(clips, 2), { head: false, tail: false });
   assert.deepEqual(speech.joinAt(clips, 3), { head: false, tail: false });
   assert.deepEqual(speech.joinAt([clips[0]], 0), { head: false, tail: false });
+  assert.deepEqual(speech.joinAt([clips[0]], 0, { more: true }), { head: false, tail: true }, "another line follows");
+  assert.deepEqual(speech.joinAt([clips[0]], 0, { after: true, tight: true }), { head: true, tail: false, tight: true }, "one was just said, and this is counting");
   const first = speech.clipSpan(buffer, { head: false, tail: true });
   near(first.from, 0); near(first.length, 1.35);
   const middle = speech.clipSpan(buffer, { head: true, tail: true });

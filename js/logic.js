@@ -35,7 +35,6 @@
     glow: "點一點亮亮的那個。",
     gapShow: "你看，這裡少了一塊。",
     gapAsk: "看看旁邊，問號要放哪一個？",
-    gapRight: "補起來了！",
     turnShow: "你看，轉一轉，還是一樣的形狀。",
     turnAsk: "轉一轉，會變成哪一個？",
     turnRight: "轉一轉就一樣了！",
@@ -138,6 +137,17 @@
   const pic = (name, n) => ({ k: "pic", pic: name, n: n || 1 });
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const PATTERN_PICS = ["apple", "strawberry", "candy", "ball", "donut", "peach", "duck", "cat", "rabbit", "dog", "frog", "bee"];
+
+  // 缺一塊: what every piece is called, for the reason said on the page that explains it.
+  const COLOR_NAMES = { red: "紅色", blue: "藍色", yellow: "黃色", green: "綠色" };
+  const SHAPE_NAMES = { circle: "圓形", square: "正方形", triangle: "三角形", star: "星星" };
+  const PIC_NAMES = { apple: "蘋果", strawberry: "草莓", candy: "糖果", ball: "球", donut: "甜甜圈", peach: "桃子", duck: "小鴨", cat: "小貓", rabbit: "兔子", dog: "小狗", frog: "青蛙", bee: "蜜蜂" };
+  const ANIMAL_PICS = ["duck", "cat", "rabbit", "dog", "frog", "bee"]; // counted with 隻
+  const pieceLine = (spec) => (spec.k === "shape" ? `所以是${COLOR_NAMES[spec.color]}的${SHAPE_NAMES[spec.shape]}。`
+    : `所以是${zhOf(spec.n)}${ANIMAL_PICS.includes(spec.pic) ? "隻" : "個"}${PIC_NAMES[spec.pic]}。`);
+  const rowLine = (spec) => (spec.k === "shape" ? `橫的都是${COLOR_NAMES[spec.color]}。` : "橫的都一樣多。");
+  const colLine = (spec) => `直的都是${spec.k === "shape" ? SHAPE_NAMES[spec.shape] : PIC_NAMES[spec.pic]}。`;
+  const gapPieces = () => SHAPES.flatMap((name) => COLORS.map((color) => shape(name, color))).concat(PATTERN_PICS.flatMap((name) => [1, 2, 3].map((n) => pic(name, n))));
 
   // The answer and the others in any order; right is its place.
   function choose(m, step, right, others) {
@@ -382,7 +392,7 @@
   }
   function answer(step) {
     if (step.type === "blocks") return (step.hidden ? [hiddenLine(step.hidden)] : []).concat(haveBlocks(step.n));
-    if (step.type === "gap") return [LINES.gapRight];
+    if (step.type === "gap") return [pieceLine(step.options[Number(step.right)])];
     if (step.type === "turn") return [LINES.turnRight];
     if (step.type === "pattern") return [LINES.patternRight];
     if (step.type === "odd") return [step.why];
@@ -409,7 +419,8 @@
     for (let n = 1; n <= 4; n += 1) out.push(hiddenLine(n));
     Object.keys(GROUPS).forEach((group) => out.push(groupLine(group)));
     CLUES.forEach(({ key }) => out.push(clueLine({ key, yes: true }), clueLine({ key, yes: false })));
-    return out;
+    gapPieces().forEach((spec) => out.push(rowLine(spec), colLine(spec), pieceLine(spec)));
+    return Array.from(new Set(out));
   }
   function pics() {
     return Array.from(new Set(PATTERN_PICS.concat(Object.keys(ANIMALS), ...Object.keys(GROUPS).map((group) => Object.keys(GROUPS[group])))));
@@ -418,6 +429,6 @@
   return {
     IDEAS, KEYS: IDEAS.map((idea) => idea.key), LINES, lines, pics, make, ask, prompt, answer, miss, show, haveBlocks, clueLine, fact, fits,
     piles, blocksOf, picture, seenBlocks, turned, settle, PIECES, GROUPS, groupOf, colorOf, ANIMALS, CLUES, HIGH,
-    choose, same, shape, pic, piece, PATTERN_PICS, SHAPES, COLORS,
+    choose, same, shape, pic, piece, rowLine, colLine, pieceLine, PATTERN_PICS, SHAPES, COLORS,
   };
 });

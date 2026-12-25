@@ -14,6 +14,8 @@
   //   at    p (0 to 1) => what changes in the state, drawn at every frame (js/app.js mtMoving)
   //   set   or: what changes in the state, drawn once (CSS moves it)
   //   say   the lines said meanwhile; the next scene waits for both
+  //   parts i => what changes when the i-th of these lines starts, so that counting and picture go
+  //         together; tight: they are said in one breath
   // says: { answer, show, why } the lines of js/math.js (why: the rule of the row, then of the column). slow: after a wrong tap, or when it is watched
   // again, it is also counted aloud; after a right answer the same goes by quickly. The state after
   // the last scene is what stays.
@@ -26,8 +28,8 @@
   // state[name] goes from `from` to `to`, one after another: aloud (slow), or quickly.
   function counted(name, from, to, slow, word, each) {
     if (to <= from) return [];
-    if (!slow) return [{ ms: (to - from) * (each || 200), at: (p) => ({ [name]: from + part(p, to - from) }) }];
-    return Array.from({ length: to - from }, (_, i) => ({ set: { [name]: from + i + 1 }, ms: 380, say: [word(from + i + 1)] }));
+    if (!slow) return [{ ms: (to - from) * (each || 120), at: (p) => ({ [name]: from + part(p, to - from) }) }];
+    return [{ set: {}, say: Array.from({ length: to - from }, (_, i) => word(from + i + 1)), parts: (i) => ({ [name]: from + i + 1 }), tight: true }];
   }
   const number = (n) => ZH[n];
   const placeWord = (n) => `第${ZH[n]}個`;
@@ -86,33 +88,33 @@
   ];
   // Longest, highest: a line at the end of the one that is meant, across all of them.
   const compare = (step, says, slow) => {
-    if (step.key !== "more") return [{ set: { line: 0 }, ms: 150 }, { ms: 700, rest: 250, at: (p) => ({ line: smooth(p) }), say: says.answer }];
+    if (step.key !== "more") return [{ set: { line: 0 }, ms: 150 }, { ms: 550, rest: 100, at: (p) => ({ line: smooth(p) }), say: says.answer }];
     // One from each plate at a time; one plate runs out first.
     const most = Math.max(...step.items.map((item) => item.size));
-    return [{ set: { count: 0, extra: false }, ms: 100 }].concat(counted("count", 0, most, slow, number, 240), { set: { extra: true }, ms: 400, say: says.answer });
+    return [{ set: { count: 0, extra: false }, ms: 100 }].concat(counted("count", 0, most, slow, number, 140), { set: { extra: true }, ms: 300, say: says.answer });
   };
 
   const MOVIES = {
     // The pile tilts until it is seen from above.
     view: (step, says) => [
-      { ms: 0, rest: 350, at: () => ({ tilt: 0 }) },
-      { ms: 2400, at: (p) => ({ tilt: smooth(p) }), say: says.answer },
+      { ms: 0, rest: 200, at: () => ({ tilt: 0 }) },
+      { ms: 1500, at: (p) => ({ tilt: smooth(p) }), say: says.answer },
     ],
     // The missing blocks go into the box one by one, counted; then its layers side by side, so
     // that every number can be seen.
     fill: (step, says) => {
-      const scenes = [{ ms: 350, at: (p) => ({ count: 0, drop: 0, open: 0, room: p }) }];
+      const scenes = [{ ms: 250, at: (p) => ({ count: 0, drop: 0, open: 0, room: p }) }];
       for (let count = 0; count < step.n; count += 1) {
-        scenes.push({ ms: 440, rest: 160, at: (p) => (p < 1 ? { count, drop: fall(p) } : { count: count + 1, drop: 0 }), say: says.show.slice(count, count + 1) });
+        scenes.push({ ms: 360, rest: 40, tight: true, at: (p) => (p < 1 ? { count, drop: fall(p) } : { count: count + 1, drop: 0 }), say: says.show.slice(count, count + 1) });
       }
       if (step.teach) return scenes.concat({ ms: 300, at: (p) => ({ room: 1 - p }), say: says.show.slice(-1) });
-      return scenes.concat({ ms: 0, rest: 700, at: () => ({}), say: says.show.slice(-1) }, { ms: 800, at: (p) => ({ open: smooth(p) }) });
+      return scenes.concat({ ms: 700, at: (p) => ({ open: smooth(p) }), say: says.show.slice(-1) });
     },
     // The folded paper opens along the fold: the other half brings its holes, just as far from it.
     fold: (step, says) => [
-      { ms: 0, rest: 300, at: () => ({ open: 0, pair: 0 }) },
-      { ms: 1500, rest: 200, at: (p) => ({ open: smooth(p) }), say: says.answer },
-      { ms: 700, at: (p) => ({ pair: p }) },
+      { ms: 0, rest: 150, at: () => ({ open: 0, pair: 0 }) },
+      { ms: 1000, rest: 100, at: (p) => ({ open: smooth(p) }), say: says.answer },
+      { ms: 450, at: (p) => ({ pair: p }) },
     ],
     // Every thing gets its number.
     count: (step, says, slow) => [{ set: { count: 0 }, ms: 100 }].concat(counted("count", 0, step.n, slow, number), { set: {}, ms: 200, say: says.answer }),
@@ -120,85 +122,82 @@
     compare,
     show: compare,
     // From the bus on, up to the one that is asked.
-    nth: (step, says, slow) => [{ set: { count: 0 }, ms: 100 }].concat(counted("count", 0, step.n, slow, placeWord, 320), { set: {}, ms: 200, say: says.answer }),
+    nth: (step, says, slow) => [{ set: { count: 0 }, ms: 100 }].concat(counted("count", 0, step.n, slow, placeWord, 220), { set: {}, ms: 200, say: says.answer }),
     // The carriages light up in counting order, then the one with the question mark.
-    next: (step, says, slow) => [{ set: { count: 0, in: false }, ms: 100 }].concat(counted("count", 0, step.at, slow, (n) => ZH[step.cars[n - 1]], 320), { set: { in: true, count: 4 }, ms: 300, say: says.answer }),
+    next: (step, says, slow) => [{ set: { count: 0, in: false }, ms: 100 }].concat(counted("count", 0, step.at, slow, (n) => ZH[step.cars[n - 1]], 220), { set: { in: true, count: 4 }, ms: 300, say: says.answer }),
     // The layers slide apart, so that the hidden blocks come out, and every block gets its number.
+    // 「下面還藏了一塊」 is said while it comes out. TY, 2026-12-25: 「數積木的動畫太慢了」.
     blocks: (step, says, slow) => [
-      { ms: 0, rest: 200, at: () => ({ open: 0, count: 0 }) },
-      { ms: 900, at: (p) => ({ open: smooth(p) }), say: slow ? says.show.slice(0, 1) : null },
-    ].concat(
-      slow ? Array.from({ length: step.n }, (_, i) => ({ ms: 0, rest: 380, at: () => ({ count: i + 1 }), say: [ZH[i + 1]] })) : { ms: step.n * 190, at: (p) => ({ count: part(p, step.n) }) },
-      { ms: 0, rest: 200, at: () => ({}), say: says.answer },
-    ),
+      { ms: 0, rest: 100, at: () => ({ open: 0, count: 0 }) },
+      { ms: 650, at: (p) => ({ open: smooth(p) }), say: says.answer.slice(0, -1), tight: true },
+    ].concat(counted("count", 0, step.n, slow, number, 90), { set: {}, say: says.answer.slice(-1) }),
     gap: table,
     sudo: table,
     // The piece itself turns until it is the one on the card.
     turn: (step, says) => [
       { set: { angle: 0, same: false }, ms: 150 },
-      { ms: 420 + 330 * step.quarters, at: (p) => ({ angle: Math.round(step.quarters * 90 * smooth(p)) }), say: says.answer },
-      { set: { same: true }, ms: 500 },
+      { ms: 300 + 220 * step.quarters, at: (p) => ({ angle: Math.round(step.quarters * 90 * smooth(p)) }), say: says.answer },
+      { set: { same: true }, ms: 300 },
     ],
     // The part that repeats, again and again, and with it what is missing.
     pattern: (step, says) => {
       const unit = unitOf(step.row);
       const groups = Math.ceil(step.row.length / unit);
-      return [{ set: { groups: 0, unit, in: false }, ms: 100 }].concat(Array.from({ length: groups }, (_, i) => ({ set: { groups: i + 1, in: step.at < (i + 1) * unit }, ms: 480, say: i === groups - 1 ? says.answer : null })));
+      return [{ set: { groups: 0, unit, in: false }, ms: 100 }].concat(Array.from({ length: groups }, (_, i) => ({ set: { groups: i + 1, in: step.at < (i + 1) * unit }, ms: 340, say: i === groups - 1 ? says.answer : null })));
     },
     // Up (or down) the stairs, what is more (or gone) marked on each; or, with two rules, the
     // shapes alone, the colours alone, then both.
     grow: (step, says) => {
       if (step.row[0].k === "shape") {
-        return [{ set: { shapes: false, colors: false, in: false }, ms: 150 }, { set: { shapes: true }, ms: 1000 }, { set: { colors: true }, ms: 1000 }, { set: { in: true }, ms: 400, say: says.answer }];
+        return [{ set: { shapes: false, colors: false, in: false }, ms: 150 }, { set: { shapes: true }, ms: 650 }, { set: { colors: true }, ms: 650 }, { set: { in: true }, ms: 200, say: says.answer }];
       }
-      return [{ set: { count: 0, in: false }, ms: 100 }].concat(step.row.map((_, i) => ({ set: { count: i + 1, in: step.at <= i }, ms: 380, say: i === step.row.length - 1 ? says.answer : null })));
+      return [{ set: { count: 0, in: false }, ms: 100 }].concat(step.row.map((_, i) => ({ set: { count: i + 1, in: step.at <= i }, ms: 260, say: i === step.row.length - 1 ? says.answer : null })));
     },
     // The ones that are alike nod (turned the same way); the one that is left is it.
-    odd: (step, says) => [{ set: { alike: false, odd: false }, ms: 150 }, { set: { alike: true }, ms: 1000 }, { set: { odd: true }, ms: 500, say: says.answer }],
+    odd: (step, says) => [{ set: { alike: false, odd: false }, ms: 150 }, { set: { alike: true }, ms: 700 }, { set: { odd: true }, ms: 200, say: says.answer }],
     // Clue by clue, whoever does not fit is out.
     who: (step, says, slow) => [{ set: { clue: 0, out: [] }, ms: 150 }].concat(
-      step.clues.map((clue, i) => ({ set: { clue: i + 1, out: wrongBy(step, i + 1) }, ms: 850, say: slow ? [logic.clueLine(clue)] : null })),
+      step.clues.map((clue, i) => ({ set: { clue: i + 1, out: wrongBy(step, i + 1) }, ms: 600, say: slow ? [logic.clueLine(clue)] : null })),
       { set: { clue: 0 }, ms: 300, say: says.answer },
     ),
     // The clear sheets slide onto each other.
-    over: (step, says) => [{ ms: 0, rest: 250, at: () => ({ join: 0 }) }, { ms: 1200, rest: 300, at: (p) => ({ join: smooth(p) }), say: says.answer }],
+    over: (step, says) => [{ ms: 0, rest: 150, at: () => ({ join: 0 }) }, { ms: 850, rest: 100, at: (p) => ({ join: smooth(p) }), say: says.answer }],
     // Scale by scale the heavier one, then all in a row by weight.
     weigh: (step, says) => [{ set: { scale: 0, rank: false, pick: false }, ms: 150 }].concat(
-      step.scales.map((_, i) => ({ set: { scale: i + 1 }, ms: 750 })),
-      { set: { scale: 0, rank: true }, ms: 700 },
-      { set: { pick: true }, ms: 400, say: says.answer },
+      step.scales.map((_, i) => ({ set: { scale: i + 1 }, ms: 550 })),
+      { set: { scale: 0, rank: true }, ms: 450 },
+      { set: { pick: true }, ms: 200, say: says.answer },
     ),
     // Clue by clue, then the queue they make, counted up to the place that is asked.
     line: (step, says, slow) => [{ set: { clue: 0, order: false, count: 0 }, ms: 150 }].concat(
-      step.clues.map((clue, i) => ({ set: { clue: i + 1 }, ms: 800, say: slow ? [logic.lineClue(clue)] : null })),
-      { set: { clue: 0, order: true }, ms: 500 },
-      counted("count", 0, placeOf(step), slow, placeWord, 300),
+      step.clues.map((clue, i) => ({ set: { clue: i + 1 }, ms: 600, say: slow ? [logic.lineClue(clue)] : null })),
+      { set: { clue: 0, order: true }, ms: 350 },
+      counted("count", 0, placeOf(step), slow, placeWord, 200),
       { set: {}, ms: 200, say: says.answer },
     ),
     // The first group is known, the others are counted on; past ten the ten is filled up first.
     sum: (step, says, slow) => {
       if (step.look === "tens") {
         return [
-          { ms: 0, rest: 250, at: () => ({ moved: 0, in: false }) },
-          { ms: 1500, at: (p) => ({ moved: p }), say: slow ? says.show.slice(0, 1) : null },
+          { ms: 0, rest: 150, at: () => ({ moved: 0, in: false }) },
+          { ms: 1000, at: (p) => ({ moved: p }), say: slow ? says.show.slice(0, 1) : null },
           { set: { in: true }, ms: 300, say: says.answer },
         ];
       }
-      return [{ set: { count: 0, in: false }, ms: 200 }].concat(
-        slow ? counted("count", 0, step.a, true, number) : { set: { count: step.a }, ms: 550 },
-        counted("count", step.a, step.n, slow, number, 280),
-        { set: { in: true }, ms: 300, say: says.answer },
+      return [{ set: { count: 0, in: false }, ms: 150 }].concat(
+        slow ? counted("count", 0, step.n, true, number) : [{ set: { count: step.a }, ms: 350 }].concat(counted("count", step.a, step.n, false, number, 200)),
+        { set: { in: true }, ms: 200, say: says.answer },
       );
     },
     // They are eaten one by one, what is left is counted; past ten they all come out of the ten.
     minus: (step, says, slow) => {
       const tens = step.look === "tens";
       return [
-        { set: { gone: 0, count: 0, in: false }, ms: 350 },
-        { ms: step.b * (tens ? 170 : 260), rest: 250, at: (p) => ({ gone: part(p, step.b) }), say: tens && slow ? says.show.slice(0, 1) : null },
+        { set: { gone: 0, count: 0, in: false }, ms: 200 },
+        { ms: step.b * (tens ? 110 : 180), rest: 120, at: (p) => ({ gone: part(p, step.b) }), say: tens && slow ? says.show.slice(0, 1) : null },
       ].concat(
-        counted("count", 0, step.n, slow && !tens, number, 170),
-        { set: { in: true }, ms: 300, say: says.answer },
+        counted("count", 0, step.n, slow && !tens, number, 110),
+        { set: { in: true }, ms: 200, say: says.answer },
       );
     },
   };
@@ -206,7 +205,7 @@
   const movie = (step, says, slow) => MOVIES[step.type](step, says, slow);
   // What is on the screen after the last scene.
   function last(step, says) {
-    return movie(step, says).reduce((state, scene) => Object.assign(state, scene.at ? scene.at(1) : scene.set), {});
+    return movie(step, says).reduce((state, scene) => Object.assign(state, scene.at ? scene.at(1) : scene.set, scene.parts && scene.parts(scene.say.length - 1)), {});
   }
   // How long it takes without the voice.
   const lasts = (step, says, slow) => movie(step, says, slow).reduce((sum, scene) => sum + (scene.ms || 0) + (scene.rest || 0), 0);
