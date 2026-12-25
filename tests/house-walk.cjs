@@ -153,7 +153,6 @@ async function allRight() {
   await toHouseFrom(p);
   check(p.floors() === 0, "the next house starts at the ground again");
   check(!words.includes(p.word()), "with a word that was not just asked");
-  p.w.close();
 }
 
 async function toHouseFrom(p) {
@@ -199,7 +198,6 @@ async function someRight() {
   check(p.stage() === "end" && floors === 7 && p.floors() === 7, `only right words add floors (${p.floors()})`);
   check(!p.q(".hs-castle-art") && p.w.BOBO.zyHouse.tierOf(7) === "big", "seven floors: no castle, big fireworks");
   check(p.all(".hs .dots i.on").length === 7 && p.all(".hs .dots i.past").length === 3, "the ten windows show which words made a floor");
-  p.w.close();
 }
 
 async function noneRight() {
@@ -217,7 +215,6 @@ async function noneRight() {
   check(!p.spoken.some((line) => /錯/.test(line)), "nothing said 錯");
   next(p); await sleep(20);
   check(p.page().dataset.step === "say", "the round goes on");
-  p.w.close();
 }
 
 async function leaveAndComeBack() {
@@ -237,7 +234,6 @@ async function leaveAndComeBack() {
   // Answered, then the app is closed before 下一題: the floor is kept and the question not asked again.
   spell(p, p.row()); await sleep(4);
   const saved = p.storage();
-  p.w.close();
   p = boot(saved);
   await p.until(() => p.q('.home-zy[data-act="zhuyin"]'));
   await sleep(60);
@@ -245,7 +241,6 @@ async function leaveAndComeBack() {
   await sleep(20);
   check(p.floors() === 4 && p.word() !== word, `after a refresh: four floors, the next question (${p.floors()})`);
   check(p.all(".hs .dots i.on").length === 4, "and the windows are right");
-  p.w.close();
   // Another day: a new house.
   const key = `bobo.meta.v1.${kid}`;
   const meta = JSON.parse(saved[key]);
@@ -253,7 +248,6 @@ async function leaveAndComeBack() {
   p = boot(Object.assign({}, saved, { [key]: JSON.stringify(meta) }));
   const before = await toHouse(p);
   check(before === 2 && p.floors() === 0, "another day: a new round, from the ground");
-  p.w.close();
 }
 
 async function hard() {
@@ -289,11 +283,10 @@ async function hard() {
   check(three === 7, `困難: seven words with ㄧㄨㄩ (${three})`);
   check(p.floors() === 10, "困難: ten floors");
   check((p.meta().gamesKnown || []).includes("house") && p.meta().gamesKnown.includes("house-tone"), "the rules are not said again");
-  p.w.close();
 }
 
 (async () => {
   await Promise.all([allRight(), someRight(), noneRight(), leaveAndComeBack(), hard()]);
   console.log(bad ? `${bad} FAILED` : "all good");
   process.exit();
-})().catch((err) => { console.log("FAIL", err); process.exit(1); });
+})().catch((err) => { console.log("FAIL", err && err.stack); process.exit(1); });

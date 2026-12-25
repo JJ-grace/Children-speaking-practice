@@ -14,7 +14,7 @@
   const SHOWS = {
     none: { sparklers: 0, every: 0, at_once: 0, r: [0, 0], sparks: 0, kinds: [], fountains: 0, top: [0, 0] },
     sparkler: { sparklers: 1, every: 0, at_once: 0, r: [0, 0], sparks: 0, kinds: [], fountains: 0, top: [0, 0] },
-    small: { sparklers: 0, every: 950, at_once: 1, r: [0.12, 0.16], sparks: 22, kinds: ["ball"], fountains: 0, top: [0.2, 0.42] },
+    small: { sparklers: 0, every: 700, at_once: 1, r: [0.14, 0.19], sparks: 24, kinds: ["ball"], fountains: 0, top: [0.2, 0.42] },
     big: { sparklers: 0, every: 900, at_once: 2, r: [0.26, 0.34], sparks: 46, kinds: ["double", "ring", "ball"], fountains: 0, top: [0.12, 0.38] },
     sky: { sparklers: 0, every: 620, at_once: 3, r: [0.32, 0.46], sparks: 60, kinds: ["double", "willow", "heart", "star", "ring"], fountains: 2, top: [0.08, 0.5] },
   };

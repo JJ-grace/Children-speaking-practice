@@ -16,7 +16,7 @@
 .hs-scene {
   --hs-k: 1; --hs-down: 0px; --hs-side: 0px; --hs-high: 0; --hs-ask: 96px;
   position: relative; flex: 1 1 0 !important; min-height: 0;
-  overflow: hidden; border-radius: 26px; border: 3px solid #e6d6c1;
+  overflow: hidden; overflow: clip; border-radius: 26px; border: 3px solid #e6d6c1; /* clip: a focus can never scroll the tower */
   background: #dcecf3; isolation: isolate;
 }
 /* The sky goes from day to starry night as the house grows. */
