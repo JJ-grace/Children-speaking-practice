@@ -1,0 +1,170 @@
+// The kinds of 學數學 that begin at 簡單 (js/math-start.js; TY, 2026-12-25: 「數學題型再新增一些」「16 種都做」).
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const math = require("../js/math.js");
+const start = require("../js/math-start.js");
+const art = require("../js/math-start-art.js");
+const show = require("../js/math-show.js");
+
+function seeded(seed) {
+  let a = seed;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const id = (step) => JSON.stringify(step);
+// Every question of a kind at every level, taught ones too.
+function many(key, fn, times = 240) {
+  const rng = seeded(31);
+  math.LEVELS.forEach((level) => {
+    for (let i = 0; i < times; i += 1) {
+      const teach = i % 8 === 0;
+      const step = start.make(key, math.maker(rng, {}), level, teach);
+      const cards = step.cards || step.options.map((spec) => JSON.stringify(spec));
+      assert.equal(new Set(cards).size, teach ? 2 : level.cards, id(step));
+      if (step.options) assert.equal(new Set(step.options.map((spec) => (art.KINDS.includes(spec.k) ? art.spec(spec) : spec.pic))).size, step.options.length, id(step));
+      assert.ok(step.cards ? step.cards.filter((card) => card === step.right).length === 1 : step.options[Number(step.right)], id(step));
+      fn(step, level.id, teach);
+    }
+  });
+}
+const right = (step) => step.options[Number(step.right)];
+
+test("放進哪個洞: the hole of its own shape, turned only when that can be seen", () => {
+  const seen = new Set();
+  many("hole", (step, level, teach) => {
+    assert.equal(right(step).shape, step.it);
+    assert.equal(Boolean(step.turn), level === 3 && !teach);
+    if (step.turn) assert.ok(!["circle", "square", "cross", "star", "bar"].includes(step.it), id(step));
+    seen.add(step.it);
+  });
+  assert.equal(seen.size, start.BLOCK_NAMES.length);
+});
+
+test("另外一半: the other half of the same picture, and only its first half is shown", () => {
+  many("rest", (step) => {
+    assert.equal(right(step).pic, step.it);
+    assert.ok(step.options.every((spec) => spec.side === step.side));
+    assert.ok(art.board(step).includes(step.side === "low" ? 'viewBox="0 0 100 50"' : 'viewBox="0 0 50 100"'));
+    assert.ok(!art.board(step).includes(step.side === "low" ? 'viewBox="0 50 100 50"' : 'viewBox="50 0 50 100"'));
+  });
+});
+
+test("躲著的是誰: less than half of the animal looks out", () => {
+  Object.values(start.HIDERS).forEach(([, seen]) => assert.ok(seen >= 28 && seen <= 45));
+  many("hide", (step) => assert.equal(right(step).pic, step.it));
+});
+
+test("圍牆裡面: the wall is one line round all of the yard; just one is inside (or outside)", () => {
+  many("fence", (step, level, teach) => {
+    const has = new Set(step.yard.map(String));
+    const line = art.wallOf(step.yard);
+    // As long as all the sides there are, so there is no second line round a hole.
+    const sides = step.yard.reduce((sum, cell) => sum + start.beside(cell).filter((one) => !has.has(String(one))).length, 0);
+    assert.equal(line.length, sides, id(step));
+    assert.equal(new Set(line.map(String)).size, line.length, "it never touches itself");
+    step.spots.forEach((spot) => { assert.equal(has.has(String(spot.cell)), spot.in); assert.ok(spot.cell[0] < step.field[0] && spot.cell[1] < step.field[1]); });
+    assert.equal(new Set(step.spots.map((spot) => String(spot.cell))).size, step.spots.length);
+    const found = step.spots.filter((spot) => spot.in !== Boolean(step.out));
+    assert.deepEqual(found.map((spot) => spot.who), [right(step).pic]);
+    if (step.out) assert.ok(level === 3 && !teach);
+    // Those outside stand in a bend of the wall.
+    step.spots.filter((spot) => !spot.in).forEach((spot) => assert.ok(start.beside(spot.cell).filter((one) => has.has(String(one))).length >= 2));
+    // Nothing gives it away before the answer.
+    assert.ok(art.board(step).includes('fill="none"') && !art.board(step).includes("#cfe9b8"));
+  });
+});
+
+test("住在幾樓: counted from the ground, up and down", () => {
+  many("floor", (step, level, teach) => {
+    assert.equal(right(step).pic, step.who[step.n - 1]);
+    if (level === 3 && !teach) assert.equal(step.n, step.from + step.by); else assert.ok(step.n >= 2);
+    const floors = start.show(step);
+    assert.ok(start.answer(step)[0].endsWith(`${floors[floors.length - 1]}。`), id(step));
+    assert.equal(show.last(step, { answer: start.answer(step), show: floors, why: [] }).lit, floors.length);
+  });
+  assert.equal(new Set(start.WAYS.map(String)).size, 10);
+});
+
+test("一人一個: so many are missing, the picture shows no empty places before the answer", () => {
+  many("lack", (step, level, teach) => {
+    assert.equal(step.have + step.n, step.animals * step.each);
+    assert.ok(step.have >= 1 && step.n >= 1 && step.n <= 4);
+    assert.equal(step.each, level === 3 && !teach ? 2 : 1);
+    const [who, food] = start.MEALS[step.at];
+    const count = (svg, name) => svg.split(`/${name}.webp`).length - 1;
+    [art.board(step), art.scene(step, { fed: step.have, gaps: true, miss: step.n })].forEach((svg) => { assert.equal(count(svg, who), step.animals); assert.equal(count(svg, food), step.have); });
+    assert.ok(!art.board(step).includes("stroke-dasharray"));
+  });
+});
+
+test("從小排到大: just one row fits, and no row would be right from its other end", () => {
+  many("sizes", (step, level) => {
+    const up = (row) => row.every((n, i) => !i || n > row[i - 1]);
+    const down = (row) => row.every((n, i) => !i || n < row[i - 1]);
+    assert.ok(level > 1 || !step.down);
+    step.options.forEach((spec, i) => {
+      assert.equal((step.down ? down : up)(spec.row), String(i) === step.right, id(step));
+      if (String(i) !== step.right) assert.ok(!up(spec.row) && !down(spec.row), id(step));
+    });
+  });
+});
+
+test("一開始和最後: the right one of its place, every picture of a story is another one", () => {
+  const places = new Set();
+  many("stage", (step, level, teach) => {
+    const order = step.options.map((spec) => spec.at).sort();
+    assert.equal(right(step).at, step.ask === "first" ? order[0] : step.ask === "last" ? order[order.length - 1] : step.ask === "second" ? order[1] : order[2], id(step));
+    assert.equal(["second", "third"].includes(step.ask), level === 3 && !teach);
+    places.add(`${step.story} ${step.ask}`);
+  });
+  assert.equal(places.size, Object.keys(start.STORIES).length * 4);
+});
+
+test("no kind of card is drawn by two modules", () => {
+  const hard = require("../js/logic-hard.js");
+  const rng = seeded(9);
+  hard.KEYS.forEach((key) => { for (let i = 0; i < 40; i += 1) (hard.make(key, math.maker(rng, {}), math.levelOf(3), i === 0).options || []).forEach((spec) => assert.ok(!art.KINDS.includes(spec.k), `${key}: ${spec.k}`)); });
+  assert.equal(new Set(art.KINDS).size, art.KINDS.length);
+});
+
+test("at 簡單 three (or two) of them make a round, and who has met all the others gets them next", () => {
+  const decks = [...new Set(start.START.map((idea) => idea.deck))];
+  decks.forEach((deck) => {
+    const keys = start.START.filter((idea) => idea.deck === deck && !idea.from).map((idea) => idea.key);
+    const round = math.makeRound(1, { deck }, seeded(3));
+    assert.deepEqual(round.keys, keys);
+    assert.ok(round.steps.length >= 8 && round.steps.length <= 9);
+    keys.forEach((_, i) => assert.ok(round.steps[2 * i].teach && !round.steps[2 * i + 1].teach));
+    assert.equal(math.doneLine(round), math.LINES.doneMixed);
+  });
+  const known = ["add-ok1", "add-ok2", "sub-ok1", "sub-ok2"];
+  let met = math.KEYS.filter((key) => !start.START_KEYS.includes(key));
+  let deck = "look";
+  const next = [];
+  for (let i = 0; i < decks.length; i += 1) {
+    deck = math.nextDeck(deck, known, met);
+    next.push(deck);
+    met = met.concat(math.makeRound(1, { deck, met }, seeded(i)).keys);
+  }
+  assert.deepEqual(next.slice().sort(), decks.slice().sort());
+  assert.equal(math.nextDeck("order", known, met), "again", "then all go on by turns");
+});
+
+test("every line is recorded and on one line, every picture is there", () => {
+  const clips = JSON.parse(fs.readFileSync(path.join(__dirname, "../audio/manifest.json"), "utf8")).byText;
+  const known = new Set(start.lines());
+  start.START_KEYS.forEach((key) => many(key, (step) => {
+    [start.prompt(step), start.answer(step), start.show(step), start.miss(step)].flat().forEach((line) => assert.ok(known.has(line) && clips[line], line));
+    assert.ok(!/比你/.test(start.prompt(step).join("")));
+    [start.askText(step)].concat(start.answer(step)).forEach((line) => assert.ok(line.length <= 14, line));
+  }, 60));
+  start.pics().forEach((name) => assert.ok(fs.existsSync(path.join(__dirname, "../img/zhuyin", `${name}.webp`)), name));
+  const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
+  ["js/math-space.js", "js/math-start.js", "js/math.js", "js/math-space-art.js", "js/math-start-art.js", "js/math-show.js", "js/app.js"].reduce((before, file) => { assert.ok(html.indexOf(file) > html.indexOf(before), file); return file; });
+});

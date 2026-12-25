@@ -127,7 +127,7 @@
   const taigiApi = window.BOBO.taigi;
   const mathApi = window.BOBO.math;
   const mathArt = window.BOBO.mathArt;
-  const lifeArt = window.BOBO.mathSpaceArt;
+  const lifeArt = window.BOBO.mathStartArt;
   const mathShow = window.BOBO.mathShow;
   const exploreApi = window.BOBO.explore;
   const exploreArt = window.BOBO.exploreArt;
@@ -4216,7 +4216,7 @@
   // 要有標示123」).
   // Not where a card shows an amount (a 1 on three frogs would mislead): there the pictures of the
   // question only lose their card (css .mt-plain).
-  const MT_NUMBERED = ["weigh", "line", "sudo", "gap", "pattern", "grow", "turn", "view", "over", "fold", "odd", "who", "figure", "clock", "half", "route", "where", "solid", "both", "chart", "land", "patch", "same", "shadow", "top", "mirror", "string", "maze", "front", "cup", "change", "pair", "net", "gear"];
+  const MT_NUMBERED = ["weigh", "line", "sudo", "gap", "pattern", "grow", "turn", "view", "over", "fold", "odd", "who", "figure", "clock", "half", "route", "where", "solid", "both", "chart", "land", "patch", "same", "shadow", "top", "mirror", "string", "maze", "front", "cup", "change", "pair", "net", "gear", "hole", "rest", "hide", "fence", "sizes", "stage"];
   const mtAmounts = (step) => step.options.some((spec) => spec.k === "bars" || spec.n > 1);
   // Nor where the question itself says 第二 or 第三: a 2 on another card would mislead.
   const mtNumbered = (step) => MT_NUMBERED.includes(step.type) && !mtAmounts(step) && !step.second && !["second", "third"].includes(step.ask);
@@ -4447,7 +4447,7 @@
     S.meta.mathKnown = (S.meta.mathKnown || []).concat(mathApi.marks(S.meta.mathKnown, mt.log));
     S.meta.mathRounds = mathApi.addRound(S.meta.mathRounds, mathApi.roundScore(mt.log, round.level));
     if (mtAuto()) S.meta.mathAuto = mathApi.nextAutoLevel(round.level, S.meta.mathRounds, S.meta.mathMet);
-    if (round.deck !== "mixed") S.meta.mathNext = mathApi.nextDeck(round.deck, S.meta.mathKnown);
+    if (round.deck !== "mixed") S.meta.mathNext = mathApi.nextDeck(round.deck, S.meta.mathKnown, S.meta.mathMet);
     store.saveMeta(S.meta);
     giveCoins(3);
     render();
@@ -4878,7 +4878,7 @@
     const show = mt.show || {};
     const under = step.type === "gap" || step.type === "sudo"
       ? `<div class="mt-why cards">${step.options.map((spec, index) => `<span class="mt-sc${(show.out || []).includes(index) ? " out" : ""}${show.in && String(index) === step.right ? " ok" : ""}${show.left && !show.in && String(index) === step.right ? " left" : ""}${show.pick === index ? " tapped" : ""}">${mtNumbered(step) ? mtNo(index) : ""}${mtSpec(spec, 3)}${show.in && String(index) === step.right ? MT_TICK : ""}${(show.out || []).includes(index) ? MT_CROSS : ""}</span>`).join("")}</div>`
-      : `<div class="mt-why"><img src="img/${exPet()}.webp" alt="" draggable="false"><span class="mt-right" aria-label="答案">${mtRightArt(step)}${MT_TICK}</span></div>`;
+      : `<div class="mt-why"><img src="img/${exPet()}.webp" alt="" draggable="false"><span class="mt-right mt-right-${esc(step.type)}" aria-label="答案">${mtRightArt(step)}${MT_TICK}</span></div>`;
     return `<div class="ex-scene ex-reveal mt-scene mt-scene-${esc(step.type)}" aria-hidden="true">${mtSceneArt(step, show)}</div>${under}`;
   }
   function mtRightArt(step) {
@@ -4921,7 +4921,7 @@
         </div>
       `;
     }
-    const STAGES = { join: "加法", sum: "加法", eat: "減法", minus: "減法", stack: "數積木", blocks: "數積木", gap: "缺哪一塊", turn: "轉一轉", pattern: "找規律", odd: "哪個不一樣", who: "猜猜是誰", view: "從上面看", fill: "還缺幾塊", over: "疊起來", fold: "剪紙", grow: "會變的規律", weigh: "翹翹板", line: "排隊", sudo: "都不一樣", figure: "認形狀", clock: "幾點鐘", money: "數錢", tens: "十幾和幾十", bignum: "比數字", share: "分一樣多", half: "切一樣大", route: "照箭頭走", where: "在哪裡", solid: "立體形狀", both: "顏色和形狀", chart: "看圖表", land: "哪一塊大", patch: "拼成形狀", times: "一盤有幾個", bus: "上車下車", same: "一模一樣", shadow: "找影子", top: "疊紙", mirror: "照鏡子", string: "拉線", maze: "走迷宮", front: "從前面看", cup: "杯子歪了", change: "變變機器", pair: "什麼配什麼", net: "摺盒子", gear: "齒輪", swap: "換一換", touch: `認識 ${step.n}`, count: "數一數", match: "找一樣多", queue: "排第幾個", nth: "排第幾個", train: "下一個", next: "下一個" };
+    const STAGES = { join: "加法", sum: "加法", eat: "減法", minus: "減法", stack: "數積木", blocks: "數積木", gap: "缺哪一塊", turn: "轉一轉", pattern: "找規律", odd: "哪個不一樣", who: "猜猜是誰", view: "從上面看", fill: "還缺幾塊", over: "疊起來", fold: "剪紙", grow: "會變的規律", weigh: "翹翹板", line: "排隊", sudo: "都不一樣", figure: "認形狀", clock: "幾點鐘", money: "數錢", tens: "十幾和幾十", bignum: "比數字", share: "分一樣多", half: "切一樣大", route: "照箭頭走", where: "在哪裡", solid: "立體形狀", both: "顏色和形狀", chart: "看圖表", land: "哪一塊大", patch: "拼成形狀", times: "一盤有幾個", bus: "上車下車", same: "一模一樣", shadow: "找影子", top: "疊紙", mirror: "照鏡子", string: "拉線", maze: "走迷宮", front: "從前面看", cup: "杯子歪了", change: "變變機器", pair: "什麼配什麼", net: "摺盒子", gear: "齒輪", swap: "換一換", hole: "放進哪個洞", rest: "另外一半", hide: "躲著的是誰", fence: "圍牆裡面", floor: "住在幾樓", lack: "還少幾個", sizes: "排大小", stage: "一開始和最後", touch: `認識 ${step.n}`, count: "數一數", match: "找一樣多", queue: "排第幾個", nth: "排第幾個", train: "下一個", next: "下一個" };
     const COMPARE = { long: "比長短", tall: "比高矮", more: "比多少" };
     const dots = mt.round.steps.map((_, index) => `<i class="${index < mt.at ? "on" : index === mt.at ? "now" : ""}"></i>`).join("");
     const top = `<div class="progress"><span class="whisper">數學・${esc(STAGES[step.type] || COMPARE[step.key])}</span><span class="dots">${dots}</span></div>`;

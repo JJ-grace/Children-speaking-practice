@@ -196,7 +196,7 @@ test("no kind of card is drawn by two modules (a sheet of 剪紙 once came out a
   assert.equal(new Set(art.KINDS).size, art.KINDS.length, "and none twice here");
 });
 
-test("看一看 has its turn at 簡單, and 數一數 comes twice before all begins again", () => {
+test("看一看 has its turn at 簡單, and 數一數 comes three times before all begins again", () => {
   const round = math.makeRound(1, { deck: "look" }, seeded(3));
   assert.deepEqual(round.keys, ["same", "shadow", "top"]);
   assert.equal(round.steps.length, 9);
@@ -209,7 +209,10 @@ test("看一看 has its turn at 簡單, and 數一數 comes twice before all beg
   const seen = [];
   do { seen.push(deck); deck = math.nextDeck(deck, []); } while (deck !== "count");
   assert.deepEqual(seen, math.DECKS.filter((one) => one !== "sub"));
-  assert.equal(seen.indexOf("again"), 5, "half of the way round");
+  // Never more than four other rounds between two of numbers.
+  const at = seen.map((one, i) => (["count", "again", "still"].includes(one) ? i : -1)).filter((i) => i >= 0);
+  assert.equal(at.length, 3);
+  at.forEach((i, k) => assert.ok((at[k + 1] || seen.length) - i <= 5, seen.join()));
 });
 
 test("every line is recorded, every picture is there", () => {
