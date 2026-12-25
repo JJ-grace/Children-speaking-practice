@@ -39,7 +39,6 @@
   }
   const zhOf = (n) => (n === 2 ? "兩" : zh(n));
   const LINES = {
-    glow: logic.LINES.glow,
     lookAgain: logic.LINES.lookAgain,
     countAgain: logic.LINES.countAgain,
     doneFigure: "你好棒，形狀和位置的題目做完了！",
@@ -47,18 +46,13 @@
     long12: "長針指著十二。",
     long6: "長針指著六。",
     moneyAsk: "一共幾塊錢？",
-    five: "一個五塊，和五個一塊一樣多。",
     tensAsk: "一捆有十枝，一共幾枝？",
-    tensShow: "你看，十枝綁成一捆。",
     bigAsk: "哪一個數字最大？",
     smallAsk: "哪一個數字最小？",
-    bigShow: "你看，二十一有兩捆，九一捆都沒有。",
     byBundles: "先比有幾捆。",
     byRest: "一樣多捆，再比剩下的。",
-    shareShow: "你看，一次分一片，輪流分，就會一樣多。",
     two: "哪一個切成一樣大的兩塊？",
     four: "哪一個切成一樣大的四塊？",
-    halfShow: "你看，切成兩塊，兩塊一樣大。",
     twoRight: "這個兩塊一樣大。",
     fourRight: "這個四塊一樣大。",
     uneven: "這個一塊大，一塊小。",
@@ -66,7 +60,6 @@
     isFour: "這個切成四塊了。",
     isThree: "這個切成三塊了。",
     isTwo: "這個只有兩塊。",
-    routeShow: "箭頭指哪裡，就往哪裡走一格。",
   };
 
   // One of the rows, the ones asked a moment ago wait (js/played.js) and none comes twice in a round.
@@ -236,7 +229,7 @@
   const WALKERS = { rabbit: "小兔子", dog: "小狗", cat: "小貓", bear: "小熊" };
   const GOALS = { house: "房子", tree: "大樹", carrot: "紅蘿蔔", flower: "花", ball: "球", cake: "蛋糕", gift: "禮物", car: "車子" };
   const routeLine = (walker) => `一個箭頭走一格，${WALKERS[walker]}會走到哪裡？`;
-  const goalLine = (goal) => `走到${GOALS[goal]}了！`;
+  const goalLine = (goal) => `照箭頭走，就走到${GOALS[goal]}了！`;
   const turnsIn = (ways) => ways.filter((way, i) => i && way !== ways[i - 1]).length;
   // Every square on the way, the start first.
   function squares(step) {
@@ -308,12 +301,7 @@
   }
   // On the screen; what is given is only said, and stands there as a picture.
   const askText = (step) => (step.type === "share" ? shareShort(PARTIES[step.party]) : step.type === "route" ? "一個箭頭走一格，會走到哪裡？" : ask(step)[0]);
-  // The first time of a kind it is told, and the answer glows.
-  const SHOW = { money: LINES.five, tens: LINES.tensShow, bignum: LINES.bigShow, share: LINES.shareShow, half: LINES.halfShow, route: LINES.routeShow };
-  function prompt(step) {
-    if (!step.teach) return ask(step);
-    return (SHOW[step.type] ? [SHOW[step.type]] : []).concat(step.type === "half" ? [] : answer(step), LINES.glow);
-  }
+  const prompt = ask;
   function answer(step) {
     switch (step.type) {
       case "figure": return [FIGURE_WHY[step.figure]];

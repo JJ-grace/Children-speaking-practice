@@ -204,6 +204,22 @@ test("what is said: one classifier for each thing, 兩個 and not 二個, and th
   assert.deepEqual(math.touchSay({ type: "touch", n: 3, cl: "個" }, 3), ["三", "有三個。"]);
 });
 
+test("every kind asks its whole question, also the first time, and no line only points at the answer (TY, 2026-12-26: 「這題沒有念題目 不知道在說蘋果」, 「他說 你看 一開始是這樣 但這樣完全不知道在問什麼」)", () => {
+  const seen = new Set();
+  for (let i = 0; i < 3000; i += 1) {
+    math.makeRound(1 + (i % 3), { met: i % 2 ? math.KEYS : [], known: ["add-ok1", "add-ok2", "sub-ok1", "sub-ok2"], deck: math.DECKS[i % math.DECKS.length] }).steps.filter((step) => !math.isTouch(step)).forEach((step) => {
+      seen.add(`${step.key}${step.teach ? " first" : ""}`);
+      const said = math.stepPrompt(step);
+      assert.match(said[said.length - 1], /？$/, `${step.key}: ${said}`);
+      assert.deepEqual(math.stepPrompt(Object.assign({}, step, { teach: !step.teach })), said, "the first time as any other time");
+      assert.ok(said.concat(math.answerLines(step)).every((line) => !/你看|這樣|樣子|亮亮/.test(line)), said.concat(math.answerLines(step)).join(""));
+      if (step.key === "chart") assert.match(math.answerLines(step)[0], /喜歡(蘋果|香蕉|葡萄|甜甜圈)/);
+      if (step.key === "stage") assert.ok(math.answerLines(step)[0].startsWith(said[0].slice(0, 2)), "it says which story");
+    });
+  }
+  math.IDEAS.forEach((idea) => assert.ok(seen.has(idea.key), idea.key));
+});
+
 test("every line said in any round is recorded in HsiaoChen, and every picture is there (TY: 你新增題目都要連錄音一起做完)", () => {
   const manifest = JSON.parse(read("audio/manifest.json"));
   const known = new Set(math.lines());

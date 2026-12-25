@@ -89,7 +89,9 @@
       const it = food === step.it;
       const lit = now.lit && (it || (food === step.than && now.pair)) ? true : now.row === i;
       const ok = now.ok && it;
-      let inner = `<rect x="2" y="${y + 2}" width="316" height="${high - 4}" rx="12" fill="${ok ? "#eef8f0" : lit ? "#fff3cf" : i % 2 ? "#fbf3e6" : "#fffdf8"}" stroke="${ok ? "#5fb584" : lit ? GOLD : "#eadbc6"}" stroke-width="${ok || lit ? 3.2 : 1.8}"/>${pic(food, 9, y + (high - 40) / 2, 40)}<path d="M58 ${y + 9} V${y + high - 9}" stroke="#d9cbb9" stroke-width="2.4"/>`;
+      // Whom the question is about, from the moment it is said (TY, 2026-12-26: 「不知道在說蘋果」).
+      const asked = !show && step.cards && (it || food === step.than);
+      let inner = `<rect x="2" y="${y + 2}" width="316" height="${high - 4}" rx="12" fill="${ok ? "#eef8f0" : lit ? "#fff3cf" : i % 2 ? "#fbf3e6" : "#fffdf8"}" stroke="${ok ? "#5fb584" : lit ? GOLD : "#eadbc6"}" stroke-width="${ok || lit ? 3.2 : 1.8}"/>${asked ? `<rect class="mt-asked" x="6" y="${y + 4}" width="46" height="${high - 8}" rx="12" fill="#fff3cf" stroke="${GOLD}" stroke-width="3.2"/>` : ""}${pic(food, 9, y + (high - 40) / 2, 40)}<path d="M58 ${y + 9} V${y + high - 9}" stroke="#d9cbb9" stroke-width="2.4"/>`;
       for (let k = 0; k < many; k += 1) {
         const x = 82 + k * 41;
         const from = step.way === "more" ? step.b : 0;

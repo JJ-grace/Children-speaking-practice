@@ -116,6 +116,7 @@ READ_AS = {
     "咖哩": "咖里",  # voice said ㄌㄧ; ㄎㄚ ㄌㄧˇ
     "長毛象": "常毛象",  # voice said ㄓㄤˇ; ㄔㄤˊ ㄇㄠˊ ㄒㄧㄤˋ
     "一起數": "一起鼠",  # voice said ㄕㄨˋ (compared with 鼠 and 樹 in the same line); ㄧˋ ㄑㄧˇ ㄕㄨˇ
+    "開始數": "開始鼠",  # voice said ㄕㄨˋ (as 樹 in the same line); ㄎㄞ ㄕˇ ㄕㄨˇ
     "數一數有幾格": "鼠一數有幾格",  # the first 數 was ㄕㄨˋ (as 樹 in the same line); ㄕㄨˇ ˙ㄧ ㄕㄨˇ
     "數一數格子": "鼠一數格子",
     "一模一樣": "一膜一樣",  # voice said ㄇㄨˊ (vowel measured against 膜 and 母); ㄧˋ ㄇㄛˊ ㄧˊ ㄧㄤˋ (簡編本)

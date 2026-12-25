@@ -135,14 +135,12 @@ function rightAnswer(p, kind) {
     return String(Number(cars[at - 1]) + Number(cars[i]) - Number(cars[i - 1]));
   }
   const view = p.q('[data-screen="math-play"]');
-  if (p.q('[data-act="mt-pick"].hinted') && logic.KEYS.includes(kind)) return p.q('[data-act="mt-pick"].hinted').dataset.value;
   const svgIn = (el) => el.querySelector("svg").innerHTML;
   const inside = (svg) => svg.replace(/^<svg[^>]*>|<\/svg>$/g, "");
   // Drawings are read back by drawing every pile there is.
   const clean = (text) => text.replace(/\s*\/>/g, "/>").replace(/><\/(path|rect|circle|ellipse|image)>/g, "/>");
   if (life.KEYS.includes(kind)) {
     const options = () => p.all('[data-act="mt-pick"]');
-    if (p.q('[data-act="mt-pick"].hinted')) return p.q('[data-act="mt-pick"].hinted').dataset.value;
     // Read back from the drawing alone: the numbers and lengths in it, or every card there is drawn again.
     const said = (sel) => p.all(`${sel} text`).map((el) => Number(el.textContent));
     const same = (el, spec) => clean(svgIn(el)) === clean(inside(lifeArt.spec(spec)));
@@ -540,7 +538,7 @@ async function playRound(p, stopAt, sumsRight) {
     } else {
       right = rightAnswer(p, kind);
       const cards = p.all('[data-act="mt-pick"]');
-      if (kind === "sudo" && !p.q('[data-act="mt-pick"].hinted') && !acted.has(kind)) {
+      if (kind === "sudo" && !acted.has(kind)) {
         acted.add(kind);
         const lit = () => p.all(".mt-table .mt-slot").map((el, i) => (el.classList.contains("lit") ? i : -1)).filter((i) => i >= 0);
         const size = Math.sqrt(p.all(".mt-table .mt-slot").length);
@@ -548,7 +546,7 @@ async function playRound(p, stopAt, sumsRight) {
         check(await until(() => lit().length === size && lit()[1] - lit()[0] === size, 4500), "sudo: then the column");
         check(await until(() => !lit().length, 4500), "sudo: then the light goes out");
       }
-      if (["count", "match", "next", "blocks", "fill", "sum", "minus", "diff", "money", "tens", "bignum", "share"].includes(kind) && !p.q('[data-act="mt-pick"].hinted')) counts.add(cards.length);
+      if (["count", "match", "next", "blocks", "fill", "sum", "minus", "diff", "money", "tens", "bignum", "share"].includes(kind)) counts.add(cards.length);
       check(cards.filter((el) => el.dataset.value === right).length === 1, `${kind}: the right answer is there once (${right})`);
       // The number of 小小探險家 on every choice that looks like the question, never on an amount.
       const amounts = cards.some((el) => el.querySelectorAll("img").length > 1) || (kind === "grow" && !cards.some((el) => /circle|polygon|path/.test(el.innerHTML))) || (kind === "chart" && !cards[0].querySelector("img"));
@@ -556,11 +554,12 @@ async function playRound(p, stopAt, sumsRight) {
       if (["weigh", "line", "sudo", "gap", "pattern", "turn", "view", "over", "fold", "odd", "who", "figure", "half", "route", "where", "solid", "both", "chart", "land", "patch", "same", "shadow", "top", "mirror", "string", "maze", "front", "cup", "change", "pair", "net", "gear", "hole", "rest", "hide", "fence", "sizes", "stage"].includes(kind) && !amounts && !/第二|第 ?三/.test(p.q(".mt-ask").textContent)) check(numbers.every((n, i) => n === i + 1), `${kind}: the choices are numbered (${numbers})`);
       if (amounts || ["count", "match", "next", "blocks", "fill", "sum", "minus", "nth", "diff", "money", "tens", "bignum", "share", "times", "bus", "swap", "lack"].includes(kind)) check(numbers.every((n) => !n), `${kind}: no number on a choice that is an amount`);
       const before = p.coins();
-      const guided = cards.some((el) => el.classList.contains("hinted"));
-      const wrong = !missed && !guided && !(sumsRight && (kind === "sum" || kind === "minus"));
+      // Also the first time of a kind (TY, 2026-12-26).
+      check(!cards.some((el) => el.classList.contains("hinted")), `${kind}: the answer does not glow before a tap`);
+      const wrong = !missed && !(sumsRight && (kind === "sum" || kind === "minus"));
       if (wrong) missed = true;
       p.tap(cards.find((el) => (el.dataset.value === right) !== wrong));
-      check(p.coins() === before + (wrong || guided ? 0 : 1), `${kind}: a coin for the right answer only`);
+      check(p.coins() === before + (wrong ? 0 : 1), `${kind}: a coin for the right answer only`);
       checkPictures(p, `${kind} answered`);
     }
     if (movies.has({ type: kind })) {
@@ -685,7 +684,8 @@ else (async () => {
     const e = await playRound(p, 0, true);
     check(e.kinds.length >= 8 && new Set(e.kinds).size >= 5, `level ${level} mixes: ${e.kinds.join(", ")}`);
     e.kinds.forEach((kind) => seen.add(kind));
-    check([...e.counts].join() === cards, `level ${level} has ${cards} cards`);
+    // The first time of a kind has 2.
+    check(e.counts.has(Number(cards)) && [...e.counts].every((n) => n === 2 || n === Number(cards)), `level ${level} has ${cards} cards`);
   }
   check(p.spoken.includes("你好棒，這一輪數學做完了！"), "a mixed round has its own last line");
   check((p.meta().mathKnown || []).filter((key) => key.startsWith("add-ok")).length === 2, "two rounds of additions right at the first try leave two marks");

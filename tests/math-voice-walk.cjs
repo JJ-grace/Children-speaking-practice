@@ -3,6 +3,9 @@
 // is, on a clock that runs faster, through every kind of question, right and wrong answers. It fails
 // when a line has no recording, is left out, or is stopped before its end.
 // Needs jsdom: npm install --prefix /tmp/jsd jsdom@24 (or set JSDOM_PATH). Run: node tests/math-voice-walk.cjs
+// node tests/math-voice-walk.cjs ask: instead, the question of every kind, also the first time it is met
+// (TY, 2026-12-26: 「這題沒有念題目 不知道在說蘋果」): it is said to its end as soon as it opens and
+// after 再聽一次, before anything else, and no card glows.
 const fs = require("fs");
 const path = require("path");
 const { JSDOM } = require(process.env.JSDOM_PATH || "/tmp/jsd/node_modules/jsdom");
@@ -57,6 +60,7 @@ function pickSteps() {
 }
 
 (async () => {
+  const asks = process.argv[2] === "ask";
   const picked = pickSteps();
   const times = {};
   const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ""), { url: "https://example.test/", runScripts: "outside-only", pretendToBeVisual: true });
@@ -129,6 +133,27 @@ function pickSteps() {
   const until = async (fn, ms) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await sleep(3); } return false; };
   await sleep(300);
   tap(q('[data-act="math"]'));
+  if (asks) {
+    for (const [name, step] of picked) {
+      const want = math.stepPrompt(step);
+      // The home button says its name first.
+      const heard = () => said.filter((one) => !one.text.startsWith("學數學"));
+      const done = () => heard().length === want.length && !now;
+      const good = () => heard().map((one) => one.text).join("|") === want.join("|") && heard().every(whole) && !q(".mt-stage .hinted");
+      const first = await until(done, 6000) && good();
+      const early = said.map((one) => `${one.text}${whole(one) ? "" : " (cut)"}`).join("|");
+      said = [];
+      tap(q('[data-act="mt-again"]'));
+      const second = await until(done, 6000) && good();
+      check(first && second && /[？?]$/.test(want[want.length - 1]), `${name}: ${want.join("")}${first ? "" : ` / not on entry: ${early}`}${second ? "" : ` / not on 再聽一次: ${said.map((one) => one.text).join("")}`}`);
+      await sleep(700 / FASTER);
+      said = [];
+      tap(q('[data-act="mt-next"]'));
+      await sleep(5);
+    }
+    console.log(`${picked.length} questions, ${failed} not said whole`);
+    process.exit(process.exitCode || 0);
+  }
   for (const [name, step, right] of picked) {
     await sleep(1100 / FASTER);
     said = [];
@@ -138,7 +163,7 @@ function pickSteps() {
     said = said.filter((one) => one === now);
     const over = await until(() => q(".mt-explain.told"), 4000);
     const says = { answer: math.answerLines(step), show: math.showLines(step), why: math.whyLines(step), clash: math.clash(step, value) };
-    const lines = [right ? math.LINES.right : chimes.MISSED].concat(movies.movie(step, says, !right).slice(right ? 1 : 0).flatMap((scene) => scene.say || []));
+    const lines = [right ? math.LINES.right : chimes.MISSED].concat(movies.movie(step, says, !right || Boolean(step.teach)).slice(right ? 1 : 0).flatMap((scene) => scene.say || []));
     const missing = lines.filter((line) => !manifest.byText[line]);
     const stopped = said.filter((one) => !whole(one));
     const took = (w.Date.now() - tapped) / 1000;

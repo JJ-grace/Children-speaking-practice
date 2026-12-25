@@ -115,30 +115,30 @@
   const askLine = (cl, word, most) => `哪一${cl}${most ? "最" : "比較"}${word}？`;
   const tellLine = (cl, word, most) => `這${cl}${most ? "最" : "比較"}${word}。`;
   const showLine = (cl, words) => `這${cl}比較${words.big}，那${cl}比較${words.small}。`;
-  const touchLine = (cl, word) => `點一點比較${word}的那${cl}。`;
   const nthLine = (n) => `第${ZH[n]}個`;
   // 困難 (TY, 2026-12-25: 「數學困難的題目再難一點」).
   const NAMES = Object.assign({ butterfly: "蝴蝶", penguin: "企鵝" }, logic.PIC_NAMES);
   const someLine = (pic, cl) => `${NAMES[pic]}有幾${cl}？`;
   const moreThanLine = (a, b) => `${NAMES[a]}比${NAMES[b]}多幾個？`;
-  const byLine = (n) => `多${zhOf(n)}個。`;
+  const plateIsLine = (n) => `這一盤有${zhOf(n)}個。`;
+  const byLine = (n) => `多出來的有${zhOf(n)}個。`;
   const secondLine = (cl, word) => `哪一${cl}第二${word}？`;
   const isSecondLine = (cl, word) => `這${cl}第二${word}。`;
   const backLine = (n) => `從最後一個開始數，第${ZH[n]}個是誰？`;
-  const isBackLine = (n) => `從後面數，牠排第${ZH[n]}個。`;
+  const isBackLine = (n) => `從最後一個開始，牠排第${ZH[n]}個。`;
   const RULES = { two: "每次多二", back: "每次少一", ten: "每次多一" };
   const ruleLine = (rule, n) => `${RULES[rule]}，問號是${ZH[n]}。`;
   const whoLine = (n) => `從公車這邊開始，誰排第${ZH[n]}個？`;
-  const isNthLine = (n) => `牠排第${ZH[n]}個。`;
+  const isNthLine = (n) => `從公車這邊開始，牠排第${ZH[n]}個。`;
   const afterLine = (n) => `${ZH[n - 1]}的下一個是${ZH[n]}。`;
 
   function lines() {
     const out = Object.values(LINES).concat(NUMBERS.map(numberLine));
-    NUMBERS.forEach((n) => { out.push(haveLine(n, "個"), haveLine(n, "隻"), plateLine(n)); });
+    NUMBERS.forEach((n) => { out.push(haveLine(n, "個"), haveLine(n, "隻"), plateLine(n), plateIsLine(n)); });
     IDEAS.filter((idea) => ARTS[idea.key]).forEach(({ key }) => {
       const words = WORDS[key];
       new Set(ARTS[key].map((row) => row.cl)).forEach((cl) => {
-        out.push(showLine(cl, words), touchLine(cl, words.big));
+        out.push(showLine(cl, words));
         [words.big, words.small].forEach((word) => {
           out.push(secondLine(cl, word), isSecondLine(cl, word));
           [false, true].forEach((most) => out.push(askLine(cl, word, most), tellLine(cl, word, most)));
@@ -489,13 +489,16 @@
   const tapsOf = (step) => step.taps || step.n;
   const thingsOf = (step) => step.things || step.n;
 
+  // Always the question, whole and first, also the first time of a kind and after 再聽一次 (TY, 2026-12-26: 「這題沒有念
+  // 題目 不知道在說蘋果」, 「他說 你看 一開始是這樣 但這樣完全不知道在問什麼」: the first time it only told how and
+  // showed the answer). How it is done comes on the page after the tap.
   function stepPrompt(step) {
     if (!step) return [];
     if (sideOf(step.key)) return sideOf(step.key).prompt(step);
     if (step.type === "touch") return [LINES.touch];
     if (step.type === "queue") return [LINES.busCome];
     if (step.type === "train") return [LINES.train];
-    if (step.type === "show") return [showLine(step.cl, WORDS[step.key]), touchLine(step.cl, step.word)];
+    if (step.type === "show") return [askLine(step.cl, step.word)];
     if (step.type === "diff") return [moreThanLine(step.pic, step.other)];
     if (step.type === "compare") return [step.second ? secondLine(step.cl, step.word) : askLine(step.cl, step.word, step.most)];
     if (step.type === "count") return [step.other ? someLine(step.pic, step.cl) : step.cl === "隻" ? LINES.howManyAnimals : LINES.howMany];
@@ -511,12 +514,11 @@
     if (isSum(step.key)) return sums.ask(step)[0];
     if (isLife(step.key)) return life.askText(step);
     // The rule is only said; on a small iPhone the short question leaves room for the pictures.
-    if ((step.type === "sudo" && !step.teach) || step.two) return logic.HARD_LINES.sudoShort;
-    if (step.type === "odd" && !step.teach) return logic.LINES.oddAsk;
-    if (isLogic(step.key)) return step.teach && step.type !== "who" ? logic.prompt(step)[0] : logic.ask(step).slice(-1)[0];
+    if (step.type === "sudo" || step.two) return logic.HARD_LINES.sudoShort;
+    if (step.type === "odd") return logic.LINES.oddAsk;
+    if (isLogic(step.key)) return logic.ask(step).slice(-1)[0];
     if (step.type === "queue") return LINES.touch;
     if (step.type === "train") return LINES.touch;
-    if (step.type === "show") return tellLine(step.cl, step.word);
     if (step.type === "match") return `哪一盤有 ${step.n} 個？`;
     if (step.type === "nth") return step.back ? `從最後開始數，第 ${step.n} 個是誰？` : `誰排第 ${step.n} 個？`;
     const said = stepPrompt(step);
@@ -541,8 +543,15 @@
     if (step.second && step.type === "compare") return [tellLine(step.cl, step.word, true), answerLine(step)];
     return sideOf(step.key) ? sideOf(step.key).answer(step) : [answerLine(step)];
   }
+  // The same on the screen of the explanation, on one line.
+  function answerText(step) {
+    if (step.type === "stage") return life.stageRight(step.story, step.ask, true);
+    const said = answerLines(step);
+    return (step.type === "clock" ? said.slice(0, 1) : step.second ? said.slice(-1) : said).join("");
+  }
   function answerLine(step) {
-    if (step.type === "count" || step.type === "match") return haveLine(step.n, step.cl);
+    if (step.type === "match") return plateIsLine(step.n);
+    if (step.type === "count") return haveLine(step.n, step.cl);
     if (step.type === "nth") return step.back ? isBackLine(step.n) : isNthLine(step.n);
     if (step.type === "next") return step.rule ? ruleLine(step.rule, step.n) : afterLine(step.n);
     if (step.type === "diff") return byLine(step.n);
@@ -555,7 +564,7 @@
     if (sideOf(step.key)) return sideOf(step.key).miss(step, value);
     const n = Number(value);
     if (step.type === "count") return [LINES.thisIs, numberLine(n), LINES.countAgain];
-    if (step.type === "match") return [haveLine(n, step.cl), plateLine(step.n)];
+    if (step.type === "match") return [plateIsLine(n), plateLine(step.n)];
     if (step.type === "nth") return [step.back ? isBackLine(step.friends.length + 1 - n) : isNthLine(n)].concat(stepPrompt(step));
     if (step.type === "diff") return [LINES.countAgain].concat(stepPrompt(step));
     if (step.type === "next") return [LINES.thisIs, numberLine(n), step.at === 3 ? LINES.whatNext : LINES.whatMissing];
@@ -566,8 +575,7 @@
 
   // A tap on an answer. coin: right at the first try. At the level's limit the answer is shown.
   function pick(step, value, wrongs, levelId) {
-    if (String(value) === step.right) return { ok: true, lines: [LINES.right].concat(answerLines(step)), coin: !step.teach && wrongs === 0 };
-    if (step.teach) return { ok: false, lines: [LINES.here].concat(answerLines(step)), hint: true };
+    if (String(value) === step.right) return { ok: true, lines: [LINES.right].concat(answerLines(step)), coin: wrongs === 0 };
     if (wrongs + 1 >= levelOf(levelId).showAt) return { ok: false, lines: (sideOf(step.key) && sideOf(step.key).show(step)) || [LINES.here].concat(answerLines(step)), hint: true };
     return { ok: false, lines: missLines(step, value), hint: false };
   }
@@ -615,15 +623,15 @@
     const m = maker(() => 0, {});
     if (isSum(key)) {
       const step = sums.make(key, m, LEVELS[2], true);
-      return { key, step, lines: step.type === "join" ? sums.show(step) : step.type === "eat" ? sums.answer(step) : sums.prompt(step).slice(0, 1) };
+      return { key, step, lines: step.type === "join" ? sums.show(step) : step.type === "eat" ? sums.answer(step) : sums.ask(step).concat(sums.answer(step)) };
     }
     if (isLogic(key)) {
       const step = logicStep(m, key, LEVELS[0], true);
-      return { key, step, lines: step.type === "stack" ? NUMBERS.slice(0, step.n).map(numberLine).concat(logic.haveBlocks(step.n)) : logic.prompt(step).slice(0, -1) };
+      return { key, step, lines: step.type === "stack" ? NUMBERS.slice(0, step.n).map(numberLine).concat(logic.haveBlocks(step.n)) : logic.ask(step).concat(logic.answer(step)) };
     }
     if (isLife(key)) {
       const step = life.make(key, m, LEVELS[1], true);
-      return { key, step, lines: life.prompt(step).slice(0, -1) };
+      return { key, step, lines: life.ask(step).concat(life.show(step).length && step.key === "bus" ? life.show(step) : [], life.answer(step)) };
     }
     if (key === "nth") {
       const step = queueStep(m, LEVELS[0], true);
@@ -640,7 +648,7 @@
 
   return {
     NUMBERS, NUMBER_KEYS, NUMBER_PICS, IDEAS, IDEA_KEYS, HARD_KEYS, SHARE, sortOf, KEYS, THINGS, FOOD, FRIENDS, NAMES, TRAINS, ARTS, WORDS, COLORS, DECKS, LEVELS, LINES,
-    isNumber, levelOf, nextDeck, lines, makeRound, isTouch, tapsOf, thingsOf, stepPrompt, askText, touchSay, answerLines, pick, doneLine, isLogic, isSum, isLife, isMinus: sums.isMinus, clash: (step, value) => (isLogic(step.key) ? logic.clash(step, value) : null), whyLines: (step) => (isLogic(step.key) ? logic.why(step) : []), showLines: (step) => (sideOf(step.key) && sideOf(step.key).show(step)) || [], marks: sums.marks, steady: sums.steady, maker,
+    isNumber, levelOf, nextDeck, lines, makeRound, isTouch, tapsOf, thingsOf, stepPrompt, askText, touchSay, answerLines, answerText, pick, doneLine, isLogic, isSum, isLife, isMinus: sums.isMinus, clash: (step, value) => (isLogic(step.key) ? logic.clash(step, value) : null), whyLines: (step) => (isLogic(step.key) ? logic.why(step) : []), showLines: (step) => (sideOf(step.key) && sideOf(step.key).show(step)) || [], marks: sums.marks, steady: sums.steady, maker,
     stars, roundScore, nextAutoLevel, addRound, look,
   };
 });
