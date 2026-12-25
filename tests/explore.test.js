@@ -29,7 +29,7 @@ function everyRound(fn) {
 }
 
 test("every question has its pictures, one right guess, and a reveal", () => {
-  assert.equal(explore.QUESTIONS.length, 180);
+  assert.equal(explore.QUESTIONS.length, 202);
   assert.equal(new Set(explore.KEYS).size, explore.KEYS.length);
   explore.QUESTIONS.forEach((row) => {
     const names = row.guesses || row.order;
@@ -125,7 +125,7 @@ test("new questions come first, and nothing comes back soon (TY: 才剛玩完沒
 });
 
 test("自然 is doubled and does not crowd out the others: at most three of five from one side", () => {
-  assert.equal(explore.QUESTIONS.filter((row) => explore.isNature(row.id)).length, 113);
+  assert.equal(explore.QUESTIONS.filter((row) => explore.isNature(row.id)).length, 135);
   // Every level has enough of its own.
   [1, 2, 3].forEach((level) => assert.ok(explore.QUESTIONS.filter((row) => explore.isNature(row.id) && row.level === level).length >= 25));
   explore.LEVELS.forEach((level) => {
@@ -144,9 +144,9 @@ test("自然 is doubled and does not crowd out the others: at most three of five
   });
 });
 
-// TY, 2026-12-25: 「自然多加一些宇宙題目」, and yet no round is all planets and rockets.
-test("space questions: some in every level, at most two of five in a round", () => {
-  [1, 2, 3].forEach((level) => assert.ok(explore.QUESTIONS.filter((row) => row.theme === "宇宙" && row.level === level).length >= 5));
+// TY, 2026-12-25: 「自然多加一些宇宙題目」, 「宇宙再找更多題」, and of how many a round may have: 「改成最多 3 題」.
+test("space questions: some in every level, at most three of five in a round", () => {
+  [1, 2, 3].forEach((level) => assert.ok(explore.QUESTIONS.filter((row) => row.theme === "宇宙" && row.level === level).length >= 12));
   explore.LEVELS.forEach((level) => {
     for (let seed = 1; seed <= 30; seed += 1) {
       const rng = seeded(seed);
@@ -154,7 +154,7 @@ test("space questions: some in every level, at most two of five in a round", () 
       let times = {};
       for (let round = 0; round < 45; round += 1) {
         const ids = explore.makeRound(level.id, { met, times }, rng).steps.map((step) => step.id);
-        assert.ok(ids.filter(explore.isSpace).length <= 2, `level ${level.id} round ${round}: ${ids}`);
+        assert.ok(ids.filter(explore.isSpace).length <= 3, `level ${level.id} round ${round}: ${ids}`);
         ids.forEach((id, i) => { times = Object.assign({}, times, { [id]: 1000 + round * 10 + i }); });
         met = Array.from(new Set(met.concat(ids)));
       }
@@ -167,6 +167,7 @@ test("the question about the sun says that sunglasses and a telescope do not mak
   const { now, why } = explore.byId("nosun");
   assert.match(now, /不可以直接看太陽/);
   assert.match(why, /太陽眼鏡.*望遠鏡.*不可以/);
+  assert.match(explore.byId("sunhide").why, /日食時也不可以直接看太陽/);
 });
 
 // TY, 2026-12-25, of 餅乾搬家了: 「這題拿掉 沒有教育意義」. Phones that played it still have it in their records.
