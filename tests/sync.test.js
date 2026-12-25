@@ -376,6 +376,19 @@ test("basket food, stamps and granted flags merge sensibly", () => {
   assert.equal(syncApi.value("rewards", syncApi.merge("rewards", spentA, spentB, clock)).coins, 0);
 });
 
+test("each baby's hearts are kept on their own when two phones each feed one", () => {
+  const start = syncApi.absorb("rewards", syncApi.emptyDoc(), { fullness: 2, babyFull: { "egg-1": 3 } }, "aaa", clock, 0);
+  const a = syncApi.absorb("rewards", start, { fullness: 2, babyFull: { "egg-1": 0 } }, "aaa", clock + 5, 0);
+  const b = syncApi.absorb("rewards", start, { fullness: 2, babyFull: { "egg-1": 3, "egg-2": 1 } }, "bbb", clock + 9, 0);
+  const both = syncApi.value("rewards", syncApi.merge("rewards", a, b, clock + 10));
+  assert.deepEqual(both.babyFull, { "egg-1": 0, "egg-2": 1 }, "the restart on one phone and the food on the other both stay");
+  assert.equal(both.fullness, 2, "the first friend's hearts are untouched");
+  // A phone whose app was older has no babyFull yet: it must not wipe the others'.
+  const late = syncApi.absorb("rewards", b, { fullness: 1 }, "ccc", clock + 20, 0);
+  assert.deepEqual(syncApi.value("rewards", late).babyFull, { "egg-1": 3, "egg-2": 1 });
+  assert.equal(syncApi.value("rewards", late).fullness, 1);
+});
+
 test("when nothing changed, a sync is one small read and no uploads", async () => {
   const server = fakeServer();
   const a = device(server);

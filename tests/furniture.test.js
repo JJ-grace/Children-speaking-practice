@@ -266,7 +266,7 @@ test("the shop sells no 點心 and opens on 布置家 (TY, 2026-12-24)", () => {
 test("on the home screen a ＞ / ＜ on the picture changes place, and swiping still works", () => {
   const src = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
   const css = fs.readFileSync(path.join(__dirname, "..", "css", "app.css"), "utf8");
-  const home = src.slice(src.indexOf("function renderHome()"), src.indexOf("function renderHome()") + 3000);
+  const home = src.slice(src.indexOf("function renderHome()"), src.indexOf("function renderSession()"));
   assert.match(home, /data-swipe="room"/);
   assert.match(home, /roomArrow\(\)/, "a ＞ / ＜ button on the edge of the picture");
   assert.doesNotMatch(src, /roomDots|room-dot/, "the dots are gone");

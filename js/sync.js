@@ -30,7 +30,11 @@
 
   const REWARDS = {
     cnt: ["xp", "coins", "coinsEarned", "coinsSpent", "care"],
-    cmap: ["basket", "eggCare"],
+    cmap: ["basket", "eggCare", "giftMade"],
+    // 每一格各自以最後改的為準（每隻寶寶的愛心）：兩台各餵一隻，兩隻的愛心都留著。
+    rmap: ["babyFull"],
+    // 每一格各自取比較大的（每隻寵物的禮物打開了幾個、送過多少金幣）。
+    mmap: ["giftOpen", "giftCoins"],
     max: ["levelCelebrated"],
     set: ["stickers", "stuck", "shiny", "shinyStuck", "stickerPages", "ownedOutfits", "stamps", "capsules", "furniture", "rooms", "eggs", "hatched"],
     flags: ["granted"],
@@ -222,6 +226,18 @@
         });
         out[name] = box;
       });
+      REWARDS.rmap.forEach((name) => {
+        out[name] = {};
+        Object.keys(d.r).sort().forEach((key) => {
+          if (key.indexOf(`${name}:`) === 0) out[name][key.slice(name.length + 1)] = clone(d.r[key].v);
+        });
+      });
+      REWARDS.mmap.forEach((name) => {
+        out[name] = {};
+        Object.keys(d.m).sort().forEach((key) => {
+          if (key.indexOf(`${name}:`) === 0 && Number(d.m[key]) > 0) out[name][key.slice(name.length + 1)] = Number(d.m[key]);
+        });
+      });
       REWARDS.max.forEach((name) => { out[name] = Math.max(1, Number(d.m[name]) || 1); });
       REWARDS.set.forEach((name) => { out[name] = Object.keys(d.s[name] || {}); });
       REWARDS.flags.forEach((name) => {
@@ -305,6 +321,25 @@
       if (prev && canon(prev.v) === canon(v)) return;
       d.r[name] = { v: clone(v), t: stamp(prev), d: dev };
     };
+    if (kind === "rewards") {
+      REWARDS.mmap.forEach((name) => {
+        const mine = plain[name] && typeof plain[name] === "object" ? plain[name] : {};
+        Object.keys(mine).forEach((item) => {
+          const key = `${name}:${item}`;
+          if ((Number(mine[item]) || 0) > (Number(d.m[key]) || 0)) d.m[key] = Number(mine[item]);
+        });
+      });
+      // Coins from gifts sit in a bucket of their own for each pet, not in this device's. Buckets
+      // merge by the larger number, so a gift that two devices both opened is counted once.
+      Object.keys(d.m).forEach((key) => {
+        if (key.indexOf("giftCoins:") !== 0) return;
+        ["coins", "coinsEarned"].forEach((name) => {
+          d.c[name] = d.c[name] || {};
+          const pair = d.c[name][key] || [0, 0];
+          d.c[name][key] = [Math.max(Number(pair[0]) || 0, d.m[key]), 0];
+        });
+      });
+    }
     const current = value(kind, d);
     if (kind === "rewards") {
       REWARDS.cnt.forEach((name) => {
@@ -320,6 +355,13 @@
           const key = `${name}:${item}`;
           d.c[key] = d.c[key] || {};
           bump(d.c[key], dev, diff);
+        });
+      });
+      REWARDS.rmap.forEach((name) => {
+        // A box this device has not heard of says nothing about it, so nothing is wiped.
+        const mine = plain[name] && typeof plain[name] === "object" ? plain[name] : {};
+        Object.keys(mine).forEach((item) => {
+          if (canon(mine[item]) !== canon(current[name][item])) setReg(`${name}:${item}`, mine[item]);
         });
       });
       REWARDS.max.forEach((name) => {
@@ -468,6 +510,14 @@
       available: Boolean(subtle),
       async familyId(code) {
         return hex(await subtle.digest("SHA-256", enc.encode(`bobo-family-id|${normalizeCode(code)}`)));
+      },
+      // Random-looking numbers for the anonymous usage summary (js/analytics.js): one for the family,
+      // one per child, the same on every phone with this code. Made with their own prefixes, so they
+      // are not the key of the synced data and the code cannot be read back from them.
+      async usageId(code, childId) {
+        const text = childId ? `bobo-usage-child|${normalizeCode(code)}|${childId}` : `bobo-usage-family|${normalizeCode(code)}`;
+        const h = hex(await subtle.digest("SHA-256", enc.encode(text)));
+        return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`;
       },
       async key(code) {
         const raw = await subtle.digest("SHA-256", enc.encode(`bobo-family-key|${normalizeCode(code)}`));
@@ -850,8 +900,16 @@
       onStatus(status());
     }
 
+    // null on a phone without a family code; else { family, child(profileId) }.
+    async function usageFamily() {
+      const code = state.code;
+      if (!code || !box.available) return null;
+      return { family: await box.usageId(code), child: (profileId) => box.usageId(code, profileId) };
+    }
+
     return {
       status,
+      usageFamily,
       syncNow,
       schedule,
       create,

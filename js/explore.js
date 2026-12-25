@@ -16,7 +16,9 @@
   // The pictures are in js/explore-art.js: the scene, one for each guess, and the reveal.
   // Nothing that is only sometimes true is said as if it always were, and nothing a child could get
   // hurt by (TY: 「題目要限定乳牙掉了，不然會以為牙齒掉了永遠可以長出新牙齒」).
-  // Only one picture can be the answer, also to a clever child (TY: 「吸管也可以沿著杯壁戳出來」).
+  // Only one picture can be the answer, also to a clever child (TY: 「吸管也可以沿著杯壁戳出來」), and
+  // going by the name said for it alone (SAYS). What to do for somebody: the others are plainly not
+  // nice, never something meant well (TY, 2026-12-25, of 叫同學別哭: 「這題1和3感覺都可以」).
   //   level    1 簡單, 2 中等, 3 困難
   //   say      what HsiaoChen asks; ask: the question on the screen, one line, which
   //            says by itself what is asked (TY: 「應該要說先看到閃電還是先聽到雷聲」)
@@ -123,9 +125,9 @@
     { id: "carry", theme: "心情", name: "阿嬤提好多東西", level: 1, layout: "three", say: "阿嬤提好多東西，我們怎麼做？", ask: "阿嬤提好多東西，怎麼做？", guesses: ["help", "hug", "run"], right: "help", now: "幫忙拿輕的！", why: "東西很重手會痠，幫忙拿一個，阿嬤就輕鬆一點。" },
     { id: "nohug", theme: "心情", name: "不想抱抱", level: 2, layout: "three", say: "小安搖搖手，不想抱抱，我們怎麼做？", ask: "小安不想抱抱，怎麼做？", guesses: ["wave", "hug", "pull"], right: "wave", now: "不抱，揮揮手就好！", why: "有的人不喜歡抱抱，先問可不可以抱，說不要就不抱。" },
     { id: "likes", theme: "心情", name: "小美喜歡什麼", level: 2, layout: "three", say: "我愛恐龍，小美愛兔子，要送小美什麼？", ask: "小美愛兔子，要送她什麼？", guesses: ["rabbit", "dino", "car"], right: "rabbit", now: "送小美喜歡的兔子！", why: "我喜歡的，小美不一定喜歡，先想一想小美喜歡什麼。" },
-    { id: "miss", theme: "心情", name: "想媽媽", level: 2, layout: "three", say: "同學想媽媽，哭了，我們怎麼做？", ask: "同學想媽媽，我們怎麼做？", guesses: ["sit", "shout", "leave"], right: "sit", now: "坐在旁邊陪一下！", why: "想媽媽的時候，哭沒關係，有人陪就不會那麼孤單。" },
-    { id: "ears", theme: "心情", name: "摀住耳朵", level: 2, layout: "three", say: "弟弟摀住耳朵，是怎麼了？", ask: "弟弟摀住耳朵，是怎麼了？", guesses: ["loud", "cold", "seek"], right: "loud", now: "聲音太大了！", why: "有的人耳朵很怕吵，可以小聲一點，或帶他去安靜的地方。" },
-    { id: "tired", theme: "心情", name: "媽媽好累", level: 2, layout: "three", say: "媽媽好累，想休息，我們怎麼做？", ask: "媽媽好累想休息，怎麼做？", guesses: ["read", "show", "drum"], right: "read", now: "在旁邊安靜的玩！", why: "累的時候會想安靜一下，媽媽休息好了，再一起玩。" },
+    { id: "miss", theme: "心情", name: "想媽媽", level: 2, layout: "three", say: "同學想媽媽，哭了，我們怎麼做？", ask: "同學想媽媽，我們怎麼做？", guesses: ["sit", "laugh", "leave"], right: "sit", now: "坐在旁邊陪一下！", why: "想媽媽的時候，哭沒關係，有人陪就不會那麼孤單。" },
+    { id: "ears", theme: "心情", name: "摀住耳朵", level: 2, layout: "three", say: "弟弟摀住耳朵，是怎麼了？", ask: "弟弟摀住耳朵，是怎麼了？", guesses: ["loud", "hungry", "thirsty"], right: "loud", now: "聲音太大了！", why: "有的人耳朵很怕吵，可以小聲一點，或帶他去安靜的地方。" },
+    { id: "tired", theme: "心情", name: "媽媽好累", level: 2, layout: "three", say: "媽媽好累，想休息，我們怎麼做？", ask: "媽媽好累想休息，怎麼做？", guesses: ["read", "play", "drum"], right: "read", now: "在旁邊安靜的玩！", why: "累的時候會想安靜一下，媽媽休息好了，再一起玩。" },
     { id: "wait", theme: "心情", name: "還不想說話", level: 3, layout: "three", say: "小安還不想說話，我們可以怎麼做？", ask: "小安還不想說話，怎麼做？", guesses: ["smile", "ask", "pull"], right: "smile", now: "笑一笑，等小安準備好！", why: "有的人需要多一點時間，不說話沒關係，揮揮手也可以。" },
     { id: "moved", theme: "心情", name: "餅乾搬家了", level: 3, layout: "three", say: "弟弟不知道餅乾搬家了，會先找哪裡？", ask: "弟弟不知道，會先找哪裡？", guesses: ["table", "cabinet", "fridge"], right: "table", now: "弟弟先去桌上找！", why: "弟弟沒看到餅乾搬走，還以為在桌上。" },
     { id: "splash", theme: "心情", name: "小美愛踩水", level: 3, layout: "three", say: "小美最愛踩水，下雨了，小美怎麼樣？", ask: "小美愛踩水，下雨會怎麼樣？", guesses: ["happy", "sad", "angry"], right: "happy", now: "小美可能很開心！", why: "有的人不喜歡下雨，愛踩水的人會高興，每個人不一樣。" },
@@ -135,8 +137,8 @@
     { id: "bell", theme: "上學", name: "上課鐘響了", level: 1, layout: "three", say: "上課鐘響了，要去哪裡？", ask: "上課鐘響了，要去哪裡？", guesses: ["classroom", "playground", "home"], right: "classroom", now: "回到教室！", why: "鐘聲是說要上課了，下課的時候再出來玩。" },
     { id: "toilet", theme: "上學", name: "想上廁所", level: 1, layout: "three", say: "上課的時候想上廁所，怎麼辦？", ask: "上課想上廁所，怎麼辦？", guesses: ["tell", "hold", "run"], right: "tell", now: "跟老師說！", why: "想上廁所不用忍，可以說：老師，我想上廁所。" },
     { id: "knee", theme: "上學", name: "膝蓋流血了", level: 1, layout: "three", say: "在學校膝蓋流血了，要去哪裡？", ask: "膝蓋流血了，要去哪裡？", guesses: ["nurse", "library", "swing"], right: "nurse", now: "去保健室！", why: "護理師會幫忙擦藥，走不動就請同學去找老師。" },
-    { id: "pencil", theme: "上學", name: "忘記帶鉛筆", level: 2, layout: "three", say: "忘記帶鉛筆了，怎麼辦？", ask: "忘記帶鉛筆了，怎麼辦？", guesses: ["ask", "take", "home"], right: "ask", now: "問同學可不可以借！", why: "可以說：可以借我鉛筆嗎？用完要還給同學。" },
-    { id: "broke", theme: "上學", name: "東西弄壞了", level: 2, layout: "three", say: "不小心弄壞教室的花盆，怎麼辦？", ask: "不小心弄壞花盆，怎麼辦？", guesses: ["tell", "hide", "pick"], right: "tell", now: "告訴老師！", why: "不小心沒關係，說出來，大人會幫忙收，才不會割到手。" },
+    { id: "pencil", theme: "上學", name: "忘記帶鉛筆", level: 2, layout: "three", say: "忘記帶鉛筆了，怎麼辦？", ask: "忘記帶鉛筆了，怎麼辦？", guesses: ["ask", "take", "play"], right: "ask", now: "問同學可不可以借！", why: "可以說：可以借我鉛筆嗎？用完要還給同學。" },
+    { id: "broke", theme: "上學", name: "東西弄壞了", level: 2, layout: "three", say: "不小心弄壞教室的花盆，怎麼辦？", ask: "不小心弄壞花盆，怎麼辦？", guesses: ["tell", "hide", "blame"], right: "tell", now: "告訴老師！", why: "不小心沒關係，說出來，大人會幫忙收，才不會割到手。" },
     { id: "sweep", theme: "上學", name: "打掃時間", level: 2, layout: "three", say: "打掃時間到了，誰在幫忙？", ask: "打掃時間到了，誰在幫忙？", guesses: ["sweep", "ball", "sword"], right: "sweep", now: "掃地的在幫忙！", why: "大家一起掃，教室很快就乾淨了。" },
     { id: "lunch", theme: "上學", name: "吃午餐以前", level: 2, layout: "three", say: "要吃午餐了，先做什麼？", ask: "要吃午餐了，先做什麼？", guesses: ["wash", "ball", "eat"], right: "wash", now: "先洗手！", why: "手上有看不到的細菌，洗乾淨再吃。" },
     { id: "found", theme: "上學", name: "撿到鉛筆盒", level: 2, layout: "three", say: "撿到別人的鉛筆盒，怎麼辦？", ask: "撿到別人的鉛筆盒，怎麼辦？", guesses: ["give", "keep", "trash"], right: "give", now: "交給老師！", why: "找不到鉛筆盒的人會著急，交給老師，就可以還給他。" },
@@ -147,15 +149,138 @@
     { id: "borrow", theme: "朋友", name: "想玩同學的車", level: 1, layout: "three", say: "想玩同學的車車，可以怎麼做？", ask: "想玩同學的車車，怎麼做？", guesses: ["ask", "grab", "hide"], right: "ask", now: "先問同學！", why: "可以說：可以借我玩一下嗎？同學說好，再拿。" },
     { id: "bump", theme: "朋友", name: "撞到同學了", level: 1, layout: "three", say: "不小心撞到同學，怎麼辦？", ask: "不小心撞到同學，怎麼辦？", guesses: ["sorry", "run", "play"], right: "sorry", now: "說對不起！", why: "可以說：對不起，你還好嗎？同學會痛，就去找老師。" },
     { id: "thanks", theme: "朋友", name: "同學幫我", level: 1, layout: "three", say: "同學幫我撿鉛筆，我怎麼做？", ask: "同學幫我撿鉛筆，怎麼做？", guesses: ["thank", "push", "turn"], right: "thank", now: "說謝謝！", why: "可以說：謝謝你幫我！點點頭、笑一笑也可以。" },
-    { id: "turns", theme: "朋友", name: "都想玩一輛車", level: 2, layout: "three", say: "兩個人都想玩同一輛車，怎麼辦？", ask: "都想玩同一輛車，怎麼辦？", guesses: ["turns", "tug", "mine"], right: "turns", now: "輪流玩！", why: "可以說：你先玩，等一下換我，好嗎？" },
+    { id: "turns", theme: "朋友", name: "都想玩一輛車", level: 2, layout: "three", say: "兩個人都想玩同一輛車，怎麼辦？", ask: "都想玩同一輛車，怎麼辦？", guesses: ["turns", "tug", "hide"], right: "turns", now: "輪流玩！", why: "可以說：你先玩，等一下換我，好嗎？" },
     { id: "ouch", theme: "朋友", name: "同學撞到我", level: 2, layout: "three", say: "同學不小心撞到我，好痛，怎麼辦？", ask: "同學撞到我，好痛怎麼辦？", guesses: ["say", "push", "yell"], right: "say", now: "告訴同學，我會痛！", why: "可以說：你撞到我了，我會痛。很痛就去找老師。" },
-    { id: "lose", theme: "朋友", name: "玩遊戲輸了", level: 2, layout: "three", say: "玩遊戲輸了，好難過，怎麼做？", ask: "玩遊戲輸了好難過，怎麼做？", guesses: ["breathe", "flip", "unfair"], right: "breathe", now: "深呼吸，等一下再玩！", why: "輸了會難過沒關係，可以說：再玩一次，好嗎？" },
-    { id: "alone", theme: "朋友", name: "沒有人陪", level: 2, layout: "three", say: "小美想玩，可是沒有人陪，怎麼做？", ask: "小美想玩沒人陪，怎麼做？", guesses: ["invite", "steal", "whisper"], right: "invite", now: "找小美一起玩！", why: "可以說：要不要一起玩？小美不想玩，也沒關係。" },
+    { id: "lose", theme: "朋友", name: "玩遊戲輸了", level: 2, layout: "three", say: "玩遊戲輸了，好難過，怎麼做？", ask: "玩遊戲輸了好難過，怎麼做？", guesses: ["breathe", "flip", "snatch"], right: "breathe", now: "深呼吸，等一下再玩！", why: "輸了會難過沒關係，可以說：再玩一次，好嗎？" },
+    { id: "alone", theme: "朋友", name: "沒有人陪", level: 2, layout: "three", say: "小美想玩，可是沒有人陪，怎麼做？", ask: "小美想玩沒人陪，怎麼做？", guesses: ["invite", "steal", "laugh"], right: "invite", now: "找小美一起玩！", why: "可以說：要不要一起玩？小美不想玩，也沒關係。" },
     { id: "nope", theme: "朋友", name: "同學說不要", level: 3, layout: "three", say: "同學說現在不想玩，怎麼辦？", ask: "同學說現在不想玩，怎麼辦？", guesses: ["other", "beg", "grab"], right: "other", now: "先找別人玩！", why: "可以說：好，下次再玩。現在不想玩，不一定是不喜歡你。" },
-    { id: "apart", theme: "朋友", name: "想玩的不一樣", level: 3, layout: "three", say: "同學要踢球，我想畫畫，怎麼辦？", ask: "同學要踢球，我想畫畫呢？", guesses: ["draw", "pull", "hide"], right: "draw", now: "可以自己去畫畫！", why: "可以說：我想畫畫，等一下再找你。玩不一樣的也沒關係。" },
+    { id: "apart", theme: "朋友", name: "想玩的不一樣", level: 3, layout: "three", say: "同學要踢球，我想畫畫，怎麼辦？", ask: "同學要踢球，我想畫畫呢？", guesses: ["draw", "shout", "hide"], right: "draw", now: "可以自己去畫畫！", why: "可以說：我想畫畫，等一下再找你。玩不一樣的也沒關係。" },
     { id: "teased", theme: "朋友", name: "同學笑我", level: 3, layout: "three", say: "同學一直笑我，我不舒服，怎麼辦？", ask: "同學一直笑我，怎麼辦？", guesses: ["teacher", "push", "yell"], right: "teacher", now: "告訴老師！", why: "可以說：我不喜歡這樣。再去找老師，老師會幫你。" },
     { id: "stop", theme: "朋友", name: "不喜歡被拉", level: 3, layout: "three", say: "同學一直拉我，我不喜歡，怎麼辦？", ask: "同學一直拉我，怎麼辦？", guesses: ["stop", "pull", "yell"], right: "stop", now: "伸出手，說停！", why: "可以說：停，我不喜歡！還是一直拉，就去找老師。" },
   ];
+  // What each card is called while it lights up, once the question is asked (TY, 2026-12-25: 「答案有點
+  // 難選 把選項也搭配聲音，在講的時候框起來或是發光」). Short, about as long as each other, saying what the
+  // picture shows and never which one is right: the ones of 哪一張是中午 do not say 中午.
+  const SAYS = {
+    melon: { melon: "西瓜浮起來", stone: "石頭浮起來", none: "兩個都沉下去" },
+    orange: { float: "浮起來", sink: "沉下去" },
+    clay: { long: "捏成長條", bowl: "捏成碗", balls: "捏成小球" },
+    shiny: { clip: "迴紋針", coin: "硬幣", foil: "鋁箔紙" },
+    rescue: { straw: "吸管", magnet: "磁鐵", sticker: "貼紙" },
+    redred: { stick: "黏在一起", push: "互相推開" },
+    side: { left: "左邊", right: "右邊" },
+    noon: { morning: "影子在左邊", noon: "影子短短的", evening: "影子在右邊" },
+    torch: { bigger: "變大", smaller: "變小", same: "一樣大" },
+    bubble: { three: "三角形", four: "正方形", round: "圓形" },
+    wind: { still: "旗子不動", flying: "旗子飄飄", storm: "大樹彎彎" },
+    inside: { tomato: "番茄", carrot: "紅蘿蔔", cucumber: "小黃瓜" },
+    first: { leaf: "綠綠的葉子", root: "白白的根", flower: "粉紅的花" },
+    beans: { sun: "有太陽，有水", dark: "暗暗的，有水", dry: "有太陽，沒有水" },
+    hooks: { dandelion: "蒲公英", bidens: "咸豐草", lotus: "蓮花" },
+    butterfly: { eggs: "小小的蛋", caterpillar: "毛毛蟲", pupa: "綠綠的蛹", butterfly: "蝴蝶" },
+    tadpole: { front: "前面的腳", back: "後面的腳", both: "一起長出來" },
+    foot: { chicken: "小雞", duck: "鴨子", dog: "小狗" },
+    puddles: { sun: "太陽下的水", tree: "大樹下的水" },
+    towel: { open: "攤開的毛巾", wad: "捏成一團", same: "一樣快" },
+    scarf: { scarf: "圍著圍巾", bare: "沒有圍巾" },
+    green: { redyellow: "紅色加黃色", yellowblue: "黃色加藍色", redblue: "紅色加藍色" },
+    phone: { tight: "線拉得直直的", loose: "線垂得彎彎的" },
+    choco: { chocolate: "巧克力", stone: "石頭", marbles: "彈珠" },
+    icecup: { dry: "乾乾的", drops: "有小水珠" },
+    sugar: { sugar: "方糖", sand: "沙子", marbles: "彈珠" },
+    dive: { wet: "紙濕掉了", dry: "紙沒有濕" },
+    balloon: { fly: "飛出去", fall: "掉下來", pop: "破掉" },
+    ramp: { ball: "皮球", block: "積木", book: "書本" },
+    seesaw: { end: "坐在最旁邊", near: "坐靠近中間" },
+    through: { glass: "玻璃", door: "木門", box: "紙箱" },
+    moon: { same: "每天都一樣", change: "每天不一樣" },
+    rainbow: { rainbow: "彩虹", snowflake: "雪花", stars: "星星" },
+    thunder: { see: "看到閃電", hear: "聽到雷聲" },
+    clouds: { white: "白白的雲", dark: "黑黑的雲" },
+    legs: { ant: "螞蟻", ladybug: "瓢蟲", spider: "蜘蛛" },
+    hide: { mantis: "螳螂", ladybug: "瓢蟲", bee: "蜜蜂" },
+    night: { owl: "貓頭鷹", rooster: "大公雞", butterfly: "蝴蝶" },
+    hatch: { dog: "小狗", turtle: "烏龜", rabbit: "兔子" },
+    whale: { shark: "鯊魚", whale: "鯨魚", fish: "熱帶魚" },
+    soil: { corn: "玉米", peanut: "花生", tomato: "番茄" },
+    lean: { toward: "彎向窗戶", away: "彎向另一邊" },
+    dye: { white: "白色", blue: "藍色", red: "紅色" },
+    drum: { jump: "跳起來", still: "不會動" },
+    nose: { nose: "用鼻子聞", ear: "用耳朵聽", eyes: "用眼睛看" },
+    tooth: { grow: "長出新牙齒", gap: "一直空空的" },
+    quake: { run: "趕快跑出去", table: "躲到桌子下", window: "站在窗戶邊" },
+    hurt: { police: "警車，110", ambulance: "救護車，119" },
+    light: { run: "快跑過去", wait: "在路邊等", mid: "站在馬路中間" },
+    sign: { way: "藍色圓圓的", no: "紅色有斜線", care: "紅色三角形" },
+    lost: { escalator: "跑上手扶梯", clerk: "找店員", stranger: "跟陌生人走" },
+    rice: { plant: "稻子", husk: "有殼的米", rice: "白米", bowl: "白飯" },
+    notrice: { niangao: "年糕", bun: "饅頭", tangyuan: "湯圓" },
+    tofu: { milk: "牛奶", bean: "黃豆", rice: "白米" },
+    boats: { mooncake: "月餅", zongzi: "粽子", tangyuan: "湯圓" },
+    year: { newyear: "拿紅包", dragon: "划龍舟", moon: "吃月餅" },
+    beast: { candy: "糖果", flower: "花朵", firecrackers: "鞭炮" },
+    paper: { newspaper: "報紙", tissue: "髒衛生紙", box: "紙箱" },
+    bags: { plastic: "塑膠袋", tote: "布袋", paper: "紙袋" },
+    hot: { sun: "坐著曬太陽", play: "繼續踢球", shade: "躲到樹下" },
+    mosquito: { leaf: "葉子上", pot: "花盆下的水", sand: "沙子裡" },
+    smoke: { run: "跑進煙裡", shut: "把門關好", wardrobe: "躲進衣櫃" },
+    stairs: { elevator: "坐電梯", stairs: "走樓梯" },
+    carseat: { lap: "媽媽腿上", front: "司機旁邊", back: "後面的小椅子" },
+    metro: { in: "外面的人先走", out: "裡面的人先走" },
+    truck: { near: "靠近車子", far: "離遠一點" },
+    peel: { recycle: "回收桶", food: "廚餘桶", trash: "垃圾桶" },
+    garbage: { garbage: "垃圾車", ambulance: "救護車", fire: "消防車" },
+    letter: { write: "寫信", post: "寄信", carrier: "郵差送信", granny: "阿嬤收到信" },
+    cheese: { milk: "牛奶", corn: "玉米", egg: "雞蛋" },
+    sheet: { tree: "大樹", sheep: "綿羊", sand: "沙子" },
+    salt: { sea: "大海", cow: "乳牛", tree: "大樹" },
+    guide: { pet: "摸摸牠", feed: "給牠吃東西", quiet: "安靜的看" },
+    fullmoon: { full: "圓圓的", half: "一半的", thin: "彎彎的" },
+    lantern: { tangyuan: "湯圓", zongzi: "粽子", mooncake: "月餅" },
+    germs: { none: "什麼都沒有", germs: "好多小細菌" },
+    typhoon: { leave: "放在陽台", inside: "搬進家裡", umbrella: "幫它撐傘" },
+    map: { school: "學校", post: "郵局", library: "圖書館" },
+    dropped: { sad: "難過", happy: "開心", sleepy: "想睡覺" },
+    boom: { scared: "害怕", happy: "開心", hungry: "肚子餓" },
+    blocks: { help: "陪弟弟再蓋", tv: "自己看電視", snack: "自己吃餅乾" },
+    carry: { help: "幫忙拿", hug: "要阿嬤抱", run: "自己跑走" },
+    nohug: { wave: "揮揮手", hug: "還是抱上去", pull: "拉著手不放" },
+    likes: { rabbit: "兔子", dino: "恐龍", car: "車車" },
+    miss: { sit: "坐在旁邊陪", laugh: "笑同學愛哭", leave: "丟下同學走開" },
+    ears: { loud: "太吵了", hungry: "肚子餓", thirsty: "口渴了" },
+    tired: { read: "安靜看書", play: "叫媽媽起來玩", drum: "大聲敲鼓" },
+    wait: { smile: "揮揮手等小安", ask: "一直問小安", pull: "硬拉小安過來" },
+    moved: { table: "桌子上", cabinet: "櫃子裡", fridge: "冰箱裡" },
+    splash: { happy: "開心", sad: "難過", angry: "生氣" },
+    hand: { raise: "舉手", shout: "大聲叫", run: "跑來跑去" },
+    line: { end: "排最後面", cut: "插到前面", climb: "從下面爬" },
+    bell: { classroom: "教室", playground: "溜滑梯", home: "回家" },
+    toilet: { tell: "跟老師說", hold: "一直忍住", run: "自己跑出去" },
+    knee: { nurse: "保健室", library: "圖書館", swing: "盪鞦韆" },
+    pencil: { ask: "跟同學借", take: "自己拿同學的", play: "不寫了去玩" },
+    broke: { tell: "告訴老師", hide: "藏到地毯下", blame: "說是同學弄的" },
+    sweep: { sweep: "掃地", ball: "玩球", sword: "拿來當劍玩" },
+    lunch: { wash: "洗手", ball: "玩球", eat: "馬上吃" },
+    found: { give: "交給老師", keep: "拿回家自己用", trash: "丟進垃圾桶" },
+    shoes: { sneakers: "運動鞋", sandals: "涼鞋", boots: "雨鞋" },
+    choose: { rps: "猜拳", mine: "都聽我的", grab: "用搶的" },
+    join: { ask: "問同學", grab: "把球搶走", shout: "對同學大叫" },
+    borrow: { ask: "問同學", grab: "用搶的", hide: "偷偷拿走" },
+    bump: { sorry: "說對不起", run: "趕快跑掉", play: "繼續玩球" },
+    thanks: { thank: "說謝謝", push: "推開同學", turn: "轉頭不理" },
+    turns: { turns: "輪流玩", tug: "一直搶", hide: "把車藏起來" },
+    ouch: { say: "說我會痛", push: "推回去", yell: "罵同學" },
+    lose: { breathe: "深呼吸", flip: "把棋盤翻倒", snatch: "搶走獎盃" },
+    alone: { invite: "找小美一起玩", steal: "搶走小美的球", laugh: "偷偷笑小美" },
+    nope: { other: "先找別人玩", beg: "硬拉同學來玩", grab: "把書搶走" },
+    apart: { draw: "自己去畫畫", shout: "對同學大叫", hide: "把球藏起來" },
+    teased: { teacher: "找老師", push: "推同學", yell: "罵回去" },
+    stop: { stop: "伸手說停", pull: "拉回去", yell: "罵同學" },
+  };
+  // The number on the card is said first: 「一，」「深呼吸。」 (TY: 「並加上1 2 3」). Two recordings, since the
+  // cards lie in another order each time.
+  const NUMBERS = ["一，", "二，", "三，"];
+  const sayCard = (id, name) => `${SAYS[id][name]}。`;
   const KEYS = QUESTIONS.map((row) => row.id);
   const byId = (id) => QUESTIONS.find((row) => row.id === id) || null;
 
@@ -176,9 +301,9 @@
     done: "你好棒，探險完成了！",
   };
   function lines() {
-    const out = Object.values(LINES);
+    const out = Object.values(LINES).concat(NUMBERS);
     QUESTIONS.forEach((row) => {
-      out.push(row.say, row.now, row.why);
+      out.push(row.say, row.now, row.why, ...(row.guesses || row.order).map((name) => sayCard(row.id, name)));
       if (row.turn) out.push(row.turn.say);
       if (row.ways) out.push(...row.ways.map((way) => way.say), ...row.ways.map((way) => way.why), ...Object.values(row.nows));
     });
@@ -263,6 +388,18 @@
     return n === 2 ? "two" : "three";
   }
 
+  // The question and then every card as it lies on the screen, from the first to the last. Each part
+  // is one recording; card: the one that is lit while it plays. 排排看 has its numbers on the places,
+  // so there the cards still waiting (left) are said without one.
+  function askParts(step, left) {
+    const parts = [{ text: step.say }];
+    (left || step.cards).forEach((name, index) => {
+      if (!step.order) parts.push({ text: NUMBERS[index], card: name });
+      parts.push({ text: sayCard(step.id, name), card: name });
+    });
+    return parts;
+  }
+
   // What is said with the reveal: what happened, and why.
   function revealLines(step, own) {
     return [step.now].concat(own ? LINES.guessed : [], step.why);
@@ -293,5 +430,5 @@
     return listOf(rounds).concat([score]).slice(-AUTO_KEEP);
   }
 
-  return { QUESTIONS, KEYS, LEVELS, ROUND, LINES, byId, levelOf, lines, makeRound, makeStep, sizeOf, revealLines, isRight, roundScore, nextAutoLevel, addRound };
+  return { QUESTIONS, SAYS, NUMBERS, KEYS, LEVELS, ROUND, LINES, byId, levelOf, lines, makeRound, makeStep, sizeOf, askParts, revealLines, isRight, roundScore, nextAutoLevel, addRound };
 });

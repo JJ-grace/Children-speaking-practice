@@ -35,6 +35,9 @@ function phone(rewards) {
   };
   return {
     doc, spoken, tap,
+    name: () => doc.querySelector(".brand strong").textContent,
+    pic: () => doc.querySelector(".bobo-wrap .pet-art > img").getAttribute("src"),
+    room: () => (doc.querySelector(".pet-stage").className.match(/room-(?!stage)\w+/) || ["room-home"])[0],
     saved: () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`)),
     hearts: () => doc.querySelectorAll(".hearts .on").length,
     screen: () => (doc.querySelector("[data-screen]") || { dataset: {} }).dataset.screen,
@@ -80,7 +83,7 @@ async function quickTaps() {
   await sleep(3200);
   check(p.hearts() === 3, "three hearts: full");
   const lines = p.spoken.slice(before);
-  check(lines.filter((t) => t === "吃飽了，好開心。").length === 1 && !lines.includes("好好吃。"), `吃飽了 is said once, at the end (${lines.join("|")})`);
+  check(lines.filter((t) => t === "我吃飽了，這個送你！").length === 1 && !lines.includes("好好吃。"), `吃飽了 is said once, at the end (${lines.join("|")})`);
   p.tap('.plate[data-id="melon"]');
   await sleep(300);
   check(!p.doc.querySelector(".food-earn"), "no button under a finger that is still tapping");
@@ -89,7 +92,7 @@ async function quickTaps() {
   check(!!earn && !!earn.querySelector("svg") && !!earn.querySelector("img"), "an empty basket shows star → apple");
   p.tap('[data-act="home"]');
   p.tap(".feed-badge");
-  check(p.hearts() === 0 && p.spoken[p.spoken.length - 1] === "想吃水果。", "the next visit starts the hearts again");
+  check(p.hearts() === 0 && p.spoken[p.spoken.length - 1] === "我有禮物要送你！" && !!p.doc.querySelector(".gift-box"), "the next visit starts the hearts again, and the gift still waits");
   p.tap(".food-earn");
   await sleep(50);
   check(p.screen() !== "nest" && p.screen() !== "home", `star → apple starts the small tasks (${p.screen()})`);
@@ -115,7 +118,100 @@ async function leaveMidway() {
   check(p.hearts() === 3, "feeding works again after coming back");
 }
 
+// TY, 2026-12-25: 「切換到其他房間餵食，但還是第一個房間的寵物吃」. Every open place, fed once.
+const ROOMS = ["yard", "beach", "forest", "snow", "sea", "space", "candy"]; // 遊樂園 stays empty
+const LIVES = { yard: ["penguin", "小企鵝"], beach: ["owl", "小貓頭鷹"], forest: ["seal", "小海豹"], snow: ["panda", "小熊貓"], sea: ["bobo", "小鳥"], space: ["dino", "小恐龍"], candy: ["cat", "小貓"] };
+function family(room, more) {
+  const ids = ROOMS.map((r, i) => `egg-${i + 1}`);
+  return Object.assign({
+    basket: { apple: 3, bun: 1 }, fullness: 2, coins: 5, room, rooms: [...ROOMS, "fair"],
+    eggs: ids, hatched: ROOMS.map((r, i) => `egg-${i + 1}:${LIVES[r][0]}`),
+    petHome: Object.fromEntries(ROOMS.map((r, i) => [`egg-${i + 1}`, r])),
+  }, more || {});
+}
+
+async function eachRoom(room) {
+  const p = phone(family(room));
+  await sleep(150);
+  const at = ROOMS.indexOf(room);
+  const [id, name] = LIVES[room] || ["rabbit", "跳跳"];
+  const shown = p.doc.querySelector(".pet-stage .bobo-wrap img").getAttribute("src");
+  p.tap(".feed-badge");
+  check(p.pic().includes(`/${id}-`) && p.pic() === shown && p.name() === name && p.room() === `room-${room}`, `${room}: the one in the home picture eats, in its own place (${p.name()}, ${p.room()})`);
+  check(p.doc.querySelectorAll(".pet-stage .pet-art").length === 1, `${room}: nobody else is there`);
+  p.tap('.plate[data-id="apple"]');
+  await sleep(480);
+  check(!!p.doc.querySelector(".bobo-wrap .food-bite") && p.pic().includes(`/${id}-`), `${room}: ${name} bites`);
+  await sleep(850);
+  const saved = p.saved();
+  check(p.mood() === "jump" && p.pic().includes(`/${id}-jump`), `${room}: ${name} jumps`);
+  if (at >= 0) check(p.hearts() === 1 && saved.fullness === 2 && JSON.stringify(saved.babyFull) === `{"egg-${at + 1}":1}`, `${room}: only its own hearts change (${saved.fullness}, ${JSON.stringify(saved.babyFull)})`);
+  else check(p.hearts() === 3 && saved.fullness === 3 && !Object.keys(saved.babyFull).length, `${room}: the first friend's old hearts go on (${saved.fullness})`);
+  check(saved.basket.apple === 2, `${room}: the food comes from the shared basket`);
+  p.tap('[data-act="home"]');
+  check(p.screen() === "home" && p.room() === `room-${room}` && p.saved().room === room, `${room}: 回家 goes back to the same place`);
+}
+
+async function hatchRoom() {
+  const egg = phone(family("hatch", { rooms: [], petHome: {}, eggs: ["egg-1"], hatched: [] }));
+  await sleep(150);
+  check(egg.room() === "room-hatch" && !egg.doc.querySelector(".feed-badge"), "孵蛋房間 with only an egg has no apple button");
+  const p = phone(family("hatch", { rooms: [], petHome: {} }));
+  await sleep(150);
+  p.tap(".feed-badge");
+  check(p.name() === "小貓" && p.room() === "room-hatch", `孵蛋房間: the newest baby eats there (${p.name()})`);
+  const met = [p.name()];
+  for (let i = 0; i < 6; i += 1) { p.tap(".nest-other"); met.push(p.name()); }
+  check(new Set(met).size === 7, `a tap on the next one reaches every baby (${met.join("、")})`);
+  check(p.spoken[p.spoken.length - 1] === p.name(), "its name is said");
+  p.tap('.plate[data-id="bun"]');
+  await sleep(1300);
+  check(JSON.stringify(p.saved().babyFull) === '{"egg-6":1}' && p.saved().fullness === 2, `the one that was picked got the heart (${JSON.stringify(p.saved().babyFull)})`);
+}
+
+// TY, 2026-12-25: 「吃飽的寵物會送金幣或裝飾品給主人」. Opened for a few pets in turn, so both kinds come.
+async function gift(room, n) {
+  const at = ROOMS.indexOf(room);
+  const key = at >= 0 ? `egg-${at + 1}` : "me";
+  const made = { [key]: n };
+  const p = phone(family(room, { fullness: 2, babyFull: at >= 0 ? { [key]: 2 } : {}, giftMade: made, giftOpen: made }));
+  await sleep(150);
+  check(!p.doc.querySelector(".feed-gift"), `${room} ${n}: no gift on the apple button yet`);
+  p.tap(".feed-badge");
+  p.tap('.plate[data-id="apple"]');
+  check(p.saved().giftMade[key] === n + 1, `${room} ${n}: the gift is kept from the third heart on`);
+  check(!p.doc.querySelector(".gift-box"), `${room} ${n}: the box waits for the bite`);
+  await sleep(1650);
+  check(!!p.doc.querySelector(".gift-box") && p.spoken.includes("我吃飽了，這個送你！"), `${room} ${n}: the box comes out`);
+  p.tap('[data-act="home"]');
+  check(!!p.doc.querySelector(".feed-gift") && p.saved().coins === 5, `${room} ${n}: left closed, home shows it on the apple button`);
+  p.tap(".feed-badge");
+  check(!!p.doc.querySelector(".gift-box") && p.spoken[p.spoken.length - 1] === "我有禮物要送你！", `${room} ${n}: it still waits on the next visit`);
+  p.tap(".gift-box");
+  p.tap(".gift-box");
+  const after = p.saved();
+  check(after.giftOpen[key] === n + 1, `${room} ${n}: two quick taps open it once, saved at once`);
+  const thing = (after.furniture || [])[0];
+  if (!thing) {
+    check(after.coins === 10 && p.spoken[p.spoken.length - 1] === "送你五個金幣！", `${room} ${n}: 5 coins (${after.coins})`);
+    await sleep(1650);
+  } else {
+    await sleep(800);
+    const sheet = p.doc.querySelector(".gift-sheet");
+    check(!!sheet && !!sheet.querySelector("svg.buy-art") && after.coins === 5, `${room} ${n}: a thing, shown big (${thing})`);
+    check(/^你拿到.+了！$/.test(p.spoken[p.spoken.length - 1]), `${room} ${n}: its name is said (${p.spoken[p.spoken.length - 1]})`);
+    p.tap('[data-act="gift-ok"]');
+    check(!p.doc.querySelector(".gift-sheet") && Object.values(after.placed).includes(thing) && !!p.doc.querySelector(".piece"), `${room} ${n}: it stands in the room`);
+  }
+  check(!p.doc.querySelector(".gift-box") && p.screen() === "nest", `${room} ${n}: the box is gone and the meal can go on`);
+  p.tap('[data-act="home"]');
+  check(!p.doc.querySelector(".feed-gift"), `${room} ${n}: nothing waits any more`);
+  return thing ? "thing" : "coins";
+}
+
 (async () => {
-  await Promise.all([oneTap(), quickTaps(), leaveMidway()]);
+  await Promise.all([oneTap(), quickTaps(), leaveMidway(), hatchRoom(), ...["home", ...ROOMS, "fair"].map(eachRoom)]);
+  const kinds = await Promise.all([0, 1, 2, 3].map((n) => gift("yard", n)).concat([gift("home", 0), gift("fair", 1)]));
+  check(kinds.slice(0, 4).filter((k) => k === "thing").length === 1, `four gifts in a row: one thing, three times coins (${kinds.slice(0, 4).join("、")})`);
   process.exit(process.exitCode || 0);
 })().catch((err) => { console.error(err); process.exit(1); });

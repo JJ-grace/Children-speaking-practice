@@ -1212,6 +1212,19 @@ body {
 }
 .nest-screen .room-stage { flex: 1; min-height: 200px; padding-bottom: 9%; }
 .nest-screen .room-stage .bobo-wrap { width: min(210px, 50vw, 29dvh); }
+/* 孵蛋房間: the egg makes room on the left, the baby that eats sits in the middle, and the
+   others wait on the right. A tap brings one over. */
+.nest-screen .room-hatch .hatch-spot { left: 17%; bottom: 15%; width: 27%; max-width: 104px; }
+.nest-screen .room-hatch > .hatch-lamp { left: 1.5%; bottom: 27%; width: 9%; }
+.nest-screen .room-hatch > .hatch-music { left: 22%; bottom: 4%; width: 12%; }
+.nest-other {
+  position: absolute; z-index: 3; right: 4%; bottom: 8%;
+  width: 21%; max-width: 82px; min-width: 60px; padding: 0;
+  border: 0; background: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.nest-other.no-1 { right: 10%; bottom: 33%; }
+.nest-other.no-2 { right: 23%; bottom: 3%; z-index: 4; }
+.nest-other:active { transform: scale(0.92); }
 .hearts {
   position: absolute; left: 12px; top: 12px; z-index: 5;
   display: flex; gap: 5px;
@@ -1256,6 +1269,32 @@ body {
 .plate.none img { filter: grayscale(1); opacity: 0.2; }
 .plate.none b { display: none; }
 .plate.shake { animation: wiggle 0.35s ease; }
+/* A full pet's gift: it hops out, rocks and glows until it is tapped. */
+.gift-box {
+  position: absolute; left: 50%; bottom: 2%; z-index: 6;
+  width: clamp(84px, 15dvh, 104px); aspect-ratio: 1; margin-left: calc(clamp(84px, 15dvh, 104px) * -1.32); padding: 0;
+  border: 0; background: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.nest-screen .room-hatch .gift-box { margin-left: calc(clamp(84px, 15dvh, 104px) * -0.5); }
+.gift-art { position: relative; display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 92%; animation: gift-rock 1.5s ease-in-out infinite; }
+.gift-box.new .gift-art { animation: pop-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1), gift-rock 1.5s 0.5s ease-in-out infinite; }
+.gift-glow { position: absolute; inset: -34%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 226, 120, 0.95), rgba(255, 226, 120, 0) 66%); animation: gift-glow 1.5s ease-in-out infinite; }
+.gift-box:active { transform: scale(0.93); }
+.gift-box.open { pointer-events: none; }
+.gift-box.open .gift-art { animation: none; }
+.gift-lid { transform-origin: 90% 45%; transform-box: view-box; }
+.gift-box.open .gift-lid { transform: translate(6px, -12px) rotate(28deg); transition: transform 0.25s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.coin-fly { position: fixed; z-index: 40; width: 42px; height: 42px; pointer-events: none; will-change: transform; }
+.coin-fly .ico { width: 100%; height: 100%; display: block; }
+.coin-chip.bump { animation: heart-pop 0.18s ease-out; }
+.gift-pic { animation: pop-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.gift-pic .buy-art { width: 150px; height: 120px; }
+.piece.gift-new { animation: gift-new 0.9s ease; transform-origin: 50% 80%; }
+.feed-gift { display: inline-flex; margin: 0 -4px 0 4px; animation: gift-rock 1.5s ease-in-out infinite; }
+.home-screen .feed-badge .feed-gift .ico { width: 32px; height: 32px; }
+@keyframes gift-rock { 0%, 55%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(-8deg) scale(1.05); } 20%, 40% { transform: rotate(8deg) scale(1.05); } }
+@keyframes gift-glow { 0%, 100% { opacity: 0.5; transform: scale(0.9); } 50% { opacity: 1; transform: scale(1.08); } }
+@keyframes gift-new { 0%, 100% { filter: none; } 20%, 60% { filter: drop-shadow(0 0 9px #ffc93c) brightness(1.12); } }
 .food-fly { position: fixed; z-index: 30; pointer-events: none; object-fit: contain; will-change: transform; }
 .food-bite { position: absolute; z-index: 3; width: 38%; aspect-ratio: 1; transform: translate(-50%, -12%); pointer-events: none; }
 .pet-art .food-bite img { width: 100%; height: 100%; object-fit: contain; animation: none; }
@@ -1894,7 +1933,6 @@ body {
   border: 1.5px solid #eadbc6; border-radius: 20px; background: #fff;
 }
 .baby-album .ico { width: 42px; height: 42px; }
-.nest-baby { position: absolute; right: 6%; bottom: 9%; z-index: 2; width: 26%; max-width: 96px; }
 .home-screen .pet-stage .baby-wrap { width: min(168px, 25dvh, 46vw); }
 
 /* The egg opens: it rocks, the shell flies off and the baby jumps out. */
@@ -2790,13 +2828,27 @@ body {
   width: 100%; height: min(200px, 28svh); overflow: hidden;
   border: 2px solid #eadbc6; border-radius: 26px; background: #fffdf8;
 }
-.ex-cards { display: grid; gap: 10px; margin: 2px 0 6px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ex-cards { display: grid; gap: 10px; margin: 8px 0 6px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ex-cards.n2, .ex-cards.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ex-card {
-  appearance: none; min-width: 0; padding: 0; overflow: hidden; height: min(184px, 26svh);
+  appearance: none; position: relative; min-width: 0; padding: 0; height: min(184px, 26svh);
   border: 2px solid #eadbc6; border-radius: 24px; background: #fffdf8; box-shadow: 0 5px 0 #eadbc6;
   touch-action: manipulation;
 }
+.ex-pic { display: block; height: 100%; overflow: hidden; border-radius: 22px; }
+/* The number of the card, over its corner so it covers little of the picture. */
+.ex-no {
+  position: absolute; z-index: 1; top: -9px; left: -5px; width: 36px; height: 36px; border-radius: 50%;
+  border: 3px solid #fffdf8; background: #d9921a; color: #fff; font-size: 1.35rem; line-height: 30px; text-align: center;
+}
+/* The card that is being said: an orange frame and a glow, never the green or the tick of an answer. */
+.ex-card.saying {
+  z-index: 2; border-color: #ee7b1c; transform: scale(1.03); transition: transform 0.15s ease-out;
+  box-shadow: 0 0 0 5px #ee7b1c, 0 0 24px 10px rgba(255, 190, 60, 0.85);
+}
+/* Wide cards already fill the screen from side to side. */
+.ex-rows3 .ex-card.saying, .ex-rows2 .ex-card.saying { transform: scale(1.01); }
+.ex-card.saying .ex-no { background: #ee7b1c; }
 /* 排排看 with all four still to place: two rows, low enough for an iPhone SE. */
 .ex-order.n4 .ex-card { height: min(140px, 17svh); }
 .ex-tall .ex-card { height: min(300px, 46svh); }
@@ -2905,10 +2957,12 @@ body {
 @keyframes ex-spread { from { opacity: 0; transform: scale(0.2); } to { opacity: 1; transform: none; } }
 @keyframes ex-wave { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
+  .ex-cards .ex-card.saying { transform: none; transition: none; }
   .ex-a, .ex-slot.next, .ex-now, .ex-shake, .ex-blink { animation: none !important; }
   .ex-a.ex-gone, .ex-a.ex-shorter, .ex-a.ex-dry { opacity: 0; }
 }
 @media (max-height: 620px) {
   .ex-ask { font-size: 1.2rem; }
   .ex-why p { font-size: 1.05rem; padding: 8px 12px; }
+  .ex-no { width: 30px; height: 30px; font-size: 1.15rem; line-height: 24px; }
 }
