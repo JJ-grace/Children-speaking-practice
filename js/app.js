@@ -4989,16 +4989,26 @@
 
   // The question, then every card in turn, lit while it is said. The child may tap at any time.
   // The class is added by hand: a render would load the pictures again.
-  function exAsk(ex, step) {
-    const parts = exploreApi.askParts(step, step.cards.filter((name) => !ex.placed.includes(name)));
+  function exAsk(ex, step, only) {
+    const parts = only || exploreApi.askParts(step, step.cards.filter((name) => !ex.placed.includes(name)));
     const asking = (ex.asking || 0) + 1;
     ex.asking = asking;
-    const light = (name) => {
+    const light = (part) => {
       if (S.ex !== ex || ex.asking !== asking) return;
-      document.querySelectorAll(".ex-cards .ex-card").forEach((card) => card.classList.toggle("saying", Boolean(name) && card.dataset.value === name));
+      document.querySelectorAll(".ex-cards .ex-card").forEach((card) => card.classList.toggle("saying", Boolean(part.card) && card.dataset.value === part.card));
+      document.querySelectorAll(".ex-play").forEach((el) => el.classList.toggle("playing", Boolean(part.sound)));
     };
-    light("");
-    speech.speakSeq(parts.map((part) => part.text), (index) => light(parts[index].card)).then(() => light(""));
+    light({});
+    speech.speakSeq(parts.map((part) => part.text), (index) => light(parts[index])).then(() => light({}));
+  }
+
+  // 聽聲音: the big button in the scene plays only the sound, as often as the child likes.
+  function exSound() {
+    const cur = currentEx();
+    if (!cur || !cur.step || !cur.step.sound || cur.ex.phase !== "guess") return;
+    speech.cancel();
+    speech.unlock();
+    exAsk(cur.ex, cur.step, [{ text: cur.step.sound, sound: true }]);
   }
 
   // Kept as soon as the guess is made, so leaving halfway or a refresh loses nothing.
@@ -5152,7 +5162,9 @@
     if (step.order) return exOrder(step, ex);
     const size = exploreApi.sizeOf(step);
     const scene = exploreArt.stage(step.id, exPet(), step);
-    return `${scene ? `<div class="ex-scene${size === "map" ? " ex-town" : ""}">${scene}</div>` : ""}
+    // 聽聲音: the whole scene is the play button, a big triangle beside an ear.
+    const heard = step.sound ? `<button type="button" class="ex-scene ex-play" data-act="ex-sound" aria-label="再聽一次聲音">${scene}</button>` : "";
+    return `${heard || (scene ? `<div class="ex-scene${size === "map" ? " ex-town" : ""}">${scene}</div>` : "")}
       <div class="ex-cards ex-${size} n${step.cards.length}">${step.cards.map((name, index) => `
         <button type="button" class="ex-card" data-act="ex-guess" data-value="${name}" aria-label="${index + 1}，${esc(exploreApi.SAYS[step.id][name])}"><b class="ex-no">${index + 1}</b>${exPic(step.id, name, size)}</button>`).join("")}</div>`;
   }
@@ -5214,6 +5226,7 @@
         <div class="ex-shelf">${exploreApi.QUESTIONS.map((item) => `
           <button type="button" class="ex-mini${met.includes(item.id) ? " on" : ""}" data-act="ex-look" data-key="${item.id}" aria-label="${esc(item.name)}">${exThumb(item.id)}<small>${esc(item.name)}</small></button>`).join("")}
         </div>
+        <p class="tw-credit">${esc(exploreApi.CREDIT)}</p>
       </div>
       ${row ? `
       <div class="overlay">
@@ -5237,7 +5250,7 @@
     speech.cancel();
     speech.unlock();
     const row = exploreApi.byId(key);
-    speech.speakSeq([row.say, row.now, row.why]);
+    speech.speakSeq([row.say, row.now, row.why].concat(exploreApi.soundOf(row) || []));
   }
 
   function storyLockText(storyId) {
@@ -6630,6 +6643,7 @@
     if (act === "mt-look-close") { S.mtLook = null; speech.cancel(); render(); return; }
     if (act === "explore" || act === "ex-open") { openExplore(); return; }
     if (act === "ex-guess") { exGuess(el.dataset.value); return; }
+    if (act === "ex-sound") { exSound(); return; }
     if (act === "ex-place") { exPlace(el.dataset.value); return; }
     if (act === "ex-take") { exTake(Number(el.dataset.value)); return; }
     if (act === "ex-again") { exAgain(); return; }

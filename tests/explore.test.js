@@ -112,6 +112,11 @@ test("the right guess is always among the cards; 簡單 has two, questions that 
     });
   });
   assert.deepEqual([...flips].sort(), ["false-太陽在左邊-right", "true-太陽在右邊-left"]);
+  // Among this many questions 看地圖 comes up too seldom in the rounds above, so it is also played by itself.
+  for (let seed = 1; seed <= 200; seed += 1) {
+    const step = explore.makeStep("map", explore.LEVELS[2], seeded(seed));
+    roads.add(`${["左轉", "一直往前走", "右轉"].findIndex((word) => step.say.includes(word))}-${step.right}`);
+  }
   assert.equal(roads.size, 9, "every way to every building");
   assert.ok(seenFirst.size > 1, "the right card is not always in the same place");
 });
@@ -341,7 +346,7 @@ test("every card has a short name, said after its number in the order they lie (
     .forEach((name) => assert.doesNotMatch(explore.SAYS[row.id][name], /別哭|幫忙|撿|看畫|來畫/, row.id)));
   assert.ok(Object.values(explore.SAYS.noon).every((text) => !text.includes("中午")));
   everyRound((round) => round.steps.forEach((step) => {
-    const parts = explore.askParts(step);
+    const parts = explore.askParts(step).filter((part) => !part.sound); // 聽聲音: tests/explore-listen.test.js
     assert.deepEqual(parts[0], { text: step.say });
     const cards = step.cards.map((name) => `${explore.SAYS[step.id][name]}。`.replace("？。", "？"));
     if (step.order) assert.deepEqual(parts.slice(1).map((part) => part.text), cards);

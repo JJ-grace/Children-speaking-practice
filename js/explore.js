@@ -36,6 +36,7 @@
   //   all      the question counts its pictures, so 簡單 leaves none out
   //   fixed    the cards stay in this order (左 and 右)
   //   turn     the scene can be mirrored: what is asked then
+  //   sound    聽聲音: a real sound (audio/sounds/), played after the question and by the big button in the scene
   //   ways     看地圖: what is asked and why for left, ahead and right; nows: what happened, by building
   const QUESTIONS = [
     // 自然
@@ -670,6 +671,13 @@
     return Array.from(new Set(out));
   }
 
+  // A sound is keyed "sound:<name>" in audio/manifest.json, so it plays like any line (scripts/inventory.js).
+  const SOUND = "sound:";
+  const soundOf = (row) => (row.sound ? SOUND + row.sound : "");
+  const soundClips = () => QUESTIONS.filter((row) => row.sound).map((row) => ({ text: soundOf(row), src: `audio/sounds/${row.sound}.mp3` }));
+
+  const CREDIT = parts.map((part) => part.CREDIT).filter(Boolean).join("；");
+
   const listOf = (value) => (Array.isArray(value) ? value : []);
 
   function shuffle(list, rand) {
@@ -755,7 +763,7 @@
       const wrong = shuffle(cards.filter((name) => name !== right), rand).slice(0, level.guesses - 1);
       cards = cards.filter((name) => name === right || wrong.includes(name));
     }
-    return { id, theme: row.theme, ...told, layout: row.layout, say, ask, cards: row.fixed ? cards : shuffle(cards, rand), right, flip, places };
+    return { id, theme: row.theme, ...told, layout: row.layout, say, ask, sound: soundOf(row), cards: row.fixed ? cards : shuffle(cards, rand), right, flip, places };
   }
 
   // state: { met, times (played.times) }
@@ -780,6 +788,7 @@
   // so there the cards still waiting (left) are said without one.
   function askParts(step, left) {
     const parts = [{ text: step.say }];
+    if (step.sound) parts.push({ text: step.sound, sound: true });
     (left || step.cards).forEach((name, index) => {
       if (!step.order) parts.push({ text: NUMBERS[index], card: name });
       parts.push({ text: sayCard(step.id, name), card: name });
@@ -787,9 +796,10 @@
     return parts;
   }
 
-  // What is said with the reveal: what happened, and why.
+  // What is said with the reveal: what happened, and why. Then the sound once more, now that the child
+  // knows whose it is.
   function revealLines(step, own) {
-    return [step.now].concat(own ? LINES.guessed : [], step.why);
+    return [step.now].concat(own ? LINES.guessed : [], step.why, step.sound || []);
   }
   const isRight = (step, guess) => (Array.isArray(guess) ? guess.join() : String(guess)) === step.right;
 
@@ -817,5 +827,5 @@
     return listOf(rounds).concat([score]).slice(-AUTO_KEEP);
   }
 
-  return { PARTS: ["dino", "sea", "listen", "body"], QUESTIONS, SAYS, isNature, isSteam, isSpace, NUMBERS, KEYS, LEVELS, ROUND, LINES, byId, levelOf, lines, makeRound, makeStep, sizeOf, askParts, revealLines, isRight, roundScore, nextAutoLevel, addRound };
+  return { PARTS: ["dino", "sea", "listen", "body"], QUESTIONS, SAYS, isNature, isSteam, isSpace, NUMBERS, KEYS, LEVELS, ROUND, LINES, byId, levelOf, lines, soundOf, soundClips, CREDIT, makeRound, makeStep, sizeOf, askParts, revealLines, isRight, roundScore, nextAutoLevel, addRound };
 });

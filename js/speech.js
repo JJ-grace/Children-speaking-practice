@@ -708,6 +708,8 @@
       if (String(clip.text).startsWith("en:")) return rest();
       // Nor is a 台語 word (tw:…): only the dictionary's recording says it.
       if (String(clip.text).startsWith("tw:")) return rest();
+      // Nor is a sound of 小小探險家 (sound:…).
+      if (String(clip.text).startsWith("sound:")) return rest();
       if (!pickTaiwanVoice()) return rest();
       begin();
       return speakTaiwan(clip.text, 0.88).then(() => rest());
