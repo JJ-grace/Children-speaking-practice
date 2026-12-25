@@ -94,7 +94,7 @@ test("住在幾樓: counted from the ground, up and down", () => {
     assert.ok(start.answer(step)[0].endsWith(`${floors[floors.length - 1]}。`), id(step));
     assert.equal(show.last(step, { answer: start.answer(step), show: floors, why: [] }).lit, floors.length);
   });
-  assert.equal(new Set(start.WAYS.map(String)).size, 10);
+  assert.equal(new Set(start.FLOOR_WAYS.map(String)).size, 10);
 });
 
 test("一人一個: so many are missing, the picture shows no empty places before the answer", () => {
