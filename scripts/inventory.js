@@ -1,4 +1,5 @@
 const data = require("../js/data.js");
+const slow = require("../js/slow.js");
 const pets = require("../js/pets.js");
 const capsule = require("../js/capsule.js");
 const eggs = require("../js/eggs.js");
@@ -28,7 +29,7 @@ function add(text, spoken) {
 data.words.forEach((word) => {
   add(word.text);
   add(`跟我說：${word.text}`);
-  Array.from(word.text).filter((ch) => /[\u4e00-\u9fff]/.test(ch)).forEach((ch) => add(ch, say[ch] || ch));
+  slow.parts(word).forEach((part) => add(part, say[part] || slow.spokenOf(part)));
 });
 
 Object.values(patterns.cues).forEach((cue) => add(cue.child));

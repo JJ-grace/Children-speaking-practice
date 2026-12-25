@@ -5,6 +5,7 @@ const fs = require("fs");
 const path = require("path");
 const data = require("../js/data.js");
 const zhuyin = require("../js/zhuyin.js");
+const slow = require("../js/slow.js");
 const { makePractice, nextRound } = require("../js/daily.js");
 
 const ROOT = path.join(__dirname, "..");
@@ -97,7 +98,7 @@ test("every picture word and picture to name is recorded", () => {
   pictureWords.forEach((word) => {
     need.add(word.text);
     need.add(`跟我說：${word.text}`);
-    Array.from(word.text).forEach((ch) => need.add(ch));
+    slow.parts(word).forEach((part) => need.add(part));
   });
   naming.forEach((item) => need.add(item.model));
   const missing = Array.from(need).filter((text) => !manifest[text] || !fs.existsSync(path.join(ROOT, manifest[text])));
