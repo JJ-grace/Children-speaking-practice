@@ -16,7 +16,8 @@
   //   say   the lines said meanwhile; the next scene waits for both
   //   parts i => what changes when the i-th of these lines starts, so that counting and picture go
   //         together; tight: they are said in one breath
-  // says: { answer, show, why } the lines of js/math.js (why: the rule of the row, then of the column). slow: after a wrong tap, or when it is watched
+  // says: { answer, show, why, clash } the lines of js/math.js (why: the row, then the column; clash: 都不一樣
+  // after a wrong tap, where that picture is already). slow: after a wrong tap, or when it is watched
   // again, it is also counted aloud; after a right answer the same goes by quickly. The state after
   // the last scene is what stays.
   const smooth = (p) => (1 - Math.cos(Math.PI * p)) / 2;
@@ -86,6 +87,24 @@
     { set: { row: false, col: true, out: together(wrongIn(step, rowOf), wrongIn(step, colOf)) }, ms: 800, say: says.why.slice(1).filter(Boolean) },
     { set: { col: false, in: true }, ms: 400, say: says.answer },
   ];
+  // 都不一樣. The rule first, once. After a wrong tap it is shown on the two that would be alike: the one
+  // tapped stands in the gap, and
+  // the same one in its row (or column) shines. Then what the row has already, and those cards are
+  // out (the tapped one is out from the start); the column too when the row leaves more than one; the one that is left goes in.
+  const noTwo = (step, says) => {
+    const clash = says.clash;
+    const [row, col] = says.why;
+    const rowOut = together(wrongIn(step, rowOf), clash ? [clash.pick] : []);
+    return [
+      { set: { row: false, col: false, out: [], left: false, in: false, pick: null, twin: "" }, ms: 150 },
+    ].concat(
+      clash ? { set: { pick: clash.pick, twin: clash.side, row: clash.side === "row", col: clash.side === "col" }, ms: 900, say: [clash.line] } : { set: { row: true }, ms: 900, say: [logic.HARD_LINES.sudoRow] },
+      { set: { pick: null, twin: "", row: true, col: false, out: rowOut }, ms: 900, say: [row] },
+      col ? { set: { row: false, col: true, out: together(rowOut, wrongIn(step, colOf)) }, ms: 900, say: [col] } : [],
+      // It shines among the cards while 「只剩下糖果」 is said, then goes into the gap.
+      { ms: 1000, rest: 200, at: (p) => ({ row: false, col: false, left: true, in: p >= 1 }), say: says.answer },
+    );
+  };
   // Longest, highest: a line at the end of the one that is meant, across all of them.
   const compare = (step, says, slow) => {
     if (step.key !== "more") return [{ set: { line: 0 }, ms: 150 }, { ms: 550, rest: 100, at: (p) => ({ line: smooth(p) }), say: says.answer }];
@@ -132,7 +151,7 @@
       { ms: 650, at: (p) => ({ open: smooth(p) }), say: says.answer.slice(0, -1), tight: true },
     ].concat(counted("count", 0, step.n, slow, number, 90), { set: {}, say: says.answer.slice(-1) }),
     gap: table,
-    sudo: table,
+    sudo: noTwo,
     // The piece itself turns until it is the one on the card.
     turn: (step, says) => [
       { set: { angle: 0, same: false }, ms: 150 },
@@ -215,7 +234,7 @@
   // After the last one both keep a soft ground. js/app.js mtLight.
   function lights(step) {
     if (step.type === "sudo") {
-      return step.teach ? [{ at: 1100, row: true }, { at: 1650, col: true }, { at: 2500 }] : [{ at: 150, row: true }, { at: 1850, col: true }, { at: 3700 }];
+      return [{ at: 150, row: true }, { at: 3650, col: true }, { at: 6950 }];
     }
     if (step.type === "gap") return [{ at: 150, row: true }, { at: 700, col: true }, { at: 1400 }];
     return [];

@@ -4139,6 +4139,15 @@
       document.querySelectorAll(".mt-table .mt-slot").forEach((slot, index) => slot.classList.toggle("lit", mtLit(step, one, index)));
     }, one.at));
   }
+  // Choices that are pictures or shapes carry the numbers of 小小探險家, so that the child sees which
+  // ones can be tapped (TY, 2026-12-25: 「誰最重 要把選項標號碼 不然會以為題目的圖片也可以按」, 「疊在一起 的 選項
+  // 要有標示123」).
+  // Not where a card shows an amount (a 1 on three frogs would mislead): there the pictures of the
+  // question only lose their card (css .mt-plain).
+  const MT_NUMBERED = ["weigh", "line", "sudo", "gap", "pattern", "grow", "turn", "view", "over", "fold", "odd", "who"];
+  const mtAmounts = (step) => step.options.some((spec) => spec.k === "bars" || spec.n > 1);
+  const mtNumbered = (step) => MT_NUMBERED.includes(step.type) && !mtAmounts(step);
+  const mtNo = (index) => `<b class="ex-no">${index + 1}</b>`;
   const mtLit = (step, light, index) => Boolean(light && ((light.row && mathShow.rowOf(step, index)) || (light.col && mathShow.colOf(step, index))));
 
   // The answer explained by a short animation (js/math-show.js), on a page of its own. mt.show is
@@ -4187,7 +4196,7 @@
     mt.turn = (mt.turn || 0) + 1;
     const turn = mt.turn;
     const alive = () => S.mt === mt && mt.at === at && mt.turn === turn && S.route === "math-play";
-    const says = { answer: mathApi.answerLines(step), show: mathApi.showLines(step), why: mathApi.whyLines(step) };
+    const says = { answer: mathApi.answerLines(step), show: mathApi.showLines(step), why: mathApi.whyLines(step), clash: mathApi.clash(step, mt.picked) };
     const slow = !mt.right || !lead;
     const draw = (now, whole) => {
       const before = JSON.stringify(mt.show);
@@ -4226,6 +4235,10 @@
       const next = document.querySelector(".ex-go");
       if (next) next.classList.add("told");
     };
+    const caption = (text) => {
+      const line = document.querySelector(".mt-explain .ex-now");
+      if (alive() && line) line.textContent = text;
+    };
     mt.show = { done: false };
     render();
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -4245,6 +4258,8 @@
       const scene = scenes[index];
       if (scene.set && index) draw(scene.set, true);
       const words = index === 0 && !soothe && lead && lead.length ? lead : scene.say;
+      // 缺哪一塊 and 都不一樣 give their reason step by step: the line on the screen is the one that is said.
+      if (words && words.length && words !== lead && (step.type === "gap" || step.type === "sudo")) caption(words.join(""));
       const flow = { after: index > 0 || soothe, more: true, tight: scene.tight };
       const part = scene.parts && ((i) => { if (alive()) draw(scene.parts(i), true); });
       await Promise.all([scene.at ? move(scene) : wait((scene.ms || 0) + (scene.rest || 0)), words && words.length ? say(words, flow, part) : null]);
@@ -4279,6 +4294,7 @@
   function mtReveal(mt, step, value, own) {
     mt.phase = "reveal";
     mt.right = String(value) === step.right;
+    mt.picked = String(value);
     mt.log.push({ type: step.type, key: step.key, own, teach: Boolean(step.teach) });
     if (own) giveCoins(1);
     mtKeep(mt, mt.at + 1);
@@ -4388,7 +4404,7 @@
     const kind = step.key === "long" || (step.key === "more" && step.items.length > 2) ? "rows" : "cols";
     const name = (item, index) => `第 ${index + 1} 個`;
     return `<div class="mt-picks mt-${kind} n${step.items.length} mt-${esc(step.key)}">${step.items.map((item, index) => `
-      <button type="button" class="zy-card mt-pick ${mark(String(index))}" data-act="mt-pick" data-value="${index}" aria-label="${name(item, index)}">${mtItem(step, item, kind === "rows")}</button>`).join("")}</div>`;
+      <button type="button" class="zy-card mt-pick ${mark(String(index))}" data-act="mt-pick" data-value="${index}" aria-label="${name(item, index)}">${step.key === "more" ? "" : mtNo(index)}${mtItem(step, item, kind === "rows")}</button>`).join("")}</div>`;
   }
 
   // The queue at the bus stop: the bus is at the front, on the left.
@@ -4455,11 +4471,11 @@
     const box = mtBox(step);
     const hole = "<span class=\"mt-slot ask\"><b>？</b></span>";
     const options = `<div class="mt-options n${step.options.length} mt-options-${esc(step.type)}">${step.options.map((spec, index) => `
-      <button type="button" class="zy-card mt-pick mt-option ${mark(String(index))}" data-act="mt-pick" data-value="${index}" aria-label="第 ${index + 1} 個">${mtSpec(spec, box)}</button>`).join("")}</div>`;
+      <button type="button" class="zy-card mt-pick mt-option ${mark(String(index))}" data-act="mt-pick" data-value="${index}" aria-label="第 ${index + 1} 個">${mtNumbered(step) ? mtNo(index) : ""}${mtSpec(spec, box)}</button>`).join("")}</div>`;
     // While it is asked, the row and the column of the gap have a soft ground.
     const near = (index) => `${mathShow.rowOf(step, index) || mathShow.colOf(step, index) ? " near" : ""}${mtLit(step, mt.light, index) ? " lit" : ""}`;
     if (step.type === "gap") {
-      return `${ask}<div class="mt-table s${step.size}">${step.cells.map((spec, index) => (index === step.at ? hole : `<span class="mt-slot${near(index)}">${mtSpec(spec, box)}</span>`)).join("")}</div>${options}`;
+      return `${ask}<div class="mt-table s${step.size}${mtAmounts(step) ? " plain" : ""}">${step.cells.map((spec, index) => (index === step.at ? hole : `<span class="mt-slot${near(index)}">${mtSpec(spec, box)}</span>`)).join("")}</div>${options}`;
     }
     if (step.type === "sudo") {
       return `${ask}<div class="mt-table s${step.size}">${step.cells.map((spec, index) => (index === step.at ? hole : `<span class="mt-slot${spec ? "" : " empty"}${near(index)}">${spec ? mtSpec(spec, box) : ""}</span>`)).join("")}</div>${options}`;
@@ -4475,13 +4491,13 @@
       return `${ask}<div class="mt-over"><span class="mt-over-one big">${mtMoving(step)}</span></div>${options}`;
     }
     if (step.type === "weigh") {
-      return `${ask}<div class="mt-scales n${step.scales.length}">${step.scales.map((scale) => mathArt.seesaw(scale.heavy, scale.light, scale.flip)).join("")}</div>${options}`;
+      return `${ask}<div class="mt-scales mt-ask n${step.scales.length}">${step.scales.map((scale) => mathArt.seesaw(scale.heavy, scale.light, scale.flip)).join("")}</div>${options}`;
     }
     if (step.type === "line") {
-      return `${ask}<div class="mt-line">${mtClueRows(step)}</div>${options}`;
+      return `${ask}<div class="mt-line mt-ask">${mtClueRows(step)}</div>${options}`;
     }
     if (step.type === "pattern" || step.type === "grow") {
-      return `${ask}<div class="mt-row" style="--n:${step.row.length}">${step.row.map((spec, index) => (index === step.at ? hole : `<span class="mt-slot">${mtSpec(spec, box)}</span>`)).join("")}</div>${options}`;
+      return `${ask}<div class="mt-row mt-ask" style="--n:${step.row.length}">${step.row.map((spec, index) => (index === step.at ? hole : `<span class="mt-slot">${mtSpec(spec, box)}</span>`)).join("")}</div>${options}`;
     }
     if (step.type === "turn") return `${ask}${mtTurn(step, box, step.teach ? "go" : "", step.teach ? step.quarters * 90 : 0)}${options}`;
     if (step.type === "who") {
@@ -4692,8 +4708,14 @@
     const slot = (spec, cls) => `<span class="mt-slot${cls}">${spec ? mtSpec(spec, box) : ""}</span>`;
     const gap = "<span class=\"mt-slot ask\"><b>？</b></span>";
     if (step.type === "gap" || step.type === "sudo") {
-      const lit = (index) => ((show.row && mathShow.rowOf(step, index)) || (show.col && mathShow.colOf(step, index)) ? " lit" : "");
-      return `<span class="mt-table s${step.size}">${step.cells.map((spec, index) => (index === step.at ? (show.in ? slot(right, " filled") : gap) : slot(spec, (spec ? "" : " empty") + lit(index)))).join("")}</span>`;
+      // 都不一樣 after a wrong tap: the one tapped stands in the gap, the same one beside it shines.
+      const tapped = show.pick >= 0 && show.pick !== null ? step.options[show.pick] : null;
+      const twin = (index) => (tapped && step.cells[index] && step.cells[index].pic === tapped.pic && mathShow[show.twin === "row" ? "rowOf" : "colOf"](step, index) ? " twin" : "");
+      // It comes up from where its card is, below.
+      const place = Number(step.right);
+      const from = Math.round(((place + 0.5) / step.options.length - ((step.at % step.size) + 0.5) / step.size) * 230);
+      const lit = (index) => ((show.row && mathShow.rowOf(step, index)) || (show.col && mathShow.colOf(step, index)) ? " lit" : "") + twin(index);
+      return `<span class="mt-table s${step.size}">${step.cells.map((spec, index) => (index === step.at ? (show.in ? slot(right, " filled").replace("<span ", `<span style="--from:${from}px" `) : tapped ? slot(tapped, " tapped") : gap) : slot(spec, spec ? lit(index) : " empty"))).join("")}</span>`;
     }
     if (step.type === "pattern" || step.type === "grow") {
       // 找規律: each round of what repeats gets its own ground, and stands below under the one before
@@ -4752,7 +4774,7 @@
   function mtScene(step, mt) {
     const show = mt.show || {};
     const under = step.type === "gap" || step.type === "sudo"
-      ? `<div class="mt-why cards">${step.options.map((spec, index) => `<span class="mt-sc${(show.out || []).includes(index) ? " out" : ""}${show.in && String(index) === step.right ? " ok" : ""}">${mtSpec(spec, 3)}${show.in && String(index) === step.right ? MT_TICK : ""}${(show.out || []).includes(index) ? MT_CROSS : ""}</span>`).join("")}</div>`
+      ? `<div class="mt-why cards">${step.options.map((spec, index) => `<span class="mt-sc${(show.out || []).includes(index) ? " out" : ""}${show.in && String(index) === step.right ? " ok" : ""}${show.left && !show.in && String(index) === step.right ? " left" : ""}${show.pick === index ? " tapped" : ""}">${mtNumbered(step) ? mtNo(index) : ""}${mtSpec(spec, 3)}${show.in && String(index) === step.right ? MT_TICK : ""}${(show.out || []).includes(index) ? MT_CROSS : ""}</span>`).join("")}</div>`
       : `<div class="mt-why"><img src="img/${exPet()}.webp" alt="" draggable="false"><span class="mt-right" aria-label="答案">${mtRightArt(step)}${MT_TICK}</span></div>`;
     return `<div class="ex-scene ex-reveal mt-scene mt-scene-${esc(step.type)}" aria-hidden="true">${mtSceneArt(step, show)}</div>${under}`;
   }

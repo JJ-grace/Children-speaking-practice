@@ -266,11 +266,16 @@ async function playRound(p, stopAt, sumsRight) {
         const lit = () => p.all(".mt-table .mt-slot").map((el, i) => (el.classList.contains("lit") ? i : -1)).filter((i) => i >= 0);
         const size = Math.sqrt(p.all(".mt-table .mt-slot").length);
         check(await until(() => lit().length === size && lit()[1] - lit()[0] === 1, 1200), "sudo: the row lights up while it is said");
-        check(await until(() => lit().length === size && lit()[1] - lit()[0] === size, 2600), "sudo: then the column");
-        check(await until(() => !lit().length, 2600), "sudo: then the light goes out");
+        check(await until(() => lit().length === size && lit()[1] - lit()[0] === size, 4500), "sudo: then the column");
+        check(await until(() => !lit().length, 4500), "sudo: then the light goes out");
       }
       if (["count", "match", "next", "blocks", "fill", "sum", "minus"].includes(kind) && !p.q('[data-act="mt-pick"].hinted')) counts.add(cards.length);
       check(cards.filter((el) => el.dataset.value === right).length === 1, `${kind}: the right answer is there once (${right})`);
+      // The number of 小小探險家 on every choice that looks like the question, never on an amount.
+      const amounts = cards.some((el) => el.querySelectorAll("img").length > 1) || (kind === "grow" && !cards.some((el) => /circle|polygon|path/.test(el.innerHTML)));
+      const numbers = cards.map((el) => (el.querySelector(".ex-no") ? Number(el.querySelector(".ex-no").textContent) : 0));
+      if (["weigh", "line", "sudo", "gap", "pattern", "turn", "view", "over", "fold", "odd", "who"].includes(kind) && !amounts) check(numbers.every((n, i) => n === i + 1), `${kind}: the choices are numbered (${numbers})`);
+      if (amounts || ["count", "match", "next", "blocks", "fill", "sum", "minus", "nth"].includes(kind)) check(numbers.every((n) => !n), `${kind}: no number on a choice that is an amount`);
       const before = p.coins();
       const guided = cards.some((el) => el.classList.contains("hinted"));
       const wrong = !missed && !guided && !(sumsRight && (kind === "sum" || kind === "minus"));
