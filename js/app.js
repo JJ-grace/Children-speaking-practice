@@ -776,6 +776,7 @@
       groups: renderGroups,
       language: renderLanguage,
       parent: renderParent,
+      privacy: renderPrivacy,
       stickers: renderStickers,
       stories: renderStories,
       story: renderStory,
@@ -1552,18 +1553,11 @@
     `;
   }
 
-  function renderConsent() {
-    const on = analyticsApi.consented();
-    return `
-      <section class="card" style="padding:14px" data-screen="consent">
-        <h2>匿名使用摘要</h2>
-        <p>預設打開，可在這裡關掉。用來知道有多少小朋友在用。</p>
-        <p><strong>會送：</strong>每天一筆，日期、版本、各單元做了幾題，和看不出是誰的編號（同一組家庭碼算一家）。</p>
-        <p><strong>不送：</strong>名字、孩子說的話、錄音、哪一題、幾點練。</p>
-        <button type="button" class="chip ${on ? "on" : ""}" data-act="analytics-toggle">${on ? "已打開，點一下關掉" : "已關掉，點一下打開"}</button>
-      </section>
-    `;
-  }
+  // 隱私 (js/privacy.js): the card with the switch in 設定, and the page behind it.
+  const privacyApi = window.BOBO.privacy;
+  SYNC_SAFE.add("privacy");
+  const renderConsent = () => privacyApi.card(analyticsApi.consented());
+  const renderPrivacy = () => privacyApi.page(privacyApi.CONTACT, esc);
 
   // ---------- 聽故事再說・看圖說故事 ----------
   // Both run inside 說話練習 as one daily task (daily.js), not from a button of their own.
@@ -5550,7 +5544,6 @@
         </div>
         <p class="whisper">自動聽會先「叮咚」，出現大麥克風。沒說到可按「我來說」再說。</p>
         <p><strong>怎麼判斷：</strong>手機用台灣中文聽一句，轉成文字後在這支手機比對聲母、韻母、聲調。</p>
-        <p><strong>隱私：</strong>沒有帳號，不會保存錄音。手機不能自己辨識時，那一句可能送到 Apple 或 Google 轉文字。家庭同步的紀錄加密後才上傳。</p>
         <p><strong>孩子自己練：</strong>沒說到，波波再示範；試三次就換下一題。辨識聽錯的題目，可在紀錄改成「做到了」。</p>
         ${S.memory ? `<p class="banner">這個瀏覽器存不了資料，關掉頁面紀錄會不見。</p>` : ""}
       </section>
@@ -6696,6 +6689,7 @@
       refreshPlan();
       return;
     }
+    if (act === "privacy") { S.route = "privacy"; render(); window.scrollTo(0, 0); return; }
     if (act === "parent") { S.parentCheck = false; S.route = "parent"; render(); return; }
     if (act === "stickers") { openCollection("stickers"); return; }
     if (act === "stories") {
