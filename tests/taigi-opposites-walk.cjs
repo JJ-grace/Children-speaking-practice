@@ -77,8 +77,8 @@ const bigKey = () => { const img = q(".tw-card.en-big img"); const pic = img && 
     if (i === 0) {
       const from = spoken.length;
       cards.find((c) => c.dataset.key !== key).dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
-      check(await until(() => spoken.length >= from + 4), "a wrong tap is answered");
-      check(spoken.slice(from).join() === ["再聽一次，找找看。", `tw:${key}`, w.BOBO.taigi.word(key).say, `tw:${key}`].join(), `the Chinese as a hint: ${spoken.slice(from).join(" ")}`);
+      check(await until(() => spoken.length >= from + 5), "a wrong tap is answered");
+      check(spoken.slice(from).join() === ["答錯囉，沒關係。", "再聽一次，找找看。", `tw:${key}`, w.BOBO.taigi.word(key).say, `tw:${key}`].join(), `the Chinese as a hint: ${spoken.slice(from).join(" ")}`);
     }
     q(`.tw-pick[data-key="${key}"]`).dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
     check(await until(() => !!q(".tw-pick.ok")), `tapped ${key}`);

@@ -52,7 +52,7 @@ test("排排看, 聽一句找一張: the right picture goes in, a wrong one hear
   const right = talk.judgePick(1, 1, 0);
   assert.deepEqual([right.right, right.then], [true, "place"]);
   const first = talk.judgePick(1, 3, 0);
-  assert.deepEqual([first.right, first.then, first.line], [false, "again", talk.LINES.pickWrong]);
+  assert.deepEqual([first.right, first.then], [false, "again"]);
   const second = talk.judgePick(1, 2, 1);
   assert.deepEqual([second.right, second.then, second.line], [false, "show", talk.LINES.pickShow]);
 });

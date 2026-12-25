@@ -1,0 +1,62 @@
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  root.BOBO = root.BOBO || {};
+  root.BOBO.chimes = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  // The sounds for a picked answer (TY, 2026-12-25: 「選答案類型 答對答錯的時候音效區別」). Right is a
+  // xylophone going up (TY chose it from three). Wrong is the 叭叭 of a quiz show, twice the same low
+  // note (TY: 「答錯我想要 八八 的那種聲音」), kept short, soft and without a sharp edge.
+  // Only for a tap on an answer: when the phone judges speech it is often mistaken, so those
+  // exercises keep "got" and "try" in app.js.
+
+  // Said after the 叭叭 (TY, 2026-12-25: 「語音也要說 答錯囉 沒關係」), on the first miss of a question
+  // only: at the second the answer is shown, and saying it at every tap would nag.
+  const MISSED = "答錯囉，沒關係。";
+
+  // One note: [at, long, Hz, gain, held]. It swells for a moment, then dies away, or, when held,
+  // stays until just before its end.
+  const FALL = 0.045;
+  const swellOf = (long) => Math.min(0.012, long / 8);
+  const bell = (at, long, hz, gain) => [
+    [at, long, hz, gain],
+    [at, long * 0.55, hz * 2, gain * 0.28],
+    [at, long * 0.3, hz * 3, gain * 0.12],
+  ];
+  // A reed or horn: the note with its overtones, parts[0] being the note itself. A phone's small
+  // speaker hardly plays under 300 Hz, so the overtones carry it.
+  const reed = (at, long, hz, gain, parts) => parts.map((part, i) => [at, long, hz * (i + 1), gain * part, true]);
+  const RIGHT = [].concat(bell(0, 0.16, 523.25, 0.24), bell(0.09, 0.16, 659.25, 0.24), bell(0.18, 0.16, 783.99, 0.24), bell(0.27, 0.3, 1046.5, 0.24));
+  const HORN = [0.8, 1, 1, 0.9, 0.7, 0.5, 0.35, 0.2];
+  const WRONG = [].concat(reed(0, 0.11, 164.81, 0.095, HORN), reed(0.16, 0.11, 164.81, 0.095, HORN));
+
+  const has = (kind) => kind === "right" || kind === "wrong";
+  const notesOf = (kind) => (kind === "right" ? RIGHT : WRONG);
+  const lengthOf = (notes) => Math.max.apply(null, notes.map((note) => note[0] + note[1]));
+
+  // Every recording starts with about 0.2 s of quiet, so the voice may start this much before the
+  // sound has died away and still not talk over it.
+  const CLIP_HEAD = 0.2;
+  const voiceAfter = (kind) => Math.max(0, Math.round((lengthOf(notesOf(kind)) - CLIP_HEAD) * 1000));
+
+  function play(ctx, kind) {
+    const now = ctx.currentTime;
+    notesOf(kind).forEach(([at, long, hz, gain, held]) => {
+      const osc = ctx.createOscillator();
+      const vol = ctx.createGain();
+      const start = now + at;
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(hz, start);
+      vol.gain.setValueAtTime(0.0001, start);
+      vol.gain.exponentialRampToValueAtTime(gain, start + swellOf(long));
+      if (held) vol.gain.setValueAtTime(gain, start + long - FALL);
+      vol.gain.exponentialRampToValueAtTime(0.0001, start + long);
+      osc.connect(vol);
+      vol.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + long + 0.02);
+    });
+  }
+
+  return { MISSED, RIGHT, WRONG, has, notesOf, lengthOf, voiceAfter, play };
+});

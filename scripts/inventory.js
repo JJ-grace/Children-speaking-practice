@@ -127,6 +127,7 @@ data.expression.forEach((item) => {
   add(item.model);
 });
 add(require("../js/flow.js").MODEL_LEAD);
+add(require("../js/chimes.js").MISSED);
 data.stories.forEach((story) => story.pages.forEach((page) => add(page.text)));
 storyTalk.lines(data.listenStories).forEach((line) => add(line));
 storyTalk.lines(data.pictureStories).forEach((line) => add(line));
