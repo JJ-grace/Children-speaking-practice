@@ -292,21 +292,22 @@
   }
 
   // ---------- 猜猜是誰 ----------
-  // What each picture shows and what every child knows about it (it flies, it is bigger than you).
+  // What each picture shows and what every child knows about it (it flies, it is bigger than
+  // a rabbit; not than 「你」, TY, 2026-12-25: 「問題用他比你大 搞不懂你是誰 應該要用他比兔子大隻」).
   // main: the colour anyone would name; maybe: colours a child could also name. A clue that could be argued about for one of
   // the pictures (unsure, or a colour in maybe) is never used in that question.
   const ANIMALS = {
-    duck: { main: "yellow", maybe: ["blue"], has: ["wings"], unsure: ["neck", "fly", "feet"] },
-    bird: { main: "blue", maybe: ["white"], has: ["wings", "fly", "feet"] },
+    duck: { main: "yellow", maybe: ["blue"], has: ["wings"], unsure: ["neck", "fly", "feet", "big"] },
+    bird: { main: "blue", maybe: ["white"], has: ["wings", "fly", "feet"], unsure: ["big"] },
     bee: { maybe: ["yellow", "brown", "white"], has: ["wings", "stripes", "fly"], unsure: ["feet"] },
     butterfly: { maybe: ["pink", "blue", "yellow", "brown"], has: ["wings", "fly"], unsure: ["spots", "stripes", "feet"] },
     frog: { main: "green", maybe: [], has: ["feet"] },
     turtle: { main: "green", maybe: [], has: ["shell", "feet"], unsure: ["spots", "neck", "stripes", "big"] },
     snail: { maybe: ["brown", "green", "yellow"], has: ["shell"], unsure: ["neck", "ears", "stripes", "feet"] },
     snake: { main: "green", maybe: [], has: [], unsure: ["stripes", "spots", "neck", "big"] },
-    rabbit: { main: "white", maybe: [], has: ["ears", "feet"] },
-    sheep: { main: "white", maybe: ["pink", "yellow"], has: ["feet"], unsure: ["ears", "big"] },
-    pig: { main: "pink", maybe: [], has: ["feet"], unsure: ["nose", "big"] },
+    rabbit: { main: "white", maybe: [], has: ["ears", "feet"], unsure: ["big"] },
+    sheep: { main: "white", maybe: ["pink", "yellow"], has: ["big", "feet"], unsure: ["ears"] },
+    pig: { main: "pink", maybe: [], has: ["big", "feet"], unsure: ["nose"] },
     bear: { main: "brown", maybe: [], has: ["big", "feet"] },
     monkey: { main: "brown", maybe: ["yellow"], has: ["feet"], unsure: ["ears", "big"] },
     elephant: { maybe: ["blue", "white"], has: ["nose", "big", "feet"], unsure: ["ears"] },
@@ -324,7 +325,7 @@
     stripes: ["牠身上有條紋。", "牠身上沒有條紋。"],
     spots: ["牠身上有點點。", "牠身上沒有點點。"],
     fly: ["牠會飛。", "牠不會飛。"],
-    big: ["牠比你大。", "牠比你小。"],
+    big: ["牠比兔子大隻。", "牠比兔子小隻。"],
     feet: ["牠有腳。", "牠沒有腳。"],
   };
   const CLUE_COLORS = { yellow: "黃色", green: "綠色", blue: "藍色", white: "白色", pink: "粉紅色", brown: "咖啡色" };
@@ -349,7 +350,8 @@
   // loose (困難, six animals): a clue may be unsure for one or two of the others, if another clue
   // surely rules them out.
   function clueSets(names, who, count, needNo, loose) {
-    const clues = CLUES.filter(({ key }) => fact(who, key) !== null && names.filter((name) => fact(name, key) === null).length <= (loose ? 2 : 0))
+    // 「牠比兔子大隻」 is never said with the rabbit itself among the cards.
+    const clues = CLUES.filter(({ key }) => !(key === "big" && names.includes("rabbit")) && fact(who, key) !== null && names.filter((name) => fact(name, key) === null).length <= (loose ? 2 : 0))
       .map(({ key }) => ({ key, yes: fact(who, key) }))
       .filter((clue) => names.some((name) => outBy(name, clue)));
     const left = (set) => names.filter((name) => !set.some((clue) => outBy(name, clue)));

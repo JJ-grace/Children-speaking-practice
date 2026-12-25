@@ -190,6 +190,7 @@ test("哪個不一樣: three go together and one does not, and colour never poin
 test("猜猜是誰: the clues fit one animal only, every clue is needed, and none can be argued about", () => {
   const who = { 1: new Set(), 2: new Set(), 3: new Set() };
   const clues = new Set();
+  const sized = new Set();
   many("who", (step, level, teach) => {
     const names = step.options.map((spec) => spec.pic);
     // Every other animal is surely ruled out by a clue; at 困難 another clue may be unsure for it.
@@ -202,6 +203,9 @@ test("猜猜是誰: the clues fit one animal only, every clue is needed, and non
       assert.ok(unsure <= (level === 3 && !teach ? 2 : 0), `${names} ${clue.key}`);
     });
     if (level === 3 && !teach) assert.equal(step.clues.length, 3);
+    // 「牠比兔子大隻」: never with the rabbit among the cards, never next to 「你」.
+    if (step.clues.some((clue) => clue.key === "big")) { sized.add(`${level}${step.clues.find((clue) => clue.key === "big").yes}`); assert.ok(!names.includes("rabbit"), id(step)); }
+    assert.ok(!step.clues.map(logic.clueLine).join("").includes("你"));
     if (step.clues.length > 1) step.clues.forEach((clue) => assert.ok(left(step.clues.filter((other) => other !== clue)).length > 1, id(step)));
     if (teach || level === 1) assert.ok(step.clues.length === 1 && step.clues[0].yes);
     else assert.ok(step.clues.length >= 2 && step.clues.some((clue) => !clue.yes));
@@ -215,6 +219,10 @@ test("猜猜是誰: the clues fit one animal only, every clue is needed, and non
     clues.add(step.clues.map(logic.clueLine).sort().join(""));
   });
   [1, 2, 3].forEach((level) => assert.ok(who[level].size >= 14, `level ${level}: ${who[level].size} animals`));
+  assert.deepEqual([...sized].sort(), ["1true", "2false", "2true", "3false", "3true"], "the clue comes at every level");
+  assert.equal(logic.clueLine({ key: "big", yes: true }), "牠比兔子大隻。");
+  assert.equal(logic.fact("sheep", "big"), true);
+  ["rabbit", "duck", "turtle", "snake", "bird", "monkey"].forEach((name) => assert.equal(logic.fact(name, "big"), null, name));
   assert.ok(clues.size >= 60, `${clues.size} different sets of clues`);
 });
 
