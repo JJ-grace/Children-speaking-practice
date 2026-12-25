@@ -177,6 +177,7 @@ test("照箭頭走: the arrows lead to the right card only and past nothing else
     // row that is not wider than the picture.
     const says = { answer: life.answer(step), show: life.show(step), why: [] };
     assert.equal(life.ask(step)[0], `${life.WALKERS[step.walker]}從旗子出發，一個箭頭走一格，會走到哪裡？`);
+    assert.equal(life.askText(step), life.ask(step)[0], "the screen says how to go too");
     [art.board(step), art.scene(step, show.last(step, says))].forEach((svg) => {
       assert.equal(svg.split(`fill="${art.kit.START}"`).length - 1, 2);
       assert.equal(svg.split(`/${step.walker}.webp`).length - 1, 2);

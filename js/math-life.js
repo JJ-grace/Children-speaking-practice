@@ -300,7 +300,7 @@
     }
   }
   // On the screen; what is given is only said, and stands there as a picture.
-  const askText = (step) => (step.type === "share" ? shareShort(PARTIES[step.party]) : step.type === "route" ? `${WALKERS[step.walker]}從旗子出發，走到哪裡？` : ask(step)[0]);
+  const askText = (step) => (step.type === "share" ? shareShort(PARTIES[step.party]) : ask(step)[0]);
   const prompt = ask;
   function answer(step) {
     switch (step.type) {
