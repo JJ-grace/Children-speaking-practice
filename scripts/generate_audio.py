@@ -82,13 +82,15 @@ RECORDED = {"ㄌ": (ROOT / "scripts" / "recorded" / "ㄌ.wav", "ty1")}
 # the voice say. 拼注音蓋房子 plays the four tones side by side, so the wrong ones have to exist
 # too. The character is recorded as usual and its pitch is moved onto that tone's own shape:
 # the median of this voice's 44, 37, 44 and 42 real clips of each tone (2026-12-25), in Hz at
-# eight even points of the voiced part, and the voiced length in ms. Needs praat-parselmouth.
-MADE_TONE = re.compile(r"^\{=(.)([1-4])\}$")
+# eight even points of the voiced part, and the voiced length in ms. 5 is the light tone, from the
+# characters the voice says light when they stand alone (的 了 們 著). Needs praat-parselmouth.
+MADE_TONE = re.compile(r"^\{=(.)([1-5])\}$")
 TONE_SHAPES = {
     1: ([290, 280, 277, 276, 280, 287, 291, 293], 200),
     2: ([229, 201, 194, 190, 192, 199, 215, 229], 235),
     3: ([224, 206, 198, 185, 179, 171, 168, 172], 190),
     4: ([316, 298, 286, 271, 252, 227, 209, 212], 200),
+    5: ([242, 212, 205, 200, 191, 182, 180, 180], 195),
 }
 TOKEN = re.compile(r"\{(~[\u3105-\u3129]|[a-z]+)\}")
 # A symbol whose reading changed after its clips shipped. Every line with it gets a new clip

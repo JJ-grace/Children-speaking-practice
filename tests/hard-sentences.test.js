@@ -6,6 +6,7 @@ const path = require("node:path");
 const data = require("../js/data.js");
 const daily = require("../js/daily.js");
 const zhuyin = require("../js/zhuyin.js");
+const slow = require("../js/slow.js");
 const patterns = globalThis.BOBO.patterns;
 const { judgeWord, normalizeHeard, absorbWords, wordZhuyin } = require("../js/judge.js");
 
@@ -25,7 +26,7 @@ test("100 sentences at 困難, each with its own picture and recorded", () => {
     assert.ok(!word.picture, `${word.id} is picked with the other sentences`);
     assert.ok(fs.existsSync(path.join(root, "img", `${word.pic}.webp`)), word.pic);
     assert.ok(names.has(word.about), word.about);
-    [word.text, `跟我說：${word.text}`].concat(word.syllables.map((syl) => syl.ch))
+    [word.text, `跟我說：${word.text}`].concat(slow.parts(word))
       .forEach((line) => assert.ok(manifest[line] && fs.existsSync(path.join(root, manifest[line])), line));
   });
   assert.equal(new Set(mine.map((word) => word.pic)).size, 100, "no picture twice");

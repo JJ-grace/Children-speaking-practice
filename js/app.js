@@ -7,6 +7,7 @@
   const daily = window.BOBO.daily;
   const speech = window.BOBO.speech;
   const chimesApi = window.BOBO.chimes;
+  const slowApi = window.BOBO.slow;
   const mascot = window.BOBO.mascot;
   const icons = window.BOBO.icons;
   const furnitureArt = window.BOBO.furnitureArt;
@@ -6471,7 +6472,7 @@
     if (act === "slow") {
       const item = currentItem();
       if (item && S.session && S.session.kind === "articulation") {
-        const line = Array.from(item.text).concat(item.text);
+        const line = slowApi.lines(item);
         if (S.session.phase === "prompt") speakThenListen(line);
         else speech.speakSeq(line);
       }
