@@ -9,7 +9,7 @@
 // again at index.html?v=<new build>: a new address, so neither Safari nor the CDN can hand
 // back the old copy. Progress lives in localStorage, which a reload keeps.
 //
-// It only reloads on the who / home screens, so a child in the middle of a lesson is never
+// It only reloads on the who / home screens (and once the day's play is over, js/play-time.js), so a child in the middle of a lesson is never
 // interrupted; the next time the page is opened or comes back on home, it catches up.
 // While the page is opened from the repository (build "dev"), it does nothing.
 (function (root, factory) {
@@ -21,7 +21,7 @@
     api.start(window);
   }
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
-  const SAFE_SCREENS = ["who", "home", "hello"];
+  const SAFE_SCREENS = ["who", "home", "hello", "bye"];
   const TRIED_KEY = "bobo.update.tried";
 
   function currentBuild(doc) {

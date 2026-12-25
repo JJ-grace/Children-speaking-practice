@@ -27,10 +27,12 @@
   const KINDS = ["rewards", "meta", "daily", "history"];
   const HISTORY_CAP = historyApi.MOST;
   const GRANT_DAYS = 14;
+  const PLAY_DAYS = 3;
 
   const REWARDS = {
     cnt: ["xp", "coins", "coinsEarned", "coinsSpent", "care"],
-    cmap: ["basket", "eggCare", "giftMade"],
+    // playTime: seconds played by day (js/play-time.js), added up over the phones. Days gone by are dropped.
+    cmap: ["basket", "eggCare", "giftMade", "playTime"],
     // 每一格各自以最後改的為準（每隻寶寶的愛心）：兩台各餵一隻，兩隻的愛心都留著。
     rmap: ["babyFull"],
     // 每一格各自取比較大的（每隻寵物的禮物打開了幾個、送過多少金幣）。
@@ -131,6 +133,10 @@
     return new Date(nowMs - GRANT_DAYS * 86400000).toISOString().slice(0, 10);
   }
 
+  function playKeep(key, nowMs) {
+    return dateIn(key) >= new Date(nowMs - PLAY_DAYS * 86400000).toISOString().slice(0, 10);
+  }
+
   function flagKeep(key, nowMs) {
     const date = dateIn(key);
     return !date || date >= cutoffDate(nowMs);
@@ -163,6 +169,7 @@
       Object.keys(doc.f).forEach((name) => {
         Object.keys(doc.f[name]).forEach((key) => { if (!flagKeep(key, nowMs)) delete doc.f[name][key]; });
       });
+      Object.keys(doc.c).forEach((key) => { if (key.indexOf("playTime:") === 0 && !playKeep(key, nowMs)) delete doc.c[key]; });
     }
     return doc;
   }
@@ -636,7 +643,7 @@
 
     function removeChild(pid) {
       store.silently(() => {
-        KINDS.concat(["asrcheck"]).forEach((kind) => store.removeRaw(store.slotKey(kind, pid)));
+        KINDS.concat(["asrcheck", "pause"]).forEach((kind) => store.removeRaw(store.slotKey(kind, pid)));
       });
       KINDS.forEach((kind) => {
         const key = docKey(kind, pid);

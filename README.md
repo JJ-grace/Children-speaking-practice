@@ -42,6 +42,7 @@ node --test tests/*.test.js
 | 學數學 | `js/math*.js`、`js/logic*.js` |
 | 小小探險家 | `js/explore*.js` |
 | 寵物、商店、收藏 | `js/pets.js`、`js/eggs.js`、`js/gifts.js`、`js/capsule.js`、`js/sticker-book.js` |
+| 眼睛休息、每天玩多久 | `js/play-time.js`、`js/play-time-art.js` |
 | 聲音和麥克風 | `js/speech.js`、`js/chimes.js` |
 
 圖由 `scripts/*_art*.py` 畫，放在 `img/`。
@@ -65,6 +66,7 @@ node --test tests/*.test.js
 
 - **錄音：** 不保存孩子的聲音。手機不能自己辨識時，那一句可能送到 Apple 或 Google 轉成文字。
 - **家庭同步**（`js/sync.js`）：同一組家庭碼的手機共用進度。資料先用家庭碼加密才上傳，伺服器看不到內容。拿到家庭碼的人就能看和改，所以只給家人。
+- **玩了多久**：每天玩的秒數跟進度放在一起，同一組家庭碼的手機會加起來，只留幾天。
 - **匿名使用摘要**（`js/analytics.js`）：預設打開，家長可以關。只送隨機編號、日期、版本、各單元做了幾題，和每題做過、第一次就答對的次數，不送名字和說的話。
 - **資料庫**：Supabase，結構和權限在 `supabase/migrations/`。網頁不能直接讀表，只能呼叫裡面的函式。使用人數看 `analytics.usage_daily`，題目夠不夠看 `analytics.coverage`，常答錯的看 `analytics.missed_questions`。
 

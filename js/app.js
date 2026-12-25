@@ -11,6 +11,8 @@
   const mascot = window.BOBO.mascot;
   const icons = window.BOBO.icons;
   const furnitureArt = window.BOBO.furnitureArt;
+  const playTime = window.BOBO.playTime;
+  const playTimeArt = window.BOBO.playTimeArt;
 
   const XP_EFFORT = 4;
   const XP_BONUS = 2;
@@ -201,7 +203,7 @@
       storage: window.localStorage,
       fetch: (url, options) => window.fetch(url, options),
       crypto: window.crypto,
-      busy: () => !SYNC_SAFE.has(S.route),
+      busy: () => !SYNC_SAFE.has(S.route) && !(S.route === "break" && S.brk && !S.brk.go),
       onRemote: onSyncRemote,
       // Only the status line changes, so a parent reading the settings page is not moved around.
       onStatus: () => {
@@ -786,6 +788,7 @@
     // 匿名使用摘要: today's row goes out on the home screen and after each small task. flush()
     // sends nothing when the row has not changed.
     if (S.route === "home" || (S.route === "session" && S.session && S.session.phase === "reward")) analyticsApi.flush();
+    stayStopped();
     const app = document.getElementById("app");
     const views = {
       who: renderWho,
@@ -822,12 +825,13 @@
       collection: renderCollection,
       game: renderGame,
       family: renderFamily,
+      break: renderBreak,
     };
     const view = views[S.route] || renderHome;
     if (S.route !== "shop" && S.route !== "hatch") S.buyAsk = null;
     try {
       app.dataset.voice = S.voiceStatus || "pending";
-      const bare = S.route === "who" || S.route === "welcome" || S.route === "add-profile" || S.route === "family";
+      const bare = S.route === "who" || S.route === "welcome" || S.route === "add-profile" || S.route === "family" || S.route === "break";
       const gate = S.parentCheck && S.route !== "parent"
         ? `<div class="overlay"><div class="sheet" role="dialog" aria-label="家長"><p>這是給爸爸媽媽的。請按住「家長」或⚙️。</p><button type="button" class="btn btn-primary" data-act="parent">我是家長</button><button type="button" class="btn btn-ghost" data-act="parent-close">回去玩</button></div></div>`
         : "";
@@ -860,7 +864,7 @@
   };
 
   function banner() {
-    if (!S.voiceNote || S.route === "parent" || S.route === "confirm-clear") return "";
+    if (!S.voiceNote || S.route === "parent" || S.route === "confirm-clear" || S.route === "break") return "";
     return `<button type="button" class="banner" data-act="parent">${esc(S.voiceNote)}</button>`;
   }
 
@@ -2258,6 +2262,8 @@
       return;
     }
     if (zy.house) hsSave(zy);
+    // The fireworks of a finished house come first.
+    if (step.type !== "house-end" && pauseHere(runZyStep)) return;
     if (hsStep(step)) {
       hsBegin(zy, step);
       return;
@@ -3284,6 +3290,7 @@
       finishEn();
       return;
     }
+    if (pauseHere(runEnStep)) return;
     noteStep(en, "english", step.sym);
     en.phase = "prompt";
     render();
@@ -3774,6 +3781,7 @@
       finishTw();
       return;
     }
+    if (pauseHere(runTwStep)) return;
     noteStep(tw, "taigi", step.key);
     tw.phase = "prompt";
     if (step.type === "meet") {
@@ -4190,6 +4198,7 @@
       finishMt();
       return;
     }
+    if (pauseHere(runMtStep)) return;
     noteStep(mt, "math", step.key);
     noteStep(mt, "math", step.note);
     mt.phase = "prompt";
@@ -4996,6 +5005,7 @@
       finishEx();
       return;
     }
+    if (pauseHere(runExStep)) return;
     ex.placed = step.order ? step.order.slice(0, step.given) : [];
     ex.phase = "guess";
     ex.since = Date.now();
@@ -5453,6 +5463,7 @@
 
   function renderParentSettings() {
     return `
+      ${renderTimeSettings()}
       <section class="card" style="padding:14px">
         <h2>孩子</h2>
         ${store.listProfiles().map((profile) => `
@@ -5788,6 +5799,8 @@
       startTask(next, speakNow);
       return;
     }
+    // A story and a small game are one piece: they are not stopped halfway.
+    if (pauseHere(() => startTask(index, speakNow))) return;
     if (task.kind === "story") {
       // 看圖說故事 or 聽故事再說: one whole story is the task.
       S.session = null;
@@ -5930,6 +5943,7 @@
       return;
     }
     sess.index = nextIndex;
+    if (pauseHere(() => enterPrompt(true))) return;
     enterPrompt(true);
   }
 
@@ -6168,6 +6182,7 @@
     // Any tap wins over a listen that was about to start by itself, except opening the
     // parent help box, which a parent may do while the child listens to the prompt.
     if (act !== "parent-toggle") cancelAutoListen();
+    if (onTimeAct(act, el)) return;
     if (act.indexOf("sync-") === 0 && syncEngine) {
       onSyncAct(act);
       return;
@@ -7070,6 +7085,8 @@
     S.plan = daily.loadToday(data, store, null, focusOptions());
     S.memory = store.isMemory();
     S.session = null;
+    S.time = null;
+    S.brk = null;
     if (store.activeProfile()) {
       analyticsApi.noteProfile(store.activeProfile().id);
       // What was met before the counting began, or on a phone with an older version of the app.
@@ -8737,8 +8754,356 @@
         else if (S.route === "welcome") speech.speak(petsApi.lines.welcome);
       });
     }
+    watchTime();
     if (speech.watchVoices) speech.watchVoices();
     else render();
+  }
+
+  // ---------- 眼睛休息、每天玩多久 ----------
+  // TY, 2026-12-25. The rules, the lines and what is saved where: js/play-time.js. Play is never cut in
+  // the middle of a question: each unit asks pauseHere() before its next one, and a page without
+  // questions (IDLE) stops once the child has been still for a moment.
+  const IDLE = new Set(["home", "shop", "nest", "hatch", "gacha", "collection", "stickers", "stories", "groups", "language", "day-done"]);
+  // The parents' pages, and the ones before a child is chosen: they are not play.
+  const NOT_PLAY = new Set(["parent", "confirm-clear", "confirm-delete", "add-profile", "family", "who", "welcome", "pick-pet", "hello", "zhuyin", "english", "taigi", "math", "explore"]);
+  const TICK_MS = 2000;
+  const TICK_MOST = 6000; // a longer gap means the phone slept
+  const SAVE_SEC = 10;
+  const FOLD_SEC = 120;
+  const STILL_MS = 8000;
+  let tickAt = null;
+  let stillAt = 0;
+  let stillKey = "";
+  let touched = false; // tapped since the page was opened
+
+  // The child's times, or null before a child is chosen (S.plan is only there for the chosen one).
+  function timeNow() {
+    const kid = store.activeProfile();
+    if (!kid || !S.plan || !S.meta || !S.rewards) return null;
+    if (!S.time || S.time.id !== kid.id) S.time = { id: kid.id, saved: 0, state: playTime.clean(store.readRaw(store.slotKey("pause", kid.id))) };
+    const { state } = S.time;
+    const set = playTime.settings(S.meta);
+    playTime.settle(state, set, Date.now());
+    const day = daily.taipeiToday();
+    const total = ((S.rewards.playTime || {})[day] || 0) + (state.day === day ? state.sec : 0);
+    return { state, set, day, total, extra: playTime.extraOf(S.meta, day) };
+  }
+
+  function saveTime() {
+    if (!S.time) return;
+    S.time.saved = 0;
+    store.writeRaw(store.slotKey("pause", S.time.id), S.time.state);
+  }
+
+  // Puts the seconds counted here into the rewards, which the family's phones share. Not announced to
+  // sync: it goes along with its next round, so that counting does not make the phone send all the time.
+  function foldTime() {
+    if (!timeNow()) return;
+    const { state } = S.time;
+    if (state.sec) {
+      const old = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+      const box = Object.fromEntries(Object.entries(S.rewards.playTime || {}).filter(([day]) => day >= old));
+      box[state.day] = Math.round((box[state.day] || 0) + state.sec);
+      S.rewards.playTime = box;
+      state.sec = 0;
+      store.silently(() => store.saveRewards(S.rewards));
+    }
+    saveTime();
+  }
+
+  function onTick() {
+    const at = window.performance.now();
+    const sec = tickAt === null ? 0 : Math.min(TICK_MOST, Math.max(0, at - tickAt)) / 1000;
+    tickAt = at;
+    if (document.visibilityState === "hidden") { tickAt = null; return; }
+    let t = timeNow();
+    if (!t) return;
+    if (S.route === "break") { onBreakTick(t); return; }
+    if (NOT_PLAY.has(S.route) || S.parentCheck || S.notice) {
+      if (S.time.saved) saveTime();
+      return;
+    }
+    if (t.state.sec && t.state.day !== t.day) { foldTime(); t = timeNow(); }
+    playTime.count(t.state, sec, t.day, Date.now());
+    S.time.saved += sec;
+    if (S.route === "home" && t.state.sec >= FOLD_SEC) foldTime();
+    else if (S.time.saved >= SAVE_SEC) saveTime();
+    t = timeNow();
+    const round = { "zhuyin-play": S.zy, "english-play": S.en, "taigi-play": S.tw, "math-play": S.mt, "explore-play": S.ex, session: S.session, "listen-story": S.ls }[S.route];
+    const key = `${S.route}|${round ? round.phase : ""}`;
+    if (key !== stillKey) { stillKey = key; stillAt = Date.now(); }
+    const done = round && (round.phase === "round-end" || (round.phase === "done" && !round.taskId));
+    if (!(IDLE.has(S.route) || done) || S.hatching || S.giftPrize || S.buyAsk || S.pageDone || S.restAsk) return;
+    const over = -Math.min(...Object.values(playTime.left(t.state, t.set, t.total, t.extra)));
+    // A child who taps on and on is stopped a minute later, between two taps.
+    const long = Date.now() - stillAt;
+    const still = long >= STILL_MS || (over > 60 && long >= STILL_MS / 2);
+    const due = playTime.due(t.state, t.set, t.total, t.extra);
+    if (due) { if (still) startBreak(due); return; }
+    const soon = playTime.soon(t.state, t.set, t.total, t.extra, t.day);
+    if (soon && (still || (over > -60 && long >= STILL_MS / 2))) sayNotice(soon);
+  }
+
+  // Before a unit's next question. True: it waits; go asks it later, after the notice or the rest.
+  function pauseHere(go) {
+    const t = timeNow();
+    if (!t) return false;
+    const now = playTime.stopped(t.state, t.set, t.day, t.extra, Date.now());
+    if (now) { enterStop(now); render(); return true; }
+    const due = playTime.due(t.state, t.set, t.total, t.extra);
+    if (due) { startBreak(due, go); return true; }
+    const soon = playTime.soon(t.state, t.set, t.total, t.extra, t.day);
+    if (soon) { sayNotice(soon, go); return true; }
+    return false;
+  }
+
+  // 「再玩一下下」: once, over the page the child is on, until it has been said.
+  function sayNotice(kind, go) {
+    const t = timeNow();
+    playTime.told(t.state, kind, t.set, t.day, t.extra);
+    saveTime();
+    const route = S.route;
+    const line = playTime.lines[kind === "bye" ? "soonBye" : "soonRest"];
+    const box = document.createElement("div");
+    box.className = "brk-soon";
+    box.innerHTML = `<div class="brk-soon-card" role="status">${petArt("happy")}<span class="brk-soon-clock">${kind === "bye" ? playTimeArt.MOON : playTimeArt.clock(0.12)}</span><p>${esc(line).replace("，", "，<br>")}</p></div>`;
+    document.body.appendChild(box);
+    const from = Date.now();
+    let said = false;
+    S.notice = { kind };
+    speech.sayFirst("");
+    Promise.resolve(speech.speak(line)).then(() => { said = true; });
+    const close = () => {
+      if (!S.notice) return;
+      clearInterval(timer);
+      box.remove();
+      S.notice = null;
+      stillAt = Date.now();
+      // A parent may have opened 家長角落 meanwhile: then the question is not asked over it.
+      if (go && S.route === route) go();
+    };
+    const timer = setInterval(() => {
+      const long = Date.now() - from;
+      if (document.visibilityState !== "hidden" && ((said && long >= 2500) || long >= 9000 || long < 0)) close();
+    }, 250);
+    box.addEventListener("click", () => { if (Date.now() - from > 800) close(); });
+  }
+
+  function startBreak(kind, go) {
+    foldTime();
+    const t = timeNow();
+    if (kind === "rest") playTime.startRest(t.state, t.set, Date.now());
+    else playTime.endDay(t.state, t.set, t.day, t.extra);
+    saveTime();
+    const route = S.route;
+    speech.stopListen();
+    speech.cancel();
+    enterStop(kind);
+    S.brk.fresh = true;
+    if (kind === "rest" && go) Object.assign(S.brk, { go, route });
+    else S.session = null;
+    render();
+  }
+
+  function enterStop(kind) {
+    cancelAutoListen();
+    [lsTimer, zyTimer, enTimer, twTimer, mtTimer, listenStartTimer].forEach(clearTimeout);
+    S.brk = { kind, go: null, route: "" };
+    S.gate = null;
+    S.restAsk = false;
+    S.parentCheck = false;
+    S.roomMap = false;
+    S.route = "break";
+    // After whatever the tap that led here says. Without a tap yet the phone plays nothing.
+    if (touched) setTimeout(() => sayBreak(kind), 0);
+  }
+
+  function sayBreak(line) {
+    if (S.route !== "break") return;
+    speech.sayFirst("");
+    speech.speak(playTime.lines[line]);
+  }
+
+  // The app was closed or reloaded, or a parent came back from 家長角落, and the rest is not over.
+  function stayStopped() {
+    if (S.route === "break" || NOT_PLAY.has(S.route)) return;
+    const t = timeNow();
+    const kind = t && playTime.stopped(t.state, t.set, t.day, t.extra, Date.now());
+    if (kind) enterStop(kind);
+  }
+
+  function onBreakTick(t) {
+    const kind = playTime.stopped(t.state, t.set, t.day, t.extra, Date.now());
+    const brk = S.brk;
+    if (brk.kind === "wake") return;
+    if (brk.kind === "bye") {
+      if (kind === "bye") return;
+      // A new day, or more time from a parent's phone.
+      loadActiveChild();
+      render();
+      return;
+    }
+    if (kind === "rest") {
+      const clock = document.querySelector("[data-brk-clock]");
+      const now = playTime.restLeft(t.state, Date.now());
+      if (clock) {
+        clock.innerHTML = playTimeArt.clock(now.part);
+        clock.setAttribute("aria-label", `還要休息 ${now.minutes} 分鐘`);
+      }
+      return;
+    }
+    saveTime();
+    brk.kind = "wake";
+    S.gate = null;
+    render();
+    sayBreak("wake");
+  }
+
+  function afterRest() {
+    const brk = S.brk;
+    S.brk = null;
+    stillAt = Date.now();
+    speech.cancel();
+    speech.unlock();
+    if (brk && brk.go) {
+      S.route = brk.route;
+      brk.go();
+      return;
+    }
+    S.session = null;
+    S.route = "home";
+    render();
+  }
+
+  function renderBreak() {
+    const brk = S.brk;
+    if (!brk) return renderHome();
+    if (brk.kind === "wake") {
+      return `
+        <div data-screen="wake" class="view welcome">
+          <div class="bobo-wrap">${petArt("jump")}</div>
+          <h1>我睡飽了！</h1>
+          <button type="button" class="btn btn-primary btn-start" data-act="brk-go" aria-label="繼續玩">${icoBtn(PLAY_ICON, "繼續玩")}</button>
+        </div>
+      `;
+    }
+    const bye = brk.kind === "bye";
+    const now = playTime.restLeft(timeNow().state, Date.now());
+    const fresh = brk.fresh;
+    brk.fresh = false;
+    return `
+      <div data-screen="${brk.kind}" class="brk">
+        <button type="button" class="brk-gear" data-act="brk-gate" aria-label="家長">${icons.svg("gear")}</button>
+        <button type="button" class="brk-scene" data-act="brk-again" aria-label="${bye ? "明天見" : "看看遠遠的地方"}">
+          ${playTimeArt.scene(brk.kind)}
+          <span class="brk-pet">${petArt("sleepy")}${fresh ? `<img class="brk-awake" src="${mascot.petSrc(currentPet().id, "happy")}" alt="">` : ""}</span>
+        </button>
+        ${bye ? `
+        <div class="brk-row" aria-hidden="true">${playTimeArt.MOON}${playTimeArt.ARROW}${playTimeArt.SUN}</div>
+        <p class="brk-text">今天玩好多了，明天見！</p>` : `
+        <div class="brk-row">
+          <span class="brk-clock" data-brk-clock role="img" aria-label="還要休息 ${now.minutes} 分鐘">${playTimeArt.clock(now.part)}</span>
+          ${playTimeArt.ARROW}
+          <img class="brk-next" src="${mascot.petSrc(currentPet().id, "happy")}" alt="">
+        </div>
+        <p class="brk-text">眼睛休息，看看遠遠的地方。</p>`}
+      </div>
+      ${S.gate ? renderGate() : ""}
+    `;
+  }
+
+  // While the child has to stop, 家長角落 opens only with an answer a young child does not know. The
+  // usual gate (press and hold, or 我是家長) can be tapped through.
+  function renderGate() {
+    const { a, b, typed } = S.gate;
+    return `
+      <div class="overlay buy-overlay">
+        <div class="sheet gate-sheet" role="dialog" aria-label="家長">
+          <p>給爸爸媽媽：請按答案。</p>
+          <p class="gate-sum">${a} × ${b} = <b>${esc(typed.padEnd(2, "＿"))}</b></p>
+          <div class="gate-keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => `<button type="button" class="btn btn-ghost" data-act="gate-key" data-id="${n}">${n}</button>`).join("")}</div>
+          <button type="button" class="btn btn-tiny" data-act="gate-close">返回</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function onGateKey(digit) {
+    const gate = S.gate;
+    if (!gate) return;
+    gate.typed += digit;
+    if (gate.typed.length < 2) { render(); return; }
+    S.gate = null;
+    if (Number(gate.typed) !== gate.a * gate.b) { render(); return; }
+    speech.cancel();
+    S.brk = null;
+    S.session = null;
+    S.meta.parentTab = "settings";
+    store.saveMeta(S.meta);
+    S.route = "parent";
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  // True when the tap was one of these.
+  function onTimeAct(act, el) {
+    if (S.route === "break" && (act === "brk-gate" || act === "parent")) { S.gate = playTime.gate(); render(); return true; }
+    if (act === "gate-key") { onGateKey(el.dataset.id); return true; }
+    if (act === "gate-close") { S.gate = null; render(); return true; }
+    if (act === "brk-again") { sayBreak(S.brk && S.brk.kind === "bye" ? "bye" : "asleep"); return true; }
+    if (act === "brk-go") { afterRest(); return true; }
+    if (act === "rest-skip" || act === "time-more") {
+      const t = timeNow();
+      if (!t) return true;
+      if (act === "rest-skip") { playTime.endRest(t.state, Date.now()); saveTime(); } else {
+        S.meta.dayExtra = { day: t.day, min: playTime.more(t.set, t.total, t.extra) };
+        store.saveMeta(S.meta);
+      }
+      render();
+      return true;
+    }
+    const field = { "rest-every": ["restEvery", playTime.EVERY], "rest-for": ["restFor", playTime.REST], "day-limit": ["dayLimit", playTime.LIMIT] }[act];
+    if (!field) return false;
+    const value = Number(el.dataset.id);
+    if (field[1].includes(value)) {
+      S.meta[field[0]] = value;
+      store.saveMeta(S.meta);
+      render();
+    }
+    return true;
+  }
+
+  function renderTimeSettings() {
+    const t = timeNow();
+    if (!t) return "";
+    const chips = (act, list, now, none) => `<div class="filters">${list.map((n) => `<button type="button" class="chip ${now === n ? "on" : ""}" data-act="${act}" data-id="${n}">${n ? `${n} 分` : none}</button>`).join("")}</div>`;
+    const stop = playTime.stopped(t.state, t.set, t.day, t.extra, Date.now());
+    const played = Math.floor(t.total / 60);
+    return `
+      <section class="card" style="padding:14px">
+        <h2>使用時間</h2>
+        <p>今天玩了 ${played} 分鐘${t.set.limit ? `，可以玩 ${t.set.limit + t.extra} 分鐘` : ""}。${stop === "rest" ? `<strong>休息中，還有 ${playTime.restLeft(t.state, Date.now()).minutes} 分鐘。</strong>` : ""}</p>
+        ${stop === "rest" ? `<button type="button" class="btn btn-primary" data-act="rest-skip">不休息，現在就能玩</button>` : ""}
+        ${t.set.limit ? `<button type="button" class="btn ${stop === "bye" ? "btn-primary" : "btn-ghost"}" data-act="time-more">今天多玩 ${playTime.MORE} 分鐘</button>` : ""}
+        <p><strong>玩多久，眼睛休息一次</strong></p>
+        ${chips("rest-every", playTime.EVERY, t.set.every, "不休息")}
+        ${t.set.every ? `<p><strong>每次休息多久</strong></p>${chips("rest-for", playTime.REST, t.set.rest, "")}` : ""}
+        <p><strong>每天最多玩多久</strong></p>
+        ${chips("day-limit", playTime.LIMIT, t.set.limit, "不限制")}
+        <p class="whisper" style="margin-top:10px">做完那一題才會停。衛福部建議：看螢幕 30 分鐘休息 10 分鐘，一天不超過 1 小時。</p>
+      </section>
+    `;
+  }
+
+  function watchTime() {
+    setInterval(onTick, TICK_MS);
+    document.addEventListener("pointerdown", () => { stillAt = Date.now(); });
+    document.addEventListener("click", () => { stillAt = Date.now(); touched = true; });
+    document.addEventListener("visibilitychange", () => {
+      tickAt = null;
+      if (document.visibilityState === "hidden") foldTime();
+      else onTick();
+    });
   }
 
   function planOptions() {
