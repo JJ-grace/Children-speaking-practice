@@ -160,6 +160,16 @@ READ_AS = {
     "剝了": "波了",  # voice said ㄅㄠ; ㄅㄛ (簡編本)
     "119": "一一九",  # not 一百一十九
     "110": "一一零",
+    # 小小探險家, the later batches, each under its own heading so the branches do not meet
+    # --- dino
+
+    # --- sea
+
+    # --- listen
+
+    # --- body
+
+    # --- end
 }
 
 

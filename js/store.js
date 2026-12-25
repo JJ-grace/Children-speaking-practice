@@ -426,13 +426,14 @@
         mathKnown: Array.isArray(saved.mathKnown) ? saved.mathKnown.filter((key) => typeof key === "string").slice(0, 200) : [],
         // Any kind: a round of one that is not there (any more) starts with 數一數 (js/math.js, DECKS).
         mathNext: typeof saved.mathNext === "string" && /^[a-z]{1,16}$/.test(saved.mathNext) ? saved.mathNext : "count",
-        // 小小探險家, the same way: the questions seen, and the ones guessed right (js/explore.js).
+        // 小小探險家, the same way: the questions seen, and the ones guessed right (js/explore.js). Room for far more
+        // than there are: a list cut short forgets what the child has seen.
         exploreLevelPick: [0, 1, 2, 3].includes(saved.exploreLevelPick) ? saved.exploreLevelPick : 0,
         exploreAuto: [1, 2, 3].includes(saved.exploreAuto) ? saved.exploreAuto : 0,
         exploreRounds: Array.isArray(saved.exploreRounds) ? saved.exploreRounds.filter((row) => row && [1, 2, 3].includes(row.level)
           && Number.isFinite(row.right) && Number.isFinite(row.total)).slice(-10) : [],
-        exploreMet: Array.isArray(saved.exploreMet) ? saved.exploreMet.filter((key) => typeof key === "string").slice(0, 500) : [],
-        exploreKnown: Array.isArray(saved.exploreKnown) ? saved.exploreKnown.filter((key) => typeof key === "string").slice(0, 500) : [],
+        exploreMet: Array.isArray(saved.exploreMet) ? saved.exploreMet.filter((key) => typeof key === "string").slice(0, 2000) : [],
+        exploreKnown: Array.isArray(saved.exploreKnown) ? saved.exploreKnown.filter((key) => typeof key === "string").slice(0, 2000) : [],
       });
     }
 

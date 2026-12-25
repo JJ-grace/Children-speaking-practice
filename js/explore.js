@@ -1,9 +1,13 @@
 (function (root, factory) {
-  const api = factory(typeof require === "function" ? require("./played.js") : root.BOBO.played);
+  // The questions that were added later stand in files of their own, one for each batch, so several can be
+  // written at the same time (TY, 2026-12-25: 「開多個支線出題」).
+  const names = ["dino", "sea", "listen", "body"];
+  const parts = names.map((name) => (typeof require === "function" ? require(`./explore-parts/${name}.js`) : root.BOBO.exploreParts[name]));
+  const api = factory(typeof require === "function" ? require("./played.js") : root.BOBO.played, parts);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.explore = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (played) {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (played, parts) {
   // 小小探險家: 自然 and 社會 for a child about to start school (TY, 2026-12-24: 「還是要往 社會 和 自然
   // 想」「先做自然」「可以開發」). The themes are the ones of the 生活課程 of 小一 and 小二; the questions
   // are our own, and each answer was checked with a source. 39 at first, then as many again (TY:
@@ -628,6 +632,10 @@
     suntest: { one: "只曬一盆", both: "兩盆都曬", none: "兩盆都不曬" },
     pepper: { away: "往旁邊跑", still: "都不會動" },
   };
+  parts.forEach((part) => {
+    QUESTIONS.push(...part.QUESTIONS);
+    Object.assign(SAYS, part.SAYS);
+  });
   // The number on the card is said first: 「一，」「深呼吸。」 (TY: 「並加上1 2 3」). Two recordings, since the
   // cards lie in another order each time.
   const NUMBERS = ["一，", "二，", "三，"];
@@ -652,9 +660,9 @@
     guessed: "你答對了！",
     done: "你好棒，探險完成了！",
   };
-  function lines() {
-    const out = Object.values(LINES).concat(NUMBERS);
-    QUESTIONS.forEach((row) => {
+  function lines(rows) {
+    const out = rows ? [] : Object.values(LINES).concat(NUMBERS);
+    (rows || QUESTIONS).forEach((row) => {
       out.push(row.say, row.now, row.why, ...(row.guesses || row.order).map((name) => sayCard(row.id, name)));
       if (row.turn) out.push(row.turn.say);
       if (row.ways) out.push(...row.ways.map((way) => way.say), ...row.ways.map((way) => way.why), ...Object.values(row.nows));
@@ -676,11 +684,11 @@
   // The themes of 自然. There are more of them than of 社會, so a round takes at most three of its five
   // from the same side as long as another has one that was not just asked: 自然 does not crowd out
   // 社會, 心情, 上學 and 朋友.
-  const NATURE = new Set(["浮沉", "磁鐵", "影子", "泡泡", "風", "種子", "小動物", "水", "冷和熱", "顏色", "聲音", "空氣", "滾和滑", "翹翹板", "光", "月亮", "天氣", "大海", "植物", "身體", "動物", "力氣", "天空", "石頭", "宇宙"]);
+  const NATURE = new Set(["浮沉", "磁鐵", "影子", "泡泡", "風", "種子", "小動物", "水", "冷和熱", "顏色", "聲音", "空氣", "滾和滑", "翹翹板", "光", "月亮", "天氣", "大海", "植物", "身體", "動物", "力氣", "天空", "石頭", "宇宙"].concat(...parts.map((part) => part.NATURE)));
   const isNature = (id) => NATURE.has(byId(id).theme);
   // 動手做 (building, tools, machines, electricity, trying things out) is a side of its own (TY, 2026-12-25:
   // 「可以往steam想」), at most two of a round, so it mixes with the other two instead of taking over.
-  const STEAM = new Set(["蓋東西", "工具", "材料", "電", "機器人", "機器", "做實驗", "畫畫", "學大自然"]);
+  const STEAM = new Set(["蓋東西", "工具", "材料", "電", "機器人", "機器", "做實驗", "畫畫", "學大自然"].concat(...parts.map((part) => part.STEAM)));
   const isSteam = (id) => STEAM.has(byId(id).theme);
   const sideOf = (id) => (isNature(id) ? "nature" : isSteam(id) ? "steam" : "society");
   const SIDE_MOST = { nature: 3, society: 3, steam: 2 };
@@ -809,5 +817,5 @@
     return listOf(rounds).concat([score]).slice(-AUTO_KEEP);
   }
 
-  return { QUESTIONS, SAYS, isNature, isSteam, isSpace, NUMBERS, KEYS, LEVELS, ROUND, LINES, byId, levelOf, lines, makeRound, makeStep, sizeOf, askParts, revealLines, isRight, roundScore, nextAutoLevel, addRound };
+  return { PARTS: ["dino", "sea", "listen", "body"], QUESTIONS, SAYS, isNature, isSteam, isSpace, NUMBERS, KEYS, LEVELS, ROUND, LINES, byId, levelOf, lines, makeRound, makeStep, sizeOf, askParts, revealLines, isRight, roundScore, nextAutoLevel, addRound };
 });
