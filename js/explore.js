@@ -152,6 +152,29 @@
     { id: "jupiter", theme: "宇宙", name: "最大的行星", level: 3, layout: "tall", say: "繞著太陽轉的星球，誰最大？", ask: "繞著太陽轉的星球，誰最大？", guesses: ["jupiter", "earth", "mars"], right: "jupiter", now: "木星最大！", why: "木星好大，裡面裝得下一千個地球。" },
     { id: "footprint", theme: "宇宙", name: "月亮上的腳印", level: 3, layout: "three", say: "月亮上的腳印，為什麼留很久？", ask: "月亮上的腳印，為什麼留很久？", guesses: ["nowind", "redraw", "glue"], right: "nowind", now: "月亮上沒有風吹！", why: "月亮上沒有風，也沒有雨，腳印可以留好久好久。" },
     { id: "crater", theme: "宇宙", name: "月亮上的坑", level: 3, layout: "three", say: "月亮上圓圓的坑，是怎麼來的？", ask: "月亮上圓圓的坑，是怎麼來的？", guesses: ["rock", "rabbit", "rain"], right: "rock", now: "是太空的石頭撞的！", why: "太空的石頭撞上月亮，就撞出圓圓的坑。" },
+    // 宇宙，再加 22 題 (TY, 2026-12-25: 「宇宙再找更多題」)
+    { id: "earthball", theme: "宇宙", name: "地球的形狀", level: 1, layout: "three", say: "我們住的地球，是什麼形狀？", ask: "我們住的地球，是什麼形狀？", guesses: ["ball", "box", "plate"], right: "ball", now: "地球是圓圓的球！", why: "地球好大好大，站在地上看不出來是圓的。" },
+    { id: "firedown", theme: "宇宙", name: "火箭的火", level: 1, layout: "two", say: "火箭要往上飛，火要往哪裡噴？", ask: "火箭要往上飛，火要往哪裡噴？", guesses: ["down", "up"], right: "down", now: "火要往下噴！", why: "火往下衝，就把火箭往上推。" },
+    { id: "station", theme: "宇宙", name: "太空站在哪裡", level: 1, layout: "three", say: "太空站在哪裡？", ask: "太空站在哪裡？", guesses: ["orbit", "sea", "hill"], right: "orbit", now: "太空站繞著地球飛！", why: "太空人住在太空站裡，在那裡做實驗。" },
+    { id: "mooned", theme: "宇宙", name: "走過月亮", level: 1, layout: "three", say: "太空人在哪裡走過路？", ask: "太空人在哪裡走過路？", guesses: ["moon", "sun", "saturn"], right: "moon", now: "太空人在月亮上走過路！", why: "太空人坐太空船到月亮，在上面走路、撿石頭。" },
+    { id: "dipper", theme: "宇宙", name: "北斗七星", level: 1, layout: "three", say: "天上的北斗七星，連起來像什麼？", ask: "北斗七星連起來，像什麼？", guesses: ["spoon", "scissors", "umbrella"], right: "spoon", now: "像一根大湯匙！", why: "北斗七星有七顆亮亮的星星，北邊的天空看得到。" },
+    { id: "parachute", theme: "宇宙", name: "太空船回地球", level: 1, layout: "three", say: "太空船回地球，用什麼慢慢降下來？", ask: "太空船用什麼慢慢降下來？", guesses: ["chute", "umbrella", "fan"], right: "chute", now: "用降落傘慢慢降下來！", why: "現在很多太空船，都是打開降落傘，慢慢降到海上。" },
+    { id: "waterball", theme: "宇宙", name: "太空站的水", level: 2, layout: "three", say: "太空站裡的水飄起來，會變成什麼樣子？", ask: "太空站的水飄起來像什麼？", guesses: ["ball", "cube", "rope"], right: "ball", now: "變成圓圓的水球！", why: "水在太空站不會往下流，會縮成圓圓的一球。" },
+    { id: "hairwash", theme: "宇宙", name: "在太空洗頭", level: 2, layout: "three", say: "太空人在太空站，怎麼洗頭？", ask: "太空人在太空站，怎麼洗頭？", guesses: ["wipe", "shower", "tub"], right: "wipe", now: "抹一抹，再擦乾！", why: "沖水的話，水會到處飄，所以洗頭不用沖水。" },
+    { id: "workout", theme: "宇宙", name: "在太空運動", level: 2, layout: "three", say: "在太空站，為什麼每天都要運動？", ask: "太空站為什麼每天要運動？", guesses: ["strong", "hair", "shirt"], right: "strong", now: "這樣手腳才有力氣！", why: "在太空站都用飄的，不運動，手腳會變得沒力氣。" },
+    { id: "comet", theme: "宇宙", name: "彗星的尾巴", level: 2, layout: "three", say: "彗星飛近太陽，會長出什麼？", ask: "彗星飛近太陽，會長出什麼？", guesses: ["tail", "wings", "ears"], right: "tail", now: "長出長長的尾巴！", why: "彗星是冰和灰塵做的，太陽一曬，就拖出尾巴。" },
+    { id: "rover", theme: "宇宙", name: "火星上的車", level: 2, layout: "three", say: "誰在火星上幫我們拍照片？", ask: "誰在火星上幫我們拍照片？", guesses: ["rover", "taxi", "kid"], right: "rover", now: "是火星上的探測車！", why: "火星好遠，人沒有去過，所以先請機器車去看看。" },
+    { id: "twsat", theme: "宇宙", name: "台灣的衛星", level: 2, layout: "three", say: "台灣的人造衛星，在天上做什麼？", ask: "台灣的衛星在天上做什麼？", guesses: ["photo", "water", "play"], right: "photo", now: "幫地球拍照片！", why: "台灣自己做的福衛八號，從太空拍地球的照片。" },
+    { id: "milkyway", theme: "宇宙", name: "銀河", level: 2, layout: "three", say: "晚上天上長長的銀河，其實是什麼？", ask: "天上的銀河，其實是什麼？", guesses: ["stars", "milk", "river"], right: "stars", now: "是好多好多星星！", why: "星星太多又太遠，看起來就連成一條白白的光。" },
+    { id: "satstorm", theme: "宇宙", name: "看見颱風", level: 2, layout: "three", say: "颱風在海上很遠，我們怎麼知道？", ask: "颱風很遠，我們怎麼知道？", guesses: ["sat", "bird", "thunder"], right: "sat", now: "人造衛星看到了！", why: "人造衛星在很高的地方，拍得到颱風的雲。" },
+    { id: "sunhide", theme: "宇宙", name: "日食", level: 3, layout: "three", say: "日食的時候，是誰擋住太陽？", ask: "日食的時候，是誰擋住太陽？", guesses: ["moon", "mars", "ship"], right: "moon", now: "月亮擋住了太陽！", why: "月亮跑到前面了。日食時也不可以直接看太陽。" },
+    { id: "moonhide", theme: "宇宙", name: "月食", level: 3, layout: "three", say: "月食的時候，月亮跑進誰的影子裡？", ask: "月亮跑進誰的影子裡？", guesses: ["earth", "mars", "ship"], right: "earth", now: "跑進地球的影子裡！", why: "地球擋住了太陽的光，月亮就變暗了。" },
+    { id: "silence", theme: "宇宙", name: "月亮上的聲音", level: 3, layout: "two", say: "站在月亮上大聲喊，別人聽得到嗎？", ask: "在月亮上喊，別人聽得到嗎？", guesses: ["no", "yes"], right: "no", now: "月亮上聽不到喊聲！", why: "月亮上沒有空氣傳聲音，太空人用無線電說話。" },
+    { id: "hottest", theme: "宇宙", name: "最熱的行星", level: 3, layout: "tall", say: "繞著太陽轉的星球，誰最熱？", ask: "繞著太陽轉的星球，誰最熱？", guesses: ["venus", "mercury", "neptune"], right: "venus", now: "金星最熱！", why: "金星的雲好厚，像蓋著大棉被，熱跑不出去。" },
+    { id: "bluestar", theme: "宇宙", name: "星星的顏色", level: 3, layout: "two", say: "藍色的星星和紅色的星星，誰比較熱？", ask: "藍星星、紅星星，誰比較熱？", guesses: ["blue", "red"], right: "blue", now: "藍色的星星比較熱！", why: "和水龍頭不一樣，星星越熱，光就越藍。" },
+    { id: "redspot", theme: "宇宙", name: "木星的紅點", level: 3, layout: "three", say: "木星上紅紅的大圓點，是什麼？", ask: "木星上紅紅的大圓點，是什麼？", guesses: ["storm", "apple", "sea"], right: "storm", now: "是好大的風暴！", why: "這個風暴比地球大，一直轉，颳了好幾百年。" },
+    { id: "sunrises", theme: "宇宙", name: "好多次日出", level: 3, layout: "three", say: "在太空站，一天差不多有幾次日出？", ask: "太空站一天差不多幾次日出？", guesses: ["many", "one", "two"], right: "many", now: "差不多有十六次！", why: "太空站飛得好快，一天繞地球差不多十六圈。" },
+    { id: "moonsky", theme: "宇宙", name: "月亮上的天空", level: 3, layout: "three", say: "站在月亮上，白天的天空是什麼顏色？", ask: "月亮上白天的天空是什麼色？", guesses: ["black", "blue", "pink"], right: "black", now: "月亮上的天空黑黑的！", why: "月亮上沒有空氣，所以有太陽，天空也是黑黑的。" },
     // 社會
     { id: "quake", theme: "地震", name: "地震了", level: 2, layout: "three", say: "地震了！第一件事做什麼？", ask: "地震了！第一件事做什麼？", guesses: ["run", "table", "window"], right: "table", now: "躲到桌子下面，抓住桌腳！", why: "先趴下、躲好、抓穩，保護頭和脖子。" },
     { id: "hurt", theme: "打電話", name: "阿公跌倒了", level: 2, layout: "two", say: "阿公跌倒站不起來，電話打哪一個？", ask: "阿公站不起來，電話打哪一個？", guesses: ["police", "ambulance"], right: "ambulance", now: "打 119！", why: "有人受傷很嚴重，或是失火，都打 119。" },
@@ -417,6 +440,29 @@
     jupiter: { jupiter: "木星", earth: "地球", mars: "火星" },
     footprint: { nowind: "沒有風吹", redraw: "每天重新畫", glue: "用膠水黏" },
     crater: { rock: "石頭撞的", rabbit: "兔子挖的", rain: "雨滴打的" },
+    // 宇宙，再加 22 題 (TY, 2026-12-25: 「宇宙再找更多題」)
+    earthball: { ball: "圓圓的球", box: "方方的盒子", plate: "扁扁的盤子" },
+    firedown: { down: "往下噴", up: "往上噴" },
+    station: { orbit: "繞著地球飛", sea: "沉在大海裡", hill: "蓋在高山上" },
+    mooned: { moon: "月亮", sun: "太陽", saturn: "土星" },
+    dipper: { spoon: "大湯匙", scissors: "大剪刀", umbrella: "大雨傘" },
+    parachute: { chute: "降落傘", umbrella: "小雨傘", fan: "電風扇" },
+    waterball: { ball: "圓圓的水球", cube: "方方的水塊", rope: "長長的水繩" },
+    hairwash: { wipe: "抹一抹再擦乾", shower: "用蓮蓬頭沖水", tub: "跳進浴缸裡泡" },
+    workout: { strong: "手腳才有力氣", hair: "頭髮才會變多", shirt: "衣服才會變大" },
+    comet: { tail: "長長的尾巴", wings: "大大的翅膀", ears: "兔子的耳朵" },
+    rover: { rover: "探測車", taxi: "計程車", kid: "小朋友" },
+    twsat: { photo: "拍地球照片", water: "幫地球澆水", play: "和小鳥玩耍" },
+    milkyway: { stars: "好多好多星星", milk: "倒出來的牛奶", river: "彎彎的小河流" },
+    satstorm: { sat: "人造衛星看到", bird: "小鳥飛來說", thunder: "聽到打雷聲" },
+    sunhide: { moon: "月亮", mars: "火星", ship: "太空船" },
+    moonhide: { earth: "地球", mars: "火星", ship: "太空船" },
+    silence: { no: "聽不到", yes: "聽得到" },
+    hottest: { venus: "金星", mercury: "水星", neptune: "海王星" },
+    bluestar: { blue: "藍色星星", red: "紅色星星" },
+    redspot: { storm: "好大的風暴", apple: "好大的蘋果", sea: "紅色的大海" },
+    sunrises: { many: "十六次", one: "一次", two: "兩次" },
+    moonsky: { black: "黑黑的", blue: "藍藍的", pink: "粉紅的" },
   };
   // The number on the card is said first: 「一，」「深呼吸。」 (TY: 「並加上1 2 3」). Two recordings, since the
   // cards lie in another order each time.
@@ -469,9 +515,9 @@
   const NATURE = new Set(["浮沉", "磁鐵", "影子", "泡泡", "風", "種子", "小動物", "水", "冷和熱", "顏色", "聲音", "空氣", "滾和滑", "翹翹板", "光", "月亮", "天氣", "大海", "植物", "身體", "動物", "力氣", "天空", "石頭", "宇宙"]);
   const isNature = (id) => NATURE.has(byId(id).theme);
   const SIDE_MOST = 3;
-  // Of those at most two about space, so a round is never all planets and rockets.
+  // Of those at most three about space (TY, 2026-12-25: 「改成最多 3 題」; it was two).
   const isSpace = (id) => ["宇宙", "天空", "月亮"].includes(byId(id).theme);
-  const SPACE_MOST = 2;
+  const SPACE_MOST = 3;
 
   // Which questions: ones never seen first, from the slot's own level and then from the levels
   // next to it, so nothing comes back while there is something new near the child's level. After

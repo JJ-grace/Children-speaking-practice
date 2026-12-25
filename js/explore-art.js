@@ -1553,7 +1553,7 @@
   // A band across a ball of radius r, at height v.
   const band = (r, v, w, fill) => { const h = Math.sqrt(r * r - v * v) * 0.97; return `<path d="M${round(-h)} ${v} Q0 ${round(v + w * 0.7)} ${round(h)} ${v}" stroke="${fill}" stroke-width="${w}" fill="none"/>`; };
   const marsOf = (x, y, r) => globe(x, y, r, "#e2714a", [[-0.42, 0.42, 0.17], [0.5, 0.36, 0.13], [0.36, -0.52, 0.15], [-0.08, 0.7, 0.1]].map(([a, b, c]) => `<circle cx="${round(a * r)}" cy="${round(b * r)}" r="${round(c * r)}" fill="#c4553a"/>`).join("") + face(0, -r * 0.08, r / 26));
-  const jupiterOf = (x, y, r) => globe(x, y, r, "#f3d9b4", band(r, round(-r * 0.62), r * 0.2, "#d9a06c") + band(r, round(-r * 0.18), r * 0.22, "#c98a58") + band(r, round(r * 0.28), r * 0.16, "#e2b27e") + band(r, round(r * 0.68), r * 0.18, "#c98a58") + `<ellipse cx="${round(r * 0.42)}" cy="${round(r * 0.44)}" rx="${round(r * 0.24)}" ry="${round(r * 0.15)}" fill="#d9583f"/>` + face(-r * 0.1, -r * 0.02, r / 26));
+  const jupiterOf = (x, y, r, plain) => globe(x, y, r, "#f3d9b4", band(r, round(-r * 0.62), r * 0.2, "#d9a06c") + band(r, round(-r * 0.18), r * 0.22, "#c98a58") + band(r, round(r * 0.28), r * 0.16, "#e2b27e") + band(r, round(r * 0.68), r * 0.18, "#c98a58") + `<ellipse cx="${round(r * 0.42)}" cy="${round(r * 0.44)}" rx="${round(r * 0.24)}" ry="${round(r * 0.15)}" fill="#d9583f"/>` + (plain ? "" : face(-r * 0.1, -r * 0.02, r / 26)));
   function saturnOf(x, y, r) {
     const [a, b] = [round(r * 1.75), round(r * 0.46)];
     const loop = (from, to, sweep) => `<path d="M${from} 0 A${a} ${b} 0 0 ${sweep} ${to} 0" stroke="${LINE}" stroke-width="${round(r * 0.34)}" fill="none"/><path d="M${from} 0 A${a} ${b} 0 0 ${sweep} ${to} 0" stroke="#f6d58a" stroke-width="${round(r * 0.22)}" fill="none"/>`;
@@ -1565,6 +1565,8 @@
   // A stone in flight; there is no air on the way to the moon, so no fire.
   const flyRock = (x, y, s) => at(x, y, s, `<path d="M20 -22 L52 -46 M28 -6 L66 -34 M4 -32 L30 -52" stroke="#c9cdd6" stroke-width="5" stroke-linecap="round"/><path d="M-24 8 L-18 -14 L0 -20 L16 -8 L12 12 L-8 20Z" fill="#a98f74" ${pen(2.8)}/><path d="M-8 -6 L0 4 L-6 12" stroke="#7d654e" stroke-width="2.4" fill="none"/>`);
   const moonDust = (x, y, s) => at(x, y, s, [[-30, 0, 9], [-18, -10, 7], [24, -4, 9], [36, 3, 6]].map(([a, b, c]) => `<circle cx="${a}" cy="${b}" r="${c}" fill="#e6e8ed" stroke="#8b92a1" stroke-width="2"/>`).join(""));
+  // On the moon the sky is black in the daytime too: no blue there, or it answers another question wrongly.
+  const moonNight = (list) => wash("#1d2136") + twinkle(list);
   const moonGround = (y) => `<rect x="-400" y="${y}" width="1200" height="500" fill="#c9cdd6"/><path d="M-400 ${y} H800" ${pen(2.6)}/>${[[-30, 16], [34, 30], [96, 14], [150, 34], [212, 16], [270, 32], [330, 16]].map(([a, b]) => `<ellipse cx="${a}" cy="${y + b}" rx="13" ry="4.6" fill="#aab0bd"/>`).join("")}`;
   // Inside the space station: a wall with a round window, the earth outside.
   const cabin = (y, wx) => `<rect x="-400" y="${y - 200}" width="1200" height="700" fill="#e6ecf3"/><path d="M-400 ${y + 22} H800 M-400 ${y + 128} H800" stroke="#c3cedb" stroke-width="4"/>${wx === undefined ? "" : at(wx, y + 72, 1, `<circle r="38" fill="${NIGHT}" ${pen(3)}/><path d="M-30 23 A38 38 0 0 0 30 23 A46 46 0 0 0 -30 23Z" fill="#7fc0ee"/><circle r="38" fill="none" stroke="#9fb0c4" stroke-width="8"/><circle r="42" fill="none" ${pen(2.4)}/><circle cx="-12" cy="-14" r="2" fill="#fff3b8"/><circle cx="14" cy="-20" r="2" fill="#fff3b8"/>`)}`;
@@ -1645,8 +1647,8 @@
     },
     moonjump: {
       stage: () => wash("#fff6e6") + child("me", 130, 196, 1.3, { mood: "smile", l: [-22, 38], r: [22, 38] }) + arrow(190, 236, 190, 172, 7) + child("me", 252, 178, 1.3, { mood: "happy", l: [-28, 2], r: [28, 2] }) + `<path d="M70 278 H312" stroke="#e0b98a" stroke-width="7" stroke-linecap="round"/>`,
-      guess: { moon: () => sky([[-66, -50], [20, -54], [66, -8], [-40, -20]]) + moonGround(34) + astroOn(-4, 4, 86, NIGHT) + earthOf(56, -40, 12), earth: () => wash(skyDay) + ground(34) + astroOn(-4, 4, 86, skyDay) + pic("tree", 58, 14, 52) + pic("sun", -58, -42, 34) },
-      reveal: () => `<rect x="-400" y="-100" width="587" height="700" fill="${skyDay}"/><rect x="-400" y="118" width="587" height="400" fill="#d6ecc6"/><svg x="187" y="-100" width="700" height="700" viewBox="187 -100 700 700">${night() + moonGround(118)}</svg>` + twinkle([[210, 20], [330, 60], [250, 40]]) + earthOf(330, 26, 12) + pic("tree", 44, 100, 56) + move("ex-slide", astroOn(116, 78, 72, skyDay), 0.2, 0, 14) + arrow(166, 104, 166, 90, 5) + move("ex-slide", astroOn(254, 42, 72, NIGHT), 0.8, 0, 50) + move("ex-show", arrow(306, 106, 306, 46, 6), 1.2),
+      guess: { moon: () => moonNight([[-66, -50], [20, -54], [66, -8], [-40, -20]]) + moonGround(34) + astroOn(-4, 4, 86, "#1d2136") + earthOf(56, -40, 12), earth: () => wash(skyDay) + ground(34) + astroOn(-4, 4, 86, skyDay) + pic("tree", 58, 14, 52) + pic("sun", -58, -42, 34) },
+      reveal: () => `<rect x="-400" y="-100" width="587" height="700" fill="${skyDay}"/><rect x="-400" y="118" width="587" height="400" fill="#d6ecc6"/><svg x="187" y="-100" width="700" height="700" viewBox="187 -100 700 700">${wash("#1d2136") + moonGround(118)}</svg>` + twinkle([[210, 20], [330, 60], [250, 40]]) + earthOf(330, 26, 12) + pic("tree", 44, 100, 56) + move("ex-slide", astroOn(116, 78, 72, skyDay), 0.2, 0, 14) + arrow(166, 104, 166, 90, 5) + move("ex-slide", astroOn(254, 42, 72, "#1d2136"), 0.8, 0, 50) + move("ex-show", arrow(306, 106, 306, 46, 6), 1.2),
     },
     meteor: {
       stage: () => night() + twinkle([[50, 166], [36, 236], [330, 176], [300, 236], [180, 154], [240, 166]]) + `<path d="M-400 272 q60 -26 120 -4 t120 -6 t120 6 t120 -8 t120 6 t120 -6 t120 4 V600 H-400Z" fill="#2c3557"/>` + at(196, 208, 1, `<g transform="scale(-1 1)">${streak(0, 0, 1.3)}</g>`) + ask(94, 206, 2),
@@ -1658,14 +1660,194 @@
       reveal: () => night() + twinkle([[24, 20], [210, 16], [340, 30], [220, 132], [330, 128]]) + move("ex-bigger", jupiterOf(108, 75, 66), 0) + move("ex-pop", earthOf(226, 78, 6.4), 1.3) + move("ex-pop", `<circle cx="272" cy="78" r="3.4" fill="#e2714a"/>`, 1.6) + move("ex-show", arrow(226, 116, 226, 96, 4) + arrow(272, 116, 272, 92, 4), 1.9),
     },
     footprint: {
-      stage: () => night() + twinkle([[40, 156], [160, 150], [330, 160]]) + earthOf(300, 168, 15) + `<rect x="-400" y="196" width="1200" height="500" fill="#c9cdd6"/><path d="M-400 196 H800" ${pen(2.6)}/>` + [[150, 252, -96], [196, 232, -96], [244, 252, -96], [292, 232, -96]].map(([a, b, t]) => bootMark(a, b, 0.78, t)).join("") + pic("astronaut", 74, 214, 100),
+      stage: () => moonNight([[40, 156], [160, 150], [330, 160]]) + earthOf(300, 168, 15) + `<rect x="-400" y="196" width="1200" height="500" fill="#c9cdd6"/><path d="M-400 196 H800" ${pen(2.6)}/>` + [[150, 252, -96], [196, 232, -96], [244, 252, -96], [292, 232, -96]].map(([a, b, t]) => bootMark(a, b, 0.78, t)).join("") + pic("astronaut", 74, 214, 100),
       guess: { nowind: () => at(0, -2, 1.9, breeze) + no(0, -2, 44), redraw: () => `<rect x="-300" y="-300" width="600" height="600" fill="#c9cdd6"/>` + bootMark(-16, 6, 1.35) + pic("pencil", 28, 6, 58), glue: () => `<rect x="-300" y="-300" width="600" height="600" fill="#c9cdd6"/>` + bootMark(-22, 6, 1.3) + at(30, -6, 1, `<path d="M-13 -14 H13 V26 a5 5 0 0 1 -5 5 H-8 a5 5 0 0 1 -5 -5Z" fill="#fff" ${pen(2.6)}/><path d="M-8 -14 L-3 -30 H3 L8 -14Z" fill="${RED}" ${pen(2.4)}/><rect x="-13" y="0" width="26" height="14" fill="#8fc3ea"/>`, 200) },
-      reveal: () => `<rect x="-400" y="-100" width="587" height="700" fill="#cfeafb"/><rect x="-400" y="44" width="587" height="500" fill="#f3dfb4"/><rect x="187" y="-100" width="700" height="700" fill="${NIGHT}"/><rect x="187" y="44" width="700" height="500" fill="#c9cdd6"/>` + twinkle([[214, 20], [270, 14], [340, 26]]) + earthOf(312, 24, 11) + `<g opacity=".35">${bootMark(110, 98, 1.1, 10, "#b98a4a")}</g>` + move("ex-wave", at(52, 78, 1.5, breeze), 0.2) + move("ex-pop", bootMark(248, 96, 1.2, -8) + bootMark(300, 92, 1.2, 8), 0.7),
+      reveal: () => `<rect x="-400" y="-100" width="587" height="700" fill="#cfeafb"/><rect x="-400" y="44" width="587" height="500" fill="#f3dfb4"/><rect x="187" y="-100" width="700" height="700" fill="#1d2136"/><rect x="187" y="44" width="700" height="500" fill="#c9cdd6"/>` + twinkle([[214, 20], [270, 14], [340, 26]]) + earthOf(312, 24, 11) + `<g opacity=".35">${bootMark(110, 98, 1.1, 10, "#b98a4a")}</g>` + move("ex-wave", at(52, 78, 1.5, breeze), 0.2) + move("ex-pop", bootMark(248, 96, 1.2, -8) + bootMark(300, 92, 1.2, 8), 0.7),
     },
     crater: {
       stage: () => night() + twinkle([[40, 160], [330, 160], [320, 266], [60, 266]]) + at(187, 214, 1, `<circle r="66" fill="#ffe27a" ${pen(3)}/>${[[-26, -20, 17], [22, 8, 21], [-20, 30, 12], [30, -34, 9]].map(([a, b, r]) => `<circle cx="${a}" cy="${b}" r="${r}" fill="#e3bb52" stroke="#c0922f" stroke-width="2.6"/>`).join("")}`) + ask(292, 196, 1.9) + arrow(276, 210, 234, 220, 5),
-      guess: { rock: () => sky([[-44, -40], [-20, -56], [44, 0]]) + moonGround(30) + at(-2, 30, 1, `<ellipse rx="34" ry="8" fill="#8b92a1"/>`) + flyRock(2, 10, 0.94) + moonDust(-2, 28, 0.9), rabbit: () => sky([[-44, -46], [40, -52]]) + moonGround(30) + at(26, 44, 1, `<ellipse rx="22" ry="7" fill="#8b92a1"/>`) + pic("rabbit", -14, 8, 70), rain: () => sky([[-48, 6], [48, 4]]) + moonGround(36) + cloudOf(0, -28, 0.74, true) + drops([[-22, 8], [0, 16], [22, 8]]) },
-      reveal: () => night() + twinkle([[40, 20], [110, 34], [330, 40]]) + `<rect x="-400" y="96" width="1200" height="500" fill="#c9cdd6"/><path d="M-400 96 H800" ${pen(2.6)}/>` + move("ex-pop", `<ellipse cx="116" cy="116" rx="56" ry="15" fill="#aab0bd" stroke="#8b92a1" stroke-width="4"/>`, 1.2) + move("ex-slide", flyRock(118, 92, 1.1), 0.2, 130, -90) + move("ex-pop", moonDust(114, 104, 1.5), 1) + move("ex-show", `<ellipse cx="272" cy="118" rx="34" ry="9" fill="#aab0bd" stroke="#8b92a1" stroke-width="3"/><ellipse cx="334" cy="110" rx="17" ry="5" fill="#aab0bd" stroke="#8b92a1" stroke-width="2.4"/>`, 1.8),
+      guess: { rock: () => moonNight([[-44, -40], [-20, -56], [44, 0]]) + moonGround(30) + at(-2, 30, 1, `<ellipse rx="34" ry="8" fill="#8b92a1"/>`) + flyRock(2, 10, 0.94) + moonDust(-2, 28, 0.9), rabbit: () => moonNight([[-44, -46], [40, -52]]) + moonGround(30) + at(26, 44, 1, `<ellipse rx="22" ry="7" fill="#8b92a1"/>`) + pic("rabbit", -14, 8, 70), rain: () => moonNight([[-48, 6], [48, 4]]) + moonGround(36) + cloudOf(0, -28, 0.74, true) + drops([[-22, 8], [0, 16], [22, 8]]) },
+      reveal: () => moonNight([[40, 20], [110, 34], [330, 40]]) + `<rect x="-400" y="96" width="1200" height="500" fill="#c9cdd6"/><path d="M-400 96 H800" ${pen(2.6)}/>` + move("ex-pop", `<ellipse cx="116" cy="116" rx="56" ry="15" fill="#aab0bd" stroke="#8b92a1" stroke-width="4"/>`, 1.2) + move("ex-slide", flyRock(118, 92, 1.1), 0.2, 130, -90) + move("ex-pop", moonDust(114, 104, 1.5), 1) + move("ex-show", `<ellipse cx="272" cy="118" rx="34" ry="9" fill="#aab0bd" stroke="#8b92a1" stroke-width="3"/><ellipse cx="334" cy="110" rx="17" ry="5" fill="#aab0bd" stroke="#8b92a1" stroke-width="2.4"/>`, 1.8),
+    },
+  });
+
+  // 宇宙，再加 22 題 (TY, 2026-12-25: 「宇宙再找更多題」).
+  const skyBlue = wash(skyDay);
+  const puffy = (x, y, s) => at(x, y, s, `<path d="M-40 20 a19 19 0 0 1 -3 -37 a25 25 0 0 1 40 -16 a23 23 0 0 1 38 13 a20 20 0 0 1 4 40Z" fill="#fff" stroke="#a9c6dc" stroke-width="3.4"/>`);
+  // The rocket straight up, about 60 by 100, with the fire below it or, wrongly, at its tip.
+  const flames = (y, d) => `<path d="M-13 ${y} Q-18 ${y + d * 20} 0 ${y + d * 38} Q18 ${y + d * 20} 13 ${y}Z" fill="#f6964b" stroke="#e8694a" stroke-width="2.4"/><path d="M-7 ${y} Q-9 ${y + d * 11} 0 ${y + d * 22} Q9 ${y + d * 11} 7 ${y}Z" fill="#f9d04b"/>`;
+  const rocketUp = (x, y, s, fire) => at(x, y, s, `${fire === "down" ? flames(28, 1) : ""}<path d="M-15 12 L-29 32 L-13 27Z M15 12 L29 32 L13 27Z" fill="${RED}" ${pen(2.6)}/><path d="M0 -44 C17 -28 18 -4 13 29 H-13 C-18 -4 -17 -28 0 -44Z" fill="#fff" ${pen(2.8)}/><path d="M0 -44 C7 -38 12 -30 14 -21 H-14 C-12 -30 -7 -38 0 -44Z" fill="${RED}" ${pen(2.4)}/><circle cy="-4" r="8" fill="#8fc3ea" ${pen(2.4)}/>${fire === "up" ? flames(-40, -1) : ""}`);
+  // The space station: rooms in the middle, a wing of sun panels on each side.
+  const stationOf = (x, y, s, turn) => at(x, y, s, `<path d="M-50 0 H50" stroke="${LINE}" stroke-width="7"/><path d="M-50 0 H50" stroke="#c9d3dd" stroke-width="3.6"/>${[-46, -30, 30, 46].map((a) => `<rect x="${a - 6}" y="-26" width="12" height="52" rx="2" fill="#4f7fc4" ${pen(2.2)}/><path d="M${a - 6} -13 h12 M${a - 6} 13 h12 M${a} -26 v52" stroke="#9cc3ee" stroke-width="1.4"/>`).join("")}<rect x="-19" y="-9" width="38" height="18" rx="8" fill="#fff" ${pen(2.6)}/><rect x="-7" y="-20" width="14" height="40" rx="6" fill="#eef2f7" ${pen(2.4)}/><circle r="4.6" fill="#8fc3ea" ${pen(1.8)}/>`, turn);
+  const capsuleOf = (x, y, s, turn) => at(x, y, s, `<path d="M-11 -18 H11 L25 14 Q0 22 -25 14Z" fill="#eef2f7" ${pen(2.8)}/><path d="M-25 14 Q0 22 25 14 L23 20 Q0 28 -23 20Z" fill="#8d6b52" ${pen(2.4)}/><circle cy="-2" r="7" fill="#8fc3ea" ${pen(2.2)}/>`, turn);
+  const chuteOf = (x, y, s) => at(x, y, s, `<path d="M-46 -20 L-10 38 M-16 -14 L-4 38 M16 -14 L4 38 M46 -20 L10 38" stroke="${LINE}" stroke-width="2"/><path d="M-48 -18 C-46 -66 46 -66 48 -18 Q32 -26 16 -14 Q0 -24 -16 -14 Q-32 -26 -48 -18Z" fill="#fff" ${pen(2.8)}/><path d="M-16 -14 C-18 -36 -10 -52 0 -54 C10 -52 18 -36 16 -14 Q0 -24 -16 -14Z M-48 -18 C-47 -38 -34 -49 -20 -52 C-32 -44 -34 -32 -33 -21 Q-40 -22 -48 -18Z M48 -18 C47 -38 34 -49 20 -52 C32 -44 34 -32 33 -21 Q40 -22 48 -18Z" fill="${RED}" ${pen(2)}/>`);
+  const satOf = (x, y, s, turn) => at(x, y, s, `<path d="M-46 0 H46" ${pen(4)}/>${[-1, 1].map((d) => `<rect x="${d * 32 - 17}" y="-11" width="34" height="22" rx="2" fill="#4f7fc4" ${pen(2.4)}/><path d="M${d * 32 - 17} 0 h34 M${d * 32 - 6} -11 v22 M${d * 32 + 6} -11 v22" stroke="#9cc3ee" stroke-width="1.5"/>`).join("")}<rect x="-11" y="-15" width="22" height="28" rx="4" fill="#f6d58a" ${pen(2.6)}/><path d="M-6 13 L-9 22 H9 L6 13Z" fill="#5f6b7c" ${pen(2.2)}/>`, turn);
+  const roverOf = (x, y, s) => at(x, y, s, `<path d="M8 -12 V-38" ${pen(5)}/><path d="M8 -12 V-38" stroke="#e6ecf3" stroke-width="2"/><rect x="-3" y="-50" width="22" height="14" rx="4" fill="#fff" ${pen(2.6)}/><circle cx="4" cy="-43" r="3.4" fill="#4a3a32"/><circle cx="13" cy="-43" r="3.4" fill="#4a3a32"/><path d="M-26 -14 L-40 -26" ${pen(3)}/><path d="M-48 -20 A12 12 0 0 1 -34 -36Z" fill="#e6ecf3" ${pen(2.2)}/><rect x="-34" y="-14" width="66" height="19" rx="5" fill="#f2f4f8" ${pen(2.8)}/><path d="M-22 -4 H20" stroke="${GOLD}" stroke-width="5"/><path d="M-30 12 L-12 5 L4 12 M-12 5 H22 L30 12" ${pen(3)} fill="none"/>${[-30, 0, 30].map((a) => `<circle cx="${a}" cy="18" r="10" fill="#6d7686" ${pen(2.6)}/><circle cx="${a}" cy="18" r="3.4" fill="#e6ecf3"/>`).join("")}`);
+  const marsGround = (y) => `<rect x="-400" y="-300" width="1200" height="900" fill="#f3c9a5"/><path d="M-400 ${y} q60 -12 120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 V${y + 400} H-400Z" fill="#d1623f"/>`;
+  const venusOf = (x, y, r) => globe(x, y, r, "#f4d98f", band(r, round(-r * 0.6), r * 0.22, "#fff4cf") + band(r, round(-r * 0.1), r * 0.24, "#e8b95c") + band(r, round(r * 0.42), r * 0.22, "#fff4cf") + face(0, -r * 0.08, r / 26));
+  const mercuryOf = (x, y, r) => globe(x, y, r, "#b9b3ad", [[-0.5, 0.42, 0.17], [0.52, 0.34, 0.14], [0.3, -0.56, 0.18], [-0.05, 0.72, 0.11], [-0.3, -0.62, 0.1]].map(([a, b, c]) => `<circle cx="${round(a * r)}" cy="${round(b * r)}" r="${round(c * r)}" fill="#8f8882"/>`).join("") + face(0, -r * 0.06, r / 26));
+  const neptuneOf = (x, y, r) => globe(x, y, r, "#4a74d8", band(r, round(-r * 0.5), r * 0.14, "#7ea2ee") + band(r, round(r * 0.55), r * 0.14, "#3557b4") + face(0, -r * 0.06, r / 26));
+  const sunBall = (x, y, r) => at(x, y, 1, `<circle r="${round(r * 1.28)}" fill="#ffe27a" opacity=".45"/><circle r="${r}" fill="${YELLOW}" stroke="${GOLD}" stroke-width="3"/>`);
+  // 北斗七星: the handle, then the bowl.
+  const SEVEN = [[-66, -16], [-42, -27], [-20, -20], [2, -8], [6, 20], [42, 24], [52, -8]];
+  const dipperOf = (x, y, s, under) => at(x, y, s, `${under || ""}<path d="M${SEVEN.map((p) => p.join(" ")).join(" L")} L2 -8" fill="none" stroke="#fff3b8" stroke-width="2.6" stroke-dasharray="4 5" stroke-linecap="round"/>${SEVEN.map(([a, b]) => `<circle cx="${a}" cy="${b}" r="8" fill="#fff3b8" opacity=".35"/><circle cx="${a}" cy="${b}" r="4.8" fill="#ffe27a"/>`).join("")}`);
+  // A comet that flies to the left, the sun on that side; what grows on it: a tail, wings or ears.
+  const cometOf = (x, y, s, what) => at(x, y, s, `${what === "tail" ? '<path d="M0 -15 C40 -20 76 -14 104 -24 C92 -8 98 4 108 16 C76 8 40 18 0 15Z" fill="#bfe3f8" opacity=".9"/><path d="M0 -8 C34 -10 60 -6 82 -8 C70 0 76 4 84 8 C60 5 34 10 0 8Z" fill="#fff"/>' : what === "wings" ? [-1, 1].map((d) => `<path d="M${d * 12} -4 C${d * 26} -34 ${d * 48} -30 ${d * 50} -14 C${d * 46} -10 ${d * 44} -6 ${d * 46} 0 C${d * 38} 0 ${d * 36} 6 ${d * 34} 10 C${d * 26} 8 ${d * 18} 10 ${d * 12} 8Z" fill="#fff" ${pen(2.4)}/>`).join("") : what === "ears" ? [-1, 1].map((d) => `<ellipse cx="${d * 9}" cy="-32" rx="7.5" ry="21" fill="#fff" ${pen(2.4)} transform="rotate(${d * 8} ${d * 9} -32)"/><ellipse cx="${d * 9}" cy="-31" rx="3.4" ry="14" fill="#f7b7c8" transform="rotate(${d * 8} ${d * 9} -31)"/>`).join("") : ""}<path d="M-16 -8 L-6 -18 L10 -15 L18 -2 L12 13 L-4 18 L-17 8Z" fill="#cfe3ee" ${pen(2.8)}/><path d="M-9 9 l5 3 M8 8 l4 -3 M6 -11 l4 2" stroke="#8fa9b8" stroke-width="2.6" stroke-linecap="round"/>${face(0, -3, 0.8)}`);
+  // Taiwan seen from above, 60 high.
+  const TAIWAN = "M9.0 -30.3 L16.3 -24.9 L13.4 -21.4 L14.3 -16.9 L10.1 -7.1 L7.7 3.6 L3.3 14.2 L-1.3 22.2 L-2.3 30.3 L-4.9 27.6 L-6.5 21.4 L-11.4 18.7 L-14.3 11.6 L-15.0 3.6 L-13.0 -3.6 L-8.1 -12.5 L-3.6 -19.6 L0.8 -25.8 L4.9 -27.4Z";
+  const taiwanOf = (x, y, s) => at(x, y, s, `<path d="${TAIWAN}" fill="#9fd48d" ${pen(2.6 / Math.sqrt(s))}/>${[[5, -16], [1, -4], [-1, 8]].map(([a, b]) => `<path d="M${a - 6} ${b + 5} L${a} ${b - 5} L${a + 6} ${b + 5}Z" fill="#6fa56a"/>`).join("")}`);
+  const swirlOf = (x, y, s, fill, line) => at(x, y, s, `<path d="M-46 14 C-36 -6 -26 -30 4 -32 C34 -32 42 -4 30 12 C24 26 40 26 48 -10 C44 26 20 38 -2 34 C-32 32 -38 6 -26 -8 C-30 4 -36 16 -46 14Z" fill="${fill}" stroke="${line}" stroke-width="2.8" stroke-linejoin="round"/><path d="M-14 2 C-14 -16 14 -18 16 0 C16 14 -4 18 -6 6 C-6 -2 6 -4 7 2" stroke="${line}" stroke-width="3.4" fill="none" stroke-linecap="round"/>`);
+  const photoOf = (x, y, w, h, inner, turn) => at(x, y, 1, `<rect x="${-w / 2 - 6}" y="${-h / 2 - 6}" width="${w + 12}" height="${h + 18}" rx="4" fill="#fff" ${pen(2.6)}/><svg x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" viewBox="${-w / 2} ${-h / 2} ${w} ${h}">${inner}</svg>`, turn);
+  // Typhoons north of the equator turn inward the other way round.
+  const typhoonOf = (x, y, k) => at(x, y, 1, `<g transform="scale(-1 1)">${swirlOf(0, 0, k, "#fff", "#7b8496")}</g>`);
+  // The band of the milky way: soft at the edges, uneven, full of tiny dots.
+  const milky = (x, y, turn) => at(x, y, 1, [[0, 0, 260, 30, 0.13], [-20, 2, 230, 20, 0.16], [10, -2, 200, 11, 0.24], [-90, -8, 60, 14, 0.18], [70, 7, 70, 13, 0.18], [0, 10, 40, 9, 0.16]].map(([a, b, c, d, o]) => `<ellipse cx="${a}" cy="${b}" rx="${c}" ry="${d}" fill="#fff" opacity="${o}"/>`).join("") + Array.from({ length: 70 }, (_, i) => `<circle cx="${((i * 53) % 440) - 220}" cy="${((i * 29) % 41) - 20}" r="${i % 5 ? 1 : 1.8}" fill="#fff8d8"/>`).join(""), turn);
+  // A child who shows two strong arms.
+  const strongKid = (x, y, k) => child("me", x, y, k, { mood: "happy", l: [-29, 23], r: [29, 23] }) + at(x, y, k, [-1, 1].map((d) => `<path d="M${d * 29} 23 L${d * 25} 1" stroke="${LINE}" stroke-width="9.5" stroke-linecap="round"/><path d="M${d * 29} 23 L${d * 25} 1" stroke="${SKIN}" stroke-width="5" stroke-linecap="round"/><path d="M${d * 15} 19 q${d * 6} -11 ${d * 12} 0" fill="${SKIN}" stroke="${LINE}" stroke-width="2.2"/>`).join(""));
+  const beamOf = (x1, y1, x2, y2, w) => `<path d="M${x1} ${y1} L${x2 - w} ${y2} H${x2 + w}Z" fill="#fff3b8" opacity=".45"/>`;
+  const voice = (x, y, s, d) => at(x, y, s, [0, 11, 22].map((r) => `<path d="M${d * (r + 4)} ${-6 - r * 0.6} q${d * 7} ${6 + r * 0.6} 0 ${12 + r * 1.2}" stroke="${GOLD}" stroke-width="4" fill="none" stroke-linecap="round"/>`).join(""));
+  const foamOn = (x, y, s) => at(x, y, s, [[-14, -8, 8], [-5, -17, 9], [7, -17, 9], [15, -8, 8], [1, -10, 9]].map(([a, b, r]) => `<circle cx="${a}" cy="${b}" r="${r}" fill="#fff" stroke="#a9c6dc" stroke-width="2"/>`).join(""));
+  const towelOn = (x, y, s) => at(x, y, s, `<path d="M-15 -10 C-30 -6 -33 14 -32 38 H-17 C-18 20 -19 8 -14 0Z M15 -10 C30 -6 33 14 32 38 H17 C18 20 19 8 14 0Z" fill="#8fc3ea" ${pen(2.4)}/><path d="M-32 31 H-17 M17 31 H32" stroke="#fff" stroke-width="3.4"/><path d="M-20 -2 C-24 -30 24 -30 20 -2 C12 -14 -12 -14 -20 -2Z" fill="#8fc3ea" ${pen(2.4)}/><path d="M-31 40 v5 M-26 40 v5 M-21 40 v5 M21 40 v5 M26 40 v5 M31 40 v5" stroke="#5b9fe0" stroke-width="2.2" stroke-linecap="round"/>`);
+  const suns = (n, across, gap, w) => Array.from({ length: n }, (_, i) => pic("sun", round((i % across - (across - 1) / 2) * gap), round((Math.floor(i / across) - (Math.ceil(n / across) - 1) / 2) * gap), w)).join("");
+  const sunUp = (x, y, r) => at(x, y, 1, `<circle r="${r}" fill="${YELLOW}" stroke="${GOLD}" stroke-width="3"/>${[-160, -130, -90, -50, -20].map((a) => { const t = (a * Math.PI) / 180; return `<path d="M${round(Math.cos(t) * (r + 7))} ${round(Math.sin(t) * (r + 7))} L${round(Math.cos(t) * (r + 16))} ${round(Math.sin(t) * (r + 16))}" stroke="${GOLD}" stroke-width="4" stroke-linecap="round"/>`; }).join("")}`);
+
+  Object.assign(ART, {
+    earthball: {
+      stage: () => skyBlue + pic("sun", 306, 172, 46) + puffy(60, 172, 0.54) + `<path d="M-400 262 Q187 226 800 262 V700 H-400Z" fill="#9fd48d" ${pen(2.6)}/>` + pic("house", 92, 224, 66) + child("me", 186, 196, 1.1, { mood: "smile", r: [26, 40] }) + arrow(230, 212, 262, 230, 5) + ask(292, 224, 1.7),
+      guess: {
+        ball: () => sky() + earthOf(0, 0, 38),
+        box: () => sky() + `<path d="M-30 -20 L0 -36 L30 -20 V20 L0 38 L-30 20Z" fill="#7fc0ee" ${pen(2.8)}/><path d="M-30 -20 L0 -4 L30 -20 M0 -4 V38" fill="none" ${pen(2.4)}/><path d="M-24 -6 q10 0 12 10 q-2 12 -10 8 q-6 -8 -2 -18Z M8 8 q10 -10 16 -8 v14 q-8 8 -14 4Z M-8 -24 q10 -6 16 0 q-2 8 -10 8Z" fill="#9fd48d"/>`,
+        plate: () => sky() + `<path d="M-42 0 A42 15 0 0 0 42 0 V8 A42 15 0 0 1 -42 8Z" fill="#8d6b52" ${pen(2.6)}/><ellipse rx="42" ry="15" fill="#7fc0ee" ${pen(2.8)}/><path d="M-26 -3 q10 -8 20 -3 q4 6 -8 7 q-10 2 -12 -4Z M8 4 q10 -8 20 -3 q0 7 -12 7Z" fill="#9fd48d"/>`,
+      },
+      reveal: () => night() + twinkle([[30, 20], [180, 14], [340, 26], [336, 130], [28, 128]]) + move("ex-bigger", earthOf(112, 90, 48), 0) + child("me", 112, 23, 0.32, { mood: "happy" }) + `<path d="M228 74 H176" stroke="#fff3b8" stroke-width="3.4" stroke-dasharray="3 8" stroke-linecap="round"/>` + move("ex-show", astroOn(278, 74, 104, NIGHT), 0.5),
+    },
+    firedown: {
+      stage: () => skyBlue + puffy(70, 178, 0.58) + ground(280) + rocketUp(170, 200, 1.12) + arrow(232, 232, 232, 172, 7) + ask(170, 260, 1.7),
+      guess: { down: () => skyBlue + rocketUp(0, -16, 0.98, "down"), up: () => skyBlue + rocketUp(0, 22, 0.98, "up") },
+      reveal: () => skyBlue + puffy(52, 38, 0.6) + puffy(322, 60, 0.6) + ground(134) + move("ex-slide", rocketUp(187, 56, 1, "down"), 0.2, 0, 44) + move("ex-show", arrow(250, 76, 250, 24, 7), 0.8) + move("ex-show", arrow(132, 84, 132, 122, 6), 0.8) + [[164, 130, 11], [186, 134, 13], [210, 130, 11]].map(([a, b, r]) => `<circle cx="${a}" cy="${b}" r="${r}" fill="#fff" stroke="#c3cad4" stroke-width="2"/>`).join(""),
+    },
+    station: {
+      stage: () => wash("#fff6e6") + stationOf(150, 214, 1.5) + ask(286, 210, 2.6),
+      guess: {
+        orbit: () => sky([[-42, -56], [40, -54], [-44, 54]]) + earthOf(-6, 14, 29) + `<path d="M-46 22 A48 40 0 0 1 40 -8" fill="none" stroke="#fff3b8" stroke-width="2.6" stroke-dasharray="6 6"/>` + stationOf(18, -34, 0.54, 24),
+        sea: () => `<rect x="-300" y="-300" width="600" height="600" fill="#5fb0e6"/>` + skyBlue.replace("<rect", '<rect transform="translate(0,-660)"') + wavesOf(0, -52, 112) + pic("fish", -30, -20, 28) + pic("fish", 34, 52, 26) + stationOf(2, 16, 0.78),
+        hill: () => skyBlue + `<path d="M-80 90 L-6 -8 L18 24 L34 8 L90 90Z" fill="#7fae72" ${pen(2.8)}/><path d="M-6 -8 L-20 12 L-8 8 L0 14 L8 10Z" fill="#fff"/>` + `<path d="M-24 -10 L-20 10 M12 -10 L10 10" ${pen(4)}/>` + stationOf(-6, -20, 0.7),
+      },
+      reveal: () => night() + twinkle([[30, 24], [340, 20], [336, 128]]) + earthOf(150, 82, 46) + orbit(150, 78, 122, 58) + move("ex-slide", stationOf(268, 60, 0.86, 16), 0.2, -110, -34) + move("ex-show", arrow(36, 106, 30, 82, 5), 0.8),
+    },
+    mooned: {
+      stage: () => night() + twinkle([[40, 160], [150, 156], [336, 170]]) + astroOn(108, 208, 124, NIGHT) + arrow(172, 214, 212, 214, 6) + question(230, 172, 84, 84),
+      guess: { moon: () => sky() + moonOf("full", 0, 0, 36), sun: () => skyBlue + pic("sun", 0, 0, 102), saturn: () => sky() + saturnOf(0, 0, 25) },
+      reveal: () => moonNight([[40, 20], [150, 30], [236, 18]]) + moonGround(98) + earthOf(316, 34, 18) + [[56, 122], [90, 110], [124, 122]].map(([a, b]) => bootMark(a, b, 0.6, 84)).join("") + move("ex-slide", astroOn(188, 70, 96, "#1d2136"), 0.2, -70, 0) + sharpRock(260, 112, 0.42) + sharpRock(300, 120, 0.3),
+    },
+    dipper: {
+      stage: () => night() + twinkle([[40, 162], [330, 160], [320, 268], [60, 262], [190, 270]]) + dipperOf(168, 216, 1.6) + ask(306, 210, 2.2),
+      guess: { spoon: () => pic("spoon", 0, 0, 104), scissors: () => pic("scissors", 0, 0, 104), umbrella: () => pic("umbrella", 0, 0, 104) },
+      reveal: () => night() + twinkle([[36, 24], [336, 18], [330, 130], [48, 128]]) + dipperOf(182, 76, 1.7, move("ex-show", `<path d="M-72 -18 Q-44 -38 -16 -26 L0 -15 H59 Q58 34 28 34 Q2 34 -2 4 L-22 -12 Q-44 -20 -68 -8 Q-76 -10 -72 -18Z" fill="#8fc3ea" opacity=".55" ${pen(2.4)}/>`, 0.5)),
+    },
+    parachute: {
+      stage: () => skyBlue + puffy(74, 170, 0.56) + seaAt(264) + capsuleOf(180, 198, 1.2, 8) + arrow(238, 172, 238, 236, 7) + ask(288, 200, 2.2),
+      guess: { chute: () => skyBlue + chuteOf(0, 2, 0.94), umbrella: () => pic("umbrella", 0, 0, 104), fan: () => pic("electric-fan", 0, 0, 104) },
+      reveal: () => skyBlue + puffy(60, 44, 0.62) + puffy(318, 30, 0.56) + seaAt(126) + move("ex-slide", chuteOf(187, 60, 0.96) + capsuleOf(187, 106, 0.78), 0.2, 0, -60) + move("ex-show", arrow(262, 56, 262, 98, 5), 0.8),
+    },
+    waterball: {
+      stage: () => cabin(138, 290) + pic("water-bottle", 104, 212, 92) + arrow(150, 212, 184, 212, 6) + ask(214, 212, 2.2),
+      guess: {
+        ball: () => cabin(-72) + `<circle r="31" fill="#8fc9ee" ${pen(2.8)}/><path d="M-19 -9 q5 -11 15 -13" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+        cube: () => cabin(-72) + `<path d="M-28 -16 L0 -30 L28 -16 V18 L0 34 L-28 18Z" fill="#8fc9ee" ${pen(2.8)}/><path d="M-28 -16 L0 -2 L28 -16 M0 -2 V34" fill="none" stroke="#5aa9dc" stroke-width="2.8"/>`,
+        rope: () => cabin(-72) + `<path d="M-30 46 C-54 10 10 24 -8 -6 C-24 -34 30 -20 30 -50" fill="none" stroke="${LINE}" stroke-width="19" stroke-linecap="round"/><path d="M-30 46 C-54 10 10 24 -8 -6 C-24 -34 30 -20 30 -50" fill="none" stroke="#8fc9ee" stroke-width="13.5" stroke-linecap="round"/>`,
+      },
+      reveal: () => cabin(0, 62) + child("me", 150, 64, 1.14, { mood: "happy", l: [-28, 4], r: [30, 10], tilt: -10 }) + [[214, 62, 22, 0], [262, 100, 14, 0.6], [286, 44, 17, 1.1], [328, 88, 10, 0.3]].map(([a, b, r, t]) => move("ex-bob", `<circle cx="${a}" cy="${b}" r="${r}" fill="#8fc9ee" ${pen(2.6)}/><path d="M${a - r * 0.55} ${b - r * 0.25} q${r * 0.15} ${-r * 0.35} ${r * 0.5} ${-r * 0.42}" stroke="#fff" stroke-width="${round(r * 0.17)}" fill="none" stroke-linecap="round"/>`, t)).join(""),
+    },
+    hairwash: {
+      stage: () => cabin(138, 70) + child("me", 186, 200, 1.3, { mood: "worry", l: [-24, -4], r: [24, -4] }) + pic("shampoo", 270, 194, 66) + ask(318, 226, 1.8),
+      guess: {
+        wipe: () => cabin(-72) + child("me", -10, -8, 1.16, { mood: "happy", l: [-22, -8], r: [22, -8] }) + foamOn(-10, -12, 1.16) + pic("towel", 31, 34, 46),
+        shower: () => pic("shower-head", 0, 0, 104),
+        tub: () => pic("bathtub", 0, 0, 104),
+      },
+      reveal: () => cabin(0) + pic("shampoo", 62, 78, 74) + arrow(100, 78, 122, 78, 5) + move("ex-pop", child("me", 170, 62, 1.16, { mood: "smile", l: [-24, 0], r: [24, 0] }) + foamOn(170, 58, 1.16), 0.3) + move("ex-show", arrow(218, 78, 240, 78, 5), 0.9) + move("ex-pop", child("me", 292, 62, 1.16, { mood: "happy", l: [-24, 14], r: [24, 14] }) + towelOn(292, 62, 1.16), 1.1),
+    },
+    workout: {
+      stage: () => cabin(138, 290) + `<path d="M84 266 H196 l8 10 H78Z" fill="#6d7686" ${pen(2.8)}/><path d="M194 266 L204 206 H186" ${pen(5)} fill="none"/>` + child("me", 136, 204, 1.2, { mood: "smile", legs: "M-6 44 L-13 60 M6 44 L11 59", l: [-24, 26], r: [24, 14] }) + `<path d="M124 236 L100 268 M150 236 L168 268" stroke="${RED}" stroke-width="4"/>` + ask(228, 200, 1.9),
+      guess: {
+        strong: () => strongKid(0, -14, 1.24),
+        hair: () => `<path d="M-40 20 C-58 -58 58 -58 40 20 C34 34 24 22 20 8 L-20 8 C-24 22 -34 34 -40 20Z" fill="${HAIR}" ${pen(2.6)}/>` + child("me", 0, -14, 1.2, { mood: "smile" }),
+        shirt: () => child("me", 0, -26, 1.1, { mood: "smile" }) + `<path d="M-20 -6 L-46 10 L-38 26 L-32 22 V54 H32 V22 L38 26 L46 10 L20 -6 Q0 6 -20 -6Z" fill="#9fd48d" ${pen(2.8)}/>`,
+      },
+      reveal: () => cabin(0) + `<path d="M34 122 H140 l8 9 H28Z" fill="#6d7686" ${pen(2.8)}/><path d="M138 122 L148 66 H130" ${pen(5)} fill="none"/>` + child("me", 84, 62, 1.14, { mood: "smile", legs: "M-6 44 L-13 60 M6 44 L11 59", l: [-24, 26], r: [24, 14] }) + `<path d="M72 92 L50 124 M98 92 L116 124" stroke="${RED}" stroke-width="4"/>` + move("ex-show", arrow(170, 76, 200, 76, 6), 0.4) + move("ex-pop", strongKid(262, 60, 1.3), 0.7) + move("ex-pop", bang(326, 40, 1) + bang(212, 34, 0.7), 1),
+    },
+    comet: {
+      stage: () => night() + twinkle([[150, 160], [330, 164], [120, 270], [320, 262]]) + sunBall(56, 214, 34) + cometOf(212, 212, 1.4) + arrow(176, 212, 118, 212, 5) + ask(292, 208, 2.2),
+      guess: { tail: () => sky() + cometOf(-28, 4, 0.74, "tail"), wings: () => sky() + cometOf(0, 4, 0.96, "wings"), ears: () => sky() + cometOf(0, 16, 1.1, "ears") },
+      reveal: () => night() + twinkle([[120, 22], [250, 18], [330, 130], [120, 130]]) + sunBall(54, 76, 38) + move("ex-slide", cometOf(190, 76, 1.32, "tail"), 0.2, 70, 0) + [54, 76, 98].map((y) => `<path d="M112 ${y} h30 m-7 -5 l8 5 l-8 5" stroke="${GOLD}" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`).join(""),
+    },
+    rover: {
+      stage: () => marsGround(246) + photoOf(140, 206, 104, 74, marsGround(12) + at(-22, 22, 0.46, `<path d="M-30 20 L-34 -4 L-12 -20 L16 -22 L34 -2 L26 22Z" fill="#a8452c" ${pen(4)}/>`) + at(24, 26, 0.32, `<path d="M-30 20 L-34 -4 L-12 -20 L16 -22 L34 -2 L26 22Z" fill="#a8452c" ${pen(4)}/>`), -5) + ask(248, 210, 2.2),
+      guess: { rover: () => roverOf(0, 8, 1.02), taxi: () => pic("taxi", 0, 0, 104), kid: () => child("an", 0, -10, 1.24, { mood: "happy", r: [16, 18], l: [-16, 18] }) + pic("camera", 0, 22, 44) },
+      reveal: () => marsGround(104) + roverOf(118, 92, 1.12) + move("ex-show", arrow(176, 52, 206, 52, 5), 0.5) + move("ex-pop", photoOf(268, 66, 94, 66, marsGround(10) + at(-18, 20, 0.44, `<path d="M-30 20 L-34 -4 L-12 -20 L16 -22 L34 -2 L26 22Z" fill="#a8452c" ${pen(4)}/>`) + at(24, 24, 0.3, `<path d="M-30 20 L-34 -4 L-12 -20 L16 -22 L34 -2 L26 22Z" fill="#a8452c" ${pen(4)}/>`), 5), 0.8),
+    },
+    twsat: {
+      stage: () => night() + twinkle([[40, 160], [240, 164], [336, 200], [60, 210]]) + satOf(150, 186, 0.98, -12) + `<path d="M-400 272 Q187 226 800 272 V700 H-400Z" fill="#7fc0ee" ${pen(2.6)}/>` + taiwanOf(150, 266, 0.62) + ask(284, 192, 2.2),
+      guess: {
+        photo: () => sky() + satOf(0, -44, 0.66) + beamOf(2, -30, 14, 40, 18) + pic("camera", -22, 6, 46) + earthOf(18, 40, 19),
+        water: () => sky() + satOf(0, -44, 0.66) + pic("watering-can", -14, 0, 54) + earthOf(20, 42, 18),
+        play: () => skyBlue + pic("bird", -4, 18, 78) + satOf(4, -40, 0.7, -10),
+      },
+      reveal: () => night() + twinkle([[30, 20], [210, 16], [340, 20]]) + beamOf(108, 48, 108, 122, 38) + `<path d="M-400 128 Q108 84 616 128 V700 H-400Z" fill="#7fc0ee" ${pen(2.6)}/>` + taiwanOf(108, 122, 0.62) + satOf(108, 32, 0.98) + move("ex-show", arrow(172, 72, 204, 72, 5), 0.5) + move("ex-pop", photoOf(270, 68, 84, 84, `<rect x="-60" y="-60" width="120" height="120" fill="#7fc0ee"/>` + taiwanOf(0, 0, 1.16), 4), 0.8),
+    },
+    milkyway: {
+      stage: () => night() + milky(187, 200, -16) + twinkle([[50, 160], [330, 262], [120, 164], [300, 250]]) + `<path d="M-400 274 q60 -24 120 -4 t120 -6 t120 6 t120 -8 t120 6 t120 -6 t120 4 V700 H-400Z" fill="#2c3557"/>` + child("an", 84, 230, 0.8, { back: true }) + ask(296, 176, 1.8),
+      guess: {
+        stars: () => sky([]) + [[-30, -40, 0.4], [6, -46, 0.3], [34, -34, 0.38], [-10, -20, 0.46], [24, -8, 0.4], [-36, -4, 0.3], [-6, 10, 0.36], [36, 22, 0.32], [-30, 30, 0.42], [8, 38, 0.44], [36, 50, 0.28], [-12, 56, 0.28]].map(([a, b, k]) => starOf(a, b, k)).join(""),
+        milk: () => pic("milk", 0, -14, 82) + `<path d="M-38 42 q-6 -12 10 -12 q8 -8 22 -3 q16 -6 24 3 q18 0 16 11 q4 11 -14 11 q-20 7 -38 2 q-20 1 -20 -12Z" fill="#fff" ${pen(2.6)}/>`,
+        river: () => pic("river", 0, 0, 104),
+      },
+      reveal: () => night() + milky(110, 46, -14) + ground(132, "#4d6a55") + pic("telescope", 84, 96, 96) + move("ex-show", arrow(140, 66, 176, 66, 5), 0.4) + move("ex-pop", `<circle cx="256" cy="74" r="62" fill="#33406b" ${pen(4)}/>` + [[-32, -26, 0.42], [4, -40, 0.36], [34, -22, 0.46], [-6, -8, 0.44], [-42, 8, 0.34], [24, 12, 0.4], [-16, 30, 0.42], [28, 38, 0.32], [48, 8, 0.28]].map(([a, b, q]) => starOf(256 + a, 74 + b, q)).join(""), 0.6),
+    },
+    satstorm: {
+      stage: () => `<rect x="-400" y="-100" width="1200" height="700" fill="#8fc9ee"/>` + taiwanOf(84, 214, 1.7) + typhoonOf(270, 212, 1.1) + arrow(208, 212, 150, 212, 6) + ask(180, 174, 1.6),
+      guess: { sat: () => sky() + satOf(2, -34, 0.92, -8) + beamOf(2, -14, 0, 44, 34) + typhoonOf(0, 38, 0.72), bird: () => pic("bird", 0, 0, 104), thunder: () => pic("thunder", -12, 0, 84) + pic("ear", 36, 34, 40) },
+      reveal: () => night() + twinkle([[30, 20], [200, 18], [340, 22]]) + beamOf(110, 44, 110, 118, 56) + `<path d="M-400 112 Q110 76 620 112 V700 H-400Z" fill="#8fc9ee" ${pen(2.6)}/>` + typhoonOf(110, 114, 0.8) + satOf(110, 30, 0.98) + move("ex-show", arrow(176, 70, 206, 70, 5), 0.5) + move("ex-pop", photoOf(272, 68, 96, 82, `<rect x="-60" y="-60" width="120" height="120" fill="#8fc9ee"/>` + taiwanOf(-28, 4, 0.92) + typhoonOf(20, 0, 0.6), 4), 0.8),
+    },
+    sunhide: {
+      stage: () => `<rect x="-400" y="-100" width="1200" height="700" fill="#6c7fb0"/>` + sunBall(150, 206, 44) + `<circle cx="172" cy="194" r="43" fill="#2c3557"/>` + arrow(262, 206, 226, 200, 5) + ask(298, 206, 2.2) + ground(266, "#6fa58d"),
+      guess: { moon: () => sky() + moonOf("full", 0, 0, 36), mars: () => sky() + marsOf(0, 0, 36), ship: () => sky() + pic("spaceship", 0, 0, 104) },
+      reveal: () => night() + sunBall(52, 60, 32) + move("ex-slide", moonOf("full", 128, 60, 15), 0.2, 0, -46) + `<path d="M142 46 L206 56 V66 L142 74Z" fill="#1d2545" opacity=".8"/>` + earthOf(226, 60, 21) + move("ex-pop", `<rect x="262" y="16" width="82" height="118" rx="14" fill="#fffdf8" ${pen(2.4)}/>` + `<circle cx="303" cy="42" r="16" fill="${YELLOW}" stroke="${GOLD}" stroke-width="2.6"/><circle cx="309" cy="38" r="15" fill="#2c3557"/>` + arrow(303, 92, 303, 66, 4) + pic("eyes", 303, 108, 46) + no(303, 76, 37), 1),
+    },
+    moonhide: {
+      stage: () => night() + twinkle([[40, 160], [330, 164], [60, 266], [320, 268]]) + `<circle cx="160" cy="214" r="50" fill="#ffe27a"/><circle cx="142" cy="204" r="7" fill="#f3cd58"/><circle cx="146" cy="238" r="9" fill="#f3cd58"/><path d="M164.7 164.2 A50 50 0 0 1 180.3 259.8 A110 110 0 0 1 164.7 164.2Z" fill="#7a4a3a"/><circle cx="160" cy="214" r="50" fill="none" stroke="#e8b93a" stroke-width="3"/>` + arrow(266, 214, 224, 214, 5) + ask(300, 212, 2.2),
+      guess: { earth: () => sky() + earthOf(0, 0, 37), mars: () => sky() + marsOf(0, 0, 36), ship: () => sky() + pic("spaceship", 0, 0, 104) },
+      reveal: () => night() + twinkle([[110, 20], [330, 18], [120, 134]]) + sunBall(56, 76, 38) + `<path d="M178 38 L352 50 V102 L178 114Z" fill="#1d2545"/>` + earthOf(178, 76, 38) + move("ex-slide", `<circle cx="296" cy="76" r="17" fill="#a8683f" stroke="#7d4a2c" stroke-width="2.6"/><circle cx="290" cy="70" r="3" fill="#7d4a2c"/><circle cx="302" cy="82" r="4" fill="#7d4a2c"/>`, 0.4, 0, -52) + [60, 76, 92].map((y) => `<path d="M104 ${y} h24 m-7 -5 l8 5 l-8 5" stroke="${GOLD}" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`).join(""),
+    },
+    silence: {
+      stage: () => moonNight([[60, 160], [186, 160], [330, 164]]) + moonGround(262) + astroOn(86, 214, 110, "#1d2136") + voice(140, 200, 1.2, 1) + ask(204, 208, 2) + astroOn(290, 214, 110, "#1d2136"),
+      guess: { no: () => pic("ear", 14, 0, 88) + voice(-34, 0, 0.9, -1) + no(-36, 0, 25), yes: () => pic("ear", 14, 0, 88) + voice(-34, 0, 1.2, -1) + bang(56, -36, 0.8) },
+      reveal: () => `<rect x="-400" y="-100" width="587" height="700" fill="${skyDay}"/><rect x="-400" y="122" width="587" height="400" fill="#d6ecc6"/><rect x="187" y="-100" width="700" height="700" fill="#1d2136"/><rect x="187" y="110" width="700" height="500" fill="#c9cdd6"/>` + twinkle([[204, 18], [270, 14], [344, 24]]) + child("me", 48, 72, 0.98, { mood: "shout", l: [-14, 14], r: [14, 14] }) + move("ex-show", voice(74, 74, 1.1, 1), 0.2) + child("mei", 144, 72, 0.98, { mood: "happy", l: [-16, 10] }) + astroOn(224, 76, 78, "#1d2136") + astroOn(322, 76, 78, "#1d2136") + voice(258, 70, 0.8, 1) + move("ex-pop", no(272, 70, 20), 0.8),
+    },
+    hottest: {
+      guess: { venus: () => sky() + venusOf(0, 0, 37), mercury: () => sky() + mercuryOf(0, 0, 37), neptune: () => sky() + neptuneOf(0, 0, 37) },
+      reveal: () => night() + twinkle([[130, 20], [340, 20], [150, 132]]) + `<circle cx="-14" cy="75" r="62" fill="${YELLOW}" stroke="${GOLD}" stroke-width="3"/>` + mercuryOf(82, 76, 15) + thermo(118, 76, 0.56, 0.45) + move("ex-pop", at(212, 78, 1, `<path d="M-58 50 C-68 -76 68 -76 58 50Z" fill="#f7b7c8" ${pen(2.8)}/><path d="M-47 -8 Q0 -78 47 -8 M-53 20 Q0 -98 53 20" stroke="#fff" stroke-width="3" stroke-dasharray="6 6" fill="none"/><path d="M-60 46 q15 -9 30 0 t30 0 t30 0 t30 0 V60 q-15 9 -30 0 t-30 0 t-30 0 t-30 0Z" fill="#fff" ${pen(2.4)}/>`), 0.4) + venusOf(212, 82, 33) + move("ex-show", thermo(314, 72, 0.98, 0.95), 0.9),
+    },
+    bluestar: {
+      stage: () => night() + twinkle([[40, 160], [186, 270], [336, 266]]) + starOf(92, 212, 1.5, "#8fc3ea") + starOf(282, 212, 1.5, "#e2714a") + ask(187, 212, 2.4),
+      guess: { blue: () => sky([[-66, -50], [66, -50], [-62, 44], [64, 40]]) + starOf(0, 0, 1.7, "#8fc3ea"), red: () => sky([[-66, -50], [66, -50], [-62, 44], [64, 40]]) + starOf(0, 0, 1.7, "#e2714a") },
+      reveal: () => night() + twinkle([[24, 20], [180, 16], [340, 20], [186, 134]]) + starOf(76, 76, 1.5, "#e2714a") + move("ex-show", thermo(146, 72, 0.9, 0.3), 0.2) + starOf(242, 76, 1.8, "#8fc3ea") + move("ex-show", thermo(318, 72, 0.9, 0.98), 0.7),
+    },
+    redspot: {
+      stage: () => night() + twinkle([[40, 160], [330, 260], [320, 170]]) + jupiterOf(150, 214, 66, true) + arrow(268, 238, 196, 242, 6) + ask(302, 226, 2.2),
+      guess: { storm: () => `<rect x="-300" y="-300" width="600" height="600" fill="#f3d9b4"/>` + `<g transform="scale(-1 1)">${swirlOf(-2, 0, 0.94, "#e2714a", "#a8452c")}</g>`, apple: () => pic("apple", 0, 0, 104), sea: () => `<rect x="-300" y="-300" width="600" height="600" fill="#fbe3d6"/><rect x="-300" y="-6" width="600" height="400" fill="#d9583f"/>` + wavesOf(0, 6, 112).replace(/#5aa9dc/g, "#a8352a") },
+      reveal: () => night() + twinkle([[24, 20], [172, 16], [24, 132], [336, 24]]) + jupiterOf(92, 76, 56, true) + move("ex-show", arrow(128, 104, 176, 88, 5), 0.4) + move("ex-pop", lensOf(246, 62, 1.46, `<circle r="34" fill="#f3d9b4"/>` + at(0, 0, 1, `<g transform="scale(-1 1)">${swirlOf(-1, 0, 0.62, "#e2714a", "#a8452c")}</g>`)), 0.6),
+    },
+    sunrises: {
+      stage: () => cabin(138, 0).replace(/<g transform="translate\(0,210\).*$/, "") + `<circle cx="150" cy="212" r="58" fill="${NIGHT}"/><svg x="92" y="154" width="116" height="116" viewBox="-58 -58 116 116">${sunUp(0, 12, 15)}<path d="M-57 18 Q0 4 57 18 A58 58 0 0 1 -57 18Z" fill="#7fc0ee"/></svg><circle cx="150" cy="212" r="58" fill="none" stroke="#9fb0c4" stroke-width="10"/><circle cx="150" cy="212" r="63" fill="none" ${pen(2.6)}/>` + child("me", 262, 204, 1.2, { mood: "smile", l: [-28, 14], tilt: 8 }) + ask(318, 176, 1.8),
+      guess: { many: () => at(0, 0, 1, suns(16, 4, 25, 25)), one: () => pic("sun", 0, 0, 74), two: () => pic("sun", 0, -31, 62) + pic("sun", 0, 31, 62) },
+      reveal: () => night() + orbit(126, 78, 84, 58) + earthOf(122, 78, 36) + `<path d="M122 42 A36 36 0 0 1 122 114Z" fill="${NIGHT}" opacity=".6"/>` + sunBall(18, 78, 13) + move("ex-slide", stationOf(192, 44, 0.56, 28), 0.2, -76, -24) + move("ex-show", arrow(60, 124, 46, 106, 4.5), 0.4) + move("ex-pop", `<rect x="244" y="14" width="102" height="122" rx="14" fill="#fffdf8" ${pen(2.4)}/>` + at(295, 75, 1, suns(16, 4, 24, 23)), 0.8),
+    },
+    moonsky: {
+      stage: () => moonGround(236).replace(/^/, wash("#fff6e6")) + question(196, 148, 130, 66) + `<circle cx="66" cy="176" r="20" fill="${YELLOW}" stroke="${GOLD}" stroke-width="3"/>` + pic("astronaut", 130, 212, 104),
+      guess: { black: () => wash("#1d2136") + moonGround(28) + sunBall(24, -36, 13), blue: () => wash("#8fd0f5") + moonGround(28) + sunBall(24, -36, 13), pink: () => wash("#f7b7c8") + moonGround(28) + sunBall(24, -36, 13) },
+      reveal: () => `<rect x="-400" y="-100" width="587" height="700" fill="#8fd0f5"/><rect x="-400" y="110" width="587" height="400" fill="#9fd48d"/><svg x="187" y="-100" width="700" height="700" viewBox="187 -100 700 700">${wash("#1d2136")}${moonGround(110)}</svg>` + sunBall(48, 34, 15) + puffy(128, 34, 0.5) + child("me", 66, 78, 0.86, { mood: "happy" }) + pic("tree", 142, 90, 60) + sunBall(222, 34, 15) + move("ex-show", astroOn(286, 80, 88, "#1d2136"), 0.3) + earthOf(330, 28, 11),
     },
   });
 
