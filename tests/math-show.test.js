@@ -57,7 +57,16 @@ test("缺一塊 and 都不一樣: the row, then the column, leave only the right
     const kinds = (cells, by) => new Set(cells.map((cell) => JSON.stringify(by(cell)))).size;
     if (step.type === "sudo") {
       assert.equal(Boolean(row), show.wrongIn(step, show.rowOf).length > 0);
-      assert.equal(Boolean(col), show.wrongIn(step, show.colOf).length > 0);
+      assert.equal(Boolean(col), show.wrongIn(step, show.rowOf).length < step.options.length - 1, "the column only when the row is not enough");
+      // After a wrong tap: first the two that would be alike, nothing crossed out yet; then the same as after a right one.
+      step.options.forEach((option, i) => {
+        if (String(i) === step.right) return;
+        const clash = math.clash(step, String(i));
+        const scenes = show.movie(step, Object.assign(says(step), { clash }), true);
+        assert.deepEqual([scenes[1].set.pick, scenes[1].say], [i, [clash.line]]);
+        assert.ok(show.wrongIn(step, clash.side === "row" ? show.rowOf : show.colOf).includes(i));
+        assert.deepEqual(scenes.slice(2).map((scene) => scene.say), show.movie(step, says(step), false).slice(1).map((scene) => scene.say));
+      });
       return;
     }
     if (step.two) {

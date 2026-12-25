@@ -191,11 +191,17 @@ test("都不一樣: one picture is missing from both its row and its column; at 
     const all = new Set(step.cells.filter((cell, i) => cell && i !== at).map((cell) => cell.pic).concat(right(step).pic));
     assert.equal(all.size, size);
     assert.deepEqual([...all].filter((name) => !row.includes(name) && !col.includes(name)), [right(step).pic]);
+    // The explanation names them (TY, 2026-12-25: 「圖案數獨的說明還是很不清楚」), and what it names is there.
+    const names = (list) => list.slice().sort((a, b) => logic.PATTERN_PICS.indexOf(a) - logic.PATTERN_PICS.indexOf(b)).map((name) => logic.PIC_NAMES[name]).join("和");
+    assert.deepEqual(logic.why(step), [`橫的這排，有${names(row)}。`, size === 4 ? `直的這排，有${names(col)}。` : null]);
+    assert.deepEqual(logic.answer(step), [`只剩下${logic.PIC_NAMES[right(step).pic]}，所以放${logic.PIC_NAMES[right(step).pic]}。`]);
+    assert.equal(logic.clash(step, step.right), null);
     if (level === 3 && !teach) { assert.ok(row.length < size - 1); assert.ok(col.length < size - 1); }
     // A wrong tap is told where that picture already is.
     step.options.forEach((spec, i) => {
       if (String(i) === step.right) return;
-      assert.equal(logic.miss(step, String(i))[0], row.includes(spec.pic) ? "橫的這一排已經有了。" : "直的這一排已經有了。");
+      assert.equal(logic.miss(step, String(i))[0], `${row.includes(spec.pic) ? "橫的" : "直的"}這排，已經有${logic.PIC_NAMES[spec.pic]}了。`);
+      assert.deepEqual([logic.clash(step, i).side, logic.clash(step, String(i)).pick], [row.includes(spec.pic) ? "row" : "col", i]);
       assert.ok(row.includes(spec.pic) || col.includes(spec.pic));
     });
   });
@@ -332,7 +338,7 @@ test("the questions say what to look at, and the row and the column light up as 
   assert.match(logic.HARD_LINES.fillAsk, /盒子/);
   assert.match(logic.HARD_LINES.overAsk, /兩張/);
   assert.match(logic.HARD_LINES.foldAsk, /紙/);
-  assert.match(logic.HARD_LINES.sudoAsk, /^橫的這排不能一樣，直的這排也不能一樣，/);
+  assert.match(logic.HARD_LINES.sudoAsk, /^同一排，不能有兩個一樣的。/);
   many("sudo", (step, level, teach) => {
     const lit = show.lights(step);
     assert.deepEqual(lit.map(({ row, col }) => (row ? "row" : col ? "col" : "")), ["row", "col", ""]);

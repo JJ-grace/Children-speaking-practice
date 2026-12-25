@@ -59,13 +59,10 @@
     isLight: "它翹起來了，比較輕喔。",
     isHeavy: "它往下了，比較重喔。",
     lineRight: "排好了！",
-    sudoShow: "你看，橫的直的都不一樣。",
-    sudoAsk: "橫的這排不能一樣，直的這排也不能一樣，問號要放哪一個？",
+    sudoShow: "你看，同一排，沒有兩個一樣的。",
+    sudoAsk: "同一排，不能有兩個一樣的。問號要放哪一個？",
     // On the screen, and after a wrong tap.
     sudoShort: "問號要放哪一個？",
-    sudoRow: "橫的這一排已經有了。",
-    sudoCol: "直的這一排已經有了。",
-    sudoRight: "這樣就都不一樣了！",
     turnedOver: "這一個翻過來了，不是用轉的。",
     // 缺一塊 with two rules, said while the row and the column of the gap light up.
     rowTwo: "橫的都不一樣。",
@@ -73,6 +70,24 @@
   };
   const missingLine = (n) => `還缺${zhOf(n)}塊。`;
   const glow = base.LINES.glow;
+
+  // 都不一樣 is explained with the names of the pictures, one step at a time (TY, 2026-12-25: 「圖案數獨的說明
+  // 還是很不清楚」): what the row has already, what the column has already, and the one that is left.
+  // Whole sentences, each one recorded, never glued together.
+  const PIC_LIST = base.PATTERN_PICS;
+  const inOrder = (names) => names.slice().sort((a, b) => PIC_LIST.indexOf(a) - PIC_LIST.indexOf(b));
+  const hasLine = (side, names) => `${side === "row" ? "橫的" : "直的"}這排，有${inOrder(names).map((name) => base.PIC_NAMES[name]).join("和")}。`;
+  const thereLine = (side, name) => `${side === "row" ? "橫的" : "直的"}這排，已經有${base.PIC_NAMES[name]}了。`;
+  const leftLine = (name) => `只剩下${base.PIC_NAMES[name]}，所以放${base.PIC_NAMES[name]}。`;
+  // The pictures in the row (or the column) of the gap.
+  const beside = (step, side) => step.cells.filter((cell, i) => cell && i !== step.at && (side === "row" ? Math.floor(i / step.size) === Math.floor(step.at / step.size) : i % step.size === step.at % step.size)).map((cell) => cell.pic);
+  // A card that was tapped and cannot be it: the row or the column that has the same one already.
+  function clash(step, value) {
+    if (step.key !== "sudo" || String(value) === step.right || !step.options[Number(value)]) return null;
+    const { pic: name } = step.options[Number(value)];
+    const side = beside(step, "row").includes(name) ? "row" : "col";
+    return { side, pick: Number(value), line: thereLine(side, name) };
+  }
   const lookAgain = base.LINES.lookAgain;
   const sum = (heights) => heights.reduce((all, row) => all + row.reduce((a, b) => a + b, 0), 0);
 
@@ -250,7 +265,7 @@
   }
 
   // ---------- 橫的直的都不一樣 ----------
-  // 中等: 3 × 3 with one more gap. 困難: 4 × 4 where the row alone or the column alone is not enough.
+  // 中等: 3 × 3, only the one gap. 困難: 4 × 4 where the row alone or the column alone is not enough.
   function makeSudo(m, level, teach) {
     const size = level.id === 3 && !teach ? 4 : 3;
     const names = m.shuffle(PATTERN_PICS).slice(0, size);
@@ -267,8 +282,6 @@
       hide.add(full.findIndex((name, i) => name === others[0] && Math.floor(i / size) === R));
       hide.add(full.findIndex((name, i) => name === others[1] && i % size === C));
       m.shuffle(full.map((_, i) => i).filter((i) => Math.floor(i / size) !== R && i % size !== C)).slice(0, 3).forEach((i) => hide.add(i));
-    } else if (!teach) {
-      hide.add(m.shuffle(full.map((_, i) => i).filter((i) => Math.floor(i / size) !== R && i % size !== C))[0]);
     }
     const cells = full.map((name, i) => (hide.has(i) && i !== at ? null : pic(name)));
     return choose(m, { type: "sudo", key: "sudo", cells, size, at }, pic(full[at]), names.filter((name) => name !== full[at]).slice(0, (teach ? 2 : level.cards) - 1).map((name) => pic(name)));
@@ -351,7 +364,7 @@
       case "grow": return [step.why];
       case "weigh": return [step.heavy ? LINES.heavyRight : LINES.lightRight];
       case "line": return [LINES.lineRight];
-      case "sudo": return [LINES.sudoRight];
+      case "sudo": return [leftLine(step.options[Number(step.right)].pic)];
       default: return base.answer(step);
     }
   }
@@ -360,11 +373,7 @@
     if (step.over && step.over.includes(at)) return [LINES.turnedOver].concat(ask(step));
     if (!isMine(step)) return base.miss(step, value);
     if (step.key === "weigh") return [step.heavy ? LINES.isLight : LINES.isHeavy].concat(ask(step));
-    if (step.key === "sudo") {
-      const mine = step.options[at];
-      const inRow = step.cells.some((cell, i) => cell && i !== step.at && Math.floor(i / step.size) === Math.floor(step.at / step.size) && same(cell, mine));
-      return [inRow ? LINES.sudoRow : LINES.sudoCol, LINES.sudoShort];
-    }
+    if (step.key === "sudo") return [clash(step, at).line, LINES.sudoShort];
     if (step.key === "fill") return [base.LINES.countAgain].concat(ask(step));
     return (step.key === "line" ? [] : [lookAgain]).concat(ask(step));
   }
@@ -376,8 +385,9 @@
       return [base.rowLine(right), base.colLine(right)];
     }
     if (step.key !== "sudo") return [];
-    const there = (near) => step.options.some((option) => step.cells.some((cell, i) => cell && i !== step.at && near(i) === near(step.at) && same(cell, option)));
-    return [there((i) => Math.floor(i / step.size)) ? LINES.sudoRow : null, there((i) => i % step.size) ? LINES.sudoCol : null];
+    // The column is only looked at when the row leaves more than one.
+    const row = beside(step, "row");
+    return [hasLine("row", row), row.length === step.size - 1 ? null : hasLine("col", beside(step, "col"))];
   }
   // The answer is shown: a box is taken apart and the missing blocks are counted.
   function show(step) {
@@ -389,6 +399,10 @@
   function lines() {
     const out = base.lines().concat(Object.values(LINES), Object.values(LINE_ASK));
     for (let n = 1; n <= 7; n += 1) out.push(missingLine(n));
+    PIC_LIST.forEach((a, i) => {
+      out.push(leftLine(a));
+      ["row", "col"].forEach((side) => out.push(thereLine(side, a), ...PIC_LIST.slice(i + 1).map((b) => hasLine(side, [a, b]))));
+    });
     NAMES.forEach((a) => {
       out.push(clueLine({ is: "first", a }), clueLine({ is: "last", a }));
       NAMES.forEach((b) => { if (a !== b) out.push(clueLine({ is: "before", a, b })); });
@@ -397,6 +411,7 @@
   }
 
   return Object.assign({}, base, {
+    clash, hasLine, thereLine, leftLine, beside,
     HARD: IDEAS, IDEAS: base.IDEAS.concat(IDEAS), KEYS: base.KEYS.concat(KEYS), HARD_LINES: LINES, LINE_ASK,
     make, ask, prompt, answer, miss, show, why, lines, pics: () => Array.from(new Set(base.pics().concat(NAMES))),
     lineClue: clueLine, orders, holds, flipped, makeMirror, makeTwoRules,

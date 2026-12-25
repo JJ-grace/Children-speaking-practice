@@ -136,7 +136,7 @@ function pickSteps() {
     tap(q(`[data-act="mt-pick"][data-value="${value}"]`));
     said = said.filter((one) => one === now);
     const over = await until(() => q(".mt-explain.told"), 4000);
-    const says = { answer: math.answerLines(step), show: math.showLines(step), why: math.whyLines(step) };
+    const says = { answer: math.answerLines(step), show: math.showLines(step), why: math.whyLines(step), clash: math.clash(step, value) };
     const lines = (right ? [math.LINES.right] : []).concat(movies.movie(step, says, !right).slice(right ? 1 : 0).flatMap((scene) => scene.say || []));
     const missing = lines.filter((line) => !manifest.byText[line]);
     const stopped = said.filter((one) => !whole(one));
