@@ -2988,6 +2988,13 @@ body {
   touch-action: manipulation;
 }
 .ex-pic { display: block; height: 100%; overflow: hidden; border-radius: 22px; }
+/* 聽聲音: the scene is one big button that plays the sound; it breathes, and glows while the sound is heard. */
+.ex-play { display: block; appearance: none; padding: 0; border: 3px solid #d9921a; box-shadow: 0 5px 0 #c98316; touch-action: manipulation; }
+.ex-play .ex-tri { transform-box: fill-box; transform-origin: center; animation: soft-bounce 1.6s ease infinite; }
+.ex-play .ex-waves { opacity: 0; }
+.ex-play.playing { box-shadow: 0 0 0 5px #ee7b1c, 0 0 24px 10px rgba(255, 190, 60, 0.85); }
+.ex-play.playing .ex-waves { opacity: 1; animation: ex-wave 1s ease-in-out infinite; }
+.ex-play.playing .ex-tri { animation: none; }
 /* The number of the card, over its corner so it covers little of the picture. */
 .ex-no {
   position: absolute; z-index: 1; top: -9px; left: -5px; width: 36px; height: 36px; border-radius: 50%;
@@ -3110,7 +3117,7 @@ body {
 @keyframes ex-wave { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   .ex-cards .ex-card.saying { transform: none; transition: none; }
-  .ex-a, .ex-slot.next, .ex-now, .ex-shake, .ex-blink { animation: none !important; }
+  .ex-a, .ex-slot.next, .ex-now, .ex-shake, .ex-blink, .ex-play .ex-tri, .ex-play .ex-waves { animation: none !important; }
   .ex-a.ex-gone, .ex-a.ex-shorter, .ex-a.ex-dry { opacity: 0; }
 }
 @media (max-height: 620px) {

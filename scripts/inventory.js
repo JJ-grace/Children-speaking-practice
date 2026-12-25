@@ -165,7 +165,8 @@ explorePart("dino");
 });
 
 const list = Array.from(lines, ([text, spoken]) => ({ text, spoken }))
-  .concat(taigi.taigiClips().map((clip) => ({ text: clip.text, src: clip.src })));
+  // The sounds of 聽聲音 (sound:…, docs/sounds.md) and the 台語 words are recordings of others, not made here.
+  .concat(explore.soundClips(), taigi.taigiClips().map((clip) => ({ text: clip.text, src: clip.src })));
 if (require.main === module) {
   process.stdout.write(JSON.stringify(list, null, 2));
 }

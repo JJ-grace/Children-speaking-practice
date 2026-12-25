@@ -34,6 +34,8 @@ ENGLISH_RATE = "-15%"
 # The licence (CC BY-ND) does not let the file be re-levelled, so the manifest's "gain" gives
 # the playback volume that brings it to TARGET_LUFS instead (speech.js applies it).
 TAIGI_PREFIX = "tw:"
+# 小小探險家, 聽聲音: "sound:<name>" is a real sound in audio/sounds/ (docs/sounds.md), already levelled.
+SOUND_PREFIX = "sound:"
 ROOT = Path(__file__).resolve().parents[1]
 CLIP_DIR = ROOT / "audio" / "clips"
 MANIFEST = ROOT / "audio" / "manifest.json"
@@ -186,6 +188,13 @@ READ_AS = {
     "酵母": "孝母",  # ㄐㄧㄠˋ and ㄒㄧㄠˋ hard to tell apart in the voice; ㄒㄧㄠˋ ㄇㄨˇ
 
     # --- listen
+    # compared with the stand-ins in the same lines, by sound and pitch
+    "沙漠很乾": "沙漠很甘",  # voice said ㄑㄧㄢˊ; ㄍㄢ
+    "什麼在轉": "什麼在賺",  # the voice said ㄓㄨㄢˇ in these three; ㄓㄨㄢˋ
+    "推著另一個轉": "推著另一個賺",
+    "葉片轉得": "葉片賺得",
+    "塞滿木": "腮滿木",  # voice said ㄙㄞˋ; ㄙㄞ
+    "塞滿棉": "腮滿棉",
 
     # --- body
 
@@ -765,6 +774,11 @@ async def main() -> None:
     pending = []
     for row in rows:
         text = row["text"]
+        if text.startswith(SOUND_PREFIX):
+            if not (ROOT / row["src"]).exists():
+                raise SystemExit(f"missing sound for {text}: {row['src']}")
+            by_text[text] = row["src"]
+            continue
         if text.startswith(TAIGI_PREFIX):
             if not row.get("src") or not (ROOT / row["src"]).exists():
                 raise SystemExit(f"missing 台語 recording for {text}: {row.get('src')}")

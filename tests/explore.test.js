@@ -346,7 +346,7 @@ test("every card has a short name, said after its number in the order they lie (
     .forEach((name) => assert.doesNotMatch(explore.SAYS[row.id][name], /別哭|幫忙|撿|看畫|來畫/, row.id)));
   assert.ok(Object.values(explore.SAYS.noon).every((text) => !text.includes("中午")));
   everyRound((round) => round.steps.forEach((step) => {
-    const parts = explore.askParts(step);
+    const parts = explore.askParts(step).filter((part) => !part.sound); // 聽聲音: tests/explore-listen.test.js
     assert.deepEqual(parts[0], { text: step.say });
     const cards = step.cards.map((name) => `${explore.SAYS[step.id][name]}。`.replace("？。", "？"));
     if (step.order) assert.deepEqual(parts.slice(1).map((part) => part.text), cards);
