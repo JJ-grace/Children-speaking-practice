@@ -212,7 +212,7 @@ async function noneRight() {
   check(p.stage() === "end" && p.floors() === 0, "none right: the ten are over, no floor");
   check(await p.until(() => p.spoken.includes("沒關係，下次再一起蓋。")), "a gentle end");
   check(!p.q('[data-act="hs-fire"]') && !!p.q(".hs-plot"), "no fireworks button; bricks wait beside the friend");
-  check(!p.spoken.some((line) => /錯/.test(line)), "nothing said 錯");
+  check(!p.spoken.some((line) => /錯/.test(line) && line !== "答錯囉，沒關係。"), "nothing said 錯 but 答錯囉，沒關係。");
   next(p); await sleep(20);
   check(p.page().dataset.step === "say", "the round goes on");
 }

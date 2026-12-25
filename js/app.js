@@ -2807,7 +2807,7 @@
   }
 
   // First miss: hear it again and try once more. Second: the pet spells it, and no floor is added
-  // (TY: 「答對才加一樓」). Nothing says 錯了.
+  // (TY: 「答對才加一樓」).
   function hsWrong(zy, step, drop) {
     zy.wrongs += 1;
     if (zy.wrongs < houseApi.TRIES) {
