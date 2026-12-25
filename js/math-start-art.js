@@ -107,7 +107,7 @@
       const [a, b] = [near(before), near(after)];
       return `${i ? "L" : "M"}${r1(before[0])} ${r1(before[1])} ${straight ? "" : `L${r1(a[0])} ${r1(a[1])} Q${r1(corner[0])} ${r1(corner[1])} ${r1(b[0])} ${r1(b[1])}`} L${r1(after[0])} ${r1(after[1])}`;
     }).join(" ");
-    const size = g * 0.78;
+    const size = g * 0.72;
     const fill = now ? now.fill || 0 : 0;
     return svg(320, 205, `<path d="${d} Z" fill="${fill ? "#cfe9b8" : "none"}" fill-opacity="${r1(fill * 100) / 100}" stroke="${LINE}" stroke-width="6" stroke-linejoin="round"/>`
       + step.spots.map(({ cell, who }) => {
@@ -225,7 +225,9 @@
     return `${n === 1 ? stem(-10) + leaf(0, -8, 1, 0.8) + leaf(0, -8, -1, 0.8) : n === 2 ? `${stem(-28)}${leaf(0, -2, 1, 1)}${leaf(0, -8, -1, 1)}<path d="M0 -44 C9 -38 8 -27 0 -25 C-8 -27 -9 -38 0 -44 Z" fill="${FILL.pink}" ${pen(2.2)}/>` : n === 3 ? stem(-24) + leaf(0, -1, 1, 1) + leaf(0, -7, -1, 1) + flower : ""}${seed}${POT}`;
   }
   function balloon(n) {
-    const s = [0.26, 0.52, 0.78, 1.06][n];
+    // Not blown up yet: limp, bent over.
+    if (n === 0) return `<path d="M-3 30 C-7 18 -11 8 -8 -4 C-5 -15 9 -19 18 -13 C27 -7 24 6 17 8 C10 9 9 3 6 6 C2 11 5 20 3 30 Z M-6 35 L0 30 L6 35 Z" fill="${FILL.blue}" ${pen(2.8)}/><path d="M-1 0 C0 -7 6 -10 11 -9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>`;
+    const s = [0, 0.46, 0.76, 1.06][n];
     const y = 24;
     return `<path d="M0 ${y + 4} C5 ${y + 10} -5 ${y + 14} 0 ${y + 20}" fill="none" ${pen(2.4)}/>${at(0, y, `<path d="M0 0 C-26 -10 -33 -30 -27 -46 C-20 -62 20 -62 27 -46 C33 -30 26 -10 0 0 Z M-5 5 L0 -1 L5 5 Z" fill="${FILL.blue}" stroke="${LINE}" stroke-width="${r1(2.8 / s)}" stroke-linejoin="round"/><path d="M-17 -36 C-17 -45 -11 -51 -5 -52" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85"/>`, `scale(${s})`)}`;
   }

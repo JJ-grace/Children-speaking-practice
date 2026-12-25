@@ -87,7 +87,8 @@
     const far = others.filter((one) => WHOLES[one][1] !== WHOLES[it][1]);
     const list = teach ? ["fish"] : (level.id === 3 ? near.concat(far) : level.id === 2 ? others : far).slice(0, level.cards - 1);
     // side: the half that is asked for.
-    const side = level.id === 3 && !teach && m.rand() < 0.5 ? "low" : "right";
+    // The lower half of a teapot is a cup.
+    const side = level.id === 3 && !teach && it !== "teapot" && m.rand() < 0.5 ? "low" : "right";
     const card = (pic) => ({ k: "half", pic, side });
     return choose(m, { type: "rest", key: "rest", it, side, note: name }, card(it), list.map(card));
   }
@@ -165,7 +166,7 @@
   // ---------- 住在幾樓 ----------
   const floorName = (n) => `${zh(n)}樓`;
   const floorAsk = (n) => `誰住在${floorName(n)}？`;
-  const wayAsk = (from, by) => `從${floorName(from)}往${by > 0 ? "上" : "下"}走${zhOf(Math.abs(by))}樓，是誰的家？`;
+  const wayAsk = (from, by) => `從${floorName(from)}往${by > 0 ? "上" : "下"}走${zhOf(Math.abs(by))}層，是誰的家？`;
   const homeLine = (who, n) => `${PETS[who]}住在${floorName(n)}。`;
   const HIGHEST = 5;
   // From where, and how many floors up (or down).
@@ -208,7 +209,7 @@
 
   // ---------- 從小排到大 ----------
   const ROW_PICS = ["bear", "fish", "duck", "car", "tree", "strawberry", "turtle", "ball"];
-  const SIZES = { 3: [0.42, 0.7, 1], 4: [0.34, 0.56, 0.78, 1] };
+  const SIZES = { 3: [0.42, 0.7, 1], 4: [0.28, 0.5, 0.75, 1] };
   const orders = (n) => (n ? orders(n - 1).flatMap((row) => Array.from({ length: n }, (_, i) => row.slice(0, i).concat(n - 1, row.slice(i)))) : [[]]);
   function makeSizes(m, level, teach) {
     const { row: pic, name } = teach ? { row: "bear", name: "sizes:bear" } : pickOne(m, ROW_PICS, (one) => `sizes:${one}`);
@@ -226,9 +227,10 @@
 
   // ---------- 一開始和最後 ----------
   // Four pictures each, drawn in js/math-start-art.js.
-  const STORIES = { apple: "吃蘋果", candle: "點蠟燭", plant: "種花", balloon: "吹氣球", blocks: "堆積木", snowman: "雪人融化了" };
+  const STORIES = { apple: "吃蘋果", candle: "蠟燭一直燒", plant: "種花", balloon: "吹氣球", blocks: "堆積木", snowman: "雪人融化了" };
   const PLACES = { first: "一開始是哪一張", last: "最後是哪一張", second: "哪一張排第二", third: "哪一張排第三" };
-  const stageAsk = (story, ask) => `${STORIES[story]}，${PLACES[ask]}？`;
+  // Said with the rule; short: as on the screen.
+  const stageAsk = (story, ask, short) => `${STORIES[story]}，${!short && ["second", "third"].includes(ask) ? "從一開始排起，" : ""}${PLACES[ask]}？`;
   const STAGE_RIGHT = { first: "一開始是這樣。", last: "最後變成這樣。", second: "這張排第二。", third: "這張排第三。" };
   function makeStage(m, level, teach) {
     const { row: story, name } = teach ? { row: "apple", name: "stage:apple" } : pickOne(m, Object.keys(STORIES), (one) => `stage:${one}`);
@@ -263,7 +265,8 @@
   // On the screen on one line; what comes before it is in the picture.
   function askText(step) {
     if (step.key === "hole") return "剛好放得進哪一個洞？";
-    if (step.key === "lack") { const [who, , cl] = MEALS[step.at]; return `${EATERS[who].slice(0, 2)}${zhOf(step.each)}${cl}，還少幾${cl}？`; }
+    if (step.key === "lack") { const [who, , cl] = MEALS[step.at]; return `每${EATERS[who][1]}${zhOf(step.each)}${cl}，還少幾${cl}？`; }
+    if (step.key === "stage") return stageAsk(step.story, step.ask, true);
     return MAKERS[step.key] ? ask(step)[0] : base.askText(step);
   }
   const SHOW = { hole: LINES.holeShow, rest: LINES.restShow, hide: LINES.hideShow, fence: LINES.fenceShow, floor: LINES.floorShow, lack: LINES.lackShow, stage: LINES.stageShow };

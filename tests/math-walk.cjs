@@ -233,7 +233,7 @@ function rightAnswer(p, kind) {
       return String(drawn().indexOf(found[0].name));
     }
     if (kind === "floor") {
-      const numbers = [...ask.matchAll(/([一二兩三四五])樓/g)].map((m) => ({ 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5 })[m[1]]);
+      const numbers = [...ask.matchAll(/([一二兩三四五])[樓層]/g)].map((m) => ({ 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5 })[m[1]]);
       const homes = pictured().sort((a, b) => b.y - a.y).map((one) => one.name);
       return String(drawn().indexOf(homes[(numbers.length > 1 ? numbers[0] + (ask.includes("往上") ? 1 : -1) * numbers[1] : numbers[0]) - 1]));
     }
@@ -241,7 +241,7 @@ function rightAnswer(p, kind) {
       const [who, , cl] = life.MEALS.find((meal) => pictured()[0].name === meal[0]);
       check(ask.endsWith(`還少幾${cl}？`), `lack: ${ask}`);
       const some = pictured().filter((one) => one.name === who).length;
-      return String(some * (ask.startsWith("一隻兩") || ask.startsWith("一個兩") ? 2 : 1) - (pictured().length - some));
+      return String(some * (ask[2] === "兩" ? 2 : 1) - (pictured().length - some));
     }
     if (kind === "sizes") return String(options().findIndex((el) => {
       const row = [...el.querySelectorAll("image")].map((one) => [Number(one.getAttribute("x")), Number(one.getAttribute("width"))]).sort((a, b) => a[0] - b[0]).map((one) => one[1]);
