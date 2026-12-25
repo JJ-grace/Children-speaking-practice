@@ -139,16 +139,27 @@ pets.homeNames.forEach((name) => add(name));
 zhuyin.lines().forEach((line) => add(line, zhuyin.spoken(line)));
 // 拼注音蓋房子: each symbol alone, the words, and each syllable in the four tones.
 zyHouse.lines().forEach((line) => add(line.text, line.spoken));
+// 小小探險家, the later batches (js/explore-parts). Each has a place of its own, with the lines of another unit
+// between them, so two branches that both record do not change the same spot of audio/manifest.json.
+function explorePart(name) {
+  explore.lines(require(`../js/explore-parts/${name}.js`).QUESTIONS).forEach((line) => add(line));
+}
+explorePart.all = new Set(explore.PARTS.flatMap((name) => require(`../js/explore-parts/${name}.js`).QUESTIONS));
+explorePart("sea");
 // 學英文: the pet's Chinese lines, and the English ones (en:…, recorded in Jenny).
 english.lines().forEach((line) => add(line));
 english.englishLines().forEach((line) => add(line));
+explorePart("listen");
 // 學台語: the pet's Chinese lines. The 台語 words (tw:…) are not recorded here: they are the
 // MOE dictionary's own recordings, kept as they are in audio/taigi/ (see js/taigi.js).
 taigi.lines().forEach((line) => add(line));
+explorePart("body");
 // 學數學: every question, count and answer.
 math.lines().forEach((line) => add(line));
 // 小小探險家: every question, what happened and why.
-explore.lines().forEach((line) => add(line));
+Object.values(explore.LINES).concat(explore.NUMBERS).forEach((line) => add(line));
+explore.lines(explore.QUESTIONS.filter((row) => !explorePart.all.has(row))).forEach((line) => add(line));
+explorePart("dino");
 ["一個", "兩個", "三個", "四個", "幾個"].forEach((count) => {
   data.groups.forEach((group) => add(`${group.hint}。我們來玩${count}詞。`));
 });

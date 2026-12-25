@@ -1,9 +1,11 @@
 (function (root, factory) {
-  const api = factory();
+  const names = ["dino", "sea", "listen", "body"];
+  const parts = names.map((name) => (typeof require === "function" ? require(`./explore-parts/${name}-art.js`) : root.BOBO.exploreArtParts[name]));
+  const api = factory(parts);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.exploreArt = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (parts) {
   // Pictures of 小小探險家 (js/explore.js has the questions): for each question the scene that is
   // asked about, a picture for every guess, and the reveal, which plays once as a small
   // animation (css .ex-a …). The things that no picture of 認識注音 shows are drawn here in the
@@ -2608,6 +2610,51 @@
       reveal: () => pepperIn(100, 92, 1) + soapDrop(100, 74, 0.86) + move("ex-show", arrow(172, 92, 194, 92), 0.4) + move("ex-pop", pepperIn(276, 92, 1.05, true), 0.7) + move("ex-show", arrow(262, 92, 242, 92, 5) + arrow(290, 92, 310, 92, 5), 1),
     },
   });
+
+  // What the later batches (js/explore-parts/*-art.js) draw with.
+  const KIT = {
+    LINE, GOLD, CLAY, RED, YELLOW, BLUE, round, pen, at, pic, move, face, arrow, plus, no,
+    same, question, ground, drops, steam, tank, melon, stone, inWater, orange, peeledIn, clayBowl, CLIP, clip,
+    coin, foil, magnet, bar, glass, bottle, shade, treeShade, shadeTree, dayTree, boyAt, wallBear, WALL,
+    bubble, wand, flag, storm, tomato, cucumber, carrot, twice, rootArt, SOIL, seedling, sprout, beans,
+    darkBox, bidens, hookSeed, leafEggs, BUTTERFLY, tadpole, webFoot, puddle, dryMark, bigTree, wad, ice,
+    scarfIce, paint, paints, paperTree, paperCup, cupPhone, HAIR, SKIN, kidHead, SMILE, WORRY, kid,
+    underTable, dizzyKid, grandpa, stranger, GO, STOP, lightMan, zebra, road, SIGN, post, BUILDING, MAP_AT,
+    townMap, BOWL, bowlOf, RICE, YEAR, mugwort, frontDoor, yearBeast, usedTissue, redApple, petals, BAG, lawn,
+    wetPot, larvae, label, shaking, placesOf, NIGHT, night, twinkle, moonOf, sugar, sugars, sandHeap,
+    beadPile, iceIn, beadsOut, icyGlass, cupDown, balloonOf, puffs, cubeOf, slopeOf, saw, pane, cloudOf,
+    bugLegs, BUG, bigLeaf, crackEgg, pottedLean, daisyOf, inkGlass, drumOf, grains, stickOf, blindKid,
+    smileOf, toothlessKid, newTooth, smoke, bagOf, peelOf, scrapsBin, dustbin, trainDoor, truckRoad,
+    turningTruck, envelope, drawnSheet, saltHeap, saltPan, hush, cleanHand, germ, germsOn, gusts, balcony,
+    roomOf, DOTS, ink, PINK, tear, MOOD, WHO, headOf, child, says, heart, ask, bang, loud, dash, block,
+    blockTower, toyCar, football, openBook, deskOf, brokenPot, table, under, pushes, shouts, pulls, runner,
+    runsOff, asks, teacherAnd, haha, PLAYS, wash, closeUp, shellOnly, webOf, boughOf, mimosa, potatoCut,
+    lotusCut, soilBed, FLOWER, littleChick, HATCH, lensOf, seaAt, windOf, hermit, worm, mulberryLeaf, mungs,
+    thermo, beatOf, bloodDrop, xray, spoonOf, soupOf, shirtOf, sunRays, breeze, heatOf, STRAW, redStraw,
+    strawGlass, oilGlass, oilBottle, FLOOR, handCart, puffBag, airOf, fishOf, fatBlob, scentOf, trailOf,
+    seaDad, seaMom, skyDay, starOf, earthHalf, turnRound, greySun, COLORS, bowOf, eyeOf, teaKettle, flameOf,
+    mistOf, tinyDrops, iceCup, rawEgg, eggGlass, barMagnet, ring, clipBunch, sharpRock, midRock, roundRock,
+    wavesOf, sproutsOf, flatBag, sky, globe, band, marsOf, jupiterOf, saturnOf, earthOf, astroOn, flyRock,
+    moonDust, moonNight, moonGround, cabin, strapBag, zzz, fireStone, streak, bootMark, page, pagesOf, orbit,
+    shades, skyBlue, puffy, flames, rocketUp, stationOf, capsuleOf, crewCapsule, chuteOf, satOf, roverOf,
+    marsGround, venusOf, mercuryOf, neptuneOf, sunBall, SEVEN, dipperOf, cometOf, TAIWAN, taiwanOf, swirlOf,
+    photoOf, typhoonOf, milky, strongKid, beamOf, voice, foamOn, towelOn, suns, sunUp, longHair, barberOf,
+    noTissue, longSleeves, spray, coughs, handUp, strip, gate, wallSocket, zap, asphalt, zebraUp, carBack,
+    tapOf, handsOf, soapBar, washes, honeyJar, coatOf, COATS, rainy, RAIN, lane, inBus, seatOf, grannyUp,
+    grannyHalf, movingStairs, rail, wheeler, rampOf, steps3, cookiePack, shelfOf, doorOf, roomDoor, knocks,
+    pillOf, pills, pillBox, sideCar, looksBack, moped, batteryBin, chipsOf, podOf, heapOf, receiptOf,
+    numberBoard, cells, liftPanel, bigDots, guideStrip, caneMan, signer, deafEar, mold, toastOf, amis,
+    amisDance, tombOf, sweepers, vegTruck, shopBoard, ducks, wobble, flame, lyingKid, looksAway, waterLine,
+    calls, inWaterKid, atmOf, billOf, redHand, ouchLines, damOf, cleanPlant, passerBy, asksWhat, WOOD, room,
+    tick, BOTTLES, bottleOf, wheelOf, cartOf, RAINS, rainOn, shelter, ROOFS, torchOf, powerOf, sweeper,
+    wallAt, nailIn, beam, tallHouse, birdHands, tinOf, beansIn, sounds, cupOf, FRAMES, frameOf, pushHand,
+    paperBridge, poleOf, TWISTED, bandPlane, bearChute, glassCup, WRAPS, wrapOf, soilOf, GARDEN, doorAuto,
+    seeing, BARS, codeOf, snackBox, scanner, sunHouse, turbine, starPath, paperOf, BLUEWASH, flap, flipBook,
+    sproutSt, standRuler, vinegarOf, powderSpoon, froth, leverOf, hill, bricksOf, tower, goldBall, footOf,
+    loopOf, burr, strapShoe, beakTrain, longBars, oneBar, mallet, noteOf, tumbler, lineAt, sidecar, potOf,
+    inDark, shaded, sunny, GRAINS, pepperIn, soapDrop,
+  };
+  parts.forEach((part) => Object.assign(ART, part(KIT)));
 
   const PET = "pets/bobo-happy";
   const svg = (box, inner, cls) => `<svg class="ex-art${cls ? ` ${cls}` : ""}" viewBox="${box}" aria-hidden="true">${inner}</svg>`;

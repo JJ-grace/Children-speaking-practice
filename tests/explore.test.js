@@ -28,8 +28,12 @@ function everyRound(fn) {
   }
 }
 
+// The questions in js/explore.js itself; the later batches bring their own.
+const parts = Object.fromEntries(explore.PARTS.map((name) => [name, require(`../js/explore-parts/${name}.js`)]));
+const added = (test) => Object.values(parts).flatMap((part) => part.QUESTIONS).filter(test || (() => true)).length;
+
 test("every question has its pictures, one right guess, and a reveal", () => {
-  assert.equal(explore.QUESTIONS.length, 282);
+  assert.equal(explore.QUESTIONS.length, 282 + added());
   assert.equal(new Set(explore.KEYS).size, explore.KEYS.length);
   explore.QUESTIONS.forEach((row) => {
     const names = row.guesses || row.order;
@@ -47,6 +51,17 @@ test("every question has its pictures, one right guess, and a reveal", () => {
   assert.deepEqual(Object.keys(art.ART).sort(), explore.KEYS.slice().sort());
 });
 
+test("each batch has its own questions, cards and pictures, and the page loads all of them", () => {
+  const html = read("index.html");
+  Object.entries(parts).forEach(([name, part]) => {
+    assert.deepEqual(Object.keys(part.SAYS).sort(), part.QUESTIONS.map((row) => row.id).sort(), name);
+    part.NATURE.concat(part.STEAM).forEach((theme) => assert.ok(part.QUESTIONS.some((row) => row.theme === theme), `${name}: ${theme}`));
+    const at = (file) => html.indexOf(`src="js/${file}"`);
+    assert.ok(at(`explore-parts/${name}.js`) > 0 && at(`explore-parts/${name}.js`) < at("explore.js"), name);
+    assert.ok(at(`explore-parts/${name}-art.js`) > 0 && at(`explore-parts/${name}-art.js`) < at("explore-art.js"), name);
+  });
+});
+
 test("no drawing has a broken number, and every picture it uses is there", () => {
   explore.QUESTIONS.forEach((row) => {
     const all = [art.stage(row.id), art.reveal(row.id)].concat((row.guesses || row.order).map((name) => art.guess(row.id, name, row.layout)));
@@ -55,7 +70,8 @@ test("no drawing has a broken number, and every picture it uses is there", () =>
   art.pictures().forEach((file) => assert.ok(fs.existsSync(path.join(root, file)), file));
   // Whatever moves has its movement in the css.
   const css = read("css/app.css");
-  const moves = new Set([...read("js/explore-art.js").matchAll(/move\("(ex-[a-z]+)"/g)].map((m) => m[1]));
+  const drawings = ["js/explore-art.js"].concat(explore.PARTS.map((name) => `js/explore-parts/${name}-art.js`)).map(read).join("\n");
+  const moves = new Set([...drawings.matchAll(/move\("(ex-[a-z]+)"/g)].map((m) => m[1]));
   moves.forEach((name) => {
     assert.ok(css.includes(`.ex-a.${name} {`), name);
     assert.ok(css.includes(`@keyframes ${name} {`), name);
@@ -96,6 +112,11 @@ test("the right guess is always among the cards; 簡單 has two, questions that 
     });
   });
   assert.deepEqual([...flips].sort(), ["false-太陽在左邊-right", "true-太陽在右邊-left"]);
+  // Among this many questions 看地圖 comes up too seldom in the rounds above, so it is also played by itself.
+  for (let seed = 1; seed <= 200; seed += 1) {
+    const step = explore.makeStep("map", explore.LEVELS[2], seeded(seed));
+    roads.add(`${["左轉", "一直往前走", "右轉"].findIndex((word) => step.say.includes(word))}-${step.right}`);
+  }
   assert.equal(roads.size, 9, "every way to every building");
   assert.ok(seenFirst.size > 1, "the right card is not always in the same place");
 });
@@ -125,7 +146,7 @@ test("new questions come first, and nothing comes back soon (TY: 才剛玩完沒
 });
 
 test("自然 is doubled and does not crowd out the others: at most three of five from one side", () => {
-  assert.equal(explore.QUESTIONS.filter((row) => explore.isNature(row.id)).length, 140);
+  assert.equal(explore.QUESTIONS.filter((row) => explore.isNature(row.id)).length, 140 + added((row) => explore.isNature(row.id)));
   // Every level has enough of its own.
   [1, 2, 3].forEach((level) => assert.ok(explore.QUESTIONS.filter((row) => explore.isNature(row.id) && row.level === level).length >= 25));
   explore.LEVELS.forEach((level) => {
@@ -165,7 +186,7 @@ test("a child who keeps playing meets no question twice in the first 180, on eve
 // TY, 2026-12-25: 「探險家也再找題目 可以往steam想」.
 test("STEAM questions: some on every level, and at most two of five in a round so they mix", () => {
   const steam = explore.QUESTIONS.filter((row) => explore.isSteam(row.id));
-  assert.equal(steam.length, 35);
+  assert.equal(steam.length, 35 + added((row) => explore.isSteam(row.id)));
   assert.ok(steam.every((row) => !explore.isNature(row.id)));
   [1, 2, 3].forEach((level) => assert.ok(steam.filter((row) => row.level === level).length >= 8));
   explore.LEVELS.forEach((level) => {
@@ -374,6 +395,13 @@ test("the child's record survives a refresh and joins across phones", () => {
   store.saveMeta(meta);
   const again = store.loadMeta();
   ["exploreMet", "exploreKnown", "exploreLevelPick", "exploreAuto", "exploreRounds"].forEach((key) => assert.deepEqual(again[key], meta[key], key));
+  // A child who has seen every question, and three times as many to come, keeps them all: the list was once
+  // cut at 500. The old ones stay in front.
+  const many = explore.KEYS.concat(Array.from({ length: explore.KEYS.length * 3 }, (_, i) => `later${i}`));
+  Object.assign(again, { exploreMet: many, exploreKnown: many });
+  store.saveMeta(again);
+  assert.deepEqual(store.loadMeta().exploreMet, many);
+  assert.deepEqual(store.loadMeta().exploreKnown, many);
   const sync = require("../js/sync.js");
   const a = sync.absorb("meta", null, { exploreMet: ["melon"], exploreKnown: ["melon"], played: { explore: { melon: 100 } } }, "A", 1000);
   const b = sync.absorb("meta", null, { exploreMet: ["side"], exploreKnown: [], played: { explore: { melon: 200 } } }, "B", 2000);
