@@ -414,5 +414,7 @@
     if (key === "swap") return svg(170, 60, pic("apple", 0, 6, 48) + at(74, 30, both) + pic("candy", 98, 12, 36) + pic("candy", 132, 12, 36));
     return base.idea(key);
   }
-  return Object.assign({}, base, { KINDS, spec, board, scene, idea, folded });
+  // For js/math-start-art.js.
+  const tools = { FILL, isRight, rightOf, mix, shade, path, area, ARROW, HEART, STAR };
+  return Object.assign({}, base, { KINDS, spec, board, scene, idea, folded, tools });
 });

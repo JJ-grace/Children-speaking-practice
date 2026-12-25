@@ -15,7 +15,8 @@
   //   house    拼注音蓋房子 (the word)
   //   math     學數學 (1 … 10, long, tall, more, nth, next, and pic:<picture> for what was shown)
   //   explore  小小探險家 (the id of each question)
-  const LISTS = ["game", "taigi", "english", "zhuyin", "house", "math", "explore"];
+  //   tell     說一說 (the id of each question; not the 「這是什麼？」 pictures)
+  const LISTS = ["game", "taigi", "english", "zhuyin", "house", "math", "explore", "tell"];
 
   const isBox = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 

@@ -1,6 +1,6 @@
 (function (root, factory) {
   const inNode = typeof require === "function";
-  const api = factory(inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-space.js") : root.BOBO.mathSpace);
+  const api = factory(inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-start.js") : root.BOBO.mathStart);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.mathShow = api;
@@ -344,6 +344,20 @@
       .concat(says.answer.map((line, i) => ({ set: { known: i + 1 }, ms: 500, say: [line] }))),
     // Apple by apple, how many sweets it is by then.
     swap: (step, says, slow) => [{ set: { count: 0 }, ms: 250 }].concat(counted("count", 0, step.apples, slow, (i) => says.show[i - 1], 450), { set: {}, ms: 200, say: says.answer }),
+    // The block turns and goes into its hole; the other half comes to the first one; the animal comes up.
+    hole: (step, says) => [{ ms: 0, rest: 350, at: () => ({ go: 0 }) }, { ms: 1400, rest: 100, at: (p) => ({ go: smooth(p) }) }, { set: { go: 1 }, ms: 200, say: says.answer }],
+    rest: (step, says) => [{ ms: 0, rest: 400, at: () => ({ go: 0, ok: false }) }, { ms: 1200, rest: 100, at: (p) => ({ go: smooth(p) }) }, { set: { go: 1, ok: true }, ms: 200, say: says.answer }],
+    hide: (step, says) => [{ ms: 0, rest: 400, at: () => ({ go: 0 }) }, { ms: 1300, rest: 100, at: (p) => ({ go: smooth(p) }) }, { set: { go: 1 }, ms: 200, say: says.answer }],
+    // The ground inside the wall turns green.
+    fence: (step, says) => [{ ms: 0, rest: 350, at: () => ({ fill: 0, ok: false }) }, { ms: 1200, rest: 250, at: (p) => ({ fill: smooth(p) }) }, { set: { fill: 1, ok: true }, ms: 200, say: says.answer }],
+    // Floor by floor.
+    floor: (step, says, slow) => [{ set: { lit: 0, ok: false }, ms: 300 }].concat(counted("lit", 0, says.show.length, slow, (i) => says.show[i - 1], 420), { set: { ok: true }, ms: 200, say: says.answer }),
+    // Each takes what there is, then the empty places are counted.
+    lack: (step, says, slow) => [{ ms: 0, rest: 350, at: () => ({ fed: 0, gaps: false, miss: 0 }) }, { ms: Math.min(2400, step.have * 420), rest: 150, at: (p) => ({ fed: p * step.have }) }, { set: { gaps: true }, ms: 500 }]
+      .concat(counted("miss", 0, step.n, slow, (i) => says.show[i - 1], 400), { set: {}, ms: 200, say: says.answer }),
+    // One after another along the row.
+    sizes: (step, says) => [{ set: { up: 0 }, ms: 300 }].concat(step.options[0].row.map((_, i) => ({ set: { up: i + 1 }, ms: 520 })), { set: {}, ms: 200, say: says.answer }),
+    stage: (step, says) => [{ set: { up: 0, ok: false }, ms: 250 }].concat(step.all.map((_, i) => ({ set: { up: i + 1 }, ms: 800 })), { set: { ok: true }, ms: 200, say: says.answer }),
   };
   const has = (step) => Boolean(step && MOVIES[step.type]);
   const movie = (step, says, slow) => MOVIES[step.type](step, says, slow);
