@@ -670,7 +670,8 @@ else (async () => {
     const f = await playRound(p);
     check(kinds.every((kind) => f.kinds.includes(kind)), `${name}: ${f.kinds.join(", ")}`);
     check(p.spoken.includes(`你好棒，${name}的題目做完了！`), `${name} has its own last line`);
-    if (name === "積木和拼圖") await trio("大小、一開始", ["sizes", "stage"]);
+    if (name === "積木和拼圖") await trio("大小、一開始、水", ["sizes", "stage", "water"]);
+    if (name === "動動腦") await trio("放一起、青蛙跳、球", ["basket", "hop", "boxes"]);
   }
   check(p.meta().mathNext === "count", "after all the kinds it starts again");
   const seen = new Set();
@@ -704,7 +705,8 @@ else (async () => {
   check([...new Set(less.kinds)].join() === "eat,minus" && [...less.counts].join() === "2", `減法: ${less.kinds.join(", ")}`);
   check(p.spoken.includes("你好棒，減法的題目做完了！") && p.meta().mathNext === "count", "減法 has its own last line, then it starts again");
   const hard = logic.HARD.map((idea) => idea.key);
-  check(hard.filter((kind) => seen.has(kind)).length >= 6, `the harder logic questions come at the harder levels too: ${[...seen].join(", ")}`);
+  // One a round, and the new kinds of 中等 and 困難 go first (that none is crowded out: tests/math-life.test.js).
+  check(hard.filter((kind) => seen.has(kind)).length >= 3, `the harder logic questions come at the harder levels too: ${[...seen].join(", ")}`);
   check((p.meta().mathRounds || []).length >= 5, "the rounds are scored for 自動");
   check(!unsized.size, `every picture of a question has a size of its own ${[...unsized].join(" | ")}`);
   const parent = p.doc.createElement("button");
