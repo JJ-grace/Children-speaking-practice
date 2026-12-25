@@ -16,7 +16,8 @@
   //   math     學數學 (1 … 10, long, tall, more, nth, next, and pic:<picture> for what was shown)
   //   explore  小小探險家 (the id of each question)
   //   tell     說一說 (the id of each question; not the 「這是什麼？」 pictures)
-  const LISTS = ["game", "taigi", "english", "zhuyin", "house", "math", "explore", "tell"];
+  //   say      跟波波說 (the id of each word and sentence; not the 認識注音 picture words)
+  const LISTS = ["game", "taigi", "english", "zhuyin", "house", "math", "explore", "tell", "say"];
 
   const isBox = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 

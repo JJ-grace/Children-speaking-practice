@@ -752,9 +752,10 @@
       difficulty: item && item.difficulty ? item.difficulty : 1,
       round: S.plan && S.plan.round ? S.plan.round : 0,
     }, fields);
-    if (payload.area === "expression" && item && !item.picture && S.session.told !== item.id) {
+    const list = { expression: "tell", articulation: "say" }[payload.area];
+    if (list && item && !item.picture && S.session.told !== item.id) {
       S.session.told = item.id;
-      notePlayed("tell", [item.id]);
+      notePlayed(list, [item.id]);
     }
     if ((S.plan && S.plan.round > 0) || (S.session && S.session.mode === "extra")) payload.mode = "extra";
     if (eventsApi && !payload.skipped) {
@@ -8716,7 +8717,7 @@
     base.profileId = profile ? profile.id : "";
     base.level = daily.practiceLevel(history, data);
     base.recentIds = daily.recentIds(history);
-    Object.assign(base, daily.withOlder(daily.historyInfo(history), playedTimes("tell")));
+    Object.assign(base, daily.withOlder(daily.historyInfo(history), Object.assign({}, playedTimes("tell"), playedTimes("say"))));
     return base;
   }
 
