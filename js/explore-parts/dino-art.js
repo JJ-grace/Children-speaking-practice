@@ -65,7 +65,7 @@
   const noneOf = (name, x, y, w) => pic(name, x, y, w, 0.55) + no(x, y, w * 0.44);
   const board = (x, y, s, inner) => at(x, y, s, `<rect x="-26" y="-44" width="52" height="92" rx="5" fill="${WOOD}" ${pen(2.8)}/><rect x="-19" y="-28" width="38" height="66" fill="#f0cb95" ${pen(2)}/>${[-20, -10, 0, 10, 20, 30].map((b) => `<path d="M-17 ${b} q8 6 17 0 t17 0" stroke="#b9803f" stroke-width="3" fill="none"/>`).join("")}${inner || ""}`);
   const rubbed = (x, y, s) => board(x, y, s, `<path d="M-34 -14 Q-10 -26 10 -16 Q32 -22 36 -4 Q30 16 6 12 Q-20 20 -34 2Z" fill="#8fc3ea" ${pen(2.6)}/>`) + at(x, y, s, `${twice("M-52 -34 L-22 -12", "#f6c453", 17, 11)}${twice("M52 -34 L24 -10", "#f6c453", 17, 11)}<circle cx="-19" cy="-9" r="9.500" fill="${SKIN}" ${pen(2.4)}/><circle cx="21" cy="-7" r="9.500" fill="${SKIN}" ${pen(2.4)}/>`) + foamOn(x - 6 * s, y + 24 * s, 0.9 * s);
-  const blowsOn = () => child("me", -24, 4, 0.92, { mood: "shout" }) + puffs(-2, 8, 1) + shirtOf(36, 8, 0.52);
+  const blowsOn = () => child("me", -28, 4, 0.82, { mood: "shout" }) + puffs(-8, 6, 0.86) + shirtOf(29, 6, 0.42);
   const cartOf = (x, y, s) => at(x, y, s, `<path d="M-44 -18 H34 V8 H-44Z" fill="${WOOD}" ${pen(3)}/><path d="M-44 -5 H34" ${pen(2)}/><path d="M34 0 H84" stroke="${LINE}" stroke-width="8" stroke-linecap="round"/><path d="M34 0 H84" stroke="${WOOD}" stroke-width="3.600" stroke-linecap="round"/>${[-30, -14, 2, 18].map((a) => `<path d="M${a} -18 l-8 -30 M${a + 8} -18 l4 -32" stroke="${LINE}" stroke-width="8" stroke-linecap="round"/><path d="M${a} -18 l-8 -30 M${a + 8} -18 l4 -32" stroke="#8a5a9a" stroke-width="4" stroke-linecap="round"/>`).join("")}<circle cx="-6" cy="14" r="20" fill="#f0cb95" ${pen(3)}/><path d="M-6 -6 V34 M-26 14 H14 M-20 0 L8 28 M8 0 L-20 28" ${pen(2.2)}/><circle cx="-6" cy="14" r="5" fill="${LINE}"/>`);
   // The stove of bricks with a big pan on it; inner: what is in the hole.
   const brickStove = (x, y, s, inner) => at(x, y, s, `<rect x="-52" y="-10" width="104" height="58" rx="4" fill="#d98a66" ${pen(3)}/><path d="M-52 8 H52 M-52 28 H52 M-26 -10 V8 M26 -10 V8 M-40 8 V28 M40 8 V28 M-36 28 V48 M36 28 V48" stroke="#b06a4a" stroke-width="2.400"/><path d="M-22 48 V26 a22 20 0 0 1 44 0 V48Z" fill="#4a3a32" ${pen(2.8)}/>${inner || ""}<path d="M-46 -12 H46 Q38 6 0 6 Q-38 6 -46 -12Z" fill="#59606e" ${pen(2.8)}/><path d="M-36 -14 Q0 -44 36 -14Z" fill="#c98d5b" ${pen(2.8)}/><circle cx="0" cy="-33" r="5" fill="#8b6246" ${pen(2)}/>`);
@@ -155,7 +155,7 @@
     },
     longneck: {
       guess: {
-        neck: () => ground(60) + at(4, 26, 0.72, longOne(0, 0, 1)),
+        neck: () => ground(60) + at(5, 30, 0.62, longOne(0, 0, 1)),
         horn: () => ground(60) + hornSide(-2, 26, 0.7),
         plate: () => ground(60) + plateSide(-2, 26, 0.7),
       },
@@ -202,7 +202,7 @@
     },
     dinotrack: {
       stage: () => `<rect x="-400" y="100" width="1200" height="400" fill="#eed7ae"/>` + [[62, 236], [118, 196], [176, 236], [234, 196], [292, 236]].map(([a, b]) => track(a, b, 1.25, 90)).join(""),
-      guess: { walk: () => rex(-2, -14, 0.62) + [-34, -4, 26].map((a) => track(a, 48, 0.5, 90)).join("") + arrow(18, 28, 40, 28, 4), song: () => pic("dino", -12, 12, 84) + pic("microphone", 30, 14, 46) + noteOf(26, -36, 1.1, "#b79be0"), name: () => pic("dino", 0, 18, 84) + `<rect x="-38" y="-56" width="76" height="30" rx="6" fill="#fff" ${pen(2.6)}/>` + ask(0, -41, 0.95) },
+      guess: { walk: () => rex(3, -12, 0.54) + [-34, -4, 26].map((a) => track(a, 48, 0.5, 90)).join("") + arrow(18, 28, 40, 28, 4), song: () => pic("dino", -12, 12, 84) + pic("microphone", 30, 14, 46) + noteOf(26, -36, 1.1, "#b79be0"), name: () => pic("dino", 0, 18, 84) + `<rect x="-38" y="-56" width="76" height="30" rx="6" fill="#fff" ${pen(2.6)}/>` + ask(0, -41, 0.95) },
       reveal: () => `<rect x="-400" y="-100" width="1200" height="400" fill="#eed7ae"/>` + [[54, 124], [112, 112], [170, 124], [228, 112]].map(([a, b], i) => move("ex-pop", track(a, b, 0.92, 90), 0.2 + i * 0.4)).join("") + move("ex-slide", rex(268, 70, 0.92), 0.4, -170),
     },
     oldlamp: {
@@ -343,7 +343,7 @@
     },
     drycar: {
       stage: () => wash("#dfe5ec") + wetGround(214) + dryPatch(187, 250, 150) + sideCar(187, 218, 1.150),
-      guess: { car: () => sideCar(-46, 10, 0.52) + arrow(-6, 6, 10, 6, 5) + rainCloud(47, -4, 0.66), rain: () => rainCloud(-46, -4, 0.66) + arrow(-10, 6, 6, 6, 5) + sideCar(46, 10, 0.52) },
+      guess: { car: () => sideCar(-44, 8, 0.42) + arrow(-9, 4, 9, 4, 5) + rainCloud(44, -4, 0.47), rain: () => rainCloud(-44, -4, 0.47) + arrow(-9, 4, 9, 4, 5) + sideCar(44, 8, 0.42) },
       reveal: () => wash("#dfe5ec") + wetGround(82) + dryPatch(120, 118, 130) + move("ex-slide", sideCar(262, 88, 1), 1, -142) + move("ex-sink", drops([[40, 40], [92, 26], [150, 36], [206, 24], [300, 30], [338, 48]]), 0.200),
     },
 
