@@ -396,5 +396,9 @@
     return [];
   }
 
-  return { MOVIES, TYPES: Object.keys(MOVIES), has, movie, last, lasts, lights, unitOf, turnsBack, weights, wrongIn, wrongBy, placeOf, rowOf, colOf };
+  // How many there are in the row that is read from its first one to its last: once the question is said they
+  // light up one after another, only they, so that nothing of the answer is seen. js/app.js mtRow.
+  const rowIn = (step) => (step.type === "route" ? step.ways.length : step.type === "code" ? step.lock.length : 0);
+
+  return { MOVIES, TYPES: Object.keys(MOVIES), has, movie, last, lasts, lights, rowIn, unitOf, turnsBack, weights, wrongIn, wrongBy, placeOf, rowOf, colOf };
 });

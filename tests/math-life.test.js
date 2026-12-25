@@ -173,6 +173,20 @@ test("照箭頭走: the arrows lead to the right card only and past nothing else
     assert.equal(end[0].pic, right(step).pic);
     step.things.forEach((thing) => assert.ok(thing === end[0] || !cells.map(key).includes(key(thing.at)), id(step)));
     assert.deepEqual(step.things.map((thing) => thing.pic).sort(), step.options.map((spec) => spec.pic).sort());
+    // Where it begins has a flag and is yellow, also once it is gone; who begins stands before the arrows, all in one
+    // row that is not wider than the picture.
+    const says = { answer: life.answer(step), show: life.show(step), why: [] };
+    assert.equal(life.ask(step)[0], `${life.WALKERS[step.walker]}從旗子出發，一個箭頭走一格，會走到哪裡？`);
+    [art.board(step), art.scene(step, show.last(step, says))].forEach((svg) => {
+      assert.equal(svg.split(`fill="${art.kit.START}"`).length - 1, 2);
+      assert.equal(svg.split(`/${step.walker}.webp`).length - 1, 2);
+      const row = [...svg.matchAll(/class="mt-nth"><rect x="([\d.]+)"/g)].map((m) => Number(m[1]));
+      assert.equal(row.length, step.ways.length);
+      assert.ok(row.every((x, i) => (!i || x - row[i - 1] >= 41) && x + 42 <= 320), row.join());
+      const who = Number(svg.match(/<path d="M([\d.]+) [\d.]+ H/)[1]);
+      assert.ok(who < row[0] && who - 23 >= 0);
+    });
+    assert.equal(show.rowIn(step), step.ways.length);
     if (!teach) assert.ok(level === 3 ? step.ways.length >= 5 && life.turnsIn(step.ways) >= 2 : step.ways.length <= 4 && life.turnsIn(step.ways) >= 1);
   });
 });

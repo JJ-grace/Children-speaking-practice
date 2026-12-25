@@ -157,6 +157,8 @@ test("青蛙跳: it lands on a pad that is there, each jump counted", () => {
     assert.ok(step.from >= 1 && step.from <= step.pads && step.n >= 1 && step.n <= step.pads, id(step));
     assert.ok(step.cards.map(Number).every((card) => card >= 1 && card <= step.pads && card !== step.from), id(step));
     assert.equal(start.show(step).length, Math.abs(step.by));
+    assert.ok(start.ask(step)[0].startsWith("青蛙從旗子出發，"));
+    [art.board(step), art.scene(step, { go: Math.abs(step.by), ok: true })].forEach((svg) => assert.equal(svg.split(`fill="${art.kit.START}"`).length - 1, 1, "the pad it begins on"));
     assert.equal(show.last(step, { answer: start.answer(step), show: start.show(step), why: [] }).go, Math.abs(step.by));
   });
 });

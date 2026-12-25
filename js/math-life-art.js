@@ -279,6 +279,10 @@
     return svg(320, 205, row + (show.ok ? at(160, 143, cake(right, 4, show.fit), "scale(1.36)") : ""));
   }
 
+  // Where a way begins (TY, 2026-12-26: 「圖沒有標示起點 語音也沒說」): a flag, its foot at (0, 0), and the place is yellow.
+  const START = "#ffd966";
+  const flag = (size, pole) => `<g transform="translate(0 ${r1(-(pole || 0))}) scale(${size || 1})"><path d="M0 ${r1((pole || 0) / (size || 1))} V-34" stroke="${LINE}" stroke-width="3.6" stroke-linecap="round"/><path d="M1 -34 L24 -26 L1 -17 Z" fill="#e5484d" stroke="${LINE}" stroke-width="2.2" stroke-linejoin="round"/></g>`;
+
   // ---------- 照箭頭走 ----------
   const ANGLE = { right: 0, down: 90, left: 180, up: 270 };
   const arrow = (way, color, size) => `<path d="M-11 0 H9 M0 -9 L10 0 L0 9" transform="rotate(${ANGLE[way]}) scale(${size || 1})" fill="none" stroke="${color}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -292,6 +296,8 @@
     const cells = life.squares(step);
     let inner = "";
     for (let y = 0; y < step.rows; y += 1) for (let x = 0; x < step.cols; x += 1) inner += `<rect x="${r1(left + x * cell)}" y="${2 + y * cell}" width="${cell}" height="${cell}" fill="${(x + y) % 2 ? "#f7ecd9" : "#fffdf8"}" stroke="#e3d3bd" stroke-width="1.8"/>`;
+    const [sx, sy] = middle(cells[0]);
+    inner += `<rect x="${r1(sx - cell / 2)}" y="${r1(sy - cell / 2)}" width="${cell}" height="${cell}" fill="${START}" stroke="#e0862a" stroke-width="4" stroke-linejoin="round"/>`;
     const trail = cells.slice(0, Math.floor(walked) + 1).map(middle);
     if (walked > 0) {
       const i = Math.min(Math.floor(walked), cells.length - 2);
@@ -305,13 +311,21 @@
     const [x, y] = walked > 0 ? trail[trail.length - 1] : trail[0];
     // Beside what it came to, not over it.
     const there = walked >= step.ways.length;
-    inner += there ? pic(step.walker, x - cell * 0.62, y - cell * 0.02, cell * 0.6) : pic(step.walker, x - cell * 0.44, y - cell * 0.44, cell * 0.88);
+    inner += there ? pic(step.walker, x - cell * 0.62, y - cell * 0.02, cell * 0.6) : pic(step.walker, x - cell * 0.42, y - cell * 0.42, cell * 0.84);
+    inner += at(sx + cell * 0.12, sy + cell * 0.02, flag(cell / 70));
     const n = step.ways.length;
-    const low = step.rows * cell + 28;
+    // Below: who begins, at the flag again, and its arrows on a line from there, so that it is plain at which
+    // end they begin (TY, 2026-12-26: 「箭頭的順序不知道是右到左 還是 左到右」). No numbers: the choices have them.
+    const low = step.rows * cell + 32;
+    const gap = Math.min(47, 308 / (n + 1));
+    const spot = (i) => r1(160 + (i - n / 2) * gap);
+    inner += `<path d="M${spot(0)} ${low} H${spot(n)}" stroke="#f0b96b" stroke-width="7"/><rect x="${spot(0) - 21}" y="${low - 21}" width="42" height="42" rx="11" fill="${START}" stroke="#e0862a" stroke-width="4"/>${pic(step.walker, spot(0) - 17, low - 17, 34)}${at(spot(0) - 15, low - 9, flag(0.6))}`;
     step.ways.forEach((way, i) => {
-      const cx = 160 + (i - (n - 1) / 2) * 46;
+      const cx = spot(i + 1);
       const on = walked > i && walked <= i + 1 && !now.in;
-      inner += `<rect x="${r1(cx - 20)}" y="${low - 20}" width="40" height="40" rx="11" fill="${on ? "#ffe9b3" : "#fff"}" stroke="${on ? GOLD : "#eadbc6"}" stroke-width="${on ? 3.4 : 2}"/>${at(cx, low, arrow(way, walked > i + 0.999 && !on ? "#d9c3a3" : "#e0862a", 1.05))}`;
+      // The one that is followed; those behind it stay marked.
+      const done = walked > i + 0.999 && !on;
+      inner += `<g class="mt-nth"><rect x="${cx - 20}" y="${low - 20}" width="40" height="40" rx="11" fill="${on ? "#ffe9b3" : done ? "#fff6df" : "#fff"}" stroke="${on ? GOLD : done ? "#f0b96b" : "#eadbc6"}" stroke-width="${on ? 4 : 2}"/>${at(cx, low, arrow(way, "#e0862a", 1.05))}</g>`;
     });
     return svg(320, low + 24, inner);
   }
@@ -362,6 +376,6 @@
     return "";
   }
   // What js/math-more-art.js draws with too.
-  const kit = { LINE, INK, FILL, GOLD, pen, r1, svg, pic, text, badge, cross, at };
+  const kit = { START, flag, LINE, INK, FILL, GOLD, pen, r1, svg, pic, text, badge, cross, at };
   return { kit, KINDS, spec, board, scene, idea, pieces, COIN, CORNERS };
 });

@@ -73,7 +73,7 @@
     leastAsk: "哪一杯的水最少？",
     mostRight: "倒出來比一比，這杯最多。",
     leastRight: "倒出來比一比，這杯最少。",
-    hopShow: "你看，跳一下，就到下一號。",
+    hopShow: "從旗子出發，跳一下，就到下一號。",
     boxesShow: "你看，沒有球的，先打叉。",
     toppleShow: "你看，上面歪出去太多，就會倒下來。",
     toppleAsk: "哪一疊積木會倒下來？",
@@ -321,7 +321,7 @@
 
   // ---------- 青蛙跳 ----------
   const PADS = { 1: 5, 2: 10, 3: 10 };
-  const hopAsk = (by, size) => (size > 1 ? `青蛙一次跳兩格，跳${zhOf(by)}下，會跳到幾號？` : `青蛙往${by > 0 ? "前" : "後"}跳${zhOf(Math.abs(by))}下，會跳到幾號？`);
+  const hopAsk = (by, size) => (size > 1 ? `青蛙從旗子出發，一次跳兩格，跳${zhOf(by)}下，會跳到幾號？` : `青蛙從旗子出發，往${by > 0 ? "前" : "後"}跳${zhOf(Math.abs(by))}下，會跳到幾號？`);
   const landLine = (n) => `跳到${zh(n)}號。`;
   // [from, jumps (back: less than 0), how far each]
   const HOPS = { 1: [], 2: [], 3: [] };
@@ -501,7 +501,7 @@
     if (step.key === "lack") { const [who, , cl] = MEALS[step.at]; return `每${EATERS[who][1]}${zhOf(step.each)}${cl}，還少幾${cl}？`; }
     if (step.key === "stage") return stageAsk(step.story, step.ask, true);
     if (step.key === "basket") return `哪一個也是${KINDS[step.kind][0]}？`;
-    if (step.key === "hop") return step.size > 1 ? `一次兩格，跳${zhOf(step.by)}下到幾號？` : `往${step.by > 0 ? "前" : "後"}跳${zhOf(Math.abs(step.by))}下，會到幾號？`;
+    if (step.key === "hop") return step.size > 1 ? `一次兩格，跳${zhOf(step.by)}下到幾號？` : `從旗子往${step.by > 0 ? "前" : "後"}跳${zhOf(Math.abs(step.by))}下，到幾號？`;
     if (step.key === "boxes") return step.size !== undefined ? `${step.size ? "大" : "小"}的，不是${tint(step.not[0])}，是哪一個？` : step.not.length > 1 ? `不在${step.not.map(tint).join("和")}裡，在哪裡？` : `不在${tint(step.not[0])}裡，球在哪裡？`;
     if (step.key === "ten") return step.loose ? "放進去，還少幾顆才會滿？" : "還要放幾顆才會滿？";
     if (step.key === "code") return "把圖換成數字，是哪一個？";

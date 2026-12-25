@@ -6,7 +6,7 @@
   root.BOBO.mathStartArt = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function (base, start) {
   // The pictures of js/math-start.js, made like those of js/math-space-art.js: spec, board, scene and idea.
-  const { LINE, INK, pen, r1, svg, pic, text, badge, cross, at } = base.kit;
+  const { START, flag, LINE, INK, pen, r1, svg, pic, text, badge, cross, at } = base.kit;
   const { FILL, rightOf, mix, shade, path, area, ARROW, HEART, STAR } = base.tools;
   const WOOD = "#e2b27c";
   const OK = "#5fb584";
@@ -321,13 +321,15 @@
     }).join("");
     const pads = Array.from({ length: n }, (_, i) => {
       const it = now && now.ok && i + 1 === step.n;
-      return `<ellipse cx="${r1(x(i + 1))}" cy="${y}" rx="${r1(w * 0.46)}" ry="${r1(Math.min(17, w * 0.42))}" fill="${it ? "#d9f2c8" : FILL.green}" stroke="${it ? OK : LINE}" stroke-width="${it ? 4 : 2.2}"/>${text(i + 1, x(i + 1), y, r1(Math.min(21, w * 0.56)), "#33502c")}`;
+      return `<ellipse cx="${r1(x(i + 1))}" cy="${y}" rx="${r1(w * 0.46)}" ry="${r1(Math.min(17, w * 0.42))}" fill="${it ? "#d9f2c8" : i + 1 === step.from ? START : FILL.green}" stroke="${it ? OK : i + 1 === step.from ? "#e0862a" : LINE}" stroke-width="${it || i + 1 === step.from ? 4 : 2.2}"/>${text(i + 1, x(i + 1), y, r1(Math.min(21, w * 0.56)), "#33502c")}`;
     }).join("");
     const fx = mix(x(at1), x(at1 + way), part);
     const fy = y - Math.min(10, w * 0.2) - tall * Math.sin(Math.PI * part);
     // Which way it goes, before it jumps.
     const lead = now ? "" : at(x(step.from) + Math.sign(step.by) * (size / 2 + 20), y - 38, ARROW(26), step.by < 0 ? "rotate(180)" : "");
-    return svg(320, high, pads + arcs + lead + pic("frog", fx - size / 2, fy - size * 0.92, size));
+    // The flag of where it begins stands behind it, higher than the frog.
+    const mark = at(x(step.from), y - 10, flag(0.8, size * 0.85 - 10), step.by > 0 ? "scale(-1 1)" : "");
+    return svg(320, high, pads + mark + arcs + lead + pic("frog", fx - size / 2, fy - size * 0.92, size));
   }
 
   // ---------- 球在哪裡 ----------
@@ -433,7 +435,7 @@
     const high = now ? 205 : 146;
     return svg(320, high, codeTable(step, now) + `<rect x="40" y="${now ? 82 : 76}" width="240" height="${now ? 118 : 66}" rx="18" fill="#e7eef4" ${pen(3)}/>` + step.lock.map((one, i) => {
       const x = 160 + (i - 1) * 72;
-      return at(x, 109 + (now ? 6 : 0), sign(step.signs[one], 0.95)) + (now ? (i < (now.known || 0) ? digit(step.digits[one], x, 170, 40) : `<rect x="${x - 19}" y="150" width="38" height="40" rx="8" fill="#fffdf8" stroke="#b9c6d0" stroke-width="2.4"/>`) : "");
+      return `<g class="mt-nth">${at(x, 109 + (now ? 6 : 0), sign(step.signs[one], 0.95))}</g>` + (now ? (i < (now.known || 0) ? digit(step.digits[one], x, 170, 40) : `<rect x="${x - 19}" y="150" width="38" height="40" rx="8" fill="#fffdf8" stroke="#b9c6d0" stroke-width="2.4"/>`) : "");
     }).join(""));
   }
 

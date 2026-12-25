@@ -2823,6 +2823,11 @@ body {
 .mt-life-board { height: min(190px, 28svh); }
 .mt-life-board.mt-life-share, .mt-life-board.mt-life-clock { height: min(250px, 36svh); }
 .mt-life-board.mt-life-route { height: min(290px, 40svh); }
+/* One after another, from the first one of the row (js/app.js mtRow). */
+.mt-nth rect { transition: fill .15s, stroke .15s; }
+.mt-nth.lit rect { fill: #ffd966; stroke: #e0862a; stroke-width: 4px; }
+.mt-life-code .mt-nth { transform-box: fill-box; transform-origin: center; transition: transform .2s; }
+.mt-life-code .mt-nth.lit { transform: scale(1.32); }
 .mt-life-board.mt-life-bignum { height: min(150px, 24svh); }
 .mt-options-figure .mt-option, .mt-options-clock .mt-option, .mt-options-half .mt-option { height: min(142px, 23svh); padding: 6px; }
 .mt-options-figure .mt-option .mt-art, .mt-options-clock .mt-option .mt-art, .mt-options-half .mt-option .mt-art { max-width: 128px; }
