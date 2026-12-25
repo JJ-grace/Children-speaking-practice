@@ -234,19 +234,39 @@ test("the home arrows change place, not the feeding page, and the shop can open 
   assert.match(src, /act === "open-room"/);
 });
 
-test("the shop has two levels that look different: folder tabs, then pictures of the places", () => {
+test("the shop has two levels that look different: folder tabs, then one big picture of the place", () => {
   const src = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
   const css = fs.readFileSync(path.join(__dirname, "..", "css", "app.css"), "utf8");
   const shop = src.slice(src.indexOf("function renderShop()"), src.indexOf("// Open 院子 with coins"));
   assert.match(shop, /class="shop-tabs"/);
   assert.match(shop, /class="shop-panel/);
-  assert.match(shop, /class="room-thumb/);
-  assert.match(shop, /roomInner\(row\.id\)/, "each place is shown as a small picture of itself");
+  assert.match(shop, /roomInner\(room\.id\)/, "the place is shown as a picture of itself");
   assert.doesNotMatch(shop, /seg-btn/, "no two rows of the same buttons");
   assert.match(css, /\.shop-tab\.on \{/);
-  assert.match(css, /\.room-thumb \.thumb-stage \{/);
   const tap = src.slice(src.indexOf('act === "shop-tab"'), src.indexOf('act === "open-room"'));
   assert.match(tap, /speech\.speak\(shopLine\(\)\)/, "the friend says where the child is");
+});
+
+// TY, 2026-12-25: 「商店佈置的時候 可以房間釘選在螢幕顯示上半嗎 這樣比較能直接看到買東西的影響」
+test("布置家 keeps the room in the upper half of the screen while the furniture slides under it", () => {
+  const src = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
+  const css = fs.readFileSync(path.join(__dirname, "..", "css", "app.css"), "utf8");
+  const rule = (sel) => (css.match(new RegExp(`\\n${sel.replace(/\./g, "\\.")} \\{([^}]*)\\}`)) || [])[1] || "";
+  const pin = rule(".shop-room");
+  assert.match(pin, /position: sticky/);
+  assert.match(pin, /top: calc\(62px \+ env\(safe-area-inset-top\)\)/, "right under the top bar, notch or not");
+  assert.match(pin, /background: var\(--card\)/, "nothing shows through it");
+  const z = (block) => Number((block.match(/z-index: (\d+)/) || [])[1] || 0);
+  const bar = css.slice(css.indexOf("---------- Top bar stays put"));
+  assert.ok(z(pin) > 0 && z(pin) < z(bar.slice(bar.indexOf(".top {"), bar.indexOf(".top::after"))), "over the furniture, under the top bar");
+  assert.match(rule(".shop-stage"), /height: clamp\(180px, calc\(50svh - 76px - env\(safe-area-inset-top\)\)/, "it ends at half the screen");
+  const shop = src.slice(src.indexOf("function shopRoomStage("), src.indexOf("// Open 院子 with coins"));
+  assert.match(shop, /data-swipe="room"/, "a swipe changes place, as on the home screen");
+  assert.match(shop, /data-act="room-map"/, "全部的家 is one tap away");
+  assert.match(shop, /arrow\(-1, "prev", "‹"\)\}\$\{arrow\(1, "next", "›"\)/);
+  assert.match(shop, /class="decor-row" data-row=/);
+  const draw = src.slice(src.indexOf("const slid = slidRows(app)"), src.indexOf("hsMount();"));
+  assert.ok(draw.indexOf("app.innerHTML") > 0 && draw.indexOf("slideBack(app, slid)") > draw.indexOf("app.innerHTML"), "a row the child slid stays where it was after a tap");
 });
 
 test("the shop sells no 點心 and opens on 布置家 (TY, 2026-12-24)", () => {
