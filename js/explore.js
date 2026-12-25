@@ -172,7 +172,7 @@
     { id: "silence", theme: "宇宙", name: "月亮上的聲音", level: 3, layout: "two", say: "站在月亮上大聲喊，別人聽得到嗎？", ask: "在月亮上喊，別人聽得到嗎？", guesses: ["no", "yes"], right: "no", now: "月亮上聽不到喊聲！", why: "月亮上沒有空氣傳聲音，太空人用無線電說話。" },
     { id: "hottest", theme: "宇宙", name: "最熱的行星", level: 3, layout: "tall", say: "繞著太陽轉的星球，誰最熱？", ask: "繞著太陽轉的星球，誰最熱？", guesses: ["venus", "mercury", "neptune"], right: "venus", now: "金星最熱！", why: "金星的雲好厚，像蓋著大棉被，熱跑不出去。" },
     { id: "bluestar", theme: "宇宙", name: "星星的顏色", level: 3, layout: "two", say: "藍色的星星和紅色的星星，誰比較熱？", ask: "藍星星、紅星星，誰比較熱？", guesses: ["blue", "red"], right: "blue", now: "藍色的星星比較熱！", why: "和水龍頭不一樣，星星越熱，光就越藍。" },
-    { id: "redspot", theme: "宇宙", name: "木星的紅點", level: 3, layout: "three", say: "木星上紅紅的大圓點，是什麼？", ask: "木星上紅紅的大圓點，是什麼？", guesses: ["storm", "apple", "sea"], right: "storm", now: "是好大的風暴！", why: "這個風暴比地球大，一直轉，颳了一百多年。" },
+    { id: "redspot", theme: "宇宙", name: "木星的紅點", level: 3, layout: "three", say: "木星上紅紅的大圓點，是什麼？", ask: "木星上紅紅的大圓點，是什麼？", guesses: ["storm", "apple", "sea"], right: "storm", now: "是好大的風暴！", why: "這個風暴和地球差不多大，一直轉，颳了一百多年。" },
     { id: "sunrises", theme: "宇宙", name: "好多次日出", level: 3, layout: "three", say: "在太空站，一天差不多有幾次日出？", ask: "太空站一天差不多幾次日出？", guesses: ["many", "one", "two"], right: "many", now: "差不多有十六次！", why: "太空站飛得好快，一天繞地球差不多十六圈。" },
     { id: "moonsky", theme: "宇宙", name: "月亮上的天空", level: 3, layout: "three", say: "站在月亮上，白天的天空是什麼顏色？", ask: "月亮上白天的天空是什麼色？", guesses: ["black", "blue", "pink"], right: "black", now: "月亮上的天空黑黑的！", why: "月亮上沒有空氣，所以有太陽，天空也是黑黑的。" },
     // 社會
