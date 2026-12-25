@@ -806,8 +806,9 @@
       const gate = S.parentCheck && S.route !== "parent"
         ? `<div class="overlay"><div class="sheet" role="dialog" aria-label="家長"><p>這是給爸爸媽媽的。請按住「家長」或⚙️。</p><button type="button" class="btn btn-primary" data-act="parent">我是家長</button><button type="button" class="btn btn-ghost" data-act="parent-close">回去玩</button></div></div>`
         : "";
+      const slid = slidRows(app);
       app.innerHTML = `${bare ? "" : topbar()}${banner()}${view()}${gate}`;
-      showChosenPlace(app);
+      slideBack(app, slid);
       hsMount();
     } catch (err) {
       app.textContent = "畫面沒有順利打開。請重新整理一次。";
@@ -815,14 +816,16 @@
     }
   }
 
-  // Rows of places that slide sideways: start with the chosen one in view.
-  function showChosenPlace(app) {
-    app.querySelectorAll(".room-pick").forEach((row) => {
-      const on = row.querySelector(".on");
-      if (!on || row.scrollWidth <= row.clientWidth) return;
-      const shift = on.getBoundingClientRect().left - row.getBoundingClientRect().left;
-      row.scrollLeft = Math.max(0, row.scrollLeft + shift - 12);
-    });
+  // Rows that slide sideways keep their place when the page is drawn again, so the thing the
+  // child just tapped does not jump away. A row has a name (data-row); a new page has new names.
+  function slidRows(app) {
+    const at = {};
+    app.querySelectorAll("[data-row]").forEach((row) => { if (row.scrollLeft) at[row.dataset.row] = row.scrollLeft; });
+    return at;
+  }
+
+  function slideBack(app, at) {
+    app.querySelectorAll("[data-row]").forEach((row) => { if (at[row.dataset.row]) row.scrollLeft = at[row.dataset.row]; });
   }
 
   const VOICE_NOTE = {
@@ -6286,6 +6289,7 @@
     if (act === "map-go") {
       S.roomMap = false;
       const id = el.dataset.id;
+      if (S.route === "shop") { if (!goShopRoom(id)) render(); return; }
       if (id === here()) { render(); return; }
       goPlace(id, "tap");
       if (S.route === "home" && here() !== id) render();
@@ -6317,10 +6321,7 @@
       return;
     }
     if (act === "shop-room") {
-      if (!capsuleApi.roomById(el.dataset.id) || el.dataset.id === shopRoomPicked()) return;
-      S.shopRoom = el.dataset.id;
-      render();
-      speech.speak(shopLine());
+      goShopRoom(el.dataset.id);
       return;
     }
     if (act === "open-room") {
@@ -7105,7 +7106,11 @@
   //   1. 布置家 / 孵蛋 are folder tabs; the open tab joins the panel under it. The shop always
   //      opens on 布置家. It sells no food (TY, 2026-12-24: 「買點心好像沒什麼意思」): small tasks
   //      give the food for the friend.
-  //   2. Inside 布置家, 房間 / 院子 are small pictures of the places themselves.
+  //   2. Inside 布置家, the place itself is one big picture that stays in the upper half of the
+  //      screen while the furniture slides under it (TY, 2026-12-25: 「可以房間釘選在螢幕顯示上半
+  //      嗎 這樣比較能直接看到買東西的影響」). It changes with ‹ ›, a swipe, or 「全部的家」, as on
+  //      the home screen.
+  // The coins are in the bar on top, so the page does not repeat them.
   // The friend also says where the child is (shopLine).
   function renderShop() {
     const tab = S.shopTab === "egg" ? "egg" : "home";
@@ -7116,8 +7121,7 @@
     `;
     return `
       <div data-screen="shop" class="view">
-        <h1>商店</h1>
-        <p class="lead shop-coins">${icons.svg("coin")}現在有 ${S.rewards.coins || 0} 枚金幣</p>
+        <h1 class="sr-only">商店</h1>
         <div class="shop-tabs" role="tablist">
           ${shopTab("home", "home", "布置家")}
           ${shopTab("egg", "", "孵蛋")}
@@ -7125,9 +7129,11 @@
         <div class="shop-panel shop-panel-${tab}" role="tabpanel">
           ${tab === "egg" ? shopEggs() : shopRooms()}
         </div>
+        ${tab === "home" && capsuleApi.roomOpen(S.rewards, shopRoomPicked()) ? `<p class="whisper">買過的點一下，可以換上或收起來。</p>` : ""}
         <p class="whisper">這裡沒有真的錢。金幣不夠的話，再練習一下就夠囉。</p>
       </div>
       ${S.buyAsk ? renderBuyAsk() : ""}
+      ${S.roomMap ? renderRoomMap() : ""}
     `;
   }
 
@@ -7203,32 +7209,59 @@
     return petsApi.roomLine(room, "shop");
   }
 
-  // 布置家: pick 房間 or 院子 first, by a small picture of each place.
+  // Another place in 布置家. The furniture starts from its first row again, right under the room.
+  function goShopRoom(id) {
+    if (!capsuleApi.roomById(id) || id === shopRoomPicked()) return false;
+    S.shopRoom = id;
+    render();
+    const panel = document.querySelector(".shop-panel-home");
+    const pin = panel && panel.querySelector(".shop-room");
+    if (pin) {
+      const top = panel.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(pin).top) || 0);
+      if (window.scrollY > top) window.scrollTo(0, top);
+    }
+    speech.speak(shopLine());
+    return true;
+  }
+
+  // ‹ › on the edges of the shop's room, as on the home picture. Shut places are in the row
+  // too: they show a lock and how to open them.
+  function shopRoomNext(step) {
+    const at = capsuleApi.ROOMS.findIndex((row) => row.id === shopRoomPicked());
+    return capsuleApi.ROOMS[at + step] || null;
+  }
+
+  // The place being decorated, drawn as on the home screen, with the friend who lives there.
+  function shopRoomStage(room, open) {
+    const baby = eggsApi.babyIn(S.rewards, room.id, openRooms());
+    const friend = baby ? babyArt(baby, "happy") : petArt("happy");
+    const arrow = (step, side, sign) => {
+      const to = shopRoomNext(step);
+      return to ? `<button type="button" class="room-arrow ${side}" data-act="shop-room" data-id="${esc(to.id)}" aria-label="去${esc(to.name)}${capsuleApi.roomOpen(S.rewards, to.id) ? "" : "，還沒打開"}"><i aria-hidden="true">${sign}</i></button>` : "";
+    };
+    return `
+      <div class="shop-room${open ? "" : " shut"}">
+        <div class="shop-room-frame">
+          <div class="pet-stage ${roomClass(room.id)} shop-stage" data-swipe="room" role="img" aria-label="${esc(room.name)}${open ? "" : "，還沒打開"}">${roomInner(room.id)}${open ? `<div class="bobo-wrap">${friend}</div>` : `<span class="thumb-lock">${icons.svg("lock")}</span>`}</div>
+          <button type="button" class="shop-map" data-act="room-map" aria-label="全部的家"><span class="tag-map" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
+          ${arrow(-1, "prev", "‹")}${arrow(1, "next", "›")}
+        </div>
+      </div>
+    `;
+  }
+
+  // 布置家: the place on top, its furniture under it.
   // A shut 院子 shows how it looks and one button to open it.
   function shopRooms() {
     const owned = new Set(S.rewards.furniture || []);
     const setup = capsuleApi.roomSetup(S.rewards);
     const room = capsuleApi.roomById(shopRoomPicked());
     const open = capsuleApi.roomOpen(S.rewards, room.id);
-    const tabs = `
-      <div class="room-pick" role="tablist" aria-label="要布置哪裡">
-        ${capsuleApi.ROOMS.map((row) => {
-          const rowOpen = capsuleApi.roomOpen(S.rewards, row.id);
-          const on = row.id === room.id;
-          return `
-            <button type="button" class="room-thumb${on ? " on" : ""}${rowOpen ? "" : " shut"}" data-act="shop-room" data-id="${esc(row.id)}" role="tab" aria-selected="${on}" aria-label="${esc(row.name)}${rowOpen ? "" : `，還沒打開，${row.price} 枚金幣`}">
-              <span class="pet-stage ${roomClass(row.id)} thumb-stage" aria-hidden="true">${roomInner(row.id)}${rowOpen ? "" : `<span class="thumb-lock">${icons.svg("lock")}</span>`}</span>
-              <b>${esc(row.name)}${rowOpen ? "" : `<small>${icons.svg("coin")}${row.price}</small>`}</b>
-              ${on ? `<span class="thumb-check" aria-hidden="true">✓</span>` : ""}
-            </button>
-          `;
-        }).join("")}
-      </div>
-    `;
+    const stage = shopRoomStage(room, open);
     if (!open) {
       const short = Math.max(0, room.price - (Number(S.rewards.coins) || 0));
       return `
-        ${tabs}
+        ${stage}
         <div class="room-open-card">
           <p class="lead">${esc(room.name)}還沒打開。打開以後，可以買${esc(room.name)}的東西來布置。</p>
           <button type="button" class="btn btn-primary room-open-btn" data-act="open-room" data-id="${esc(room.id)}" aria-label="打開${esc(room.name)}，${room.price} 枚金幣">
@@ -7239,12 +7272,11 @@
       `;
     }
     return `
-      ${tabs}
-      <p class="whisper">買了會擺進${esc(currentPet().name)}的${esc(room.name)}。買過的點一下，可以換上或收起來。</p>
+      ${stage}
       ${capsuleApi.spotsIn(room.id).map((spot) => `
         <section class="decor-spot">
           <h2>${esc(spot.name)}</h2>
-          <div class="decor-row">
+          <div class="decor-row" data-row="${esc(spot.id)}">
             ${capsuleApi.furniture.filter((item) => item.spot === spot.id).map((item) => {
               const have = owned.has(item.id);
               const on = setup[spot.id] && setup[spot.id].id === item.id;
@@ -7368,6 +7400,11 @@
 
   // Swipe the home picture left or right to go to the next place.
   function swipeRoom(step) {
+    if (S.route === "shop") {
+      const to = shopRoomNext(step);
+      if (to) goShopRoom(to.id);
+      return;
+    }
     const order = places();
     const next = order[order.indexOf(here()) + step];
     if (next) goPlace(next, "swipe");
@@ -7392,6 +7429,9 @@
     S.rewards = result.rewards;
     store.saveRewards(S.rewards);
     render();
+    // The new thing pops once in the room above, so the child sees where it went.
+    const piece = result.did === "removed" ? null : document.querySelector(`.shop-stage .spot-${capsuleApi.furnitureById(id).spot}`);
+    if (piece) piece.classList.add("just-put");
     if (result.did === "bought") {
       speech.speak("買到了，好開心。");
       chime("got");
@@ -7540,11 +7580,13 @@
   }
 
   // 全部的家: every place, in order, with who lives there. A tap goes there; a shut place goes to
-  // the shop to open it. The place the child is in has a green frame.
+  // the shop to open it. The place the child is in has a green frame. The shop opens it too, to
+  // choose which place to decorate; there is nothing to buy for the 孵蛋房間 there.
   function renderRoomMap() {
     const list = eggsApi.babies(S.rewards, openRooms());
-    const now = here();
-    const ids = ["home"].concat(eggsApi.hatchOpen(S.rewards) ? ["hatch"] : []).concat(capsuleApi.ROOMS.filter((r) => r.id !== "home").map((r) => r.id));
+    const shop = S.route === "shop";
+    const now = shop ? shopRoomPicked() : here();
+    const ids = ["home"].concat(!shop && eggsApi.hatchOpen(S.rewards) ? ["hatch"] : []).concat(capsuleApi.ROOMS.filter((r) => r.id !== "home").map((r) => r.id));
     return `
       <div class="overlay place-overlay">
         <div class="sheet place-sheet" role="dialog" aria-label="全部的家">

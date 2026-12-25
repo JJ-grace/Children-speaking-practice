@@ -1403,25 +1403,52 @@ body {
 }
 .shop-panel .decor-card { box-shadow: none; }
 
-/* 商店, level 2 (inside 布置家): a small picture of each place. */
-.room-pick { display: flex; gap: 12px; }
-.room-thumb {
-  position: relative;
-  flex: 1;
-  display: flex; flex-direction: column; align-items: stretch; gap: 6px;
-  padding: 6px;
-  border: 2px solid transparent;
-  border-radius: 20px;
-  background: transparent;
-  font: inherit; color: var(--soft);
-  opacity: 0.7;
+/* 商店, level 2 (inside 布置家): the place being decorated stays in the upper half of the screen
+   while its furniture slides under it. .shop-room sticks 14px behind the top bar (76px tall), so
+   its round corners are hidden there and nothing shows in between. The picture ends at half the
+   screen; svh does not change when Safari's bars come and go, so the picture never resizes. */
+.shop-panel-home { padding-top: 0; border-radius: 16px 16px 24px 24px; }
+.shop-room {
+  position: sticky;
+  top: calc(62px + env(safe-area-inset-top));
+  z-index: 3;
+  margin: 0 -12px;
+  padding: 14px 12px 10px;
+  border-radius: 14px 14px 0 0;
+  background: var(--card);
+  box-shadow: 0 6px 6px -6px rgba(78, 46, 18, 0.22);
 }
-.room-thumb.on { border: 3px solid var(--teal); background: #fff3ec; color: var(--ink); opacity: 1; }
-.room-thumb b { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 1.05rem; }
-.room-thumb small { display: inline-flex; align-items: center; gap: 2px; color: var(--soft); font-weight: 800; }
-.room-thumb small .ico { width: 18px; height: 18px; }
-.room-thumb .thumb-stage { min-height: 0; height: 96px; padding: 0; border-radius: 16px; pointer-events: none; }
-.room-thumb.shut .thumb-stage > :not(.thumb-lock) { filter: grayscale(0.6) opacity(0.7); }
+.shop-room-frame { position: relative; }
+.shop-stage {
+  isolation: isolate;
+  min-height: 0;
+  height: clamp(180px, calc(50svh - 76px - env(safe-area-inset-top)), 320px);
+  border-radius: 22px;
+  padding-bottom: 7%;
+  touch-action: pan-y;
+}
+.shop-stage .bobo-wrap { width: min(150px, 21svh, 40vw); }
+.shop-room.shut .shop-stage > :not(.thumb-lock) { filter: grayscale(0.6) opacity(0.7); }
+.shop-room .thumb-lock .ico { width: 64px; height: 64px; }
+/* The buttons hang over the picture's edges, where they cover the least of what was bought. */
+.shop-map {
+  position: absolute; top: 2px; left: -6px; z-index: 4;
+  width: 44px; height: 44px; padding: 0;
+  border: 1.5px solid #eadbc6; border-radius: 50%;
+  background: rgba(255, 253, 248, 0.95);
+  box-shadow: 0 3px 0 rgba(78, 46, 18, 0.08);
+  display: grid; place-items: center;
+  touch-action: manipulation;
+}
+.shop-map .tag-map { margin: 0; grid-template-columns: 9px 9px; gap: 3px; }
+.shop-map .tag-map i { width: 9px; height: 9px; }
+.shop-map:active { transform: scale(0.94); }
+.shop-room .room-arrow { margin-top: -24px; z-index: 4; }
+.shop-room .room-arrow.prev { left: -12px; }
+.shop-room .room-arrow.next { right: -12px; }
+.shop-stage .piece.just-put { animation: just-put 0.7s ease-out; }
+@keyframes just-put { 0% { scale: 0.4; opacity: 0; } 45% { scale: 1.25; opacity: 1; } 70% { scale: 0.94; } 100% { scale: 1; } }
+@media (prefers-reduced-motion: reduce) { .shop-stage .piece.just-put { animation: none; } }
 .thumb-lock {
   position: absolute; inset: 0; z-index: 4;
   display: grid; place-items: center;
@@ -1438,8 +1465,6 @@ body {
 .room-open-btn .ico { width: 28px; height: 28px; }
 
 /* ---------- Shop: 布置家 ---------- */
-.shop-coins { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; }
-.shop-coins .ico { width: 28px; height: 28px; }
 .decor-spot h2 { margin: 6px 0 6px; }
 .decor-row {
   display: flex;
@@ -2287,9 +2312,6 @@ body {
 .baby-move { background: #f8e2b8; box-shadow: 0 3px 0 #e8c584; display: flex; align-items: center; justify-content: center; gap: 2px; }
 .baby-move .move-art { width: 30px; height: 30px; }
 .move-arrows { font-size: 1.1rem; font-weight: 900; color: #7b5a45; }
-/* 商店 布置家: five places now, so the pictures scroll sideways. */
-.room-pick { overflow-x: auto; padding: 4px 2px 6px; -webkit-overflow-scrolling: touch; }
-.room-pick .room-thumb { flex: 0 0 112px; }
 @media (max-height: 620px) {
   .place-card .thumb-stage { height: 54px; }
   .place-pet { width: 44px; }
