@@ -175,17 +175,45 @@ test("every line is recorded in HsiaoChen (TY: 你新增題目都要連錄音一
   explore.lines().forEach((line) => assert.ok(manifest.byText[line] && fs.existsSync(path.join(root, manifest.byText[line])), line));
 });
 
+// What the child can really say, picked by TY (2026-12-25), so longer than the cards beside it.
+const TO_SAY = {
+  teased: ["tell", "和他說，我不喜歡，請你不要這樣子"],
+  toilet: ["tell", "老師，我想上廁所"],
+  pencil: ["ask", "可以借我鉛筆嗎？"],
+  join: ["ask", "我可以一起玩嗎？"],
+  borrow: ["ask", "可以借我玩嗎？"],
+  bump: ["sorry", "對不起，你還好嗎？"],
+  thanks: ["thank", "謝謝你幫我"],
+  turns: ["turns", "你先玩，等一下換我"],
+  ouch: ["say", "你撞到我了，我會痛"],
+  alone: ["invite", "要不要一起玩？"],
+  broke: ["tell", "老師，我不小心弄壞了"],
+};
+
+test("the right card says the words themselves, and the explanation says the same ones (TY: 10 張都改)", () => {
+  Object.entries(TO_SAY).forEach(([id, [name, words]]) => {
+    const row = explore.byId(id);
+    assert.equal(row.right, name, id);
+    assert.equal(explore.SAYS[id][name], words, id);
+    if (id !== "teased") assert.ok(row.why.includes(words), id);
+  });
+  assert.equal(explore.askParts({ ...explore.makeStep("pencil", explore.LEVELS[2], seeded(1)), cards: ["ask"] })[2].text, "可以借我鉛筆嗎？");
+});
+
+test("排排看 says what goes first and that every picture is put in order (TY: 沒講清楚要排什麼)", () => {
+  explore.QUESTIONS.filter((row) => row.order).forEach((row) => {
+    assert.match(row.say, /^從.+開始，.+？一張一張排。$|先到的排前面。$/, row.id);
+    assert.match(row.ask, /^從.+開始，|先到的.+排前面$/, row.id);
+  });
+});
+
 test("every card has a short name, said after its number in the order they lie (TY: 把選項也搭配聲音 … 並加上1 2 3)", () => {
   explore.QUESTIONS.forEach((row) => {
     const names = row.guesses || row.order;
     assert.deepEqual(Object.keys(explore.SAYS[row.id]).sort(), names.slice().sort(), row.id);
     const said = names.map((name) => explore.SAYS[row.id][name]);
     assert.equal(new Set(said).size, said.length, row.id);
-    if (row.id === "teased") {
-      // TY's own words, longer than the others on purpose: what the child can really say.
-      assert.equal(explore.SAYS.teased.tell, "和他說，我不喜歡，請你不要這樣子");
-      return;
-    }
+    if (TO_SAY[row.id]) return;
     said.forEach((text) => assert.ok(text.length <= 7 && !/最安全|正確|答案/.test(text), text));
     // As long as each other, so the long one does not give itself away.
     assert.ok(Math.max(...said.map((t) => t.length)) - Math.min(...said.map((t) => t.length)) <= 3, said.join());
@@ -197,7 +225,7 @@ test("every card has a short name, said after its number in the order they lie (
   everyRound((round) => round.steps.forEach((step) => {
     const parts = explore.askParts(step);
     assert.deepEqual(parts[0], { text: step.say });
-    const cards = step.cards.map((name) => `${explore.SAYS[step.id][name]}。`);
+    const cards = step.cards.map((name) => `${explore.SAYS[step.id][name]}。`.replace("？。", "？"));
     if (step.order) assert.deepEqual(parts.slice(1).map((part) => part.text), cards);
     else assert.deepEqual(parts.slice(1).map((part) => part.text), cards.flatMap((text, i) => [explore.NUMBERS[i], text]));
     assert.deepEqual(parts.slice(1).map((part) => part.card), step.order ? step.cards : step.cards.flatMap((name) => [name, name]));
