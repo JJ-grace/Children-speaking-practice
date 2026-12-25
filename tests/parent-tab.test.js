@@ -25,6 +25,27 @@ test("the parent area remembers which tab was open", () => {
   assert.equal(box.loadMeta().parentTab, "settings");
 });
 
+// 辨識測試 was taken out (TY 2026-12-25: 「辨識測試拿掉」). A phone, or another phone of the same
+// family with the old version, may still have that tab saved as the open one, and old tries.
+test("a phone that had 辨識測試 open gets 孩子的表現, and its old tries go with the child's record", () => {
+  assert.equal(parentTab("check"), "report");
+  const memory = {};
+  const box = storeApi.createStore({
+    getItem(key) { return Object.prototype.hasOwnProperty.call(memory, key) ? memory[key] : null; },
+    setItem(key, value) { memory[key] = String(value); },
+    removeItem(key) { delete memory[key]; },
+  });
+  const child = box.addProfile("安安");
+  box.setActive(child.id);
+  box.saveMeta({ parentTab: "check", helloSeen: true, petChosen: true });
+  assert.equal(box.loadMeta().parentTab, "report");
+  const key = box.slotKey("asrcheck", child.id);
+  memory[key] = JSON.stringify([{ truth: "right", app: "got-it" }]);
+  assert.equal(box.loadHistory().length, 0);
+  box.clearAll();
+  assert.equal(key in memory, false);
+});
+
 test("a week summary counts practice days and the time between tries", () => {
   const today = "2026-12-17";
   const time = practiceTime([
