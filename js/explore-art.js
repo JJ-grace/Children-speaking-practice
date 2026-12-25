@@ -1540,7 +1540,7 @@
     sweat: {
       stage: () => child("me", 96, 186, 1.36, { mood: "sleepy" }) + drops([[66, 172], [125, 176], [62, 200], [130, 204]]) + arrow(160, 214, 190, 214) + child("me", 256, 186, 1.36, { mood: "calm" }) + [[220, 168], [292, 168], [206, 200], [306, 200]].map(([a, b]) => at(a, b, 0.8, steam(0, 8))).join("") + ask(334, 170, 1.4),
       guess: { cool: () => child("me", 0, -14, 1.2, { mood: "happy" }) + at(-52, -20, 1.1, breeze) + at(54, -20, 1.1, breeze), hot: () => at(0, 0, 1, child("me", 0, -14, 1.2, { mood: "hurt" })) + heatOf(-52, -20, 0.9) + heatOf(52, -20, 0.9) },
-      reveal: () => child("me", 118, 52, 1.36, { mood: "happy" }) + drops([[92, 44], [146, 46], [86, 72], [152, 76]]) + move("ex-steam", heatOf(196, 52, 1) + heatOf(40, 52, 1), 0.2) + move("ex-show", arrow(220, 76, 246, 76), 1) + move("ex-pop", child("me", 292, 52, 1.36, { mood: "happy" }) + at(338, 44, 1, breeze) + at(338, 84, 1, breeze), 1.3),
+      reveal: () => child("me", 118, 52, 1.36, { mood: "happy" }) + drops([[92, 44], [146, 46], [86, 72], [152, 76]]) + move("ex-steam", heatOf(196, 52, 1) + heatOf(40, 52, 1), 0.2) + move("ex-show", arrow(220, 76, 246, 76), 1) + move("ex-pop", child("me", 284, 52, 1.36, { mood: "happy" }) + at(334, 40, 0.84, breeze) + at(334, 76, 0.84, breeze), 1.3),
     },
   });
 
