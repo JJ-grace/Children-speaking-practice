@@ -133,6 +133,25 @@
     { id: "ends", theme: "磁鐵", name: "長條磁鐵", level: 3, layout: "two", say: "長長的磁鐵，哪裡吸的迴紋針最多？", ask: "長長的磁鐵，哪裡吸最多？", guesses: ["ends", "middle"], right: "ends", now: "兩頭吸最多！", why: "長條磁鐵的兩頭力氣最大，中間最小。磁鐵不可以放進嘴巴。" },
     { id: "pebble", theme: "石頭", name: "圓圓的石頭", level: 3, layout: "three", say: "河邊的石頭，為什麼常常圓圓的？", ask: "河邊石頭為什麼常常圓圓的？", guesses: ["water", "hand", "sun"], right: "water", now: "是水慢慢沖圓的！", why: "石頭在水裡互相碰撞，過了很久很久，尖尖的角就磨掉了。" },
     { id: "sweat", theme: "身體", name: "汗乾掉了", level: 3, layout: "two", say: "汗慢慢乾掉，身體會覺得怎麼樣？", ask: "汗乾掉，身體覺得怎麼樣？", guesses: ["cool", "hot"], right: "cool", now: "身體變涼一點！", why: "汗乾掉的時候，會把身體的熱帶走。" },
+    // 宇宙 (TY, 2026-12-25: 「自然多加一些宇宙題目」)
+    { id: "rocketride", theme: "宇宙", name: "坐什麼去太空", level: 1, layout: "three", say: "太空人坐什麼去太空？", ask: "太空人坐什麼去太空？", guesses: ["rocket", "bus", "boat"], right: "rocket", now: "坐火箭去太空！", why: "太空好高好高，要坐火箭才飛得上去。" },
+    { id: "ourearth", theme: "宇宙", name: "我們住的星球", level: 1, layout: "tall", say: "我們住在哪一顆星球上？", ask: "我們住在哪一顆星球上？", guesses: ["earth", "mars", "saturn"], right: "earth", now: "我們住在地球！", why: "地球有水，也有我們可以呼吸的空氣。" },
+    { id: "ring", theme: "宇宙", name: "有光環的星球", level: 1, layout: "tall", say: "哪一顆星球的光環最大最亮？", ask: "哪一顆星球的光環最大最亮？", guesses: ["saturn", "earth", "mars"], right: "saturn", now: "土星的光環最大！", why: "土星的光環，是好多冰塊和石頭繞著土星轉。" },
+    { id: "redmars", theme: "宇宙", name: "紅紅的星球", level: 1, layout: "tall", say: "哪一顆星球看起來紅紅的？", ask: "哪一顆星球看起來紅紅的？", guesses: ["mars", "earth", "moon"], right: "mars", now: "火星紅紅的！", why: "火星的地上有生鏽的鐵，所以看起來紅紅的。" },
+    { id: "nosun", theme: "宇宙", name: "不可以直接看", level: 1, layout: "tall", say: "哪一個太亮了，不可以直接看？", ask: "哪一個太亮了，不可以直接看？", guesses: ["sun", "moon", "stars"], right: "sun", now: "不可以直接看太陽！", why: "會傷眼睛。戴太陽眼鏡、用望遠鏡，都不可以。" },
+    { id: "scope", theme: "宇宙", name: "看清楚月亮", level: 1, layout: "three", say: "想把月亮看得更清楚，要用什麼？", ask: "想看清楚月亮，要用什麼？", guesses: ["telescope", "lens", "torch"], right: "telescope", now: "用望遠鏡看！", why: "望遠鏡讓很遠的東西看得清楚。" },
+    { id: "floating", theme: "宇宙", name: "太空站的蘋果", level: 2, layout: "two", say: "在太空站放開蘋果，蘋果會怎麼樣？", ask: "在太空站放開蘋果會怎樣？", guesses: ["float", "fall"], right: "float", now: "蘋果飄起來了！", why: "太空站和裡面的東西一起繞著地球飛，所以會飄。" },
+    { id: "spacebed", theme: "宇宙", name: "在太空睡覺", level: 2, layout: "three", say: "太空人睡覺，怎麼才不會飄走？", ask: "太空人睡覺，怎麼才不會飄走？", guesses: ["tie", "quilt", "hug"], right: "tie", now: "睡袋綁好，就不會飄走！", why: "太空站裡什麼都會飄，綁好才不會撞到東西。" },
+    { id: "sunstar", theme: "宇宙", name: "太陽是什麼", level: 2, layout: "three", say: "白天看到的太陽，其實是什麼？", ask: "白天看到的太陽，其實是什麼？", guesses: ["star", "lamp", "balloon"], right: "star", now: "太陽是一顆星星！", why: "太陽離我們比別的星星近，看起來才這麼大。" },
+    { id: "moonround", theme: "宇宙", name: "月亮繞著誰", level: 2, layout: "three", say: "月亮一直繞著誰轉？", ask: "月亮一直繞著誰轉？", guesses: ["earth", "mars", "saturn"], right: "earth", now: "月亮繞著地球轉！", why: "月亮繞地球一圈，差不多要一個月。" },
+    { id: "bluesea", theme: "宇宙", name: "藍藍的地球", level: 2, layout: "three", say: "從太空看地球，藍藍的是什麼？", ask: "從太空看地球，藍藍的是什麼？", guesses: ["sea", "sand", "trees"], right: "sea", now: "藍藍的是大海！", why: "地球上大部分的地方都是海。" },
+    { id: "suit", theme: "宇宙", name: "太空衣", level: 2, layout: "three", say: "在太空船外面，為什麼要穿太空衣？", ask: "外面為什麼要穿太空衣？", guesses: ["noair", "rain", "dance"], right: "noair", now: "因為外面沒有空氣！", why: "太空衣裡面有氧氣，可以呼吸，也不會太熱太冷。" },
+    { id: "yearlong", theme: "宇宙", name: "地球繞太陽", level: 3, layout: "three", say: "地球繞太陽一圈，要多久？", ask: "地球繞太陽一圈，要多久？", guesses: ["year", "month", "day"], right: "year", now: "繞一圈要一年！", why: "一圈差不多是三百六十五天，就是一年。" },
+    { id: "moonjump", theme: "宇宙", name: "在月亮上跳", level: 3, layout: "two", say: "一樣用力跳，在哪裡跳得比較高？", ask: "一樣用力跳，哪裡跳得高？", guesses: ["moon", "earth"], right: "moon", now: "月亮上跳得比較高！", why: "月亮拉住我們的力氣比較小，跳起來就比較高。" },
+    { id: "meteor", theme: "宇宙", name: "流星", level: 3, layout: "three", say: "咻一下飛過去的流星，其實是什麼？", ask: "流星其實是什麼？", guesses: ["rock", "star", "fire"], right: "rock", now: "是太空來的小石頭！", why: "星星沒有掉下來，是小石頭衝進空氣，燒得亮亮的。" },
+    { id: "jupiter", theme: "宇宙", name: "最大的行星", level: 3, layout: "tall", say: "繞著太陽轉的星球，誰最大？", ask: "繞著太陽轉的星球，誰最大？", guesses: ["jupiter", "earth", "mars"], right: "jupiter", now: "木星最大！", why: "木星好大，裡面裝得下一千個地球。" },
+    { id: "footprint", theme: "宇宙", name: "月亮上的腳印", level: 3, layout: "three", say: "月亮上的腳印，為什麼留很久？", ask: "月亮上的腳印，為什麼留很久？", guesses: ["nowind", "redraw", "glue"], right: "nowind", now: "月亮上沒有風吹！", why: "月亮上沒有風，也沒有雨，腳印可以留好久好久。" },
+    { id: "crater", theme: "宇宙", name: "月亮上的坑", level: 3, layout: "three", say: "月亮上圓圓的坑，是怎麼來的？", ask: "月亮上圓圓的坑，是怎麼來的？", guesses: ["rock", "rabbit", "rain"], right: "rock", now: "是太空的石頭撞的！", why: "太空的石頭撞上月亮，就撞出圓圓的坑。" },
     // 社會
     { id: "quake", theme: "地震", name: "地震了", level: 2, layout: "three", say: "地震了！第一件事做什麼？", ask: "地震了！第一件事做什麼？", guesses: ["run", "table", "window"], right: "table", now: "躲到桌子下面，抓住桌腳！", why: "先趴下、躲好、抓穩，保護頭和脖子。" },
     { id: "hurt", theme: "打電話", name: "阿公跌倒了", level: 2, layout: "two", say: "阿公跌倒站不起來，電話打哪一個？", ask: "阿公站不起來，電話打哪一個？", guesses: ["police", "ambulance"], right: "ambulance", now: "打 119！", why: "有人受傷很嚴重，或是失火，都打 119。" },
@@ -379,6 +398,25 @@
     ends: { ends: "最旁邊兩頭", middle: "正中間" },
     pebble: { water: "水沖圓的", hand: "有人捏圓的", sun: "太陽曬圓的" },
     sweat: { cool: "變涼一點", hot: "變更熱" },
+    // 宇宙
+    rocketride: { rocket: "火箭", bus: "公車", boat: "快艇" },
+    ourearth: { earth: "地球", mars: "火星", saturn: "土星" },
+    ring: { saturn: "土星", earth: "地球", mars: "火星" },
+    redmars: { mars: "火星", earth: "地球", moon: "月亮" },
+    nosun: { sun: "太陽", moon: "月亮", stars: "星星" },
+    scope: { telescope: "望遠鏡", lens: "放大鏡", torch: "手電筒" },
+    floating: { float: "飄在空中", fall: "掉到地上" },
+    spacebed: { tie: "睡袋綁牆上", quilt: "蓋好被子", hug: "抱著枕頭" },
+    sunstar: { star: "一顆星星", lamp: "一盞大燈", balloon: "一顆氣球" },
+    moonround: { earth: "地球", mars: "火星", saturn: "土星" },
+    bluesea: { sea: "大海", sand: "沙漠", trees: "森林" },
+    suit: { noair: "外面沒有空氣", rain: "外面會下雨", dance: "要去跳舞" },
+    yearlong: { year: "一年", month: "一個月", day: "一天" },
+    moonjump: { moon: "月亮上", earth: "地球上" },
+    meteor: { rock: "小石頭在燒", star: "星星掉下來", fire: "有人放煙火" },
+    jupiter: { jupiter: "木星", earth: "地球", mars: "火星" },
+    footprint: { nowind: "沒有風吹", redraw: "每天重新畫", glue: "用膠水黏" },
+    crater: { rock: "石頭撞的", rabbit: "兔子挖的", rain: "雨滴打的" },
   };
   // The number on the card is said first: 「一，」「深呼吸。」 (TY: 「並加上1 2 3」). Two recordings, since the
   // cards lie in another order each time.
@@ -428,9 +466,12 @@
   // The themes of 自然. There are more of them than of 社會, so a round takes at most three of its five
   // from the same side as long as the other has one that was not just asked: 自然 does not crowd out
   // 社會, 心情, 上學 and 朋友.
-  const NATURE = new Set(["浮沉", "磁鐵", "影子", "泡泡", "風", "種子", "小動物", "水", "冷和熱", "顏色", "聲音", "空氣", "滾和滑", "翹翹板", "光", "月亮", "天氣", "大海", "植物", "身體", "動物", "力氣", "天空", "石頭"]);
+  const NATURE = new Set(["浮沉", "磁鐵", "影子", "泡泡", "風", "種子", "小動物", "水", "冷和熱", "顏色", "聲音", "空氣", "滾和滑", "翹翹板", "光", "月亮", "天氣", "大海", "植物", "身體", "動物", "力氣", "天空", "石頭", "宇宙"]);
   const isNature = (id) => NATURE.has(byId(id).theme);
   const SIDE_MOST = 3;
+  // Of those at most two about space, so a round is never all planets and rockets.
+  const isSpace = (id) => ["宇宙", "天空", "月亮"].includes(byId(id).theme);
+  const SPACE_MOST = 2;
 
   // Which questions: ones never seen first, from the slot's own level and then from the levels
   // next to it, so nothing comes back while there is something new near the child's level. After
@@ -443,11 +484,12 @@
     level.slots.forEach((want) => {
       const themes = picked.map((id) => byId(id).theme);
       const nature = picked.filter(isNature).length;
+      const space = picked.filter(isSpace).length;
       const cost = (id) => {
         const row = byId(id);
         const far = Math.abs(row.level - want);
         const side = isNature(id) ? nature : picked.length - nature;
-        return (far > 1 ? 40 : far * 2) + (met.has(id) ? 5 : 0) + (wait.has(id) ? 10 : 0) + (themes.includes(row.theme) ? 1 : 0) + (side >= SIDE_MOST ? 12 : 0);
+        return (far > 1 ? 40 : far * 2) + (met.has(id) ? 5 : 0) + (wait.has(id) ? 10 : 0) + (themes.includes(row.theme) ? 1 : 0) + (side >= SIDE_MOST ? 12 : 0) + (isSpace(id) && space >= SPACE_MOST ? 12 : 0);
       };
       let best = null;
       let least = Infinity;
@@ -549,5 +591,5 @@
     return listOf(rounds).concat([score]).slice(-AUTO_KEEP);
   }
 
-  return { QUESTIONS, SAYS, isNature, NUMBERS, KEYS, LEVELS, ROUND, LINES, byId, levelOf, lines, makeRound, makeStep, sizeOf, askParts, revealLines, isRight, roundScore, nextAutoLevel, addRound };
+  return { QUESTIONS, SAYS, isNature, isSpace, NUMBERS, KEYS, LEVELS, ROUND, LINES, byId, levelOf, lines, makeRound, makeStep, sizeOf, askParts, revealLines, isRight, roundScore, nextAutoLevel, addRound };
 });
