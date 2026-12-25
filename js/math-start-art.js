@@ -534,7 +534,7 @@
     if (key === "basket") return svg(210, 130, pic("apple", 22, 2, 62) + pic("banana", 74, 2, 62) + pic("grapes", 126, 2, 62) + at(105, 66, wicker));
     if (key === "water") return svg(150, 100, at(38, 50, jar({ wide: 0.7, high: 0.3 })) + at(112, 50, jar({ wide: 0.7, high: 0.85 })));
     if (key === "hop") return svg(150, 90, [0, 1, 2].map((i) => `<ellipse cx="${26 + i * 49}" cy="74" rx="22" ry="13" fill="${FILL.green}" ${pen(2.4)}/>`).join("") + `<path d="M34 50 Q75 -10 120 52" fill="none" stroke="#e0862a" stroke-width="4" stroke-dasharray="1 9" stroke-linecap="round"/>` + pic("frog", 2, 26, 48));
-    if (key === "boxes") return svg(100, 104, at(50, 62, gift({ color: "red" }, 1, true)));
+    if (key === "boxes") return svg(100, 120, at(50, 78, gift({ color: "red" }, 1, true)));
     if (key === "topple") return svg(120, 100, at(60, 50, heap([0, -0.1, 0.55], 0, 42, 27) + ground(52)));
     if (key === "ten") return svg(320, 124, eggBox(3, 7, 0));
     if (key === "code") return svg(120, 90, at(32, 26, sign("star", 0.8)) + digit(1, 84, 26, 38) + at(32, 68, sign("heart", 0.8)) + digit(2, 84, 68, 38));
