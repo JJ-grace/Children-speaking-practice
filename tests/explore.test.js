@@ -145,12 +145,12 @@ test("簡單 asks the easy ones first, 困難 the hard ones", () => {
   assert.equal(share(3, 1), 0);
 });
 
-test("every guess gets the same reveal and nothing says it was wrong; a right one hears 你猜對了", () => {
+test("every guess gets the same reveal and nothing says it was wrong; a right one hears 你答對了", () => {
   const step = explore.makeStep("melon", explore.LEVELS[1], seeded(1));
   assert.equal(explore.isRight(step, "melon"), true);
   assert.equal(explore.isRight(step, "none"), false);
   assert.deepEqual(explore.revealLines(step, false), ["西瓜浮起來了！", "大的不一定會沉，小的不一定會浮。"]);
-  assert.deepEqual(explore.revealLines(step, true), ["西瓜浮起來了！", "你猜對了！", "大的不一定會沉，小的不一定會浮。"]);
+  assert.deepEqual(explore.revealLines(step, true), ["西瓜浮起來了！", "你答對了！", "大的不一定會沉，小的不一定會浮。"]);
   explore.lines().forEach((line) => assert.doesNotMatch(line, /錯|不對|答案不是/, line));
   const map = explore.makeStep("map", explore.LEVELS[2], seeded(3));
   assert.deepEqual(explore.revealLines(map, false), [map.now, map.why]);
@@ -165,6 +165,11 @@ test("a question is one short line, asked at once (TY: 語音可以直接出題 
     .forEach((line) => assert.ok(line.length <= 18, `${line} (${line.length})`)));
 });
 
+test("a question tells what happened by itself (TY: 這個題目沒上問 沒頭沒腦)", () => {
+  explore.QUESTIONS.forEach((row) => [row.say, row.ask].concat(Object.values(explore.SAYS[row.id])).forEach((line) => assert.doesNotMatch(line, /小美|小安/, line)));
+  explore.QUESTIONS.forEach((row) => [row.say, row.ask].forEach((line) => assert.doesNotMatch(line, /還(?!是)|他/, line)));
+});
+
 test("every line is recorded in HsiaoChen (TY: 你新增題目都要連錄音一起做完)", () => {
   const manifest = JSON.parse(read("audio/manifest.json"));
   explore.lines().forEach((line) => assert.ok(manifest.byText[line] && fs.existsSync(path.join(root, manifest.byText[line])), line));
@@ -176,6 +181,11 @@ test("every card has a short name, said after its number in the order they lie (
     assert.deepEqual(Object.keys(explore.SAYS[row.id]).sort(), names.slice().sort(), row.id);
     const said = names.map((name) => explore.SAYS[row.id][name]);
     assert.equal(new Set(said).size, said.length, row.id);
+    if (row.id === "teased") {
+      // TY's own words, longer than the others on purpose: what the child can really say.
+      assert.equal(explore.SAYS.teased.tell, "和他說，我不喜歡，請你不要這樣子");
+      return;
+    }
     said.forEach((text) => assert.ok(text.length <= 7 && !/最安全|正確|答案/.test(text), text));
     // As long as each other, so the long one does not give itself away.
     assert.ok(Math.max(...said.map((t) => t.length)) - Math.min(...said.map((t) => t.length)) <= 3, said.join());

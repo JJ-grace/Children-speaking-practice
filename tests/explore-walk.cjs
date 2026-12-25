@@ -224,7 +224,7 @@ async function playRound(p, right, stopAt, waits = {}) {
   p.doc.getElementById("app").appendChild(parent);
   p.tap(parent);
   const card = p.q("[data-learn-progress]").textContent.replace(/\s+/g, " ");
-  check(card.includes(`小小探險家 看過 ${explore.KEYS.length} / ${explore.KEYS.length} 題・猜對過`), "家長 shows how many were seen and guessed right");
+  check(card.includes(`小小探險家 看過 ${explore.KEYS.length} / ${explore.KEYS.length} 題・答對過`), "家長 shows how many were seen and guessed right");
   shot(p, "parent");
   p.click('[data-act="unit-cards"][data-id="explore"]');
   check(p.all(".ex-shelf .ex-mini.on").length === explore.KEYS.length, "家長: every question has its card");

@@ -967,7 +967,7 @@
       reveal: () => pic("sofa", 112, 84, 138) + at(112, 60, 1, pic("mom", 0, 0, 78), -10) + move("ex-show", `<path d="M166 38 h12 l-12 12 h12 M186 20 h9 l-9 9 h9" ${pen(3)} fill="none"/>`, 0.3) + move("ex-slide", child("me", 266, 46, 1.25, { sit: true, mood: "calm", l: [2, 32], r: [20, 30] }) + pic("book", 288, 90, 54), 0.4, 80),
     },
     wait: {
-      stage: () => child("me", 86, 200, 1.25, { mood: "smile" }) + child("an", 292, 208, 1.15, { mood: "calm" }) + pic("mom", 246, 216, 136),
+      stage: () => child("me", 86, 200, 1.25, { mood: "smile" }) + child("an", 284, 210, 1.15, { mood: "worry", l: [-6, 34] }) + pic("mom", 244, 216, 136),
       guess: {
         smile: () => child("me", -10, -10, 1.12, { mood: "happy", r: [24, -2] }) + `<path d="M26 -28 q8 8 2 18 M35 -33 q11 13 3 28" stroke="${GOLD}" stroke-width="4" fill="none" stroke-linecap="round"/>` + pic("hourglass", 34, 36, 34),
         ask: () => child("me", -28, 12, 0.86, { mood: "shout" }) + child("an", 32, 14, 0.8, { mood: "worry" }) + says(-24, -46, 34, 30, ask(0, 0, 0.95), -1) + says(12, -50, 30, 26, ask(0, 0, 0.85), -1) + says(36, -26, 26, 24, ask(0, 0, 0.75), -1),
@@ -1163,11 +1163,11 @@
     teased: {
       stage: () => child("an", 92, 200, 1.2, { mood: "happy", r: [28, 18] }) + child("bro", 152, 208, 1.08, { mood: "happy", r: [28, 18] }) + child("me", 270, 198, 1.28, { mood: "sad" }) + loud(196, 200, 1, 0.9),
       guess: {
-        teacher: () => teacherAnd(at(0, 0, 0.62, headOf("me", "sad"))),
+        tell: () => child("me", -27, 4, 0.88, { mood: "calm", r: [28, 14] }) + child("an", 31, 9, 0.8, { mood: "calm" }) + says(4, -45, 60, 38, at(-8, 0, 0.72, headOf("an", "happy")) + no(18, 6, 9), -1),
         push: () => pushes("an"),
         yell: () => shouts("an"),
       },
-      reveal: () => child("me", 110, 58, 1.2, { mood: "calm", r: [22, 10] }) + move("ex-pop", says(162, 26, 56, 42, at(0, 1, 0.85, headOf("me", "sad")), -1), 0.2) + move("ex-slide", pic("teacher", 250, 74, 134), 0.5, 70) + move("ex-pop", heart(318, 26, 1.2), 1.4),
+      reveal: () => child("me", 66, 58, 1.18, { mood: "calm", r: [27, 14] }) + move("ex-pop", says(118, 24, 72, 40, at(-12, 0, 0.78, headOf("an", "happy")) + no(18, 6, 10), -1), 0.2) + child("an", 178, 60, 1.12, { mood: "calm" }) + move("ex-show", arrow(210, 80, 232, 80), 1.6) + move("ex-pop", pic("teacher", 298, 78, 106), 1.9),
     },
     stop: {
       stage: () => child("an", 128, 200, 1.28, { mood: "smile", r: [42, 24], l: [34, 32], tilt: -6 }) + child("me", 232, 200, 1.28, { mood: "worry", l: [-32, 26], tilt: -8 }) + arrow(190, 278, 158, 278, 5),
