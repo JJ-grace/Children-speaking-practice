@@ -1180,6 +1180,370 @@
     },
   };
 
+  // ---------- 自然, as many again (TY, 2026-12-25: 「自然再加一倍的題目」) ----------
+  const wash = (fill) => `<rect x="-400" y="-300" width="1200" height="900" fill="${fill}"/>`;
+  // Part of a picture of the app, larger, in a round-cornered frame: fx, fy is its middle there (0 to 1), k how much larger.
+  const closeUp = (name, x, y, w, fx, fy, k) => `<svg x="${round(x - w / 2)}" y="${round(y - w / 2)}" width="${w}" height="${w}" viewBox="${round((fx - 0.5 / k) * 100)} ${round((fy - 0.5 / k) * 100)} ${round(100 / k)} ${round(100 / k)}"><rect x="-100" y="-100" width="300" height="300" fill="#fffdf8"/><image href="img/zhuyin/${name}.webp" x="0" y="0" width="100" height="100"/></svg><rect x="${round(x - w / 2)}" y="${round(y - w / 2)}" width="${w}" height="${w}" rx="3" fill="none" stroke="${GOLD}" stroke-width="4"/>`;
+  const shellOnly = (x, y, s) => at(x, y, s, `<path d="M-34 26 C-44 -10 -20 -34 6 -32 C34 -30 44 -4 34 26Z" fill="#e8a765" ${pen(2.8)}/><path d="M-6 26 C-26 12 -12 -14 6 -12 C22 -10 22 12 8 12 C-2 12 0 0 8 2" fill="none" ${pen(3)}/><path d="M-34 26 H34" ${pen(3)}/><ellipse cx="-24" cy="20" rx="7" ry="5" fill="#a9c98d" ${pen(1.8)}/>`);
+  const webOf = (x, y, r) => at(x, y, 1, `${[0, 45, 90, 135].map((a) => `<path d="M${-r} 0 H${r}" transform="rotate(${a})"/>`).join("")}${[0.32, 0.6, 0.88].map((k) => `<path d="M${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `${round(r * k * Math.cos((a * Math.PI) / 180))} ${round(r * k * Math.sin((a * Math.PI) / 180))}`).join(" L")}Z"/>`).join("")}`).replace("<g ", '<g fill="none" stroke="#a9b1bd" stroke-width="2.4" stroke-linecap="round" ');
+  const boughOf = (x1, x2, y) => `<path d="M${x1} ${y} H${x2}" stroke="${LINE}" stroke-width="13" stroke-linecap="round"/><path d="M${x1} ${y} H${x2}" stroke="#c98d5b" stroke-width="8" stroke-linecap="round"/>`;
+  // A leaf of 含羞草: open, or with its small leaves folded along the stalk.
+  function mimosa(x, y, s, folded, color) {
+    const fill = color || "#7cc06a";
+    const pairs = [-34, -22, -10, 2, 14, 26].map((v) => [-1, 1].map((d) => (folded
+      ? `<ellipse cx="0" cy="-11" rx="3.6" ry="12" fill="${fill}" ${pen(1.8)} transform="translate(${d * 3},${v}) rotate(${d * 14})"/>`
+      : `<ellipse cx="0" cy="-17" rx="5" ry="16" fill="${fill}" ${pen(1.8)} transform="translate(${d * 2},${v}) rotate(${d * 74})"/>`)).join("")).join("");
+    return at(x, y, s, `${twice("M0 56 V-40", color || "#a5cf8a", 7, 3.6)}${pairs}`);
+  }
+  const potatoCut = (x, y, s) => at(x, y, s, `<ellipse rx="36" ry="27" fill="#c99a62" ${pen(2.6)}/><ellipse rx="29" ry="20.5" fill="#fbe7a6"/><path d="M-14 -4 q8 -8 18 -5" stroke="#fff6d8" stroke-width="4" fill="none" stroke-linecap="round"/>`);
+  const lotusCut = (x, y, s) => at(x, y, s, `<circle r="36" fill="#f3d9bd" ${pen(2.6)}/><circle r="30" fill="#fdf1e2"/><circle r="6" fill="#7d573d"/>${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<ellipse cx="0" cy="-19" rx="5.4" ry="7.4" fill="#7d573d" transform="rotate(${a})"/>`).join("")}`);
+  const soilBed = '<rect x="-60" y="34" width="120" height="60" fill="#d9b48c"/><path d="M-60 34 H60" stroke="#b98a62" stroke-width="3"/>';
+  const FLOWER = {
+    seed: (x, y, s) => at(x, y, s, '<path d="M0 -30 C18 -10 20 18 0 26 C-20 18 -18 -10 0 -30Z" fill="#4a4440" stroke="#2f2a27" stroke-width="2.6"/><path d="M-7 -8 C-9 4 -7 14 -4 20 M7 -8 C9 4 7 14 4 20 M0 -20 V22" stroke="#fff6e6" stroke-width="3" fill="none" stroke-linecap="round"/>'),
+    sprout: (x, y, s) => at(x, y, s, `${soilBed}${twice("M0 36 V14", "#9fd48d", 7, 3.6)}<path d="M0 14 q-4 -13 -19 -12 q2 13 19 12z M0 14 q4 -13 19 -12 q-2 13 -19 12z" fill="#9fd48d" ${pen(2.2)}/>`),
+    tall: (x, y, s) => at(x, y, s, `${soilBed}<g transform="translate(0,36) scale(0.74) translate(0,-36)">${twice("M0 36 V-42", "#7cc06a", 8, 4.4)}${[[18, -1], [18, 1], [0, -1], [-4, 1], [-20, -1], [-24, 1]].map(([v, d]) => `<path d="M0 ${v} q${d * 8} -16 ${d * 30} -14 q${d * -4} 16 ${d * -30} 14z" fill="#9fd48d" ${pen(2.2)}/>`).join("")}<path d="M-9 -40 q9 -16 18 0 q-9 8 -18 0z" fill="#7cc06a" ${pen(2.2)}/></g>`),
+    flower: (x, y, s) => at(x, y, s, `${soilBed}${pic("sunflower", 0, -12, 106)}`),
+  };
+  // The app has a chick only half out of its shell.
+  const littleChick = (x, y, s) => at(x, y, s, `${twice("M-7 30 V40 M7 30 V40", "#f0a04b", 6, 3)}<ellipse cy="12" rx="23" ry="21" fill="#fbdc62" ${pen(2.6)}/><circle cy="-14" r="18" fill="#fbdc62" ${pen(2.6)}/><ellipse cx="-20" cy="12" rx="5" ry="10" fill="#f3c93f" ${pen(2)} transform="rotate(16 -20 12)"/><ellipse cx="20" cy="12" rx="5" ry="10" fill="#f3c93f" ${pen(2)} transform="rotate(-16 20 12)"/><path d="M-6 -11 h12 l-6 7z" fill="#f0964b" ${pen(1.8)}/><circle cx="-7" cy="-17" r="2.4" fill="#4a3a32"/><circle cx="7" cy="-17" r="2.4" fill="#4a3a32"/><path d="M-2 -32 q-3 -7 -8 -7 M1 -32 q3 -6 7 -5" ${pen(2)} fill="none"/>`);
+  const HATCH = { egg: (x, y, s) => pic("one-egg", x, y, round(88 * s)), crack: (x, y, s) => pic("chick", x, y, round(92 * s)), chick: littleChick, rooster: (x, y, s) => pic("rooster", x, y, round(96 * s)) };
+  const lensOf = (x, y, s, inner) => at(x, y, s, `${twice("M27 27 L48 50", "#5b9fe0", 14, 8)}<circle r="37" fill="#eef8fd" ${pen(6)}/><circle r="37" fill="none" stroke="#c9d3dd" stroke-width="3"/>${inner || ""}<path d="M-24 -14 q6 -12 16 -14" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>`);
+  const seaAt = (y) => `<rect x="-400" y="${y}" width="1200" height="400" fill="#8fc9ee"/><path d="M-400 ${y} ${"q10 -7 20 0 t20 0 ".repeat(30)}" stroke="#5aa9dc" stroke-width="2.6" fill="none"/>`;
+  // Wind that can be seen: long curls.
+  const windOf = (x, y, s) => at(x, y, s, '<path d="M-40 -16 H16 a11 11 0 1 0 -11 -11 M-44 2 H34 a12 12 0 1 1 -12 12 M-34 20 H2 a9 9 0 1 1 -9 9" stroke="#6bb3e0" stroke-width="5.5" fill="none" stroke-linecap="round"/>');
+  // A hermit crab; k: how large its shell is, 0 for none.
+  const hermit = (x, y, s, k, worried) => at(x, y, s, `${k ? at(-10 - k * 7, 8 - k * 17, k, `<path d="M26 18 C34 -8 14 -30 -10 -26 C-32 -22 -40 2 -28 14 C-18 26 10 26 26 18Z" fill="#e8a765" ${pen(2.6 / k)}/><path d="M-26 8 C-26 -8 -8 -18 4 -8 C12 0 4 12 -6 8" fill="none" ${pen(2.6 / k)}/>`) : `<path d="M4 16 C-14 20 -34 16 -34 2 C-34 -8 -22 -8 -20 0 C-18 6 -8 4 2 2Z" fill="#fbd0c0" ${pen(2.4)}/>`}`
+    + `${twice("M10 18 L2 30 M20 20 L18 32 M30 18 L36 29", "#ee7f66", 7, 3.4)}<path d="M0 6 C2 -8 34 -8 36 8 C36 22 0 22 0 6Z" fill="#ee7f66" ${pen(2.4)}/><path d="M32 0 C44 -14 56 -2 46 8 L42 2 L38 10Z" fill="#ee7f66" ${pen(2.2)}/>${twice("M14 -4 V-14 M24 -4 V-14", "#ee7f66", 5, 2.4)}<circle cx="14" cy="-16" r="4.4" fill="#fff" ${pen(1.6)}/><circle cx="24" cy="-16" r="4.4" fill="#fff" ${pen(1.6)}/><circle cx="15" cy="-16" r="2" fill="#4a3a32"/><circle cx="25" cy="-16" r="2" fill="#4a3a32"/><path d="M15 ${worried ? 12 : 9} q4 ${worried ? -4 : 3} 8 0" stroke="#4a3a32" stroke-width="1.8" fill="none" stroke-linecap="round"/>${worried ? drops([[40, -18], [-6, -14]]) : ""}`);
+  const worm = (x, y, s) => at(x, y, s, `${[-40, -26, -12, 2, 16].map((a, i) => `<circle cx="${a}" cy="${i % 2 ? -3 : 2}" r="11.5" fill="#fffaf0" ${pen(2.4)}/>`).join("")}<circle cx="32" cy="-4" r="14" fill="#fffaf0" ${pen(2.4)}/><circle cx="29" cy="-6" r="2.2" fill="#4a3a32"/><circle cx="39" cy="-6" r="2.2" fill="#4a3a32"/><path d="M31 1 q3 3 6 0" stroke="#4a3a32" stroke-width="1.8" fill="none" stroke-linecap="round"/><ellipse cx="25" cy="0" rx="2.6" ry="1.7" fill="#f7a8a8"/>`);
+  // 桑葉: broad, with a toothed edge.
+  const mulberryLeaf = (x, y, s) => {
+    const edge = Array.from({ length: 41 }, (_, i) => {
+      const t = (i / 40) * 2 - 1;
+      const a = t * Math.PI;
+      const r = i % 2 ? 1 : 0.9;
+      return `${round(r * 30 * Math.sin(a) * (1 - 0.18 * Math.cos(a)))} ${round(6 + r * (-38 * Math.cos(a) + (Math.abs(t) > 0.86 ? -12 * (Math.abs(t) - 0.86) * 7 : 0)))}`;
+    });
+    return at(x, y, s, `${twice("M0 32 V54", "#7cc06a", 7, 3.4)}<path d="M${edge.join(" L")}Z" fill="#7cc06a" ${pen(2.4)}/><path d="M0 34 V-20 M0 24 L-18 8 M0 24 L18 8 M0 8 L-15 -8 M0 8 L15 -8" stroke="#4d9450" stroke-width="2.6" fill="none" stroke-linecap="round"/>`);
+  };
+  const mungs = (x, y, s) => at(x, y, s, `${[[-28, -8, 5], [-22, -15, 4], [-15, -22, 3], [-7, -28, 2]].map(([from, high, n]) => Array.from({ length: n + 1 }, (_, i) => `<ellipse cx="${round(from + (i * -2 * from) / n)}" cy="${high}" rx="6" ry="4.8" fill="#7fae4e" ${pen(1.5)} transform="rotate(${(i * 47) % 50 - 25} ${round(from + (i * -2 * from) / n)} ${high})"/><path d="M${round(from + (i * -2 * from) / n) - 2} ${high} h4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`).join("")).reverse().join("")}<path d="M-40 -6 H40 C38 20 24 30 0 30 C-24 30 -38 20 -40 -6Z" fill="#8fc3ea" ${pen(2.6)}/>`);
+  // How high the red stands: level 0 to 1.
+  const thermo = (x, y, s, level, inner) => at(x, y, s, `<path d="M-13 -48 a13 13 0 0 1 26 0 V24 a22 22 0 1 1 -26 0Z" fill="#fff" ${pen(3)}/>${[-44, -32, -20, -8, 4, 16].map((v) => `<path d="M6 ${v} h6" stroke="#9aa5b3" stroke-width="2.2"/>`).join("")}<circle cy="41" r="15" fill="${RED}"/>${inner || `<path d="M0 41 V${round(26 - level * 72)}" stroke="${RED}" stroke-width="8" stroke-linecap="round"/>`}`);
+  const beatOf = (x, y, s, n) => at(x, y, s, `<path d="M-46 0 ${n === 0 ? "H46" : Array.from({ length: n }, () => `h${round(46 / n - 8)} l4 -14 l8 28 l4 -14 h${round(46 / n - 8)}`).join(" ")}" stroke="#e8694a" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`);
+  const bloodDrop = (x, y, s) => at(x, y, s, `<path d="M0 -36 C16 -10 26 2 26 14 a26 26 0 0 1 -52 0 C-26 2 -16 -10 0 -36Z" fill="${RED}" ${pen(2.8)}/><path d="M-13 14 q1 10 10 12" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/>`);
+  // A child's bones on an X-ray picture, with a friendly face.
+  const xray = (x, y, s) => at(x, y, s, `<rect x="-44" y="-60" width="88" height="120" rx="9" fill="#33507a" ${pen(3)}/>${twice("M0 -16 V22 M-14 -8 H14 M-12 2 H12 M-10 12 H10 M-14 -8 L-24 12 M14 -8 L24 12 M-9 24 H9 M-8 26 V48 M8 26 V48", "#fff", 8, 5.5)}<circle cy="-36" r="16" fill="#fff" ${pen(2.4)}/><circle cx="-6" cy="-38" r="3.4" fill="#33507a"/><circle cx="6" cy="-38" r="3.4" fill="#33507a"/><path d="M-6 -28 q6 5 12 0" stroke="#33507a" stroke-width="2.6" fill="none" stroke-linecap="round"/>`);
+  const spoonOf = (x, y, s, kind, turn) => {
+    const [fill, dark] = { iron: ["#cfd6de", "#8f9aa8"], wood: ["#c98d5b", "#a06b3f"], plastic: ["#f7a1bd", "#e0708f"] }[kind];
+    return at(x, y, s, `${twice("M0 -4 V-50", fill, 13, 8)}<ellipse cy="20" rx="17" ry="25" fill="${fill}" ${pen(2.6)}/>${kind === "wood" ? `<path d="M-6 4 V36 M4 2 V38 M0 -8 V-44" stroke="${dark}" stroke-width="2.2" fill="none" stroke-linecap="round"/>` : `<ellipse cy="21" rx="11" ry="18" fill="${dark}" opacity=".45"/><path d="M-6 10 q2 -8 7 -9" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round"/>`}`, turn);
+  };
+  const soupOf = (x, y, s, inner) => at(x, y, s, `${inner || ""}<path d="M-78 0 H78 C74 38 44 54 0 54 C-44 54 -74 38 -78 0Z" fill="#f48f9b" ${pen(3)}/><path d="M-78 0 H78" ${pen(5)}/><path d="M-50 20 q12 9 25 0 t25 0 t25 0 t25 0" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round" opacity=".8"/>`);
+  const shirtOf = (x, y, s, black) => at(x, y, s, `<path d="M-14 -34 q14 12 28 0 L44 -18 L34 6 L24 0 V38 H-24 V0 L-34 6 L-44 -18Z" fill="${black ? "#3d3d46" : "#fff"}" ${pen(3)}/><path d="M-14 -34 q14 12 28 0" fill="none" ${pen(2.4)}/>${face(0, 10, 0.9).replace(/#4a3a32/g, black ? "#fff" : "#4a3a32")}`);
+  const sunRays = (x, y) => [-24, 0, 24].map((d) => `<path d="M${x + d} ${y} v22 m-6 -7 l6 8 l6 -8" stroke="${GOLD}" stroke-width="4.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`).join("");
+  const breeze = `<path d="M-14 -10 H6 a6 6 0 1 0 -6 -7 M-16 0 H14 a6 6 0 1 1 -6 7 M-14 10 H-2" stroke="#6bb3e0" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const heatOf = (x, y, s) => at(x, y, s, [-16, 0, 16].map((a) => `<path d="M${a} 12 q-7 -7 0 -13 t0 -13" stroke="#e8694a" stroke-width="4.4" fill="none" stroke-linecap="round"/>`).join(""));
+  const STRAW = (d, color) => `<path d="${d}" stroke="${LINE}" stroke-width="12" stroke-linecap="round" fill="none"/><path d="${d}" stroke="${color || "#fff"}" stroke-width="7.4" stroke-linecap="round" fill="none"/><path d="${d}" stroke="${color ? "#d94a3d" : "#5b9fe0"}" stroke-width="7.4" stroke-dasharray="6 7" fill="none"/>`;
+  const redStraw = (x, y, s) => glass(x, y, s) + at(x, y, s, STRAW("M34 -66 L-14 42", "#ee6055"));
+  const strawGlass = (x, y, s, broken, color) => glass(x, y, s, broken ? STRAW("M2 -10 L-20 42", color) : STRAW("M12 -14 L-14 42", color)) + at(x, y, s, broken ? STRAW("M24 -66 L10 -17", color) : STRAW("M34 -66 L12 -14", color));
+  // A glass with a band of oil on the water, or under it.
+  const oilGlass = (x, y, s, up) => at(x, y, s, `<path d="M-33 ${up ? -4 : -22} H33 L29 46 a6 6 0 0 1 -6 5 H-23 a6 6 0 0 1 -6 -5Z" fill="#a9d6f2"/>${up ? '<path d="M-35 -24 H35 L33.4 -3 H-33.4Z" fill="#f6c93f"/><path d="M-33 -3 H33" stroke="#d9a02e" stroke-width="2.4"/>' : '<path d="M-31 28 H31 L29 46 a6 6 0 0 1 -6 5 H-23 a6 6 0 0 1 -6 -5Z" fill="#f6c93f"/><path d="M-31 28 H31" stroke="#d9a02e" stroke-width="2.4"/>'}<path d="M-40 -50 L-30 46 a8 8 0 0 0 8 7 H22 a8 8 0 0 0 8 -7 L40 -50" fill="none" ${pen(3)}/>`);
+  // An open bottle upside down, its mouth at the bottom.
+  const oilBottle = (x, y, s, turn) => at(x, y, s, `<path d="M-8 46 V34 C-8 26 -20 24 -20 10 V-38 a7 7 0 0 1 7 -7 H13 a7 7 0 0 1 7 7 V10 C20 24 8 26 8 34 V46Z" fill="#f6c93f" ${pen(2.8)}/><path d="M-10 46 H10" ${pen(5)}/><rect x="-20" y="-26" width="40" height="24" fill="#fff6e6" ${pen(2)}/><path d="M0 -22 q-7 9 0 14 q7 -5 0 -14z" fill="#f0b429"/>`, turn);
+  const FLOOR = {
+    floor: (x, y, w) => `<rect x="${x - w / 2}" y="${y}" width="${w}" height="26" rx="4" fill="#e9b984" ${pen(2.4)}/><path d="M${x - w / 2 + 8} ${y + 8} H${x + w / 2 - 8}" stroke="#f8dcb8" stroke-width="5" stroke-linecap="round"/>`,
+    grass: (x, y, w) => `<rect x="${x - w / 2}" y="${y + 4}" width="${w}" height="22" rx="4" fill="#9fd48d" ${pen(2.4)}/>${Array.from({ length: Math.floor(w / 13) }, (_, i) => `<path d="M${round(x - w / 2 + 8 + i * 13)} ${y + 6} l-4 -14 M${round(x - w / 2 + 8 + i * 13)} ${y + 6} l5 -12" stroke="#5fae5b" stroke-width="3.4" stroke-linecap="round"/>`).join("")}`,
+    sand: (x, y, w) => `<path d="M${x - w / 2} ${y + 26} V${y + 4} q${w / 8} -10 ${w / 4} 0 t${w / 4} 0 t${w / 4} 0 t${w / 4} 0 V${y + 26}Z" fill="#edcf92" ${pen(2.4)}/>${Array.from({ length: Math.floor(w / 11) }, (_, i) => `<circle cx="${round(x - w / 2 + 8 + i * 11)}" cy="${y + 11 + (i * 7) % 11}" r="1.7" fill="#b98a3a"/>`).join("")}`,
+  };
+  const handCart = (x, y, s, load) => at(x, y, s, `${load || ""}${twice("M-46 -34 L-36 34 H40", "#5b9fe0", 10, 5.5)}<circle cx="-24" cy="46" r="10" fill="#59606e" ${pen(2.4)}/><circle cx="-24" cy="46" r="3.6" fill="#fff"/><circle cx="28" cy="46" r="10" fill="#59606e" ${pen(2.4)}/><circle cx="28" cy="46" r="3.6" fill="#fff"/>`);
+  const puffBag = (x, y, s, inner) => at(x, y, s, `<path d="M-7 -30 C-44 -22 -50 36 -26 44 Q0 50 26 44 C50 36 44 -22 7 -30Z" fill="#fff" fill-opacity=".7" ${pen(2.8)}/><path d="M-7 -30 L-15 -46 L0 -38 L15 -46 L7 -30Z" fill="#fff" ${pen(2.6)}/><path d="M-10 -31 H10" stroke="${RED}" stroke-width="6" stroke-linecap="round"/><path d="M-26 -2 q2 -10 10 -14 M20 34 q8 -4 9 -12" stroke="#d5dbe3" stroke-width="5" fill="none" stroke-linecap="round"/>${inner || ""}`);
+  // Air: a pale round puff with curls, a dashed edge because nobody can see it.
+  const airOf = (x, y, s) => at(x, y, s, '<path d="M-34 14 a17 17 0 0 1 0 -30 a24 24 0 0 1 38 -14 a21 21 0 0 1 32 18 a17 17 0 0 1 -6 32 q-32 9 -64 -6z" fill="#f1f9fe" stroke="#8fc9ee" stroke-width="3" stroke-dasharray="6 6" stroke-linecap="round"/><path d="M-20 -8 H4 a7 7 0 1 0 -7 -7 M-14 6 H16 a7 7 0 1 1 -7 7" stroke="#8fc9ee" stroke-width="4" fill="none" stroke-linecap="round"/>');
+  // A fish seen from the side; what is asked about is in red (mark: gills, tail, scales).
+  function fishOf(x, y, s, mark) {
+    const on = (name) => (mark === name ? RED : { tail: "#f6b26b", scales: "#e29a4e", gills: "#e29a4e" }[name]);
+    const tail = `<path d="M34 0 L62 -22 Q56 0 62 22Z" fill="${on("tail")}" ${pen(2.6)}/>`;
+    const scales = [[1, -14], [14, -12], [-3, 0], [10, 0], [22, -5], [5, 11]].map(([a, b]) => `<path d="M${a} ${b} q8 6 0 12" stroke="${on("scales")}" stroke-width="${mark === "scales" ? 5 : 2.6}" fill="none" stroke-linecap="round"/>`).join("");
+    const gills = `<path d="M-22 -17 q12 17 0 34" stroke="${on("gills")}" stroke-width="${mark === "gills" ? 6 : 3}" fill="none" stroke-linecap="round"/>${mark === "gills" ? `<path d="M-14 -13 q9 13 0 26" stroke="${RED}" stroke-width="6" fill="none" stroke-linecap="round"/>` : ""}`;
+    const body = `<path d="M-50 2 C-36 -32 14 -34 38 0 C14 34 -36 34 -50 2Z" fill="#f9c784" ${pen(2.8)}/><path d="M-10 -26 q14 -18 28 4z" fill="#f6b26b" ${pen(2.4)}/><circle cx="-35" cy="-6" r="4" fill="#4a3a32"/><path d="M-46 8 q5 3 9 0" stroke="#4a3a32" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+    const parts = { tail, scales, gills };
+    if (!mark) return at(x, y, s, tail + body + scales + gills);
+    return at(x, y, s, `<g opacity=".42">${tail}${body}${scales}${gills}</g>${parts[mark]}`);
+  }
+  const fatBlob = (x, y, s) => at(x, y, s, `<path d="M-32 14 C-42 -6 -26 -26 -6 -24 C6 -36 32 -24 30 -6 C44 4 34 26 16 24 C4 34 -24 32 -32 14Z" fill="#fff0b8" ${pen(2.8)}/><path d="M-18 -6 q4 -9 13 -10 M6 -14 q9 -2 13 5" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M-12 12 q10 6 22 0" stroke="#e6cf7a" stroke-width="3.6" fill="none" stroke-linecap="round"/>${[[-20, 38, 1], [24, 36, 0.8]].map(([a, b, k]) => at(a, b, k, `<path d="M0 -10 q-9 12 0 17 q9 -5 0 -17z" fill="#f6c93f" ${pen(1.8)}/>`)).join("")}`);
+  const scentOf = (x, y, s) => at(x, y, s, [-20, 0, 20].map((a) => `<path d="M${a} 12 q-7 -7 0 -13 t0 -13" stroke="#b79be0" stroke-width="4.6" fill="none" stroke-linecap="round"/>`).join(""));
+  const trailOf = (x1, x2, y) => `<path d="M${x1} ${y} H${x2}" stroke="#b79be0" stroke-width="7" stroke-dasharray="1 13" stroke-linecap="round"/>`;
+  // Papa has a tie, mama a bow and long eyelashes.
+  const seaDad = (x, y, w) => pic("seahorse", x, y, w) + pic("necktie", x - w * 0.02, y - w * 0.04, round(w * 0.34));
+  const seaMom = (x, y, w) => pic("seahorse", x, y, w) + pic("bow", x + w * 0.06, y - w * 0.42, round(w * 0.42));
+  const skyDay = "#cfeafb";
+  // A star seen from the ground.
+  const starOf = (x, y, s, fill) => at(x, y, s, `<path d="M0 -26 L7 -9 L26 -7 L12 5 L17 24 L0 14 L-17 24 L-12 5 L-26 -7 L-7 -9Z" fill="${fill || YELLOW}" ${pen(2.6)}/>${face(0, 2, 0.75)}`);
+  // Half in the light: the sun is on the left.
+  const earthHalf = (x, y, w) => `${pic("earth", x, y, w)}<path d="M${x} ${round(y - w * 0.405)} a${round(w * 0.405)} ${round(w * 0.405)} 0 0 1 0 ${round(w * 0.81)}Z" fill="#26314f" opacity=".62"/>`;
+  const turnRound = (x, y, r) => `<path d="M${x - r} ${y - 6} A${r} ${round(r * 0.36)} 0 1 0 ${x + r} ${y - 6}" stroke="${GOLD}" stroke-width="5.5" fill="none" stroke-linecap="round"/><path d="M${x + r - 10} ${y - 1} l10 -9 l7 12" stroke="${GOLD}" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const greySun = (x, y, s) => at(x, y, s, `${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<path d="M0 -34 V-44" stroke="#9aa1ad" stroke-width="6" stroke-linecap="round" transform="rotate(${a})"/>`).join("")}<circle r="27" fill="#b9bec8" ${pen(2.8)}/><path d="M-13 -2 q4 4 8 0 M5 -2 q4 4 8 0" stroke="#4a3a32" stroke-width="2.6" fill="none" stroke-linecap="round"/>`);
+  const COLORS = ["#ee6055", "#f6964b", "#f9d04b", "#7cc06a", "#5b9fe0", "#4a62b8", "#9b6fd0"];
+  const bowOf = (x, y, r, w, first) => COLORS.map((c, i) => `<path d="M${x - r + i * w} ${y} a${r - i * w} ${r - i * w} 0 0 1 ${2 * (r - i * w)} 0" stroke="${i === 0 && first ? first : c}" stroke-width="${w + 0.6}" fill="none"/>`);
+  // An eye with a brown ring and the black dot in the middle, k: how large the dot is.
+  const eyeOf = (x, y, s, k) => at(x, y, s, `<path d="M-60 0 Q0 -58 60 0 Q0 58 -60 0Z" fill="#fff" ${pen(3)}/><circle r="26" fill="#b5794a" ${pen(2.4)}/><circle r="${k}" fill="#1f1a18"/><circle cx="-8" cy="-9" r="4" fill="#fff"/>`);
+  const teaKettle = (x, y, s) => at(x, y, s, `<path d="M-20 -30 C-18 -58 22 -58 24 -30" fill="none" stroke="${LINE}" stroke-width="9" stroke-linecap="round"/><path d="M-20 -30 C-18 -58 22 -58 24 -30" fill="none" stroke="#59606e" stroke-width="4.6" stroke-linecap="round"/><path d="M34 14 L60 -20 L68 -14 L40 32Z" fill="#8fc3ea" ${pen(2.6)}/><path d="M-34 36 C-46 0 -28 -26 2 -26 C32 -26 50 0 38 36Z" fill="#8fc3ea" ${pen(3)}/><circle cx="2" cy="-31" r="5.4" fill="${RED}" ${pen(2.2)}/>${face(-2, 6, 1.1)}`);
+  const flameOf = (x, y, s) => at(x, y, s, [-22, 0, 22].map((a) => `<path d="M${a} 8 q-11 -9 0 -23 q11 14 0 23z" fill="#f6964b" stroke="#e8694a" stroke-width="2.2"/>`).join(""));
+  const mistOf = (x, y, s) => at(x, y, s, `<path d="M-24 18 a13 13 0 0 1 -2 -25 a18 18 0 0 1 30 -11 a16 16 0 0 1 25 13 a13 13 0 0 1 -2 24z" fill="#fff" stroke="#a9b8c6" stroke-width="2.6"/>`);
+  const tinyDrops = (x, y, s) => at(x, y, s, mistOf(0, 0, 1.3) + [[-24, 2], [-12, -12], [0, -2], [12, -14], [22, 2], [-14, 14], [4, 12], [18, 16], [-2, -20], [32, 14], [-32, 14]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="3.6" fill="#a9d6f2" stroke="#5aa9dc" stroke-width="1.4"/>`).join(""));
+  // A tray of ice in a cup; how high it stands against the line of the water.
+  const iceCup = (x, y, s, top, frozen) => at(x, y, s, `<path d="M-38 ${top} H38 L32 46 a6 6 0 0 1 -6 5 H-26 a6 6 0 0 1 -6 -5Z" fill="${frozen ? "#d9f0fd" : "#8fc9ee"}" stroke="${frozen ? "#8fc9ee" : "#5aa9dc"}" stroke-width="2.4"/>${frozen ? `<path d="M-22 ${top + 14} l12 -8 M4 ${top + 26} l14 -10 M-18 ${top + 38} l9 -6" stroke="#fff" stroke-width="5" stroke-linecap="round"/>` : ""}<path d="M-44 -54 L-33 46 a8 8 0 0 0 8 7 H25 a8 8 0 0 0 8 -7 L44 -54" fill="none" ${pen(3)}/><path d="M-52 -14 H-40 M40 -14 H52" stroke="${RED}" stroke-width="5" stroke-linecap="round"/>`);
+  const rawEgg = (x, y, s) => at(x, y, s, `<path d="M0 -26 C14 -26 21 -6 21 4 C21 17 12 23 0 23 C-12 23 -21 17 -21 4 C-21 -6 -14 -26 0 -26Z" fill="#fbe6cf" ${pen(2.6)}/>${face(0, 2, 0.8)}`);
+  const eggGlass = (x, y, s, up) => glass(x, y, s, rawEgg(0, up ? -14 : 28, 0.86));
+  const barMagnet = (x, y, w, h) => bar(x - w / 2, y, w, h) ;
+  const ring = (x, y) => `<circle cx="${x}" cy="${y}" r="23" fill="none" stroke="${GOLD}" stroke-width="5"/>`;
+  const clipBunch = (x, y, s) => at(x, y, s, clip(-6, 8, 0.72, 78) + clip(9, 10, 0.72, 100) + clip(1, 34, 0.72, 90));
+  const sharpRock = (x, y, s) => at(x, y, s, `<path d="M-30 20 L-34 -4 L-12 -10 L-6 -30 L16 -18 L34 -22 L30 6 L36 22Z" fill="#a9b1bd" ${pen(2.8)}/><path d="M-12 -10 L2 4 L-4 20 M16 -18 L10 -2 L2 4" stroke="#7f8a99" stroke-width="2.6" fill="none"/>`);
+  const midRock = (x, y, s) => at(x, y, s, `<path d="M-32 14 Q-34 -8 -16 -14 L6 -24 Q28 -22 31 0 L28 20 Q-8 26 -32 14Z" fill="#b1b7c2" ${pen(2.8)}/>`);
+  const roundRock = (x, y, s) => at(x, y, s, `<ellipse rx="31" ry="23" fill="#b9bec8" ${pen(2.8)}/><path d="M-16 -8 q7 -8 17 -8" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/>`);
+  const wavesOf = (x, y, w) => [0, 13, 26].map((d) => `<path d="M${x - w / 2} ${y + d} ${"q7 -9 14 0 t14 0 ".repeat(Math.floor(w / 28))}" stroke="#5aa9dc" stroke-width="4.4" fill="none" stroke-linecap="round"/>`).join("");
+  // Mung bean sprouts as they are bought: a white stalk, a small green-yellow head, a thin root.
+  const sproutsOf = (x, y, s) => at(x, y, s, [[-46, 10, -24], [-24, -4, -10], [0, 6, 3], [24, -4, 14], [47, 10, 26]].map(([a, b, t]) => at(a, b, 1, `<path d="M0 30 q-3 14 3 24" stroke="#c9a77c" stroke-width="3" fill="none" stroke-linecap="round"/>${twice("M0 32 Q8 4 0 -24", "#fffef6", 13, 8)}<path d="M-1 -24 C-16 -22 -20 -36 -10 -42 C-2 -44 2 -34 -1 -24Z M1 -24 C16 -22 20 -36 10 -42 C2 -44 -2 -34 1 -24Z" fill="#b9d469" ${pen(2.2)}/><path d="M9 -46 q9 1 9 9 q-8 1 -9 -9z" fill="#6f9c45" ${pen(1.6)}/>`, t)).join(""));
+  // An empty see-through bag, open at the top.
+  const flatBag = (x, y, s, turn) => at(x, y, s, `<path d="M-26 -14 C-30 -52 -12 -52 -13 -22 Q0 -14 13 -22 C12 -52 30 -52 26 -14 L30 38 Q0 45 -30 38Z" fill="#fff" fill-opacity=".8" ${pen(2.6)}/><path d="M-14 2 q4 12 -2 26 M12 0 q-5 12 3 24" stroke="#d5dbe3" stroke-width="4" fill="none" stroke-linecap="round"/>`, turn);
+
+  Object.assign(ART, {
+    pouch: {
+      guess: { kangaroo: () => pic("kangaroo", 0, 0, 104), elephant: () => pic("elephant", 0, 0, 102), giraffe: () => pic("giraffe", 0, 0, 104) },
+      reveal: () => pic("kangaroo", 104, 76, 142) + move("ex-show", arrow(176, 76, 204, 76), 0.6) + move("ex-pop", closeUp("kangaroo", 284, 75, 118, 0.52, 0.66, 2.7), 0.9),
+    },
+    snail: {
+      guess: { snail: () => pic("snail", 0, 0, 104), worm: () => pic("earthworm", 0, 0, 102), caterpillar: () => pic("caterpillar", 0, 0, 102) },
+      reveal: () => ground(118) + move("ex-slide", pic("snail", 96, 78, 124), 0, -60) + move("ex-show", arrow(172, 80, 202, 80), 1) + move("ex-pop", shellOnly(284, 88, 1.35) + bang(236, 34, 0.9), 1.3),
+    },
+    web: {
+      stage: () => boughOf(40, 340, 152) + webOf(187, 222, 62) + pic("fly", 208, 208, 38),
+      guess: { spider: () => pic("spider", 0, 0, 104), ant: () => pic("ant", 0, 0, 100), butterfly: () => pic("butterfly", 0, 0, 100) },
+      reveal: () => webOf(214, 76, 66) + pic("fly", 246, 88, 40) + move("ex-slide", pic("spider", 150, 74, 96), 0.4, -110),
+    },
+    hang: {
+      guess: { bat: () => pic("bat", 0, 0, 106), dog: () => pic("dog", 0, 0, 100), hen: () => pic("chicken", 0, 0, 98) },
+      reveal: () => night() + twinkle([[40, 30], [330, 40], [300, 120], [60, 116]]) + boughOf(60, 316, 18) + [[116, 0.8], [254, 0.8], [186, 1.1]].map(([a, s], i) => move("ex-pop", at(a, 22, s, `<path d="M-8 0 V26 M8 0 V26" stroke="#b79be0" stroke-width="5" stroke-linecap="round"/><path d="M0 98 C-34 96 -36 40 -14 20 H14 C36 40 34 96 0 98Z" fill="#8c6cc4" ${pen(2.6)}/><path d="M0 22 V74" stroke="${LINE}" stroke-width="2.4"/><circle cy="86" r="17" fill="#a98adb" ${pen(2.4)}/><path d="M-14 96 l-4 13 l12 -6z M14 96 l4 13 l-12 -6z" fill="#a98adb" ${pen(2)}/><path d="M-10 84 q4 4 7 0 M3 84 q4 4 7 0 M-3 78 q3 -3 6 0" stroke="#4a3a32" stroke-width="2" fill="none" stroke-linecap="round"/>`), 0.2 + i * 0.4)).join(""),
+    },
+    nofly: {
+      guess: { penguin: () => pic("penguin", 0, 0, 104), sparrow: () => pic("sparrow", 0, 0, 98), eagle: () => pic("eagle", 0, 0, 104) },
+      reveal: () => wash("#e3f3fd") + seaAt(44) + move("ex-slide", at(168, 90, 1, pic("penguin", 0, 0, 104), 78) + `<path d="M84 74 h-28 M88 92 h-34 M84 110 h-26" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`, 0.2, -140) + pic("fish", 304, 96, 64),
+    },
+    glow: {
+      guess: { firefly: () => night() + pic("firefly", 0, 0, 104), bee: () => night() + pic("bee", 0, 0, 98), ladybug: () => night() + pic("ladybug", 0, 0, 98) },
+      reveal: () => night() + ground(126, "#4d6a55") + twinkle([[40, 20], [150, 14], [330, 30]]) + pic("firefly", 118, 70, 120) + [[218, 56, 0], [262, 94, 0.3], [306, 60, 0.6], [240, 28, 0.8]].map(([a, b, t]) => move("ex-wave", `<circle cx="${a}" cy="${b}" r="15" fill="#f9f08a" opacity=".45"/><circle cx="${a}" cy="${b}" r="6.5" fill="#fff9b8"/>`, t)).join(""),
+    },
+    bigegg: {
+      guess: { ostrich: () => pic("ostrich", 0, 0, 106), hen: () => pic("chicken", 0, 0, 96), duck: () => pic("duck", 0, 0, 98) },
+      reveal: () => pic("ostrich", 86, 74, 134) + move("ex-pop", at(204, 78, 2.15, `<path d="M0 -28 C15 -28 22 -8 22 4 C22 18 12 25 0 25 C-12 25 -22 18 -22 4 C-22 -8 -15 -28 0 -28Z" fill="#fff4dc" ${pen(1.6)}/>${face(0, 2, 0.6)}`), 0.4) + move("ex-pop", pic("chicken", 310, 62, 74) + at(270, 116, 0.8, `<path d="M0 -28 C15 -28 22 -8 22 4 C22 18 12 25 0 25 C-12 25 -22 18 -22 4 C-22 -8 -15 -28 0 -28Z" fill="#fbe6cf" ${pen(3)}/>`), 1),
+    },
+    mimosa: {
+      stage: () => mimosa(214, 218, 1.12) + at(132, 212, 1, pic("finger", 0, 0, 92), 72),
+      guess: { fold: () => mimosa(0, 0, 1, true), bigger: () => mimosa(-38, 34, 0.32) + mimosa(14, 0, 0.92), red: () => mimosa(0, 0, 1, false, "#ee7f66") },
+      reveal: () => mimosa(90, 72, 1.05) + at(40, 70, 1, pic("finger", 0, 0, 46), 72) + move("ex-show", arrow(144, 72, 166, 72), 0.4) + move("ex-pop", mimosa(200, 72, 1.05, true), 0.7) + move("ex-show", pic("hourglass", 244, 44, 34) + arrow(232, 78, 256, 78), 1.8) + move("ex-pop", mimosa(310, 72, 1.05), 2.2),
+    },
+    holes: {
+      guess: { lotus: () => lotusCut(0, 0, 1.2), carrot: () => carrot(0, 0, 1.45, true), potato: () => potatoCut(0, 0, 1.2) },
+      reveal: () => wash("#e3f3fd") + `<rect x="-400" y="52" width="1200" height="40" fill="#8fc9ee"/>` + `<rect x="-400" y="84" width="1200" height="300" fill="#a9805c"/>` + twice("M96 112 V34", "#7cc06a", 9, 5) + pic("lotus", 98, 34, 74) + pic("lotus-root", 112, 116, 72) + move("ex-show", arrow(164, 80, 192, 80), 0.6) + move("ex-pop", lotusCut(262, 76, 1.6), 0.9),
+    },
+    sunflower: {
+      guess: { seed: () => FLOWER.seed(0, 0, 1), sprout: () => FLOWER.sprout(0, 0, 1), tall: () => FLOWER.tall(0, 0, 1), flower: () => FLOWER.flower(0, 0, 1) },
+      reveal: () => `<rect x="-400" y="106" width="1200" height="300" fill="#d9b48c"/>` + move("ex-pop", FLOWER.seed(56, 118, 0.62), 0) + move("ex-show", arrow(84, 74, 102, 74), 0.4) + move("ex-rise", at(138, 72, 1, FLOWER.sprout(0, 0, 1).replace(soilBed, "")), 0.6) + move("ex-show", arrow(164, 74, 182, 74), 1.2) + move("ex-rise", at(224, 72, 1, FLOWER.tall(0, 0, 1).replace(soilBed, "")), 1.4) + move("ex-show", arrow(262, 74, 280, 74), 2) + move("ex-pop", pic("sunflower", 318, 60, 104), 2.2),
+    },
+    chick: {
+      guess: { egg: () => HATCH.egg(0, 0, 1), crack: () => HATCH.crack(0, 0, 1), chick: () => HATCH.chick(0, 0, 1), rooster: () => HATCH.rooster(0, 0, 1) },
+      reveal: () => ["egg", "crack", "chick", "rooster"].map((name, i) => move("ex-pop", HATCH[name](58 + i * 87, 74, 0.86), i * 0.7) + (i ? move("ex-show", arrow(58 + i * 87 - 52, 76, 58 + i * 87 - 38, 76, 4), i * 0.7 - 0.2) : "")).join(""),
+    },
+    rain: {
+      stage: () => wash("#e9eef4") + ground(262) + question(142, 144, 90, 50) + drops([[60, 172], [92, 204], [112, 164], [136, 214], [178, 208], [204, 216], [250, 208], [276, 170], [306, 206], [326, 168]]) + pic("umbrella", 186, 238, 72),
+      guess: { cloud: () => cloudOf(0, 2, 0.8, true), sun: () => pic("sun", 0, 0, 100), moon: () => pic("moon", 0, 0, 96) },
+      reveal: () => wash("#d5dae5") + cloudOf(187, 52, 1.12, true) + move("ex-show", drops([[152, 58], [170, 66], [206, 66], [224, 58]]), 0.2) + move("ex-slide", drops([[126, 108], [152, 122], [176, 106], [200, 124], [224, 108], [248, 122]]), 0.9, 0, -34) + pic("umbrella", 62, 100, 84),
+    },
+    feather: {
+      stage: () => `<path d="M60 184 H314" stroke="${GOLD}" stroke-width="4" stroke-dasharray="8 8" stroke-linecap="round"/>` + pic("ball", 120, 180, 66) + pic("feather", 254, 180, 72) + arrow(120, 220, 120, 246, 6) + arrow(254, 220, 254, 246, 6) + ground(270, "#e0b98a"),
+      guess: { ball: () => pic("ball", 0, 0, 96), feather: () => pic("feather", 0, 0, 104) },
+      reveal: () => ground(126, "#e0b98a") + move("ex-slide", pic("ball", 112, 98, 62), 0.2, 0, -86) + `<path d="M262 8 q26 12 0 24 q-26 10 -4 22" stroke="#8fc9ee" stroke-width="4" stroke-dasharray="3 9" fill="none" stroke-linecap="round"/>` + move("ex-bob", pic("feather", 262, 66, 64), 0) + `<path d="M232 104 q30 16 60 0 M242 116 q20 9 40 0" stroke="#8fc9ee" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+    },
+    lens: {
+      stage: () => ground(262) + pic("ant", 118, 240, 40) + lensOf(222, 204, 0.98) + arrow(178, 222, 148, 234, 5),
+      guess: { bigger: () => lensOf(-7, -8, 1, pic("ant", 0, 0, 62)), smaller: () => lensOf(-7, -8, 1, pic("ant", 0, 2, 15)), gone: () => lensOf(-7, -8, 1) },
+      reveal: () => pic("ant", 62, 88, 34) + move("ex-show", arrow(88, 84, 112, 84), 0.3) + move("ex-pop", lensOf(172, 70, 1.3, pic("ant", 0, 0, 64)), 0.6) + move("ex-pop", pic("sun", 306, 66, 74) + no(306, 66, 40), 1.8),
+    },
+    pink: {
+      stage: () => paint(76, 214, RED, 32) + plus(136, 214) + paint(188, 214, "#fff", 32) + same(250, 214, 0.9) + ask(306, 214, 2.4),
+      guess: { pink: () => paint(-3, 0, "#f9a9bd", 34), green: () => paint(-3, 0, "#7cc06a", 34), black: () => paint(-3, 0, "#3d3d46", 34) },
+      reveal: () => paint(72, 76, RED, 30) + move("ex-show", plus(130, 76), 0.3) + move("ex-pop", paint(180, 76, "#fff", 30), 0.5) + move("ex-show", arrow(232, 76, 258, 76), 1) + move("ex-pop", paint(304, 76, "#f9a9bd", 34), 1.4),
+    },
+    sail: {
+      stage: () => wash("#e3f3fd") + seaAt(256) + pic("sailboat", 214, 206, 112) + arrow(282, 226, 318, 226, 6) + question(46, 172, 78, 64),
+      guess: { wind: () => windOf(-1, 0, 0.92), moon: () => pic("moon", 0, 0, 98), rain: () => pic("rain", 0, 0, 100) },
+      reveal: () => wash("#e3f3fd") + seaAt(116) + move("ex-gust", windOf(92, 62, 1.1), 0) + move("ex-slide", pic("sailboat", 254, 66, 122), 0.3, -90),
+    },
+    hermit: {
+      stage: () => ground(256, "#f3dfb4") + hermit(180, 222, 1.7, 0.36, true) + ["M112 178 l-9 -7", "M124 166 l-5 -10", "M252 172 l8 -8"].map((d) => `<path d="${d}" stroke="#e8694a" stroke-width="4" stroke-linecap="round"/>`).join(""),
+      guess: { big: () => hermit(6, 16, 0.84, 1.08), small: () => hermit(-2, 8, 1.02, 0.26), none: () => hermit(-2, 8, 1.02, 0) },
+      reveal: () => ground(120, "#f3dfb4") + at(66, 104, 0.62, `<path d="M26 18 C34 -8 14 -30 -10 -26 C-32 -22 -40 2 -28 14 C-18 26 10 26 26 18Z" fill="#e8a765" ${pen(3)}/>`) + move("ex-show", arrow(102, 92, 130, 92), 0.4) + move("ex-slide", hermit(226, 94, 1.5, 1.15), 0.6, 0, -8) + heart(320, 40, 1.3),
+    },
+    silkworm: {
+      stage: () => worm(182, 214, 1.7) + ask(304, 178, 1.7),
+      guess: { mulberry: () => mulberryLeaf(0, -4, 1.05), grass: () => pic("grass", 0, 0, 102), carrot: () => pic("carrot", 0, 0, 98) },
+      reveal: () => mulberryLeaf(84, 78, 1.22) + move("ex-slide", worm(98, 60, 0.9), 0.2, 70) + move("ex-show", arrow(168, 78, 196, 78), 1.2) + move("ex-pop", pic("cocoon", 276, 76, 128), 1.5),
+    },
+    noteeth: {
+      guess: { hen: () => pic("chicken", 0, 0, 100), shark: () => pic("shark", 0, 0, 108), crocodile: () => pic("crocodile", 0, 0, 108) },
+      reveal: () => ground(122) + pic("chicken", 112, 74, 120) + [[44, 128], [58, 134], [34, 136]].map(([a, b]) => `<ellipse cx="${a}" cy="${b}" rx="5" ry="3.6" fill="#f6c453" ${pen(1.6)}/>`).join("") + move("ex-pop", pic("tooth", 268, 70, 96) + no(268, 70, 50), 0.6),
+    },
+    sprouts: {
+      stage: () => sproutsOf(187, 214, 1.18),
+      guess: { mung: () => mungs(0, 6, 1.08), rice: () => bowlOf("rice", 0, 4, 1.05), melon: () => pic("watermelon", 0, 0, 102) },
+      reveal: () => mungs(70, 82, 0.95) + drops([[46, 26], [70, 18], [94, 28]]) + move("ex-show", arrow(122, 80, 142, 80), 0.4) + move("ex-pop", darkBox(192, 84, 0.86, at(0, 16, 0.8, beans(0, 0, 0.9, false, false))), 0.7) + move("ex-show", arrow(250, 80, 268, 80), 1.5) + move("ex-pop", sproutsOf(312, 78, 0.5), 1.8),
+    },
+    biggest: {
+      guess: { sun: () => pic("sun", 0, 0, 100), earth: () => pic("earth", 0, 0, 100), moon: () => moonOf("full", 0, 0, 34) },
+      reveal: () => wash("#2c3557") + twinkle([[210, 20], [250, 130], [330, 26], [300, 118], [200, 80]]) + move("ex-bigger", `<circle cx="70" cy="75" r="112" fill="#f9d04b" stroke="#f0a04b" stroke-width="5"/>${face(84, 72, 2.6)}`, 0) + move("ex-pop", pic("earth", 256, 74, 26), 1.4) + move("ex-pop", `<circle cx="292" cy="74" r="3.6" fill="#f3ecc8"/>`, 1.8) + `<path d="M256 106 V94 M292 106 V86" stroke="${GOLD}" stroke-width="4" stroke-linecap="round"/>`,
+    },
+    thermo: {
+      stage: () => thermo(118, 208, 0.98, 0.2) + arrow(164, 214, 204, 214, 6) + thermo(254, 208, 0.98, 0.9) + arrow(296, 236, 296, 186, 6),
+      guess: { hot: () => pic("sun", -36, -20, 70) + child("me", 30, -4, 1.02, { mood: "hurt" }) + drops([[8, -20], [54, -18], [57, 2]]), cold: () => pic("snowflake", -36, -20, 64) + child("me", 30, -4, 1.02, { mood: "worry", l: [10, 30], r: [-10, 30] }) + pic("snowflake", 58, -40, 30) },
+      reveal: () => pic("sun", 86, 70, 104) + sunRays(162, 58) + thermo(238, 72, 0.98, 0, `<path d="M0 41 V20" stroke="${RED}" stroke-width="8" stroke-linecap="round"/>${move("ex-rise", `<path d="M0 41 V-40" stroke="${RED}" stroke-width="8" stroke-linecap="round"/>`, 0.5)}`) + move("ex-show", arrow(286, 104, 286, 44, 6), 1.2),
+    },
+    pulse: {
+      stage: () => pic("running-fast", 126, 214, 128) + pic("heart", 262, 210, 88) + ask(320, 176, 1.7),
+      guess: { fast: () => pic("heart", 0, -26, 66) + beatOf(0, 36, 1, 4) + arrow(-40, 54, 40, 54, 4), slow: () => pic("heart", 0, -26, 66) + beatOf(0, 26, 1, 1) + pic("opp-slow", 0, 48, 34), same: () => pic("heart", 0, -26, 66) + beatOf(0, 26, 1, 2) + same(0, 50, 0.8) },
+      reveal: () => pic("running-fast", 96, 76, 130) + move("ex-bob", pic("heart", 232, 56, 92), 0) + move("ex-show", beatOf(232, 122, 1.5, 5), 0.4) + [[176, 40], [292, 40]].map(([a, b], i) => move("ex-wave", `<path d="M${a} ${b} q${i ? 11 : -11} 16 0 32" stroke="#e8694a" stroke-width="5" fill="none" stroke-linecap="round"/>`, i * 0.2)).join(""),
+    },
+    bones: {
+      stage: () => child("me", 187, 182, 1.4, { mood: "smile", l: [-26, 24], r: [26, 24] }) + ask(90, 210, 2) + ask(284, 210, 2),
+      guess: { bone: () => pic("bone", 0, 0, 104), blood: () => bloodDrop(0, 0, 1.15), heart: () => pic("heart", 0, 0, 98) },
+      reveal: () => child("me", 108, 52, 1.36, { mood: "happy", l: [-24, 22], r: [24, 22] }) + move("ex-show", arrow(168, 76, 200, 76), 0.4) + move("ex-pop", xray(268, 75, 1.12), 0.7),
+    },
+    spoon: {
+      stage: () => soupOf(187, 230, 1, spoonOf(-44, -6, 0.86, "iron", -14) + spoonOf(0, -10, 0.86, "wood") + spoonOf(44, -6, 0.86, "plastic", 14)) + heatOf(84, 196, 0.9) + heatOf(292, 196, 0.9),
+      guess: { iron: () => spoonOf(0, 4, 1.08, "iron"), wood: () => spoonOf(0, 4, 1.08, "wood"), plastic: () => spoonOf(0, 4, 1.08, "plastic") },
+      reveal: () => soupOf(187, 88, 1, spoonOf(-46, -6, 0.9, "iron", -16) + spoonOf(4, -12, 0.9, "wood", 0) + spoonOf(50, -6, 0.9, "plastic", 16)) + move("ex-steam", heatOf(98, 38, 1.1), 0.2),
+    },
+    shirt: {
+      guess: { black: () => pic("sun", 0, -78, 84) + sunRays(0, -30) + shirtOf(0, 52, 1.3, true), white: () => pic("sun", 0, -78, 84) + sunRays(0, -30) + shirtOf(0, 52, 1.3) },
+      reveal: () => sunRays(106, 10) + shirtOf(106, 94, 1.1, true) + move("ex-show", heatOf(48, 66, 0.9) + heatOf(166, 66, 0.9), 0.6) + sunRays(270, 10) + shirtOf(270, 94, 1.1) + move("ex-show", arrow(226, 60, 200, 34, 4) + arrow(314, 60, 340, 34, 4), 0.9),
+    },
+    bent: {
+      stage: () => glass(206, 222, 1.12) + at(96, 206, 1, STRAW("M28 -48 L-20 44")) + arrow(132, 190, 160, 190, 5),
+      guess: { broken: () => strawGlass(0, 12, 0.98, true), star: () => glass(0, 12, 0.98, starOf(0, 14, 0.8, "#5b9fe0")), red: () => redStraw(0, 12, 0.98) },
+      reveal: () => strawGlass(116, 90, 1.02, true) + move("ex-show", arrow(174, 78, 204, 78), 0.8) + move("ex-pop", at(262, 78, 1, STRAW("M32 -56 L-22 54")), 1.1),
+    },
+    oil: {
+      stage: () => '<path d="M210 190 Q219 200 219 222" stroke="#f0b429" stroke-width="7" fill="none" stroke-linecap="round"/>' + glass(219, 236, 0.86) + oilBottle(172, 170, 0.8, -62),
+      guess: { up: () => oilGlass(0, 0, 1, true), down: () => oilGlass(0, 0, 1, false) },
+      reveal: () => oilGlass(187, 78, 1.18, true) + move("ex-show", arrow(120, 88, 120, 58, 5) + arrow(254, 88, 254, 58, 5), 0.5),
+    },
+    floor: {
+      stage: () => child("me", 76, 186, 1.2, { mood: "smile", l: [36, 30], r: [40, 36] }) + pic("car", 178, 214, 110) + arrow(246, 222, 300, 222, 7) + `<path d="M40 262 H334" stroke="#d9c7ad" stroke-width="6" stroke-linecap="round"/>`,
+      guess: { floor: () => pic("car", 0, -8, 72) + FLOOR.floor(0, 20, 96), grass: () => pic("car", 0, -8, 72) + FLOOR.grass(0, 20, 96), sand: () => pic("car", 0, 0, 72) + FLOOR.sand(0, 14, 96) },
+      reveal: () => [["floor", 24, 300], ["grass", 70, 152], ["sand", 116, 96]].map(([kind, y, end], i) => at(0, y - 4, 1, `<g transform="translate(0,10) scale(1,0.62)">${FLOOR[kind](187, 0, 330)}</g>`) + move("ex-slide", pic("car", end, y - 7, 46), 0.2, -(end - 50))).join(""),
+    },
+    cart: {
+      stage: () => pic("cardboard-box", 156, 216, 126) + child("me", 270, 194, 1.24, { mood: "worry", l: [-16, 8], r: [16, 8] }) + drops([[244, 180], [298, 180]]),
+      guess: {
+        cart: () => handCart(16, -2, 0.82, pic("cardboard-box", 6, 4, 66)) + child("me", -34, -10, 0.86, { mood: "smile", l: [18, 18], r: [20, 24] }),
+        carry: () => child("me", 0, -20, 1, { mood: "hurt" }) + pic("cardboard-box", 0, 20, 62) + twice("M-24 10 L-22 30 M24 10 L22 30", SKIN, 8, 4.6) + drops([[-30, -28], [30, -28]]),
+        drag: () => pic("cardboard-box", -22, 24, 62) + child("me", 28, -12, 0.92, { mood: "hurt", l: [-24, 30], r: [-20, 36], tilt: 14 }) + `<path d="M-50 58 H20" stroke="#b98a62" stroke-width="4" stroke-dasharray="7 6" stroke-linecap="round"/>`,
+      },
+      reveal: () => ground(134, "#e0b98a") + move("ex-slide", handCart(206, 76, 1.18, pic("cardboard-box", 4, 0, 74)) + child("me", 118, 56, 1.18, { mood: "happy", l: [22, 22], r: [26, 26] }), 0.2, -90) + move("ex-show", arrow(276, 84, 316, 84, 6), 1.2),
+    },
+    bagair: {
+      stage: () => child("me", 92, 188, 1.3, { mood: "smile", r: [30, 2], l: [-22, 34] }) + flatBag(152, 190, 0.86, 74) + `<path d="M112 152 q30 -16 62 -2" stroke="#8fc9ee" stroke-width="5" fill="none" stroke-linecap="round"/>` + arrow(196, 214, 222, 214) + puffBag(284, 216, 1.1, ask(0, 12, 1.7)),
+      guess: { air: () => airOf(0, 2, 1.12), water: () => pic("water", 0, 0, 98), sand: () => pic("sand", 0, 0, 104) },
+      reveal: () => flatBag(90, 80, 1.2) + move("ex-show", arrow(142, 80, 172, 80), 0.2) + move("ex-bigger", puffBag(254, 80, 1.24, at(0, 10, 0.62, airOf(0, 0, 1))), 0.5) + move("ex-show", arrow(196, 84, 180, 84, 4) + arrow(312, 84, 328, 84, 4), 1.9),
+    },
+    cactus: {
+      stage: () => pic("cactus", 126, 214, 136) + arrow(188, 210, 214, 210) + `<svg x="222" y="158" width="112" height="112" viewBox="-56 -56 112 112"><rect x="-56" y="-56" width="112" height="112" fill="#8fce7c"/>${[[-26, -18], [20, -14], [-4, 18], [-34, 42], [32, 40]].map(([a, b]) => `${[-52, -18, 18, 52].map((t) => `<path d="M-3 0 L0 -30 L3 0Z" fill="#fff6d8" stroke="#8b6246" stroke-width="1.8" stroke-linejoin="round" transform="translate(${a},${b}) rotate(${t})"/>`).join("")}<circle cx="${a}" cy="${b}" r="5" fill="#c98d5b"/>`).join("")}</svg><rect x="222" y="158" width="112" height="112" rx="10" fill="none" stroke="${GOLD}" stroke-width="4"/>`,
+      guess: { guard: () => pic("shield", 0, 0, 98), hear: () => pic("ear", 0, 0, 98), smell: () => pic("nose", 0, 0, 98) },
+      reveal: () => ground(118, "#f3dfb4") + pic("cactus", 104, 74, 126) + move("ex-pop", bang(176, 60, 1.3), 0.7) + move("ex-slide", pic("rabbit", 268, 84, 92) + dash(318, 90, -1, 0.9), 0.9, -50),
+    },
+    gills: {
+      stage: () => wash("#dff1fb") + fishOf(182, 214, 1.7) + [[74, 190, 5], [62, 168, 7], [80, 158, 4]].map(([a, b, r]) => `<circle cx="${a}" cy="${b}" r="${r}" fill="#fff" stroke="#6bb3e0" stroke-width="2.4"/>`).join(""),
+      guess: { gills: () => fishOf(-3, 0, 0.8, "gills"), tail: () => fishOf(-3, 0, 0.8, "tail"), scales: () => fishOf(-3, 0, 0.8, "scales") },
+      reveal: () => wash("#dff1fb") + fishOf(192, 76, 1.75) + at(192, 76, 1.75, `<path d="M-22 -17 q12 17 0 34 M-14 -13 q9 13 0 26" stroke="${RED}" stroke-width="6" fill="none" stroke-linecap="round"/>`) + move("ex-show", arrow(34, 82, 88, 82, 6), 0.3) + move("ex-show", `<path d="M160 112 q14 24 44 26" stroke="#5b9fe0" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M194 128 l12 10 l-13 8" stroke="#5b9fe0" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`, 1),
+    },
+    camel: {
+      stage: () => ground(256, "#f3dfb4") + pic("camel", 187, 212, 138) + ask(268, 176, 1.5) + arrow(252, 188, 232, 196, 5),
+      guess: { fat: () => fatBlob(0, 0, 1.16), water: () => pic("water", 0, 0, 98), sand: () => pic("sand", 0, 0, 102) },
+      reveal: () => ground(122, "#f3dfb4") + pic("camel", 108, 74, 134) + move("ex-show", arrow(168, 44, 200, 52), 0.4) + move("ex-pop", fatBlob(248, 62, 1.15), 0.7) + move("ex-pop", pic("water", 324, 78, 52) + no(324, 78, 28), 1.5),
+    },
+    ants: {
+      stage: () => ground(244, "#ecd9b8") + [70, 150, 230, 310].map((a) => pic("ant", a, 220, 68)).join("") + arrow(168, 168, 126, 168, 5),
+      guess: { smell: () => `<rect x="-300" y="22" width="600" height="300" fill="#ecd9b8"/>` + trailOf(-42, 44, 40) + scentOf(12, 2, 1.1) + pic("ant", -26, 18, 44), shadow: () => `<rect x="-300" y="22" width="600" height="300" fill="#d6ecc6"/>` + `<ellipse cx="6" cy="40" rx="44" ry="13" fill="#4c5c46" opacity=".9"/>` + pic("ant", 0, 0, 56) + arrow(-34, 6, -22, 26, 5), cloud: () => `<rect x="-300" y="-300" width="600" height="600" fill="${skyDay}"/>` + cloudOf(0, 0, 0.8) },
+      reveal: () => ground(112, "#ecd9b8") + trailOf(30, 346, 122) + move("ex-wave", scentOf(170, 34, 0.9) + scentOf(262, 34, 0.9), 0.2) + [70, 166, 262].map((a, i) => move("ex-slide", pic("ant", a + 4, 88, 72), 0.1 * i, 70)).join(""),
+    },
+    seahorse: {
+      stage: () => wash("#dff1fb") + pic("seahorse", 187, 212, 134) + `<circle cx="180" cy="226" r="20" fill="#fff" ${pen(2)}/>` + ask(180, 227, 1.4) + [[70, 186, 36], [102, 244, 32], [280, 180, 34], [322, 218, 36], [268, 250, 32]].map(([a, b, w]) => pic("seahorse", a, b, w)).join(""),
+      guess: { dad: () => seaDad(0, 4, 112), mom: () => seaMom(0, 10, 104) },
+      reveal: () => wash("#dff1fb") + pic("seahorse", 118, 76, 138) + `<ellipse cx="110" cy="90" rx="21" ry="24" fill="#fbd3a4" ${pen(2.6)}/><path d="M97 80 q13 9 26 0" fill="none" ${pen(2.4)}/>` + pic("necktie", 114, 56, 34) + [[200, 96, 34], [240, 50, 36], [276, 102, 34], [316, 58, 36]].map(([a, b, w], i) => move("ex-slide", pic("seahorse", a, b, w), 0.3 + i * 0.35, 110 - a, 86 - b)).join(""),
+    },
+    snake: {
+      stage: () => pic("snake", 104, 216, 124) + arrow(170, 212, 198, 212) + closeUp("snake", 272, 214, 122, 0.5, 0.4, 2.1),
+      guess: { smell: () => pic("nose", -8, 8, 88) + scentOf(26, -44, 0.9), funny: () => pic("tongue", 0, 0, 98), drink: () => glass(0, 4, 1) },
+      reveal: () => pic("flower", 62, 88, 84) + move("ex-wave", scentOf(62, 26, 0.9), 0) + [[104, 62], [126, 76], [148, 62], [170, 76]].map(([a, b], i) => move("ex-show", `<circle cx="${a}" cy="${b}" r="5" fill="#b79be0"/>`, 0.3 + i * 0.25)).join("") + move("ex-pop", closeUp("snake", 262, 75, 126, 0.5, 0.4, 2.1), 0.2),
+    },
+    mushroom: {
+      guess: { shiitake: () => pic("shiitake", 0, 0, 104), grass: () => pic("grass", 0, 0, 104), sunflower: () => pic("sunflower", 0, 0, 104) },
+      reveal: () => pic("sun", 70, 34, 56) + sunRays(112, 34) + pic("grass", 78, 104, 78) + pic("sunflower", 146, 98, 84) + `<path d="M196 16 V138" stroke="#d9c7ad" stroke-width="4" stroke-dasharray="7 8" stroke-linecap="round"/>` + move("ex-pop", at(278, 118, 1, `<rect x="-58" y="-12" width="116" height="26" rx="12" fill="#c98d5b" ${pen(2.6)}/><path d="M-36 0 h26 M6 4 h30" stroke="#a06b3f" stroke-width="2.6" stroke-linecap="round"/>`) + pic("shiitake", 278, 68, 96), 0.4),
+    },
+    daystar: {
+      stage: () => wash(skyDay) + ground(258) + pic("sun", 92, 190, 90) + pic("house", 292, 240, 62) + `<g opacity=".95">${ask(206, 186, 2)}</g>`,
+      guess: { bright: () => `<rect x="-300" y="-300" width="600" height="600" fill="#e6f6ff"/>` + [0, 30, 60, 90, 120, 150].map((a) => `<path d="M-70 0 H70" stroke="#ffe9a0" stroke-width="7" stroke-linecap="round" transform="rotate(${a})"/>`).join("") + pic("sun", 0, 0, 84), home: () => pic("house", 0, 24, 76) + starOf(0, -36, 0.72) + arrow(34, -40, 34, -12, 4), off: () => at(0, 2, 1.55, `<path d="M0 -26 L7 -9 L26 -7 L12 5 L17 24 L0 14 L-17 24 L-12 5 L-26 -7 L-7 -9Z" fill="#8a91a0" ${pen(2.4)}/>${face(0, 2, 0.6)}`) },
+      reveal: () => wash(skyDay) + ground(126) + pic("sun", 72, 54, 90) + [[160, 36], [206, 82], [252, 34], [300, 78], [334, 28]].map(([a, b], i) => move("ex-show", `<g opacity=".6">${at(a, b, 0.52, '<path d="M0 -26 L7 -9 L26 -7 L12 5 L17 24 L0 14 L-17 24 L-12 5 L-26 -7 L-7 -9Z" fill="#fffbe6" stroke="#8fb9d6" stroke-width="4" stroke-dasharray="7 6" stroke-linejoin="round"/>')}</g>`, 0.6 + i * 0.25)).join(""),
+    },
+    spin: {
+      stage: () => `<rect x="-400" y="-100" width="587" height="700" fill="${skyDay}"/><rect x="187" y="-100" width="600" height="700" fill="${NIGHT}"/>` + ground(256, "#9fbf8d") + pic("sun", 96, 200, 88) + pic("moon", 276, 200, 80) + twinkle([[224, 172], [330, 178], [318, 236]]),
+      guess: { earth: () => pic("earth", 0, -8, 88) + turnRound(-2, 4, 43), off: () => greySun(0, 0, 1.05), cloud: () => pic("sun", -14, -14, 84) + cloudOf(7, 16, 0.76) },
+      reveal: () => wash("#2c3557") + twinkle([[120, 20], [330, 24], [320, 126], [140, 130]]) + pic("sun", 64, 74, 100) + sunRays(0, 0).replace(/^/, '<g transform="translate(136,75) rotate(-90)">') + "</g>" + earthHalf(248, 74, 122) + move("ex-show", turnRound(248, 88, 72), 0.5),
+    },
+    moonlight: {
+      stage: () => night() + twinkle([[60, 170], [110, 250], [300, 168], [330, 236], [270, 262]]) + `<circle cx="187" cy="212" r="60" fill="#fff3b8" opacity=".16"/>` + moonOf("full", 187, 212, 44),
+      guess: { sun: () => pic("sun", 0, 0, 102), lamp: () => pic("street-lamp", 0, 0, 102), cloud: () => `<rect x="-300" y="-300" width="600" height="600" fill="${skyDay}"/>` + cloudOf(0, 0, 0.8) },
+      reveal: () => night() + twinkle([[150, 20], [230, 130], [336, 30]]) + pic("sun", 66, 62, 104) + move("ex-show", arrow(124, 56, 214, 46, 7), 0.4) + move("ex-pop", moonOf("full", 262, 48, 32), 0.9) + move("ex-show", arrow(238, 82, 204, 108, 6), 1.4) + pic("boy", 172, 112, 66),
+    },
+    bowtop: {
+      stage: () => wash("#e3f3fd") + bowOf(187, 284, 122, 11, "#d5dbe3").join("") + `<path d="M59.5 284 a127.5 127.5 0 0 1 255 0" stroke="#8f99a8" stroke-width="2.6" stroke-dasharray="7 6" fill="none"/>` + ask(64, 172, 1.8) + arrow(82, 180, 98, 192, 5),
+      guess: { red: () => paint(-3, 0, COLORS[0], 34), purple: () => paint(-3, 0, COLORS[6], 34), green: () => paint(-3, 0, COLORS[3], 34) },
+      reveal: () => wash("#e3f3fd") + bowOf(187, 146, 128, 11.5).map((band, i) => move("ex-show", band, 0.2 + i * 0.35)).join("") + move("ex-pop", arrow(54, 34, 84, 56, 6), 0.4),
+    },
+    pupil: {
+      stage: () => `<rect x="-400" y="-100" width="587" height="700" fill="#59628a"/>` + pic("opp-dark", 56, 172, 52) + eyeOf(102, 226, 1.08, 20) + pic("opp-bright", 228, 172, 52) + arrow(172, 172, 200, 172, 5) + eyeOf(274, 226, 1.08, 0.01) + `<circle cx="274" cy="226" r="19" fill="#fff"/>` + ask(274, 226, 1.4),
+      guess: { small: () => eyeOf(0, 0, 1.2, 7), big: () => eyeOf(0, 0, 1.2, 20) },
+      reveal: () => `<rect x="-400" y="-100" width="587" height="700" fill="#59628a"/>` + pic("opp-dark", 58, 34, 50) + pic("opp-bright", 230, 34, 50) + eyeOf(102, 88, 1.08, 20) + eyeOf(274, 88, 1.08, 7) + move("ex-show", arrow(170, 34, 200, 34, 5), 0.4),
+    },
+    steam: {
+      stage: () => teaKettle(150, 220, 1.12) + flameOf(152, 276, 1) + mistOf(262, 176, 1.15) + ask(262, 174, 1.4),
+      guess: { drops: () => tinyDrops(-1, 0, 1.12), smoke: () => smoke(-1, 2, 0.98), flour: () => pic("flour", 0, 0, 102) },
+      reveal: () => teaKettle(100, 82, 1.12) + flameOf(102, 138, 0.9) + move("ex-show", mistOf(216, 40, 1.2), 0.2) + move("ex-show", arrow(250, 48, 270, 56, 4), 0.8) + move("ex-pop", lensOf(312, 72, 0.98, tinyDrops(-1, 0, 0.74)), 1) + move("ex-pop", pic("hand", 228, 104, 44) + no(228, 104, 27), 1.8),
+    },
+    icegrow: {
+      stage: () => iceCup(96, 218, 0.96, -14) + pic("snowflake", 170, 176, 46) + arrow(152, 222, 190, 222) + at(256, 218, 0.96, `<path d="M-44 -54 L-33 46 a8 8 0 0 0 8 7 H25 a8 8 0 0 0 8 -7 L44 -54" fill="#fffdf8" ${pen(3)}/><path d="M-52 -14 H-40 M40 -14 H52" stroke="${RED}" stroke-width="5" stroke-linecap="round"/>`) + ask(256, 222, 2),
+      guess: { big: () => iceCup(0, 2, 0.98, -27, true), small: () => iceCup(0, 2, 0.98, 10, true) },
+      reveal: () => iceCup(76, 80, 0.94, -14) + move("ex-show", arrow(128, 78, 150, 78), 0.3) + move("ex-pop", iceCup(204, 80, 0.94, -27, true), 0.6) + move("ex-pop", at(308, 80, 1, `<path d="M-13 -58 V-46 C-13 -38 -28 -34 -28 -20 V40 a9 9 0 0 0 9 9 H19 a9 9 0 0 0 9 -9 V-20 C28 -34 13 -38 13 -46 V-58Z" fill="#d9f0fd" ${pen(3)}/><path d="M-4 -44 L8 -22 L-8 -4 L10 14 L-6 30 L4 48 M10 14 L28 8 M-8 -4 L-28 2" fill="none" stroke="#d94a3d" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>`) + bang(340, 28, 1), 1.6),
+    },
+    saltegg: {
+      stage: () => pic("salt", 72, 206, 88) + arrow(112, 214, 136, 214) + glass(196, 222, 1.12, [[-14, 8], [6, 0], [16, 18], [-6, 28], [12, 38], [-18, 36]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="2.4" fill="#fff"/><circle cx="${a + 8}" cy="${b + 5}" r="2" fill="#fff"/>`).join("")) + arrow(276, 214, 252, 214) + rawEgg(312, 212, 1.05),
+      guess: { float: () => eggGlass(0, 2, 1.04, true), sink: () => eggGlass(0, 2, 1.04, false) },
+      reveal: () => glass(122, 84, 1.12, move("ex-bob", rawEgg(0, -14, 0.86), 0)) + move("ex-pop", pic("salt", 48, 44, 56), 0.2) + glass(252, 84, 1.12, move("ex-sink", rawEgg(0, 28, 0.86), 0.8)) + move("ex-show", pic("salt", 332, 46, 42) + no(332, 46, 22), 1.6),
+    },
+    ends: {
+      stage: () => barMagnet(187, 186, 190, 32) + [[70, 250], [112, 262], [156, 252], [200, 264], [244, 250], [290, 262]].map(([a, b], i) => clip(a, b, 0.8, (i * 31) % 40 - 20)).join(""),
+      guess: { ends: () => barMagnet(0, 0, 136, 30) + arrow(-54, 52, -54, 26) + arrow(54, 52, 54, 26) + ring(-54, 0) + ring(54, 0), middle: () => barMagnet(0, 0, 136, 30) + arrow(0, 52, 0, 26) + ring(0, 0) },
+      reveal: () => barMagnet(187, 38, 240, 36) + move("ex-slide", clipBunch(84, 62, 1.35) + clip(112, 70, 0.9, 70), 0.3, 0, 60) + move("ex-slide", clipBunch(290, 62, 1.35) + clip(262, 70, 0.9, 110), 0.5, 0, 60) + move("ex-show", clip(187, 132, 0.8, 0), 0.6),
+    },
+    pebble: {
+      stage: () => `<rect x="-400" y="-100" width="1200" height="700" fill="#eaf3dc"/><rect x="-400" y="138" width="1200" height="58" fill="#8fc9ee"/>${wavesOf(187, 156, 340)}<path d="M-400 196 q30 -9 60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 V214 H-400Z" fill="#d9c7a0"/>` + [[70, 246, 1], [140, 262, 0.78], [204, 236, 1.1], [272, 260, 0.86], [328, 240, 0.72]].map(([a, b, s]) => roundRock(a, b, s)).join(""),
+      guess: { water: () => `<rect x="-300" y="14" width="600" height="300" fill="#8fc9ee"/>${wavesOf(0, 28, 88)}` + roundRock(0, -10, 0.92) + arrow(-44, -46, 40, -46, 5), hand: () => roundRock(0, -8, 0.92) + at(-32, 24, 1, pic("hand", 0, 0, 58), 52) + at(32, 24, 1, `<g transform="scale(-1 1)">${pic("hand", 0, 0, 58)}</g>`, -52), sun: () => pic("sun", 0, -32, 70) + roundRock(0, 36, 1) },
+      reveal: () => `<rect x="-400" y="86" width="1200" height="400" fill="#8fc9ee"/>${wavesOf(187, 104, 340)}` + sharpRock(72, 58, 1) + move("ex-show", arrow(118, 58, 142, 58), 0.4) + move("ex-pop", midRock(188, 58, 1), 0.8) + move("ex-show", arrow(232, 58, 256, 58), 1.4) + move("ex-pop", roundRock(306, 60, 1), 1.8),
+    },
+    sweat: {
+      stage: () => child("me", 96, 186, 1.36, { mood: "sleepy" }) + drops([[66, 172], [125, 176], [62, 200], [130, 204]]) + arrow(160, 214, 190, 214) + child("me", 256, 186, 1.36, { mood: "calm" }) + [[220, 168], [292, 168], [206, 200], [306, 200]].map(([a, b]) => at(a, b, 0.8, steam(0, 8))).join("") + ask(334, 170, 1.4),
+      guess: { cool: () => child("me", 0, -14, 1.2, { mood: "happy" }) + at(-52, -20, 1.1, breeze) + at(54, -20, 1.1, breeze), hot: () => at(0, 0, 1, child("me", 0, -14, 1.2, { mood: "hurt" })) + heatOf(-52, -20, 0.9) + heatOf(52, -20, 0.9) },
+      reveal: () => child("me", 118, 52, 1.36, { mood: "happy" }) + drops([[92, 44], [146, 46], [86, 72], [152, 76]]) + move("ex-steam", heatOf(196, 52, 1) + heatOf(40, 52, 1), 0.2) + move("ex-show", arrow(220, 76, 246, 76), 1) + move("ex-pop", child("me", 284, 52, 1.36, { mood: "happy" }) + at(334, 40, 0.84, breeze) + at(334, 76, 0.84, breeze), 1.3),
+    },
+  });
+
   const PET = "pets/bobo-happy";
   const svg = (box, inner, cls) => `<svg class="ex-art${cls ? ` ${cls}` : ""}" viewBox="${box}" aria-hidden="true">${inner}</svg>`;
   // How big a guess is drawn: [width, height] of its card, by how the cards are laid out.
