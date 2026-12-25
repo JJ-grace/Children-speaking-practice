@@ -444,6 +444,8 @@
   const blockTower = (x, y, w) => block(x - w * 0.54, y, w, RED) + block(x + w * 0.54, y, w, "#8fc3ea") + block(x, y - w, w, "#9fd48d");
   const toyCar = (x, y, w) => pic("car", x, y, w);
   const football = (x, y, w) => pic("rubber-ball", x, y, w);
+  // A notebook lying open, nothing written in it and no pencil by it (the picture "notebook" has a pencil on it).
+  const openBook = (x, y, s) => at(x, y, s, `<path d="M0 -9 Q-14 -16 -28 -10 V9 Q-14 4 0 10 Q14 4 28 9 V-10 Q14 -16 0 -9Z" fill="#fff" ${pen(2.4)}/><path d="M0 -9 V10" ${pen(2)}/><path d="M-22 -5 q8 -3 16 0 M-22 1 q8 -3 16 0 M6 -5 q8 -3 16 0 M6 1 q8 -3 16 0" stroke="#bcd9ee" stroke-width="1.8" fill="none" stroke-linecap="round"/>`);
   const deskOf = (x, y, w) => `<rect x="${x - w / 2}" y="${y}" width="${w}" height="8" rx="3" fill="#e0a86c" ${pen(2.2)}/><path d="M${x - w / 2 + 6} ${y + 8} v20 M${x + w / 2 - 6} ${y + 8} v20" ${pen(3.4)}/>`;
   // Shards of the pot, with the plant lying beside them.
   const brokenPot = (x, y, s) => at(x, y, s, `<ellipse cx="0" cy="17" rx="40" ry="7" fill="#b98a62"/><g transform="translate(16,-2) rotate(72)"><path d="M0 12 C-2 0 -14 -6 -20 -18 C-6 -16 0 -8 2 0 C2 -14 6 -24 14 -28 C16 -14 10 -2 4 6 C12 0 20 0 26 4 C20 12 12 14 4 13Z" fill="#7cc06a" ${pen(2.2)}/></g><path d="M-36 16 L-32 -4 L-20 2 L-14 16Z M-10 17 L-4 6 L6 17Z M22 17 L26 6 L38 10 L36 17Z" fill="${CLAY}" ${pen(2.2)}/>`);
@@ -1019,7 +1021,7 @@
       reveal: () => pic("nurse", 116, 74, 132) + child("me", 240, 44, 1.35, { sit: true, mood: "smile" }) + move("ex-pop", `<rect x="264" y="98" width="24" height="12" rx="6" fill="#f6d3a8" ${pen(2)}/><rect x="272" y="100" width="8" height="8" fill="#fff"/>`, 0.8),
     },
     pencil: {
-      stage: () => child("me", 118, 200, 1.25, { mood: "worry" }) + deskOf(118, 248, 100) + pic("notebook", 118, 240, 40) + says(196, 182, 66, 50, at(0, 0, 1, pic("pencil", -6, 0, 46) + no(17, 6, 9)), -1, true) + child("an", 294, 206, 1.1) + deskOf(294, 248, 76) + pic("pencil-case", 294, 236, 42),
+      stage: () => child("me", 118, 200, 1.25, { mood: "worry" }) + deskOf(118, 248, 100) + openBook(118, 238, 1) + says(196, 182, 66, 50, at(0, 0, 1, pic("pencil", -6, 0, 46) + no(17, 6, 9)), -1, true) + child("an", 294, 206, 1.1) + deskOf(294, 248, 76) + pic("pencil-case", 294, 236, 42),
       guess: {
         ask: () => asks(pic("pencil", -12, 0, 30) + ask(16, 0, 0.95)),
         take: () => child("an", 24, -26, 0.8, { back: true }) + deskOf(8, 24, 88) + pic("pencil-case", 24, 12, 44) + child("me", -32, -8, 0.8, { mood: "calm", r: [44, 10] }) + pic("pencil", 8, -8, 26),

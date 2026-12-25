@@ -124,6 +124,10 @@ READ_AS = {
     "汗乾掉": "汗甘掉",
     "家背在": "家悲在",
     "背著自己": "悲著自己",
+    # TY heard it (2026-12-25): the second 寶 is ㄅㄠ˙. The voice said ㄘㄢˊ ㄅㄠˊ ㄅㄠˇ, falling to 170 Hz; with 包 the
+    # first is low and the second short and light, as the voice itself reads 寶寶 in every other line (measured in all 25).
+    # The dictionaries (簡編本 寶寶, 重編本 蠶寶寶) write ㄅㄠˇ ㄅㄠˇ, so the zhuyin on the screen stays.
+    "蠶寶寶": "蠶寶包",
     "會長出新": "會掌出新",
     "不會再長": "不會再掌",  # voice said ㄔㄤˊ (compared with 掌 and 常); ㄓㄤˇ
     "積木倒了": "積木島了",  # voice said ㄉㄠˋ (compared with 島 and 到); ㄉㄠˇ
