@@ -91,7 +91,7 @@ async function playRound(p, right, stopAt, waits = {}) {
     // time each question is heard to the end; the other times the child taps halfway.
     if (!seen.has(id)) {
       const names = p.all(".ex-cards button.ex-card").map((el) => el.dataset.value);
-      const label = (name) => `${explore.SAYS[id][name]}。`;
+      const label = (name) => `${explore.SAYS[id][name]}。`.replace("？。", "？");
       const want = names.flatMap((name, i) => (row.order ? [] : [[explore.NUMBERS[i], name]]).concat([[label(name), name]]));
       await until(() => p.lit.length && p.lit[p.lit.length - 1][0] === want[want.length - 1][0] && !p.q(".ex-card.saying"));
       check(JSON.stringify(p.lit.slice(-want.length)) === JSON.stringify(want), `${id}: said and lit in order: ${p.lit.slice(-want.length).map((one) => one.join(" ")).join(" / ")}`);
