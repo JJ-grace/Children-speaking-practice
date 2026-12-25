@@ -361,5 +361,7 @@
     if (key === "route") return svg(100, 50, at(26, 25, arrow("right", "#e0862a", 1.3)) + at(72, 25, arrow("up", "#e0862a", 1.3)));
     return "";
   }
-  return { KINDS, spec, board, scene, idea, pieces, COIN, CORNERS };
+  // What js/math-more-art.js draws with too.
+  const kit = { LINE, INK, FILL, GOLD, pen, r1, svg, pic, text, badge, cross, at };
+  return { kit, KINDS, spec, board, scene, idea, pieces, COIN, CORNERS };
 });

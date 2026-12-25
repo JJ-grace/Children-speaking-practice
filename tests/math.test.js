@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const math = require("../js/math.js");
-const life = require("../js/math-life.js");
+const life = require("../js/math-more.js");
 const art = require("../js/math-art.js");
 const played = require("../js/played.js");
 const { createStore } = require("../js/store.js");
@@ -44,7 +44,7 @@ test("every question has exactly one right answer, and it is among the choices",
       if (math.isTouch(step)) return;
       const where = JSON.stringify(step);
       if (math.isLogic(step.key) && !["blocks", "fill"].includes(step.type)) return; // tests/logic.test.js, tests/logic-hard.test.js
-      if (math.isLife(step.key)) return; // tests/math-life.test.js
+      if (math.isLife(step.key)) return; // tests/math-life.test.js, tests/math-more.test.js
       if (step.items) {
         const sizes = step.items.map((item) => item.size);
         const big = [math.WORDS.long.big, math.WORDS.tall.big, math.WORDS.more.big].includes(step.word);
@@ -160,7 +160,7 @@ test("中等 and 困難 mix every kind; 困難 has two kinds to count, near numb
     });
   });
   const hard = { 2: math.HARD_KEYS.filter((key) => key !== "fold"), 3: math.HARD_KEYS };
-  [2, 3].forEach((id) => assert.deepEqual([...types[id]].sort(), ["blocks", "compare", "count", "gap", "match", "next", "nth", "odd", "pattern", "sum", "turn", "who"].concat(life.KEYS, id === 3 ? "diff" : [], hard[id]).sort()));
+  [2, 3].forEach((id) => assert.deepEqual([...types[id]].sort(), ["blocks", "compare", "count", "gap", "match", "next", "nth", "odd", "pattern", "sum", "turn", "who"].concat(life.IDEAS.filter((idea) => !(idea.from > id)).map((idea) => idea.key), id === 3 ? "diff" : [], hard[id]).sort()));
   // Past ten and 減法 wait for a steady child (tests/math-sums.test.js).
   assert.deepEqual([...ideas].sort(), math.IDEA_KEYS.filter((key) => !["addten", "sub", "subten"].includes(key)).sort());
   const gaps = new Set();
@@ -188,7 +188,7 @@ test("a number asked a moment ago waits (TY: 才剛玩完沒多久 又重複出�
 
 test("what is said: one classifier for each thing, 兩個 and not 二個, and the right answer is told", () => {
   const all = math.lines();
-  assert.ok(!all.some((line) => /二(個|隻)/.test(line.replace(/第二個/g, "").replace(/下一個是二/g, ""))));
+  assert.ok(!all.some((line) => /(^|[^十])二(個|隻)/.test(line.replace(/第二個/g, "").replace(/下一個是二/g, ""))));
   assert.deepEqual(math.stepPrompt({ type: "count", cl: "隻" }), ["有幾隻？"]);
   assert.deepEqual(math.stepPrompt({ type: "count", cl: "個" }), ["有幾個？"]);
   const step = { type: "count", key: "2", n: 2, cl: "隻", right: "2", cards: ["2", "4"] };
@@ -249,6 +249,10 @@ test("the child's record survives a refresh and joins across phones", () => {
   store.saveMeta(meta);
   const again = store.loadMeta();
   ["mathMet", "mathKnown", "mathNext", "mathLevelPick", "mathAuto", "mathRounds"].forEach((key) => assert.deepEqual(again[key], meta[key], key));
+  // Whichever kind is next, it is still next after a refresh, and no kind that was met is forgotten.
+  math.DECKS.forEach((deck) => { store.saveMeta(Object.assign(store.loadMeta(), { mathNext: deck })); assert.equal(store.loadMeta().mathNext, deck); });
+  store.saveMeta(Object.assign(store.loadMeta(), { mathMet: math.KEYS, mathKnown: math.KEYS }));
+  assert.deepEqual([store.loadMeta().mathMet, store.loadMeta().mathKnown], [math.KEYS, math.KEYS]);
   const sync = require("../js/sync.js");
   const a = sync.absorb("meta", null, { mathMet: ["1", "2"], mathKnown: ["1"], played: { math: { 1: 100 } } }, "A", 1000);
   const b = sync.absorb("meta", null, { mathMet: ["3"], mathKnown: ["3"], played: { math: { 1: 200 } } }, "B", 2000);

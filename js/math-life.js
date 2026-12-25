@@ -42,7 +42,7 @@
     glow: logic.LINES.glow,
     lookAgain: logic.LINES.lookAgain,
     countAgain: logic.LINES.countAgain,
-    doneFigure: "你好棒，認形狀的題目做完了！",
+    doneFigure: "你好棒，形狀和位置的題目做完了！",
     clockRead: "現在是幾點？",
     long12: "長針指著十二。",
     long6: "長針指著六。",
@@ -361,6 +361,6 @@
 
   return {
     IDEAS, KEYS, LINES, FIGURES, FIGURE_NAMES, FIGURE_WHY, SIDES, LOOKS, ALMOST, HOURS, COINS, TENS, SETS, SHARES, PARTIES, WAYS, WALKERS, GOALS, WHY_NOT,
-    zh, make, ask, askText, prompt, answer, miss, show, lines, pics, running, outByBundles, whyNot, squares, turnsIn, total,
+    zh, pickOne, cardsOf, make, ask, askText, prompt, answer, miss, show, lines, pics, running, outByBundles, whyNot, squares, turnsIn, total,
   };
 });

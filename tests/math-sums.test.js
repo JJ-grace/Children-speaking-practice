@@ -182,7 +182,7 @@ test("every subtraction is right, something is left, and its answer is among the
 
 test("減法: things within 5, then things and numbers within 10, then the numbers alone and 十幾減幾 in frames", () => {
   const seen = { 1: [], 2: [], 3: [] };
-  [1, 2, 3].forEach((level) => rounds(level, { deck: "sub", met: math.KEYS, known: BOTH }).forEach((round) => round.steps.filter((step) => step.type === "minus").forEach((step) => seen[level].push(step))));
+  [1, 2, 3].forEach((level) => rounds(level, { deck: "sub", met: math.KEYS, known: BOTH }, 600).forEach((round) => round.steps.filter((step) => step.type === "minus").forEach((step) => seen[level].push(step))));
   const looks = (level) => [...new Set(seen[level].map((step) => step.look))].sort();
   const range = (list) => [Math.min(...list.map((step) => step.a)), Math.max(...list.map((step) => step.a))];
   assert.deepEqual([looks(1), looks(2), looks(3)], [["pics"], ["both"], ["digits", "tens"]]);

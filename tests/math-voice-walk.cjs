@@ -44,7 +44,7 @@ function lengthOf(file) {
 function pickSteps() {
   const per = {};
   const out = [];
-  const want = (step) => `${step.type}${step.type === "gap" ? (step.two ? "-two" : `-${step.size}${step.cells[0].k}`) : ""}${step.look ? `-${step.look}` : ""}${step.teach ? "-teach" : ""}${step.type === "compare" ? step.key : ""}${step.hidden ? "-hidden" : ""}${step.second ? "-second" : ""}${step.back ? "-back" : ""}${step.rule ? `-${step.rule}` : ""}${step.blank ? "-blank" : ""}${step.c ? "-three" : ""}${step.twice ? "-twice" : ""}${step.other ? "-mixed" : ""}${step.figure ? `-${step.figure}` : ""}${step.read ? "-read" : ""}${step.half ? "-half" : ""}${step.ask === "four" ? "-four" : ""}${step.small ? "-small" : ""}`;
+  const want = (step) => `${step.type}${step.type === "gap" ? (step.two ? "-two" : `-${step.size}${step.cells[0].k}`) : ""}${step.look ? `-${step.look}` : ""}${step.teach ? "-teach" : ""}${step.type === "compare" ? step.key : ""}${step.hidden ? "-hidden" : ""}${step.second ? "-second" : ""}${step.back ? "-back" : ""}${step.rule ? `-${step.rule}` : ""}${step.blank ? "-blank" : ""}${step.c ? "-three" : ""}${step.twice ? "-twice" : ""}${step.other ? "-mixed" : ""}${step.figure ? `-${step.figure}` : ""}${step.read ? "-read" : ""}${step.half ? "-half" : ""}${step.ask === "four" ? "-four" : ""}${step.small ? "-small" : ""}${step.way ? `-${step.way}` : ""}${step.sized ? "-sized" : ""}`;
   for (let i = 0; i < 6000; i += 1) {
     const round = math.makeRound(1 + (i % 3), { met: i % 4 ? math.KEYS : [], known: i % 2 ? ["add-ok1", "add-ok2", "sub-ok1", "sub-ok2"] : [], deck: i % 5 ? undefined : math.DECKS[i % math.DECKS.length] });
     round.steps.filter((step) => movies.has(step)).forEach((step) => {

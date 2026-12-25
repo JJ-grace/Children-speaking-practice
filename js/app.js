@@ -127,7 +127,7 @@
   const taigiApi = window.BOBO.taigi;
   const mathApi = window.BOBO.math;
   const mathArt = window.BOBO.mathArt;
-  const lifeArt = window.BOBO.mathLifeArt;
+  const lifeArt = window.BOBO.mathMoreArt;
   const mathShow = window.BOBO.mathShow;
   const exploreApi = window.BOBO.explore;
   const exploreArt = window.BOBO.exploreArt;
@@ -4179,7 +4179,7 @@
   // 要有標示123」).
   // Not where a card shows an amount (a 1 on three frogs would mislead): there the pictures of the
   // question only lose their card (css .mt-plain).
-  const MT_NUMBERED = ["weigh", "line", "sudo", "gap", "pattern", "grow", "turn", "view", "over", "fold", "odd", "who", "figure", "clock", "half", "route"];
+  const MT_NUMBERED = ["weigh", "line", "sudo", "gap", "pattern", "grow", "turn", "view", "over", "fold", "odd", "who", "figure", "clock", "half", "route", "where", "solid", "both", "chart", "land", "patch"];
   const mtAmounts = (step) => step.options.some((spec) => spec.k === "bars" || spec.n > 1);
   // Nor where the question itself says 第二 or 第三: a 2 on another card would mislead.
   const mtNumbered = (step) => MT_NUMBERED.includes(step.type) && !mtAmounts(step) && !step.second && !["second", "third"].includes(step.ask);
@@ -4295,7 +4295,7 @@
       if (scene.set && index) draw(scene.set, true);
       const words = index === 0 && !soothe && lead && lead.length ? lead : scene.say;
       // 缺哪一塊 and 都不一樣 give their reason step by step: the line on the screen is the one that is said.
-      if (words && words.length && words !== lead && (step.type === "gap" || step.type === "sudo" || step.type === "clock" || step.type === "half")) caption(words.join(""));
+      if (words && words.length && words !== lead && (step.type === "gap" || step.type === "sudo" || ["clock", "half", "where"].includes(step.type))) caption(words.join(""));
       const flow = { after: index > 0 || soothe, more: true, tight: scene.tight };
       const part = scene.parts && ((i) => { if (alive()) draw(scene.parts(i), true); });
       await Promise.all([scene.at ? move(scene) : wait((scene.ms || 0) + (scene.rest || 0)), words && words.length ? say(words, flow, part) : null]);
@@ -4589,7 +4589,7 @@
     return `<p class="mt-eq" aria-hidden="true"><b>${step.a}</b><i>${mathApi.isMinus(step.key) ? "−" : "+"}</i><b>${step.b}</b><i>=</i>${answered ? `<b class="got">${step.n}</b>` : "<b class=\"ask\">？</b>"}</p>`;
   }
 
-  // Clocks, money, shapes and more (js/math-life.js): one drawing, then the cards. Where the cards are all
+  // Clocks, money, shapes and more (js/math-life.js, js/math-more.js): one drawing, then the cards. Where the cards are all
   // there is to look at they are larger.
   function mtLife(step, mark, ask, digits) {
     const art = lifeArt.board(step);
@@ -4602,7 +4602,7 @@
   function mtBody(step, mt) {
     // The first time of a kind the right one glows.
     const mark = (value) => (mt.hint && value === step.right ? "hinted" : "");
-    const ask = `<p class="lead mt-ask">${esc(mathApi.askText(step))}</p>`;
+    const ask = `<p class="lead mt-ask mt-ask-${esc(step.type)}">${esc(mathApi.askText(step))}</p>`;
     const digits = () => `<div class="zy-cards mt-digits n${step.cards.length}">${step.cards.map((value) => `
       <button type="button" class="zy-card mt-digit ${mark(value)}" data-act="mt-pick" data-value="${esc(value)}" aria-label="${esc(value)}">${esc(value)}</button>`).join("")}</div>`;
     if (mathApi.isSum(step.key)) return mtSum(step, mt, ask, digits);
@@ -4882,7 +4882,7 @@
         </div>
       `;
     }
-    const STAGES = { join: "加法", sum: "加法", eat: "減法", minus: "減法", stack: "數積木", blocks: "數積木", gap: "缺哪一塊", turn: "轉一轉", pattern: "找規律", odd: "哪個不一樣", who: "猜猜是誰", view: "從上面看", fill: "還缺幾塊", over: "疊起來", fold: "剪紙", grow: "會變的規律", weigh: "翹翹板", line: "排隊", sudo: "都不一樣", figure: "認形狀", clock: "幾點鐘", money: "數錢", tens: "十幾和幾十", bignum: "比數字", share: "分一樣多", half: "切一樣大", route: "照箭頭走", touch: `認識 ${step.n}`, count: "數一數", match: "找一樣多", queue: "排第幾個", nth: "排第幾個", train: "下一個", next: "下一個" };
+    const STAGES = { join: "加法", sum: "加法", eat: "減法", minus: "減法", stack: "數積木", blocks: "數積木", gap: "缺哪一塊", turn: "轉一轉", pattern: "找規律", odd: "哪個不一樣", who: "猜猜是誰", view: "從上面看", fill: "還缺幾塊", over: "疊起來", fold: "剪紙", grow: "會變的規律", weigh: "翹翹板", line: "排隊", sudo: "都不一樣", figure: "認形狀", clock: "幾點鐘", money: "數錢", tens: "十幾和幾十", bignum: "比數字", share: "分一樣多", half: "切一樣大", route: "照箭頭走", where: "在哪裡", solid: "立體形狀", both: "顏色和形狀", chart: "看圖表", land: "哪一塊大", patch: "拼成形狀", times: "一盤有幾個", bus: "上車下車", touch: `認識 ${step.n}`, count: "數一數", match: "找一樣多", queue: "排第幾個", nth: "排第幾個", train: "下一個", next: "下一個" };
     const COMPARE = { long: "比長短", tall: "比高矮", more: "比多少" };
     const dots = mt.round.steps.map((_, index) => `<i class="${index < mt.at ? "on" : index === mt.at ? "now" : ""}"></i>`).join("");
     const top = `<div class="progress"><span class="whisper">數學・${esc(STAGES[step.type] || COMPARE[step.key])}</span><span class="dots">${dots}</span></div>`;
