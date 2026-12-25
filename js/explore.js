@@ -294,6 +294,47 @@
     { id: "atm", theme: "買東西", name: "提款機的錢", level: 3, layout: "three", say: "從提款機領出來的，是什麼錢？", ask: "從提款機領出來的，是什麼錢？", guesses: ["saved", "gift", "print"], right: "saved", now: "是先存在銀行的錢！", why: "大人把錢存在銀行，要用的時候，再領出來。" },
     { id: "tapwater", theme: "從哪裡來", name: "水龍頭的水", level: 3, layout: "three", say: "家裡水龍頭的水，是從哪裡來的？", ask: "水龍頭的水，是從哪裡來的？", guesses: ["river", "fridge", "tap"], right: "river", now: "從河流和水庫來的！", why: "水先送到淨水場變乾淨，再用水管送到我們家。" },
     { id: "burn", theme: "在家裡", name: "手燙到了", level: 3, layout: "three", say: "手燙到了，第一件事做什麼？", ask: "手燙到了，第一件事做什麼？", guesses: ["water", "paste", "wrap"], right: "water", now: "趕快沖冷水！", why: "一直沖十五分鐘以上，也要趕快叫大人來幫忙。" },
+    // STEAM，40 題 (TY, 2026-12-25: 「探險家也再找題目 可以往steam想」)
+    { id: "bottlebase", theme: "蓋東西", name: "站得穩的瓶子", level: 1, layout: "tall", say: "哪個瓶子站得最穩？", ask: "哪個瓶子站得最穩？", guesses: ["wide", "slim", "point"], right: "wide", now: "下面寬寬的最穩！", why: "下面寬寬的，輕輕撞到，也比較不會倒。" },
+    { id: "wheelshape", theme: "工具", name: "小車的輪子", level: 1, layout: "three", say: "在平平的路上，哪種輪子跑得最順？", ask: "平平的路上，哪種輪子最順？", guesses: ["round", "square", "tri"], right: "round", now: "圓圓的輪子最順！", why: "圓圓的輪子一直滾，不會一跳一跳的。" },
+    { id: "tentroof", theme: "材料", name: "小熊的屋頂", level: 1, layout: "three", say: "小熊的屋頂，要用什麼才不會漏水？", ask: "屋頂要用什麼才不會漏水？", guesses: ["plastic", "tissue", "net"], right: "plastic", now: "塑膠布不會漏水！", why: "塑膠布不吸水，雨水會從上面滑下去。" },
+    { id: "dimtorch", theme: "電", name: "手電筒變暗了", level: 1, layout: "three", say: "手電筒越來越暗，是什麼快用完了？", ask: "手電筒變暗，什麼快用完了？", guesses: ["power", "water", "air"], right: "power", now: "電池快沒電了！", why: "電池沒電，燈就不亮了。換電池要請大人幫忙。" },
+    { id: "vacuumbot", theme: "機器人", name: "掃地機器人", level: 1, layout: "three", say: "掃地機器人碰到牆壁，會怎麼樣？", ask: "掃地機器人碰到牆會怎樣？", guesses: ["turn", "climb", "push"], right: "turn", now: "轉個方向，再繼續掃！", why: "機器人有感應器，知道前面有東西，就會轉彎。" },
+    { id: "hammer", theme: "工具", name: "敲釘子", level: 1, layout: "three", say: "釘子要敲進木板，用哪個工具？", ask: "釘子要敲進木板，用哪個工具？", guesses: ["hammer", "scissors", "brush"], right: "hammer", now: "用鐵鎚敲進去！", why: "鐵鎚的頭又重又硬，敲得動釘子。要請大人來敲。" },
+    { id: "crane", theme: "工具", name: "很重的鐵", level: 1, layout: "three", say: "重重的鐵要放到高樓上，用什麼？", ask: "重重的鐵要上高樓，用什麼？", guesses: ["crane", "bike", "slide"], right: "crane", now: "用起重機吊上去！", why: "起重機的手臂長長的，可以把重重的東西吊起來。" },
+    { id: "orangemix", theme: "顏色", name: "黃色加紅色", level: 1, layout: "three", say: "黃色水彩加紅色水彩，變成什麼顏色？", ask: "黃色加紅色，變成什麼顏色？", guesses: ["orange", "purple", "blue"], right: "orange", now: "變成橘色了！", why: "兩種顏色混在一起，就變成新的顏色，像橘子。" },
+    { id: "handshadow", theme: "影子", name: "手影小鳥", level: 1, layout: "three", say: "想用手在牆上做影子，要先打開什麼？", ask: "想玩手影，要先打開什麼？", guesses: ["lamp", "tap", "radio"], right: "lamp", now: "打開燈，就有影子！", why: "手擋住燈光，牆上就有影子。手比一比，像小鳥。" },
+    { id: "shaker", theme: "聲音", name: "會響的罐子", level: 1, layout: "three", say: "想搖出大大的聲音，罐子裡放什麼？", ask: "放什麼，搖起來最大聲？", guesses: ["beans", "cotton", "feather"], right: "beans", now: "放豆子最大聲！", why: "豆子硬硬的，搖一搖會撞到罐子，就有聲音。" },
+    { id: "mysterywater", theme: "做實驗", name: "不知道裝了什麼", level: 1, layout: "three", say: "杯子裡不知道裝了什麼，怎麼做？", ask: "不知道裝了什麼，怎麼做？", guesses: ["ask", "drink", "pour"], right: "ask", now: "不要碰，先問大人！", why: "不知道是什麼，喝了、碰到都可能會受傷。" },
+    { id: "triframe", theme: "蓋東西", name: "推不歪的架子", level: 2, layout: "tall", say: "木棒架子推一推，哪個不會變形？", ask: "架子推一推，哪個不變形？", guesses: ["tri", "square", "five"], right: "tri", now: "三角形不會變形！", why: "三角形很牢，推不歪。有的大橋也用了好多三角形。" },
+    { id: "foldbridge", theme: "蓋東西", name: "紙做的橋", level: 2, layout: "two", say: "用一張紙當橋，怎麼做比較不會垮？", ask: "一張紙當橋，怎樣不會垮？", guesses: ["fold", "flat"], right: "fold", now: "摺成波浪的比較強！", why: "摺出來的一條一條，會幫忙撐住上面的車子。" },
+    { id: "flagup", theme: "工具", name: "升旗", level: 2, layout: "two", say: "升旗的時候，繩子往下拉，旗子會怎樣？", ask: "升旗拉繩子，旗子會怎麼樣？", guesses: ["up", "down"], right: "up", now: "旗子往上升！", why: "旗桿上面有滑輪，拉下一邊的繩子，旗子就往上升。" },
+    { id: "rubberprop", theme: "機器", name: "橡皮筋螺旋槳", level: 2, layout: "two", say: "橡皮筋轉緊再放開，螺旋槳會怎樣？", ask: "橡皮筋放開，螺旋槳會怎樣？", guesses: ["spin", "still"], right: "spin", now: "螺旋槳轉起來了！", why: "橡皮筋想變回原來的樣子，就帶著螺旋槳轉。" },
+    { id: "bigchute", theme: "做實驗", name: "小熊的降落傘", level: 2, layout: "tall", say: "一樣重的小熊，哪個降落傘降得最慢？", ask: "哪個降落傘，降得最慢？", guesses: ["big", "small", "hole"], right: "big", now: "大大的降落傘最慢！", why: "傘越大，擋住的空氣越多。不可以拿雨傘往下跳。" },
+    { id: "wrapglass", theme: "材料", name: "寄玻璃杯", level: 2, layout: "three", say: "要寄玻璃杯，用什麼包最不容易破？", ask: "用什麼包，玻璃杯不容易破？", guesses: ["bubble", "paper", "bag"], right: "bubble", now: "用泡泡紙包起來！", why: "泡泡裡有空氣，軟軟的，撞到時會保護杯子。" },
+    { id: "robotplant", theme: "機器人", name: "教機器人種花", level: 2, layout: "order", say: "從挖洞開始，怎麼種花？一張一張排。", ask: "從挖洞開始，機器人怎麼種花？", order: ["dig", "seed", "cover", "water"], now: "挖洞、放種子、蓋土、澆水！", why: "機器人一步一步照著做，所以每一步都要說清楚。" },
+    { id: "autodoor", theme: "機器", name: "自動門", level: 2, layout: "three", say: "走到門前面，自動門怎麼知道要打開？", ask: "自動門怎麼知道要打開？", guesses: ["sensor", "wind", "tummy"], right: "sensor", now: "感應器發現有人來！", why: "很多自動門有感應器，像眼睛一樣，有人來就打開。" },
+    { id: "barcode", theme: "機器", name: "結帳嗶一聲", level: 2, layout: "three", say: "買餅乾結帳，嗶一聲，機器在看什麼？", ask: "結帳嗶一聲，機器在看什麼？", guesses: ["code", "pic", "color"], right: "code", now: "在看一條一條的線！", why: "這叫條碼。機器看一下，就查出是什麼、多少錢。" },
+    { id: "solar", theme: "電", name: "屋頂上的板子", level: 2, layout: "three", say: "屋頂上的太陽能板，曬太陽會變出什麼？", ask: "太陽能板曬太陽，會變什麼？", guesses: ["power", "water", "candy"], right: "power", now: "變出電了！", why: "太陽照在板子上，就會變成電，可以用來開燈。" },
+    { id: "windpower", theme: "電", name: "海邊的大風車", level: 2, layout: "three", say: "海邊高高的大風車，是做什麼的？", ask: "海邊的大風車，是做什麼的？", guesses: ["power", "fish", "bird"], right: "power", now: "大風車在發電！", why: "風推著葉片轉呀轉，就變出電，送到大家家裡。" },
+    { id: "waxstar", theme: "畫畫", name: "看不見的星星", level: 2, layout: "two", say: "白蠟筆畫星星，再塗藍水彩，會怎樣？", ask: "蠟筆畫星星，塗水彩會怎樣？", guesses: ["show", "gone"], right: "show", now: "白色的星星出現了！", why: "蠟筆有蠟，水彩沾不上去，星星就白白的。" },
+    { id: "flipbook", theme: "畫畫", name: "會動的圖", level: 2, layout: "two", say: "每張紙畫一隻小鳥，快快翻，會怎麼樣？", ask: "小鳥的圖快快翻，會怎麼樣？", guesses: ["move", "still"], right: "move", now: "小鳥好像飛起來了！", why: "每一張差一點點，快快翻就像在動。卡通也是。" },
+    { id: "beanruler", theme: "做實驗", name: "豆芽多高了", level: 2, layout: "three", say: "想知道豆芽長多高，用什麼量？", ask: "想知道豆芽長多高，用什麼量？", guesses: ["ruler", "scale", "thermo"], right: "ruler", now: "用尺量一量！", why: "每天量一量，寫下來，就知道長高多少。" },
+    { id: "wrongguess", theme: "做實驗", name: "和猜的不一樣", level: 2, layout: "three", say: "做實驗，結果和猜的不一樣，怎麼辦？", ask: "結果和猜的不一樣，怎麼辦？", guesses: ["again", "angry", "lie"], right: "again", now: "沒關係，再試一次！", why: "科學家也常常要試好多次，一次一次，就學到新的事。" },
+    { id: "fizz", theme: "做實驗", name: "小蘇打和醋", level: 2, layout: "three", say: "小蘇打粉加上醋，會怎麼樣？", ask: "小蘇打粉加上醋，會怎麼樣？", guesses: ["bubble", "ice", "stone"], right: "bubble", now: "冒出好多泡泡！", why: "小蘇打加醋會跑出氣，變成泡泡。和大人一起玩。" },
+    { id: "lever", theme: "工具", name: "抬起大石頭", level: 3, layout: "three", say: "用木棒抬起大石頭，手壓哪裡最輕鬆？", ask: "抬起石頭，手壓哪裡最輕鬆？", guesses: ["far", "mid", "near"], right: "far", now: "離石頭最遠，最輕鬆！", why: "手離墊著的三角形越遠，越省力。這叫槓桿。" },
+    { id: "hillroad", theme: "蓋東西", name: "彎彎的山路", level: 3, layout: "three", say: "山上的路，為什麼常常彎來彎去？", ask: "山路為什麼常常彎來彎去？", guesses: ["gentle", "snake", "shade"], right: "gentle", now: "這樣車子比較好爬！", why: "直直往上太斜了，路繞著山走，就不會那麼斜。" },
+    { id: "brickwall", theme: "蓋東西", name: "蓋磚牆", level: 3, layout: "two", say: "蓋磚牆，磚塊怎麼排比較牢？", ask: "蓋磚牆，磚塊怎麼排比較牢？", guesses: ["cross", "line"], right: "cross", now: "一塊壓兩塊，比較牢！", why: "上面一塊壓住下面兩塊，牆就不容易裂開。" },
+    { id: "ball101", theme: "蓋東西", name: "大樓裡的大金球", level: 3, layout: "three", say: "台北 101 裡的大金球，有什麼用？", ask: "101 的大金球，有什麼用？", guesses: ["sway", "play", "moon"], right: "sway", now: "讓大樓搖得小一點！", why: "風很大的時候，大樓會搖，大金球幫忙穩住。" },
+    { id: "robotsocks", theme: "機器人", name: "先穿鞋再穿襪子", level: 3, layout: "two", say: "叫機器人先穿鞋，再穿襪子，會怎樣？", ask: "先穿鞋再穿襪子，會怎樣？", guesses: ["over", "under"], right: "over", now: "襪子套在鞋子外面！", why: "機器人照著說的做，先說什麼，就先做什麼。" },
+    { id: "circuit", theme: "電", name: "小燈泡亮了", level: 3, layout: "tall", say: "哪一個小燈泡會亮？", ask: "哪一個小燈泡會亮？", guesses: ["loop", "cut", "none"], right: "loop", now: "電線接成一圈，亮了！", why: "電要走完一圈。中間斷掉，燈泡就不會亮。" },
+    { id: "velcro", theme: "學大自然", name: "魔鬼氈", level: 3, layout: "three", say: "鞋子上的魔鬼氈，是看到什麼想出來的？", ask: "魔鬼氈是看什麼想出來的？", guesses: ["seed", "gum", "snail"], right: "seed", now: "是看到會勾人的種子！", why: "種子有小鉤子，會勾住狗毛。魔鬼氈也有小鉤子。" },
+    { id: "kingfisher", theme: "學大自然", name: "像鳥嘴的快車", level: 3, layout: "three", say: "日本有一種快車，車頭學誰的嘴巴？", ask: "日本快車，車頭學誰的嘴巴？", guesses: ["king", "duck", "parrot"], right: "king", now: "是學翠鳥的嘴巴！", why: "翠鳥衝進水裡，水花很小。車頭學牠，過山洞更安靜。" },
+    { id: "xylo", theme: "聲音", name: "敲鐵琴", level: 3, layout: "two", say: "敲鐵琴，長的短的，哪塊聲音比較高？", ask: "鐵琴哪一塊，聲音比較高？", guesses: ["short", "long"], right: "short", now: "短短的聲音比較高！", why: "短短的琴片抖得比較快，聲音就高高的。" },
+    { id: "glasslow", theme: "聲音", name: "玻璃杯音樂", level: 3, layout: "tall", say: "輕輕敲一敲，哪杯聲音最低沉？", ask: "輕輕敲一敲，哪杯聲音最低沉？", guesses: ["full", "half", "empty"], right: "full", now: "水很多的聲音最低沉！", why: "水越多，杯子抖得越慢。敲玻璃杯，要和大人一起。" },
+    { id: "fairrace", theme: "做實驗", name: "公平的比賽", level: 3, layout: "three", say: "想比哪輛車跑得遠，怎麼比才公平？", ask: "比車子跑多遠，怎樣才公平？", guesses: ["same", "push", "ahead"], right: "same", now: "從同一條線出發！", why: "只有車子不一樣，其他都一樣，才比得出來。" },
+    { id: "suntest", theme: "做實驗", name: "花要不要太陽", level: 3, layout: "three", say: "想試花要不要太陽，兩盆怎麼放才知道？", ask: "花要不要太陽，怎麼放才知道？", guesses: ["one", "both", "none"], right: "one", now: "一盆曬，一盆不曬！", why: "兩盆都一樣澆水，過幾天比一比，就知道了。" },
+    { id: "pepper", theme: "做實驗", name: "會跑的胡椒粉", level: 3, layout: "two", say: "胡椒粉浮在水上，滴洗碗精會怎樣？", ask: "滴洗碗精，胡椒粉會怎樣？", guesses: ["away", "still"], right: "away", now: "胡椒粉往旁邊跑！", why: "洗碗精讓水面往旁邊拉，胡椒粉就跟著跑。" },
   ];
   // What each card is called while it lights up, once the question is asked (TY, 2026-12-25: 「答案有點
   // 難選 把選項也搭配聲音，在講的時候框起來或是發光」). Short, about as long as each other, saying what the
@@ -545,6 +586,47 @@
     atm: { saved: "存在銀行的錢", gift: "機器送的錢", print: "機器畫的錢" },
     tapwater: { river: "河流和水庫", fridge: "冰箱裡面", tap: "自己變出來" },
     burn: { water: "沖冷水", paste: "塗牙膏", wrap: "包起來" },
+    // STEAM，40 題 (TY, 2026-12-25: 「探險家也再找題目 可以往steam想」)
+    bottlebase: { wide: "下面寬寬的", slim: "細細高高的", point: "下面尖尖的" },
+    wheelshape: { round: "圓形", square: "正方形", tri: "三角形" },
+    tentroof: { plastic: "塑膠布", tissue: "衛生紙", net: "網子" },
+    dimtorch: { power: "電池的電", water: "瓶子裡的水", air: "輪胎的氣" },
+    vacuumbot: { turn: "轉彎再走", climb: "爬到牆上", push: "把牆推倒" },
+    hammer: { hammer: "鐵鎚", scissors: "剪刀", brush: "牙刷" },
+    crane: { crane: "起重機", bike: "腳踏車", slide: "溜滑梯" },
+    orangemix: { orange: "橘色", purple: "紫色", blue: "藍色" },
+    handshadow: { lamp: "檯燈", tap: "水龍頭", radio: "收音機" },
+    shaker: { beans: "豆子", cotton: "棉花", feather: "羽毛" },
+    mysterywater: { ask: "先問大人", drink: "喝一口", pour: "倒在手上" },
+    triframe: { tri: "三角形", square: "正方形", five: "五邊形" },
+    foldbridge: { fold: "摺成波浪", flat: "平平的放" },
+    flagup: { up: "往上升", down: "往下掉" },
+    rubberprop: { spin: "轉得好快", still: "都不會動" },
+    bigchute: { big: "大大的", small: "小小的", hole: "破了大洞的" },
+    wrapglass: { bubble: "泡泡紙", paper: "一張色紙", bag: "塑膠袋" },
+    robotplant: { dig: "挖一個洞", seed: "放進種子", cover: "把土蓋好", water: "土蓋好再澆水" },
+    autodoor: { sensor: "感應器看到人", wind: "風把門吹開", tummy: "聽到肚子叫" },
+    barcode: { code: "一條一條的線", pic: "可愛的小熊", color: "盒子的顏色" },
+    solar: { power: "可以用的電", water: "冰冰的冰塊", candy: "甜甜的糖" },
+    windpower: { power: "用來發電", fish: "幫魚吹涼", bird: "給小鳥坐" },
+    waxstar: { show: "星星出現了", gone: "星星不見了" },
+    flipbook: { move: "看起來在飛", still: "看起來不動" },
+    beanruler: { ruler: "一把尺", scale: "體重計", thermo: "溫度計" },
+    wrongguess: { again: "想想再試一次", angry: "生氣不玩了", lie: "假裝猜對了" },
+    fizz: { bubble: "冒出泡泡", ice: "結成冰塊", stone: "變成石頭" },
+    lever: { far: "離石頭最遠", mid: "木棒中間", near: "石頭旁邊" },
+    hillroad: { gentle: "車子比較好爬", snake: "給蛇走的", shade: "躲開太陽" },
+    brickwall: { cross: "一塊壓兩塊", line: "一塊壓一塊" },
+    ball101: { sway: "讓大樓少搖", play: "給大家拍球", moon: "晚上當月亮" },
+    robotsocks: { over: "襪子在外面", under: "襪子在裡面" },
+    circuit: { loop: "電線接一圈", cut: "電線斷掉了", none: "沒有電池" },
+    velcro: { seed: "會勾人的種子", gum: "黏黏的糖", snail: "蝸牛的腳" },
+    kingfisher: { king: "翠鳥", duck: "鴨子", parrot: "鸚鵡" },
+    xylo: { short: "短短的", long: "長長的" },
+    glasslow: { full: "水很多", half: "水一半", empty: "沒有水" },
+    fairrace: { same: "同一條線出發", push: "一輛用力推", ahead: "一輛排前面" },
+    suntest: { one: "只曬一盆", both: "兩盆都曬", none: "兩盆都不曬" },
+    pepper: { away: "往旁邊跑", still: "都不會動" },
   };
   // The number on the card is said first: 「一，」「深呼吸。」 (TY: 「並加上1 2 3」). Two recordings, since the
   // cards lie in another order each time.
@@ -592,11 +674,16 @@
   }
 
   // The themes of 自然. There are more of them than of 社會, so a round takes at most three of its five
-  // from the same side as long as the other has one that was not just asked: 自然 does not crowd out
+  // from the same side as long as another has one that was not just asked: 自然 does not crowd out
   // 社會, 心情, 上學 and 朋友.
   const NATURE = new Set(["浮沉", "磁鐵", "影子", "泡泡", "風", "種子", "小動物", "水", "冷和熱", "顏色", "聲音", "空氣", "滾和滑", "翹翹板", "光", "月亮", "天氣", "大海", "植物", "身體", "動物", "力氣", "天空", "石頭", "宇宙"]);
   const isNature = (id) => NATURE.has(byId(id).theme);
-  const SIDE_MOST = 3;
+  // 動手做 (building, tools, machines, electricity, trying things out) is a side of its own (TY, 2026-12-25:
+  // 「可以往steam想」), at most two of a round, so it mixes with the other two instead of taking over.
+  const STEAM = new Set(["蓋東西", "工具", "材料", "電", "機器人", "機器", "做實驗", "畫畫", "學大自然"]);
+  const isSteam = (id) => STEAM.has(byId(id).theme);
+  const sideOf = (id) => (isNature(id) ? "nature" : isSteam(id) ? "steam" : "society");
+  const SIDE_MOST = { nature: 3, society: 3, steam: 2 };
   // Of those at most three about space (TY, 2026-12-25: 「改成最多 3 題」; it was two).
   const isSpace = (id) => ["宇宙", "天空", "月亮"].includes(byId(id).theme);
   const SPACE_MOST = 3;
@@ -611,13 +698,16 @@
     const picked = [];
     level.slots.forEach((want) => {
       const themes = picked.map((id) => byId(id).theme);
-      const nature = picked.filter(isNature).length;
+      const sides = picked.map(sideOf);
       const space = picked.filter(isSpace).length;
       const cost = (id) => {
         const row = byId(id);
         const far = Math.abs(row.level - want);
-        const side = isNature(id) ? nature : picked.length - nature;
-        return (far > 1 ? 40 : far * 2) + (met.has(id) ? 5 : 0) + (wait.has(id) ? 10 : 0) + (themes.includes(row.theme) ? 1 : 0) + (side >= SIDE_MOST ? 12 : 0) + (isSpace(id) && space >= SPACE_MOST ? 12 : 0);
+        const side = sideOf(id);
+        // Too many of one side, or the last place while 自然 or 社會 has none yet.
+        const full = sides.filter((one) => one === side).length >= SIDE_MOST[side]
+          || (picked.length === ROUND - 1 && ["nature", "society"].some((one) => one !== side && !sides.includes(one)));
+        return (far > 1 ? 40 : far * 2) + (met.has(id) ? 5 : 0) + (wait.has(id) ? 10 : 0) + (themes.includes(row.theme) ? 1 : 0) + (full ? 12 : 0) + (isSpace(id) && space >= SPACE_MOST ? 12 : 0);
       };
       let best = null;
       let least = Infinity;
@@ -719,5 +809,5 @@
     return listOf(rounds).concat([score]).slice(-AUTO_KEEP);
   }
 
-  return { QUESTIONS, SAYS, isNature, isSpace, NUMBERS, KEYS, LEVELS, ROUND, LINES, byId, levelOf, lines, makeRound, makeStep, sizeOf, askParts, revealLines, isRight, roundScore, nextAutoLevel, addRound };
+  return { QUESTIONS, SAYS, isNature, isSteam, isSpace, NUMBERS, KEYS, LEVELS, ROUND, LINES, byId, levelOf, lines, makeRound, makeStep, sizeOf, askParts, revealLines, isRight, roundScore, nextAutoLevel, addRound };
 });

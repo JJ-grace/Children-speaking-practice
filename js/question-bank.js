@@ -53,7 +53,7 @@
     taigi.DECK_ORDER.forEach((deck) => taigi.DECKS[deck].items.forEach((item) => add("taigi", item.key, 0, deck)));
     math.NUMBER_KEYS.forEach((key) => add("math", key, 1, "count"));
     math.IDEAS.forEach((idea) => add("math", idea.key, idea.from || 1, idea.deck));
-    explore.QUESTIONS.forEach((row) => add("explore", row.id, row.level, explore.isSpace(row.id) ? "space" : explore.isNature(row.id) ? "nature" : "society"));
+    explore.QUESTIONS.forEach((row) => add("explore", row.id, row.level, explore.isSpace(row.id) ? "space" : explore.isNature(row.id) ? "nature" : explore.isSteam(row.id) ? "steam" : "society"));
 
     const sizes = {};
     Object.keys(parts).forEach((unit) => {

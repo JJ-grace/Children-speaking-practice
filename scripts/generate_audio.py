@@ -143,6 +143,11 @@ READ_AS = {
     "會倒掉": "會島掉",  # voice said ㄉㄠˋ; ㄉㄠˇ
     "吹乾": "吹甘",  # voice said ㄑㄧㄢˊ; ㄍㄢ
     "還回去": "環回去",  # voice said ㄏㄞˊ (compared with 環 and 孩 in the same line); ㄏㄨㄢˊ
+    "不容易倒": "不容易島",  # voice said ㄉㄠˋ; ㄉㄠˇ
+    "積木倒了，弟弟": "積木島了，弟弟",  # voice said ㄉㄠˋ; ㄉㄠˇ
+    "比較不會倒": "比較不會島",  # voice said ㄉㄠˋ; ㄉㄠˇ
+    "怎麼種花": "怎麼眾花",  # voice said ㄓㄨㄥˇ; ㄓㄨㄥˋ ㄏㄨㄚ
+    "長多高，用什麼量": "長多高，用什麼良",  # voice said ㄌㄧㄤˋ; ㄌㄧㄤˊ
     "119": "一一九",  # not 一百一十九
     "110": "一一零",
 }
@@ -167,6 +172,8 @@ def clip_name(text: str, spoken: str = "") -> str:
         key = f"reread-{reread}:{key}"
     if any(word in text for word in READ_AS):
         key = f"read-as-v1:{key}"
+    if "積木倒了，弟弟" in text:  # recorded once already with another word of READ_AS
+        key = f"again:{key}"
     if MADE_TONE.match(spoken or ""):
         key = f"made-tone-v1:{key}"
     if TOKEN.search(spoken or ""):

@@ -175,7 +175,7 @@ async function playRound(p, right, stopAt, waits = {}) {
   check(p.q('[data-screen="explore-play"]').dataset.phase === "done" && p.all(".ex-found .ex-mini").length === 5, "the end shows the five found pictures");
   shot(p, "done");
   check(p.meta().exploreRounds.length === 1 && p.meta().exploreRounds[0].right === 2, "2 of 5 guessed right is kept for 自動");
-  for (let i = 0; i < 60; i += 1) {
+  for (let i = 0; i < 90; i += 1) {
     const chip = p.doc.createElement("button");
     chip.dataset.act = "ex-pick-level";
     chip.dataset.id = String(i % 2 ? 2 : 3);
