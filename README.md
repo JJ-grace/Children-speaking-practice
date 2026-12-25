@@ -342,7 +342,7 @@ python3 scripts/generate_audio.py /tmp/bobo-lines.json
 
 一輪最多教兩樣新的（剛開始玩的小朋友三樣），每一樣都在考之前先教。自動的規則和學英文一樣（連兩輪第一次就答對 80% 升一級，低於 40% 降一級），但簡單的七種都玩過才會升。剛出過的數字和圖會先等一等（`js/played.js`）。每題玩完就記下來，跟著家庭碼同步，家長報告看得到。每天的匿名使用摘要也算數學做了幾題。
 
-數字題在 `js/math.js`，邏輯題在 `js/logic.js`，要比的東西和積木、拼圖畫在 `js/math-art.js`（同一組都從左邊或地面開始，只差長短高矮）。數東西的圖一張只有一個東西（雞蛋那張有兩顆，所以不用；學英文數雞蛋用另外畫的一顆蛋 `one-egg.webp`）。`node --test tests/math.test.js` 用幾千輪亂數題目檢查每一題只有一個對的答案、每一句都有錄音；用模擬的手機走一遍：`node tests/math-walk.cjs`。`tests/math-sums.test.js` 檢查加法；`tests/math-life.test.js` 和 `tests/math-more.test.js` 檢查時鐘、錢、形狀、圖表這些；`tests/logic.test.js` 和 `tests/logic-hard.test.js` 檢查邏輯題：同一個畫面不會有兩種積木堆法、規律只有一種接法、別的拼圖怎麼轉怎麼翻都不會變成答案、顏色不會讓人選到別的、線索只剩一隻動物而且每一句都用得到。
+數字題在 `js/math.js`，邏輯題在 `js/logic.js`，要比的東西和積木、拼圖畫在 `js/math-art.js`（同一組都從左邊或地面開始，只差長短高矮）。數東西的圖一張只有一個東西（雞蛋那張有兩顆，所以不用；學英文數雞蛋用另外畫的一顆蛋 `one-egg.webp`）。`node --test tests/math.test.js` 用幾千輪亂數題目檢查每一題只有一個對的答案、每一句都有錄音；用模擬的手機走一遍：`node tests/math-walk.cjs`，新題型每一種、每個難度都走到：`node tests/math-walk.cjs each`（可以只給幾種：`each clock,money`）。`tests/math-sums.test.js` 檢查加法；`tests/math-life.test.js` 和 `tests/math-more.test.js` 檢查時鐘、錢、形狀、圖表這些；`tests/logic.test.js` 和 `tests/logic-hard.test.js` 檢查邏輯題：同一個畫面不會有兩種積木堆法、規律只有一種接法、別的拼圖怎麼轉怎麼翻都不會變成答案、顏色不會讓人選到別的、線索只剩一隻動物而且每一句都用得到。
 
 錄音：語音服務把「一起數」的數念成 ㄕㄨˋ（和同一句換成「鼠」「樹」的錄音比對出來的），所以送去念的是「一起鼠」，畫面還是「數」。「橫的」也一樣，送去念的是「恆的」。
 

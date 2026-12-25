@@ -1,6 +1,8 @@
 // Walk through 學數學 in a simulated phone (jsdom): the pink 學數學 button on the home screen, the
 // number and idea cards, then 簡單 rounds of 數一數, 比一比, 順序, 積木和拼圖 and 動動腦, a 中等 and a 困難 round, answered
 // by tapping what is asked, with one wrong tap in each round, and a refresh halfway.
+// node tests/math-walk.cjs each [keys] goes only through the kinds of js/math-life.js and what follows it, every
+// one of them at every level it has, taught and asked (a round takes just a few of them, so the walk above misses some).
 // Needs jsdom: npm install --prefix /tmp/jsd jsdom@24 (or set JSDOM_PATH). Run: node tests/math-walk.cjs
 const fs = require("fs");
 const path = require("path");
@@ -377,10 +379,10 @@ async function playRound(p, stopAt, sumsRight) {
       if (["count", "match", "next", "blocks", "fill", "sum", "minus", "diff", "money", "tens", "bignum", "share"].includes(kind) && !p.q('[data-act="mt-pick"].hinted')) counts.add(cards.length);
       check(cards.filter((el) => el.dataset.value === right).length === 1, `${kind}: the right answer is there once (${right})`);
       // The number of 小小探險家 on every choice that looks like the question, never on an amount.
-      const amounts = cards.some((el) => el.querySelectorAll("img").length > 1) || (kind === "grow" && !cards.some((el) => /circle|polygon|path/.test(el.innerHTML)));
+      const amounts = cards.some((el) => el.querySelectorAll("img").length > 1) || (kind === "grow" && !cards.some((el) => /circle|polygon|path/.test(el.innerHTML))) || (kind === "chart" && !cards[0].querySelector("img"));
       const numbers = cards.map((el) => (el.querySelector(".ex-no") ? Number(el.querySelector(".ex-no").textContent) : 0));
       if (["weigh", "line", "sudo", "gap", "pattern", "turn", "view", "over", "fold", "odd", "who", "figure", "half", "route", "where", "solid", "both", "chart", "land", "patch"].includes(kind) && !amounts && !/第二|第 ?三/.test(p.q(".mt-ask").textContent)) check(numbers.every((n, i) => n === i + 1), `${kind}: the choices are numbered (${numbers})`);
-      if (amounts || ["count", "match", "next", "blocks", "fill", "sum", "minus", "nth", "diff", "money", "tens", "bignum", "share"].includes(kind)) check(numbers.every((n) => !n), `${kind}: no number on a choice that is an amount`);
+      if (amounts || ["count", "match", "next", "blocks", "fill", "sum", "minus", "nth", "diff", "money", "tens", "bignum", "share", "times", "bus"].includes(kind)) check(numbers.every((n) => !n), `${kind}: no number on a choice that is an amount`);
       const before = p.coins();
       const guided = cards.some((el) => el.classList.contains("hinted"));
       const wrong = !missed && !guided && !(sumsRight && (kind === "sum" || kind === "minus"));
@@ -394,7 +396,7 @@ async function playRound(p, stopAt, sumsRight) {
       const explain = p.q(".mt-explain");
       check(!!explain && explain.dataset.phase === "reveal" && !p.q('[data-act="mt-pick"]'), `${kind}: any tap goes straight to the page that explains it`);
       const shown = explain.querySelector(".mt-right");
-      check(shown ? !!shown.querySelector("svg, img, b") && (!["count", "next", "blocks", "fill", "sum", "minus", "diff", "money", "tens", "bignum", "share"].includes(kind) || shown.textContent === right) : ["gap", "sudo"].includes(kind) && explain.querySelectorAll(".mt-why .mt-sc").length >= 2, `${kind}: that page shows the right answer`);
+      check(shown ? !!shown.querySelector("svg, img, b") && (!["count", "next", "blocks", "fill", "sum", "minus", "diff", "money", "tens", "bignum", "share", "times", "bus"].includes(kind) || shown.textContent === right) : ["gap", "sudo"].includes(kind) && explain.querySelectorAll(".mt-why .mt-sc").length >= 2, `${kind}: that page shows the right answer`);
       const buttons = p.all(".btn-row button").map((el) => el.textContent.trim());
       check(buttons.join() === "再看一次,下一題" && p.all(".btn-row button svg").length === 2, `${kind}: 再看一次 and 下一題, each with a picture`);
       p.click('[data-act="mt-next"]');
@@ -424,11 +426,33 @@ async function playRound(p, stopAt, sumsRight) {
   return { kinds, counts };
 }
 
-(async () => {
-  const first = {
-    "bobo.profiles.v1": JSON.stringify({ activeId: kid, profiles: [{ id: kid, name: "小明", avatar: "🍊", color: "#F4A261" }] }),
-    [`bobo.meta.v1.${kid}`]: JSON.stringify({ helloSeen: true, petChosen: true, petId: "bobo" }),
-  };
+// A child who has met the pet already.
+const first = {
+  "bobo.profiles.v1": JSON.stringify({ activeId: kid, profiles: [{ id: kid, name: "小明", avatar: "🍊", color: "#F4A261" }] }),
+  [`bobo.meta.v1.${kid}`]: JSON.stringify({ helloSeen: true, petChosen: true, petId: "bobo" }),
+};
+
+// Rounds of just these kinds, made by js/math.js itself.
+async function eachKind(keys) {
+  const p = phone(first);
+  await sleep(300);
+  const api = p.w.BOBO.math;
+  const home = p.w.BOBO.mathMore;
+  const steps = keys.flatMap((key) => math.LEVELS.filter((level) => level.id >= (life.IDEAS.find((idea) => idea.key === key).from || 1)).flatMap((level) => [true, false, false, false].map((teach) => [key, level.id, teach])));
+  const seen = new Set();
+  for (let i = 0; i < steps.length; i += 8) {
+    const part = steps.slice(i, i + 8);
+    const m = api.maker(Math.random, {});
+    api.makeRound = () => ({ level: 3, deck: "mixed", keys: part.map(([key]) => key), steps: part.map(([key, id, teach]) => home.make(key, m, api.levelOf(id), teach)) });
+    p.click(i ? '[data-act="mt-open"]' : '[data-act="math"]');
+    (await playRound(p)).kinds.forEach((kind) => seen.add(kind));
+  }
+  check(keys.every((key) => seen.has(key)), `each kind was there: ${[...seen].join(", ")}`);
+  check(!unsized.size, `every picture of a question has a size of its own ${[...unsized].join(" | ")}`);
+  process.exit(process.exitCode || 0);
+}
+if (process.argv[2] === "each") eachKind(process.argv[3] ? process.argv[3].split(",") : life.KEYS).catch((err) => { console.log("FAIL", err.stack); process.exit(1); });
+else (async () => {
   let p = phone(first);
   await sleep(300);
   check(p.all(".home-learn > button").map((b) => b.dataset.act).slice(1).join() === "math,explore,zhuyin,english,taigi", "home: 學數學 beside 說話練習, 小小探險家, then 注音, 英文, 台語");
