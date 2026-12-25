@@ -196,18 +196,19 @@ test("every line is recorded in HsiaoChen (TY: 你新增題目都要連錄音一
 });
 
 // What the child can really say, picked by TY (2026-12-25), so longer than the cards beside it.
+// Who hears it comes first (TY: 「語音改成 和同學說 可以借我鉛筆嗎」, then 「一起改」 for the others).
 const TO_SAY = {
   teased: ["tell", "和他說，我不喜歡，請你不要這樣子"],
-  toilet: ["tell", "老師，我想上廁所"],
-  pencil: ["ask", "可以借我鉛筆嗎？"],
-  join: ["ask", "我可以一起玩嗎？"],
-  borrow: ["ask", "可以借我玩嗎？"],
-  bump: ["sorry", "對不起，你還好嗎？"],
+  toilet: ["tell", "和老師說，我想上廁所"],
+  pencil: ["ask", "和同學說，可以借我鉛筆嗎？"],
+  join: ["ask", "和同學說，我可以一起玩嗎？"],
+  borrow: ["ask", "和同學說，可以借我玩嗎？"],
+  bump: ["sorry", "和同學說，對不起，你還好嗎？"],
   thanks: ["thank", "謝謝你幫我"],
-  turns: ["turns", "你先玩，等一下換我"],
-  ouch: ["say", "你撞到我了，我會痛"],
+  turns: ["turns", "和同學說，你先玩，等一下換我"],
+  ouch: ["say", "和同學說，你撞到我了，我會痛"],
   alone: ["invite", "要不要一起玩？"],
-  broke: ["tell", "老師，我不小心弄壞了"],
+  broke: ["tell", "和老師說，我不小心弄壞了"],
 };
 
 test("the right card says the words themselves, and the explanation says the same ones (TY: 10 張都改)", () => {
@@ -215,9 +216,9 @@ test("the right card says the words themselves, and the explanation says the sam
     const row = explore.byId(id);
     assert.equal(row.right, name, id);
     assert.equal(explore.SAYS[id][name], words, id);
-    if (id !== "teased") assert.ok(row.why.includes(words), id);
+    if (id !== "teased") assert.ok(row.why.includes(words.replace(/^和(同學|老師)說，/, "")), id);
   });
-  assert.equal(explore.askParts({ ...explore.makeStep("pencil", explore.LEVELS[2], seeded(1)), cards: ["ask"] })[2].text, "可以借我鉛筆嗎？");
+  assert.equal(explore.askParts({ ...explore.makeStep("pencil", explore.LEVELS[2], seeded(1)), cards: ["ask"] })[2].text, "和同學說，可以借我鉛筆嗎？");
 });
 
 test("排排看 says what goes first and that every picture is put in order (TY: 沒講清楚要排什麼)", () => {
