@@ -142,11 +142,10 @@ const openCards = (unit) => {
   if (!w.document.querySelector('[data-screen="home"]')) throw new Error("one child should open straight into home");
   await sleep(100);
   check(!!q('.home-learn > .home-cta') && !!q('.home-learn [data-act="zhuyin"]') && !!q('.home-learn [data-act="english"] .ico-abc'), "home: 說話練習, 認識注音 and 學英文 (ABC blocks)");
-  const startCoins = coins();
-  click('[data-act="english"]');
-  check(!q('[data-screen="english"]'), "the home button goes straight into a round");
+  // The first round is words (TY, 2026-12-25: 「學英文增加簡單的英文 蘋果 香蕉 這種」), the next one letters.
+  click('.home-learn [data-act="english"]');
   check(await until(() => step() === "meet"), "簡單 starts by meeting the words");
-  check(await until(() => spoken.join("|").startsWith("這是|en:apple|跟我說|en:apple")), "the first thing heard is 這是 apple，跟我說 apple");
+  check(await until(() => spoken.join("|").includes("這是|en:apple|跟我說|en:apple")), "這是 apple，跟我說 apple");
   check(q(".en-word").textContent.trim() === "apple" && q(".en-word-card img").getAttribute("src") === "img/zhuyin/apple.webp", "its picture, with apple under it");
   const first = await playRound({ missSay: true });
   check(first.join() === "meet,find,say", `words: meet, find, say (${first.join(", ")})`);
@@ -154,9 +153,14 @@ const openCards = (unit) => {
   check(wordAsked >= 2, "when asked 這是什麼, the word is not written yet");
   check(spoken.includes("你好棒，這一組單字練完了！") && doc.querySelectorAll(".en-done-word img").length === 3, "the round ends with its line and the three pictures");
   check((meta().englishMet || []).join() === "apple,banana,orange" && meta().englishWords === false, "the three words are met, letters are next");
+  click('.en [data-act="home"]');
+  await sleep(100);
   spoken.length = 0;
-  click('[data-act="en-open"]');
-  check(await until(() => spoken.join("|").includes("這是|en:A|跟我說|en:A")), "then letters: 這是 A，跟我說 A");
+  const startCoins = coins();
+  click('[data-act="english"]');
+  check(!q('[data-screen="english"]'), "the home button goes straight into a round");
+  check(await until(() => step() === "meet"), "簡單 starts by meeting the letters");
+  check(await until(() => spoken.join("|").includes("這是|en:A|跟我說|en:A")) && spoken[0] === "這是", "the first thing heard is 這是 A，跟我說 A");
   const easy = await playRound({ missSay: true });
   check(easy.join() === "meet,find,say", `簡單 asks meet, find, say (${easy.join(", ")})`);
   check(cardCounts.every((n) => n === 2), `簡單 has 2 cards (${cardCounts.join(",")})`);
