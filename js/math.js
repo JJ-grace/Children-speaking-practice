@@ -471,13 +471,15 @@
   function askText(step) {
     if (step.type === "stack") return LINES.touch;
     if (isSum(step.key)) return sums.ask(step)[0];
-    if (step.type === "sudo" && !step.teach) return logic.HARD_LINES.sudoShort;
+    // The rule is only said; on a small iPhone the short question leaves room for the pictures.
+    if ((step.type === "sudo" && !step.teach) || step.two) return logic.HARD_LINES.sudoShort;
+    if (step.type === "odd" && !step.teach) return logic.LINES.oddAsk;
     if (isLogic(step.key)) return step.teach && step.type !== "who" ? logic.prompt(step)[0] : logic.ask(step).slice(-1)[0];
     if (step.type === "queue") return LINES.touch;
     if (step.type === "train") return LINES.touch;
     if (step.type === "show") return tellLine(step.cl, step.word);
     if (step.type === "match") return `哪一盤有 ${step.n} 個？`;
-    if (step.type === "nth") return step.back ? `從最後一個開始數，第 ${step.n} 個是誰？` : `誰排第 ${step.n} 個？`;
+    if (step.type === "nth") return step.back ? `從最後開始數，第 ${step.n} 個是誰？` : `誰排第 ${step.n} 個？`;
     const said = stepPrompt(step);
     return said[said.length - 1];
   }
