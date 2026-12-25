@@ -411,9 +411,9 @@
   }
   function tenBoard(step) {
     if (!step.loose) return svg(320, 124, eggBox(3, step.have, 0));
-    // The box is still shut, the eggs lie before it.
+    // The box is still empty, the eggs lie before it.
     const w = Math.min(38, 300 / step.have);
-    return svg(320, 124, `<path d="M70 56 V24 Q70 6 90 6 H230 Q250 6 250 24 V56 Z" fill="#d9c5a0" ${pen(3)}/><path d="M62 56 H258 V62 Q258 70 250 70 H70 Q62 70 62 62 Z" fill="#e9d9bd" ${pen(3)}/>${text(10, 160, 32, 32, "#8a5a3a")}` + Array.from({ length: step.have }, (_, i) => at(160 + (i - (step.have - 1) / 2) * w, 99, EGG)).join(""));
+    return svg(320, 150, at(160, 50, eggBox(-59, 0, 0), "scale(.8) translate(-160 0)") + Array.from({ length: step.have }, (_, i) => at(160 + (i - (step.have - 1) / 2) * w, 126, EGG)).join(""));
   }
   const tenScene = (step, now) => svg(320, 205, eggBox(43, Math.min(step.have, now.had === undefined ? step.have : now.had), now.count || 0));
 

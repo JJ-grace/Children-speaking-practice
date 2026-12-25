@@ -145,10 +145,6 @@ READ_AS = {
     "還回去": "環回去",  # voice said ㄏㄞˊ (compared with 環 and 孩 in the same line); ㄏㄨㄢˊ
     "119": "一一九",  # not 一百一十九
     "110": "一一零",
-    "疊積木會倒": "疊積木會島",  # voice said ㄉㄠˋ (compared with 島 and 到 in the same line); 簡編本 ㄉㄠˇ, to fall
-    "疊積木不會倒": "疊積木不會島",
-    "太多，會倒": "太多，會島",
-    "太多，就會倒": "太多，就會島",
 }
 
 

@@ -67,23 +67,25 @@
     sizesRight: "一個比一個大。",
     sizesDownRight: "一個比一個小。",
     stageShow: "你看，一張一張看。",
+    moreAsk: "哪一杯的水比較多？",
+    moreRight: "倒出來比一比，這杯比較多。",
     mostAsk: "哪一杯的水最多？",
     leastAsk: "哪一杯的水最少？",
     mostRight: "倒出來比一比，這杯最多。",
     leastRight: "倒出來比一比，這杯最少。",
     hopShow: "你看，跳一下，就到下一號。",
     boxesShow: "你看，沒有球的，先打叉。",
-    toppleShow: "你看，上面歪出去太多，就會倒。",
-    toppleAsk: "放開手，哪一疊積木會倒？",
-    standAsk: "放開手，哪一疊積木不會倒？",
-    toppleRight: "上面歪出去太多，會倒。",
+    toppleShow: "你看，上面歪出去太多，就會倒下來。",
+    toppleAsk: "哪一疊積木會倒下來？",
+    standAsk: "哪一疊積木不會倒下來？",
+    toppleRight: "上面歪出去太多，會倒下來。",
     standRight: "這一疊站得很穩。",
     tenShow: "你看，一盒可以裝十顆。",
     tenAsk: "一盒裝十顆蛋，還要放幾顆才會滿？",
-    tenLooseAsk: "要裝滿一盒十顆，這些蛋還少幾顆？",
+    tenLooseAsk: "把這些蛋放進盒子裡，還少幾顆才會滿？",
     codeShow: "你看，每個圖都有一個數字。",
-    codeAsk: "每個圖都有一個數字，密碼排起來是哪一個？",
-    codeRight: "這個就是密碼。",
+    codeAsk: "把下面的三個圖換成數字，是哪一個？",
+    codeRight: "換成數字，就是這個。",
     spinShow: "你看，積木慢慢轉過來。",
     spinAsk: "把積木轉一轉，會變成哪一個？",
     spinRight: "轉過來，就是這個樣子。",
@@ -483,7 +485,7 @@
       case "sizes": return [step.down ? LINES.sizesDownAsk : LINES.sizesAsk];
       case "stage": return [stageAsk(step.story, step.ask)];
       case "basket": return [kindAsk(step.kind)];
-      case "water": return [step.least ? LINES.leastAsk : LINES.mostAsk];
+      case "water": return [step.options.length < 3 ? LINES.moreAsk : step.least ? LINES.leastAsk : LINES.mostAsk];
       case "hop": return [hopAsk(step.by, step.size)];
       case "boxes": return [step.size === undefined ? notAsk(step.not) : sizeAsk(step.size, step.not[0])];
       case "topple": return [step.stand ? LINES.standAsk : LINES.toppleAsk];
@@ -501,9 +503,8 @@
     if (step.key === "basket") return `哪一個也是${KINDS[step.kind][0]}？`;
     if (step.key === "hop") return step.size > 1 ? `一次兩格，跳${zhOf(step.by)}下到幾號？` : `往${step.by > 0 ? "前" : "後"}跳${zhOf(Math.abs(step.by))}下，會到幾號？`;
     if (step.key === "boxes") return step.size !== undefined ? `${step.size ? "大" : "小"}的，不是${tint(step.not[0])}，是哪一個？` : step.not.length > 1 ? `不在${step.not.map(tint).join("和")}裡，在哪裡？` : `不在${tint(step.not[0])}裡，球在哪裡？`;
-    if (step.key === "ten") return step.loose ? "這些蛋還少幾顆？" : "還要放幾顆才會滿？";
-    if (step.key === "topple") return step.stand ? "哪一疊積木不會倒？" : "哪一疊積木會倒？";
-    if (step.key === "code") return "密碼排起來是哪一個？";
+    if (step.key === "ten") return step.loose ? "放進去，還少幾顆才會滿？" : "還要放幾顆才會滿？";
+    if (step.key === "code") return "把圖換成數字，是哪一個？";
     if (step.key === "spin") return "轉一轉，會變成哪一個？";
     return MAKERS[step.key] ? ask(step)[0] : base.askText(step);
   }
@@ -523,7 +524,7 @@
       case "sizes": return [step.down ? LINES.sizesDownRight : LINES.sizesRight];
       case "stage": return [STAGE_RIGHT[step.ask]];
       case "basket": return [kindLine(step.kind, step.it)];
-      case "water": return [step.least ? LINES.leastRight : LINES.mostRight];
+      case "water": return [step.options.length < 3 ? LINES.moreRight : step.least ? LINES.leastRight : LINES.mostRight];
       case "hop": return [landLine(step.n)];
       case "boxes": return [ballLine(step.it, step.size)];
       case "topple": return [step.stand ? LINES.standRight : LINES.toppleRight];

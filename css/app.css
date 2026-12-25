@@ -2873,7 +2873,7 @@ body {
 .mt-life-board.mt-life-boxes { height: min(90px, 12.5svh); }
 .mt-life-board.mt-life-ten { height: min(190px, 27svh); }
 .mt-life-board.mt-life-code { height: min(200px, 28svh); }
-.mt-life-board.mt-life-spin { height: min(190px, 24.5svh); }
+.mt-life-board.mt-life-spin { height: min(190px, 21.5svh); }
 .mt-options-basket .mt-option { height: min(116px, 17svh); padding: 5px; }
 .mt-options.n4.mt-options-basket .mt-option { height: min(112px, 15svh); }
 .mt-options-water .mt-option, .mt-options-topple .mt-option, .mt-options-boxes .mt-option { height: min(170px, 25svh); padding: 6px; }
@@ -2883,8 +2883,8 @@ body {
 .mt-options-water .mt-option .mt-art, .mt-options-topple .mt-option .mt-art, .mt-options-boxes .mt-option .mt-art { max-width: 134px; }
 .mt-options-code .mt-option { height: min(86px, 13svh); padding: 4px; }
 .mt-options-code .mt-option .mt-art { max-width: 124px; }
-.mt-options-spin .mt-option { height: min(120px, 15.5svh); padding: 5px; }
-.mt-options-spin .mt-option .mt-art { max-width: 134px; }
+.mt-options-spin .mt-option { height: min(136px, 17svh); padding: 4px; }
+.mt-options-spin .mt-option .mt-art { max-width: 146px; }
 .mt-options-basket, .mt-options-water, .mt-options-boxes, .mt-options-topple, .mt-options-code, .mt-options-spin { gap: 16px 10px; margin-top: 16px; }
 .mt-life-hop + .mt-life-cards, .mt-life-ten + .mt-life-cards { margin-top: 10px; }
 /* The gap and the pieces to one scale. */
