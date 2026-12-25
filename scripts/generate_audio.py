@@ -114,6 +114,8 @@ READ_AS = {
     "一起數": "一起鼠",  # voice said ㄕㄨˋ (compared with 鼠 and 樹 in the same line); ㄧˋ ㄑㄧˇ ㄕㄨˇ
     "數一數有幾格": "鼠一數有幾格",  # the first 數 was ㄕㄨˋ (as 樹 in the same line); ㄕㄨˇ ˙ㄧ ㄕㄨˇ
     "數一數格子": "鼠一數格子",
+    "一模一樣": "一膜一樣",  # voice said ㄇㄨˊ (vowel measured against 膜 and 母); ㄧˋ ㄇㄛˊ ㄧˊ ㄧㄤˋ (簡編本)
+    "梳頭髮用": "梳頭法用",  # voice said ㄈㄚˋ here (as 琺 in the same line); ㄊㄡˊ ㄈㄚˇ (簡編本)
     "橫的": "恆的",  # voice did not say ㄏㄥˊ (compared with 恆 and 衡 in the same line); ㄏㄥˊ ˙ㄉㄜ
     # 小小探險家, compared with 掌 and 常 in the same lines: the voice said 長 as ㄔㄤˊ here; ㄓㄤˇ
     "長在土": "掌在土",

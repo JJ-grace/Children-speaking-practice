@@ -1,6 +1,6 @@
 (function (root, factory) {
   const inNode = typeof require === "function";
-  const api = factory(inNode ? require("./played.js") : root.BOBO.played, inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-sums.js") : root.BOBO.mathSums, inNode ? require("./math-more.js") : root.BOBO.mathMore);
+  const api = factory(inNode ? require("./played.js") : root.BOBO.played, inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-sums.js") : root.BOBO.mathSums, inNode ? require("./math-space.js") : root.BOBO.mathSpace);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.math = api;
@@ -62,7 +62,8 @@
   const WORDS = { long: { big: "長", small: "短" }, tall: { big: "高", small: "矮" }, more: { big: "多", small: "少" } };
   const COLORS = 4; // how many colours js/math-art.js has for the drawn things
 
-  const DECKS = ["count", "compare", "figure", "order", "shape", "reason", "add", "sub"];
+  // again: 數一數 a second time, so that 1 to 10 stay as frequent among all the others.
+  const DECKS = ["count", "compare", "figure", "order", "look", "again", "shape", "reason", "add", "sub"];
   // 減法 is left out until 加法 is steady (js/math-sums.js).
   const deckOpen = (deck, known) => deck !== "sub" || sums.open(known, 1).includes("sub");
   function nextDeck(deck, known) {
@@ -319,8 +320,8 @@
 
   // How many of the five ideas of a mixed round are of the first kinds, of js/math-life.js and js/math-more.js, and of the
   // harder logic ones.
-  const SHARE = { 2: { basic: 2, life: 2, hard: 1 }, 3: { hard: 2, life: 2, basic: 1 } };
-  const sortOf = (key) => (isLife(key) ? "life" : HARD_KEYS.includes(key) ? "hard" : "basic");
+  const SHARE = { 2: { basic: 1, life: 2, hard: 1, space: 1 }, 3: { hard: 1, life: 2, space: 1, basic: 1 } };
+  const sortOf = (key) => (life.SPACE_KEYS.includes(key) ? "space" : isLife(key) ? "life" : HARD_KEYS.includes(key) ? "hard" : "basic");
 
   // Never the same thing twice in a row, when it can be helped.
   function spread(list) {
@@ -361,7 +362,7 @@
     let deck = "mixed";
     if (!level.mixed) {
       deck = DECKS.includes(st.deck) && deckOpen(st.deck, st.known) ? st.deck : "count";
-      if (deck === "count") {
+      if (deck === "count" || deck === "again") {
         const numbers = pickNumbers(m, 1, level.top, 3, 3, st);
         steps = numbers.map((n) => touchStep(m, n))
           .concat(spread(m.shuffle(numbers.map((n) => countStep(m, n, level)))), spread(m.shuffle(numbers.map((n) => matchStep(m, n, level)))));
@@ -381,6 +382,10 @@
         two.forEach((name) => { steps.push(life.make("figure", m, level, true, name), life.make("figure", m, level, false, name)); });
         steps.push(life.make("where", m, level, true));
         steps = steps.concat([life.make("where", m, level)], spread(m.shuffle(two.map((name) => life.make("figure", m, level, false, name)).concat(life.make("where", m, level)))));
+      } else if (deck === "look") {
+        const keys = life.SPACE.filter((idea) => idea.deck === "look").map((idea) => idea.key);
+        keys.forEach((key) => { steps.push(life.make(key, m, level, true), life.make(key, m, level)); });
+        steps = steps.concat(m.shuffle(keys).map((key) => life.make(key, m, level)));
       } else if (deck === "shape" || deck === "reason") {
         const keys = logic.IDEAS.filter((idea) => idea.deck === deck && !idea.from).map((idea) => idea.key);
         keys.forEach((key) => { steps.push(logicStep(m, key, level, true), logicStep(m, key, level)); });
@@ -400,11 +405,11 @@
       // The kinds of this level; the harder ones have a level they start at (from).
       const openSums = sums.open(st.known, level.id);
       const kinds = IDEAS.filter((idea) => (isSum(idea.key) ? openSums.includes(idea.key) : !(idea.from > level.id))).map((idea) => idea.key);
-      // New ones: the first kinds, then a harder one and one of js/math-life.js by turns.
+      // New ones: the first kinds, then a harder one, one of js/math-life.js and one of js/math-space.js by turns.
       const unmet = kinds.filter((key) => !met.has(key));
       const turns = (sort) => unmet.filter((key) => !isSum(key) && sortOf(key) === sort);
-      const [hards, lives] = [turns("hard"), turns("life")];
-      const later = hards.concat(lives).map((_, i) => [hards[i], lives[i]]).flat().filter(Boolean);
+      const sorts = ["hard", "life", "space"].map(turns);
+      const later = sorts.flat().map((_, i) => sorts.map((sort) => sort[i])).flat().filter(Boolean);
       const news = unmet.filter((key) => !later.includes(key)).concat(later).slice(0, budget - (oldNumbers ? 0 : 1));
       // The sums of the round, once 加法 was met.
       const newIdeas = news.filter((key) => !isSum(key));
@@ -562,7 +567,7 @@
   }
 
   function doneLine(round) {
-    return { count: LINES.doneCount, compare: LINES.doneCompare, order: LINES.doneOrder, figure: life.LINES.doneFigure, shape: LINES.doneShape, reason: LINES.doneReason, add: sums.LINES.doneAdd, sub: sums.LINES.doneSub }[round.deck] || LINES.doneMixed;
+    return { count: LINES.doneCount, again: LINES.doneCount, look: life.SPACE_LINES.doneLook, compare: LINES.doneCompare, order: LINES.doneOrder, figure: life.LINES.doneFigure, shape: LINES.doneShape, reason: LINES.doneReason, add: sums.LINES.doneAdd, sub: sums.LINES.doneSub }[round.deck] || LINES.doneMixed;
   }
 
   // Three stars at the end: how many questions were right at the first try.

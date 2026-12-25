@@ -186,7 +186,7 @@ test("認形狀 takes its turn at 簡單; the others start at 中等, and no sor
     let now = 0;
     const count = {};
     let numbers = 0;
-    for (let i = 0; i < 120; i += 1) {
+    for (let i = 0; i < 240; i += 1) {
       const round = math.makeRound(level, { met: math.KEYS, known: ["add-ok1", "add-ok2", "sub-ok1", "sub-ok2"], times }, rng);
       now += 60;
       round.steps.forEach((step) => { times = Object.assign({}, times, { [step.key]: now }); });
@@ -195,8 +195,8 @@ test("認形狀 takes its turn at 簡單; the others start at 中等, and no sor
       numbers += round.keys.some(math.isNumber) ? 1 : 0;
       round.keys.forEach((key) => { count[key] = (count[key] || 0) + 1; });
     }
-    assert.equal(numbers, 120, "a number from 1 to 10 in every round");
-    math.IDEAS.filter((idea) => !(idea.from > level) && !math.isSum(idea.key)).forEach((idea) => assert.ok(count[idea.key] >= 6, `${idea.key}: ${count[idea.key]} of 120 rounds at ${level}`));
+    assert.equal(numbers, 240, "a number from 1 to 10 in every round");
+    math.IDEAS.filter((idea) => !(idea.from > level) && !math.isSum(idea.key)).forEach((idea) => assert.ok(count[idea.key] >= 9, `${idea.key}: ${count[idea.key]} of 240 rounds at ${level}`));
   });
 });
 

@@ -49,14 +49,14 @@ test("the harder kinds come at 中等 and 困難 only, 剪紙 at 困難 only, an
   assert.equal(math.nextAutoLevel(1, [good, good], math.KEYS.filter((key) => !HARD.includes(key))), 2);
 });
 
-// Since js/math-life.js: two of these and two of those, which 困難 asks in their harder form.
+// Since js/math-life.js and js/math-space.js: one of these and three of those, which 困難 asks in their harder form.
 test("困難 has at least four harder questions a round once they were met", () => {
   const rng = seeded(4);
   for (let i = 0; i < 200; i += 1) {
     const round = math.makeRound(3, { met: math.KEYS, known: math.KEYS }, rng);
     assert.equal(round.steps.length, 8);
     const sorts = round.steps.map((step) => math.sortOf(step.key));
-    assert.ok(sorts.filter((sort) => sort === "hard").length >= 2 && sorts.filter((sort) => sort === "life").length >= 2, round.steps.map((step) => step.key).join());
+    assert.ok(sorts.filter((sort) => sort !== "basic").length >= 4 && ["hard", "life", "space"].every((sort) => sorts.includes(sort)), round.steps.map((step) => step.key).join());
   }
 });
 

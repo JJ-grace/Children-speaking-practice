@@ -1,6 +1,6 @@
 (function (root, factory) {
   const inNode = typeof require === "function";
-  const api = factory(inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-more.js") : root.BOBO.mathMore);
+  const api = factory(inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-space.js") : root.BOBO.mathSpace);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.mathShow = api;
@@ -27,6 +27,7 @@
   const ZH = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八"];
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const part = (p, n) => Math.floor(p * n + 0.0001);
+  const wrongs = (step) => step.options.map((_, i) => i).filter((i) => String(i) !== step.right);
   // state[name] goes from `from` to `to`, one after another: aloud (slow), or quickly.
   function counted(name, from, to, slow, word, each) {
     if (to <= from) return [];
@@ -312,6 +313,37 @@
       { ms: step.n * 110, at: (p) => ({ count: part(p, step.n) }) },
       { set: { count: step.n }, ms: 200, say: says.answer },
     ],
+
+    // ---------- js/math-space.js ----------
+    // One after another the ones that are not the same, and where.
+    same: (step, says, slow) => [{ set: { out: [], ok: false }, ms: 300 }].concat(
+      wrongs(step).map((_, i) => ({ set: { out: wrongs(step).slice(0, i + 1) }, ms: 650, say: slow ? [says.show[i]] : null })),
+      { set: { ok: true }, ms: 200, say: says.answer },
+    ),
+    // It comes to its shadow, and fits.
+    shadow: (step, says) => [{ ms: 0, rest: 350, at: () => ({ go: 0 }) }, { ms: 1300, rest: 150, at: (p) => ({ go: smooth(p) }) }, { set: { go: 1 }, ms: 200, say: says.answer }],
+    // The top one is lifted; for the lowest the others are taken away, one by one.
+    top: (step, says) => (step.low
+      ? [{ ms: 0, rest: 300, at: () => ({ off: 0, ok: false }) }].concat(step.sheets.slice(1).map((_, i) => ({ ms: 650, rest: 100, at: (p) => ({ off: i + smooth(p) }) })))
+      : [{ ms: 0, rest: 300, at: () => ({ up: 0, ok: false }) }, { ms: 700, rest: 100, at: (p) => ({ up: smooth(p) }) }]).concat({ set: { ok: true }, ms: 200, say: says.answer }),
+    // Its picture folds over into the glass.
+    mirror: (step, says) => [{ ms: 0, rest: 350, at: () => ({ go: 0 }) }, { ms: 1400, rest: 100, at: (p) => ({ go: smooth(p) }) }, { set: { go: 1 }, ms: 200, say: says.answer }],
+    // Along the string, not too fast.
+    string: (step, says) => [{ ms: 0, rest: 300, at: () => ({ go: 0, ok: false }) }, { ms: 2200, rest: 100, at: (p) => ({ go: p }) }, { set: { go: 1, ok: true }, ms: 200, say: says.answer }],
+    maze: (step, says) => [{ ms: 0, rest: 300, at: () => ({ go: 0, ok: false }) }, { ms: Math.min(3400, step.maze.path.length * 260), rest: 100, at: (p) => ({ go: p }) }, { set: { go: 1, ok: true }, ms: 200, say: says.answer }],
+    // The side the bear looks at lights up, then what it sees of it, column by column.
+    front: (step, says) => [{ set: { lit: false, upto: 0, ok: false }, ms: 300 }, { set: { lit: true }, ms: 700 }]
+      .concat(step.options[Number(step.right)].cols.map((_, i) => ({ set: { upto: i + 1 }, ms: 550 })), { set: { ok: true }, ms: 200, say: says.answer }),
+    cup: (step, says) => [{ ms: 0, rest: 350, at: () => ({ go: 0, ok: false }) }, { ms: 1500, rest: 150, at: (p) => ({ go: smooth(p) }) }, { set: { go: 1, ok: true }, ms: 200, say: says.answer }],
+    // The first one through the machine, then the one that is asked about.
+    change: (step, says) => [{ ms: 0, rest: 300, at: () => ({ go: 0, go2: 0, ok: false }) }, { ms: 1300, rest: 250, at: (p) => ({ go: p }) }, { ms: 1300, rest: 100, at: (p) => ({ go2: p }) }, { set: { go: 1, go2: 1, ok: true }, ms: 200, say: says.answer }],
+    pair: (step, says) => [{ set: { up: 0, ok: false }, ms: 500 }, { set: { up: 1 }, ms: 700 }, { set: { up: 2, ok: true }, ms: 200, say: says.answer }],
+    net: (step, says) => [{ ms: 0, rest: 500, at: () => ({ fold: 0 }) }, { ms: 2200, rest: 100, at: (p) => ({ fold: smooth(p) }) }, { set: { fold: 1 }, ms: 200, say: says.answer }],
+    // Tooth by tooth; the arrow of each comes with its line.
+    gear: (step, says) => [{ ms: 0, rest: 300, at: () => ({ turn: 0, known: 0 }) }, { ms: 1500, rest: 100, at: (p) => ({ turn: p * 1.2 }) }]
+      .concat(says.answer.map((line, i) => ({ set: { known: i + 1 }, ms: 500, say: [line] }))),
+    // Apple by apple, how many sweets it is by then.
+    swap: (step, says, slow) => [{ set: { count: 0 }, ms: 250 }].concat(counted("count", 0, step.apples, slow, (i) => says.show[i - 1], 450), { set: {}, ms: 200, say: says.answer }),
   };
   const has = (step) => Boolean(step && MOVIES[step.type]);
   const movie = (step, says, slow) => MOVIES[step.type](step, says, slow);
