@@ -1,9 +1,9 @@
 (function (root, factory) {
-  const api = factory();
+  const api = factory(typeof require === "function" ? require("./history.js") : root.BOBO.history);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.store = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (historyApi) {
   const LEGACY = {
     rewards: "bobo.rewards.v1",
     daily: "bobo.daily.v1",
@@ -337,7 +337,7 @@
 
     function saveHistory(rows) {
       if (!activeId) return;
-      write(slot("history"), rows.slice(0, 200));
+      write(slot("history"), historyApi.keep(rows, Date.now()));
     }
 
     function addHistory(entry) {
