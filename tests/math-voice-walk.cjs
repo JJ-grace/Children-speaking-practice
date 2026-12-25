@@ -12,6 +12,7 @@ const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) 
 const manifest = JSON.parse(fs.readFileSync(path.join(repo, "audio/manifest.json"), "utf8"));
 const math = require(path.join(repo, "js/math.js"));
 const movies = require(path.join(repo, "js/math-show.js"));
+const chimes = require(path.join(repo, "js/chimes.js"));
 const textOf = Object.fromEntries(Object.keys(manifest.byText).map((text) => [manifest.byText[text], text]));
 const kid = "k1abc-mat001";
 const FASTER = 10;
@@ -137,7 +138,7 @@ function pickSteps() {
     said = said.filter((one) => one === now);
     const over = await until(() => q(".mt-explain.told"), 4000);
     const says = { answer: math.answerLines(step), show: math.showLines(step), why: math.whyLines(step), clash: math.clash(step, value) };
-    const lines = (right ? [math.LINES.right] : []).concat(movies.movie(step, says, !right).slice(right ? 1 : 0).flatMap((scene) => scene.say || []));
+    const lines = [right ? math.LINES.right : chimes.MISSED].concat(movies.movie(step, says, !right).slice(right ? 1 : 0).flatMap((scene) => scene.say || []));
     const missing = lines.filter((line) => !manifest.byText[line]);
     const stopped = said.filter((one) => !whole(one));
     const took = (w.Date.now() - tapped) / 1000;

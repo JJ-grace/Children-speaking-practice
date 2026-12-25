@@ -6,6 +6,7 @@
   const store = window.BOBO.store;
   const daily = window.BOBO.daily;
   const speech = window.BOBO.speech;
+  const chimesApi = window.BOBO.chimes;
   const mascot = window.BOBO.mascot;
   const icons = window.BOBO.icons;
   const furnitureArt = window.BOBO.furnitureArt;
@@ -544,7 +545,8 @@
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     // Share the speech player's context, so the chime and the prompts use one audio path.
-    if (!audioCtx) audioCtx = (speech.audioContext && speech.audioContext()) || new AC();
+    // After another app was open the player starts a new one and closes the old (speech.js).
+    if (!audioCtx || audioCtx.state === "closed") audioCtx = (speech.audioContext && speech.audioContext()) || new AC();
     if (audioCtx.state === "suspended") audioCtx.resume();
   }
 
@@ -552,8 +554,16 @@
   // speech (which is normalized to -19.5 LUFS), so it is clearly heard without startling.
   const CHIME_GAIN = 0.3;
 
+  // "right" and "wrong" are for a picked answer (js/chimes.js); the voice waits for them. "got" and
+  // "try" are for what the phone heard the child say, and for things that are not an answer.
   function chime(kind) {
     if (!audioCtx) return;
+    if (audioCtx.state === "closed") ensureAudio();
+    if (chimesApi.has(kind)) {
+      chimesApi.play(audioCtx, kind);
+      speech.waitFor(chimesApi.voiceAfter(kind));
+      return;
+    }
     const notes = {
       got: [523.25, 659.25, 783.99],
       try: [392, 523.25],
@@ -577,6 +587,12 @@
       osc.start(start);
       osc.stop(start + 0.3);
     });
+  }
+
+  // A wrong pick: 叭叭, and what is said next. first: the first miss of this question.
+  function missed(first, lines) {
+    chime("wrong");
+    return (first ? [chimesApi.MISSED] : []).concat(lines);
   }
 
   function currentTask() {
@@ -1624,15 +1640,14 @@
       ls.orderMisses += 1;
       ls.wrong = index;
       render();
-      chime("try");
-      speech.speakSeq([judged.line, lsPickLine(ls, story)]);
+      speech.speakSeq(missed(true, lsPickLine(ls, story)));
       return;
     }
     if (judged.then === "show") ls.orderMisses += 1;
     ls.placed.push(target);
     ls.misses = 0;
     ls.wrong = -1;
-    if (judged.right) chime("got");
+    chime(judged.right ? "right" : "wrong");
     if (ls.placed.length < story.panels.length) {
       render();
       speech.speakSeq([judged.line, lsPickLine(ls, story)]);
@@ -1656,7 +1671,6 @@
     });
     giveCoins(1);
     render();
-    chime("got");
     ls.ticket += 1;
     const ticket = ls.ticket;
     const played = speech.speakSeq([judged.line, storyTalk.LINES.orderRight]);
@@ -2371,12 +2385,12 @@
     zy.ticket += 1;
     const ticket = zy.ticket;
     if (!res.ok) {
+      const first = !zy.wrongs;
       zy.wrongs += 1;
       if (res.hint) zy.hint = true;
       zy.level = "try";
       render();
-      chime("try");
-      speech.speakSeq(res.lines);
+      speech.speakSeq(missed(first, res.lines));
       return;
     }
     zy.phase = "feedback";
@@ -2394,7 +2408,7 @@
     });
     if (res.coin) giveCoins(1);
     render();
-    chime("got");
+    chime("right");
     Promise.resolve(speech.speakSeq(res.lines)).then(() => {
       if (!zyAlive(zy, ticket)) return;
       zyTimer = setTimeout(() => {
@@ -2793,16 +2807,16 @@
   }
 
   // First miss: hear it again and try once more. Second: the pet spells it, and no floor is added
-  // (TY: 「答對才加一樓」). Nothing says 錯了.
+  // (TY: 「答對才加一樓」).
   function hsWrong(zy, step, drop) {
     zy.wrongs += 1;
-    chime("try");
     if (zy.wrongs < houseApi.TRIES) {
       drop();
       hsPaint();
-      speech.speakSeq([houseApi.LINES.again, step.word]);
+      speech.speakSeq(missed(true, step.word));
       return;
     }
+    chime("wrong");
     hsAnswered(zy, step, false);
     hsPaint();
     zy.ticket += 1;
@@ -2813,7 +2827,7 @@
   function hsRight(zy, step) {
     hsAnswered(zy, step, true);
     hsPaint();
-    chime("got");
+    chime("right");
     zy.ticket += 1;
     const ticket = zy.ticket;
     Promise.resolve(speech.speakSeq(houseApi.spellLines(step))).then(() => {
@@ -3376,12 +3390,12 @@
     en.ticket += 1;
     const ticket = en.ticket;
     if (!res.ok) {
+      const first = !en.wrongs;
       en.wrongs += 1;
       if (res.hint) en.hint = true;
       en.level = "try";
       render();
-      chime("try");
-      speech.speakSeq(res.lines);
+      speech.speakSeq(missed(first, res.lines));
       return;
     }
     en.phase = "feedback";
@@ -3389,7 +3403,7 @@
     en.log.push({ type: step.type, own: res.coin, sym: step.sym });
     if (res.coin) giveCoins(1);
     render();
-    chime("got");
+    chime("right");
     Promise.resolve(speech.speakSeq(res.lines)).then(() => {
       if (!enAlive(en, ticket)) return;
       enTimer = setTimeout(() => {
@@ -3818,12 +3832,12 @@
     tw.ticket += 1;
     const ticket = tw.ticket;
     if (!res.ok) {
+      const first = !tw.wrongs;
       tw.wrongs += 1;
       if (res.hint) tw.hint = true;
       tw.level = "try";
       render();
-      chime("try");
-      speech.speakSeq(res.lines);
+      speech.speakSeq(missed(first, res.lines));
       return;
     }
     tw.phase = "feedback";
@@ -3831,7 +3845,7 @@
     tw.log.push({ type: "find", own: res.coin, key: step.key });
     if (res.coin) giveCoins(1);
     render();
-    chime("got");
+    chime("right");
     // The 台語 once more after the praise, so the child hears the word with the picture.
     const entry = taigiApi.item(step.deck, step.key);
     Promise.resolve(speech.speakSeq(res.lines.concat([taigiApi.sayLine(entry)]))).then(() => {
@@ -4233,16 +4247,20 @@
       told();
       return;
     }
+    // 答錯囉，沒關係。 is said to its end before the picture moves and the first line explains.
+    const soothe = Boolean(!mt.right && lead && lead.length);
     const scenes = mathShow.movie(step, says, slow);
     speech.ready((lead || []).concat(...scenes.map((scene) => scene.say || [])));
     draw(scenes[0].at ? scenes[0].at(0) : scenes[0].set, true);
+    if (soothe) await say(lead, { more: true });
+    if (!alive()) return;
     for (let index = 0; index < scenes.length; index += 1) {
       const scene = scenes[index];
       if (scene.set && index) draw(scene.set, true);
-      const words = index === 0 && lead && lead.length ? lead : scene.say;
+      const words = index === 0 && !soothe && lead && lead.length ? lead : scene.say;
       // 缺哪一塊 and 都不一樣 give their reason step by step: the line on the screen is the one that is said.
       if (words && words.length && words !== lead && (step.type === "gap" || step.type === "sudo")) caption(words.join(""));
-      const flow = { after: index > 0, more: true, tight: scene.tight };
+      const flow = { after: index > 0 || soothe, more: true, tight: scene.tight };
       const part = scene.parts && ((i) => { if (alive()) draw(scene.parts(i), true); });
       await Promise.all([scene.at ? move(scene) : wait((scene.ms || 0) + (scene.rest || 0)), words && words.length ? say(words, flow, part) : null]);
       if (!alive()) return;
@@ -4281,8 +4299,8 @@
     if (own) giveCoins(1);
     mtKeep(mt, mt.at + 1);
     mt.since = Date.now();
-    chime("got");
-    mtPlay(mt, mt.right ? [mathApi.LINES.right] : []);
+    if (mt.right) chime("right");
+    mtPlay(mt, mt.right ? [mathApi.LINES.right] : missed(true, []));
   }
 
   // 點一點，一起數: each thing counts once. Things lying about count in any order; the queue and
@@ -4905,20 +4923,20 @@
     ex.own = exploreApi.isRight(step, guess);
     exKeep(ex, step);
     if (ex.own) giveCoins(1);
-    chime("got");
-    exPlayReveal(ex, step);
+    if (ex.own) chime("right");
+    exPlayReveal(ex, step, ex.own ? [] : missed(true, []));
   }
 
   // It stays until the child taps ➡️ (TY, 2026-12-24: 「不要自己跳下一題 因為會來不及看完」). Once all is
   // said the arrow bounces; the class is added by hand, since a render would start the drawing over.
-  function exPlayReveal(ex, step) {
+  function exPlayReveal(ex, step, lead) {
     ex.phase = "reveal";
     ex.told = false;
     ex.since = Date.now();
     ex.ticket += 1;
     const ticket = ex.ticket;
     render();
-    Promise.resolve(speech.speakSeq(exploreApi.revealLines(step, ex.own))).then(() => {
+    Promise.resolve(speech.speakSeq((lead || []).concat(exploreApi.revealLines(step, ex.own)))).then(() => {
       if (S.route !== "explore-play" || S.ex !== ex || ex.ticket !== ticket) return;
       ex.told = true;
       const next = document.querySelector(".ex-go");
@@ -5565,8 +5583,10 @@
     });
     S.session.selfStep = step;
     render();
+    const ok = result.level === "got-it";
+    if (S.session.kind === "comprehension") chime(ok ? "right" : "wrong");
+    else chime(ok ? "got" : "try");
     runSelfStep(step.effort ? flowApi.EFFORT : result.child);
-    chime(result.level === "got-it" ? "got" : "try");
   }
 
   // The child can be listened to again without anyone tapping.
@@ -6033,7 +6053,7 @@
     render();
     const again = Array.from(document.querySelectorAll(".choice")).find((node) => node.dataset.name === name);
     if (again) again.classList.add("shake");
-    speech.speak(item.speak || "再看一看。");
+    speech.speak(missed(S.session.attempts === 1, item.speak || "再看一看。"));
   }
 
   function continueAfterReward() {
@@ -6844,11 +6864,13 @@
   function pickHeard(say) {
     const round = S.game.rounds[S.game.step];
     if (say !== round.say) {
+      const first = !S.game.note;
       S.game.note = "再聽一次。";
       render();
-      speech.speak(round.say);
+      speech.speak(missed(first, round.say));
       return;
     }
+    chime("right");
     speech.speak(petsApi.lines.found);
     S.game.step += 1;
     if (S.game.step >= S.game.rounds.length) { finishGame(); return; }
@@ -6958,6 +6980,7 @@
   function moleMiss(game, index) {
     game.misses += 1;
     const round = game.rounds[game.step];
+    if (index >= 0) chime("wrong");
     if (game.misses >= molesApi.MISSES_BEFORE_HELP) {
       game.ticket += 1;
       game.phase = "help";
@@ -7000,8 +7023,8 @@
     game.hitAt = index;
     game.marks.push(hit ? "hit" : "help");
     render();
+    if (hit) chime("right");
     speech.speak(hit ? petsApi.lines.moleHit : petsApi.lines.found);
-    if (hit) chime("got");
     setTimeout(() => {
       if (S.game !== game || game.ticket !== ticket) return;
       game.step += 1;
@@ -7009,7 +7032,7 @@
       game.misses = 0;
       if (game.step >= game.rounds.length) { finishGame(); return; }
       moleSay(game);
-    }, 1200);
+    }, 1500);
   }
 
   function flipCard(index) {

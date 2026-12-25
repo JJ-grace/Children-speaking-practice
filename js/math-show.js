@@ -234,7 +234,7 @@
   // After the last one both keep a soft ground. js/app.js mtLight.
   function lights(step) {
     if (step.type === "sudo") {
-      return step.teach ? [{ at: 150, row: true }, { at: 3650, col: true }, { at: 6950 }] : [{ at: 150, row: true }, { at: 3650, col: true }, { at: 6950 }];
+      return [{ at: 150, row: true }, { at: 3650, col: true }, { at: 6950 }];
     }
     if (step.type === "gap") return [{ at: 150, row: true }, { at: 700, col: true }, { at: 1400 }];
     return [];
