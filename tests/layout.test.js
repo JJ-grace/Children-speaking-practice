@@ -23,26 +23,19 @@ test("every page that scrolls has 回家 in that bar", () => {
 });
 
 // TY (2026-12-21): 檢查所有需要講話錄音的地方是否都是顯示黃色麥克風 一樣的設計.
-// Every place that opens the microphone shows, while it listens, the yellow microphone with
-// rings (.listen-cue), a live caption, and the gold 「我說完了」 button that stops it.
+// Every place that opens the microphone goes through askThenListen, openMic, micCue and micSlot
+// (js/app.js), so all of them show the ear, the yellow microphone and 「我說完了」 the same way.
 test("every screen that listens shows the same yellow microphone and 「我說完了」", () => {
-  const fs = require("fs");
-  const path = require("path");
   const src = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
-  const stops = ["stop-listen", "ls-stop", "zy-stop", "en-stop", "tw-stop", "jump-stop"];
-  stops.forEach((act) => {
-    const at = src.indexOf(`data-act="${act}"`);
-    assert.ok(at > 0, act);
-    const before = src.slice(Math.max(0, at - 900), at);
-    assert.match(before, /class="listen-cue"/, `${act}: yellow microphone`);
-    assert.match(before, /data-caption role="status"/, `${act}: caption`);
-    const button = src.slice(src.lastIndexOf("<button", at), src.indexOf("</button>", at));
-    assert.match(button, /btn-gold mic-live/, `${act}: gold button`);
-    assert.match(button, /我說完了/, `${act}: 我說完了`);
+  assert.equal((src.match(/speech\.listen\(/g) || []).length, 1, "only openMic opens the microphone");
+  assert.equal((src.match(/class="listen-cue"/g) || []).length, 1, "only micCue draws it");
+  const units = [...src.slice(src.indexOf("const MIC_ACTS"), src.indexOf("const MIC_STOPS")).matchAll(/^ {4}(\w+): \["([\w-]+)", "([\w-]+)"\]/gm)];
+  assert.deepEqual(units.map((row) => row[1]), ["session", "ls", "zy", "en", "tw", "jump"]);
+  units.forEach(([, unit, start]) => {
+    assert.equal(src.split(`micSlot("${unit}"`).length - 1, 2, `${unit}: the same button before and while it records`);
+    assert.ok(!src.includes(`data-act="${start}"`), `${unit}: 「我來說」 only comes from micSlot`);
   });
-  // Each place that calls speech.listen has one of those stop buttons.
-  const listens = (src.match(/speech\.listen\(/g) || []).length;
-  assert.equal(listens, stops.length, "a new place that listens needs the same design");
+  assert.equal((src.match(/= openMic\(|[^\w]openMic\(/g) || []).length - 1, units.length, "a new place that listens needs the same design");
 });
 
 test("on short screens (iPhone SE) the home buttons get shorter so the page fits; taller phones keep their sizes", () => {

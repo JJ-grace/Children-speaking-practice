@@ -23,6 +23,7 @@
   let localSupport = null;
   let skipLocal = false;
   let listenCount = 0;
+  const AUDIO_WAIT = 1000;
 
   // A fill-in prompt such as 「把句子說完：晚安，____。」 shows a blank on screen. Read aloud,
   // the blank must be a pause: a phone voice reads underscores as 「底線底線」.
@@ -451,6 +452,9 @@
   const QUIET = 0.004;
   const GAP_TAIL = 0.35;
   const GAP_TIGHT = 0.1;
+  // After the last clip of a question that a child answers aloud: the second of quiet at its end
+  // was the longest part of the wait before the microphone opened.
+  const GAP_LISTEN = 0.1;
   const GAP_HEAD = 0.05;
   // 學英文's Chinese and English inside one sentence (「這是 apple」, 「banana 在哪裡？」) run on almost
   // without a pause (TY, 2026-12-25: 「英文和中文中間的停頓有點長」).
@@ -468,7 +472,7 @@
     let last = wave.length - 1;
     while (last > first && Math.abs(wave[last]) < QUIET) last -= 1;
     const from = join.head ? Math.max(0, first / buffer.sampleRate - (join.runHead ? RUN_HEAD : GAP_HEAD)) : 0;
-    const to = join.tail ? Math.min(buffer.duration, last / buffer.sampleRate + (join.runTail ? RUN_TAIL : join.tight ? GAP_TIGHT : GAP_TAIL)) : buffer.duration;
+    const to = join.tail ? Math.min(buffer.duration, last / buffer.sampleRate + (join.runTail ? RUN_TAIL : join.listen ? GAP_LISTEN : join.tight ? GAP_TIGHT : GAP_TAIL)) : buffer.duration;
     return { from, length: to - from };
   }
 
@@ -484,14 +488,15 @@
 
   // join: which ends of this clip meet another clip of the same line (head, tail).
   // flow: how these lines meet the ones around them. after: another line was just said; more: one
-  // follows; tight: said in one breath, like counting.
+  // follows; tight: said in one breath, like counting; listen: the microphone opens right after.
   function joinAt(clips, index, flow) {
-    const { after, more, tight } = flow || {};
+    const { after, more, tight, listen } = flow || {};
     const cut = (clip) => Boolean(clip && clip.src && !wholeClip(clip.src));
     const own = cut(clips[index]);
     const join = { head: own && (cut(clips[index - 1]) || (index === 0 && Boolean(after))), tail: own && (index < clips.length - 1 || Boolean(more)) };
     if (join.head && runsOn(clips[index - 1], clips[index])) join.runHead = true;
     if (join.tail && runsOn(clips[index], clips[index + 1])) join.runTail = true;
+    if (listen && own && index === clips.length - 1) Object.assign(join, { tail: true, listen: true });
     return tight ? Object.assign(join, { tight: true }) : join;
   }
 
@@ -695,7 +700,13 @@
     }
     const playFrom = (index) => {
       if (token !== playToken) return Promise.resolve(false);
-      if (index >= plan.clips.length) return Promise.resolve(true);
+      if (index >= plan.clips.length) {
+        // A 台語 recording is played whole and often ends right on the word: a breath before the
+        // microphone, so that it does not hear the last of it.
+        const last = plan.clips[index - 1];
+        if (!(flow && flow.listen && last.src && wholeClip(last.src))) return Promise.resolve(true);
+        return new Promise((resolve) => setTimeout(() => resolve(token === playToken), GAP_LISTEN * 1000));
+      }
       const clip = plan.clips[index];
       const rest = () => playFrom(index + 1);
       const begin = () => { if (onPart && starts.has(index)) onPart(starts.get(index)); };
@@ -749,6 +760,8 @@
     try { active.stop(); } catch (err) { /* ignore */ }
   }
 
+  // options.onOpen: called once, when the phone is really recording. options.onVoice: called once,
+  // at the first of the child's voice.
   function listen(options) {
     const onPartial = options && options.onPartial;
     return new Promise((resolve) => {
@@ -777,9 +790,25 @@
       listenCount += 1;
       const nth = listenCount;
       let sound = false;
+      let opened = false;
+      let voiced = false;
+      let openTimer = null;
+      const open = () => {
+        clearTimeout(openTimer);
+        if (opened || settled) return;
+        opened = true;
+        if (options && options.onOpen) options.onOpen();
+      };
+      const voice = () => {
+        open();
+        if (voiced || settled) return;
+        voiced = true;
+        if (options && options.onVoice) options.onVoice();
+      };
       const finish = (result) => {
         if (settled) return;
         settled = true;
+        clearTimeout(openTimer);
         active = null;
         result.nth = nth;
         result.sound = sound;
@@ -843,8 +872,13 @@
           clearTimeout(timer);
           clearTimeout(watchdog);
         };
-        rec.onsoundstart = () => { sound = true; };
-        rec.onspeechstart = () => { sound = true; };
+        // "audiostart" is the microphone itself; "start" comes just before it. A browser that
+        // sends no "audiostart" counts as open a moment after "start".
+        rec.onstart = () => { clearTimeout(openTimer); openTimer = setTimeout(open, AUDIO_WAIT); };
+        rec.onaudiostart = open;
+        rec.onsoundstart = () => { sound = true; open(); };
+        // Safari sends this with the first words it makes out, never for noise.
+        rec.onspeechstart = () => { sound = true; voice(); };
 
         rec.onresult = (event) => {
           sound = true;
@@ -858,7 +892,9 @@
               interim += row[0].transcript;
             }
           }
-          if (onPartial) onPartial((finalText || interim).trim());
+          const soFar = (finalText || interim).trim();
+          if (soFar) voice();
+          if (onPartial) onPartial(soFar);
         };
 
         rec.onerror = (event) => {

@@ -67,10 +67,15 @@
   };
 
   let audioCtx = null;
+  // The microphone as the child sees it (askThenListen, openMic, micSlot):
+  // idle: 「我來說」; ask: the pet is still asking, an ear; opening: the phone is getting ready;
+  // live: it is really recording, the big yellow microphone; heard: the child's voice came in.
+  let mic = "idle";
+  let micByTap = false;
+  let micTurn = 0;
   // Auto-listen: a ticket that any tap or newer prompt invalidates, and the timers around it.
   let promptTicket = 0;
   let autoTimer = null;
-  let listenStartTimer = null;
   let modelTimer = null;
   let lsTimer = null;
   let zyTimer = null;
@@ -78,11 +83,12 @@
   let twTimer = null;
   let mtTimer = null;
   let swipedAt = 0; // when the home picture was last swiped (ms), so that swipe is not also a tap
-  const AUTO_LISTEN_DELAY = 350;
-  const LISTEN_CHIME_MS = 450;
   const SELF_ADVANCE_DELAY = 700;
   const REWARD_DELAY = 1000;
   const SELF_RETRY_DELAY = 500;
+  // 「我說完了」 comes this long after the first of the child's voice, so that a hurried tap while
+  // they begin to talk does not land on it.
+  const HEARD_DELAY = 600;
   // 認識注音 moves on quicker than the word practice (TY: 停頓太久), and has 下一題.
   const ZY_ADVANCE_DELAY = 500;
 
@@ -1273,7 +1279,7 @@
   function renderItem() {
     const item = currentItem();
     const kind = S.session.kind;
-    const phase = S.session.phase;
+    const phase = shownPhase(S.session.phase);
     const celebrate = phase === "feedback" && S.session.judge ? (S.session.judge.level === "got-it" ? " dance" : " effort") : "";
     const picture = kind === "comprehension" ? "" : stage(item.emoji, item.tint, celebrate, item.pic);
     const heading = kind === "articulation"
@@ -1297,6 +1303,110 @@
     `;
   }
 
+  // ---------- 麥克風 ----------
+  // TY, 2026-12-26: 「小朋友常常提早講沒錄到 急著按錄音 反而按到錄音結束鈕」. The microphone opens as soon
+  // as the question has been said, with nothing in between; the picture of the microphone shows
+  // only once the phone is really recording; and nothing on the screen can end the recording
+  // before the child has been heard. A child who stays quiet is not stuck: listening ends by itself.
+
+  const MIC_ACTS = {
+    session: ["listen", "stop-listen"],
+    ls: ["ls-mic", "ls-stop"],
+    zy: ["zy-mic", "zy-stop"],
+    en: ["en-mic", "en-stop"],
+    tw: ["tw-mic", "tw-stop"],
+    jump: ["jump-say", "jump-stop"],
+  };
+  const MIC_STOPS = new Set(Object.values(MIC_ACTS).map((acts) => acts[1]));
+  // While the phone opens the microphone these would talk over it or leave it running.
+  const NOT_WHILE_OPENING = new Set(["replay", "slow", "next", "game-again", "jump-help"]);
+
+  const recording = () => mic === "live" || mic === "heard";
+  // The page of a question stays as it was until the recording has begun.
+  const shownPhase = (phase) => (phase === "listening" && !recording() ? "prompt" : phase);
+
+  // The one big button of a speaking question. unit: a key of MIC_ACTS.
+  function micSlot(unit, opts) {
+    const { target, label } = opts || {};
+    return `<div class="mic-slot" data-mic="${unit}" data-target="${esc(target || "")}" data-label="${esc(label || "我來說")}">${micButton(unit, target, label)}</div>`;
+  }
+
+  function micButton(unit, target, label) {
+    const [start, stop] = MIC_ACTS[unit];
+    const size = unit === "session" || unit === "jump" ? "" : " ls-big";
+    const said = target ? ` data-listen-target="${esc(target)}"` : "";
+    const drawn = (icon, words) => `<span class="btn-ico" aria-hidden="true">${icons.svg(icon)}</span><span class="btn-label">${esc(words)}</span>`;
+    if (mic === "heard") return `<button type="button" class="btn btn-gold${size}" data-act="${stop}"${said}>${drawn("check", "我說完了")}</button>`;
+    // The same room, empty: there is nothing to press before the child has been heard.
+    if (mic === "live") return `<span class="btn btn-gold mic-room${size}" aria-hidden="true"${said}>${drawn("check", "我說完了")}</span>`;
+    // Not a button to look at, but a child who cannot wait may press the ear: the question stops
+    // and the microphone opens.
+    if (mic === "ask") return `<button type="button" class="btn mic-ear${size}" data-act="${start}"${said}>${drawn("ear", "先聽")}</button>`;
+    if (mic === "opening") return `<span class="btn ${micByTap ? "mic-soon" : "mic-ear"}${size}"${said}>${micByTap ? drawn("mic", "等一下") : drawn("ear", "先聽")}</span>`;
+    return `<button type="button" class="btn btn-primary${size}" data-act="${start}"${said}>${drawn("mic", label || "我來說")}</button>`;
+  }
+
+  // Only the button is drawn again, so the words heard so far stay on the screen.
+  function setMic(state) {
+    mic = state;
+    const slot = document.querySelector("[data-mic]");
+    if (slot) slot.innerHTML = micButton(slot.dataset.mic, slot.dataset.target, slot.dataset.label);
+  }
+
+  // The big yellow microphone with rings while it records.
+  function micCue(auto) {
+    return `
+          <div class="listen-cue" aria-hidden="true">${icons.svg("mic")}</div>
+          <p class="caption" data-caption role="status">${esc(auto ? "換你說了！" : `${currentPet().name}在聽…`)}</p>`;
+  }
+
+  // Says the lines with the ear on the screen, then listens at once. alive: this question is still
+  // the one on the screen. noAuto: the child presses 「我來說」 (a parent's pick, or this browser).
+  function askThenListen(lines, alive, listen, noAuto) {
+    const played = speech.speakSeq([].concat(lines), undefined, { listen: true });
+    const turn = ++micTurn;
+    setMic("ask");
+    Promise.resolve(played).then(() => {
+      const mine = turn === micTurn;
+      if (!alive()) {
+        if (mine) setMic("idle");
+        return;
+      }
+      if (!lsCanAutoListen()) {
+        if (mine) mic = "idle";
+        noAuto();
+        return;
+      }
+      listen(true);
+    });
+  }
+
+  // speech.listen with the screen that goes with it. auto: nobody tapped.
+  function openMic(auto, alive, options) {
+    const turn = ++micTurn;
+    const mine = () => turn === micTurn && alive();
+    micByTap = !auto;
+    setMic("opening");
+    return speech.listen(Object.assign({}, options, {
+      onOpen() {
+        if (!mine() || mic !== "opening") return;
+        mic = "live";
+        render();
+      },
+      onVoice() {
+        setTimeout(() => { if (mine() && mic === "live") setMic("heard"); }, HEARD_DELAY);
+      },
+      onPartial(text) {
+        const node = document.querySelector("[data-caption]");
+        if (node && text && turn === micTurn) node.textContent = text;
+        if (options && options.onPartial) options.onPartial(text);
+      },
+    })).then((result) => {
+      if (turn === micTurn) mic = "idle";
+      return result;
+    });
+  }
+
   function micStuckBox() {
     return `
       <section class="mic-stuck" role="note">
@@ -1308,13 +1418,8 @@
 
   function renderListening(item) {
     const target = S.session.kind === "articulation" ? item.text : item.keyword;
-    const line = S.session.autoListening ? "換你說了！" : `${currentPet().name}在聽…`;
-    return `
-      <div class="listen-cue" aria-hidden="true">${icons.svg("mic")}</div>
-      <p class="caption" data-caption role="status">${esc(line)}</p>
-      <div class="dock">
-        <button type="button" class="btn btn-gold mic-live" data-act="stop-listen" data-listen-target="${esc(target)}">${ico("🎤", "我說完了")}</button>
-      </div>
+    return `${micCue(S.session.autoListening)}
+      <div class="dock">${micSlot("session", { target })}</div>
     `;
   }
 
@@ -1342,7 +1447,7 @@
     return `
       <p class="caption caption-slot">${note ? esc(note) : "&nbsp;"}</p>
       <div class="dock">
-        <button type="button" class="btn btn-primary" data-act="listen" data-listen-target="${esc(target)}">${ico("🎤", "我來說")}</button>
+        ${micSlot("session", { target })}
         ${listenTools}
         ${skipAllowed() ? `<button type="button" class="btn btn-tiny" data-act="next">${ico("➡️", "下一個")}</button>` : ""}
       </div>
@@ -1780,18 +1885,9 @@
   }
 
   function lsSpeakThenListen(lines, ls, ticket) {
-    const played = speech.speakSeq(lines);
-    Promise.resolve(played).then(() => {
-      if (!lsAlive(ls, ticket)) return;
-      if (!lsCanAutoListen()) {
-        ls.phase = "prompt";
-        render();
-        return;
-      }
-      lsTimer = setTimeout(() => {
-        if (!lsAlive(ls, ticket)) return;
-        lsListen(true);
-      }, AUTO_LISTEN_DELAY);
+    askThenListen(lines, () => lsAlive(ls, ticket), lsListen, () => {
+      ls.phase = "prompt";
+      render();
     });
   }
 
@@ -1808,30 +1904,11 @@
     ls.autoListening = !!auto;
     ls.heard = "";
     ls.micNote = "";
-    render();
-    const run = () => {
+    const long = step.type === "tell" || step.type === "share" || step.type === "quiz";
+    openMic(auto, () => lsAlive(ls, ticket), long ? { ms: 15000, long: true } : {}).then((result) => {
       if (!lsAlive(ls, ticket)) return;
-      const opts = {
-        onPartial(text) {
-          const node = document.querySelector("[data-caption]");
-          if (node && text) node.textContent = text;
-        },
-      };
-      if (step.type === "tell" || step.type === "share" || step.type === "quiz") {
-        opts.ms = 15000;
-        opts.long = true;
-      }
-      speech.listen(opts).then((result) => {
-        if (!lsAlive(ls, ticket)) return;
-        onLsHeard(result, auto);
-      });
-    };
-    if (auto) {
-      chime("listen");
-      lsTimer = setTimeout(run, LISTEN_CHIME_MS);
-    } else {
-      run();
-    }
+      onLsHeard(result, auto);
+    });
   }
 
   function onLsHeard(result, auto) {
@@ -1906,26 +1983,17 @@
     chime(judged.level === "got-it" ? "got" : "try");
     ls.ticket += 1;
     const ticket = ls.ticket;
-    const played = speech.speak(reply.line);
-    Promise.resolve(played).then(() => {
+    if (reply.then === "listen") {
+      lsSpeakThenListen(reply.line, ls, ticket);
+      return;
+    }
+    Promise.resolve(speech.speak(reply.line)).then(() => {
       if (!lsAlive(ls, ticket)) return;
-      if (reply.then === "next" || reply.then === "wait") {
-        lsTimer = setTimeout(() => {
-          if (!lsAlive(ls, ticket)) return;
-          ls.at += 1;
-          runLsStep();
-        }, SELF_ADVANCE_DELAY);
-        return;
-      }
-      if (!lsCanAutoListen()) {
-        ls.phase = "prompt";
-        render();
-        return;
-      }
       lsTimer = setTimeout(() => {
         if (!lsAlive(ls, ticket)) return;
-        lsListen(true);
-      }, SELF_RETRY_DELAY);
+        ls.at += 1;
+        runLsStep();
+      }, SELF_ADVANCE_DELAY);
     });
   }
 
@@ -1983,6 +2051,7 @@
       if (ls.phase === "order") speech.speakSeq([lsPickLine(ls, story), storyTalk.LINES.orderAsk]);
       return;
     }
+    if (ls.phase === "listening") return;
     clearTimeout(lsTimer);
     ls.ticket += 1;
     const ticket = ls.ticket;
@@ -2018,6 +2087,7 @@
     if (!cur) return;
     const { ls, step } = cur;
     clearTimeout(lsTimer);
+    speech.stopListen();
     speech.cancel();
     if (step && step.type !== "listen" && !ls.stepLogged) {
       // Moving on without a heard answer still keeps the record honest: not on their own.
@@ -2094,10 +2164,11 @@
     const STAGES = { listen: "聽故事", fill: "接下去", tell: "換你說", share: "說說你自己", order: "排排看", quiz: "問題" };
     const stage = step.type === "ask" ? `問題 ${step.index + 1}／${story.questions.length}` : STAGES[step.type] || "換你說";
     const cards = step.type === "tell" ? storyTalk.kindCards(panel, ls.hit) : [];
-    const listening = ls.phase === "listening";
+    const phase = shownPhase(ls.phase);
+    const listening = phase === "listening";
     const answered = ls.phase === "feedback" || ls.phase === "wait";
     return `
-      <div data-screen="listen-story" class="view ls" data-phase="${esc(ls.phase)}" data-step="${esc(step.type)}">
+      <div data-screen="listen-story" class="view ls" data-phase="${esc(phase)}" data-step="${esc(step.type)}">
         <p class="whisper">${esc(story.title)}・${esc(stage)}</p>
         <img class="ls-scene" src="${esc(panel.img)}" alt="第${panelIndex + 1}張圖">
         <div class="ls-strip" aria-hidden="true">
@@ -2127,15 +2198,12 @@
             <button type="button" class="btn btn-primary ls-big" data-act="ls-next">${ico("➡️", "下一個")}</button>
           </div>
         ` : listening ? `
-          <div class="zy-listen">
-            <div class="listen-cue" aria-hidden="true">${icons.svg("mic")}</div>
-            <p class="caption" data-caption role="status">${esc(ls.autoListening ? "換你說了！" : `${currentPet().name}在聽…`)}</p>
-          </div>
-          <button type="button" class="btn btn-gold mic-live ls-big" data-act="ls-stop">${ico("🎤", "我說完了")}</button>
+          <div class="zy-listen">${micCue(ls.autoListening)}</div>
+          ${micSlot("ls")}
         ` : ls.phase === "feedback" && ls.level === "got-it" ? `
           <button type="button" class="btn btn-primary ls-big" data-act="ls-next">${ico("➡️", "下一個")}</button>
         ` : `
-          <button type="button" class="btn btn-primary ls-big" data-act="ls-mic">${ico("🎤", "我來說")}</button>
+          ${micSlot("ls")}
           <div class="btn-row zy-row">
             <button type="button" class="btn btn-ghost" data-act="ls-again">${ico("🔊", "再聽一次")}</button>
             <button type="button" class="btn btn-ghost" data-act="ls-next">${ico("➡️", "下一個")}</button>
@@ -2279,18 +2347,9 @@
   }
 
   function zySpeakThenListen(lines, zy, ticket) {
-    const played = speech.speakSeq(lines);
-    Promise.resolve(played).then(() => {
-      if (!zyAlive(zy, ticket)) return;
-      if (!lsCanAutoListen()) {
-        zy.phase = "prompt";
-        render();
-        return;
-      }
-      zyTimer = setTimeout(() => {
-        if (!zyAlive(zy, ticket)) return;
-        zyListen(true);
-      }, AUTO_LISTEN_DELAY);
+    askThenListen(lines, () => zyAlive(zy, ticket), zyListen, () => {
+      zy.phase = "prompt";
+      render();
     });
   }
 
@@ -2307,25 +2366,10 @@
     zy.autoListening = !!auto;
     zy.heard = "";
     zy.micNote = "";
-    render();
-    const run = () => {
+    openMic(auto, () => zyAlive(zy, ticket), {}).then((result) => {
       if (!zyAlive(zy, ticket)) return;
-      speech.listen({
-        onPartial(text) {
-          const node = document.querySelector("[data-caption]");
-          if (node && text) node.textContent = text;
-        },
-      }).then((result) => {
-        if (!zyAlive(zy, ticket)) return;
-        onZyHeard(result, auto);
-      });
-    };
-    if (auto) {
-      chime("listen");
-      zyTimer = setTimeout(run, LISTEN_CHIME_MS);
-    } else {
-      run();
-    }
+      onZyHeard(result, auto);
+    });
   }
 
   function onZyHeard(result, auto) {
@@ -2388,27 +2432,19 @@
     chime(judged.level === "got-it" ? "got" : "try");
     zy.ticket += 1;
     const ticket = zy.ticket;
+    if (reply.then === "listen") {
+      zySpeakThenListen(reply.lines, zy, ticket);
+      return;
+    }
     const played = speech.speakSeq(reply.lines);
     if (reply.then === "wait") return;
     Promise.resolve(played).then(() => {
       if (!zyAlive(zy, ticket)) return;
-      if (reply.then === "next") {
-        zyTimer = setTimeout(() => {
-          if (!zyAlive(zy, ticket)) return;
-          zy.at += 1;
-          runZyStep();
-        }, ZY_ADVANCE_DELAY);
-        return;
-      }
-      if (!lsCanAutoListen()) {
-        zy.phase = "prompt";
-        render();
-        return;
-      }
       zyTimer = setTimeout(() => {
         if (!zyAlive(zy, ticket)) return;
-        zyListen(true);
-      }, SELF_RETRY_DELAY);
+        zy.at += 1;
+        runZyStep();
+      }, ZY_ADVANCE_DELAY);
     });
   }
 
@@ -2494,6 +2530,7 @@
     const cur = currentZy();
     if (!cur || !cur.step) return;
     const { zy, step } = cur;
+    if (zy.phase === "listening") return;
     if (hsStep(step)) {
       hsAgain(zy, step);
       return;
@@ -2533,6 +2570,7 @@
     if (!cur) return;
     const { zy, step } = cur;
     clearTimeout(zyTimer);
+    speech.stopListen();
     speech.cancel();
     if (step && step.type !== "house-end" && zy.phase !== "feedback" && zy.phase !== "wait") zy.log.push({ type: step.type, own: false, sym: step.sym });
     zy.at += 1;
@@ -2588,7 +2626,8 @@
     ].filter(Boolean).join(" ");
     // The ten questions of a house are one dot here; the house has its own ten.
     const dots = zy.steps.map((one, index) => (one.type === "house" ? "" : `<i class="${index < zy.at ? "on" : index === zy.at ? "now" : ""}"></i>`)).join("");
-    const listening = zy.phase === "listening";
+    const phase = shownPhase(zy.phase);
+    const listening = phase === "listening";
     // On 選字卡 the words of a miss (「再找找ㄅ」) stay unwritten, so the child finds the card by
     // listening, not by matching the shape in the sentence.
     const answered = zy.phase === "feedback" || zy.phase === "wait";
@@ -2659,7 +2698,7 @@
         : big;
     }
     return `
-      <div data-screen="zhuyin-play" class="view zy" data-phase="${esc(zy.phase)}" data-step="${esc(step.type)}">
+      <div data-screen="zhuyin-play" class="view zy" data-phase="${esc(phase)}" data-step="${esc(step.type)}">
         <div class="progress"><span class="whisper">注音・${esc(STAGES[step.type])}</span><span class="dots">${dots}</span></div>
         ${body}
         ${answered && zy.say ? `
@@ -2687,16 +2726,13 @@
     if (tapStep || zy.phase === "wait") return row(again + next(gotIt || zy.phase === "wait"), gotIt || zy.phase === "wait");
     if (listening) {
       return `
-        <div class="zy-listen">
-          <div class="listen-cue" aria-hidden="true">${icons.svg("mic")}</div>
-          <p class="caption" data-caption role="status">${esc(zy.autoListening ? "換你說了！" : `${currentPet().name}在聽…`)}</p>
-        </div>
-        <button type="button" class="btn btn-gold mic-live ls-big" data-act="zy-stop">${ico("🎤", "我說完了")}</button>
+        <div class="zy-listen">${micCue(zy.autoListening)}</div>
+        ${micSlot("zy")}
         ${next(false)}
       `;
     }
     if (zy.phase === "feedback") return next(gotIt);
-    return `<button type="button" class="btn btn-primary ls-big" data-act="zy-mic">${ico("🎤", "我來說")}</button>${row(again + next(false))}`;
+    return `${micSlot("zy")}${row(again + next(false))}`;
   }
 
   // ---------- 拼注音蓋房子 ----------
@@ -3301,18 +3337,9 @@
   }
 
   function enSpeakThenListen(lines, en, ticket) {
-    const played = speech.speakSeq(lines);
-    Promise.resolve(played).then(() => {
-      if (!enAlive(en, ticket)) return;
-      if (!lsCanAutoListen()) {
-        en.phase = "prompt";
-        render();
-        return;
-      }
-      enTimer = setTimeout(() => {
-        if (!enAlive(en, ticket)) return;
-        enListen(true);
-      }, AUTO_LISTEN_DELAY);
+    askThenListen(lines, () => enAlive(en, ticket), enListen, () => {
+      en.phase = "prompt";
+      render();
     });
   }
 
@@ -3329,26 +3356,10 @@
     en.autoListening = !!auto;
     en.heard = "";
     en.micNote = "";
-    render();
-    const run = () => {
+    openMic(auto, () => enAlive(en, ticket), { lang: "en-US" }).then((result) => {
       if (!enAlive(en, ticket)) return;
-      speech.listen({
-        lang: "en-US",
-        onPartial(text) {
-          const node = document.querySelector("[data-caption]");
-          if (node && text) node.textContent = text;
-        },
-      }).then((result) => {
-        if (!enAlive(en, ticket)) return;
-        onEnHeard(result, auto);
-      });
-    };
-    if (auto) {
-      chime("listen");
-      enTimer = setTimeout(run, LISTEN_CHIME_MS);
-    } else {
-      run();
-    }
+      onEnHeard(result, auto);
+    });
   }
 
   function onEnHeard(result, auto) {
@@ -3399,27 +3410,19 @@
     chime(judged.level === "got-it" ? "got" : "try");
     en.ticket += 1;
     const ticket = en.ticket;
+    if (reply.then === "listen") {
+      enSpeakThenListen(reply.lines, en, ticket);
+      return;
+    }
     const played = speech.speakSeq(reply.lines);
     if (reply.then === "wait") return;
     Promise.resolve(played).then(() => {
       if (!enAlive(en, ticket)) return;
-      if (reply.then === "next") {
-        enTimer = setTimeout(() => {
-          if (!enAlive(en, ticket)) return;
-          en.at += 1;
-          runEnStep();
-        }, ZY_ADVANCE_DELAY);
-        return;
-      }
-      if (!lsCanAutoListen()) {
-        en.phase = "prompt";
-        render();
-        return;
-      }
       enTimer = setTimeout(() => {
         if (!enAlive(en, ticket)) return;
-        enListen(true);
-      }, SELF_RETRY_DELAY);
+        en.at += 1;
+        runEnStep();
+      }, ZY_ADVANCE_DELAY);
     });
   }
 
@@ -3613,7 +3616,8 @@
       en.tapped === choice && choice !== answer ? "miss" : "",
     ].filter(Boolean).join(" ");
     const dots = en.steps.map((_, index) => `<i class="${index < en.at ? "on" : index === en.at ? "now" : ""}"></i>`).join("");
-    const listening = en.phase === "listening";
+    const phase = shownPhase(en.phase);
+    const listening = phase === "listening";
     const answered = en.phase === "feedback" || en.phase === "wait";
     const gotIt = en.phase === "feedback" && en.level === "got-it";
     const cards = (list) => `
@@ -3650,7 +3654,7 @@
         : big;
     }
     return `
-      <div data-screen="english-play" class="view zy en" data-phase="${esc(en.phase)}" data-step="${esc(step.type)}">
+      <div data-screen="english-play" class="view zy en" data-phase="${esc(phase)}" data-step="${esc(step.type)}">
         <div class="progress"><span class="whisper">英文・${esc(STAGES[step.type])}</span><span class="dots">${dots}</span></div>
         ${body}
         ${gotIt ? `<div class="feedback ls-feedback" data-level="got-it">${confetti()}</div>` : ""}
@@ -3672,16 +3676,13 @@
     if (tapStep || en.phase === "wait") return row(again + next(gotIt || en.phase === "wait"), gotIt || en.phase === "wait");
     if (listening) {
       return `
-        <div class="zy-listen">
-          <div class="listen-cue" aria-hidden="true">${icons.svg("mic")}</div>
-          <p class="caption" data-caption role="status">${esc(en.autoListening ? "換你說了！" : `${currentPet().name}在聽…`)}</p>
-        </div>
-        <button type="button" class="btn btn-gold mic-live ls-big" data-act="en-stop">${ico("🎤", "我說完了")}</button>
+        <div class="zy-listen">${micCue(en.autoListening)}</div>
+        ${micSlot("en")}
         ${next(false)}
       `;
     }
     if (en.phase === "feedback") return next(gotIt);
-    return `<button type="button" class="btn btn-primary ls-big" data-act="en-mic">${ico("🎤", "我來說")}</button>${row(again + next(false))}`;
+    return `${micSlot("en")}${row(again + next(false))}`;
   }
 
   // ---------- 學台語 ----------
@@ -3787,8 +3788,12 @@
       store.saveMeta(S.meta);
     }
     render();
-    const played = speech.speakSeq(taigiApi.stepLines(tw.steps[tw.at - 1], step));
-    if (twTap(step)) return;
+    const lines = taigiApi.stepLines(tw.steps[tw.at - 1], step);
+    if (step.type === "say") {
+      twSpeakThenListen(lines, tw, ticket);
+      return;
+    }
+    const played = speech.speakSeq(lines);
     if (step.type === "meet") {
       // A new card is only heard: the round goes on by itself once it has been said twice.
       Promise.resolve(played).then((done) => {
@@ -3798,23 +3803,13 @@
         render();
         twGoOn(tw, ticket, SELF_ADVANCE_DELAY);
       });
-      return;
     }
-    twThenListen(played, tw, ticket, AUTO_LISTEN_DELAY);
   }
 
-  function twThenListen(played, tw, ticket, delay) {
-    Promise.resolve(played).then(() => {
-      if (!twAlive(tw, ticket)) return;
-      if (!lsCanAutoListen()) {
-        tw.phase = "prompt";
-        render();
-        return;
-      }
-      twTimer = setTimeout(() => {
-        if (!twAlive(tw, ticket)) return;
-        twListen(true);
-      }, delay);
+  function twSpeakThenListen(lines, tw, ticket) {
+    askThenListen(lines, () => twAlive(tw, ticket), twListen, () => {
+      tw.phase = "prompt";
+      render();
     });
   }
 
@@ -3830,20 +3825,10 @@
     tw.phase = "listening";
     tw.autoListening = !!auto;
     tw.micNote = "";
-    render();
-    const run = () => {
+    openMic(auto, () => twAlive(tw, ticket)).then((result) => {
       if (!twAlive(tw, ticket)) return;
-      speech.listen({}).then((result) => {
-        if (!twAlive(tw, ticket)) return;
-        onTwHeard(result, auto);
-      });
-    };
-    if (auto) {
-      chime("listen");
-      twTimer = setTimeout(run, LISTEN_CHIME_MS);
-    } else {
-      run();
-    }
+      onTwHeard(result, auto);
+    });
   }
 
   function onTwHeard(result, auto) {
@@ -3886,15 +3871,15 @@
     chime(judged.level === "got-it" ? "got" : "try");
     tw.ticket += 1;
     const ticket = tw.ticket;
-    const played = speech.speakSeq(reply.lines);
-    if (reply.then === "wait") return;
-    if (reply.then === "next") {
-      Promise.resolve(played).then(() => {
-        if (twAlive(tw, ticket)) twGoOn(tw, ticket, ZY_ADVANCE_DELAY);
-      });
+    if (reply.then === "listen") {
+      twSpeakThenListen(reply.lines, tw, ticket);
       return;
     }
-    twThenListen(played, tw, ticket, SELF_RETRY_DELAY);
+    const played = speech.speakSeq(reply.lines);
+    if (reply.then === "wait") return;
+    Promise.resolve(played).then(() => {
+      if (twAlive(tw, ticket)) twGoOn(tw, ticket, ZY_ADVANCE_DELAY);
+    });
   }
 
   // A tap on a picture in 聽台語，點圖片 (no microphone).
@@ -3950,11 +3935,13 @@
       });
       return;
     }
-    const played = speech.speakSeq([taigiApi.sayLine(entry)]);
-    if (twTap(step) || tw.phase === "wait" || tw.phase === "feedback") return;
+    if (twTap(step) || tw.phase === "wait" || tw.phase === "feedback") {
+      speech.speakSeq([taigiApi.sayLine(entry)]);
+      return;
+    }
     tw.phase = "prompt";
     render();
-    twThenListen(played, tw, ticket, AUTO_LISTEN_DELAY);
+    twSpeakThenListen([taigiApi.sayLine(entry)], tw, ticket);
   }
 
   function twNext() {
@@ -4052,7 +4039,8 @@
     const STAGES = { meet: "看一看，聽一聽", find: "聽台語，點圖片", say: "跟著說台語" };
     const entry = taigiApi.item(step.deck, step.key);
     const dots = tw.steps.map((_, index) => `<i class="${index < tw.at ? "on" : index === tw.at ? "now" : ""}"></i>`).join("");
-    const listening = tw.phase === "listening";
+    const phase = shownPhase(tw.phase);
+    const listening = phase === "listening";
     const gotIt = tw.phase === "feedback" && tw.level === "got-it";
     let body;
     if (step.type === "find") {
@@ -4091,16 +4079,13 @@
     else if (twTap(step) || tw.phase === "wait") actions = row(again + next(gotIt || tw.phase === "wait"), gotIt || tw.phase === "wait");
     else if (listening) {
       actions = `
-        <div class="zy-listen">
-          <div class="listen-cue" aria-hidden="true">${icons.svg("mic")}</div>
-          <p class="caption" data-caption role="status">${esc(tw.autoListening ? "換你說了！" : `${currentPet().name}在聽…`)}</p>
-        </div>
-        <button type="button" class="btn btn-gold mic-live ls-big" data-act="tw-stop">${ico("🎤", "我說完了")}</button>
+        <div class="zy-listen">${micCue(tw.autoListening)}</div>
+        ${micSlot("tw")}
       `;
     } else if (tw.phase === "feedback") actions = next(gotIt);
-    else actions = `<button type="button" class="btn btn-primary ls-big" data-act="tw-mic">${ico("🎤", "我來說")}</button>${row(again + next(false))}`;
+    else actions = `${micSlot("tw")}${row(again + next(false))}`;
     return `
-      <div data-screen="taigi-play" class="view zy tw" data-phase="${esc(tw.phase)}" data-step="${esc(step.type)}">
+      <div data-screen="taigi-play" class="view zy tw" data-phase="${esc(phase)}" data-step="${esc(step.type)}">
         <div class="progress"><span class="whisper">台語・${esc(STAGES[step.type])}</span><span class="dots">${dots}</span></div>
         ${body}
         ${gotIt && step.type !== "meet" ? `<div class="feedback ls-feedback" data-level="got-it">${confetti()}</div>` : ""}
@@ -5517,7 +5502,7 @@
           <button type="button" class="chip ${S.meta.autoListen !== false ? "on" : ""}" data-act="auto-listen" data-id="on">念完自動聽</button>
           <button type="button" class="chip ${S.meta.autoListen === false ? "on" : ""}" data-act="auto-listen" data-id="off">按「我來說」才聽</button>
         </div>
-        <p class="whisper">自動聽會先「叮咚」，出現大麥克風。沒說到可按「我來說」再說。</p>
+        <p class="whisper">波波說完就開始聽，看到大麥克風就可以說。沒說到可按「我來說」再說。</p>
         <p><strong>怎麼判斷：</strong>手機用台灣中文聽一句，轉成文字後在這支手機比對聲母、韻母、聲調。</p>
         <p><strong>隱私：</strong>沒有帳號，不會保存錄音。手機不能自己辨識時，那一句可能送到 Apple 或 Google 轉文字。家庭同步的紀錄加密後才上傳。</p>
         <p><strong>孩子自己練：</strong>沒說到，波波再示範；試三次就換下一題。辨識聽錯的題目，可在紀錄改成「做到了」。</p>
@@ -5713,6 +5698,7 @@
     promptTicket += 1;
     clearTimeout(autoTimer);
     autoTimer = null;
+    if (mic === "ask" && S.route === "session") setMic("idle");
   }
 
   function autoListenReady(sess, index) {
@@ -5735,17 +5721,17 @@
     const ticket = promptTicket;
     const sess = S.session;
     const index = sess ? sess.index : -1;
-    const played = Array.isArray(text) ? speech.speakSeq(text) : speech.speak(text);
+    // A picture question is answered with a tap: nothing listens after it.
+    const speaks = sess && sess.kind !== "comprehension";
+    const played = speech.speakSeq([].concat(text), undefined, { listen: speaks });
     if (!sess || !played || typeof played.then !== "function") return;
+    if (speaks) setMic("ask");
     // Listen even when the clip could not play (the word is on screen), unless something
     // newer took over: a tap or another prompt changes the ticket.
     played.then(() => {
-      if (ticket !== promptTicket || !autoListenReady(sess, index)) return;
-      autoTimer = setTimeout(() => {
-        autoTimer = null;
-        if (ticket !== promptTicket || !autoListenReady(sess, index)) return;
-        onListen(null, { auto: true });
-      }, AUTO_LISTEN_DELAY);
+      if (ticket !== promptTicket) return;
+      if (autoListenReady(sess, index)) onListen(null, { auto: true });
+      else if (mic === "ask") setMic("idle");
     });
   }
 
@@ -5952,49 +5938,29 @@
     cancelAutoListen();
     clearTimeout(modelTimer);
     modelTimer = null;
-    clearTimeout(listenStartTimer);
     speech.cancel();
     if (!auto) speech.unlock();
     sess.phase = "listening";
     sess.heard = "";
     sess.listenNote = "";
     sess.autoListening = auto;
-    render();
-    const run = () => {
-      listenStartTimer = null;
-      if (S.session !== sess || sess.phase !== "listening") return;
-      if (S.restAsk) {
-        backToPrompt(sess, "");
-        return;
-      }
-      // One or two whole sentences: keep listening through the pause between them, and stop
-      // once the child has been quiet for a moment (or at 12 seconds).
-      const item = sess.kind === "articulation" ? currentItem() : null;
-      const whole = Boolean(item && item.sentence);
-      let quiet = null;
-      speech.listen({
-        ms: whole ? 12000 : undefined,
-        long: whole,
-        onPartial(text) {
-          const node = document.querySelector("[data-caption]");
-          if (node && text) node.textContent = text;
-          if (whole && text) {
-            clearTimeout(quiet);
-            quiet = setTimeout(() => speech.stopListen(), 2200);
-          }
-        },
-      }).then((result) => {
+    // One or two whole sentences: keep listening through the pause between them, and stop
+    // once the child has been quiet for a moment (or at 12 seconds).
+    const item = sess.kind === "articulation" ? currentItem() : null;
+    const whole = Boolean(item && item.sentence);
+    let quiet = null;
+    openMic(auto, () => S.session === sess && sess.phase === "listening", {
+      ms: whole ? 12000 : undefined,
+      long: whole,
+      onPartial(text) {
+        if (!whole || !text) return;
         clearTimeout(quiet);
-        onListenResult(sess, result, auto);
-      });
-    };
-    if (auto) {
-      // A short 「叮咚」 tells the child it is their turn. The microphone opens after it ends.
-      chime("listen");
-      listenStartTimer = setTimeout(run, LISTEN_CHIME_MS);
-    } else {
-      run();
-    }
+        quiet = setTimeout(() => speech.stopListen(), 2200);
+      },
+    }).then((result) => {
+      clearTimeout(quiet);
+      onListenResult(sess, result, auto);
+    });
     if (el) el.dataset.pressed = "1";
   }
 
@@ -6133,8 +6099,6 @@
   function goHome() {
     cancelAutoListen();
     clearTimeout(lsTimer);
-    clearTimeout(listenStartTimer);
-    listenStartTimer = null;
     speech.stopListen();
     speech.cancel();
     if (S.session && S.session.mode === "daily" && S.session.phase !== "reward") persistCursor();
@@ -6180,6 +6144,7 @@
     // Any tap wins over a listen that was about to start by itself, except opening the
     // parent help box, which a parent may do while the child listens to the prompt.
     if (act !== "parent-toggle") cancelAutoListen();
+    if (mic === "opening" && NOT_WHILE_OPENING.has(act)) return;
     if (onTimeAct(act, el)) return;
     if (act.indexOf("sync-") === 0 && syncEngine) {
       onSyncAct(act);
@@ -6190,14 +6155,8 @@
       onListen(el);
       return;
     }
-    if (act === "stop-listen") {
-      if (listenStartTimer && S.session && S.session.phase === "listening") {
-        clearTimeout(listenStartTimer);
-        listenStartTimer = null;
-        backToPrompt(S.session, "");
-        return;
-      }
-      speech.stopListen();
+    if (MIC_STOPS.has(act)) {
+      if (mic === "heard") speech.stopListen();
       return;
     }
     if (act === "reload-mic") {
@@ -6461,7 +6420,6 @@
     if (act === "hear-pick") { pickHeard(el.dataset.say); return; }
     if (act === "mole-tap") { moleTap(Number(el.dataset.i)); return; }
     if (act === "jump-say") { jumpListen(); return; }
-    if (act === "jump-stop") { speech.stopListen(); return; }
     if (act === "jump-help") { jumpStep(false); return; }
     if (act === "flip") { flipCard(Number(el.dataset.i)); return; }
     if (act === "hello") {
@@ -6634,7 +6592,6 @@
     }
     if (act === "ls-open") { openListenStory(el.dataset.id); return; }
     if (act === "ls-mic") { lsListen(false); return; }
-    if (act === "ls-stop") { speech.stopListen(); return; }
     if (act === "ls-again") { lsAgain(); return; }
     if (act === "ls-next") { lsNext(); return; }
     if (act === "ls-place") { lsPlace(Number(el.dataset.index)); return; }
@@ -6643,7 +6600,6 @@
     if (act === "unit-cards") { openCards(el.dataset.id); return; }
     if (act === "zy-open") { openZhuyin(); return; }
     if (act === "zy-mic") { zyListen(false); return; }
-    if (act === "zy-stop") { speech.stopListen(); return; }
     if (act === "zy-again") { zyAgain(); return; }
     if (act === "zy-next") { zyNext(); return; }
     if (act === "zy-card") { zyPick(el.dataset.sym); return; }
@@ -6679,13 +6635,11 @@
     if (act === "tw-look-hear") { if (S.twLook) twLook(S.twLook.deck, S.twLook.key); return; }
     if (act === "tw-look-close") { S.twLook = null; speech.cancel(); render(); return; }
     if (act === "tw-mic") { twListen(false); return; }
-    if (act === "tw-stop") { speech.stopListen(); return; }
     if (act === "tw-again") { twAgain(); return; }
     if (act === "tw-next") { twNext(); return; }
     if (act === "tw-card") { twPick(el.dataset.key); return; }
     if (act === "en-open") { openEnglish(); return; }
     if (act === "en-mic") { enListen(false); return; }
-    if (act === "en-stop") { speech.stopListen(); return; }
     if (act === "en-again") { enAgain(); return; }
     if (act === "en-next") { enNext(); return; }
     if (act === "en-card") { enPick(el.dataset.value); return; }
@@ -6904,21 +6858,15 @@
     speech.speak(S.game.word);
   }
 
-  // While the microphone is open the screen shows the same yellow microphone with rings and
-  // 「我說完了」 as the other speaking tasks (TY, 2026-12-21: 遊戲說的時候不會變成黃色麥克風).
+  // While the microphone is open the screen shows the same yellow microphone with rings
+  // as the other speaking tasks (TY, 2026-12-21: 遊戲說的時候不會變成黃色麥克風).
   function jumpListen() {
     const game = S.game;
     if (!game || game.kind !== "jump" || game.listening) return;
     speech.cancel();
     speech.unlock();
     game.listening = true;
-    render();
-    speech.listen({
-      onPartial(text) {
-        const node = document.querySelector("[data-caption]");
-        if (node && text) node.textContent = text;
-      },
-    }).then((result) => {
+    openMic(false, () => S.route === "game" && S.game === game && game.listening).then((result) => {
       const heard = result && result.ok ? result.transcript : "";
       if (S.game !== game) return;
       game.listening = false;
@@ -8628,12 +8576,10 @@
           <p class="whisper">跳 ${game.step} / 3</p>
           <h1 class="word">${esc(game.word)}</h1>
           <div class="path"><i class="jumper" style="--step:${game.step}">${petArt("jump")}</i></div>
-          ${game.listening ? `
-            <div class="listen-cue" aria-hidden="true">${icons.svg("mic")}</div>
-            <p class="caption" data-caption role="status">${esc(currentPet().name)}在聽…</p>
-            <button type="button" class="btn btn-gold mic-live" data-act="jump-stop" data-listen-target="${esc(game.word)}">${ico("🎤", "我說完了")}</button>
+          ${game.listening && recording() ? `${micCue(false)}
+            ${micSlot("jump", { target: game.word })}
           ` : `
-            <button type="button" class="btn btn-primary" data-act="jump-say">${ico("🎤", game.retry ? "再試一次" : "我來說")}</button>
+            ${micSlot("jump", { target: game.word, label: game.retry ? "再試一次" : "我來說" })}
             <div class="btn-row">
               <button type="button" class="btn btn-ghost" data-act="game-again">${ico("🔊", "再聽一次")}</button>
               <button type="button" class="btn btn-ghost" data-act="jump-help">${ico("➡️", "幫牠跳過去")}</button>
@@ -8896,7 +8842,7 @@
 
   function enterStop(kind) {
     cancelAutoListen();
-    [lsTimer, zyTimer, enTimer, twTimer, mtTimer, listenStartTimer].forEach(clearTimeout);
+    [lsTimer, zyTimer, enTimer, twTimer, mtTimer].forEach(clearTimeout);
     S.brk = { kind, go: null, route: "" };
     S.gate = null;
     S.restAsk = false;

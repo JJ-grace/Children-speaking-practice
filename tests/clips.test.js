@@ -95,3 +95,16 @@ test("學英文: Chinese and English inside one sentence run on; a comma or a ne
   const gap = one.from + one.length - 0.999 + (0.22 - two.from);
   assert.ok(gap > 0.06 && gap < 0.12, `${gap} s between the two`);
 });
+
+// TY, 2026-12-26: 「題目說完有馬上跳到錄音頁面嗎 小朋友常常提早講沒錄到」. The quiet second at the end of
+// the last clip is not played when the microphone comes next.
+test("a question answered aloud ends right after its last word", () => {
+  const clips = [{ text: "跟我說：", src: "audio/clips/a.mp3" }, { text: "蘋果", src: "audio/clips/b.mp3" }];
+  assert.equal(speech.joinAt(clips, 1, { listen: true }).listen, true);
+  assert.equal(speech.joinAt(clips, 0, { listen: true }).listen, undefined, "only the last clip");
+  assert.equal(speech.joinAt(clips, 1, {}).tail, false, "any other line keeps its end");
+  assert.ok(!speech.joinAt([{ text: "tw:x", src: "audio/taigi/x.mp3" }], 0, { listen: true }).tail, "台語 is played whole");
+  const wave = new Float32Array(2000).fill(0.2, 200, 1000);
+  const span = speech.clipSpan({ duration: 2, sampleRate: 1000, getChannelData: () => wave }, { tail: true, listen: true });
+  assert.ok(Math.abs(span.from + span.length - 1.1) < 0.01, "0.1 s after the last sound");
+});
