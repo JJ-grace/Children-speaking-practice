@@ -3115,16 +3115,17 @@ body {
    The whole screen turns dim and nothing moves, so the child looks away from it (js/play-time.js). */
 .brk {
   position: fixed; inset: 0; z-index: 3; overflow: auto;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
-  padding: calc(60px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; align-items: center; justify-content: center; justify-content: safe center; gap: 18px;
+  padding: calc(76px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
   background: #262b3d; color: #cfd4e4;
 }
 .brk-gear {
-  position: absolute; top: calc(10px + env(safe-area-inset-top)); right: 16px;
-  width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%;
-  display: grid; place-items: center; background: transparent; opacity: 0.55;
+  position: absolute; top: calc(10px + env(safe-area-inset-top)); right: 12px;
+  min-height: 60px; padding: 0 4px; border: 0; background: transparent; color: inherit; opacity: 0.75;
+  display: flex; align-items: center; gap: 8px; text-align: right; font-size: 0.85rem; line-height: 1.4;
 }
-.brk-gear .ico { width: 30px; height: 30px; }
+.brk-gear span { white-space: nowrap; }
+.brk-gear .ico { width: 34px; height: 34px; flex: none; }
 .brk-home {
   position: absolute; top: calc(10px + env(safe-area-inset-top)); left: 16px;
   width: 60px; height: 60px; padding: 0; border: 0; border-radius: 50%;
@@ -3140,10 +3141,10 @@ body {
 .brk-awake { position: absolute; left: 0; top: 0; width: 100%; opacity: 0; animation: brk-doze 3.4s ease-in; }
 @keyframes brk-doze { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
 .brk-row { display: flex; align-items: center; gap: 16px; }
-.brk-clock { display: block; width: 96px; height: 96px; }
+.brk-hand { display: block; width: min(250px, 62vw); height: auto; }
+.brk-clock { display: block; width: 34px; height: 34px; opacity: 0.55; }
 .brk-clock-art { display: block; width: 100%; height: 100%; }
 .brk-arrow { width: 40px; height: 24px; }
-.brk-next { width: 72px; height: 72px; object-fit: contain; filter: brightness(0.86); }
 .brk-sky { width: 72px; height: 72px; }
 .brk-text { margin: 0; font-size: 1.25rem; font-weight: 800; text-align: center; }
 .gate-sheet { color: var(--ink); text-align: center; }
@@ -3163,7 +3164,8 @@ body {
 .brk-soon-card p { margin: 10px 0 0; font-size: 1.35rem; font-weight: 800; line-height: 1.4; }
 @media (max-height: 620px) {
   .brk { gap: 12px; }
-  .brk-clock { width: 80px; height: 80px; }
+  .brk-hand { width: 190px; }
+  .brk-scene { width: min(440px, 100%, 50dvh); }
 }
 @media (prefers-reduced-motion: reduce) {
   .brk-awake { animation: none; }

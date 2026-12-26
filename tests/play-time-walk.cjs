@@ -142,14 +142,13 @@ const parts = {
     check(p4.screen() === "wake", "a clock that was set back: at most one whole rest");
     // The parent ends it.
     p.gate();
-    check(p.screen() === "parent" && p.q('[data-act="rest-skip"]') && /休息中/.test(p.doc.body.textContent), "the right answer opens 家長角落");
+    check(p.screen() === "parent" && p.q('[data-act="play-on"]') && /休息中/.test(p.doc.body.textContent), "the right answer opens 家長角落");
     p.shot("parent-rest");
     p.click('[data-act="home"]');
     check(p.screen() === "rest", "going back without a change: still resting");
     p.gate();
-    p.click('[data-act="rest-skip"]');
-    p.click('[data-act="home"]');
-    check(p.screen() === "home", "不休息: play goes on");
+    p.click('[data-act="play-on"]');
+    check(p.screen() === "home" && !p.q(".resting"), "讓小朋友繼續玩: home, and play goes on");
     p.pass(1500);
     check(p.screen() === "home", "and a whole 30 minutes start again");
     p.away(10);
@@ -273,6 +272,106 @@ const parts = {
     p2.now += 24 * 3600000;
     p2.pass(4);
     check(p2.screen() === "home" && !p2.q(".resting"), "the next morning the home page is as always");
+  },
+
+  // The phone goes to a grown-up, who can change the time so that the child plays on (TY, 2026-12-26: 「把手機
+  // 拿給大人，免得小朋友一直看著倒數計時」, 「大人可以到設定修改時間 小朋友繼續玩」).
+  async adult() {
+    const tired = async (p, sec) => {
+      p.pass(sec);
+      await until(() => p.q(".brk-soon"));
+      await until(() => !p.q(".brk-soon"));
+      p.pass(150);
+    };
+    const plays = async (p) => { p.click(".home-math"); const ok = await until(() => p.screen() === "math-play"); p.pass(60); const still = p.screen() === "math-play"; p.click('[data-act="home"]'); p.pass(60); return ok && still && p.screen() === "home"; };
+    const resting = async (meta) => { const p = await ready(phone({ kids: [["k1", "安安", Object.assign({ parentTab: "report" }, meta)]] })); p.click(".gear"); p.click('[data-act="gate-close"]'); await tired(p, ((meta && meta.restEvery) || 30) * 60 - 80); return p; };
+
+    let p = await resting();
+    check(p.screen() === "rest" && /把手機拿給大人/.test(p.q(".brk-text").textContent) && p.q(".brk-hand"), "the rest: hand the phone over, in words and in a picture");
+    check(await until(() => p.spoken.includes(lines.rest)) && /把手機拿給大人/.test(lines.rest), "and said");
+    p.click('[data-act="brk-again"]');
+    check(await until(() => p.spoken.includes(lines.asleep)) && /把手機拿給大人/.test(lines.asleep), "a tap on the picture says it again");
+    check(/大人可以按這裡改時間/.test(p.q('[data-act="brk-gate"]').textContent), "a line for the grown-up, on the gear itself");
+    p.shot("hand-rest");
+    p.pass(60);
+    const clock = p.q("[data-brk-clock]").firstElementChild;
+    p.pass(20);
+    check(p.q("[data-brk-clock]").firstElementChild === clock, "the clock stands still");
+    p.pass(60);
+    check(p.q("[data-brk-clock]").firstElementChild !== clock, "and changes once a minute");
+
+    p.gate();
+    check(p.screen() === "parent" && p.q(".seg-btn.on").dataset.id === "settings" && p.q("#app section h2").textContent === "使用時間", "gear and sum: 使用時間 is the first thing there");
+    p.shot("hand-settings");
+    p.click('[data-act="play-on"]');
+    check(p.screen() === "home" && await plays(p), "讓小朋友繼續玩: the child plays at once");
+    check(p.played() > 60 && !p.get("pause").until, "and the rest is gone");
+
+    // Another time to play.
+    p = await resting({ restEvery: 10 });
+    p.gate();
+    p.click('[data-act="rest-every"][data-id="10"]');
+    check(/休息中/.test(p.doc.body.textContent), "the same time again changes nothing");
+    p.click('[data-act="rest-every"][data-id="30"]');
+    check(/可以繼續玩了/.test(p.doc.body.textContent) && p.q('[data-act="play-on"]'), "10 minutes to 30: play can go on");
+    p.shot("hand-changed");
+    p.click('[data-act="play-on"]');
+    check(await plays(p), "the button");
+    p = await resting({ restEvery: 10 });
+    p.gate();
+    p.click('[data-act="rest-every"][data-id="0"]');
+    p.click('[data-act="home"]');
+    check(p.screen() === "home" && await plays(p), "and with 回家 too");
+
+    // Another length of the rest.
+    p = await resting();
+    const end = p.get("pause").until;
+    p.gate();
+    p.click('[data-act="rest-for"][data-id="5"]');
+    check(p.get("pause").until === end - 5 * 60000, "10 minutes of rest to 5: this one ends 5 minutes sooner");
+    p.click('[data-act="home"]');
+    check(p.screen() === "rest", "until then it is a rest");
+    p.pass(304);
+    check(p.screen() === "wake", "and then it is over");
+
+    // From the home page of a child who rests.
+    p = await resting();
+    p.click('[data-act="brk-home"]');
+    p.gate(true, ".gear");
+    check(p.q(".seg-btn.on").dataset.id === "settings", "⚙️ on the home page during a rest: 使用時間 as well");
+    p.click('[data-act="play-on"]');
+    check(await plays(p), "and play goes on");
+
+    // The day's end.
+    const over = async () => { const q = await ready(phone({ kids: [["k1", "安安", { dayLimit: 20, restEvery: 20 }]] })); await tired(q, 1090); return q; };
+    p = await over();
+    check(p.screen() === "bye" && /大人可以按這裡改時間/.test(p.q('[data-act="brk-gate"]').textContent), "明天見 has the line for the grown-up too");
+    p.shot("hand-bye");
+    p.gate();
+    check(/今天的時間用完了/.test(p.doc.body.textContent) && /再玩 10 分鐘/.test(p.q('[data-act="play-on"]').textContent), "使用時間 offers 10 more minutes");
+    p.shot("hand-bye-settings");
+    p.click('[data-act="play-on"]');
+    check(p.screen() === "home" && await plays(p), "10 more: the child plays at once, and no rest is due either");
+    p = await over();
+    p.gate();
+    p.click('[data-act="day-limit"][data-id="60"]');
+    check(/可以繼續玩了/.test(p.doc.body.textContent), "20 minutes a day to 60: play can go on");
+    p.click('[data-act="home"]');
+    check(p.screen() === "home" && await plays(p), "and it does");
+    // A limit that is still used up says so.
+    p = await ready(phone({ kids: [["k1", "安安", { dayLimit: 30, restEvery: 0 }]] }));
+    await tired(p, 1690);
+    p.gate();
+    p.click('[data-act="day-limit"][data-id="20"]');
+    check(/今天的時間用完了/.test(p.doc.body.textContent), "a shorter limit: still over");
+    p.click('[data-act="play-on"]');
+    check(await plays(p), "10 more from there");
+    // In 家長角落 on an ordinary day there is no such button.
+    p = await ready(phone({ kids: [["k1", "安安", { parentTab: "settings", dayLimit: 30 }]] }));
+    p.gate(true, ".gear");
+    check(!p.q('[data-act="play-on"]') && p.q('[data-act="time-more"]'), "no stop: only 今天多玩 10 分鐘");
+    p.click('[data-act="time-more"]');
+    check(p.screen() === "parent" && p.get("meta").dayExtra.min === 10, "which stays on the page");
   },
 
   // Every way into 家長角落 asks the multiplication (TY, 2026-12-26: 「要，先答乘法」), once.
@@ -432,9 +531,8 @@ const parts = {
     p.gate();
     check(/今天玩了 20 分鐘/.test(p.doc.body.textContent), "家長角落 shows today's minutes");
     p.shot("parent-bye");
-    p.click('[data-act="time-more"]');
-    p.click('[data-act="home"]');
-    check(p.screen() === "home", "今天多玩 10 分鐘 opens the day again");
+    p.click('[data-act="play-on"]');
+    check(p.screen() === "home" && !p.q(".resting"), "讓小朋友再玩 10 分鐘: home, and the day is open again");
     p.pass(540);
     check(await until(() => p.q(".brk-soon")), "with its own notice");
     await until(() => !p.q(".brk-soon"));
