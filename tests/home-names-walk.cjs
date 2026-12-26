@@ -111,7 +111,7 @@ async function phone(opts) {
   w.console.error = (...a) => check(false, `[page error] ${a.join(" ")}`);
   const all = {
     "bobo.profiles.v1": JSON.stringify({ activeId: kid, profiles: [{ id: kid, name: "小明", avatar: "🍊", color: "#F4A261" }] }),
-    [`bobo.meta.v1.${kid}`]: JSON.stringify(Object.assign({ helloSeen: true, petChosen: true, petId: "bobo", gamesKnown: ["listen", "mole"], autoListen: false }, o.meta)),
+    [`bobo.meta.v1.${kid}`]: JSON.stringify(Object.assign({ helloSeen: true, petChosen: true, petId: "bobo", gamesKnown: ["listen", "mole"] }, o.meta)),
     [`bobo.daily.v1.${kid}`]: JSON.stringify(planWith(o.done)),
   };
   if (o.rewards) all[`bobo.rewards.v1.${kid}`] = JSON.stringify(o.rewards);
@@ -192,12 +192,15 @@ async function quickTaps() {
   p.close();
 }
 
-async function asleep() {
-  const p = await phone({ rewards: { coins: 50, gameDate: daily.taipeiToday(), gamePlays: 99 } });
-  check(Boolean(p.$('.tile.asleep[data-act="gacha"]')), "扭蛋 is asleep");
-  p.tap('[data-act="gacha"]'); await sleep(80); p.tap('[data-act="gacha"]'); await sleep(80); p.tap('[data-act="gacha"]');
-  await sleep(2600);
-  check(p.texts().slice(-2).join("") === "扭蛋，今天玩夠囉，明天見。" && !p.stacked() && p.where() === "home", `asleep, tapped three times: ${p.texts().join(" / ")}`);
+// 扭蛋 has no daily number (TY, 2026-12-26: 「扭蛋次數不限」), also for a child who had one and used it up.
+async function gacha() {
+  const p = await phone({ rewards: { coins: 150, gameDate: daily.taipeiToday(), gamePlays: 99 }, meta: { gameLimit: 3 } });
+  check(!p.$(".tile.asleep") && !p.$(".tile-moon"), "扭蛋 is not asleep");
+  p.tap('[data-act="gacha"]');
+  check(p.where() === "gacha", "it opens");
+  for (let i = 0; i < 6; i += 1) { p.tap('[data-act="spin"]'); await sleep(1000); }
+  const now = JSON.parse(p.w.localStorage.getItem(`bobo.rewards.v1.${kid}`));
+  check(now.coins <= 150 - 6 * 20 + 6 * 8 && now.coins >= 30 && now.capsules.length >= 1, `six turns in a day, 20 coins each (${now.coins} coins, ${now.capsules.length} capsules)`);
   p.close();
 }
 
@@ -269,6 +272,6 @@ async function lights() {
 
 (async () => {
   await everyButton();
-  await Promise.all([quickTaps(), asleep(), dayDone(), others(), badNetwork(), lights()]);
+  await Promise.all([quickTaps(), gacha(), dayDone(), others(), badNetwork(), lights()]);
   process.exit(process.exitCode || 0);
 })();

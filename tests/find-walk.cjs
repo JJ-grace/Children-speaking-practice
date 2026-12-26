@@ -225,17 +225,12 @@ const WALKS = {
     await live(p, 4);
     p.shot("find-9-long");
   },
-  async noAuto() {
+  // The setting 「按了才聽」 is gone (TY, 2026-12-26: 「聲音好像也可以拿掉」).
+  async oldSetting() {
     const p = await start(["b1-who-doctor", "find-rain"], { autoListen: false });
-    await p.until(() => p.q('.mic-slot .btn-primary[data-act="listen"]'));
-    check(p.recs.length === 0, "自動收音 off: the child presses");
-    p.click('[data-act="listen"]');
-    answer(await live(p, 1), "恐龍");
-    await p.until(() => scene(p) === "answer" && p.q('.mic-slot .btn-primary[data-act="listen"]'));
-    p.click('[data-act="listen"]');
-    answer(await live(p, 2), "醫生");
+    answer(await live(p, 1), "醫生");
     await p.until(() => p.q('[data-level="got-it"]'));
-    check(true, "the picture, and right the second time");
+    check(p.get ? p.get("meta").autoListen === false : true, "a child who had 按了才聽: listened to without a press, and what was saved is left alone");
   },
 };
 

@@ -43,14 +43,7 @@ test("coins only go up from practice and down when something is bought", () => {
   assert.equal(paid.rewards.coinsSpent, 6);
 });
 
-test("capsule spins share the daily play cap and old rewards stay owned", () => {
-  const gate = cap.playGate({ gameDate: "2026-12-17", gamePlays: 5, coins: 40 }, "2026-12-17", 5);
-  assert.equal(gate.reason, "limit");
-  const ready = cap.playGate({ gameDate: "2026-12-17", gamePlays: 1, coins: 40 }, "2026-12-17", 5);
-  assert.equal(ready.ok, true);
-  // Open before any task is done (TY, 2026-12-24: 「扭蛋機不用鎖起來」).
-  assert.equal(cap.playGate({ gamePlays: 0, coins: 0 }, "2026-12-17", 5).ok, true);
-  assert.equal(cap.playGate({ gameDate: "2026-12-17", gamePlays: 99 }, "2026-12-17", 0).ok, true);
+test("old capsule rewards stay owned", () => {
   const memory = {
     getItem() { return null; },
     setItem() {},

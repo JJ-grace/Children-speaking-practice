@@ -1025,11 +1025,6 @@ details summary { font-weight: 800; cursor: pointer; }
 .home-tiles .tile.wide .ico { width: 54px; height: 54px; }
 .home-tiles .tile-label { font-size: 1.05rem; font-weight: 800; }
 .home-tiles .tile.wide .tile-label { font-size: 1.2rem; }
-/* 扭蛋 when the day's turns are used up: asleep under a moon, not locked. */
-.home-tiles .tile.asleep { background: #e4e5f6; border-color: #c9cbe8; }
-.home-tiles .tile.asleep > .ico { opacity: 0.6; }
-.tile-moon { position: absolute; top: 5px; right: 7px; }
-.home-tiles .tile-moon .ico { width: 28px; height: 28px; }
 .avatar-initial { color: #fff; font-weight: 900; font-size: 1.1rem !important; }
 
 /* ---------- 繪本風 across the app ----------
@@ -1097,10 +1092,6 @@ body {
   background: linear-gradient(#fffdf8, #fbeedd);
 }
 .machine > .ico { width: 170px; height: 170px; transform-origin: 50% 90%; }
-.machine.asleep { background: linear-gradient(#e9eaf8, #d3d6f0); border-color: #c9cbe8; }
-.machine.asleep > .ico { opacity: 0.6; }
-.machine-moon { position: absolute; top: 10px; right: 14px; }
-.machine-moon .ico { width: 72px; height: 72px; }
 .machine.spin > .ico { animation: egg-wiggle 0.5s ease-in-out infinite; }
 .machine .capsule { display: grid; place-items: center; width: 64px; height: 64px; font-size: 3rem; line-height: 1; }
 .machine .capsule .ico { width: 56px; height: 56px; }
@@ -1476,7 +1467,8 @@ body {
 }
 
 /* 家長角落 → 設定: one row for each setting, saying how it is set now; a tap opens it. */
-.fold-group { margin: 14px 4px 0; font-size: 1rem; color: var(--soft); }
+.fold-group { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; margin: 14px 4px 0; font-size: 1.05rem; }
+.fold-group small { font-size: 0.85rem; font-weight: 700; color: var(--soft); }
 .folds { overflow: hidden; border: 1.5px solid #eadbc6; border-radius: 22px; background: var(--card); }
 .fold + .fold { border-top: 1.5px solid #f1e6d6; }
 .fold-head {
@@ -1487,22 +1479,46 @@ body {
 }
 .fold-head b { flex: none; font-size: 1.08rem; }
 .fold-head span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; color: var(--soft); font-weight: 700; }
-.fold-head em { margin-left: 10px; padding: 4px 12px; border-radius: 99px; background: #fdeee6; color: #b4502c; font-style: normal; }
 .fold-head i { flex: none; width: 10px; height: 10px; margin: -4px 2px 0 6px; border: solid var(--teal-dark); border-width: 0 3px 3px 0; transform: rotate(45deg); }
 .fold.open .fold-head i { margin-top: 6px; transform: rotate(225deg); }
 .fold-body { padding: 0 14px 14px; }
+.fold-body .filters + .whisper, .fold-body .filters + .btn { margin-top: 10px; }
 /* From a rest the page opens at 使用時間, under the bar that stays on top. */
 .time-card { scroll-margin-top: calc(84px + env(safe-area-inset-top)); }
 .help-line { margin: 4px 0; padding: 8px 12px; border-radius: 14px; background: #e7f6f1; line-height: 1.5; }
 .help-line b { margin-right: 8px; color: var(--teal-dark); }
 
+.folds-top { padding: 12px 16px 4px; }
+.folds-top p { margin: 0 0 8px; }
+.folds-top .card-head { justify-content: flex-start; }
+.folds-top + .fold { border-top: 1.5px solid #f1e6d6; }
+
+/* 孩子: one line for each, the name and the button that changes it. */
+.kids-card { padding: 12px 14px 8px; }
+.kids-card h2 { margin: 0 0 2px; }
+.kid-row { display: flex; align-items: center; gap: 8px; min-height: 56px; }
+.kids-card .avatar { width: 40px; height: 40px; font-size: 1.4rem; }
+.kid-row + .kid-row, .kid-row + .kid-edit, .kid-edit + .kid-row { border-top: 1.5px solid #f1e6d6; }
+.kid-row b { flex: 0 1 auto; min-width: 0; font-size: 1.12rem; overflow-wrap: anywhere; line-height: 1.25; }
+.kid-row small { flex: none; padding: 2px 8px; border-radius: 99px; background: #e7f6f1; color: #2f6f62; font-weight: 800; }
+.kid-row .btn { flex: none; width: auto; min-height: 44px; margin: 0 0 0 auto; padding: 8px 12px; display: inline-flex; align-items: center; gap: 6px; border: 2px solid #eadbc6; background: #fff; white-space: nowrap; }
+.kid-row .pencil { width: 20px; height: 20px; }
+.kid-edit { padding: 4px 0; }
+.kid-save { background: var(--teal); color: #fff; }
+.kid-add { width: 100%; min-height: 48px; border-top: 1.5px solid #f1e6d6; border-radius: 0; background: transparent; }
+
 /* 家庭碼 */
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; margin-bottom: 6px; }
+.card-head h2 { margin: 0; }
+.card-head span { font-size: 0.9rem; color: var(--soft); }
+.fam-links { display: flex; justify-content: space-between; gap: 8px; }
+.fam-links .btn { flex: none; width: auto; min-height: 44px; margin: 0; padding: 8px 14px; background: #f7efe3; }
 .card[data-sync] p { margin: 0 0 8px; }
 .fam-row { display: flex; gap: 8px; align-items: stretch; margin-bottom: 8px; }
 .fam-row .btn { flex: 1; min-height: 52px; }
 .fam-join .btn { flex: none; width: 96px; }
 .fam-join input { flex: 1; min-width: 0; font: inherit; font-size: 1.05rem; padding: 10px 12px; border-radius: 14px; border: 2px solid #eadfd2; background: #fff; }
-.family-code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 1.6rem; font-weight: 800; letter-spacing: 0.08em; text-align: center; padding: 10px; border-radius: 14px; background: #fff7ea; border: 2px dashed #eadfd2; user-select: all; -webkit-user-select: all; }
+.family-code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 1.5rem; font-weight: 800; letter-spacing: 0.06em; text-align: center; padding: 6px; border-radius: 14px; background: #fff7ea; border: 2px dashed #eadfd2; user-select: all; -webkit-user-select: all; }
 .sync-pick select { font: inherit; font-size: 1.05rem; padding: 10px; border-radius: 12px; border: 2px solid #eadfd2; background: #fff; }
 
 /* ---------- 認識注音 ---------- */

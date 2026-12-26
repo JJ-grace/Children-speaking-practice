@@ -6,7 +6,6 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   const SPIN_COST = 20;
   const REFUND = 8;
-  const PLAY_LIMITS = [3, 5, 10, 0];
 
   const items = [
     { id: "cap-beret", kind: "hat", name: "圓圓帽", emoji: "🎩", tier: "common", weight: 8 },
@@ -331,14 +330,6 @@
     return { ok: true, rewards: next };
   }
 
-  // 扭蛋 is open from the start of the day; only the parent's number of turns a day stops it.
-  function playGate(rewards, date, limit) {
-    const cap = PLAY_LIMITS.includes(limit) ? limit : 5;
-    const plays = rewards && rewards.gameDate === date ? (Number(rewards.gamePlays) || 0) : 0;
-    if (cap > 0 && plays >= cap) return { ok: false, reason: "limit", plays, limit: cap };
-    return { ok: true, plays, limit: cap };
-  }
-
   function pickItem(rng) {
     const roll = (typeof rng === "function" ? rng() : Math.random()) * items.reduce((sum, item) => sum + item.weight, 0);
     let cursor = 0;
@@ -368,7 +359,6 @@
   return {
     SPIN_COST,
     REFUND,
-    PLAY_LIMITS,
     DAY_BONUS: 8,
     items,
     ROOMS,
@@ -387,7 +377,6 @@
     coinsFor,
     credit,
     spend,
-    playGate,
     pickItem,
     openCapsule,
     byId,

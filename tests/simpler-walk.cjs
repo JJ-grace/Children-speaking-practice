@@ -29,15 +29,14 @@ const parts = {
     p.click(".room-arrow.next");
     p.shot("home-baby");
     check(!named(p).length && !p.q(".pet-stage-wrap").textContent.includes("小兔子"), "a baby's room has no name either");
-    await parent(p);
-    p.click('[data-act="fold"][data-id="friend"]');
-    check(!named(p).length && !p.q("[data-pet-rename]"), "設定: no name to give the friend");
-    p.click('[data-act="rechoose-pet"]');
-    check(!named(p).length && !p.q("[data-pet-name]"), `選一隻好朋友: kinds only (${named(p)})`);
-    p.shot("pick");
-    p.click('[data-act="choose-pet"][data-id="cat"]');
-    p.click('[data-act="save-pet"]');
-    check(p.get("meta").petId === "cat" && p.get("meta").petName === "小花", "a name typed before is kept, only not shown");
+    // The friend is chosen once, the first time a child plays.
+    const first = await ready(phone(saved({ petChosen: false, helloSeen: false, petId: "" })));
+    if (first.screen() !== "pick-pet") first.click('[data-act="use-profile"]');
+    check(first.screen() === "pick-pet" && !named(first).length && !first.q("[data-pet-name]"), `選一隻好朋友: kinds only (${named(first)})`);
+    first.shot("pick");
+    first.click('[data-act="choose-pet"][data-id="cat"]');
+    first.click('[data-act="save-pet"]');
+    check(first.get("meta").petId === "cat" && first.get("meta").petName === "小花", "a name typed before is kept, only not shown");
     for (const act of ["shop", "collection", "gacha"]) {
       p.click(`.home-tiles [data-act="${act}"]`);
       check(!named(p).length, `${act}: no name (${named(p)})`);
@@ -80,29 +79,59 @@ const parts = {
     }
   },
 
+  // 「孩子的那個看不出能改名字，家長頁再思考一下排版，好朋友 也可以拿掉了」, 「扭蛋次數不限」, 「聲音好像也可以拿掉」.
   async settings() {
-    const p = await ready(phone(saved()));
+    const kids = [["k1", "安安"], ["k2", "樂樂🍉"], ["k3", "小花小草妹妹"]];
+    const p = await ready(phone(saved({ gameLimit: 3, autoListen: false }, {}, { "bobo.profiles.v1": JSON.stringify({ activeId: "k1", profiles: kids.map(([id, name]) => ({ id, name, avatar: "🍊", color: "#F4A261" })) }) })));
+    if (p.screen() === "who") p.click('[data-act="use-profile"][data-id="k1"]');
     await parent(p);
-    const heads = p.all('[data-parent-tab="settings"] > .card h2, .fold-head b').map((el) => el.textContent);
-    check(heads.slice(0, 3).join() === "家庭碼,孩子,使用時間", `家庭碼 first, then the children, then the time (${heads})`);
+    const heads = p.all('[data-parent-tab="settings"] h2').map((el) => el.firstChild.textContent);
+    check(heads.join() === "家庭碼,孩子,安安的設定,使用時間,其他", `家庭碼 first, then the children, then whose settings these are (${heads})`);
     check(p.q('[data-act="sync-create"]') && p.q("[data-family-input]") && !p.q("[data-family-code]"), "家庭碼 is open; no code is made by itself");
-    check(p.all(".fold").length === 8 && !p.q(".fold.open"), "the others are one row each");
-    check(p.q('[data-fold="kids"]').textContent.includes("安安改名字"), "the row of the children says 改名字");
+    const rows = p.all(".fold").map((el) => el.dataset.fold);
+    check(rows.join() === "every,rest,limit,levels,focus,consent,about,clear" && !p.q(".fold.open"), `the others are one row each (${rows})`);
+    check(p.all(".kid-row").length === 3 && p.all(".kid-row").every((el, i) => el.querySelector("b").textContent === kids[i][1] && el.querySelector('[data-act="name-kid"]').textContent === "改名字"), "each child has a line with 改名字 beside the name");
+    check(p.all(".kid-row small").length === 1 && p.q('[data-kid="k1"] small'), "the child who plays now is marked");
+    check(!p.q('[data-act="ask-delete"]') && !p.q("[data-rename]"), "nothing to delete or type before 改名字");
     p.shot("settings");
-    for (const id of p.all(".fold").map((el) => el.dataset.fold)) p.click(`[data-act="fold"][data-id="${id}"]`);
+    p.click('[data-act="name-kid"][data-id="k2"]');
+    check(p.all("[data-rename]").length === 1 && p.q("[data-rename]").value === "樂樂🍉" && p.doc.activeElement === p.q("[data-rename]") && p.all(".kid-row").length === 2, "改名字: the name can be typed there");
+    p.shot("settings-name");
+    p.click('[data-act="name-cancel"]');
+    check(p.all(".kid-row").length === 3, "不改了");
+    p.click('[data-act="name-kid"][data-id="k2"]');
+    p.q("[data-rename]").value = "小樂";
+    p.click('[data-act="rename-profile"]');
+    check(p.all(".kid-row b")[1].textContent === "小樂" && !p.q("[data-rename]"), "a new name for the child");
+    p.click('[data-act="name-kid"][data-id="k3"]');
+    p.click('[data-act="ask-delete"]');
+    check(p.screen() === "confirm-delete" && p.q("#app").textContent.includes("小花小草妹妹"), "刪除 asks first");
+    p.click('.view [data-act="parent"]');
+    p.click('[data-act="name-cancel"]');
+    for (const id of rows) p.click(`[data-act="fold"][data-id="${id}"]`);
     check(p.all(".fold.open .fold-body").length === 8, "each opens with a tap, and stays open");
-    ["rename-profile", "confirm-clear", "rechoose-pet", "play-limit", "speak-level", "mt-pick-level", "focus-toggle", "auto-listen", "analytics-toggle"].forEach((act) => check(p.q(`[data-act="${act}"]`), `still there: ${act}`));
+    ["rest-every", "rest-for", "day-limit", "speak-level", "mt-pick-level", "focus-toggle", "analytics-toggle", "confirm-clear"].forEach((act) => check(p.q(`[data-act="${act}"]`), `still there: ${act}`));
+    check(!p.q('[data-act="rechoose-pet"], [data-act="play-limit"], [data-act="auto-listen"]'), "好朋友, 扭蛋次數 and 聲音 are gone");
+    check(/靜音開關/.test(p.q('[data-fold="about"]').textContent) && /Apple 或 Google/.test(p.q('[data-fold="about"]').textContent), "關於: no sound, and where a voice may go");
     p.shot("settings-open");
     p.click('[data-act="mt-pick-level"][data-id="3"]');
-    p.click('[data-act="play-limit"][data-id="10"]');
+    p.click('[data-act="day-limit"][data-id="30"]');
     check(p.all(".fold.open").length === 8, "a choice leaves them open");
-    check(p.q('[data-fold="levels"] span').textContent === "1 個自己選" && p.q('[data-fold="spins"] span').textContent === "10 次", "and the rows say how they are set now");
-    p.q("[data-rename]").value = "小安";
-    p.click('[data-act="rename-profile"]');
-    check(p.q('[data-fold="kids"] span').textContent.startsWith("小安"), "a new name for the child");
+    check(p.q('[data-fold="levels"] span').textContent === "1 個自己選" && p.q('[data-fold="limit"] span').textContent === "30 分", "and the rows say how they are set now");
+    check(p.get("meta").gameLimit === 3 && p.get("meta").autoListen === false, "what was picked in the old settings is not touched");
     p.click('[data-act="home"]');
     await parent(p);
-    check(!p.q(".fold.open"), "closed again the next time");
+    check(!p.q(".fold.open") && !p.q("[data-rename]"), "closed again the next time");
+  },
+
+  // The code of the family, short.
+  async family() {
+    const p = await ready(phone(saved({}, {}, { "bobo.sync.v1": JSON.stringify({ code: "ABCD2345WXYZ", lastOk: START - 60000, docs: {} }) })));
+    await parent(p);
+    check(p.q("[data-family-code]").textContent === "ABCD-2345-WXYZ" && p.q("[data-sync-line]") && p.q('[data-act="sync-now"]'), "家庭碼: the code, when it was last shared, and 現在同步");
+    p.shot("settings-code");
+    p.click('[data-act="sync-leave"]');
+    check(p.q('[data-act="sync-leave-yes"]') && p.q('[data-act="sync-cancel"]'), "這台停止同步 asks first");
   },
 
   // A phone that does not let the app listen: the line for a grown-up is on the page by itself.

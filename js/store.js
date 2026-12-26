@@ -374,6 +374,7 @@
         petChosen: Boolean(saved.petChosen),
         gameLimit: [3, 5, 10, 0].includes(saved.gameLimit) ? saved.gameLimit : 5,
         parentTab: saved.parentTab === "settings" ? "settings" : "report",
+        // Not used since 2026-12-26 (always listens by itself); kept as a parent left it. So is gameLimit.
         autoListen: saved.autoListen !== false,
         // 4 was 挑戰, now part of 困難 (3). A phone with an older version can still send it.
         listenLevel: saved.listenLevel === 4 ? 3 : [0, 1, 2, 3].includes(saved.listenLevel) ? saved.listenLevel : 0,
