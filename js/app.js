@@ -119,6 +119,7 @@
   const petsApi = window.BOBO.pets;
   const historyApi = window.BOBO.history;
   const flowApi = window.BOBO.flow;
+  const findApi = window.BOBO.find;
   const eventsApi = window.BOBO.events;
   const reportApi = window.BOBO.report;
   const capsuleApi = window.BOBO.capsule;
@@ -504,9 +505,9 @@
       <section class="card" style="padding:14px">
         <h2>題目難度</h2>
         <p>自動：答對多了才慢慢變難。</p>
-        <p><strong>聽懂題</strong>（找出來、選圖片）</p>
+        <p><strong>聽懂題</strong>（找出來，用說的回答）</p>
         <div class="filters">${chips("listen-level", listen, daily.MAX_LISTEN)}</div>
-        <p class="whisper">簡單：找東西。中等：用途、地點、相反。困難：為什麼、哪一個不是。</p>
+        <p class="whisper">簡單：動物、水果、常用的東西。中等：用途、地點、相反。困難：為什麼、哪一個不是。</p>
         <p><strong>說話題</strong>（跟波波說、說一說）</p>
         <div class="filters">${chips("speak-level", speak, daily.MAX_SPEAK)}</div>
         <p class="whisper">簡單：一個詞。中等：短句。困難：一兩句完整的話、說為什麼。發音還在練，建議用自動。</p>
@@ -669,7 +670,7 @@
     const item = currentItem();
     if (!item || !S.session) return "";
     if (S.session.kind === "articulation") return item.text;
-    if (S.session.kind === "comprehension") return item.parent;
+    if (S.session.kind === "comprehension") return item.answer;
     return item.keyword;
   }
 
@@ -689,7 +690,6 @@
       recordId: null,
       saved: false,
       misses: 0,
-      revealed: false,
       recognitionPath: null,
       pendingLevel: null,
       sticker: null,
@@ -737,7 +737,7 @@
     return got.sticker ? Object.assign({ shiny: got.shiny }, got.sticker) : null;
   }
 
-  const historyTools = () => ({ data, judge: judgeApi, flow: flowApi });
+  const historyTools = () => ({ data, judge: judgeApi, flow: flowApi, find: findApi });
 
   function upsertRecord(fields) {
     const item = currentItem();
@@ -1286,8 +1286,9 @@
     const item = currentItem();
     const kind = S.session.kind;
     const phase = shownPhase(S.session.phase);
+    if (kind === "comprehension") return renderFind(item, phase);
     const celebrate = phase === "feedback" && S.session.judge ? (S.session.judge.level === "got-it" ? " dance" : " effort") : "";
-    const picture = kind === "comprehension" ? "" : stage(item.emoji, item.tint, celebrate, item.pic);
+    const picture = stage(item.emoji, item.tint, celebrate, item.pic);
     const heading = kind === "articulation"
       ? `<h1 class="word${item.sentence ? " word-sentence" : item.text.length > 4 ? " word-long" : ""}" data-target="${esc(item.text)}">${item.sentence ? esc(item.text).replace(/，(?=.)/, "，<br>") : esc(item.text)}</h1>`
       : `<p class="prompt">${esc(plannedPrompt().screen)}</p>`;
@@ -1298,15 +1299,73 @@
         ${heading}
         ${phase === "listening" ? renderListening(item) : ""}
         ${phase === "feedback" ? renderFeedback() : ""}
-        ${phase === "prompt" && kind === "comprehension" ? `<div class="dock"><button type="button" class="btn btn-ghost" data-act="replay">${ico("🔊", "再聽一次")}</button></div>` : ""}
-        ${kind === "comprehension" ? renderChoices(item) : ""}
-        ${phase === "prompt" && kind === "comprehension" && skipAllowed() ? `<button type="button" class="btn btn-tiny" data-act="next">${ico("➡️", "先到下一個")}</button>` : ""}
-        ${phase === "prompt" && kind !== "comprehension" ? renderPromptDock(item) : ""}
+        ${phase === "prompt" ? renderPromptDock(item) : ""}
         ${phase === "feedback" ? renderFeedbackDock() : ""}
         ${phase !== "listening" && S.micStuck ? micStuckBox() : ""}
         ${phase === "listening" ? "" : parentBox()}
       </div>
     `;
+  }
+
+  // ---------- 找出來 ----------
+  // Answered by saying it; when the picture comes and what counts as right: js/find.js. The pictures are
+  // in the friend's thought, not on cards, and only the microphone looks like something to use
+  // (TY, 2026-12-26: 「怎麼讓他不要以為可以用選的」).
+  const CLOUD = [[70, 95, 50], [120, 62, 50], [185, 55, 52], [250, 62, 50], [300, 95, 50], [255, 132, 48], [185, 138, 50], [115, 132, 48], [185, 95, 70], [120, 95, 55], [250, 95, 55]];
+  const cloudArt = () => `<svg class="find-shape" viewBox="16 0 338 192" aria-hidden="true" focusable="false">${[["#cdbba6", 2.2], ["#fffefb", 0]].map(([fill, more]) => CLOUD.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r + more}" fill="${fill}"/>`).join("")).join("")}</svg>`;
+  const SAYS_ART = `<svg class="find-shape" viewBox="16 0 338 192" aria-hidden="true" focusable="false"><path d="M58 4 H312 a32 32 0 0 1 32 32 V134 a32 32 0 0 1 -32 32 H200 L165 190 L170 166 H58 a32 32 0 0 1 -32 -32 V36 a32 32 0 0 1 32 -32z" fill="#fffefb" stroke="#f0b429" stroke-width="4" stroke-linejoin="round"/></svg>`;
+  const ASK_ART = `<svg class="find-ask" viewBox="0 0 64 90" aria-hidden="true" focusable="false"><path d="M9 26 C9 2 55 0 55 28 C55 48 32 47 32 66" fill="none" stroke="#5aa9c9" stroke-width="11" stroke-linecap="round"/><circle cx="32" cy="82" r="7" fill="#5aa9c9"/></svg>`;
+  const findOver = () => {
+    const step = S.session.selfStep;
+    return Boolean(S.session.phase === "feedback" && S.session.judge && step && step.then === "advance");
+  };
+
+  function findScene(item) {
+    const tries = S.session.attempts || 0;
+    const over = findOver();
+    const what = findApi.shows(item, tries, over);
+    const follow = !over && findApi.follows(tries);
+    const pics = what === "question" ? [] : what === "all" ? daily.choiceOrder(item, choiceSeed()) : [item.choices[0]];
+    const draw = (one) => (one.img
+      ? `<img src="${esc(one.img)}" alt="${esc(one.name)}" draggable="false">`
+      : `<b role="img" aria-label="${esc(one.name)}">${one.emoji}</b>`);
+    return `
+      <div class="find-scene${follow ? " says" : ""}" data-act="find-nudge" data-shows="${what}">
+        <div class="find-thought">
+          ${follow ? SAYS_ART : cloudArt()}
+          <div class="find-pics n${pics.length}">${pics.length ? pics.map(draw).join("") : ASK_ART}</div>
+        </div>
+        ${follow ? "" : `<i class="find-dot"></i><i class="find-dot small"></i>`}
+        <div class="find-pet">${petArt(follow || over ? "jump" : "happy")}</div>
+      </div>
+    `;
+  }
+
+  function renderFind(item, phase) {
+    const over = findOver();
+    // A miss keeps the page of the question: the picture is there and the ear is on.
+    const again = phase === "feedback" && !over;
+    return `
+      <div data-screen="item" data-kind="comprehension" class="view find" data-phase="${esc(phase)}">
+        ${progressBits()}
+        <p class="prompt">${esc(plannedPrompt().screen)}</p>
+        ${findScene(item)}
+        ${phase === "listening" ? renderListening(item) : ""}
+        ${over ? `${renderFeedback()}${renderFeedbackDock()}` : ""}
+        ${phase === "prompt" || again ? renderPromptDock(item) : ""}
+        ${phase !== "listening" && S.micStuck ? micStuckBox() : ""}
+        ${phase === "listening" ? "" : parentBox()}
+      </div>
+    `;
+  }
+
+  // A tap on the pictures chooses nothing: what jumps is what the child should use.
+  function findNudge() {
+    const el = document.querySelector(".find .listen-cue, .find .mic-slot .btn");
+    if (!el) return;
+    el.classList.remove("find-jump");
+    void el.offsetWidth;
+    el.classList.add("find-jump");
   }
 
   // ---------- 麥克風 ----------
@@ -1423,22 +1482,24 @@
   }
 
   function renderListening(item) {
-    const target = S.session.kind === "articulation" ? item.text : item.keyword;
+    const target = S.session.kind === "articulation" ? item.text : item.keyword || item.answer;
     return `${micCue(S.session.autoListening)}
       <div class="dock">${micSlot("session", { target })}</div>
     `;
   }
 
   function renderPromptDock(item) {
-    const target = S.session.kind === "articulation" ? item.text : (item.keyword || "");
+    const target = S.session.kind === "articulation" ? item.text : (item.keyword || item.answer || "");
     const listenTools = S.session.kind === "articulation"
       ? `<div class="btn-row"><button type="button" class="btn btn-ghost" data-act="replay">${ico("🔊", "再聽一次")}</button><button type="button" class="btn btn-ghost" data-act="slow">${ico("🐢", "慢慢說")}</button></div>`
       : `<button type="button" class="btn btn-ghost" data-act="replay">${ico("🔊", "再聽一次")}</button>`;
     if (!speech.recognitionSupported()) {
+      const hint = S.session.kind === "comprehension" && !item.look && !(S.session.attempts > 0);
       return `
         <p class="caption">說給旁邊的人聽，然後按下一個。</p>
         <div class="dock">
           ${listenTools}
+          ${hint ? `<button type="button" class="btn btn-ghost" data-act="find-hint">${ico("👀", "看圖")}</button>` : ""}
           <button type="button" class="btn btn-primary" data-act="next">${ico("➡️", "下一個")}</button>
         </div>
       `;
@@ -1447,6 +1508,8 @@
       ? "想說的時候，按「我來說」。"
       : S.session.listenNote === "tap"
       ? `按「我來說」，再說給${currentPet().name}聽。`
+      : S.session.phase === "feedback" && S.session.judge
+      ? petText(S.session.judge.child)
       : "";
     // The caption line keeps its height even when empty, so the buttons do not move just
     // as the child reaches for 「我來說」.
@@ -1465,7 +1528,7 @@
     if (!sess) return true;
     return flowApi.canSkip({
       attempts: sess.attempts,
-      supported: sess.kind === "comprehension" ? true : speech.recognitionSupported(),
+      supported: speech.recognitionSupported(),
       stuck: Boolean(S.micStuck),
     });
   }
@@ -1481,14 +1544,13 @@
         <span class="feedback-say">${esc(petText(result.child))}</span>
         <span class="replay-hint">按這裡再聽一次</span>
       </button>
-      ${result.heard && S.session.kind !== "comprehension" ? `<p class="${heardClass}">${esc(currentPet().name)}聽到：${esc(result.heard)}</p>` : ""}
+      ${result.heard ? `<p class="${heardClass}">${esc(currentPet().name)}聽到：${esc(result.heard)}</p>` : ""}
     `;
   }
 
   function renderFeedbackDock() {
     const result = S.session.judge;
     const plan = flowApi.retryPlan(result && result.level, S.session.attempts);
-    // Picture questions are answered by tapping, so there is no microphone to try again with.
     if (S.session.kind === "comprehension") {
       return `<div class="dock"><button type="button" class="btn btn-primary" data-act="next">${ico("➡️", "下一個")}</button></div>`;
     }
@@ -1500,27 +1562,6 @@
   function choiceSeed() {
     const plan = S.plan || {};
     return `${plan.profileId || ""}|${plan.date || ""}|r${plan.round || 0}`;
-  }
-
-  function renderChoices(item) {
-    const revealed = S.session.revealed;
-    const done = S.session.phase === "feedback";
-    const picked = S.session.wrongPicks || [];
-    const choices = daily.choiceOrder(item, choiceSeed());
-    return `
-      <div class="choices n${choices.length}">
-        ${choices.map((choice) => {
-          const tried = !choice.ok && picked.includes(choice.name);
-          const cls = [
-            "choice",
-            done && choice.ok ? "ok" : "",
-            revealed && choice.ok ? "hinted" : "",
-            tried ? "tried" : "",
-          ].filter(Boolean).join(" ");
-          return `<button type="button" class="${cls}" data-act="choose" data-ok="${choice.ok ? "1" : "0"}" data-name="${esc(choice.name)}" ${done || tried ? "disabled" : ""} aria-label="${esc(choice.name)}"><span class="pic">${choice.emoji}</span></button>`;
-        }).join("")}
-      </div>
-    `;
   }
 
   function parentBox() {
@@ -1638,10 +1679,10 @@
     return `
       <div data-screen="language" class="view">
         <h1>語言理解與表達</h1>
-        <p class="whisper">兩種小活動。先聽題目。孩子可以自己點，也可以自己說。</p>
+        <p class="whisper">兩種小活動。先聽題目，孩子自己說。</p>
         <button type="button" class="area-card" data-act="free-comp">
           <span class="area-emoji" aria-hidden="true">${icons.svg("find")}</span>
-          <span><strong>聽一聽，找出來</strong><small>聽題目，點對的圖片</small></span>
+          <span><strong>聽一聽，找出來</strong><small>聽題目，說出答案</small></span>
         </button>
         <button type="button" class="area-card" data-act="free-expr">
           <span class="area-emoji" aria-hidden="true">${icons.svg("chat")}</span>
@@ -5625,23 +5666,21 @@
     if (result.level !== "got-it" && !result.keepAttempt) {
       S.session.attempts = (S.session.attempts || 0) + 1;
     }
-    const step = flowApi.selfPacedStep(result.level, S.session.attempts, {
+    const step = result.over ? { then: "advance", effort: false } : flowApi.selfPacedStep(result.level, S.session.attempts, {
       reason: result.reason,
       canListen: canListenAgain(),
     });
     S.session.selfStep = step;
-    countSession(result.level, result.heard, step.then === "advance");
+    // 找出來: a child who said nothing has seen the picture now, so the next answer is not a first try.
+    countSession(result.level, result.heard || result.helped, step.then === "advance");
     render();
-    const ok = result.level === "got-it";
-    if (S.session.kind === "comprehension") chime(ok ? "right" : "wrong");
-    else chime(ok ? "got" : "try");
+    chime(result.level === "got-it" ? "got" : "try");
     runSelfStep(step.effort ? flowApi.EFFORT : result.child);
   }
 
   // The child can be listened to again without anyone tapping.
   function canListenAgain() {
     return Boolean(S.session)
-      && S.session.kind !== "comprehension"
       && speech.recognitionSupported()
       && !S.autoBlocked
       && !(S.meta && S.meta.autoListen === false);
@@ -5654,6 +5693,8 @@
     if (!sess) return;
     const step = sess.selfStep || { then: "wait" };
     cancelAutoListen();
+    // The page of the question stays through a miss, so the ear does too.
+    if (sess.kind === "comprehension" && step.then === "retry") setMic("ask");
     const ticket = promptTicket;
     const index = sess.index;
     const played = speech.speak(line);
@@ -5691,8 +5732,18 @@
     });
   }
 
+  // 找出來: a child who says nothing may not know the answer, so the picture comes then too.
+  const QUIET = new Set(["no-speech", "timeout"]);
+  function findQuiet(reason) {
+    const sess = S.session;
+    if (sess.kind !== "comprehension" || !QUIET.has(reason) || sess.attempts >= findApi.FOLLOW) return false;
+    showFeedback(Object.assign(findApi.judge(currentItem(), "", sess.attempts || 0), { helped: true }), "unavailable");
+    return true;
+  }
+
   function showListenFailure(result) {
     const reason = result.reason || "error";
+    if (findQuiet(reason)) return;
     const child = FAIL_CHILD[reason] || "波波這次沒聽清楚。可以再試，或請爸爸媽媽聽。";
     const judged = {
       level: "none",
@@ -5740,11 +5791,9 @@
     const ticket = promptTicket;
     const sess = S.session;
     const index = sess ? sess.index : -1;
-    // A picture question is answered with a tap: nothing listens after it.
-    const speaks = sess && sess.kind !== "comprehension";
-    const played = speech.speakSeq([].concat(text), undefined, { listen: speaks });
+    const played = speech.speakSeq([].concat(text), undefined, { listen: Boolean(sess) });
     if (!sess || !played || typeof played.then !== "function") return;
-    if (speaks) setMic("ask");
+    setMic("ask");
     // Listen even when the clip could not play (the word is on screen), unless something
     // newer took over: a tap or another prompt changes the ticket.
     played.then(() => {
@@ -5764,17 +5813,13 @@
     sess.judge = null;
     sess.heard = "";
     sess.misses = 0;
-    sess.revealed = false;
-    if (!keepAttempts) sess.wrongPicks = [];
     if (!keepAttempts) {
       sess.attempts = 0;
       sess.recordId = null;
       sess.saved = false;
     }
     sess.recognitionPath = null;
-    sess.parentOpen = !speech.recognitionSupported() || sess.kind === "comprehension";
-    if (sess.kind === "comprehension") sess.parentOpen = false;
-    if (!speech.recognitionSupported()) sess.parentOpen = true;
+    sess.parentOpen = !speech.recognitionSupported();
     persistCursor();
     render();
     if (speakNow) speakThenListen(spokenPrompt());
@@ -6025,6 +6070,7 @@
           return;
         }
         if (plan === "nudge") {
+          if (findQuiet(failure.reason)) return;
           backToPrompt(sess, "nohear");
           speech.speak("波波還沒聽到，再按一次說給我聽！");
           return;
@@ -6038,57 +6084,12 @@
 
   function judgeTranscript(transcript, path) {
     const item = currentItem();
-    const result = S.session.kind === "expression"
+    const result = S.session.kind === "comprehension"
+      ? findApi.judge(item, transcript, S.session.attempts || 0)
+      : S.session.kind === "expression"
       ? judgeApi.judgeExpression(item, transcript)
       : judgeApi.judgeWord(item, transcript, { lexicon: data.lexicon });
     showFeedback(result, path || "vendor-service");
-  }
-
-  function onChoose(el) {
-    if (!S.session || S.session.phase === "feedback") return;
-    const ok = el.dataset.ok === "1";
-    const name = el.dataset.name || "";
-    const item = currentItem();
-    if (ok) {
-      const answer = item.choices.find((choice) => choice.ok);
-      showFeedback({
-        level: "got-it",
-        child: "你答對了，就是這個。",
-        parentHint: "孩子找出了對的圖片。",
-        heard: answer ? answer.name : name,
-      }, null);
-      return;
-    }
-    S.session.attempts = (S.session.attempts || 0) + 1;
-    S.session.misses = S.session.attempts;
-    countSession("try", name, false);
-    markEffort(false);
-    upsertRecord({
-      level: "try",
-      childFeedback: "再看一看。",
-      parentHint: "點了別的圖，還可以再聽再找。",
-      recognized: name,
-      attempts: S.session.attempts,
-      parentMark: null,
-      skipped: false,
-    });
-    if (S.session.attempts >= flowApi.RETRY_AFTER) {
-      const answer = item.choices.find((choice) => choice.ok);
-      S.session.revealed = true;
-      showFeedback({
-        level: "try",
-        keepAttempt: true,
-        child: flowApi.EFFORT,
-        parentHint: "找了三次，一起看了圖片。願意找就很棒。",
-        heard: answer ? answer.name : name,
-      }, null);
-      return;
-    }
-    S.session.wrongPicks = (S.session.wrongPicks || []).concat(name);
-    render();
-    const again = Array.from(document.querySelectorAll(".choice")).find((node) => node.dataset.name === name);
-    if (again) again.classList.add("shake");
-    speech.speak(missed(S.session.attempts === 1, item.speak || "再看一看。"));
   }
 
   function continueAfterReward() {
@@ -6157,10 +6158,12 @@
     if (!el || !document.getElementById("app").contains(el)) return;
     // A swipe on the home picture is not also a tap that opens the friend's home.
     if (swipedAt && Date.now() - swipedAt < 600 && el.dataset.swipe) { swipedAt = 0; return; }
+    const act = el.dataset.act;
+    // It must not stop a question that is about to listen, or make a sound while the phone records.
+    if (act === "find-nudge") { findNudge(); return; }
     ensureAudio();
     if (speech.unlock) speech.unlock();
     if (speech.refreshVoices) speech.refreshVoices();
-    const act = el.dataset.act;
     // Any tap wins over a listen that was about to start by itself, except opening the
     // parent help box, which a parent may do while the child listens to the prompt.
     if (act !== "parent-toggle") cancelAutoListen();
@@ -6464,6 +6467,7 @@
     if (act === "begin") { enterPrompt(true); return; }
     if (act === "replay") {
       if (S.session && S.session.phase === "prompt") speakThenListen(spokenPrompt());
+      else if (S.session && S.session.kind === "comprehension") enterPrompt(true, true);
       else speech.speak(spokenPrompt());
       return;
     }
@@ -6494,7 +6498,11 @@
     }
     if (act === "next") { advance(); return; }
     if (act === "retry") { enterPrompt(true, true); return; }
-    if (act === "choose") { onChoose(el); return; }
+    if (act === "find-hint") {
+      S.session.attempts = 1;
+      enterPrompt(true, true);
+      return;
+    }
     if (act === "parent-toggle") {
       S.session.parentOpen = !S.session.parentOpen;
       render();
@@ -6572,7 +6580,7 @@
     }
     if (act === "free-comp") {
       S.groupId = null;
-      startFree("comprehension", data.comprehension.slice(0, 4), "找出來", "聽一聽，找出圖片。一共四題。", 0);
+      startFree("comprehension", data.comprehension.slice(0, 4), "找出來", "聽問題，說說看。一共四題。", 0);
       return;
     }
     if (act === "free-expr") {

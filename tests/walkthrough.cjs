@@ -116,14 +116,14 @@ async function main() {
     await click(page, "[data-act=next]");
     await click(page, "[data-act=continue-reward]");
 
-    await page.waitForSelector("[data-kind=comprehension] [data-ok='1']");
+    await page.waitForSelector("[data-kind=comprehension] [data-act=listen]");
     await shot(page, "comprehension.png");
-    await click(page, "[data-ok='0']");
-    await click(page, "[data-ok='1']");
+    await click(page, "[data-act=listen]");
     await page.waitForSelector("[data-level=got-it]");
     await click(page, "[data-act=next]");
-    await page.waitForSelector("[data-kind=comprehension] [data-ok='1']");
-    await click(page, "[data-ok='1']");
+    await page.waitForSelector("[data-kind=comprehension] [data-act=listen]");
+    await click(page, "[data-act=listen]");
+    await page.waitForSelector("[data-level]");
     await click(page, "[data-act=next]");
     await click(page, "[data-act=continue-reward]");
 

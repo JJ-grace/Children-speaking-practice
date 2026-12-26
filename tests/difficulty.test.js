@@ -12,21 +12,11 @@ function plansFor(options) {
 }
 
 // TY, 2026-12-26: 「聽懂題難度選項和其他依樣」. 挑戰 (4) went into 困難, with nothing taken out.
-test("the listening level has the same choices as the others, and 困難 holds the former 挑戰 questions", () => {
+test("the listening level has the same choices as the others, and 困難 holds the most questions", () => {
   assert.equal(daily.MAX_LISTEN, daily.MAX_SPEAK);
   const at = (level) => data.comprehension.filter((item) => (item.difficulty || 1) === level);
   assert.deepEqual([1, 2, 3].map((level) => at(level).length), [41, 51, 77]);
   assert.equal(data.comprehension.length, 41 + 51 + 77, "every question has one of the three levels");
-  const four = at(3).filter((item) => item.choices.length === 4);
-  assert.equal(four.length, 41);
-  four.forEach((item) => {
-    assert.equal(item.choices.length, 4, item.id);
-    assert.equal(item.choices.filter((choice) => choice.ok).length, 1, item.id);
-    const names = item.choices.map((choice) => choice.name);
-    assert.equal(new Set(names).size, 4, item.id);
-    const pics = item.choices.map((choice) => choice.emoji);
-    assert.equal(new Set(pics).size, 4, item.id);
-  });
 });
 
 test("a parent-picked listening level gives questions at that level", () => {
@@ -76,19 +66,14 @@ test("auto keeps the old plan", () => {
   }));
 });
 
-test("困難 mixes the three-picture and the four-picture questions", () => {
-  const seen = { 3: 0, 4: 0 };
-  let both = 0;
+test("困難 mixes questions with pictures from the start and questions without", () => {
+  let looks = 0;
   const rounds = 200;
   for (let i = 0; i < rounds; i += 1) {
     const plan = daily.makePractice("2026-12-26", data, { profileId: `k${i}`, listenLevel: 3 });
-    const sizes = plan.tasks.find((task) => task.kind === "comprehension").itemIds
-      .map((id) => data.comprehensionById[id].choices.length);
-    sizes.forEach((size) => { seen[size] += 1; });
-    if (new Set(sizes).size === 2) both += 1;
+    looks += plan.tasks.find((task) => task.kind === "comprehension").itemIds.filter((id) => data.comprehensionById[id].look).length;
   }
-  assert.ok(seen[4] > rounds * 0.8 && seen[4] < rounds * 1.3, JSON.stringify(seen));
-  assert.ok(both > rounds * 0.35, `${both} rounds of ${rounds} had both`);
+  assert.ok(looks > rounds * 0.3 && looks < rounds * 0.8, String(looks)); // 20 of 77, two a round
 });
 
 test("extra rounds keep the picked level and do not repeat today's questions", () => {
@@ -104,14 +89,15 @@ test("extra rounds keep the picked level and do not repeat today's questions", (
 
 test("picture order is mixed and stays the same for one question", () => {
   let firstIsRight = 0;
-  data.comprehension.forEach((item) => {
+  data.comprehension.filter((item) => item.look).forEach((item) => {
     const order = daily.choiceOrder(item, "an|2026-12-16|r0");
     assert.deepEqual(order, daily.choiceOrder(item, "an|2026-12-16|r0"));
     assert.equal(order.length, item.choices.length);
     assert.deepEqual(new Set(order), new Set(item.choices));
     if (order[0].ok) firstIsRight += 1;
   });
-  assert.ok(firstIsRight < data.comprehension.length * 0.5, `${firstIsRight} answers still first`);
+  const looks = data.comprehension.filter((item) => item.look).length;
+  assert.ok(firstIsRight < looks * 0.5, `${firstIsRight} answers still first`);
 });
 
 test("each child remembers their own difficulty settings and today's plan follows a change", () => {
@@ -176,7 +162,7 @@ test("a phone set to 挑戰 becomes 困難 and keeps its record and a day alread
     .forEach((id) => assert.equal(diffOf(data.comprehension, id), 3, id));
 
   // An answer written down at the old level 4 does not move 自動, which goes by levels 1 and 2.
-  const rows = data.comprehension.filter((item) => item.choices.length === 4)
+  const rows = data.comprehension.filter((item) => item.look && item.difficulty === 3)
     .map((item) => ({ itemId: item.id, area: "comprehension", level: "got-it", difficulty: 4 }));
   assert.equal(daily.practiceLevel(rows, data), 1);
 });

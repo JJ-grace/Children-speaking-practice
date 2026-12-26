@@ -48,9 +48,7 @@ test("every tap on an answer has a right and a wrong sound, and never the ones f
     assert.match(body(right), /chime\("right"\)/);
     assert.match(body(wrong), /chime\("wrong"\)/);
   });
-  assert.match(body("onChoose"), /missed\(/);
   assert.match(body("missed"), /chime\("wrong"\)/);
-  assert.match(body("showFeedback"), /"comprehension"\) chime\(ok \? "right" : "wrong"\)/);
 });
 
 test("答錯囉，沒關係。 is recorded, and no other line consoles after a wrong pick", () => {
@@ -63,7 +61,7 @@ test("答錯囉，沒關係。 is recorded, and no other line consoles after a w
 test("what the phone heard the child say keeps its own soft sounds", () => {
   const spoken = src.match(/chime\(judged\.level === "got-it" \? "got" : "try"\)/g) || [];
   assert.equal(spoken.length, 4, "故事, 注音, 英文, 台語");
-  assert.match(body("showFeedback"), /else chime\(ok \? "got" : "try"\)/);
+  assert.match(body("showFeedback"), /chime\(result\.level === "got-it" \? "got" : "try"\)/);
   assert.ok(!chimes.has("got") && !chimes.has("try"));
 });
 

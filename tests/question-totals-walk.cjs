@@ -284,15 +284,16 @@ function plan(change) {
 
 async function session() {
   const day = plan((task) => ["say1", "find", "tell"].includes(task.id));
-  const known = [{ id: "h1", area: "articulation", itemId: "dad", level: "got-it", at: new Date().toISOString(), date: daily.taipeiToday() }, { id: "h2", area: "comprehension", itemId: "find-cat", skipped: true, at: new Date().toISOString(), date: daily.taipeiToday() }];
+  const known = [{ id: "h1", area: "articulation", itemId: "dad", level: "got-it", at: new Date().toISOString(), date: daily.taipeiToday() }, { id: "h2", area: "comprehension", itemId: "find-eat", skipped: true, at: new Date().toISOString(), date: daily.taipeiToday() }];
   const p = boot({}, Object.assign({ [`bobo.history.v1.${kid}`]: known }, day.more));
   await home(p);
   p.met("say", "dad");
   same(p, "說話練習: a word in 練習紀錄 is met, a skipped one is not");
   const ids = (task) => day.made.tasks.find((one) => one.id === task).itemIds;
+  const answer = (id) => data.comprehensionById[id].answer;
   const word = (id) => (data.wordsById[id] ? data.wordsById[id].text : data.expressionById[id].keyword);
-  // 跟波波說: right; heard wrong once, then right. 說一說: right; nothing heard at all, so it was met.
-  const says = { [ids("say1")[0]]: [word(ids("say1")[0])], [ids("say1")[1]]: [null, "大象大象大象", word(ids("say1")[1])], [ids("tell")[0]]: [word(ids("tell")[0])], [ids("tell")[1]]: [] };
+  // 跟波波說 and 找出來: right; heard wrong once, then right. 說一說: right; nothing heard at all, so it was met.
+  const says = { [ids("say1")[0]]: [word(ids("say1")[0])], [ids("say1")[1]]: [null, "大象大象大象", word(ids("say1")[1])], [ids("find")[0]]: [answer(ids("find")[0])], [ids("find")[1]]: ["嘟嘟嘟嘟", answer(ids("find")[1])], [ids("tell")[0]]: [word(ids("tell")[0])], [ids("tell")[1]]: [] };
   p.count("say", ids("say1")[0], true);
   p.count("say", ids("say1")[1], false);
   p.count("find", ids("find")[0], true);
@@ -306,19 +307,14 @@ async function session() {
   };
   p.answer = () => { const list = says[now()]; return list && list.length ? list.shift() : null; };
   p.click('[data-act="start-day"]');
-  let picked = "";
+  let pressed = 0;
   await p.until(() => {
-    const id = now();
-    const cards = p.all(".choices .choice");
-    if (cards.length && ids("find").includes(id) && picked !== id && data.comprehensionById[id].choices.some((choice) => choice.ok && choice.name === (cards.find((el) => el.dataset.ok === "1") || { dataset: {} }).dataset.name)) {
-      picked = id;
-      if (id === ids("find")[1]) p.tap(p.all(".choices .choice").find((el) => el.dataset.ok !== "1"), "wrong picture");
-      p.tap(p.all(".choices .choice").find((el) => el.dataset.ok === "1"), "right picture");
-    }
-    if (p.q('.dock [data-act="listen"], .mic-dock [data-act="listen"], [data-act="listen"]')) p.click('[data-act="listen"]');
+    const press = ['[data-act="listen"]', '.btn-primary[data-act="retry"]', '.btn-primary[data-act="next"]', '[data-act="continue-reward"]'].find((sel) => p.q(sel));
+    // One press, then time to be heard: a second one would start the microphone again.
+    if (press && Date.now() - pressed > 400) { pressed = Date.now(); p.click(press); }
     return (p.written().tell || {})[ids("tell")[1]];
   }, 45000);
-  same(p, "說話練習: 跟波波說, 找圖片, 說一說");
+  same(p, "說話練習: 跟波波說, 找出來, 說一說");
 }
 
 async function story(id) {

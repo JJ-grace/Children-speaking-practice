@@ -64,14 +64,21 @@
   // note for the parent and the prompt follow from those, so they are worked out again when
   // 家長 shows the record. A sentence that would not come out the same is written down as before.
   const SKIPPED = { childFeedback: "", parentHint: "這次沒有留下口語紀錄。" };
+  // 找出來 was answered by tapping a picture until 2026-12-26: those records have no recognitionPath.
   const FOUND = { childFeedback: "你答對了，就是這個。", parentHint: "孩子找出了對的圖片。" };
   const LOOK_AGAIN = { childFeedback: "再看一看。", parentHint: "點了別的圖，還可以再聽再找。" };
   const LOOKED = "找了三次，一起看了圖片。願意找就很棒。";
 
-  // tools: { data, judge, flow }
+  // tools: { data, judge, flow, find }
   function sentences(row, tools) {
     const { data, judge, flow } = tools;
     if (row.skipped) return SKIPPED;
+    if (row.area === "comprehension" && row.recognitionPath) {
+      const item = data.comprehensionById[row.itemId];
+      if (!item) return null;
+      const result = tools.find.judge(item, row.recognized || "", Number(row.attempts) || 0);
+      return { childFeedback: result.child, parentHint: result.parentHint };
+    }
     if (row.area === "comprehension") {
       if (row.level === "got-it") return FOUND;
       if (row.level !== "try") return null;

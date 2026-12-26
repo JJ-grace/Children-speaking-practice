@@ -228,7 +228,6 @@ const batch = {
   id: "batch-004",
   note: "跟波波說的困難 100 句，用認識注音畫好的圖。",
   words,
-  comprehension: [],
   expression: [],
 };
 fs.writeFileSync(batchPath, `${JSON.stringify(batch, null, 2)}\n`);

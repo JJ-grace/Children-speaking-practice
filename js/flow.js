@@ -17,6 +17,11 @@
     if (kind === "expression" && it.model && (Number(attempts) || 0) > 0) {
       return { lines: [MODEL_LEAD, it.model], screen: `${MODEL_LEAD}${it.model}`, model: true };
     }
+    // 找出來 (js/find.js): after two misses the child says the answer after the friend.
+    if (kind === "comprehension" && (Number(attempts) || 0) >= 2) {
+      const line = `跟我說：${it.say || ""}`;
+      return { lines: line, screen: line, model: true };
+    }
     const line = kind === "articulation" ? `跟我說：${it.text || ""}` : (it.speak || "");
     return { lines: line, screen: kind === "articulation" ? (it.text || "") : line, model: false };
   }
@@ -41,7 +46,7 @@
 
   // Speaking items open the microphone by themselves once the prompt has finished playing,
   // so a child who answers right away is heard without pressing 「我來說」.
-  const AUTO_LISTEN_KINDS = ["articulation", "expression"];
+  const AUTO_LISTEN_KINDS = ["articulation", "comprehension", "expression"];
   // Errors that can mean "this browser wants a tap first": fall back to the button quietly.
   const TAP_FIRST_REASONS = ["not-allowed", "service-not-allowed", "start-failed"];
   // A child who stays quiet after the prompt gets one short nudge, not a failure.

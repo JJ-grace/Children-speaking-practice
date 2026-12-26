@@ -66,7 +66,7 @@ Object.values(patterns.cues).forEach((cue) => add(cue.child));
   "你說得好棒！",
   "哇，說得真好！",
   "你說得真清楚！",
-  "聽一聽，找出圖片。一共四題。",
+  "聽問題，說說看。一共四題。",
   "看圖片，說給波波聽。一共四題。",
   "這個聲音平平的。",
   "聲音往上揚，像在問問題。",
@@ -124,7 +124,7 @@ capsule.items.forEach((item) => add(`你拿到${item.name}了！`));
 pets.foods.forEach((food) => add(food.text));
 data.gameWords.forEach((word) => add(word.text));
 
-data.comprehension.forEach((item) => add(item.speak));
+require("../js/find.js").allLines().forEach((line) => add(line));
 data.expression.forEach((item) => {
   add(item.speak);
   add(item.model);
