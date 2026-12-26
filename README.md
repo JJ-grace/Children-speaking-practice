@@ -43,6 +43,7 @@ node --test tests/*.test.js
 | 小小探險家 | `js/explore*.js` |
 | 寵物、商店、收藏 | `js/pets.js`、`js/eggs.js`、`js/gifts.js`、`js/capsule.js`、`js/sticker-book.js` |
 | 眼睛休息、每天玩多久 | `js/play-time.js`、`js/play-time-art.js` |
+| 每日集章、換一個玩 | `js/day-stamps.js` |
 | 聲音和麥克風 | `js/speech.js`、`js/chimes.js` |
 
 圖由 `scripts/*_art*.py` 畫，放在 `img/`。

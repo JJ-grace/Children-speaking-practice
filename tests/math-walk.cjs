@@ -616,6 +616,7 @@ async function playRound(p, stopAt, sumsRight) {
 // A child who has met the pet already.
 const first = {
   "bobo.profiles.v1": JSON.stringify({ activeId: kid, profiles: [{ id: kid, name: "小明", avatar: "🍊", color: "#F4A261" }] }),
+  [`bobo.rewards.v1.${kid}`]: require("./all-played.cjs"),
   [`bobo.meta.v1.${kid}`]: JSON.stringify({ helloSeen: true, petChosen: true, petId: "bobo" }),
 };
 
