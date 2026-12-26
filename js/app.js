@@ -789,6 +789,7 @@
     // sends nothing when the row has not changed.
     if (S.route === "home" || (S.route === "session" && S.session && S.session.phase === "reward")) analyticsApi.flush();
     stayStopped();
+    if (!PARENT_SIDE.has(S.route)) S.unlocked = false;
     const app = document.getElementById("app");
     const views = {
       who: renderWho,
@@ -832,11 +833,8 @@
     try {
       app.dataset.voice = S.voiceStatus || "pending";
       const bare = S.route === "who" || S.route === "welcome" || S.route === "add-profile" || S.route === "family" || S.route === "break";
-      const gate = S.parentCheck && S.route !== "parent"
-        ? `<div class="overlay"><div class="sheet" role="dialog" aria-label="家長"><p>這是給爸爸媽媽的。請按住「家長」或⚙️。</p><button type="button" class="btn btn-primary" data-act="parent">我是家長</button><button type="button" class="btn btn-ghost" data-act="parent-close">回去玩</button></div></div>`
-        : "";
       const slid = slidRows(app);
-      app.innerHTML = `${bare ? "" : topbar()}${banner()}${view()}${gate}`;
+      app.innerHTML = `${bare ? "" : topbar()}${banner()}${view()}${S.gate ? renderGate() : ""}`;
       slideBack(app, slid);
       hsMount();
     } catch (err) {
@@ -906,7 +904,7 @@
           ${eater && eater.egg ? "" : `<span>${esc(level.name)}</span>`}
         </div>
         <button type="button" class="coin-chip" data-act="shop" aria-label="金幣 ${S.rewards.coins || 0}">${icons.svg("coin")}<strong>${S.rewards.coins || 0}</strong></button>
-        <button type="button" class="text-btn gear-hold" data-act="parent-hold" aria-label="家長，請按住">家長</button>
+        <button type="button" class="text-btn gear-hold" data-act="parent-hold" aria-label="家長">家長</button>
       </header>
     `;
   }
@@ -926,7 +924,7 @@
           ${icons.svg("coin")}<strong>${S.rewards.coins || 0}</strong>
           ${S.coinPop ? `<i class="coin-pop">+${S.coinPop}</i>` : ""}
         </button>
-        <button type="button" class="gear" data-act="parent-hold" aria-label="家長，請按住">${icons.svg("gear")}</button>
+        <button type="button" class="gear" data-act="parent-hold" aria-label="家長">${icons.svg("gear")}</button>
       </header>
     `;
   }
@@ -1949,7 +1947,7 @@
     const ticket = ls.ticket;
     Promise.resolve(played).then(() => {
       lsTimer = setTimeout(() => {
-        if (!lsAlive(ls, ticket) || S.restAsk || S.parentCheck) return;
+        if (!lsAlive(ls, ticket) || S.restAsk || S.gate) return;
         lsContinue();
       }, REWARD_DELAY);
     });
@@ -5839,7 +5837,7 @@
     Promise.resolve(played).then(() => {
       setTimeout(() => {
         if (S.session !== sess || sess.phase !== phase || S.route !== "session") return;
-        if (S.restAsk || S.parentCheck || document.visibilityState === "hidden") return;
+        if (S.restAsk || S.gate || document.visibilityState === "hidden") return;
         go();
       }, delay);
     });
@@ -6437,13 +6435,6 @@
       }, 450);
       return;
     }
-    if (act === "parent-hold") {
-      if (S.holdOpened) { S.holdOpened = false; return; }
-      S.parentCheck = true;
-      render();
-      return;
-    }
-    if (act === "parent-close") { S.parentCheck = false; render(); return; }
     if (act === "parent-tab") {
       S.meta.parentTab = flowApi.parentTab(el.dataset.id);
       store.saveMeta(S.meta);
@@ -6629,7 +6620,7 @@
       refreshPlan();
       return;
     }
-    if (act === "parent") { S.parentCheck = false; S.route = "parent"; render(); return; }
+    if (act === "parent-hold" || act === "parent") { askParent(); return; }
     if (act === "stickers") { openCollection("stickers"); return; }
     if (act === "stories") {
       if (S.route === "listen-story") {
@@ -8706,10 +8697,7 @@
       clearTimeout(holdTimer);
       holdTimer = setTimeout(() => {
         holdTimer = null;
-        S.holdOpened = true;
-        S.parentCheck = false;
-        S.route = "parent";
-        render();
+        askParent();
       }, 650);
     });
     let swipeStart = null;
@@ -8774,6 +8762,7 @@
   let tickAt = null;
   let stillAt = 0;
   let stillKey = "";
+  let awayAt = 0;
   let touched = false; // tapped since the page was opened
 
   // The child's times, or null before a child is chosen (S.plan is only there for the chosen one).
@@ -8819,7 +8808,7 @@
     let t = timeNow();
     if (!t) return;
     if (S.route === "break") { onBreakTick(t); return; }
-    if (NOT_PLAY.has(S.route) || S.parentCheck || S.notice) {
+    if (NOT_PLAY.has(S.route) || S.gate || S.notice) {
       if (S.time.saved) saveTime();
       return;
     }
@@ -8911,7 +8900,6 @@
     S.brk = { kind, go: null, route: "" };
     S.gate = null;
     S.restAsk = false;
-    S.parentCheck = false;
     S.roomMap = false;
     S.route = "break";
     // After whatever the tap that led here says. Without a tap yet the phone plays nothing.
@@ -9008,12 +8996,32 @@
         </div>
         <p class="brk-text">眼睛休息，看看遠遠的地方。</p>`}
       </div>
-      ${S.gate ? renderGate() : ""}
     `;
   }
 
-  // While the child has to stop, 家長角落 opens only with an answer a young child does not know. The
-  // usual gate (press and hold, or 我是家長) can be tapped through.
+  // 家長角落 opens only with an answer a young child does not know: while the child has to stop, and
+  // always (TY, 2026-12-26: 「要，先答乘法」), or a child could switch the rest off beforehand. Every way in
+  // comes through here. It is asked once: not again on the pages a parent opens from there, until the
+  // child's side of the app is shown, the page is opened again, or the phone was away for AWAY_MS.
+  const PARENT_SIDE = new Set(["parent", "confirm-clear", "confirm-delete", "add-profile", "pick-pet", "groups", "language", "zhuyin", "english", "taigi", "math", "explore"]);
+  const AWAY_MS = 5 * 60000;
+
+  function askParent() {
+    if (S.gate) return;
+    if (S.unlocked && S.route !== "break") S.route = "parent";
+    else { cancelAutoListen(); S.gate = playTime.gate(); }
+    render();
+  }
+
+  // The phone was put down on the parents' pages: whoever picks it up later starts at home.
+  function lockAfter(ms) {
+    if (!S.unlocked || ms < AWAY_MS) return;
+    S.unlocked = false;
+    if (store.activeProfile()) loadActiveChild();
+    else S.route = "who";
+    render();
+  }
+
   function renderGate() {
     const { a, b, typed } = S.gate;
     return `
@@ -9036,10 +9044,13 @@
     S.gate = null;
     if (Number(gate.typed) !== gate.a * gate.b) { render(); return; }
     speech.cancel();
-    S.brk = null;
-    S.session = null;
-    S.meta.parentTab = "settings";
-    store.saveMeta(S.meta);
+    if (S.route === "break") {
+      S.brk = null;
+      S.session = null;
+      S.meta.parentTab = "settings";
+      store.saveMeta(S.meta);
+    }
+    S.unlocked = true;
     S.route = "parent";
     render();
     window.scrollTo(0, 0);
@@ -9047,7 +9058,7 @@
 
   // True when the tap was one of these.
   function onTimeAct(act, el) {
-    if (S.route === "break" && (act === "brk-gate" || act === "parent")) { S.gate = playTime.gate(); render(); return true; }
+    if (act === "brk-gate") { askParent(); return true; }
     if (act === "gate-key") { onGateKey(el.dataset.id); return true; }
     if (act === "gate-close") { S.gate = null; render(); return true; }
     if (act === "brk-again") { sayBreak(S.brk && S.brk.kind === "bye" ? "bye" : "asleep"); return true; }
@@ -9101,8 +9112,9 @@
     document.addEventListener("click", () => { stillAt = Date.now(); touched = true; });
     document.addEventListener("visibilitychange", () => {
       tickAt = null;
-      if (document.visibilityState === "hidden") foldTime();
-      else onTick();
+      if (document.visibilityState === "hidden") { awayAt = Date.now(); foldTime(); return; }
+      lockAfter(Date.now() - awayAt);
+      onTick();
     });
   }
 

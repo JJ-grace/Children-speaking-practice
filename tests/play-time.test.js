@@ -170,3 +170,13 @@ test("every unit asks before its next question, and the pictures stand still", (
   assert.match(art.clock(0.75), /A40 40 0 1 1/);
   assert.match(art.clock(0.25), /A40 40 0 0 1/);
 });
+
+test("家長角落 is opened in one place, after the multiplication", () => {
+  const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../js/app.js"), "utf8");
+  // askParent and the right answer; the others are taps on the parents' own pages: a new child saved, a child
+  // taken out, a setting that makes the day's plan again.
+  const where = src.split(/\n  (?=(?:async )?function )/).filter((part) => /S\.route = "parent"/.test(part)).map((part) => part.match(/^(?:async )?function (\w+)/)[1]);
+  assert.deepEqual(where.sort(), ["askParent", "onClick", "onGateKey", "refreshPlan"]);
+  assert.equal(src.split('S.route = "parent"').length - 1, 5);
+  assert.ok(!/我是家長|請按住/.test(src), "the old door is gone");
+});
