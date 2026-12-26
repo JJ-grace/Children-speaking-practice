@@ -129,6 +129,7 @@
         eggCare: {},
         hatched: [],
         petHome: {},
+        playTime: {},
       };
     }
 
@@ -199,6 +200,7 @@
         eggCare: plainCounts(raw.eggCare),
         hatched: Array.isArray(raw.hatched) ? raw.hatched.filter((id) => typeof id === "string") : [],
         petHome: plainMap(raw.petHome),
+        playTime: plainCounts(raw.playTime), // seconds played, by day (js/play-time.js)
       };
     }
 
@@ -292,7 +294,7 @@
     }
 
     function deleteProfile(id) {
-      ["rewards", "daily", "history", "meta"].forEach((kind) => remove(slot(kind, id)));
+      ["rewards", "daily", "history", "meta", "pause"].forEach((kind) => remove(slot(kind, id)));
       const current = book();
       current.profiles = current.profiles.filter((item) => item.id !== id);
       if (current.activeId === id) current.activeId = current.profiles[0] ? current.profiles[0].id : "";
@@ -444,9 +446,10 @@
 
     // "asrcheck" here and below: tries saved by a parent page that was taken out on 2026-12-25.
     // Nothing reads them any more; they only have to go when the child's record goes.
+    // "pause": the rest of this phone (js/play-time.js); it is not synced.
     function clearAll() {
       if (!activeId) return;
-      ["rewards", "daily", "history", "meta", "asrcheck"].forEach((kind) => remove(slot(kind)));
+      ["rewards", "daily", "history", "meta", "asrcheck", "pause"].forEach((kind) => remove(slot(kind)));
       notify({ type: "clear", profileId: activeId });
     }
 
@@ -477,7 +480,7 @@
     // Move one child's data to a new id (used when a child here is the same child as one in the family).
     function moveProfile(fromId, toId) {
       if (!fromId || !toId || fromId === toId) return false;
-      ["rewards", "daily", "history", "meta", "asrcheck"].forEach((kind) => {
+      ["rewards", "daily", "history", "meta", "asrcheck", "pause"].forEach((kind) => {
         const value = read(slot(kind, fromId), null);
         if (value != null) write(slot(kind, toId), value);
         remove(slot(kind, fromId));

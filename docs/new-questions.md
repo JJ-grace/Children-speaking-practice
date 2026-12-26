@@ -31,5 +31,6 @@
 - `index.html` 載入新的檔案，`scripts/inventory.js` 加要錄的句子。
 - `js/store.js` 的進度欄位（沒列的不會留下來）、`js/sync.js` 的 `META_LISTS`、`js/played.js` 的 `LISTS`。
 - `js/question-bank.js` 的題庫總表。
+- 出下一題以前問 `js/app.js` 的 `pauseHere`，眼睛休息和每天上限才會在這個單元停下來；做完一輪的 `phase` 要叫 `done`。
 - 首頁按鈕的名字在 `js/pets.js` 的 `homeNames`，也要錄音。
 - `js/analytics.js` 的使用摘要，資料庫要先加欄位。

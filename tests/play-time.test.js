@@ -1,0 +1,158 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const pt = require("../js/play-time.js");
+const art = require("../js/play-time-art.js");
+const syncApi = require("../js/sync.js");
+const { createStore } = require("../js/store.js");
+
+const T0 = Date.UTC(2026, 11, 26, 2, 0, 0);
+const DAY = "2026-12-26";
+const MIN = 60000;
+// Plays sec seconds in steps of 2, like the app.
+function play(state, set, sec, from) {
+  let at = from;
+  for (let i = 0; i < sec; i += 2) { at += 2000; pt.settle(state, set, at); pt.count(state, 2, DAY, at); }
+  return at;
+}
+
+test("by default the eyes rest 10 minutes after 30 minutes, and the day has no limit", () => {
+  assert.deepEqual(pt.settings({}), { every: 30, rest: 10, limit: 0 });
+  assert.deepEqual(pt.settings({ restEvery: 0, restFor: 5, dayLimit: 60 }), { every: 0, rest: 5, limit: 60 });
+  assert.deepEqual(pt.settings({ restEvery: 7, restFor: "x", dayLimit: -1 }), { every: 30, rest: 10, limit: 0 }, "a value that is no choice");
+  assert.ok(pt.EVERY.includes(pt.DEFAULTS.every) && pt.REST.includes(pt.DEFAULTS.rest) && pt.LIMIT.includes(pt.DEFAULTS.limit));
+});
+
+test("a phone that only got this version saves no settings, so it cannot cover the other phone's pick", () => {
+  const bag = {};
+  const store = createStore({ getItem: (k) => (k in bag ? bag[k] : null), setItem: (k, v) => { bag[k] = String(v); }, removeItem: (k) => { delete bag[k]; } });
+  store.setActive(store.addProfile("安安").id);
+  const meta = store.loadMeta();
+  ["restEvery", "restFor", "dayLimit", "dayExtra"].forEach((key) => assert.equal(key in meta, false, key));
+  store.saveMeta(Object.assign(meta, { restEvery: 20, dayLimit: 60 }));
+  assert.deepEqual(pt.settings(store.loadMeta()), { every: 20, rest: 10, limit: 60 }, "a parent's pick is kept");
+});
+
+test("30 minutes of play: told once near the end, then a rest of 10 minutes", () => {
+  const set = pt.settings({});
+  const s = pt.clean(null);
+  let at = play(s, set, 27 * 60, T0);
+  assert.equal(pt.soon(s, set, 0, 0, DAY), "");
+  at = play(s, set, 60, at);
+  assert.equal(pt.soon(s, set, 0, 0, DAY), "rest");
+  pt.told(s, "rest", set, DAY, 0);
+  assert.equal(pt.soon(s, set, 0, 0, DAY), "", "said once");
+  assert.equal(pt.due(s, set, 0, 0), "");
+  at = play(s, set, 120, at);
+  assert.equal(pt.due(s, set, 0, 0), "rest");
+  pt.startRest(s, set, at);
+  assert.equal(pt.stopped(s, set, DAY, 0, at + 9 * MIN), "rest");
+  assert.deepEqual(pt.restLeft(s, at + 5 * MIN), { part: 0.5, minutes: 5 });
+  const saved = pt.clean(JSON.parse(JSON.stringify(s)));
+  assert.equal(pt.stopped(pt.settle(saved, set, at + 8 * MIN), set, DAY, 0, at + 8 * MIN), "rest", "a reload does not end it");
+  pt.settle(s, set, at + 10 * MIN);
+  assert.equal(pt.stopped(s, set, DAY, 0, at + 10 * MIN), "");
+  assert.equal(pt.due(s, set, 0, 0), "");
+  assert.equal(pt.left(s, set, 0, 0).rest, 1800);
+});
+
+test("away as long as a rest counts as a rest; a shorter time away does not", () => {
+  const set = pt.settings({});
+  const s = pt.clean(null);
+  const at = play(s, set, 25 * 60, T0);
+  pt.settle(s, set, at + 9 * MIN);
+  assert.equal(s.run, 1500);
+  pt.settle(s, set, at + 10 * MIN);
+  assert.equal(s.run, 0);
+});
+
+test("a clock that was changed never makes a rest longer, and going back a day does not give the time again", () => {
+  const set = pt.settings({ dayLimit: 20 });
+  const s = pt.clean(null);
+  const at = play(s, set, 1800, T0);
+  pt.startRest(s, set, at);
+  pt.settle(s, set, at - 3 * 3600000);
+  assert.equal(pt.restLeft(s, at - 3 * 3600000).minutes, 10);
+  assert.equal(s.last <= at - 3 * 3600000, true);
+  pt.endDay(s, set, DAY, 0);
+  assert.equal(pt.stopped(s, set, "2026-12-27", 0, at + 86400000), "", "a new day");
+  assert.equal(pt.stopped(s, set, DAY, 0, at), "bye", "the same day again");
+});
+
+test("the day's end: at the limit, and also instead of a rest that would leave a minute or two", () => {
+  const set = pt.settings({ dayLimit: 30 });
+  const s = pt.clean(null);
+  play(s, set, 1800, T0);
+  assert.equal(pt.due(s, set, 1800, 0), "bye");
+  assert.equal(pt.due(s, set, 1740, 0), "bye");
+  assert.equal(pt.due(s, set, 1200, 0), "rest");
+  assert.equal(pt.soon(Object.assign(pt.clean(null), { run: 1690 }), set, 1690, 0, DAY), "bye", "one notice, not two");
+  pt.endDay(s, set, DAY, 0);
+  assert.equal(pt.stopped(s, set, DAY, 0, T0), "bye");
+  const extra = pt.more(set, 1810, 0);
+  assert.equal(extra, 11, "ten minutes from now");
+  assert.equal(pt.more(set, 600, 0), 10, "or on top of what is left");
+  assert.equal(pt.more(set, 600, 10), 20);
+  assert.equal(pt.stopped(s, set, DAY, extra, T0), "", "more time opens the day again");
+  assert.equal(pt.extraOf({ dayExtra: { day: DAY, min: 10 } }, "2026-12-27"), 0, "only that day");
+  assert.equal(pt.stopped(s, pt.settings({ dayLimit: 0 }), DAY, 0, T0), "");
+});
+
+test("family sync adds up the minutes of two phones, and forgets days gone by", () => {
+  const now = T0;
+  let a = syncApi.absorb("rewards", syncApi.emptyDoc(), { coins: 5, playTime: { [DAY]: 600, "2026-12-20": 900 } }, "aaa", now, 0);
+  let b = syncApi.absorb("rewards", syncApi.emptyDoc(), { playTime: { [DAY]: 300 } }, "bbb", now, 0);
+  const both = syncApi.merge("rewards", a, b, now);
+  assert.deepEqual(syncApi.value("rewards", both).playTime, { [DAY]: 900 });
+  // Phone a took over the sum, then counted 60 s more; merging again adds nothing twice.
+  a = syncApi.absorb("rewards", both, { coins: 5, playTime: { [DAY]: 960 } }, "aaa", now, 0);
+  const again = syncApi.merge("rewards", syncApi.merge("rewards", a, both, now), b, now);
+  assert.deepEqual(syncApi.value("rewards", again).playTime, { [DAY]: 960 });
+  // A phone with the older version knows nothing of it and wipes nothing.
+  b = syncApi.absorb("rewards", again, { coins: 9 }, "ccc", now, 0);
+  assert.ok(Object.keys(b.c).includes(`playTime:${DAY}`));
+});
+
+test("the rest of this phone goes when the child's record goes", () => {
+  const bag = {};
+  const box = { getItem: (k) => (k in bag ? bag[k] : null), setItem: (k, v) => { bag[k] = String(v); }, removeItem: (k) => { delete bag[k]; } };
+  const store = createStore(box);
+  const kid = store.addProfile("安安");
+  store.setActive(kid.id);
+  const key = store.slotKey("pause", kid.id);
+  store.writeRaw(key, { run: 5 });
+  store.moveProfile(kid.id, "k2");
+  assert.equal(key in bag, false);
+  assert.ok(store.slotKey("pause", "k2") in bag);
+  store.clearAll();
+  assert.equal(store.slotKey("pause", "k2") in bag, false);
+  store.writeRaw(store.slotKey("pause", "k2"), { run: 5 });
+  store.deleteProfile("k2");
+  assert.equal(store.slotKey("pause", "k2") in bag, false);
+});
+
+test("the grown-ups' question always has a two-digit answer", () => {
+  for (let i = 0; i <= 20; i += 1) {
+    const g = pt.gate(() => Math.min(0.999, i / 20));
+    assert.ok(g.a * g.b >= 36 && g.a * g.b <= 81);
+  }
+});
+
+test("every line is recorded, and none asks the child to touch the phone", () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "../audio/manifest.json"), "utf8")).byText;
+  pt.allLines().forEach((line) => {
+    assert.ok(manifest[line] && fs.existsSync(path.join(__dirname, "..", manifest[line])), line);
+    assert.doesNotMatch(line, /[拍打敲摸點按]/);
+  });
+});
+
+test("every unit asks before its next question, and the pictures stand still", () => {
+  const app = fs.readFileSync(path.join(__dirname, "../js/app.js"), "utf8");
+  ["runZyStep", "runEnStep", "runTwStep", "runMtStep", "runExStep", "() => enterPrompt(true)", "() => startTask(index, speakNow)"].forEach((go) => assert.ok(app.includes(`pauseHere(${go})`), go));
+  assert.doesNotMatch(art.scene("rest") + art.scene("bye") + art.clock(0.4), /<animate|class="[^"]*float/);
+  assert.match(art.clock(1), /<circle cx="50" cy="50" r="40"/);
+  assert.doesNotMatch(art.clock(0), /<path/);
+  assert.match(art.clock(0.75), /A40 40 0 1 1/);
+  assert.match(art.clock(0.25), /A40 40 0 0 1/);
+});

@@ -3132,3 +3132,54 @@ body {
   .ex-why p { font-size: 1.05rem; padding: 8px 12px; }
   .ex-no { width: 30px; height: 30px; font-size: 1.15rem; line-height: 24px; }
 }
+
+/* ---------- 眼睛休息、每天玩多久 (TY, 2026-12-25) ----------
+   The whole screen turns dim and nothing moves, so the child looks away from it (js/play-time.js). */
+.brk {
+  position: fixed; inset: 0; z-index: 3; overflow: auto;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  padding: calc(60px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
+  background: #262b3d; color: #cfd4e4;
+}
+.brk-gear {
+  position: absolute; top: calc(10px + env(safe-area-inset-top)); right: 16px;
+  width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%;
+  display: grid; place-items: center; background: transparent; opacity: 0.55;
+}
+.brk-gear .ico { width: 30px; height: 30px; }
+.brk-scene { position: relative; display: block; width: min(440px, 100%, 76dvh); flex: none; padding: 0; border: 0; background: none; }
+.brk-art { display: block; width: 100%; height: auto; }
+.brk-pet { position: absolute; right: 6%; bottom: 7%; width: 37%; filter: brightness(0.86); }
+.brk-pet .pet-art img, .brk-pet .pet-zzz { animation: none; }
+.brk-pet .pet-zzz { color: #e6e9f4; font-size: 1.5rem; right: 2%; top: -6%; }
+.brk-awake { position: absolute; left: 0; top: 0; width: 100%; opacity: 0; animation: brk-doze 3.4s ease-in; }
+@keyframes brk-doze { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+.brk-row { display: flex; align-items: center; gap: 16px; }
+.brk-clock { display: block; width: 96px; height: 96px; }
+.brk-clock-art { display: block; width: 100%; height: 100%; }
+.brk-arrow { width: 40px; height: 24px; }
+.brk-next { width: 72px; height: 72px; object-fit: contain; filter: brightness(0.86); }
+.brk-sky { width: 72px; height: 72px; }
+.brk-text { margin: 0; font-size: 1.25rem; font-weight: 800; text-align: center; }
+.gate-sheet { color: var(--ink); text-align: center; }
+.gate-sheet p { margin: 0; font-weight: 800; }
+.gate-sum { font-size: 1.9rem; }
+.gate-keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; width: 100%; }
+.gate-keys .btn { min-height: 54px; padding: 0; font-size: 1.4rem; }
+.brk-soon { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; padding: 24px; background: rgba(44, 36, 28, 0.45); }
+.brk-soon-card {
+  position: relative; width: min(320px, 100%); padding: 18px 18px 20px; text-align: center;
+  background: var(--card); border-radius: 28px;
+}
+.brk-soon-card .pet-art { width: 150px; margin: 0 auto; }
+.brk-soon-clock { position: absolute; right: 22px; top: 22px; width: 62px; height: 62px; display: grid; place-items: center; border-radius: 50%; background: #333a55; }
+.brk-soon-clock .brk-sky { width: 40px; height: 40px; }
+.brk-soon-clock .brk-clock-art { width: 62px; height: 62px; }
+.brk-soon-card p { margin: 10px 0 0; font-size: 1.35rem; font-weight: 800; line-height: 1.4; }
+@media (max-height: 620px) {
+  .brk { gap: 12px; }
+  .brk-clock { width: 80px; height: 80px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brk-awake { animation: none; }
+}
