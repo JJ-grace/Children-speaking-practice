@@ -3158,6 +3158,13 @@ body {
   display: grid; place-items: center; background: transparent; opacity: 0.55;
 }
 .brk-gear .ico { width: 30px; height: 30px; }
+.brk-home {
+  position: absolute; top: calc(10px + env(safe-area-inset-top)); left: 16px;
+  width: 60px; height: 60px; padding: 0; border: 0; border-radius: 50%;
+  display: grid; place-items: center; background: #dfe3ee;
+}
+.brk-home .ico { width: 40px; height: 40px; }
+.home-screen.resting .home-learn, .home-screen.resting .home-tiles { opacity: 0.4; }
 .brk-scene { position: relative; display: block; width: min(440px, 100%, 76dvh); flex: none; padding: 0; border: 0; background: none; }
 .brk-art { display: block; width: 100%; height: auto; }
 .brk-pet { position: absolute; right: 6%; bottom: 7%; width: 37%; filter: brightness(0.86); }
