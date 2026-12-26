@@ -60,7 +60,7 @@ test("every item of 說話練習 and its small games is in the bank", () => {
   const { data, moles } = deps;
   const UNIT = { articulation: "say", comprehension: "find", expression: "tell", story: "story" };
   some(60).forEach((i) => {
-    const plan = daily.makePractice(`2026-12-${String(1 + (i % 28)).padStart(2, "0")}`, data, { profileId: `k${i}`, level: 1 + (i % 3), listenLevel: i % 5, speakLevel: i % 4 });
+    const plan = daily.makePractice(`2026-12-${String(1 + (i % 28)).padStart(2, "0")}`, data, { profileId: `k${i}`, level: 1 + (i % 3), listenLevel: i % 4, speakLevel: i % 4 });
     plan.tasks.filter((task) => UNIT[task.kind]).forEach((task) => task.itemIds.forEach((id) => inBank(UNIT[task.kind], id)));
     wordGames.listenRounds(data.gameWords, { level: 1 + (i % 4) }).forEach((round) => inBank("game", `listen:${round.say}`));
     moles.makeRounds(data.words, {}).forEach((round) => inBank("game", `mole:${round.target.text}`));

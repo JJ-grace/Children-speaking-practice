@@ -157,10 +157,11 @@
   }
 
   // Parent settings: 0 means "auto" (follow the child), otherwise a fixed level.
-  // Listening (picture choices) goes up to 4, the challenge level; speaking up to 3.
+  // Both have the same three as every other unit (TY, 2026-12-26: 「聽懂題難度選項和其他依樣」): the
+  // former 挑戰 (4) questions with four pictures are part of 困難 now.
   // say1, find, tell, story, say2, and one 小遊戲 somewhere between say1 and say2.
   const TASK_COUNT = 6;
-  const MAX_LISTEN = 4;
+  const MAX_LISTEN = 3;
   const MAX_SPEAK = 3;
 
   function pickedLevel(value, max) {

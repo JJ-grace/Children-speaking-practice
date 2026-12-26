@@ -212,8 +212,7 @@ test("two rounds a day for a week never repeat an item, at every level (TY: æ˜¯ä
   const D = require("../js/data.js");
   const d = require("../js/daily.js");
   const settings = [{ level: 1 }, { level: 2 }, { level: 3 }, { level: 1, speakLevel: 1 }, { level: 1, speakLevel: 2 },
-    { level: 1, speakLevel: 3 }, { level: 1, listenLevel: 1 }, { level: 1, listenLevel: 2 }, { level: 1, listenLevel: 3 },
-    { level: 1, listenLevel: 4 }];
+    { level: 1, speakLevel: 3 }, { level: 1, listenLevel: 1 }, { level: 1, listenLevel: 2 }, { level: 1, listenLevel: 3 }];
   settings.forEach((base) => {
     const history = [];
     const seen = new Set();
