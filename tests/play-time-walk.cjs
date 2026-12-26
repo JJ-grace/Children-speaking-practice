@@ -114,7 +114,7 @@ const parts = {
     p.pass(240);
     p.shot("rest-6");
     check(/還要休息 6 分鐘/.test(p.q("[data-brk-clock]").getAttribute("aria-label")), "the picture shows what is left");
-    check(!p.q(".top") && !p.q('[data-act="home"]') && !p.q('[data-act="shop"]') && !p.q('.brk [data-act="parent"]'), "nothing leads back to play");
+    check(!p.q(".top") && !p.q('[data-act="home"]') && !p.q('[data-act="shop"]') && !p.q('.brk [data-act="parent"]'), "nothing leads back to play but the house (see home)");
     // A child tries: the friend, the gear, any numbers.
     p.click('[data-act="brk-again"]');
     check(await until(() => p.spoken.includes(lines.asleep)), "a tap on the picture: I am still asleep");
@@ -155,6 +155,124 @@ const parts = {
     p.away(10);
     p.pass(1500);
     check(p.screen() === "home" && !p.q(".brk-soon"), "ten minutes in the background are a rest too");
+  },
+
+  // 🏠 on the pages of the rest and of the day's end (TY, 2026-12-26: 「休息後 要可以到首頁 不然無法切換小朋友」):
+  // another child can be chosen; the one who has to stop still has to.
+  async home() {
+    const kids = [["k1", "安安", {}], ["k2", "小寶", {}]];
+    const pick = (p, id) => { p.click('[data-act="who"]'); p.click(`[data-act="use-profile"][data-id="${id}"]`); };
+    const until0 = (p) => p.get("pause").until;
+    const tired = async (p, day) => {
+      p.pass(day ? 1090 : 1690);
+      await until(() => p.q(".brk-soon"));
+      await until(() => !p.q(".brk-soon"));
+      p.pass(150);
+    };
+    let p = await ready(phone({ kids }));
+    p.click('[data-act="use-profile"][data-id="k1"]');
+    await tired(p);
+    check(p.screen() === "rest" && p.q('[data-act="brk-home"] svg'), "resting, with a house to press");
+    await until(() => p.spoken.includes(lines.rest));
+    const end = until0(p);
+    const run = p.played();
+    p.shot("home-rest");
+    p.click('[data-act="brk-home"]');
+    check(p.screen() === "home" && p.q(".home-screen.resting"), "🏠: the home page, resting");
+    p.shot("home-peek");
+    p.pass(60);
+    check(p.screen() === "home" && p.played() === run && until0(p) === end, "no play is counted there, and the rest is not longer or shorter");
+
+    // Everything there but 換人 and ⚙️ leads back.
+    const acts = p.all('#app [data-act]').map((el) => el.dataset.act);
+    for (const [i, act] of acts.entries()) {
+      if (act === "who" || act === "parent-hold") continue;
+      const from = p.spoken.length;
+      p.tap(p.all('#app [data-act]')[i]);
+      await sleep(480);
+      check(p.screen() === "rest" && until0(p) === end, `${act}: the rest again`);
+      check(p.spoken.slice(from).join() === lines.rest, `${act}: and only that is said (${p.spoken.slice(from).join("|")})`);
+      p.click('[data-act="brk-home"]');
+    }
+    const at = (type, x) => p.q('[data-swipe="room"]').dispatchEvent(new p.w.MouseEvent(type, { bubbles: true, clientX: x, clientY: 200 }));
+    at("pointerdown", 300); at("pointerup", 100);
+    check(p.screen() === "rest", "a swipe on the room: the rest again");
+    p.click('[data-act="brk-home"]');
+    p.gate(false, ".gear");
+    check(p.screen() === "home" && !p.q(".gate-sum"), "⚙️ and a wrong answer: still the home page");
+    p.gate(true, ".gear");
+    check(p.screen() === "parent", "⚙️ and the right answer: 家長角落");
+    p.click('[data-act="home"]');
+    check(p.screen() === "rest", "and back: the rest");
+
+    // The other child plays, on a clock of their own.
+    p.click('[data-act="brk-home"]');
+    pick(p, "k2");
+    check(p.screen() === "home" && !p.q(".resting"), "the other child's home page");
+    p.click(".home-math");
+    check(await until(() => p.screen() === "math-play"), "who can play");
+    p.click('[data-act="home"]');
+    p.pass(60);
+    check(p.played("k2") >= 58 && p.played("k1") === run, "the time goes to the one who plays");
+    pick(p, "k1");
+    check(p.screen() === "rest" && until0(p) === end, "the first child again: still resting, until the same time");
+    // The rest ends while home is shown.
+    p.click('[data-act="brk-home"]');
+    p.now = end - 1000;
+    p.pass(2);
+    check(p.screen() === "home" && !p.q(".resting"), "the rest is over: the home page wakes up by itself");
+    p.click(".home-math");
+    check(await until(() => p.screen() === "math-play"), "and play goes on");
+
+    // From the middle of a round, and from the page after the rest.
+    p = await ready(phone({ kids }));
+    p.click('[data-act="use-profile"][data-id="k1"]');
+    p.click(".home-cta");
+    await until(() => p.screen() === "item");
+    p.pass(1690);
+    p.click('[data-act="next"]');
+    await until(() => p.q(".brk-soon"));
+    await until(() => !p.q(".brk-soon"));
+    p.pass(130);
+    p.click('[data-act="next"]');
+    check(await until(() => p.screen() === "rest"), "the rest in the middle of 說話練習");
+    p.click('[data-act="brk-home"]');
+    check(p.screen() === "home", "🏠 from there");
+    p.click(".home-cta");
+    check(p.screen() === "rest", "說話練習: the rest again");
+    p.pass(604);
+    check(p.screen() === "wake" && p.q('[data-act="brk-home"]'), "after the rest there is a house too");
+    p.shot("home-wake");
+    p.click('[data-act="brk-home"]');
+    check(p.screen() === "home" && !p.q(".resting"), "which leads home");
+    p.click(".home-cta");
+    check(await until(() => p.screen() === "item" || p.screen() === "session" || p.q("[data-act='next']")), "and 說話練習 goes on");
+
+    // The day's end.
+    p = await ready(phone({ kids: [["k1", "安安", { dayLimit: 20, restEvery: 0 }], ["k2", "小寶", { dayLimit: 20, restEvery: 0 }]] }));
+    p.click('[data-act="use-profile"][data-id="k1"]');
+    await tired(p, true);
+    check(p.screen() === "bye", "the day is over");
+    p.shot("home-bye");
+    p.click('[data-act="brk-home"]');
+    check(p.screen() === "home" && p.q(".resting"), "🏠: the home page");
+    p.click('[data-act="shop"]');
+    check(p.screen() === "bye", "the shop: 明天見");
+    p.click('[data-act="brk-home"]');
+    pick(p, "k2");
+    p.click('[data-act="shop"]');
+    check(p.screen() === "shop", "the other child has a day of their own");
+    p.click('[data-act="home"]');
+    pick(p, "k1");
+    check(p.screen() === "bye", "the first child again: 明天見");
+    p.click('[data-act="brk-home"]');
+    const p2 = await ready(phone({ saved: p.keep(), at: p.now + 1000 }));
+    p2.click('[data-act="use-profile"][data-id="k1"]');
+    check(p2.screen() === "bye", "opened again: still 明天見");
+    p2.click('[data-act="brk-home"]');
+    p2.now += 24 * 3600000;
+    p2.pass(4);
+    check(p2.screen() === "home" && !p2.q(".resting"), "the next morning the home page is as always");
   },
 
   // Every way into 家長角落 asks the multiplication (TY, 2026-12-26: 「要，先答乘法」), once.

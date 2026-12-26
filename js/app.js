@@ -795,6 +795,7 @@
     // 匿名使用摘要: today's row goes out on the home screen and after each small task. flush()
     // sends nothing when the row has not changed.
     if (S.route === "home" || (S.route === "session" && S.session && S.session.phase === "reward")) analyticsApi.flush();
+    if (S.route !== "home") S.peek = false;
     stayStopped();
     if (!PARENT_SIDE.has(S.route)) S.unlocked = false;
     const app = document.getElementById("app");
@@ -1155,7 +1156,7 @@
     let tagClass = "";
     let stage = `
             ${roomInner(place)}
-            <div class="bobo-wrap float">${petArt(S.petMood || "happy")}</div>`;
+            <div class="bobo-wrap float">${petArt(S.peek ? "sleepy" : S.petMood || "happy")}</div>`;
     let tap = `data-act="pet-tap" aria-label="去${esc(pet.name)}的家。左右滑可以換地方"`;
     if (place === "hatch") {
       const egg = eggsApi.currentEgg(S.rewards);
@@ -1177,7 +1178,7 @@
     // mockup): 說話練習 and 學數學 in one row, 認識注音, 學英文 and 學台語 smaller in the next. With
     // 小小探險家 (TY, 2026-12-24, 「可以開發」 on the mockup): two rows of three, all the same size.
     return `
-      <div data-screen="home" class="view home-screen">
+      <div data-screen="home" class="view home-screen${S.peek ? " resting" : ""}">
         <div class="pet-stage-wrap">
           <button type="button" class="pet-stage ${roomClass(place)}${S.roomSlide ? ` slide-${S.roomSlide}` : ""}" ${tap} data-swipe="room">${stage}
           </button>
@@ -7467,6 +7468,7 @@
 
   // Swipe the home picture left or right to go to the next place.
   function swipeRoom(step) {
+    if (backToStop()) return;
     if (S.route === "shop") {
       const to = shopRoomNext(step);
       if (to) goShopRoom(to.id);
@@ -8775,6 +8777,7 @@
     let t = timeNow();
     if (!t) return;
     if (S.route === "break") { onBreakTick(t); return; }
+    if (S.peek) { if (!S.gate && !stopNow()) endPeek(); return; }
     if (NOT_PLAY.has(S.route) || S.gate || S.notice) {
       if (S.time.saved) saveTime();
       return;
@@ -8882,10 +8885,47 @@
 
   // The app was closed or reloaded, or a parent came back from 家長角落, and the rest is not over.
   function stayStopped() {
-    if (S.route === "break" || NOT_PLAY.has(S.route)) return;
-    const t = timeNow();
-    const kind = t && playTime.stopped(t.state, t.set, t.day, t.extra, Date.now());
+    if (S.route === "break" || NOT_PLAY.has(S.route) || S.peek) return;
+    const kind = stopNow();
     if (kind) enterStop(kind);
+  }
+
+  function stopNow() {
+    const t = timeNow();
+    return t ? playTime.stopped(t.state, t.set, t.day, t.extra, Date.now()) : "";
+  }
+
+  // 🏠 on the pages above: home, so that another child can be chosen (TY, 2026-12-26: 「休息後 要可以到首頁
+  // 不然無法切換小朋友」). S.peek: home is shown while this child still has to stop. The friend sleeps there too,
+  // no time is counted, and everything but 換人 and ⚙️ leads back to the rest.
+  function leaveStop() {
+    S.brk = null;
+    S.gate = null;
+    S.peek = Boolean(stopNow());
+    stillAt = Date.now();
+    goHome();
+  }
+
+  const PEEK_ACTS = new Set(["who", "parent", "parent-hold", "gate-key", "gate-close"]);
+
+  // True when a tap or a swipe on that home page led back.
+  function backToStop() {
+    if (!S.peek || S.route !== "home") return false;
+    const kind = stopNow();
+    if (!kind) { endPeek(); return false; }
+    speech.sayFirst("");
+    speech.cancel();
+    enterStop(kind);
+    render();
+    return true;
+  }
+
+  // The rest is over, or it is a new day, while home was shown.
+  function endPeek() {
+    S.peek = false;
+    saveTime();
+    loadActiveChild();
+    render();
   }
 
   function onBreakTick(t) {
@@ -8934,9 +8974,11 @@
   function renderBreak() {
     const brk = S.brk;
     if (!brk) return renderHome();
+    const brkHome = `<button type="button" class="brk-home" data-act="brk-home" aria-label="回首頁，可以換小朋友">${icons.svg("home")}</button>`;
     if (brk.kind === "wake") {
       return `
         <div data-screen="wake" class="view welcome">
+          ${brkHome}
           <div class="bobo-wrap">${petArt("jump")}</div>
           <h1>我睡飽了！</h1>
           <button type="button" class="btn btn-primary btn-start" data-act="brk-go" aria-label="繼續玩">${icoBtn(PLAY_ICON, "繼續玩")}</button>
@@ -8949,6 +8991,7 @@
     brk.fresh = false;
     return `
       <div data-screen="${brk.kind}" class="brk">
+        ${brkHome}
         <button type="button" class="brk-gear" data-act="brk-gate" aria-label="家長">${icons.svg("gear")}</button>
         <button type="button" class="brk-scene" data-act="brk-again" aria-label="${bye ? "明天見" : "看看遠遠的地方"}">
           ${playTimeArt.scene(brk.kind)}
@@ -9027,6 +9070,8 @@
   // True when the tap was one of these.
   function onTimeAct(act, el) {
     if (act === "brk-gate") { askParent(); return true; }
+    if (act === "brk-home") { leaveStop(); return true; }
+    if (!PEEK_ACTS.has(act) && backToStop()) return true;
     if (act === "gate-key") { onGateKey(el.dataset.id); return true; }
     if (act === "gate-close") { S.gate = null; render(); return true; }
     if (act === "brk-again") { sayBreak(S.brk && S.brk.kind === "bye" ? "bye" : "asleep"); return true; }
