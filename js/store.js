@@ -375,7 +375,8 @@
         gameLimit: [3, 5, 10, 0].includes(saved.gameLimit) ? saved.gameLimit : 5,
         parentTab: saved.parentTab === "settings" ? "settings" : "report",
         autoListen: saved.autoListen !== false,
-        listenLevel: [0, 1, 2, 3, 4].includes(saved.listenLevel) ? saved.listenLevel : 0,
+        // 4 was 挑戰, now part of 困難 (3). A phone with an older version can still send it.
+        listenLevel: saved.listenLevel === 4 ? 3 : [0, 1, 2, 3].includes(saved.listenLevel) ? saved.listenLevel : 0,
         speakLevel: [0, 1, 2, 3].includes(saved.speakLevel) ? saved.speakLevel : 0,
         // 認識注音: best stars per group ({ "zy-1": 3 }).
         zhuyin: saved.zhuyin && typeof saved.zhuyin === "object" && !Array.isArray(saved.zhuyin) ? saved.zhuyin : {},

@@ -7542,7 +7542,7 @@
       "id": "b2-not-animal",
       "speak": "哪一個不是動物？",
       "parent": "樹不是動物。",
-      "difficulty": 4,
+      "difficulty": 3,
       "choices": [
         {
           "emoji": "🌳",
@@ -7574,7 +7574,7 @@
       "id": "b2-not-eat",
       "speak": "哪一個不能吃？",
       "parent": "襪子不能吃。",
-      "difficulty": 4,
+      "difficulty": 3,
       "choices": [
         {
           "emoji": "🧦",
@@ -7606,7 +7606,7 @@
       "id": "b2-and-sky-light",
       "speak": "哪一個在天上，晚上會亮亮的？",
       "parent": "答案是星星。",
-      "difficulty": 4,
+      "difficulty": 3,
       "choices": [
         {
           "emoji": "⭐",
@@ -7638,7 +7638,7 @@
       "id": "b2-and-yellow-eat",
       "speak": "哪一個是黃色的，又可以吃？",
       "parent": "答案是香蕉。",
-      "difficulty": 4,
+      "difficulty": 3,
       "choices": [
         {
           "emoji": "🍌",
@@ -7670,7 +7670,7 @@
       "id": "b2-infer-knee",
       "speak": "小朋友跌倒了，膝蓋流血，要拿什麼？",
       "parent": "拿 OK 繃。",
-      "difficulty": 4,
+      "difficulty": 3,
       "choices": [
         {
           "emoji": "🩹",
@@ -7702,7 +7702,7 @@
       "id": "b2-home-bird",
       "speak": "小鳥住在哪裡？",
       "parent": "小鳥住在鳥巢。",
-      "difficulty": 4,
+      "difficulty": 3,
       "choices": [
         {
           "emoji": "🪺",
@@ -7734,7 +7734,7 @@
       "id": "b2-size-mouse",
       "speak": "哪一個比貓小？",
       "parent": "老鼠比貓小。",
-      "difficulty": 4,
+      "difficulty": 3,
       "choices": [
         {
           "emoji": "🐭",
@@ -7766,7 +7766,7 @@
       "id": "b2-use-power",
       "speak": "哪一個要插電才會動？",
       "parent": "電視要插電。",
-      "difficulty": 4,
+      "difficulty": 3,
       "choices": [
         {
           "emoji": "📺",
@@ -7798,7 +7798,7 @@
       "id": "b2-seq-hen",
       "speak": "小雞長大，會變成什麼？",
       "parent": "小雞長大是雞。",
-      "difficulty": 4,
+      "difficulty": 3,
       "choices": [
         {
           "emoji": "🐔",

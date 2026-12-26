@@ -485,7 +485,7 @@
     return Object.assign(levels, { focus: S.meta.focusSounds || [] });
   }
 
-  const LEVEL_NAMES = ["自動", "簡單", "中等", "困難", "挑戰"];
+  const LEVEL_NAMES = ["自動", "簡單", "中等", "困難"];
 
   function renderLevelSettings() {
     const listen = S.meta.listenLevel || 0;
@@ -499,7 +499,7 @@
         <p>自動：答對多了才慢慢變難。</p>
         <p><strong>聽懂題</strong>（找出來、選圖片）</p>
         <div class="filters">${chips("listen-level", listen, daily.MAX_LISTEN)}</div>
-        <p class="whisper">挑戰：4 張很像的圖，會問「哪一個不是」、猜剛剛發生什麼。</p>
+        <p class="whisper">簡單：找東西。中等：用途、地點、相反。困難：為什麼、哪一個不是。</p>
         <p><strong>說話題</strong>（跟波波說、說一說）</p>
         <div class="filters">${chips("speak-level", speak, daily.MAX_SPEAK)}</div>
         <p class="whisper">簡單：一個詞。中等：短句。困難：一兩句完整的話、說為什麼。發音還在練，建議用自動。</p>
