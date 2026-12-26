@@ -12,7 +12,7 @@ test("the parent area remembers which tab was open", () => {
   const src = fs.readFileSync(require("node:path").join(__dirname, "../js/app.js"), "utf8");
   assert.match(src, /孩子的表現/);
   assert.match(src, /data-act="parent-tab"/);
-  assert.match(src, /扭蛋每日次數/);
+  assert.match(src, /想加強的發音/);
   const memory = {};
   const box = storeApi.createStore({
     getItem(key) { return Object.prototype.hasOwnProperty.call(memory, key) ? memory[key] : null; },

@@ -47,7 +47,6 @@
     moleHit: "打到了！",
     moleWrong: "不是這隻。",
     moleAway: "地鼠跑掉了，再聽一次。",
-    enough: "今天玩夠囉，明天見。",
     spin: "扭蛋轉一轉。",
     dup: "這個你已經有了，換成金幣給你！",
     needCoins: "金幣還不夠，再練習一下就夠囉。",
@@ -153,7 +152,6 @@
   }
 
   const FULL_MAX = 3;
-  const GAME_LIMIT = 5;
 
   function foodById(id) {
     return foods.find((item) => item.id === id) || null;
@@ -197,13 +195,6 @@
     return "happy";
   }
 
-  function gameState(rewards, date, limit) {
-    const cap = limit == null ? GAME_LIMIT : Number(limit);
-    const plays = rewards && rewards.gameDate === date ? (Number(rewards.gamePlays) || 0) : 0;
-    if (cap > 0 && plays >= cap) return { ok: false, reason: "limit", plays, limit: cap };
-    return { ok: true, plays, limit: cap };
-  }
-
   return {
     pets,
     foods,
@@ -214,7 +205,6 @@
     MATCH_CUE,
     homeNames,
     FULL_MAX,
-    GAME_LIMIT,
     foodById,
     addFood,
     takeFood,
@@ -222,6 +212,5 @@
     fullOf,
     setFull,
     moodFor,
-    gameState,
   };
 });

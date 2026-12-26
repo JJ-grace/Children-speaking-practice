@@ -301,7 +301,7 @@ const parts = {
     check(p.q("[data-brk-clock]").firstElementChild !== clock, "and changes once a minute");
 
     p.gate();
-    check(p.screen() === "parent" && p.q(".seg-btn.on").dataset.id === "settings" && p.shownCard === "使用時間", "gear and sum: the page opens at 使用時間");
+    check(p.screen() === "parent" && p.q(".seg-btn.on").dataset.id === "settings" && p.shownCard === "使用時間" && p.all(".time-card .fold.open").length === 3, "gear and sum: the page opens at 使用時間");
     p.shot("hand-settings");
     p.click('[data-act="play-on"]');
     check(p.screen() === "home" && await plays(p), "讓小朋友繼續玩: the child plays at once");
@@ -369,6 +369,7 @@ const parts = {
     // In 家長角落 on an ordinary day there is no such button.
     p = await ready(phone({ kids: [["k1", "安安", { parentTab: "settings", dayLimit: 30 }]] }));
     p.gate(true, ".gear");
+    p.click('[data-act="fold"][data-id="limit"]');
     check(!p.q('[data-act="play-on"]') && p.q('[data-act="time-more"]'), "no stop: only 今天多玩 10 分鐘");
     p.click('[data-act="time-more"]');
     check(p.screen() === "parent" && p.get("meta").dayExtra.min === 10, "which stays on the page");
@@ -407,16 +408,9 @@ const parts = {
     p.click('[data-act="fold"][data-id="levels"]');
     p.click('[data-act="listen-level"][data-id="1"]');
     check(inside() && p.get("meta").listenLevel === 1, "a setting changes without another question");
-    p.click('[data-act="fold"][data-id="kids"]');
     p.click('[data-act="add-profile"]');
     p.click('.view [data-act="parent"]');
     check(inside(), "back from a new child: not asked again");
-    p.click('[data-act="fold"][data-id="friend"]');
-    p.click('[data-act="rechoose-pet"]');
-    check(p.screen() === "pick-pet" && !asked(), "choosing the friend: not asked again");
-    p.click('[data-act="home"]');
-    p.click(".gear");
-    answerGate(p.doc);
     p.away(2);
     check(inside(), "two minutes in another app: still open");
     p.away(6);
@@ -498,6 +492,8 @@ const parts = {
     p.gate(true, ".gear");
     p.click('[data-act="parent-tab"][data-id="settings"]');
     p.shot("parent");
+    check(p.all(".time-card .fold-head span").map((el) => el.textContent).join() === "30 分,10 分,不限制" && !p.q(".time-card .fold.open"), "使用時間: three rows that say how it is set");
+    for (const id of ["every", "rest", "limit"]) p.click(`[data-act="fold"][data-id="${id}"]`);
     p.click('[data-act="day-limit"][data-id="20"]');
     p.click('[data-act="rest-every"][data-id="20"]');
     p.click('[data-act="rest-for"][data-id="5"]');

@@ -37,15 +37,6 @@ test("feeding stays positive and never empties the pet's mood into a loss", () =
   assert.equal(pets.takeFood({}, "bun").ok, false);
 });
 
-test("games and capsules share a parent cap and do not wait for a practice task", () => {
-  const date = "2026-12-17";
-  assert.equal(pets.gameState({ gameDate: "", gamePlays: 0 }, date, 5).ok, true);
-  assert.equal(pets.gameState({ gameDate: date, gamePlays: 4 }, date, 5).ok, true);
-  assert.equal(pets.gameState({ gameDate: date, gamePlays: 5 }, date, 5).reason, "limit");
-  assert.equal(pets.gameState({ gameDate: date, gamePlays: 9 }, date, 0).ok, true);
-  assert.equal(pets.GAME_LIMIT, 5);
-});
-
 test("listen game puts a word that sounds close beside the right one", () => {
   const byText = Object.fromEntries(data.gameWords.map((word) => [word.text, word]));
   let close = 0;

@@ -3,7 +3,6 @@ const assert = require("node:assert/strict");
 const { autoListenOk, autoListenMiss, micLooksStuck } = require("../js/flow.js");
 
 const ready = {
-  enabled: true,
   blocked: false,
   supported: true,
   route: "session",
@@ -18,12 +17,9 @@ test("listening starts by itself after the prompt on speaking items", () => {
   assert.equal(autoListenOk(ready), true);
   assert.equal(autoListenOk({ ...ready, kind: "expression" }), true);
   assert.equal(autoListenOk({ ...ready, kind: "comprehension" }), true, "找出來 is answered by saying it");
-  // An older saved profile has no setting yet: auto is on.
-  assert.equal(autoListenOk({ ...ready, enabled: undefined }), true);
 });
 
 test("listening does not start by itself when it should not", () => {
-  assert.equal(autoListenOk({ ...ready, enabled: false }), false, "parent turned it off");
   assert.equal(autoListenOk({ ...ready, blocked: true }), false, "browser wanted a tap");
   assert.equal(autoListenOk({ ...ready, supported: false }), false, "no speech recognition");
   assert.equal(autoListenOk({ ...ready, phase: "feedback" }), false);

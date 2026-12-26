@@ -60,7 +60,7 @@ function phone(meta, saved) {
   w.console.error = (...a) => check(false, `[page error] ${a.join(" ")}`);
   const all = Object.assign({
     "bobo.profiles.v1": JSON.stringify({ activeId: kid, profiles: [{ id: kid, name: "小明", avatar: "🍊", color: "#F4A261" }] }),
-    [`bobo.meta.v1.${kid}`]: JSON.stringify(Object.assign({ helloSeen: true, petChosen: true, petId: "bobo", gamesKnown: ["listen", "mole"], autoListen: false }, meta)),
+    [`bobo.meta.v1.${kid}`]: JSON.stringify(Object.assign({ helloSeen: true, petChosen: true, petId: "bobo", gamesKnown: ["listen", "mole"] }, meta)),
   }, saved);
   Object.keys(all).forEach((key) => w.localStorage.setItem(key, all[key]));
   scripts.forEach((src) => {

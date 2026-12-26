@@ -55,8 +55,7 @@
   function autoListenOk(state) {
     const s = state || {};
     return Boolean(
-      s.enabled !== false
-      && !s.blocked
+      !s.blocked
       && s.supported
       && s.route === "session"
       && s.phase === "prompt"
