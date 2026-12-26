@@ -732,8 +732,6 @@ details summary { font-weight: 800; cursor: pointer; }
   justify-content: center;
 }
 .panel-card.on { outline: 4px solid var(--gold, #e2b657); }
-.report-num { margin: 8px 0 4px; font-size: 2rem; font-weight: 900; }
-.report-num small { font-size: 1rem; font-weight: 700; }
 .meter { display: block; height: 14px; margin: 4px 0 10px; border-radius: 999px; background: #efe6d8; overflow: hidden; }
 .meter i { display: block; height: 100%; border-radius: inherit; background: var(--teal, #2f6f62); }
 .report-search, .miss-card { width: 100%; }
@@ -1487,6 +1485,50 @@ body {
 .time-card { scroll-margin-top: calc(84px + env(safe-area-inset-top)); }
 .help-line { margin: 4px 0; padding: 8px 12px; border-radius: 14px; background: #e7f6f1; line-height: 1.5; }
 .help-line b { margin-right: 8px; color: var(--teal-dark); }
+
+/* 孩子的表現: the week on top, then a row for each subject with its rate, and the levels when it is open. */
+.score-top { padding: 12px 14px; }
+.score-top h2 { margin: 0; }
+.score-top div { display: flex; gap: 12px; }
+.score-top p { flex: 0 0 auto; min-width: 46%; margin: 4px 0 0; font-weight: 700; }
+.score-top p b { font-size: 1.7rem; font-weight: 900; line-height: 1.25; }
+.score-top small { display: block; white-space: nowrap; color: var(--soft); font-size: 0.9rem; }
+.score .fold-body { padding-top: 6px; }
+.score .fold-head { min-height: 68px; padding: 8px 14px; gap: 10px; }
+.score .fold-head span { overflow: visible; white-space: normal; text-align: left; }
+.score .fold-head .score-ico { flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 13px; }
+.score-ico.u-say { background: #ffe3a8; }
+.score-ico.u-math { background: #d5e8fb; }
+.score-ico.u-explore { background: #e3f0c8; }
+.score-ico.u-zhuyin { background: #ffd9d2; }
+.score-ico.u-english { background: #e5dcf8; }
+.score-ico.u-taigi { background: #d6efe4; }
+.score-ico svg { width: 34px; height: 34px; }
+.score-name b, .score-name small { display: block; }
+.score-name b { color: var(--ink); }
+.score-name small, .score-rate small { color: var(--soft); font-size: 0.88rem; font-weight: 700; }
+.score-name em { padding: 1px 8px; border-radius: 99px; background: #e7f6f1; color: #2f6f62; font-style: normal; white-space: nowrap; }
+.score .fold-head .score-rate { flex: none; text-align: right; }
+.score-rate b { display: block; font-size: 1.45rem; font-weight: 900; line-height: 1.15; color: #2f7d5f; }
+.score-rate b small { font-size: 0.95rem; color: inherit; }
+.score-rate b.few { font-size: 1.08rem; color: var(--ink); }
+.score .fold-head i { margin-left: 0; }
+.score .fold-body h3 { margin: 10px 0 4px; font-size: 1rem; }
+.score .fold-body h3:first-child { margin-top: 0; }
+.score-lv { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
+.score-lv b { flex: none; width: 40px; }
+.score-lv .meter { flex: 1; margin: 0; }
+.score-lv .meter i { background: #6db395; }
+.score-lv > span:last-child { flex: none; width: 132px; text-align: right; font-weight: 800; }
+.score-lv small { font-size: 0.88rem; font-weight: 700; color: var(--soft); }
+.score-lv.off { color: var(--soft); }
+.score-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.score-chips span { padding: 5px 12px; border-radius: 99px; background: #e7f6f1; font-weight: 800; }
+.fold-body .history-card + .history-card { margin-top: 10px; }
+.score-miss { display: flex; align-items: center; gap: 8px; min-height: 44px; border-top: 1.5px solid #f1e6d6; }
+.score-miss p { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; color: var(--soft); }
+.score-miss p b { color: var(--ink); }
+.score-miss .btn { flex: none; width: auto; min-height: 44px; margin: 4px 0; padding: 8px 12px; background: #f7efe3; }
 
 .folds-top { padding: 12px 16px 4px; }
 .folds-top p { margin: 0 0 8px; }

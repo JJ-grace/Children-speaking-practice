@@ -136,6 +136,7 @@ const openCards = (unit) => {
   doc.getElementById("app").appendChild(button);
   button.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
   check(answerGate(doc), "家長 asks the multiplication first");
+  click('[data-act="fold"][data-id="cards"]');
   check(doc.querySelectorAll('.unit-cards [data-act="unit-cards"]').length === 5, "家長 has the cards of all five units");
   click(`[data-act="unit-cards"][data-id="${unit}"]`);
 };

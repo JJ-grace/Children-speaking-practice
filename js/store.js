@@ -130,6 +130,7 @@
         hatched: [],
         petHome: {},
         playTime: {},
+        score: {},
       };
     }
 
@@ -201,6 +202,7 @@
         hatched: Array.isArray(raw.hatched) ? raw.hatched.filter((id) => typeof id === "string") : [],
         petHome: plainMap(raw.petHome),
         playTime: plainCounts(raw.playTime), // seconds played, by day (js/play-time.js)
+        score: plainCounts(raw.score), // questions answered, by day, subject and level (js/score.js)
       };
     }
 

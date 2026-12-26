@@ -115,7 +115,7 @@ test("the day's end: at the limit, and also instead of a rest that would leave a
 
 test("family sync adds up the minutes of two phones, and forgets days gone by", () => {
   const now = T0;
-  let a = syncApi.absorb("rewards", syncApi.emptyDoc(), { coins: 5, playTime: { [DAY]: 600, "2026-12-20": 900 } }, "aaa", now, 0);
+  let a = syncApi.absorb("rewards", syncApi.emptyDoc(), { coins: 5, playTime: { [DAY]: 600, "2026-12-10": 900 } }, "aaa", now, 0);
   let b = syncApi.absorb("rewards", syncApi.emptyDoc(), { playTime: { [DAY]: 300 } }, "bbb", now, 0);
   const both = syncApi.merge("rewards", a, b, now);
   assert.deepEqual(syncApi.value("rewards", both).playTime, { [DAY]: 900 });

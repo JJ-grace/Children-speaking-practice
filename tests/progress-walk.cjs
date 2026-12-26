@@ -121,10 +121,9 @@ function boot(saved) {
   btn.dispatchEvent(new p.w.MouseEvent("click", { bubbles: true }));
   answerGate(p.doc);
   await sleep(50);
-  const card = p.q("[data-learn-progress]");
-  const text = card ? card.textContent.replace(/\s+/g, " ") : "";
-  check(/學英文 認識 1 \/ 72 個單字・0 \/ 26 個字母/.test(text), `家長 shows 學英文 (${text.slice(0, 160)})`);
-  check(/學台語 認識 4 \/ \d+ 張卡（水果 1\/8、動物 3\/10）/.test(text), "家長 shows 學台語, only the groups started");
-  check(/認識注音 會說 \d+ \/ 37 個注音・看過 \d+ 個圖片詞/.test(text), "家長 shows 認識注音");
+  const row = (id) => { p.click(`[data-act="fold"][data-id="score-${id}"]`); return p.q(`[data-fold="score-${id}"]`).textContent.replace(/\s+/g, " "); };
+  check(/認識 1 \/ 72 個單字、0 \/ 26 字母/.test(row("english")), "家長 shows 學英文");
+  check(/學過 4 \/ \d+ 個詞/.test(row("taigi")), "家長 shows 學台語");
+  check(/會說 \d+ \/ 37 個注音/.test(row("zhuyin")), "家長 shows 認識注音");
   process.exit(process.exitCode || 0);
 })().catch((err) => { console.log("FAIL", err.message); process.exit(1); });

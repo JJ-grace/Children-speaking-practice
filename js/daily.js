@@ -692,6 +692,7 @@
   return {
     formatTaipei,
     taipeiToday,
+    itemDifficulty,
     weekKey,
     makePractice,
     loadToday,

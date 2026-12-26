@@ -58,7 +58,6 @@
     storyPage: 0,
     groupId: null,
     historyFilter: "all",
-    reportPeriod: "week",
     reportQuery: "",
     restAsk: false,
     voiceStatus: "pending",
@@ -122,6 +121,7 @@
   const findApi = window.BOBO.find;
   const eventsApi = window.BOBO.events;
   const reportApi = window.BOBO.report;
+  const scoreApi = window.BOBO.score;
   const capsuleApi = window.BOBO.capsule;
   const eggsApi = window.BOBO.eggs;
   const giftsApi = window.BOBO.gifts;
@@ -162,12 +162,44 @@
     if (!round || round.countedAt === at) return;
     round.countedAt = at;
     what.forEach(([unit, id]) => analyticsApi.tally(unit, id, right));
+    noteScore(round, at, what[0], right);
+  }
+
+  // 答題正確率 for 孩子的表現 (js/score.js): the same first answer, kept by day, subject and level in the
+  // child's own rewards. Not by the tally above, which stays on one phone and which a parent can switch off.
+  function putScore(change) {
+    if (!store.activeProfile() || !S.rewards) return;
+    S.rewards.score = change(S.rewards.score, daily.taipeiToday());
+    store.saveRewards(S.rewards);
+  }
+
+  function noteScore(round, at, [unit, id], right) {
+    // Not a question: a step that shows how it goes, and 跟著說 in 學台語, where every sound is right.
+    const step = round.round && round.round.steps ? round.round.steps[at] : null;
+    if ((step && step.teach) || (unit === "taigi" && /\/say$/.test(id))) return;
+    const story = unit === "story" ? talkStory(id.split("/")[0]) : null;
+    const level = unit === "zhuyin" || unit === "house" ? round.grade
+      : unit === "english" || unit === "taigi" ? round.roundLevel
+        : unit === "math" || unit === "explore" ? round.round.level
+          : unit === "game" ? wordGameOptions().level
+            : story ? story.difficulty : daily.itemDifficulty(data, { itemId: id });
+    // 說話練習's misses come from 練習紀錄, with what the phone heard.
+    const name = scoreApi.SUBJECT_OF[unit] === "say" ? "" : unit === "explore" ? id : id.split("/")[0];
+    putScore((box, today) => scoreApi.answered(box, today, unit, level, right, name));
+  }
+
+  // New in a unit's list of what the child knows (this week's 新學會).
+  function noteLearned(subject, before, after) {
+    const had = new Set(before || []);
+    const fresh = (after || []).filter((id) => !had.has(id));
+    if (fresh.length) putScore((box, today) => scoreApi.learned(box, today, subject, fresh));
   }
 
   // The same for a spoken answer. When the phone heard nothing it is not an answer (the microphone
   // may be the reason): the next try can still be the first. If the question ends that way (over)
   // it was met, without a count.
   function countSpoken(round, at, what, level, heard, over) {
+    if (level === "got-it" || heard) putScore(scoreApi.spoke);
     if (level === "got-it" || heard) countAnswer(round, at, what, level === "got-it");
     else if (over && round.countedAt !== at) what.forEach(([unit, id]) => analyticsApi.met({ [unit]: [id] }));
   }
@@ -487,29 +519,38 @@
     const chips = (act, current, max) => LEVEL_NAMES.slice(0, max + 1).map((label, id) => `
       <button type="button" class="chip ${current === id ? "on" : ""}" data-act="${act}" data-id="${id}">${label}</button>
     `).join("");
-    return `
-        <p>自動：答對多了才慢慢變難。</p>
+    const rows = {
+      say: `
         <p><strong>聽懂題</strong>（找出來，用說的回答）</p>
         <div class="filters">${chips("listen-level", listen, daily.MAX_LISTEN)}</div>
         <p class="whisper">簡單：動物、水果、常用的東西。中等：用途、地點、相反。困難：為什麼、哪一個不是。</p>
         <p><strong>說話題</strong>（跟我說、說一說）</p>
         <div class="filters">${chips("speak-level", speak, daily.MAX_SPEAK)}</div>
-        <p class="whisper">簡單：一個詞。中等：短句。困難：一兩句完整的話、說為什麼。發音還在練，建議用自動。</p>
-        <p><strong>認識注音</strong></p>
-        <div class="filters">${chips("zy-pick-level", Number(S.meta.zhuyinLevelPick) || 0, 3)}</div>
-        <p class="whisper">${(Number(S.meta.zhuyinLevelPick) || 0) ? "" : `現在：${esc(zhuyinApi.levelOf(zyLevel()).name)}。`}自動：連兩輪大多答對升一級，錯很多降一級。簡單：跟著念。中等：找注音卡、看注音找圖。困難：選項很像。</p>
-        <p><strong>學英文</strong></p>
-        <div class="filters">${chips("en-pick-level", Number(S.meta.englishLevelPick) || 0, 3)}</div>
-        <p class="whisper">${(Number(S.meta.englishLevelPick) || 0) ? "" : `現在：${esc(englishApi.levelOf(enLevel()).name)}。`}自動同注音。簡單：跟著說、2 張卡找。中等：3 張卡、數一數。困難：4 張很像的卡、找小寫。中等起單字、字母、數字混著出。</p>
-        <p><strong>學台語</strong></p>
-        <div class="filters">${chips("tw-pick-level", Number(S.meta.taigiLevelPick) || 0, 3)}</div>
-        <p class="whisper">${(Number(S.meta.taigiLevelPick) || 0) ? "" : `現在：${esc(taigiApi.levelOf(twLevel()).name)}。`}自動同注音。簡單：一組一組學。中等：各組混著出。困難：混著出、4 張圖，學過的直接考。</p>
+        <p class="whisper">簡單：一個詞。中等：短句。困難：一兩句完整的話、說為什麼。發音還在練，建議用自動。</p>`,
+      math: `
         <p><strong>學數學</strong></p>
         <div class="filters">${chips("mt-pick-level", Number(S.meta.mathLevelPick) || 0, 3)}</div>
-        <p class="whisper">${(Number(S.meta.mathLevelPick) || 0) ? "" : `現在：${esc(mathApi.levelOf(mtLevel()).name)}。`}自動同注音。簡單：1 到 5，看圖加。中等：1 到 10，題目混著出，開始有 3 + 2。困難：更難的推理。加法連兩輪全對，才會有減法和超過 10 的。</p>
+        <p class="whisper">${(Number(S.meta.mathLevelPick) || 0) ? "" : `現在：${esc(mathApi.levelOf(mtLevel()).name)}。`}簡單：1 到 5，看圖加。中等：1 到 10，題目混著出，開始有 3 + 2。困難：更難的推理。加法連兩輪全對，才會有減法和超過 10 的。</p>`,
+      explore: `
         <p><strong>小小探險家</strong></p>
         <div class="filters">${chips("ex-pick-level", Number(S.meta.exploreLevelPick) || 0, 3)}</div>
-        <p class="whisper">${(Number(S.meta.exploreLevelPick) || 0) ? "" : `現在：${esc(exploreApi.levelOf(exLevel()).name)}。`}自動同注音，看答對多少。簡單：2 個選。中等：3 個選。困難：3 個選，難的題目比較多。答錯不會說錯，都會看到答案。</p>
+        <p class="whisper">${(Number(S.meta.exploreLevelPick) || 0) ? "" : `現在：${esc(exploreApi.levelOf(exLevel()).name)}。`}簡單：2 個選。中等：3 個選。困難：3 個選，難的題目比較多。答錯也會看到答案。</p>`,
+      zhuyin: `
+        <p><strong>認識注音</strong></p>
+        <div class="filters">${chips("zy-pick-level", Number(S.meta.zhuyinLevelPick) || 0, 3)}</div>
+        <p class="whisper">${(Number(S.meta.zhuyinLevelPick) || 0) ? "" : `現在：${esc(zhuyinApi.levelOf(zyLevel()).name)}。`}簡單：跟著念。中等：找注音卡、看注音找圖。困難：選項很像。</p>`,
+      english: `
+        <p><strong>學英文</strong></p>
+        <div class="filters">${chips("en-pick-level", Number(S.meta.englishLevelPick) || 0, 3)}</div>
+        <p class="whisper">${(Number(S.meta.englishLevelPick) || 0) ? "" : `現在：${esc(englishApi.levelOf(enLevel()).name)}。`}簡單：跟著說、2 張卡找。中等：3 張卡、數一數。困難：4 張很像的卡、找小寫。中等起單字、字母、數字混著出。</p>`,
+      taigi: `
+        <p><strong>學台語</strong></p>
+        <div class="filters">${chips("tw-pick-level", Number(S.meta.taigiLevelPick) || 0, 3)}</div>
+        <p class="whisper">${(Number(S.meta.taigiLevelPick) || 0) ? "" : `現在：${esc(taigiApi.levelOf(twLevel()).name)}。`}簡單：一組一組學。中等：各組混著出。困難：混著出、4 張圖，學過的直接考。</p>`,
+    };
+    return `
+        <p>自動：答對多了才慢慢變難。說話練習以外的五科，連兩輪大多答對就升一級，錯很多就降一級。</p>
+${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         ${taskStarted() || (S.plan && S.plan.round > 0) ? `<p>今天已開始，新難度從下一輪或明天起。</p>` : ""}
     `;
   }
@@ -1152,6 +1193,49 @@
     // with 學英文 and 台語 beside them (.home-learn). With 學數學 (TY, 2026-12-24, 「開始寫」 on the
     // mockup): 說話練習 and 學數學 in one row, 認識注音, 學英文 and 學台語 smaller in the next. With
     // 小小探險家 (TY, 2026-12-24, 「可以開發」 on the mockup): two rows of three, all the same size.
+    // The order is scoreApi.SUBJECTS: 孩子的表現 and 題目難度 in 家長角落 go by the same one.
+    const learn = {
+      say: `<button type="button" class="home-cta" data-act="${action.act}" aria-label="${esc(action.label)}，今天做完 ${done} / ${S.plan.tasks.length} 個小任務">
+        ${icons.svg(icons.forEmoji(action.icon) || "star")}
+        <span class="cta-text">
+          <b>${esc(action.label)}</b>
+        </span>
+      </button>`,
+      math: `<button type="button" class="home-math" data-act="math" aria-label="學數學">
+        ${icons.svg("math")}
+        <span class="zy-cta-text">
+          <b>學數學</b>
+          <span class="zy-cta-syms" aria-hidden="true">1 2 3</span>
+        </span>
+      </button>`,
+      explore: `<button type="button" class="home-ex" data-act="explore" aria-label="小小探險家">
+        ${icons.svg("explore")}
+        <span class="zy-cta-text">
+          <b>小小探險家</b>
+        </span>
+      </button>`,
+      zhuyin: `<button type="button" class="home-zy" data-act="zhuyin" aria-label="認識注音">
+        ${icons.svg("zhuyin")}
+        <span class="zy-cta-text">
+          <b>認識注音</b>
+          <span class="zy-cta-syms" aria-hidden="true">ㄅㄆㄇ</span>
+        </span>
+      </button>`,
+      english: `<button type="button" class="home-en" data-act="english" aria-label="學英文">
+        ${icons.svg("abc")}
+        <span class="zy-cta-text">
+          <b>學英文</b>
+          <span class="zy-cta-syms" aria-hidden="true">ABC</span>
+        </span>
+      </button>`,
+      taigi: `<button type="button" class="home-tw" data-act="taigi" aria-label="學台語">
+        ${icons.svg("taigi")}
+        <span class="zy-cta-text">
+          <b>學台語</b>
+          <span class="zy-cta-syms" aria-hidden="true">Tâi-gí</span>
+        </span>
+      </button>`,
+    };
     return `
       <div data-screen="home" class="view home-screen${S.peek ? " resting" : ""}">
         <div class="pet-stage-wrap">
@@ -1166,46 +1250,7 @@
           ${roomArrow()}
         </div>
         <div class="home-learn">
-          <button type="button" class="home-cta" data-act="${action.act}" aria-label="${esc(action.label)}，今天做完 ${done} / ${S.plan.tasks.length} 個小任務">
-            ${icons.svg(icons.forEmoji(action.icon) || "star")}
-            <span class="cta-text">
-              <b>${esc(action.label)}</b>
-            </span>
-          </button>
-          <button type="button" class="home-math" data-act="math" aria-label="學數學">
-            ${icons.svg("math")}
-            <span class="zy-cta-text">
-              <b>學數學</b>
-              <span class="zy-cta-syms" aria-hidden="true">1 2 3</span>
-            </span>
-          </button>
-          <button type="button" class="home-ex" data-act="explore" aria-label="小小探險家">
-            ${icons.svg("explore")}
-            <span class="zy-cta-text">
-              <b>小小探險家</b>
-            </span>
-          </button>
-          <button type="button" class="home-zy" data-act="zhuyin" aria-label="認識注音">
-            ${icons.svg("zhuyin")}
-            <span class="zy-cta-text">
-              <b>認識注音</b>
-              <span class="zy-cta-syms" aria-hidden="true">ㄅㄆㄇ</span>
-            </span>
-          </button>
-          <button type="button" class="home-en" data-act="english" aria-label="學英文">
-            ${icons.svg("abc")}
-            <span class="zy-cta-text">
-              <b>學英文</b>
-              <span class="zy-cta-syms" aria-hidden="true">ABC</span>
-            </span>
-          </button>
-          <button type="button" class="home-tw" data-act="taigi" aria-label="學台語">
-            ${icons.svg("taigi")}
-            <span class="zy-cta-text">
-              <b>學台語</b>
-              <span class="zy-cta-syms" aria-hidden="true">Tâi-gí</span>
-            </span>
-          </button>
+          ${scoreApi.SUBJECTS.map((id) => learn[id]).join("\n          ")}
         </div>
         <div class="home-tiles">
           ${tiles.map(([act, icon, label]) => `
@@ -2281,6 +2326,7 @@
     if (!S.meta || zy.at <= from) return;
     const known = new Set(S.meta.zhuyinKnown || []);
     zy.log.forEach((row) => { if (row.type === "say" && row.own && row.sym) known.add(row.sym); });
+    noteLearned("zhuyin", S.meta.zhuyinKnown, Array.from(known));
     S.meta.zhuyinKnown = Array.from(known);
     S.meta.zhuyinWords = zhuyinApi.seenWords(S.meta.zhuyinWords, zy.steps.slice(from, zy.at));
     zy.kept = zy.at;
@@ -2492,6 +2538,7 @@
     zy.result = zhuyinApi.stars(zy.log, group);
     const known = new Set(S.meta.zhuyinKnown || []);
     zy.log.forEach((row) => { if (row.type === "say" && row.own && row.sym) known.add(row.sym); });
+    noteLearned("zhuyin", S.meta.zhuyinKnown, Array.from(known));
     S.meta.zhuyinKnown = Array.from(known);
     // Picture words shown as answers, so the next rounds ask other ones first.
     S.meta.zhuyinWords = zhuyinApi.seenWords(S.meta.zhuyinWords, zy.steps);
@@ -3267,6 +3314,7 @@
     if (!S.meta || en.at <= from) return;
     const known = new Set(S.meta.englishKnown || []);
     en.log.forEach((row) => { if (row.type === "say" && row.own && row.sym) known.add(row.sym); });
+    noteLearned("english", S.meta.englishKnown, Array.from(known));
     S.meta.englishKnown = Array.from(known);
     const met = new Set(S.meta.englishMet || []);
     en.steps.slice(from, en.at).forEach((step) => { if (step && step.sym) met.add(step.sym); });
@@ -3491,6 +3539,7 @@
     en.result = englishApi.stars(en.log, round);
     const known = new Set(S.meta.englishKnown || []);
     en.log.forEach((row) => { if (row.type === "say" && row.own && row.sym) known.add(row.sym); });
+    noteLearned("english", S.meta.englishKnown, Array.from(known));
     S.meta.englishKnown = Array.from(known);
     const met = new Set(S.meta.englishMet || []);
     round.syms.forEach((sym) => met.add(sym));
@@ -4129,6 +4178,7 @@
     if (!S.meta || upto <= from) return;
     const known = new Set(S.meta.mathKnown || []);
     mt.log.forEach((row) => { if (row.own && !row.teach) known.add(row.key); });
+    noteLearned("math", S.meta.mathKnown, Array.from(known));
     S.meta.mathKnown = Array.from(known);
     const met = new Set(S.meta.mathMet || []);
     mt.round.steps.slice(from, upto).forEach((step) => {
@@ -5005,7 +5055,10 @@
     if (!S.meta) return;
     const add = (list, key) => Array.from(new Set((list || []).concat(key)));
     S.meta.exploreMet = add(S.meta.exploreMet, step.id);
-    if (ex.own) S.meta.exploreKnown = add(S.meta.exploreKnown, step.id);
+    if (ex.own) {
+      noteLearned("explore", S.meta.exploreKnown, [step.id]);
+      S.meta.exploreKnown = add(S.meta.exploreKnown, step.id);
+    }
     eventsApi.record({
       itemId: `explore-${step.id}`,
       category: "explore",
@@ -5264,80 +5317,29 @@
     `;
   }
 
-  function pct(rate) {
-    return `${Math.round((rate || 0) * 100)}%`;
-  }
-
-  function bar(rate) {
-    const width = Math.max(0, Math.min(100, Math.round((rate || 0) * 100)));
-    return `<span class="meter" aria-hidden="true"><i style="width:${width}%"></i></span>`;
-  }
-
   function focusLabel(id) {
     const item = ((window.BOBO.patterns && window.BOBO.patterns.focuses) || []).find((focus) => focus.id === id);
     return item ? item.name : id;
   }
 
-  function currentReport() {
-    return reportApi.summarize(store.loadHistory(), data, S.reportPeriod || "week", S.plan.date, judgeApi);
-  }
+  // 說話練習's questions that were missed or needed another try, from 練習紀錄. period: "week" or "all" (7 days).
+  const sayMisses = (period) => reportApi.misses(store.loadHistory(), data, period, S.plan.date, judgeApi);
+
+  const missButtons = (item) => `<button type="button" class="btn btn-tiny" data-act="replay-item" data-id="${esc(item.itemId)}" data-kind="${esc(item.area)}">再聽</button>${
+    item.focus ? `<button type="button" class="btn btn-tiny" data-act="focus-miss" data-id="${esc(item.focus)}">多練 ${esc(focusLabel(item.focus))}</button>` : ""}`;
 
   function missCards(list) {
     const query = (S.reportQuery || "").trim();
     const shown = list.filter((item) => !query || `${item.target}${item.heard}${item.focus}`.includes(query)).slice(0, 30);
-    if (!shown.length) return `<p class="whisper">${query ? "沒有找到這個詞。" : "這段時間沒有答錯或重試的詞。"}</p>`;
+    if (!shown.length) return `<p class="whisper">${query ? "沒有找到這個詞。" : "最近沒有答錯或重試的詞。"}</p>`;
     return shown.map((item) => `
       <article class="miss-card">
         <p><strong>${esc(item.target || "這一題")}</strong>　${esc(item.count)} 次</p>
         <p class="whisper">${item.lastDate ? esc(item.lastDate) : ""}${item.heard ? `　聽到：${esc(item.heard)}` : ""}</p>
         ${item.pattern ? `<p class="miss-pattern">可能說成：<span>${esc(item.pattern)}</span></p>` : ""}
-        <div class="mark-row">
-          <button type="button" class="btn btn-tiny" data-act="replay-item" data-id="${esc(item.itemId)}" data-kind="${esc(item.area)}">再聽</button>
-          ${item.focus ? `<button type="button" class="btn btn-tiny" data-act="focus-miss" data-id="${esc(item.focus)}">多練 ${esc(focusLabel(item.focus))}</button>` : ""}
-        </div>
+        <div class="mark-row">${missButtons(item)}</div>
       </article>
     `).join("");
-  }
-
-  function renderReport() {
-    const report = currentReport();
-    const overall = report.accuracy.overall;
-    const areas = [
-      ["articulation", "發音"],
-      ["comprehension", "理解"],
-      ["expression", "表達"],
-    ];
-    const names = { articulation: "發音", comprehension: "理解", expression: "表達" };
-    return `
-      <section class="card report" style="padding:14px">
-        <h2>練習報告</h2>
-        <p class="whisper">只算這個小朋友。「第一次就對」和「最後有對」分開算。</p>
-        <div class="filters">
-          ${[["today", "今天"], ["week", "本週"], ["all", "全部"]].map(([id, label]) => `
-            <button type="button" class="chip ${S.reportPeriod === id ? "on" : ""}" data-act="report-period" data-id="${id}">${label}</button>
-          `).join("")}
-        </div>
-        <p class="report-num">${pct(overall.eventualRate)} <small>最後說對</small></p>
-        ${bar(overall.eventualRate)}
-        <p>第一次就對 ${pct(overall.firstRate)}（${overall.first} / ${overall.n}）${bar(overall.firstRate)}</p>
-        ${areas.map(([id, label]) => {
-          const row = report.accuracy.byArea[id];
-          return `<p>${label}　最後 ${pct(row.eventualRate)}　第一次 ${pct(row.firstRate)}（${row.n} 題）${bar(row.eventualRate)}</p>`;
-        }).join("")}
-        ${report.accuracy.bySound.length ? `<h2>每個音</h2>` : ""}
-        ${report.accuracy.bySound.map((row) => `
-          <p>${esc(focusLabel(row.id))}　最後 ${pct(row.eventualRate)}　第一次 ${pct(row.firstRate)}（${row.n}）${bar(row.eventualRate)}</p>
-        `).join("")}
-        <h2>沒答對的題目</h2>
-        <input class="report-search" data-report-q value="${esc(S.reportQuery || "")}" placeholder="找詞" maxlength="12">
-        <div data-miss-list>${missCards(report.misses)}</div>
-        <h2>題庫練過了</h2>
-        ${["articulation", "comprehension", "expression"].map((id) => {
-          const row = report.coverage[id];
-          return `<p>${names[id]}　${row.pct}%（${row.done} / ${row.total}）${bar(row.pct / 100)}</p>`;
-        }).join("")}
-      </section>
-    `;
   }
 
   function renderParent() {
@@ -5357,67 +5359,139 @@
   // The home buttons of the units go straight into a round (TY, 2026-12-24: 「按了單元鈕後，
   // 台語不需要這頁，可以直接開始，因為其實不需要選」, then 「照你建議的做」 for all four). The page
   // with a unit's cards is opened from 家長 → 孩子的表現.
-  const CARD_PAGES = [["zhuyin", "注音"], ["english", "英文"], ["taigi", "台語"], ["math", "數學"], ["explore", "探險"]];
+  const CARD_PAGES = scoreApi.SUBJECTS.filter((id) => id !== "say");
   function openCards(unit) {
     ({ zhuyin: openZhuyinList, english: openEnglishList, taigi: openTaigiList, math: openMathList, explore: openExploreList }[unit] || goHome)();
   }
   const cardsBack = () => `<button type="button" class="btn btn-ghost cards-back" data-act="parent">回家長</button>`;
 
-  // 認識注音、學英文、學台語、學數學、小小探險家: what this child has met and said so far (TY 2026-12-24: 家長紀錄要算進去).
-  // Read from the same record the units use, which is kept after every question and goes
-  // to the other phones with the 家庭碼.
-  function renderLearnProgress() {
-    const meta = S.meta || {};
-    const count = (list, pool) => (Array.isArray(list) ? list : []).filter((item) => pool.includes(item)).length;
-    const zySyms = zhuyinApi.SYMBOLS.map((row) => row.sym);
-    const zyWords = Array.isArray(meta.zhuyinWords) ? meta.zhuyinWords.length : 0;
-    const enLetters = englishApi.LETTERS;
-    const enNumbers = englishApi.NUMBER_SYMS;
-    const enWords = englishApi.WORD_SYMS;
-    const enAll = enWords.concat(enLetters, enNumbers);
-    const met = meta.englishMet || [];
-    const said = meta.englishKnown || [];
-    const tw = taigiApi.cleanProgress(meta.taigi);
-    const twMet = taigiApi.DECK_ORDER.reduce((sum, deck) => sum + tw[deck].length, 0);
-    const twAll = taigiApi.DECK_ORDER.reduce((sum, deck) => sum + taigiApi.DECKS[deck].items.length, 0);
-    // Only the groups this child has started, so 32 groups do not fill the card.
-    const twDecks = taigiApi.DECK_ORDER.filter((deck) => tw[deck].length).map((deck) => `${taigiApi.DECKS[deck].name} ${tw[deck].length}/${taigiApi.DECKS[deck].items.length}`).join("、");
-    const mtIdeas = mathApi.IDEAS.filter((idea) => (meta.mathKnown || []).includes(idea.key)).map((idea) => idea.name).join("、");
+  // 家長角落 → 孩子的表現 (TY, 2026-12-26: 「主要kpi重新思考」, 「每一科的進步」, 「表現我想知道的是 答題正確率」,
+  // 「順序和首頁一樣順序」): this week and, beside it, last week. One row for each subject with how many of
+  // the questions were right at the first answer (js/score.js); a tap opens the levels and the questions.
+  const LEVEL_OF_NOW = {
+    say: () => Number(S.meta.speakLevel) || Number(S.plan.level) || 1,
+    math: mtLevel,
+    explore: exLevel,
+    zhuyin: zyLevel,
+    english: enLevel,
+    taigi: twLevel,
+  };
+
+  // What a miss or a newly known one is called: ㄅ, 狗, 蘋果, 照鏡子. "" for a mark that is not a question.
+  function scoreName(subject, id) {
+    if (subject === "math") {
+      const idea = mathApi.IDEAS.find((row) => row.key === id);
+      return idea ? idea.name : /^\d+$/.test(id) ? `數字 ${id}` : "";
+    }
+    if (subject === "explore") return (exploreApi.byId(id) || { name: "" }).name;
+    if (subject === "taigi") {
+      const deck = taigiApi.DECK_ORDER.find((name) => taigiApi.item(name, id));
+      return deck ? taigiApi.item(deck, id).hua : "";
+    }
+    return id;
+  }
+
+  const count = (list, pool) => (Array.isArray(list) ? list : []).filter((item) => pool.includes(item)).length;
+
+  // From the day the child began, not only this week.
+  function soFar(subject) {
+    const meta = S.meta;
+    if (subject === "zhuyin") {
+      const syms = zhuyinApi.SYMBOLS.map((row) => row.sym);
+      return `會說 ${count(meta.zhuyinKnown, syms)} / ${syms.length} 個注音`;
+    }
+    if (subject === "english") return `認識 ${count(meta.englishMet, englishApi.WORD_SYMS)} / ${englishApi.WORD_SYMS.length} 個單字、${count(meta.englishMet, englishApi.LETTERS)} / ${englishApi.LETTERS.length} 字母`;
+    if (subject === "taigi") {
+      const decks = taigiApi.cleanProgress(meta.taigi);
+      const sum = (of) => taigiApi.DECK_ORDER.reduce((all, deck) => all + of(deck).length, 0);
+      return `學過 ${sum((deck) => decks[deck])} / ${sum((deck) => taigiApi.DECKS[deck].items)} 個詞`;
+    }
+    if (subject === "math") return `答對過 ${count(meta.mathKnown, mathApi.KEYS)} / ${mathApi.KEYS.length} 種題目`;
+    if (subject === "explore") return `答對過 ${count(meta.exploreKnown, exploreApi.KEYS)} / ${exploreApi.KEYS.length} 題`;
+    return "";
+  }
+
+  const few = (row) => `${row.n} 題對 ${row.r}`;
+
+  function scoreRow(subject, week) {
+    const look = UNIT_LOOK[subject];
+    const now = week.now.subjects[subject];
+    const last = week.last.subjects[subject];
+    const enough = (row) => row.n >= scoreApi.ENOUGH;
+    const level = LEVEL_OF_NOW[subject]();
+    const before = Math.max(0, ...[1, 2, 3].filter((lv) => last.levels[lv].n));
+    const up = enough(last) && level > before;
+    const name = LEVEL_NAMES[level] || "";
+    const lastWeek = enough(last) ? `上週 ${scoreApi.percent(last)}%` : last.n ? `上週 ${few(last)}` : "";
+    const open = Boolean(S.folds && S.folds[`score-${subject}`]);
+    const rate = enough(now) ? `<b>${subject === "taigi" ? "<small>聽懂</small> " : ""}${scoreApi.percent(now)}%</b><small>${few(now)}</small>`
+      : now.n ? `<b class="few">${few(now)}</b><small>題數還少</small>` : `<small class="none">${week.compare ? "這週沒答題" : "還沒有紀錄"}</small>`;
     return `
-      <section class="card" style="padding:14px" data-learn-progress>
-        <h2>注音・英文・台語・數學・探險</h2>
-        <p><strong>認識注音</strong>　會說 ${count(meta.zhuyinKnown, zySyms)} / ${zySyms.length} 個注音・看過 ${zyWords} 個圖片詞${bar(count(meta.zhuyinKnown, zySyms) / zySyms.length)}</p>
-        <p><strong>學英文</strong>　認識 ${count(met, enWords)} / ${enWords.length} 個單字・${count(met, enLetters)} / ${enLetters.length} 個字母・${count(met, enNumbers)} / ${enNumbers.length} 個數字・會說 ${count(said, enAll)} 個${bar(count(met, enAll) / enAll.length)}</p>
-        <p><strong>學台語</strong>　認識 ${twMet} / ${twAll} 張卡${twDecks ? `（${esc(twDecks)}）` : ""}${bar(twAll ? twMet / twAll : 0)}</p>
-        <p><strong>學數學</strong>　自己答對過 ${count(meta.mathKnown, mathApi.NUMBER_KEYS)} / ${mathApi.NUMBER_KEYS.length} 個數字${mtIdeas ? `・${esc(mtIdeas)}` : ""}${bar(count(meta.mathKnown, mathApi.KEYS) / mathApi.KEYS.length)}</p>
-        <p><strong>小小探險家</strong>　看過 ${count(meta.exploreMet, exploreApi.KEYS)} / ${exploreApi.KEYS.length} 題・答對過 ${count(meta.exploreKnown, exploreApi.KEYS)} 題${bar(count(meta.exploreMet, exploreApi.KEYS) / exploreApi.KEYS.length)}</p>
-        <p><strong>看全部字卡</strong></p>
-        <div class="filters unit-cards">${CARD_PAGES.map(([id, label]) => `<button type="button" class="chip" data-act="unit-cards" data-id="${id}">${label}</button>`).join("")}</div>
-      </section>
+      <div class="fold score${open ? " open" : ""}" data-fold="score-${subject}">
+        <button type="button" class="fold-head" data-act="fold" data-id="score-${subject}" aria-expanded="${open}">
+          <span class="score-ico u-${subject}">${icons.svg(look.icon)}</span>
+          <span class="score-name"><b>${look.name}</b><small>${up ? `<em>升${name}</em>` : name}${lastWeek ? `・${lastWeek}` : ""}</small></span>
+          <span class="score-rate">${rate}</span><i aria-hidden="true"></i>
+        </button>
+        ${open ? `<div class="fold-body">${scoreBody(subject, now, up)}</div>` : ""}
+      </div>`;
+  }
+
+  function scoreBody(subject, now, up) {
+    const say = subject === "say";
+    const fresh = say ? reportApi.firstTime(store.loadHistory(), S.plan.date) : now.fresh.map((id) => scoreName(subject, id)).filter(Boolean);
+    const missed = (say ? sayMisses("week").map((item) => ({ name: item.target, count: item.count, buttons: missButtons(item) }))
+      : now.missed.map((row) => ({ name: scoreName(subject, row.id), count: row.count, buttons: "" })))
+      .filter((row) => row.name && row.count >= scoreApi.OFTEN).slice(0, 3);
+    const title = say ? "這週第一次就說對" : subject === "math" || subject === "explore" ? "這週新答對" : "這週新會說的";
+    const total = soFar(subject);
+    return `
+      <h3>這週每個難度</h3>
+      ${[1, 2, 3].map((lv) => {
+        const row = now.levels[lv];
+        return `<div class="score-lv${row.n ? "" : " off"}"><b>${LEVEL_NAMES[lv]}</b><span class="meter" aria-hidden="true"><i style="width:${scoreApi.percent(row)}%"></i></span><span>${row.n ? `${row.n >= scoreApi.ENOUGH ? `${scoreApi.percent(row)}% ` : ""}<small>${few(row)}</small>` : "這週沒有"}</span></div>`;
+      }).join("")}
+      ${up ? `<p class="whisper">題目變難，正確率會先掉一點。</p>` : ""}
+      ${fresh.length ? `<h3>${title}</h3><div class="score-chips">${fresh.slice(0, 3).map((name) => `<span>${esc(name)}</span>`).join("")}${fresh.length > 3 ? `<span>還有 ${fresh.length - 3} 個</span>` : ""}</div>` : ""}
+      ${missed.length ? `<h3>${say ? "常常沒說對" : "常常答錯"}</h3>${missed.map((row) => `<div class="score-miss"><p><b>${esc(row.name)}</b> ${row.count} 次</p>${row.buttons}</div>`).join("")}` : ""}
+      ${total ? `<p class="whisper">到現在：${total}。</p>` : ""}
     `;
   }
 
   function renderParentReport() {
-    const rows = store.loadHistory().filter((row) => S.historyFilter === "all" || row.area === S.historyFilter).slice(0, 30);
-    const time = reportApi.practiceTime(store.loadHistory(), S.plan.date);
-    const level = levelFor(S.rewards.xp);
+    const me = store.activeProfile();
+    const today = daily.taipeiToday();
+    const t = timeNow();
+    const week = scoreApi.week(S.rewards.score, Object.assign({}, S.rewards.playTime, t ? { [t.day]: t.total } : {}), today);
+    const { now, last } = week;
+    const start = week.began > scoreApi.plus(scoreApi.monday(today), -7) ? `（${week.began.slice(5).split("-").map(Number).join("/")} 起）` : "";
+    const rows = () => store.loadHistory().filter((row) => S.historyFilter === "all" || row.area === S.historyFilter).slice(0, 30);
+    const missed = sayMisses("all");
     return `
-      <section class="card" style="padding:14px">
-        <h2>這個星期</h2>
-        <p class="report-num">${time.days} <small>天</small>　${time.minutes} <small>分鐘</small></p>
-        <p>${esc(level.name)}。貼紙 ${S.rewards.stickers.length} 張。金幣 ${S.rewards.coins || 0}。</p>
-        <p>${S.plan.tasks.map((task) => `${esc(petText(task.title))}${task.done ? " ✓" : ""}`).join("、")}</p>
+      <section class="card score-top">
+        <h2>${esc(me ? me.name : "小朋友")}這週</h2>
+        <div>
+          <p><b>${now.spoke}</b> 次開口<small>${week.compare ? `上週 ${last.spoke} 次${start}` : week.began ? "第一週，下週起可以比" : "從下一次玩開始記"}</small></p>
+          <p><b>${now.days}</b> 天，${now.minutes} 分鐘<small>${week.compare ? `上週 ${last.days} 天，${last.minutes} 分鐘` : ""}</small></p>
+        </div>
       </section>
-      ${renderLearnProgress()}
-      ${renderReport()}
-      <h2>練習紀錄</h2>
-      <p class="whisper">留最近 7 天，至少 60 筆。</p>
-      <div class="filters" role="tablist">
-        ${[["all", "全部"], ["articulation", "發音"], ["comprehension", "理解"], ["expression", "表達"]].map(([id, label]) => `
-          <button type="button" class="chip ${S.historyFilter === id ? "on" : ""}" data-act="filter" data-id="${id}">${label}</button>
-        `).join("")}
+      <h2 class="fold-group">每一科的正確率<small>第一次就答對的</small></h2>
+      <div class="folds" data-scores>${scoreApi.SUBJECTS.map((id) => scoreRow(id, week)).join("")}</div>
+      <h2 class="fold-group">其他</h2>
+      <div class="folds">
+        ${fold("missed", "沒答對的題目", `說話練習 ${missed.length} 題`, () => `
+        <input class="report-search" data-report-q value="${esc(S.reportQuery || "")}" placeholder="找詞" maxlength="12">
+        <div data-miss-list>${missCards(missed)}</div>`)}
+        ${fold("records", "練習紀錄", "最近 7 天", () => `
+        <div class="filters" role="tablist">
+          ${[["all", "全部"], ["articulation", "發音"], ["comprehension", "理解"], ["expression", "表達"]].map(([id, label]) => `
+            <button type="button" class="chip ${S.historyFilter === id ? "on" : ""}" data-act="filter" data-id="${id}">${label}</button>
+          `).join("")}
+        </div>
+        ${rows().map(renderHistoryCard).join("") || `<p class="whisper">還沒有紀錄，玩完一個活動就會出現。</p>`}`)}
+        ${fold("cards", "看全部字卡", "", () => `
+        <div class="filters unit-cards">${CARD_PAGES.map((id) => `<button type="button" class="chip" data-act="unit-cards" data-id="${id}">${UNIT_LOOK[id].name}</button>`).join("")}</div>`)}
       </div>
-      ${rows.length ? rows.map(renderHistoryCard).join("") : `<p class="whisper">還沒有紀錄，玩完一個活動就會出現。</p>`}
     `;
   }
 
@@ -6505,11 +6579,6 @@
       return;
     }
     if (act === "extra-round") { startExtra(); return; }
-    if (act === "report-period") {
-      S.reportPeriod = el.dataset.id || "week";
-      render();
-      return;
-    }
     if (act === "replay-item") {
       replayItem(el.dataset.kind, el.dataset.id);
       return;
@@ -8605,7 +8674,7 @@
       if (!box) return;
       S.reportQuery = box.value;
       const list = document.querySelector("[data-miss-list]");
-      if (list) list.innerHTML = missCards(currentReport().misses);
+      if (list) list.innerHTML = missCards(sayMisses("all"));
     });
     if (speech.loadManifest) {
       // The deploy writes its commit into <meta name="app-build">; asking with it gets the
@@ -8665,7 +8734,7 @@
     if (!timeNow()) return;
     const { state } = S.time;
     if (state.sec) {
-      const old = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+      const old = new Date(Date.now() - scoreApi.DAYS * 86400000).toISOString().slice(0, 10);
       const box = Object.fromEntries(Object.entries(S.rewards.playTime || {}).filter(([day]) => day >= old));
       box[state.day] = Math.round((box[state.day] || 0) + state.sec);
       S.rewards.playTime = box;

@@ -226,9 +226,12 @@ async function playRound(p, right, stopAt, waits = {}) {
   p.doc.getElementById("app").appendChild(parent);
   p.tap(parent);
   answerGate(p.doc);
-  const card = p.q("[data-learn-progress]").textContent.replace(/\s+/g, " ");
-  check(card.includes(`小小探險家 看過 ${explore.KEYS.length} / ${explore.KEYS.length} 題・答對過`), "家長 shows how many were seen and guessed right");
+  p.click('[data-act="fold"][data-id="score-explore"]');
+  const card = p.q('[data-fold="score-explore"]').textContent.replace(/\s+/g, " ");
+  const known = p.meta().exploreKnown.filter((id) => explore.KEYS.includes(id)).length;
+  check(card.includes(`到現在：答對過 ${known} / ${explore.KEYS.length} 題`) && /\d+% ?\d+ 題對 \d+/.test(card), `家長 shows how many were right (${card.slice(0, 120)})`);
   shot(p, "parent");
+  p.click('[data-act="fold"][data-id="cards"]');
   p.click('[data-act="unit-cards"][data-id="explore"]');
   check(p.all(".ex-shelf .ex-mini.on").length === explore.KEYS.length, "家長: every question has its card");
   shot(p, "cards");

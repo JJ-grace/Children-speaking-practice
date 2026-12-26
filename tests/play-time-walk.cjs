@@ -401,6 +401,7 @@ const parts = {
     check(inside() && p.get("meta").parentTab === "report" && p.q('.seg-btn.on').dataset.id === "report", "the right answer opens it, where it was left");
 
     // Inside, it is not asked again.
+    p.click('[data-act="fold"][data-id="cards"]');
     p.click('[data-act="unit-cards"][data-id="math"]');
     p.click('.cards-back');
     check(inside(), "back from a unit's cards: not asked again");
@@ -426,6 +427,7 @@ const parts = {
     // A parent opens the cards and hands the phone over: once the child has played, 回家長 asks.
     p.gate(true, ".gear");
     p.click('[data-act="parent-tab"][data-id="report"]');
+    p.click('[data-act="fold"][data-id="cards"]');
     p.click('[data-act="unit-cards"][data-id="zhuyin"]');
     check(p.screen() === "zhuyin", "the cards of 認識注音");
     p.click('[data-act="home"]');
@@ -462,6 +464,7 @@ const parts = {
     p2.gate();
     check(p2.screen() === "parent", "from the rest, one question");
     p2.click('[data-act="parent-tab"][data-id="report"]');
+    p2.click('[data-act="fold"][data-id="cards"]');
     p2.click('[data-act="unit-cards"][data-id="english"]');
     p2.click(".cards-back");
     check(p2.screen() === "parent" && !p2.q(".gate-sum"), "and no second one inside");
