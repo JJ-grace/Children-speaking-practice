@@ -280,9 +280,10 @@ test("the child's record survives a refresh and joins across phones", () => {
 
 test("home: two rows of three, 說話練習, 學數學 and 小小探險家 first, and all of it fits an iPhone SE", () => {
   const src = read("js/app.js");
-  const home = src.slice(src.indexOf('<div class="home-learn">'), src.indexOf('<div class="home-tiles">'));
+  const home = src.slice(src.indexOf("    const learn = {"), src.indexOf('data-screen="home"'));
   const acts = [...home.matchAll(/<button type="button" class="home-(\w+)"/g)].map((m) => m[1]);
   assert.deepEqual(acts, ["cta", "math", "ex", "zy", "en", "tw"]);
+  assert.match(src, /<div class="home-learn">\s*\$\{scoreApi\.SUBJECTS\.map\(\(id\) => learn\[id\]\)/);
   assert.match(home, /data-act="math" aria-label="學數學">\s*\$\{icons\.svg\("math"\)\}/);
   assert.ok(require("../js/icons.js").names.includes("math"));
   const css = read("css/app.css");

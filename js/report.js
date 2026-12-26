@@ -30,86 +30,16 @@
     return weekKey(date) && weekKey(date) === weekKey(today);
   }
 
-  // A row counts toward 「對了」 only when the child actually answered. Level "none" means
+  // A row counts only when the child actually answered. Level "none" means
   // nothing was heard (the microphone could not be used, or no sound came), which says
   // nothing about the child's speech.
   function counted(row) {
     return Boolean(row) && !row.skipped && Boolean(row.level) && row.level !== "none";
   }
 
-  function rates(rows) {
-    const used = (rows || []).filter(counted);
-    const n = used.length;
-    const first = used.filter((row) => row.level === "got-it" && !(Number(row.attempts) > 0)).length;
-    const eventual = used.filter((row) => row.level === "got-it").length;
-    return {
-      n,
-      first,
-      eventual,
-      firstRate: n ? first / n : 0,
-      eventualRate: n ? eventual / n : 0,
-    };
-  }
-
   function itemOf(data, row) {
     if (!data || !row) return null;
     return data.wordsById[row.itemId] || data.comprehensionById[row.itemId] || data.expressionById[row.itemId] || null;
-  }
-
-  function block(list, seen) {
-    const total = (list || []).length;
-    const done = (list || []).filter((item) => seen.has(item.id)).length;
-    return { done, total, pct: total ? Math.round((done / total) * 100) : 0 };
-  }
-
-  function summarize(history, data, period, today, judge) {
-    const rows = (history || []).filter((row) => inPeriod(row, period || "all", today));
-    const areas = ["articulation", "comprehension", "expression"];
-    const byArea = {};
-    areas.forEach((area) => {
-      byArea[area] = rates(rows.filter((row) => row.area === area));
-    });
-    const sounds = {};
-    rows.forEach((row) => {
-      if (row.area !== "articulation") return;
-      const word = data && data.wordsById ? data.wordsById[row.itemId] : null;
-      const focus = (word && word.focus) || row.focus || "";
-      if (!focus) return;
-      if (!sounds[focus]) sounds[focus] = [];
-      sounds[focus].push(row);
-    });
-    const bySound = Object.keys(sounds).sort().map((id) => Object.assign({ id }, rates(sounds[id])));
-    const seen = new Set();
-    (history || []).forEach((row) => {
-      if (row && row.itemId && !row.skipped) seen.add(row.itemId);
-    });
-    const coverage = {
-      articulation: block(data && data.words, seen),
-      comprehension: block(data && data.comprehension, seen),
-      expression: block(data && data.expression, seen),
-    };
-    const soundCoverage = {};
-    ((data && data.words) || []).forEach((word) => {
-      if (!word.focus) return;
-      if (!soundCoverage[word.focus]) soundCoverage[word.focus] = { done: 0, total: 0 };
-      soundCoverage[word.focus].total += 1;
-      if (seen.has(word.id)) soundCoverage[word.focus].done += 1;
-    });
-    Object.keys(soundCoverage).forEach((id) => {
-      const item = soundCoverage[id];
-      item.pct = item.total ? Math.round((item.done / item.total) * 100) : 0;
-    });
-    return {
-      period: period || "all",
-      accuracy: {
-        overall: rates(rows),
-        byArea,
-        bySound,
-      },
-      misses: collectMisses(rows, data, judge),
-      coverage,
-      soundCoverage,
-    };
   }
 
   function collectMisses(rows, data, judge) {
@@ -158,24 +88,17 @@
     return Array.from(map.values()).sort((a, b) => b.count - a.count || a.target.localeCompare(b.target, "zh-Hant"));
   }
 
-  function practiceTime(history, today) {
-    const rows = (history || []).filter((row) => inPeriod(row, "week", today) && row && !row.skipped && row.level);
-    const byDate = {};
-    rows.forEach((row) => {
-      const date = rowDate(row);
-      if (!date) return;
-      if (!byDate[date]) byDate[date] = [];
-      const at = Date.parse(row.at || "");
-      if (!Number.isNaN(at)) byDate[date].push(at);
-    });
-    let minutes = 0;
-    Object.keys(byDate).forEach((date) => {
-      const times = byDate[date];
-      if (times.length < 2) minutes += 1;
-      else minutes += Math.max(1, Math.round((Math.max.apply(null, times) - Math.min.apply(null, times)) / 60000));
-    });
-    return { days: Object.keys(byDate).length, minutes };
+  // period: "week" (Monday to today) or "all" (what js/history.js keeps, the last 7 days).
+  function misses(history, data, period, today, judge) {
+    return collectMisses((history || []).filter((row) => inPeriod(row, period || "all", today)), data, judge);
   }
 
-  return { summarize, rates, weekKey, inPeriod, practiceTime };
+  // The words of 跟我說 that were right at the first try this week, the newest first.
+  function firstTime(history, today) {
+    const rows = (history || []).filter((row) => counted(row) && row.area === "articulation" && row.level === "got-it"
+      && !(Number(row.attempts) > 0) && row.target && inPeriod(row, "week", today));
+    return Array.from(new Set(rows.map((row) => row.target)));
+  }
+
+  return { misses, firstTime, weekKey, inPeriod };
 });

@@ -52,7 +52,8 @@ const parts = {
       const bar = [...p.q(".top").children].map((el) => el.className.split(" ")[0]).join();
       check(bar === "icon-btn,bar-dots,coin-chip", `${unit}: 回家, the dots and the coins (${bar})`);
       check(dots(p).filter((one) => one === "now").length === 1 && dots(p)[0] === "now" && dots(p).length >= 5, `${unit}: the first of ${dots(p).length}`);
-      check(!p.q(".view .dots") && !named(p).length, `${unit}: no second row of dots, no name`);
+      // 小小探險家 asks about round (圓圓) things and small flowers (小花): words there, not names.
+      check(!p.q(".view .dots") && !named(p).filter((name) => unit !== "explore" || !["圓圓", "小花"].includes(name)).length, `${unit}: no second row of dots, no name`);
       p.shot(`q-${unit}`);
     }
     const p = await ready(phone(saved()));
@@ -159,6 +160,7 @@ const parts = {
     const list = [row("h1", { area: "articulation", itemId: word.id, target: word.text, recognized: "香標" }), row("h2", { area: "comprehension", itemId: find.id, target: "x", recognized: "不知道", recognitionPath: "on-device" }), row("h3", { area: "expression", itemId: tell.id, target: "y", recognized: "狗" })];
     const p = await ready(phone(saved({ parentTab: "report" }, {}, { "bobo.history.v1.k1": JSON.stringify(list) })));
     await parent(p);
+    p.click('[data-act="fold"][data-id="records"]');
     const help = p.all(".help-line").map((el) => el.textContent);
     check(help.length === 2 && /ㄒㄧㄤ.*ㄐㄧㄠ/.test(help[0]) && help[0].length > 14 && help[1].includes(tell.parent), `怎麼幫 under the records, not where the answer is told already: ${help.join(" | ")}`);
     check(!named(p).length, `no name in the records (${named(p)})`);

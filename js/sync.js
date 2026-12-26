@@ -1,9 +1,9 @@
 (function (root, factory) {
-  const api = factory(typeof require === "function" ? require("./history.js") : root.BOBO.history);
+  const api = factory(...(typeof require === "function" ? [require("./history.js"), require("./score.js")] : [root.BOBO.history, root.BOBO.score]));
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.sync = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (historyApi) {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (historyApi, scoreApi) {
   // 家庭碼同步。
   //
   // 每個小朋友的資料分成幾份文件（book = 小朋友名單；每個小朋友 rewards / meta / daily / history）。
@@ -27,12 +27,16 @@
   const KINDS = ["rewards", "meta", "daily", "history"];
   const HISTORY_CAP = historyApi.MOST;
   const GRANT_DAYS = 14;
-  const PLAY_DAYS = 3;
+  const PLAY_DAYS = scoreApi.DAYS; // 孩子的表現 compares this week with last week
 
   const REWARDS = {
     cnt: ["xp", "coins", "coinsEarned", "coinsSpent", "care"],
     // playTime: seconds played by day (js/play-time.js), added up over the phones. Days gone by are dropped.
-    cmap: ["basket", "eggCare", "giftMade", "playTime"],
+    // score: 答題正確率 (js/score.js), the same way.
+    cmap: ["basket", "eggCare", "giftMade", "playTime", "score"],
+    // Of these only what was added counts. A phone that has just got the version that knows score has
+    // none of it yet, while the other phone's counts may already be here: that must not take them away.
+    grow: ["score"],
     // 每一格各自以最後改的為準（每隻寶寶的愛心）：兩台各餵一隻，兩隻的愛心都留著。
     rmap: ["babyFull"],
     // 每一格各自取比較大的（每隻寵物的禮物打開了幾個、送過多少金幣）。
@@ -169,7 +173,11 @@
       Object.keys(doc.f).forEach((name) => {
         Object.keys(doc.f[name]).forEach((key) => { if (!flagKeep(key, nowMs)) delete doc.f[name][key]; });
       });
-      Object.keys(doc.c).forEach((key) => { if (key.indexOf("playTime:") === 0 && !playKeep(key, nowMs)) delete doc.c[key]; });
+      const today = new Date(nowMs + 8 * 3600000).toISOString().slice(0, 10); // Taipei
+      Object.keys(doc.c).forEach((key) => {
+        if (key.indexOf("playTime:") === 0 && !playKeep(key, nowMs)) delete doc.c[key];
+        if (key.indexOf("score:") === 0 && !scoreApi.keep(key.slice(6), today)) delete doc.c[key];
+      });
     }
     return doc;
   }
@@ -357,7 +365,7 @@
         const theirs = current[name] || {};
         new Set(Object.keys(mine).concat(Object.keys(theirs))).forEach((item) => {
           const diff = Math.max(0, Number(mine[item]) || 0) - (theirs[item] || 0);
-          if (!diff) return;
+          if (!diff || (diff < 0 && REWARDS.grow.includes(name))) return;
           const key = `${name}:${item}`;
           d.c[key] = d.c[key] || {};
           bump(d.c[key], dev, diff);

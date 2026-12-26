@@ -245,6 +245,7 @@ const parts = {
     const p5 = await ready(phone(withRewards({}, meta)));
     p5.gate(true, ".gear");
     p5.click('[data-act="parent-tab"][data-id="report"]');
+    p5.click('[data-act="fold"][data-id="cards"]');
     p5.click('[data-act="unit-cards"][data-id="math"]');
     if (p5.q('[data-act="mt-open"]')) { p5.click('[data-act="mt-open"]'); check(p5.screen() === "math-play", "開始 on the parents' cards"); }
   },

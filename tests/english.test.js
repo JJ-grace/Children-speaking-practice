@@ -139,7 +139,7 @@ test("the microphone listens in en-US only for 學英文; an English line is nev
 test("home: 學英文 is one of the small buttons, purple with ABC blocks (TY: 多放英文和台語；設計按鈕都要考慮小朋友看不懂字)", () => {
   const css = fs.readFileSync(path.join(repo, "css", "app.css"), "utf8");
   const home = app.slice(app.indexOf("function renderHome"), app.indexOf("function renderSession"));
-  assert.match(home, /<div class="home-learn">\s*<button type="button" class="home-cta"[\s\S]*data-act="zhuyin"[\s\S]*data-act="english"[\s\S]*icons\.svg\("abc"\)/);
+  assert.match(home, /say: `<button type="button" class="home-cta"[\s\S]*data-act="zhuyin"[\s\S]*data-act="english"[\s\S]*icons\.svg\("abc"\)[\s\S]*<div class="home-learn">/);
   assert.match(css, /\.home-learn \{ display: grid; grid-template-columns: repeat\(6, minmax\(0, 1fr\)\)/);
   assert.match(css, /\.home-en \{[\s\S]*?background: #8a6fd6/);
   const block = (css.match(/@media \(max-height: 620px\) \{([\s\S]*?)\n\}/) || [])[1] || "";
