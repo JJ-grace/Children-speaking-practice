@@ -90,6 +90,39 @@ test("each listen uses a new recognizer and reports which listen of the page it 
   delete globalThis.window;
 });
 
+test("the screen hears when the phone is really recording, and when the child is heard", async () => {
+  const seen = [];
+  installRecognizer((rec) => setTimeout(() => {
+    rec.onstart();
+    seen.push("start");
+    rec.onaudiostart();
+    rec.onsoundstart(); // a noise is not the child's voice
+    seen.push("noise");
+    rec.onspeechstart();
+    hear(rec, "蘋果");
+    rec.onend();
+  }, 5));
+  const result = await loadSpeech().listen({ onOpen: () => seen.push("open"), onVoice: () => seen.push("voice") });
+  assert.deepEqual(seen, ["start", "open", "noise", "voice"]);
+  assert.equal(result.transcript, "蘋果");
+  delete globalThis.window;
+});
+
+test("without audiostart the microphone counts as open a second after start; without start it never does", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const seen = [];
+  const made = installRecognizer(() => {});
+  loadSpeech().listen({ onOpen: () => seen.push("open") });
+  t.mock.timers.tick(3000);
+  assert.deepEqual(seen, [], "the phone may still be asking for permission");
+  made[made.length - 1].onstart();
+  t.mock.timers.tick(999);
+  assert.deepEqual(seen, []);
+  t.mock.timers.tick(1);
+  assert.deepEqual(seen, ["open"]);
+  delete globalThis.window;
+});
+
 test("Safari that ignores stop() is ended by the watchdog as no-speech", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   class Silent {

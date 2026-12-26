@@ -53,8 +53,9 @@ for (const src of scripts) w.eval(fs.readFileSync(path.join(repo, src), "utf8"))
 let answer = () => "";
 let listens = 0;
 w.BOBO.speech.recognitionSupported = () => true;
-w.BOBO.speech.listen = () => new Promise((resolve) => {
+w.BOBO.speech.listen = (opts) => new Promise((resolve) => {
   listens += 1;
+  opts.onOpen(); // the phone is really recording
   setTimeout(() => resolve({ ok: true, transcript: answer() }), 30);
 });
 

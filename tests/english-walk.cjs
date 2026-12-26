@@ -40,7 +40,8 @@ const langs = [];
 w.BOBO.speech.recognitionSupported = () => true;
 w.BOBO.speech.listen = (opts) => new Promise((resolve) => {
   langs.push(opts && opts.lang);
-  setTimeout(() => resolve({ ok: true, transcript: answer(), alternatives: [] }), 30);
+  setTimeout(opts.onOpen, 60); // the phone is really recording
+  setTimeout(() => resolve({ ok: true, transcript: answer(), alternatives: [] }), 90);
 });
 
 const doc = w.document;
