@@ -134,7 +134,6 @@ const batch = {
   id: "batch-003",
   note: "說一說的困難題 60 題，用認識注音畫好的圖，問為什麼、會怎麼樣、怎麼辦。",
   words: [],
-  comprehension: [],
   expression,
 };
 fs.writeFileSync(batchPath, `${JSON.stringify(batch, null, 2)}\n`);

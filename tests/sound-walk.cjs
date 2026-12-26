@@ -99,7 +99,6 @@ const UNITS = [
   { name: "學數學", home: '[data-act="math"]', cards: '[data-act="mt-pick"]', go: '[data-act="mt-next"]', touch: '[data-act="mt-touch"]:not([disabled])', tries: 1 },
   { name: "小小探險家", home: '[data-act="explore"]', cards: '[data-act="ex-guess"], [data-act="ex-place"]', go: '[data-act="ex-next"]', tries: 1 },
   { name: "看圖說故事 排排看", home: '[data-act="start-day"]', cards: ".ls-pick-card", saved: () => dayWith("story", ["pic-camp"]), tries: 2 },
-  { name: "找圖片", home: '[data-act="start-day"]', cards: ".choice", go: '[data-act="next"]', saved: () => dayWith("comprehension", data.comprehension.slice(0, 4).map((item) => item.id)), own: (el) => el.dataset.ok === "1", tries: 3 },
   { name: "聽聽看找圖", home: '[data-act="start-day"]', cards: '[data-act="hear-pick"]', saved: () => dayWith("game", ["listen"]), own: (el, p) => el.dataset.say === p.spoken.filter((line) => p.all('[data-act="hear-pick"]').some((one) => one.dataset.say === line)).pop() },
   { name: "打地鼠", home: '[data-act="start-day"]', cards: '[data-game="mole"][data-phase="up"] .mole-hole.up', saved: () => dayWith("game", ["mole"]), own: (el, p) => el.getAttribute("aria-label") === p.spoken.filter((line) => p.w.BOBO.moles.GROUPS.flat().includes(line)).pop(), go: '[data-phase="help"] .mole-hole.help', quiet: true },
 ];

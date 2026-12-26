@@ -6,11 +6,12 @@ const data = require("../js/data.js");
 const daily = require("../js/daily.js");
 const judge = require("../js/judge.js");
 const flow = require("../js/flow.js");
+const find = require("../js/find.js");
 const history = require("../js/history.js");
 const syncApi = require("../js/sync.js");
 const { createStore } = require("../js/store.js");
 
-const tools = { data, judge, flow };
+const tools = { data, judge, flow, find };
 const DAY = 86400000;
 const NOW = Date.UTC(2027, 0, 20, 4, 0, 0); // 12:00 on 2027-01-20 in Taipei
 const taipei = (ms) => new Date(ms + 8 * 3600000).toISOString().slice(0, 10);
@@ -77,10 +78,14 @@ test("a short record shows the same sentences on the parent's page, and is much 
     const result = judge.judgeExpression(item, spoken);
     add({ area: "expression", itemId: item.id, target: item.keyword, recognized: result.heard, level: result.level }, result);
   }));
-  const find = data.comprehension[0];
-  add({ area: "comprehension", itemId: find.id, target: find.parent, recognized: "狗", level: "got-it" }, { child: "你答對了，就是這個。", parentHint: "孩子找出了對的圖片。" });
-  add({ area: "comprehension", itemId: find.id, target: find.parent, recognized: "貓", level: "try", attempts: 1 }, { child: "再看一看。", parentHint: "點了別的圖，還可以再聽再找。" });
-  add({ area: "comprehension", itemId: find.id, target: find.parent, recognized: "狗", level: "try", attempts: 3 }, { child: flow.EFFORT, parentHint: "找了三次，一起看了圖片。願意找就很棒。" });
+  data.comprehension.forEach((item) => [item.answer, "恐龍", ""].forEach((spoken) => [0, 1, 2].forEach((attempts) => {
+    const result = find.judge(item, spoken, attempts);
+    add({ area: "comprehension", itemId: item.id, target: item.answer, recognized: result.heard, level: result.level, attempts, recognitionPath: "vendor-service" }, result);
+  })));
+  // Answered by tapping, before 2026-12-26: the pictures were the answer. A question that is gone too.
+  add({ area: "comprehension", itemId: "find-eat", target: "蘋果", recognized: "蘋果", level: "got-it", recognitionPath: null }, { child: "你答對了，就是這個。", parentHint: "孩子找出了對的圖片。" });
+  add({ area: "comprehension", itemId: "find-cat", target: "哪一個是貓？", recognized: "狗", level: "try", attempts: 1, recognitionPath: null }, { child: "再看一看。", parentHint: "點了別的圖，還可以再聽再找。" });
+  add({ area: "comprehension", itemId: "find-cat", target: "哪一個是貓？", recognized: "貓", level: "try", attempts: 3, recognitionPath: null }, { child: flow.EFFORT, parentHint: "找了三次，一起看了圖片。願意找就很棒。" });
   add({ area: "articulation", itemId: data.words[0].id, target: data.words[0].text, recognized: "", level: null, skipped: true }, { child: "", parentHint: "這次沒有留下口語紀錄。" });
   const short = saved.map((row) => JSON.parse(JSON.stringify(history.shorten(row, tools))));
   short.forEach((row, i) => {
@@ -105,11 +110,9 @@ test("a sentence that cannot be worked out again is written down, and an earlier
   assert.deepEqual(history.whole(gone, tools), gone, "a word that is no longer in the bank");
 });
 
-test("the fixed sentences are the ones js/app.js says", () => {
+test("the sentence of a skipped question is the one js/app.js says", () => {
   const app = fs.readFileSync(path.join(__dirname, "../js/app.js"), "utf8");
-  [{ skipped: true }, { area: "comprehension", level: "got-it" }, { area: "comprehension", level: "try", attempts: 1 }, { area: "comprehension", level: "try", attempts: 3 }].forEach((row) => {
-    assert.ok(app.includes(`parentHint: "${history.sentences(row, tools).parentHint}"`));
-  });
+  assert.ok(app.includes(`parentHint: "${history.sentences({ skipped: true }, tools).parentHint}"`));
 });
 
 test("the store lets old records go when a new one is saved", () => {

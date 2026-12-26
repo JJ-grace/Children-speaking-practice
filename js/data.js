@@ -8,6 +8,7 @@
     if (typeof require === "function") {
       require("./bank.js");
       require("./patterns.js");
+      require("./find.js");
     }
   } catch (err) { /* already loaded in the browser */ }
 
@@ -144,128 +145,8 @@
   });
   (side.bank || []).forEach((word) => words.push(word));
 
-  const comprehension = [
-    {
-      id: "find-cat",
-      speak: "哪一個是貓？找出貓。",
-      parent: "哪一個是貓？",
-      choices: [
-        { emoji: "🐱", ok: true, name: "貓", tint: "#F8D3C4" },
-        { emoji: "🐶", ok: false, name: "狗", tint: "#D5EBD4" },
-        { emoji: "🐦", ok: false, name: "鳥", tint: "#F8E3B0" },
-      ],
-    },
-    {
-      id: "find-eat",
-      speak: "哪一個可以吃？找出可以吃的。",
-      parent: "哪一個可以吃？",
-      choices: [
-        { emoji: "🚗", ok: false, name: "車", tint: "#E4D9F6" },
-        { emoji: "🍎", ok: true, name: "蘋果", tint: "#F8D3C4" },
-        { emoji: "👟", ok: false, name: "鞋子", tint: "#D4E6F8" },
-      ],
-    },
-    {
-      id: "find-fly",
-      speak: "誰會飛？找出會飛的。",
-      parent: "誰會飛？",
-      choices: [
-        { emoji: "🐟", ok: false, name: "魚", tint: "#D4E6F8" },
-        { emoji: "🐶", ok: false, name: "狗", tint: "#D5EBD4" },
-        { emoji: "🐦", ok: true, name: "鳥", tint: "#F8E3B0" },
-      ],
-    },
-    {
-      id: "find-drink",
-      speak: "哪一個是喝的？找出喝的。",
-      parent: "哪一個是喝的？",
-      choices: [
-        { emoji: "🥛", ok: true, name: "牛奶", tint: "#F8E3B0" },
-        { emoji: "🎩", ok: false, name: "帽子", tint: "#F8D3C4" },
-        { emoji: "📖", ok: false, name: "書", tint: "#E4D9F6" },
-      ],
-    },
-    {
-      id: "find-night",
-      speak: "晚上天空上的是哪一個？",
-      parent: "晚上天空上的是哪一個？",
-      choices: [
-        { emoji: "☀️", ok: false, name: "太陽", tint: "#F8E3B0" },
-        { emoji: "🌙", ok: true, name: "月亮", tint: "#D4E6F8" },
-        { emoji: "🍞", ok: false, name: "麵包", tint: "#F8D3C4" },
-      ],
-    },
-    {
-      id: "find-shoe",
-      speak: "哪一個穿在腳上？",
-      parent: "哪一個穿在腳上？",
-      choices: [
-        { emoji: "🎩", ok: false, name: "帽子", tint: "#F8D3C4" },
-        { emoji: "👟", ok: true, name: "鞋子", tint: "#D4E6F8" },
-        { emoji: "🥤", ok: false, name: "杯子", tint: "#D5F0E6" },
-      ],
-    },
-    {
-      id: "find-big",
-      speak: "哪一個很大？找出大的。",
-      parent: "哪一個很大？",
-      choices: [
-        { emoji: "🐜", ok: false, name: "螞蟻", tint: "#D5F0E6" },
-        { emoji: "🌸", ok: false, name: "花", tint: "#F8D3C4" },
-        { emoji: "🐘", ok: true, name: "大象", tint: "#D4E6F8" },
-      ],
-    },
-    {
-      id: "find-red",
-      speak: "哪一個是紅色的？",
-      parent: "哪一個是紅色的？",
-      choices: [
-        { emoji: "🍋", ok: false, name: "檸檬", tint: "#F8E3B0" },
-        { emoji: "🍎", ok: true, name: "蘋果", tint: "#F8D3C4" },
-        { emoji: "🥬", ok: false, name: "菜", tint: "#D5EBD4" },
-      ],
-    },
-    {
-      id: "find-rain",
-      speak: "下雨的時候用什麼？",
-      parent: "下雨的時候用什麼？",
-      choices: [
-        { emoji: "🍦", ok: false, name: "冰淇淋", tint: "#F8D3C4" },
-        { emoji: "⚽", ok: false, name: "球", tint: "#D4E6F8" },
-        { emoji: "☂️", ok: true, name: "傘", tint: "#D5F0E6" },
-      ],
-    },
-    {
-      id: "find-fruit",
-      speak: "哪一個是水果？",
-      parent: "哪一個是水果？",
-      choices: [
-        { emoji: "🍌", ok: true, name: "香蕉", tint: "#F8E3B0" },
-        { emoji: "🚗", ok: false, name: "車", tint: "#E4D9F6" },
-        { emoji: "👟", ok: false, name: "鞋子", tint: "#D4E6F8" },
-      ],
-    },
-    {
-      id: "find-bike",
-      speak: "哪一個是腳踏車？找出腳踏車。",
-      parent: "哪一個是腳踏車？",
-      choices: [
-        { emoji: "🚕", ok: false, name: "計程車", tint: "#E4D9F6" },
-        { emoji: "🚲", ok: true, name: "腳踏車", tint: "#D4E6F8" },
-        { emoji: "🚌", ok: false, name: "公車", tint: "#F8E3B0" },
-      ],
-    },
-    {
-      id: "find-potato",
-      speak: "哪一個是馬鈴薯？找出馬鈴薯。",
-      parent: "哪一個是馬鈴薯？",
-      choices: [
-        { emoji: "🥔", ok: true, name: "馬鈴薯", tint: "#F8D3C4" },
-        { emoji: "🍎", ok: false, name: "蘋果", tint: "#F8E3B0" },
-        { emoji: "🥕", ok: false, name: "紅蘿蔔", tint: "#D5EBD4" },
-      ],
-    },
-  ];
+  // 找出來: js/find.js.
+  const comprehension = side.find.items;
 
   const expression = [
     {
@@ -656,9 +537,6 @@
       word.tint = word.tint || tint[word.group] || "#F8E3B0";
       words.push(word);
     });
-    (batch.comprehension || []).forEach((item) => {
-      if (item && item.id && !comprehension.some((have) => have.id === item.id)) comprehension.push(item);
-    });
     (batch.expression || []).forEach((item) => {
       if (item && item.id && !expression.some((have) => have.id === item.id)) expression.push(item);
     });
@@ -676,7 +554,6 @@
     if (!word.difficulty) word.difficulty = 1;
     if (!word.tint) word.tint = tint[word.group] || "#F8E3B0";
   });
-  comprehension.forEach((item) => { if (!item.difficulty) item.difficulty = 1; });
   expression.forEach((item) => { if (!item.difficulty) item.difficulty = 1; });
 
   const wordsById = Object.fromEntries(words.map((item) => [item.id, item]));
