@@ -301,7 +301,7 @@ const parts = {
     check(p.q("[data-brk-clock]").firstElementChild !== clock, "and changes once a minute");
 
     p.gate();
-    check(p.screen() === "parent" && p.q(".seg-btn.on").dataset.id === "settings" && p.q("#app section h2").textContent === "使用時間", "gear and sum: 使用時間 is the first thing there");
+    check(p.screen() === "parent" && p.q(".seg-btn.on").dataset.id === "settings" && p.shownCard === "使用時間", "gear and sum: the page opens at 使用時間");
     p.shot("hand-settings");
     p.click('[data-act="play-on"]');
     check(p.screen() === "home" && await plays(p), "讓小朋友繼續玩: the child plays at once");
@@ -404,14 +404,19 @@ const parts = {
     p.click('.cards-back');
     check(inside(), "back from a unit's cards: not asked again");
     p.click('[data-act="parent-tab"][data-id="settings"]');
+    p.click('[data-act="fold"][data-id="levels"]');
     p.click('[data-act="listen-level"][data-id="1"]');
     check(inside() && p.get("meta").listenLevel === 1, "a setting changes without another question");
+    p.click('[data-act="fold"][data-id="kids"]');
     p.click('[data-act="add-profile"]');
     p.click('.view [data-act="parent"]');
     check(inside(), "back from a new child: not asked again");
+    p.click('[data-act="fold"][data-id="friend"]');
     p.click('[data-act="rechoose-pet"]');
-    p.click(".gear-hold");
-    check(inside(), "back from choosing the friend: not asked again");
+    check(p.screen() === "pick-pet" && !asked(), "choosing the friend: not asked again");
+    p.click('[data-act="home"]');
+    p.click(".gear");
+    answerGate(p.doc);
     p.away(2);
     check(inside(), "two minutes in another app: still open");
     p.away(6);
@@ -433,14 +438,7 @@ const parts = {
     p.click(".home-zy");
     await until(() => p.screen() === "zhuyin-play");
     const shown = p.q("[data-screen]").textContent;
-    p.click(".gear-hold");
-    check(asked() && p.screen() === "zhuyin-play", "家長 in the middle of a question asks");
-    p.shot("door-zy");
-    p.click('[data-act="gate-close"]');
-    check(p.screen() === "zhuyin-play" && p.q("[data-screen]").textContent === shown, "返回: the same question");
-    await until(() => p.q('[data-act="zy-next"]'));
-    p.gate(true, ".gear-hold");
-    check(inside(), "the right answer opens it from a question");
+    check(shown && !p.q('[data-act="parent-hold"]'), "no 家長 button over a question: 家長角落 is opened from the home page");
     p.click('[data-act="home"]');
     check(p.screen() === "home", "and home from there");
 

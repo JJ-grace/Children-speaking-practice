@@ -197,7 +197,7 @@ async function someRight() {
   }
   check(p.stage() === "end" && floors === 7 && p.floors() === 7, `only right words add floors (${p.floors()})`);
   check(!p.q(".hs-castle-art") && p.w.BOBO.zyHouse.tierOf(7) === "big", "seven floors: no castle, big fireworks");
-  check(p.all(".hs .dots i.on").length === 7 && p.all(".hs .dots i.past").length === 3, "the ten windows show which words made a floor");
+  check(p.all(".bar-dots i.on").length === 7 && p.all(".bar-dots i.past").length === 3, "the ten windows show which words made a floor");
 }
 
 async function noneRight() {
@@ -240,7 +240,7 @@ async function leaveAndComeBack() {
   p.click('.home-zy[data-act="zhuyin"]');
   await sleep(20);
   check(p.floors() === 4 && p.word() !== word, `after a refresh: four floors, the next question (${p.floors()})`);
-  check(p.all(".hs .dots i.on").length === 4, "and the windows are right");
+  check(p.all(".bar-dots i.on").length === 4, "and the windows are right");
   // Another day: a new house.
   const key = `bobo.meta.v1.${kid}`;
   const meta = JSON.parse(saved[key]);

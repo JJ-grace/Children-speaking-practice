@@ -650,7 +650,7 @@
       return {
         level: "none",
         child: "波波還沒聽到，再按一次說給我聽！",
-        parentHint: "沒有收到聲音。波波會再說一次，讓孩子再試。",
+        parentHint: "沒有收到聲音。會再說一次，讓孩子再試。",
         heard: "",
         score: 0,
       };
@@ -670,7 +670,7 @@
     return {
       level: "try",
       child: "我聽到你說話囉！",
-      parentHint: `波波聽到「${heard}」。辨識有時會聽錯，可以在紀錄裡改成「做到了」。`,
+      parentHint: `聽到「${heard}」。辨識有時會聽錯，可以在紀錄裡改成「做到了」。`,
       heard,
       score: 1,
     };

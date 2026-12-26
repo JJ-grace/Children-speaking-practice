@@ -523,7 +523,7 @@ async function playRound(p, stopAt, sumsRight) {
     if (stopAt && kinds.length === stopAt) return { kinds, counts };
     const kind = view.dataset.step;
     kinds.push(kind);
-    const title = view.querySelector(".progress").innerHTML;
+    const title = p.q(".bar-dots").innerHTML;
     let right = "";
     checkPictures(p, kind);
     if (["touch", "queue", "train", "stack", "join"].includes(kind)) {
@@ -587,7 +587,7 @@ async function playRound(p, stopAt, sumsRight) {
       const buttons = p.all(".btn-row button").map((el) => el.textContent.trim());
       check(buttons.join() === "再看一次,下一題" && p.all(".btn-row button svg").length === 2, `${kind}: 再看一次 and 下一題, each with a picture`);
       p.click('[data-act="mt-next"]');
-      check(!!p.q(".mt-explain") && p.q('[data-screen="math-play"] .progress').innerHTML === title, `${kind}: a second quick tap does not skip the page`);
+      check(!!p.q(".mt-explain") && p.q(".bar-dots").innerHTML === title, `${kind}: a second quick tap does not skip the page`);
       if (!acted.has(kind)) {
         acted.add(kind);
         const picture = () => p.q(".mt-stage").innerHTML;
@@ -608,7 +608,7 @@ async function playRound(p, stopAt, sumsRight) {
       } else await sleep(1000);
       p.click('[data-act="mt-next"]');
     }
-    await until(() => !p.q('[data-screen="math-play"]') || p.q('[data-screen="math-play"]').dataset.phase === "done" || p.q('[data-screen="math-play"] .progress').innerHTML !== title);
+    await until(() => !p.q('[data-screen="math-play"]') || p.q('[data-screen="math-play"]').dataset.phase === "done" || p.q(".bar-dots").innerHTML !== title);
   }
   return { kinds, counts };
 }
