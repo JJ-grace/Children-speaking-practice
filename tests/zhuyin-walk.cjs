@@ -86,7 +86,7 @@ const openCards = (unit) => {
   check(!q('[data-screen="zhuyin"]') && !q(".zy-group") && !q(".zy-mode") && !q(".zy-level"), "the home button goes straight into a round: nothing to pick");
   const zyApi = w.BOBO.zhuyin;
   const meta = () => JSON.parse(w.localStorage.getItem(`bobo.meta.v1.${kid}`));
-  const nowIdx = () => Array.from(doc.querySelectorAll(".progress .dots i")).findIndex((el) => el.classList.contains("now"));
+  const nowIdx = () => Array.from(doc.querySelectorAll(".bar-dots i")).findIndex((el) => el.classList.contains("now"));
   const spellShown = () => Array.from(doc.querySelectorAll(".zy-word-spell span")).map((el) => el.textContent).join(" ");
   // The right choice of the question on screen, from what the pet said since the step began.
   async function rightChoice(mark) {

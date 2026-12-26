@@ -35,7 +35,7 @@ function phone(rewards) {
   };
   return {
     doc, spoken, tap,
-    name: () => doc.querySelector(".brand strong").textContent,
+    name: () => doc.querySelector(".picnic").getAttribute("aria-label").replace("點食物餵", ""),
     pic: () => doc.querySelector(".bobo-wrap .pet-art > img").getAttribute("src"),
     room: () => (doc.querySelector(".pet-stage").className.match(/room-(?!stage)\w+/) || ["room-home"])[0],
     saved: () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`)),
@@ -134,7 +134,7 @@ async function eachRoom(room) {
   const p = phone(family(room));
   await sleep(150);
   const at = ROOMS.indexOf(room);
-  const [id, name] = LIVES[room] || ["rabbit", "跳跳"];
+  const [id, name] = LIVES[room] || ["rabbit", "兔子"];
   const shown = p.doc.querySelector(".pet-stage .bobo-wrap img").getAttribute("src");
   p.tap(".feed-badge");
   check(p.pic().includes(`/${id}-`) && p.pic() === shown && p.name() === name && p.room() === `room-${room}`, `${room}: the one in the home picture eats, in its own place (${p.name()}, ${p.room()})`);

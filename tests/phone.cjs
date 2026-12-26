@@ -45,6 +45,7 @@ function phone({ kids = [["k1", "安安", {}]], saved, at = START } = {}) {
     setTimeout(() => { if (this.now === one) this.dispatchEvent(new w.Event("ended")); }, 1);
     return new Promise((resolve, reject) => { queueMicrotask(() => { if (this.now === one) resolve(); else reject(new Error("aborted")); }); });
   };
+  w.Element.prototype.scrollIntoView = function scrollIntoView() { p.shownCard = this.querySelector("h2").textContent; };
   w.HTMLCanvasElement.prototype.getContext = () => null;
   w.HTMLMediaElement.prototype.pause = function pause() { this.now = null; };
   Object.defineProperty(w, "crypto", { value: globalThis.crypto });

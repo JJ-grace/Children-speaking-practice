@@ -54,9 +54,10 @@ button { cursor: pointer; }
 .bobo-mini { width: 46px; height: 42px; display: block; flex: 0 0 auto; }
 .bobo-mini .bobo-svg { width: 46px; height: 42px; }
 
-.brand { display: flex; flex-direction: column; line-height: 1.15; flex: 1; }
-.brand strong { font-size: 1.2rem; }
-.brand span { color: var(--soft); font-size: 0.92rem; font-weight: 700; }
+/* Which question of the round this is, between 回家 and the coins. The dots shrink when a long
+   round meets a small phone and many coins. */
+.bar-dots { flex: 1; min-width: 0; justify-content: center; align-items: center; gap: 5px; }
+.bar-dots i { flex: 0 1 10px; width: 10px; height: auto; aspect-ratio: 1; }
 
 .view { display: flex; flex-direction: column; gap: 8px; }
 
@@ -80,7 +81,7 @@ h2 { margin: 0 0 8px; font-size: 1.15rem; }
 
 .disclaimer { padding: 4px 2px 12px; }
 
-.hero, .card, .area-card, .mini-card, .parent-box, .history-card, .story-card, .group-card {
+.hero, .card, .area-card, .mini-card, .history-card, .story-card, .group-card {
   background: var(--card);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
@@ -187,7 +188,7 @@ h2 { margin: 0 0 8px; font-size: 1.15rem; }
   box-shadow: none;
 }
 .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
-.icon-btn, .text-btn {
+.icon-btn {
   min-height: 44px;
   min-width: 44px;
   border: 0;
@@ -274,13 +275,6 @@ h2 { margin: 0 0 8px; font-size: 1.15rem; }
   line-height: 1.35;
 }
 
-.progress {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-weight: 800;
-  color: var(--soft);
-}
 .dots { display: flex; gap: 6px; }
 .dots i {
   width: 12px;
@@ -313,18 +307,6 @@ h2 { margin: 0 0 8px; font-size: 1.15rem; }
 .choice.ok { border-color: var(--teal); background: #e7f6f1; }
 .choice:disabled { opacity: 1; }
 
-.parent-box { padding: 8px; }
-.parent-toggle {
-  width: 100%;
-  min-height: 52px;
-  border: 0;
-  background: transparent;
-  font-weight: 800;
-  font-size: 1.05rem;
-  color: var(--teal-dark);
-}
-.parent-inner { display: flex; flex-direction: column; gap: 8px; padding: 0 8px 10px; }
-.parent-inner p { margin: 0; line-height: 1.5; }
 .zhuyin { font-size: 1.25rem; font-weight: 800; letter-spacing: 0.04em; }
 
 .banner {
@@ -913,7 +895,6 @@ details summary { font-weight: 800; cursor: pointer; }
   border: 1.5px solid #eadbc6;
   font-size: 0.85rem; color: #8a7564; font-weight: 700;
 }
-.pet-tag b { color: #4a3a2e; font-size: 1rem; }
 .home-screen .feed-badge {
   right: 14px; bottom: 14px;
   width: auto; height: 48px;
@@ -947,13 +928,6 @@ details summary { font-weight: 800; cursor: pointer; }
 .home-cta > .ico { width: 58px; height: 58px; }
 .cta-text { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .cta-text b { font-size: 1.55rem; font-weight: 900; letter-spacing: 0.04em; line-height: 1.15; }
-.cta-stars { display: flex; gap: 8px; }
-.cta-stars i {
-  width: 20px; height: 20px;
-  background: rgba(255, 255, 255, 0.45);
-  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
-}
-.cta-stars i.on { background: #ffe08a; }
 
 /* 認識注音 has its own button under the main one, in a cool green so it is not mistaken for 小任務. */
 .home-zy {
@@ -1033,12 +1007,6 @@ details summary { font-weight: 800; cursor: pointer; }
 .home-learn > .home-cta > .ico { background: #fffdf8; border-radius: 16px; padding: 2px; }
 .home-learn .cta-text b, .home-learn .zy-cta-text b { font-size: 1.08rem; letter-spacing: 0; white-space: nowrap; }
 .home-learn .zy-cta-syms { display: none; }
-/* Today's six stars of 說話練習, three on each side of its picture. */
-.home-learn .cta-stars {
-  position: absolute; top: 8px; left: 7px; right: 7px; height: 44px;
-  display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, 13px); justify-content: space-between; align-content: space-between; gap: 0;
-}
-.home-learn .cta-stars i { width: 13px; height: 13px; }
 
 .home-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
 .home-tiles .tile {
@@ -1091,7 +1059,7 @@ body {
 .btn-gold { box-shadow: 0 5px 0 #d99a1a; margin-bottom: 5px; }
 .btn-tiny { box-shadow: none; margin-bottom: 0; color: var(--teal-dark); }
 .btn-tiny:active { transform: none; }
-.hero, .card, .area-card, .mini-card, .parent-box, .history-card, .story-card, .group-card,
+.hero, .card, .area-card, .mini-card, .history-card, .story-card, .group-card,
 .collect, .feedback, .seg-btn, .pet-card, .who-card {
   border: 1.5px solid var(--line);
   box-shadow: var(--shadow);
@@ -1507,7 +1475,33 @@ body {
   pointer-events: none;
 }
 
-/* 家庭同步 */
+/* 家長角落 → 設定: one row for each setting, saying how it is set now; a tap opens it. */
+.fold-group { margin: 14px 4px 0; font-size: 1rem; color: var(--soft); }
+.folds { overflow: hidden; border: 1.5px solid #eadbc6; border-radius: 22px; background: var(--card); }
+.fold + .fold { border-top: 1.5px solid #f1e6d6; }
+.fold-head {
+  width: 100%; min-height: 56px; padding: 8px 16px;
+  display: flex; align-items: center; gap: 8px;
+  border: 0; background: transparent; font: inherit; color: var(--ink); text-align: left;
+  touch-action: manipulation;
+}
+.fold-head b { flex: none; font-size: 1.08rem; }
+.fold-head span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; color: var(--soft); font-weight: 700; }
+.fold-head em { margin-left: 10px; padding: 4px 12px; border-radius: 99px; background: #fdeee6; color: #b4502c; font-style: normal; }
+.fold-head i { flex: none; width: 10px; height: 10px; margin: -4px 2px 0 6px; border: solid var(--teal-dark); border-width: 0 3px 3px 0; transform: rotate(45deg); }
+.fold.open .fold-head i { margin-top: 6px; transform: rotate(225deg); }
+.fold-body { padding: 0 14px 14px; }
+/* From a rest the page opens at 使用時間, under the bar that stays on top. */
+.time-card { scroll-margin-top: calc(84px + env(safe-area-inset-top)); }
+.help-line { margin: 4px 0; padding: 8px 12px; border-radius: 14px; background: #e7f6f1; line-height: 1.5; }
+.help-line b { margin-right: 8px; color: var(--teal-dark); }
+
+/* 家庭碼 */
+.card[data-sync] p { margin: 0 0 8px; }
+.fam-row { display: flex; gap: 8px; align-items: stretch; margin-bottom: 8px; }
+.fam-row .btn { flex: 1; min-height: 52px; }
+.fam-join .btn { flex: none; width: 96px; }
+.fam-join input { flex: 1; min-width: 0; font: inherit; font-size: 1.05rem; padding: 10px 12px; border-radius: 14px; border: 2px solid #eadfd2; background: #fff; }
 .family-code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 1.6rem; font-weight: 800; letter-spacing: 0.08em; text-align: center; padding: 10px; border-radius: 14px; background: #fff7ea; border: 2px dashed #eadfd2; user-select: all; -webkit-user-select: all; }
 .sync-pick select { font: inherit; font-size: 1.05rem; padding: 10px; border-radius: 12px; border: 2px solid #eadfd2; background: #fff; }
 
@@ -1592,7 +1586,6 @@ body {
 .zy-card.ok { border-color: var(--teal); background: #e7f6f1; box-shadow: 0 5px 0 #a9dcc8; }
 .zy-card.hinted { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(246, 196, 83, 0.5), 0 5px 0 #eadbc6; animation: soft-bounce 0.9s ease infinite; }
 .zy-card.miss { opacity: 0.55; }
-.zy .progress { justify-content: center; }
 .zy-start { display: block; margin: 14px auto 10px; min-width: 60%; }
 .cards-back { display: block; margin: 8px auto 12px; }
 .zy-known { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 6px 0 14px; }
@@ -1636,12 +1629,17 @@ body {
    scrolling. 說話練習, 認識注音 and the bottom row get shorter and the gaps smaller; taller
    phones (iPhone 15 is about 659px) keep the sizes above. */
 @media (max-height: 620px) {
+  /* 做完了: 聽故事 stays on the screen while the treasure box is still shut. */
+  [data-screen="day-done"] .bobo-wrap { width: 64px; }
+  [data-screen="day-done"] .treasure { min-height: 96px; }
+  .home-screen .home-map { width: 54px; height: 54px; grid-template-columns: 21px 21px; border-radius: 17px; }
+  .home-screen .home-map .place-ico, .home-screen .home-map .place-ico .ico { width: 21px; height: 21px; }
+  .home-screen .pet-stage-wrap > .pet-tag { top: 20px; left: 76px; }
   .home-screen { gap: 8px; }
   .home-screen .pet-stage { min-height: 200px; }
   .home-cta { min-height: 70px; }
   .home-cta > .ico { width: 46px; height: 46px; }
   .cta-text b { font-size: 1.35rem; }
-  .cta-stars i { width: 16px; height: 16px; }
   .home-math { min-height: 70px; }
   .home-zy > .ico { width: 44px; height: 44px; border-radius: 14px; }
   .zy-cta-text b { font-size: 1.3rem; }
@@ -1650,8 +1648,6 @@ body {
   .home-learn > button { min-height: 70px; padding: 4px 2px; }
   .home-learn > button > .ico { width: 38px; height: 38px; border-radius: 12px; }
   .home-learn .cta-text b, .home-learn .zy-cta-text b { font-size: 1rem; }
-  .home-learn .cta-stars { top: 6px; height: 36px; grid-template-rows: repeat(3, 11px); }
-  .home-learn .cta-stars i { width: 11px; height: 11px; }
   .home-tiles { gap: 8px; }
   .home-tiles .tile { min-height: 72px; }
   .home-tiles .tile .ico { width: 40px; height: 40px; }
@@ -1677,8 +1673,6 @@ body {
 
 /* 認識注音 */
 .zy.view { gap: 6px; }
-.zy .progress { justify-content: space-between; gap: 8px; line-height: 1.2; }
-.zy .progress .whisper { font-size: 0.95rem; }
 .zy .ls-say { min-height: 0; font-size: 1.25rem; }
 .zy .feedback { padding: 8px 12px; }
 .zy .feedback-say { font-size: 1.45rem; }
@@ -1738,9 +1732,6 @@ body {
 /* 下一題 lines up with 再聽一次 (TY: 畫面按鈕沒對齊), and the question's name stays on one line. */
 .zy .zy-skip { display: inline-flex; margin: 0; }
 .zy-row .zy-skip { flex-direction: row; }
-.zy .progress .whisper { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.zy .progress .dots { flex: none; gap: 4px; }
-.zy .progress .dots i { width: 10px; height: 10px; }
 /* Both buttons of a row are exactly as tall (TY: 再聽一次 和下一題 按鈕高度不同). */
 .zy-row { align-items: stretch; }
 .zy-row .btn { height: 100%; margin-bottom: 4px; }
@@ -2252,9 +2243,20 @@ body {
 /* A small picture for each place: in 「全部的家」 and to move a baby (not on the ‹ › arrows). */
 .place-ico { display: inline-grid; place-items: center; flex: none; }
 .place-ico svg { width: 100%; height: 100%; }
-/* The name tag is a button: a tap opens 「全部的家」. Four small squares say there is more. */
-.pet-tag { font: inherit; cursor: pointer; touch-action: manipulation; }
-.home-screen .pet-stage-wrap > .pet-tag { position: absolute; top: 14px; left: 14px; z-index: 3; align-items: center; }
+/* The button of 「全部的家」 on the home picture: small pictures of four places. In the 孵蛋房間 the
+   egg and how far it is stand beside it. */
+.home-map {
+  position: absolute; top: 12px; left: 12px; z-index: 3;
+  width: 62px; height: 62px; padding: 0;
+  display: grid; grid-template-columns: 24px 24px; gap: 3px; place-content: center;
+  border: 1.5px solid #eadbc6; border-radius: 20px;
+  background: rgba(255, 253, 248, 0.95); box-shadow: 0 3px 0 rgba(78, 46, 18, 0.08);
+  touch-action: manipulation;
+}
+.home-map:active { transform: scale(0.94); }
+.home-map .place-ico { width: 24px; height: 24px; }
+.home-map .place-ico .ico { width: 24px; height: 24px; }
+.home-screen .pet-stage-wrap > .pet-tag { top: 24px; left: 84px; z-index: 3; align-items: center; pointer-events: none; }
 .tag-map { display: inline-grid; grid-template-columns: 7px 7px; gap: 2px; margin-left: 4px; }
 .tag-map i { width: 7px; height: 7px; border-radius: 2px; background: var(--teal); opacity: 0.75; }
 /* 全部的家 and 寶寶要搬去哪裡: a grid of places. */
@@ -2439,7 +2441,6 @@ body {
 .tw-look-hear { background: #3f86c9; box-shadow: 0 5px 0 #2c69a6; }
 .tw-word { color: #3f86c9; }
 .tw-word small { display: block; font-size: 0.8rem; font-weight: 700; color: #8aa9c6; letter-spacing: 0.02em; }
-.tw .progress { justify-content: center; }
 .tw-card { display: flex; align-items: center; justify-content: center; border: 2px solid #eadbc6; border-radius: 24px; background: #fffdf8; box-shadow: 0 5px 0 #eadbc6; font: inherit; color: #2c69a6; }
 .tw-card.ok { border-color: var(--teal); background: #e7f6f1; box-shadow: 0 5px 0 #a9dcc8; }
 .tw-card.hinted { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(246, 196, 83, 0.5), 0 5px 0 #eadbc6; animation: soft-bounce 0.9s ease infinite; }
@@ -2476,7 +2477,6 @@ body {
 /* ---------- 學數學 (TY, 2026-12-24) ----------
    Built on the 認識注音 screens (.zy), pink like its home button. Sizes shrink with the screen's
    height, so every question shows whole on an iPhone SE. */
-.mt .progress .whisper { flex: none; }
 .mt-ask { text-align: center; font-weight: 800; font-size: 1.35rem; margin: 2px 0; }
 .mt-ask .mt-num { font-size: 2.6rem; line-height: 1; color: #b94570; vertical-align: -0.12em; margin: 0 4px; }
 .mt-digit, .mt-big { color: #b94570; font-family: "Arial Rounded MT Bold", "Avenir Next", "Helvetica Neue", system-ui, sans-serif; }

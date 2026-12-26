@@ -59,7 +59,7 @@ const screenName = (d) => (d.doc.querySelector("[data-screen]") || { dataset: {}
   click(A, '[data-act="save-pet"]');
   await sleep(50);
   check(screenName(A) === "home", `就選牠 goes straight home (${screenName(A)})`);
-  check(A.spoken.includes("我是旺旺。我們來玩！"), "the chosen friend says hello on the home page");
+  check(A.spoken.includes("我是你的好朋友。我們來玩！"), "the chosen friend says hello on the home page, without a name");
 
   // Next open: the same phone goes straight into 小朋友's home.
   const saved = {};

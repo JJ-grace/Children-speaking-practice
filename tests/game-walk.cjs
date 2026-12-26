@@ -100,7 +100,7 @@ const game = () => q('[data-screen="game"]');
   await sleep(100);
   check(!q('[data-act="games"]') && !/小遊戲/.test(q(".home-tiles").textContent), "home has no 小遊戲 tile");
   check(doc.querySelectorAll(".home-tiles .tile").length === 3, "three small tiles left: 商店, 扭蛋, 收藏");
-  check(doc.querySelectorAll(".cta-stars i").length === 6, "home shows six stars for six small tasks");
+  check(!q(".home-cta i"), "no dots on 說話練習 at home: 每日集章 shows the day");
   click('[data-act="start-day"]');
   check(await until(() => game() && game().dataset.game === GAME), "說話練習 goes straight into the game");
   const start = w.BOBO.pets.gameStart[GAME];
@@ -174,7 +174,7 @@ const game = () => q('[data-screen="game"]');
     check(doc.querySelectorAll(".mole-hole.up").length === 2, "the other two stay up");
     check(await until(() => g() === "help", 9000), "the second miss (time out): the pet shows the right mole");
     check(doc.querySelectorAll(".mole-hole.up").length === 1 && !!q(".mole-hole.help"), "only the right mole is up, glowing");
-    check(await until(() => spoken.includes("波波告訴你，是這個。")), "「波波告訴你，是這個。」");
+    check(await until(() => spoken.includes("告訴你，是這個。")), "「告訴你，是這個。」");
     click(q(".mole-hole.help"));
     check(await until(() => q(".mole-stars i.help")), "a round done with help gets a grey star");
     // Round 2: the time runs out once, the pet says the word again, then a hit.
@@ -222,7 +222,7 @@ const game = () => q('[data-screen="game"]');
     }
   }
   check(await until(() => q('[data-screen="reward"]')), "the game ends with the 你好棒 screen of a small task");
-  const cheers = ["你好棒，完成一個小任務了。", "你好棒，波波升級了！"];
+  const cheers = ["你好棒，完成一個小任務了。", "你好棒，升級了！"];
   check(await until(() => spoken.some((line) => cheers.includes(line))), "the pet cheers as after any small task");
   const saved = JSON.parse(w.localStorage.getItem(`bobo.daily.v1.${kid}`));
   check(saved.tasks.find((task) => task.kind === "game").done, "the game task is done in today's plan");

@@ -216,7 +216,7 @@ async function dayDone() {
 }
 
 async function others() {
-  await Promise.all([".pet-stage", ".pet-tag", ".room-arrow", ".feed-badge", ".coin-chip", ".gear"].map(async (act) => {
+  await Promise.all([".pet-stage", ".home-map", ".room-arrow", ".feed-badge", ".coin-chip", ".gear"].map(async (act) => {
     const p = await phone({ rewards: { basket: { apple: 2 } } });
     const el = p.$(act);
     p.tap(el);

@@ -270,7 +270,7 @@
   // attempts: tries before this one. over: the question ends here, right or not.
   function judge(item, transcript, attempts) {
     const heard = judgeApi().normalizeHeard(transcript);
-    const parent = heard ? `波波聽到「${heard}」。` : "";
+    const parent = heard ? `聽到「${heard}」。` : "";
     if (heard && right(item, transcript)) {
       return { level: "got-it", child: LINES.praise, parentHint: `${parent}答案說對了。`, heard };
     }
