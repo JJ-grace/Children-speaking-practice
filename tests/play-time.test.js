@@ -24,6 +24,20 @@ test("by default the eyes rest 10 minutes after 30 minutes, and the day has no l
   assert.ok(pt.EVERY.includes(pt.DEFAULTS.every) && pt.REST.includes(pt.DEFAULTS.rest) && pt.LIMIT.includes(pt.DEFAULTS.limit));
 });
 
+test("rest after 10, 20 or 30 minutes, or never; picks of the first version become the next shorter one", () => {
+  assert.deepEqual(pt.EVERY, [10, 20, 30, 0]);
+  assert.equal(pt.settings({ restEvery: 15 }).every, 10);
+  assert.equal(pt.settings({ restEvery: 40 }).every, 30);
+  // With 10 minutes the notice comes a minute and a half before, with the others two minutes.
+  [[10, 510], [20, 1080], [30, 1680]].forEach(([every, at]) => {
+    const set = pt.settings({ restEvery: every });
+    assert.equal(pt.soon(Object.assign(pt.clean(null), { run: at - 2 }), set, 0, 0, DAY), "", `${every}`);
+    assert.equal(pt.soon(Object.assign(pt.clean(null), { run: at }), set, 0, 0, DAY), "rest", `${every}`);
+    assert.equal(pt.due(Object.assign(pt.clean(null), { run: every * 60 }), set, 0, 0), "rest");
+  });
+  assert.equal(pt.soon(Object.assign(pt.clean(null), { run: 9e5 }), pt.settings({ restEvery: 0 }), 0, 0, DAY), "");
+});
+
 test("a phone that only got this version saves no settings, so it cannot cover the other phone's pick", () => {
   const bag = {};
   const store = createStore({ getItem: (k) => (k in bag ? bag[k] : null), setItem: (k, v) => { bag[k] = String(v); }, removeItem: (k) => { delete bag[k]; } });

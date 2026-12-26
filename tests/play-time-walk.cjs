@@ -232,6 +232,22 @@ const parts = {
     check(p.screen() === "home" && !p.q(".brk-soon"), "ten minutes in the background are a rest too");
   },
 
+  // 10 minutes of play, and a phone that still has the 15 of the first version.
+  async short() {
+    const p = await ready(phone({ kids: [["k1", "安安", { restEvery: 15 }]] }));
+    p.pass(500);
+    check(!p.q(".brk-soon"), "8 minutes: nothing yet");
+    p.pass(20);
+    check(await until(() => p.q(".brk-soon")), "8 and a half: the notice");
+    await until(() => !p.q(".brk-soon"));
+    p.pass(70);
+    check(p.screen() === "home", "a minute more to play");
+    p.pass(30);
+    check(p.screen() === "rest", "10 minutes: the rest");
+    p.gate();
+    check(p.q('[data-act="rest-every"].on').dataset.id === "10", "家長角落 shows 10");
+  },
+
   async day() {
     let p = await ready(phone({ kids: [["k1", "安安", {}], ["k2", "小寶", {}]] }));
     check(p.screen() === "who", "two children: who plays?");
@@ -243,10 +259,11 @@ const parts = {
     p.click('[data-act="parent-tab"][data-id="settings"]');
     p.shot("parent");
     p.click('[data-act="day-limit"][data-id="20"]');
-    p.click('[data-act="rest-every"][data-id="15"]');
+    p.click('[data-act="rest-every"][data-id="20"]');
     p.click('[data-act="rest-for"][data-id="5"]');
     const meta = p.get("meta");
-    check(meta.dayLimit === 20 && meta.restEvery === 15 && meta.restFor === 5, "the parent's picks are saved");
+    check(meta.dayLimit === 20 && meta.restEvery === 20 && meta.restFor === 5, "the parent's picks are saved");
+    check(p.all('[data-act="rest-every"]').map((el) => el.dataset.id).join() === "10,20,30,0", "10, 20, 30 or no rest");
     p.click('[data-act="rest-every"][data-id="0"]');
     check(!p.q('[data-act="rest-for"]'), "no rest: its length is not asked");
     p.click('[data-act="home"]');

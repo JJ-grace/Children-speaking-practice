@@ -20,13 +20,17 @@
   //   warned the child was told this rest is near; warnedDay: the same for the day's end (dayKey)
   //   bye    the day was over for this dayKey. Another limit, more time or a new day has another key
   //   day, sec  seconds played today that are not in rewards yet
-  const EVERY = [15, 20, 30, 40, 0];
+  // TY, 2026-12-26: 「玩多久休息 10 20 30 不休息」. A phone may still have, or get from another one, a pick
+  // of the first day's list: it becomes the next shorter one.
+  const EVERY = [10, 20, 30, 0];
+  const EVERY_OLD = { 15: 10, 40: 30 };
   const REST = [5, 10, 15, 20];
   const LIMIT = [20, 30, 60, 0];
   // 衛福部: 看螢幕 30 分鐘休息 10 分鐘.
   const DEFAULTS = { every: 30, rest: 10, limit: 0 };
   const MORE = 10; // minutes a parent adds with one tap
   const SOON = 120; // seconds before the end when the pet says it is near
+  const restSoon = (every) => Math.min(SOON, every * 9); // a little later when play is only 10 minutes
   const MIN = 60000;
 
   // All said by the friend, in the voice of the app. None asks the child to touch the phone.
@@ -43,7 +47,7 @@
     const m = meta || {};
     const pick = (list, value, other) => (list.includes(value) ? value : other);
     return {
-      every: pick(EVERY, m.restEvery, DEFAULTS.every),
+      every: pick(EVERY, EVERY_OLD[m.restEvery] || m.restEvery, DEFAULTS.every),
       rest: pick(REST, m.restFor, DEFAULTS.rest),
       limit: pick(LIMIT, m.dayLimit, DEFAULTS.limit),
     };
@@ -113,7 +117,7 @@
   // What the child should be told is near, once: "bye", "rest" or "".
   function soon(state, set, total, extra, day) {
     const at = left(state, set, total, extra);
-    if (Math.min(at.rest, at.day) > SOON) return "";
+    if (at.rest > restSoon(set.every) && at.day > SOON) return "";
     if (at.day <= at.rest + SOON) return state.warnedDay === dayKey(set, day, extra) ? "" : "bye";
     return state.warned ? "" : "rest";
   }
