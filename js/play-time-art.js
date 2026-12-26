@@ -43,7 +43,29 @@
     return `<svg class="brk-art" viewBox="0 0 360 250" aria-hidden="true" focusable="false">${kind === "bye" ? frame(NIGHT) : `${frame(DAY)}${KID}`}</svg>`;
   }
 
+  // The child of the picture above gives the phone to a grown-up.
+  const HANDOVER = `<svg class="brk-hand" viewBox="0 0 260 130" aria-hidden="true" focusable="false">
+    <path d="M168 130 V88 Q168 62 198 62 Q230 62 230 88 V130 Z" fill="#8f86ad" ${LINE}/>
+    <path d="M176 80 Q160 92 146 84" fill="none" stroke="#2a2f45" stroke-width="17" stroke-linecap="round"/><path d="M176 80 Q160 92 146 84" fill="none" stroke="#8f86ad" stroke-width="12" stroke-linecap="round"/>
+    <circle cx="142" cy="83" r="7.5" fill="#e3b795" ${LINE}/>
+    <path d="M190 50 H206 V66 Q198 72 190 66 Z" fill="#e3b795"/>
+    <path d="M168 34 Q166 2 198 2 Q230 2 228 34 Q230 52 222 56 H174 Q166 52 168 34 Z" fill="#6d5647" ${LINE}/>
+    <path d="M175 30 Q198 26 212 16 Q221 24 221 34 Q221 57 198 57 Q175 57 175 30 Z" fill="#e3b795" ${LINE}/>
+    <circle cx="188" cy="38" r="2.6" fill="#2a2f45"/><circle cx="207" cy="38" r="2.6" fill="#2a2f45"/><path d="M191 46 Q198 51 205 46" fill="none" ${LINE}/>
+    <path d="M44 130 V108 Q44 88 66 88 Q88 88 88 108 V130 Z" fill="#6f9fb5" ${LINE}/><path d="M45 114 H87" stroke="#e6e2d2" stroke-width="6"/><path d="M44 130 V108 Q44 88 66 88 Q88 88 88 108 V130" fill="none" ${LINE}/>
+    <path d="M82 104 Q96 104 106 94" fill="none" stroke="#2a2f45" stroke-width="15" stroke-linecap="round"/><path d="M82 104 Q96 104 106 94" fill="none" stroke="#6f9fb5" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="110" cy="91" r="6.5" fill="#e3b795" ${LINE}/>
+    <circle cx="40" cy="64" r="5" fill="#e3b795" ${LINE}/><circle cx="92" cy="64" r="5" fill="#e3b795" ${LINE}/>
+    <path d="M41 62 Q39 34 66 34 Q93 34 91 62 Q91 88 66 88 Q41 88 41 62 Z" fill="#54423c" ${LINE}/>
+    <path d="M46 62 Q66 58 78 48 Q86 54 86 64 Q86 84 66 84 Q46 84 46 62 Z" fill="#e3b795" ${LINE}/>
+    <path d="M66 34 Q64 26 71 24" fill="none" stroke="#54423c" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="58" cy="67" r="2.6" fill="#2a2f45"/><circle cx="76" cy="67" r="2.6" fill="#2a2f45"/><path d="M61 74 Q67 79 73 74" fill="none" ${LINE}/>
+    <g transform="rotate(12 126 78)"><rect x="113" y="56" width="26" height="44" rx="5" fill="#e6e2d2" ${LINE}/><rect x="117" y="62" width="18" height="30" rx="2" fill="#454c69"/></g>
+    <path d="M108 38 Q126 26 144 34 M137 26 L146 35 L134 40" fill="none" stroke="#e8bf73" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`;
+
   // What is left of the rest: a yellow piece that gets smaller, and is gone when the friend wakes up.
+  // Small and dim, for the grown-up who holds the phone: the child should not sit and watch it.
   function clock(part) {
     const p = Math.max(0, Math.min(1, Number(part) || 0));
     const from = (1 - p) * 2 * Math.PI;
@@ -58,5 +80,5 @@
   const MOON = `<svg class="brk-sky" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path d="M62 14 A38 38 0 1 0 88 66 A31 31 0 0 1 62 14 Z" fill="#e8d59a"/></svg>`;
   const SUN = `<svg class="brk-sky" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path d="M50 6 V18 M50 82 V94 M6 50 H18 M82 50 H94 M19 19 L27 27 M73 73 L81 81 M81 19 L73 27 M27 73 L19 81" stroke="#e8bf73" stroke-width="7" stroke-linecap="round"/><circle cx="50" cy="50" r="22" fill="#e8bf73"/></svg>`;
 
-  return { scene, clock, ARROW, MOON, SUN };
+  return { scene, clock, HANDOVER, ARROW, MOON, SUN };
 });

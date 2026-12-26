@@ -164,7 +164,7 @@ test("every line is recorded, and none asks the child to touch the phone", () =>
 test("every unit asks before its next question, and the pictures stand still", () => {
   const app = fs.readFileSync(path.join(__dirname, "../js/app.js"), "utf8");
   ["runZyStep", "runEnStep", "runTwStep", "runMtStep", "runExStep", "() => enterPrompt(true)", "() => startTask(index, speakNow)"].forEach((go) => assert.ok(app.includes(`pauseHere(${go})`), go));
-  assert.doesNotMatch(art.scene("rest") + art.scene("bye") + art.clock(0.4), /<animate|class="[^"]*float/);
+  assert.doesNotMatch(art.scene("rest") + art.scene("bye") + art.HANDOVER + art.clock(0.4), /<animate|class="[^"]*float/);
   assert.match(art.clock(1), /<circle cx="50" cy="50" r="40"/);
   assert.doesNotMatch(art.clock(0), /<path/);
   assert.match(art.clock(0.75), /A40 40 0 1 1/);
@@ -179,4 +179,15 @@ test("家長角落 is opened in one place, after the multiplication", () => {
   assert.deepEqual(where.sort(), ["askParent", "onClick", "onGateKey", "refreshPlan"]);
   assert.equal(src.split('S.route = "parent"').length - 1, 5);
   assert.ok(!/我是家長|請按住/.test(src), "the old door is gone");
+});
+
+test("another length counts for the rest that is going on", () => {
+  const set = pt.settings({ restFor: 10 });
+  const state = pt.startRest(pt.clean({}), set, 1000);
+  const end = state.until;
+  assert.equal(pt.relength(state, 5, 1000 + 60000).until, end - 5 * 60000);
+  assert.equal(state.len, 5);
+  assert.equal(pt.relength(state, 20, 1000 + 60000).until, end + 10 * 60000);
+  assert.equal(pt.relength(state, 5, 1000 + 8 * 60000).until, 1000 + 8 * 60000, "already long enough: over");
+  assert.equal(pt.relength(pt.clean({ len: 10 }), 5, 5000).until, 0, "no rest: nothing to change");
 });

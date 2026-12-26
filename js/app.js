@@ -797,7 +797,7 @@
     if (S.route === "home" || (S.route === "session" && S.session && S.session.phase === "reward")) analyticsApi.flush();
     if (S.route !== "home") S.peek = false;
     stayStopped();
-    if (!PARENT_SIDE.has(S.route)) S.unlocked = false;
+    if (!PARENT_SIDE.has(S.route)) S.unlocked = S.fromStop = false;
     const app = document.getElementById("app");
     const views = {
       who: renderWho,
@@ -8950,7 +8950,8 @@
     if (kind === "rest") {
       const clock = document.querySelector("[data-brk-clock]");
       const now = playTime.restLeft(t.state, Date.now());
-      if (clock) {
+      if (clock && clock.dataset.min !== String(now.minutes)) {
+        clock.dataset.min = now.minutes;
         clock.innerHTML = playTimeArt.clock(now.part);
         clock.setAttribute("aria-label", `還要休息 ${now.minutes} 分鐘`);
       }
@@ -9000,7 +9001,7 @@
     return `
       <div data-screen="${brk.kind}" class="brk">
         ${brkHome}
-        <button type="button" class="brk-gear" data-act="brk-gate" aria-label="家長">${icons.svg("gear")}</button>
+        <button type="button" class="brk-gear" data-act="brk-gate" aria-label="大人可以按這裡改時間，讓小朋友繼續玩"><span>大人可以按這裡改時間，<br>讓小朋友繼續玩</span>${icons.svg("gear")}</button>
         <button type="button" class="brk-scene" data-act="brk-again" aria-label="${bye ? "明天見" : "看看遠遠的地方"}">
           ${playTimeArt.scene(brk.kind)}
           <span class="brk-pet">${petArt("sleepy")}${fresh ? `<img class="brk-awake" src="${mascot.petSrc(currentPet().id, "happy")}" alt="">` : ""}</span>
@@ -9008,12 +9009,9 @@
         ${bye ? `
         <div class="brk-row" aria-hidden="true">${playTimeArt.MOON}${playTimeArt.ARROW}${playTimeArt.SUN}</div>
         <p class="brk-text">今天玩好多了，明天見！</p>` : `
-        <div class="brk-row">
-          <span class="brk-clock" data-brk-clock role="img" aria-label="還要休息 ${now.minutes} 分鐘">${playTimeArt.clock(now.part)}</span>
-          ${playTimeArt.ARROW}
-          <img class="brk-next" src="${mascot.petSrc(currentPet().id, "happy")}" alt="">
-        </div>
-        <p class="brk-text">眼睛休息，看看遠遠的地方。</p>`}
+        ${playTimeArt.HANDOVER}
+        <p class="brk-text">把手機拿給大人，<br>眼睛看看遠遠的地方。</p>
+        <span class="brk-clock" data-brk-clock data-min="${now.minutes}" role="img" aria-label="還要休息 ${now.minutes} 分鐘">${playTimeArt.clock(now.part)}</span>`}
       </div>
     `;
   }
@@ -9063,9 +9061,12 @@
     S.gate = null;
     if (Number(gate.typed) !== gate.a * gate.b) { render(); return; }
     speech.cancel();
-    if (S.route === "break") {
+    // From a stop: straight to 使用時間, with a button that lets the child play on (TY, 2026-12-26:
+    // 「提示大人可以到設定修改時間 小朋友繼續玩」).
+    if (S.route === "break" || S.peek) {
       S.brk = null;
       S.session = null;
+      S.fromStop = true;
       S.meta.parentTab = "settings";
       store.saveMeta(S.meta);
     }
@@ -9084,39 +9085,60 @@
     if (act === "gate-close") { S.gate = null; render(); return true; }
     if (act === "brk-again") { sayBreak(S.brk && S.brk.kind === "bye" ? "bye" : "asleep"); return true; }
     if (act === "brk-go") { afterRest(); return true; }
-    if (act === "rest-skip" || act === "time-more") {
+    if (act === "play-on" || act === "time-more") {
       const t = timeNow();
       if (!t) return true;
-      if (act === "rest-skip") { playTime.endRest(t.state, Date.now()); saveTime(); } else {
+      const kind = parentStop(t);
+      if (act === "time-more" || kind === "bye") {
         S.meta.dayExtra = { day: t.day, min: playTime.more(t.set, t.total, t.extra) };
         store.saveMeta(S.meta);
       }
-      render();
+      if (act === "time-more" && !kind) { render(); return true; }
+      playTime.endRest(t.state, Date.now());
+      saveTime();
+      goHome();
       return true;
     }
     const field = { "rest-every": ["restEvery", playTime.EVERY], "rest-for": ["restFor", playTime.REST], "day-limit": ["dayLimit", playTime.LIMIT] }[act];
     if (!field) return false;
     const value = Number(el.dataset.id);
     if (field[1].includes(value)) {
+      const before = timeNow();
+      const kind = before && parentStop(before);
+      const changed = before && value !== before.set[{ restEvery: "every", restFor: "rest", dayLimit: "limit" }[field[0]]];
       S.meta[field[0]] = value;
       store.saveMeta(S.meta);
+      // The child who is waiting has it at once: another time to play ends the rest, another length of the
+      // rest counts for this one too.
+      const t = changed && kind ? timeNow() : null;
+      if (t) {
+        if (kind === "rest" && act === "rest-for") playTime.relength(t.state, value, Date.now());
+        else if (kind === "rest" ? act === "rest-every" : !parentStop(t)) playTime.endRest(t.state, Date.now());
+        saveTime();
+      }
       render();
     }
     return true;
+  }
+
+  // The stop as a parent sees it on 使用時間: also a day that is still over after another limit was picked.
+  function parentStop(t) {
+    return playTime.stopped(t.state, t.set, t.day, t.extra, Date.now())
+      || (S.fromStop && playTime.due(t.state, t.set, t.total, t.extra) === "bye" ? "bye" : "");
   }
 
   function renderTimeSettings() {
     const t = timeNow();
     if (!t) return "";
     const chips = (act, list, now, none) => `<div class="filters">${list.map((n) => `<button type="button" class="chip ${now === n ? "on" : ""}" data-act="${act}" data-id="${n}">${n ? `${n} 分` : none}</button>`).join("")}</div>`;
-    const stop = playTime.stopped(t.state, t.set, t.day, t.extra, Date.now());
+    const stop = parentStop(t);
     const played = Math.floor(t.total / 60);
     return `
       <section class="card" style="padding:14px">
         <h2>使用時間</h2>
-        <p>今天玩了 ${played} 分鐘${t.set.limit ? `，可以玩 ${t.set.limit + t.extra} 分鐘` : ""}。${stop === "rest" ? `<strong>休息中，還有 ${playTime.restLeft(t.state, Date.now()).minutes} 分鐘。</strong>` : ""}</p>
-        ${stop === "rest" ? `<button type="button" class="btn btn-primary" data-act="rest-skip">不休息，現在就能玩</button>` : ""}
-        ${t.set.limit ? `<button type="button" class="btn ${stop === "bye" ? "btn-primary" : "btn-ghost"}" data-act="time-more">今天多玩 ${playTime.MORE} 分鐘</button>` : ""}
+        <p>今天玩了 ${played} 分鐘${t.set.limit ? `，可以玩 ${t.set.limit + t.extra} 分鐘` : ""}。${stop === "rest" ? `<strong>休息中，還有 ${playTime.restLeft(t.state, Date.now()).minutes} 分鐘。</strong>` : stop === "bye" ? "<strong>今天的時間用完了。</strong>" : S.fromStop ? "<strong>可以繼續玩了。</strong>" : ""}</p>
+        ${stop || S.fromStop ? `<button type="button" class="btn btn-primary" data-act="play-on">${stop === "bye" ? `讓小朋友再玩 ${playTime.MORE} 分鐘` : "讓小朋友繼續玩"}</button>` : ""}
+        ${t.set.limit && !stop && !S.fromStop ? `<button type="button" class="btn btn-ghost" data-act="time-more">今天多玩 ${playTime.MORE} 分鐘</button>` : ""}
         <p><strong>玩多久，眼睛休息一次</strong></p>
         ${chips("rest-every", playTime.EVERY, t.set.every, "不休息")}
         ${t.set.every ? `<p><strong>每次休息多久</strong></p>${chips("rest-for", playTime.REST, t.set.rest, "")}` : ""}

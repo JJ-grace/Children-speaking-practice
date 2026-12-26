@@ -37,8 +37,9 @@
   const lines = {
     soonRest: "再玩一下下，我們就要休息囉。",
     soonBye: "再玩一下下，今天就玩到這裡囉。",
-    rest: "我好想睡喔，先睡一下。你也讓眼睛休息，去看看遠遠的地方。",
-    asleep: "我還在睡覺，等我醒來，再一起玩。",
+    // TY, 2026-12-26: 「休息的加上一句 把手機拿給大人，免得小朋友一直看著倒數計時還是沒休息眼睛」.
+    rest: "我好想睡喔，先睡一下。你把手機拿給大人，眼睛去看看遠遠的地方。",
+    asleep: "我還在睡覺，把手機拿給大人，等我醒來，再一起玩。",
     wake: "我睡飽了！我們繼續玩吧。",
     bye: "今天玩好多了，明天見！",
   };
@@ -136,6 +137,12 @@
     return Object.assign(state, { run: 0, warned: false, until: 0, last: nowMs });
   }
 
+  // A parent picks another length while a rest is going on: it ends that much sooner or later.
+  function relength(state, rest, nowMs) {
+    if (state.until <= nowMs || state.len === rest) return state;
+    return Object.assign(state, { until: Math.max(nowMs, state.until + (rest - state.len) * MIN), len: rest });
+  }
+
   function endDay(state, set, day, extra) {
     state.bye = dayKey(set, day, extra);
     return state;
@@ -155,7 +162,9 @@
   // How much of a rest is left, 1 to 0, and in whole minutes.
   function restLeft(state, nowMs) {
     const ms = Math.max(0, state.until - nowMs);
-    return { part: state.len ? Math.min(1, ms / (state.len * MIN)) : 0, minutes: Math.ceil(ms / MIN) };
+    const minutes = Math.ceil(ms / MIN);
+    // In whole minutes, so that the clock on the page stands still while a child looks at it.
+    return { part: state.len ? Math.min(1, minutes / state.len) : 0, minutes };
   }
 
   // A question only a grown-up can do, in front of 家長角落.
@@ -165,5 +174,5 @@
     return { a: one(), b: one(), typed: "" };
   }
 
-  return { EVERY, REST, LIMIT, DEFAULTS, MORE, SOON, lines, settings, extraOf, clean, dayKey, settle, count, left, due, soon, told, startRest, endRest, endDay, stopped, more, restLeft, gate, allLines: () => Object.values(lines) };
+  return { EVERY, REST, LIMIT, DEFAULTS, MORE, SOON, lines, settings, extraOf, clean, dayKey, settle, count, left, due, soon, told, startRest, endRest, relength, endDay, stopped, more, restLeft, gate, allLines: () => Object.values(lines) };
 });
