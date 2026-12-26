@@ -7,6 +7,7 @@
 const fs = require("fs");
 const path = require("path");
 const { JSDOM } = require(process.env.JSDOM_PATH || "/tmp/jsd/node_modules/jsdom");
+const answerGate = require("./parent-gate.cjs");
 const repo = path.join(__dirname, "..");
 const html = fs.readFileSync(path.join(repo, "index.html"), "utf8");
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
@@ -728,6 +729,7 @@ else (async () => {
   parent.dataset.act = "parent";
   p.doc.getElementById("app").appendChild(parent);
   p.tap(parent);
+  answerGate(p.doc);
   p.click('[data-act="unit-cards"][data-id="math"]');
   check(p.all(".mt-mini").length === 78 && !p.q('[data-screen="math"] [data-act="mt-open"]'), "家長: 10 number cards and 68 idea cards, no 開始");
   for (const key of ["7", "long", "tall", "more", "nth", "next", "blocks", "gap", "turn", "pattern", "odd", "who", "view", "fill", "over", "fold", "grow", "weigh", "line", "sudo", "add", "addten", "sub", "subten"].concat(life.KEYS)) {

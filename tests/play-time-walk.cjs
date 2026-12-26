@@ -6,6 +6,7 @@
 const fs = require("fs");
 const path = require("path");
 const { JSDOM } = require(process.env.JSDOM_PATH || "/tmp/jsd/node_modules/jsdom");
+const answerGate = require("./parent-gate.cjs");
 const repo = path.join(__dirname, "..");
 const html = fs.readFileSync(path.join(repo, "index.html"), "utf8");
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]).map((src) => [src, fs.readFileSync(path.join(repo, src), "utf8")]);
@@ -71,11 +72,7 @@ function phone({ kids = [["k1", "安安", {}]], saved, at = START } = {}) {
     keep: () => Object.fromEntries(Array.from({ length: w.localStorage.length }, (_, i) => w.localStorage.key(i)).map((key) => [key, w.localStorage.getItem(key)])),
     played: (id = "k1") => { const day = new Date(p.now + 8 * 3600000).toISOString().slice(0, 10); const t = p.get("pause", id); return ((p.get("rewards", id).playTime || {})[day] || 0) + (t.day === day ? t.sec : 0); },
     shot: (name) => { if (process.env.SHOTS) { fs.mkdirSync(process.env.SHOTS, { recursive: true }); fs.writeFileSync(path.join(process.env.SHOTS, `${name}.html`), doc.body.innerHTML); } },
-    gate: (right = true) => {
-      p.click('[data-act="brk-gate"]');
-      const [a, b] = p.q(".gate-sum").textContent.match(/\d+/g).map(Number);
-      String(right ? a * b : (a * b === 40 ? 41 : 40)).split("").forEach((n) => p.click(`[data-act="gate-key"][data-id="${n}"]`));
-    },
+    gate: (right = true, from = '[data-act="brk-gate"]') => { p.click(from); answerGate(doc, right); },
   });
   return p;
 }
@@ -172,8 +169,7 @@ const parts = {
     let p = await ready(phone());
     p.pass(1500);
     check(p.played() > 1485 && p.played() <= 1500, `counted ${p.played()} s of 1500 on the home page`);
-    p.doc.querySelector(".gear").dispatchEvent(new p.w.MouseEvent("click", { bubbles: true }));
-    p.click('.overlay [data-act="parent"]');
+    p.gate(true, ".gear");
     p.pass(200);
     check(p.played() > 1485 && p.played() <= 1500 && p.screen() === "parent", "家長角落 does not count");
     p.click('[data-act="home"]');
@@ -232,6 +228,107 @@ const parts = {
     check(p.screen() === "home" && !p.q(".brk-soon"), "ten minutes in the background are a rest too");
   },
 
+  // Every way into 家長角落 asks the multiplication (TY, 2026-12-26: 「要，先答乘法」), once.
+  async door() {
+    const p = await ready(phone({ kids: [["k1", "安安", { parentTab: "report" }]] }));
+    const asked = () => Boolean(p.q(".gate-sum"));
+    const inside = () => p.screen() === "parent" && !asked();
+    p.click(".gear");
+    check(asked() && p.screen() === "home" && !p.q('[data-act="day-limit"]') && !p.q('.overlay [data-act="parent"]'), "⚙️ on the home page: the question, over the page");
+    p.shot("door");
+    const before = p.played();
+    p.pass(20);
+    check(p.played() === before, "the time does not count while it is asked");
+    p.click('[data-act="gate-close"]');
+    check(p.screen() === "home" && !asked(), "返回: the home page again");
+    p.gate(false, ".gear");
+    check(p.screen() === "home" && !asked(), "a wrong answer: the home page again");
+    // Press and hold, the way in there was before.
+    p.q(".gear").dispatchEvent(new p.w.MouseEvent("pointerdown", { bubbles: true }));
+    await sleep(750);
+    check(asked() && p.screen() === "home", "holding ⚙️ asks as well");
+    const sum = p.q(".gate-sum").textContent;
+    p.doc.dispatchEvent(new p.w.MouseEvent("pointerup", { bubbles: true }));
+    check(p.q(".gate-sum").textContent === sum, "and letting go changes nothing");
+    answerGate(p.doc);
+    check(inside() && p.get("meta").parentTab === "report" && p.q('.seg-btn.on').dataset.id === "report", "the right answer opens it, where it was left");
+
+    // Inside, it is not asked again.
+    p.click('[data-act="unit-cards"][data-id="math"]');
+    p.click('.cards-back');
+    check(inside(), "back from a unit's cards: not asked again");
+    p.click('[data-act="parent-tab"][data-id="settings"]');
+    p.click('[data-act="listen-level"][data-id="1"]');
+    check(inside() && p.get("meta").listenLevel === 1, "a setting changes without another question");
+    p.click('[data-act="add-profile"]');
+    p.click('.view [data-act="parent"]');
+    check(inside(), "back from a new child: not asked again");
+    p.click('[data-act="rechoose-pet"]');
+    p.click(".gear-hold");
+    check(inside(), "back from choosing the friend: not asked again");
+    p.away(2);
+    check(inside(), "two minutes in another app: still open");
+    p.away(6);
+    check(p.screen() === "home" && !asked(), "six minutes away: the home page");
+    p.click(".gear");
+    check(asked(), "and then it is asked again");
+    answerGate(p.doc);
+    p.click('[data-act="home"]');
+    p.click(".gear");
+    check(asked(), "after the home page it is asked again");
+    p.click('[data-act="gate-close"]');
+
+    // A parent opens the cards and hands the phone over: once the child has played, 回家長 asks.
+    p.gate(true, ".gear");
+    p.click('[data-act="parent-tab"][data-id="report"]');
+    p.click('[data-act="unit-cards"][data-id="zhuyin"]');
+    check(p.screen() === "zhuyin", "the cards of 認識注音");
+    p.click('[data-act="home"]');
+    p.click(".home-zy");
+    await until(() => p.screen() === "zhuyin-play");
+    const shown = p.q("[data-screen]").textContent;
+    p.click(".gear-hold");
+    check(asked() && p.screen() === "zhuyin-play", "家長 in the middle of a question asks");
+    p.shot("door-zy");
+    p.click('[data-act="gate-close"]');
+    check(p.screen() === "zhuyin-play" && p.q("[data-screen]").textContent === shown, "返回: the same question");
+    await until(() => p.q('[data-act="zy-next"]'));
+    p.gate(true, ".gear-hold");
+    check(inside(), "the right answer opens it from a question");
+    p.click('[data-act="home"]');
+    check(p.screen() === "home", "and home from there");
+
+    // The strip that says the voice did not play is a way in too, on every page a child sees.
+    for (const route of ["home", "shop", "nest", "stories"]) {
+      if (route !== "home") { if (!p.q(`[data-act="${route}"]`)) continue; p.click(`[data-act="${route}"]`); }
+      const strip = p.doc.createElement("button");
+      strip.dataset.act = "parent";
+      p.doc.getElementById("app").appendChild(strip);
+      p.tap(strip);
+      check(asked() && p.screen() !== "parent", `the strip on ${route} asks`);
+      p.click('[data-act="gate-close"]');
+      if (p.q('[data-act="home"]')) p.click('[data-act="home"]');
+    }
+
+    // Opened again: asked again. From the rest: once.
+    p.gate(true, ".gear");
+    const p2 = await ready(phone({ saved: p.keep(), at: p.now + 1000 }));
+    p2.click(".gear");
+    check(p2.screen() === "home" && Boolean(p2.q(".gate-sum")), "a refresh in 家長角落: home, and asked again");
+    p2.click('[data-act="gate-close"]');
+    p2.pass(1790);
+    await until(() => p2.q(".brk-soon"));
+    await until(() => !p2.q(".brk-soon"));
+    p2.pass(140);
+    check(p2.screen() === "rest", "the rest");
+    p2.gate();
+    check(p2.screen() === "parent", "from the rest, one question");
+    p2.click('[data-act="parent-tab"][data-id="report"]');
+    p2.click('[data-act="unit-cards"][data-id="english"]');
+    p2.click(".cards-back");
+    check(p2.screen() === "parent" && !p2.q(".gate-sum"), "and no second one inside");
+  },
+
   // 10 minutes of play, and a phone that still has the 15 of the first version.
   async short() {
     const p = await ready(phone({ kids: [["k1", "安安", { restEvery: 15 }]] }));
@@ -254,8 +351,7 @@ const parts = {
     p.pass(100);
     p.click('[data-act="use-profile"][data-id="k1"]');
     check(p.played() === 0, "choosing does not count");
-    p.doc.querySelector(".gear").dispatchEvent(new p.w.MouseEvent("click", { bubbles: true }));
-    p.click('.overlay [data-act="parent"]');
+    p.gate(true, ".gear");
     p.click('[data-act="parent-tab"][data-id="settings"]');
     p.shot("parent");
     p.click('[data-act="day-limit"][data-id="20"]');

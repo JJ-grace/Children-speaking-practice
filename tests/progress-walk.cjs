@@ -6,6 +6,7 @@
 const fs = require("fs");
 const path = require("path");
 const { JSDOM } = require(process.env.JSDOM_PATH || "/tmp/jsd/node_modules/jsdom");
+const answerGate = require("./parent-gate.cjs");
 const repo = process.argv[2] || path.join(__dirname, "..");
 const html = fs.readFileSync(path.join(repo, "index.html"), "utf8");
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
@@ -118,6 +119,7 @@ function boot(saved) {
   btn.dataset.act = "parent";
   p.doc.getElementById("app").appendChild(btn);
   btn.dispatchEvent(new p.w.MouseEvent("click", { bubbles: true }));
+  answerGate(p.doc);
   await sleep(50);
   const card = p.q("[data-learn-progress]");
   const text = card ? card.textContent.replace(/\s+/g, " ") : "";

@@ -6,6 +6,7 @@
 const fs = require("fs");
 const path = require("path");
 const { JSDOM } = require(process.env.JSDOM_PATH || "/tmp/jsd/node_modules/jsdom");
+const answerGate = require("./parent-gate.cjs");
 const repo = path.join(__dirname, "..");
 const html = fs.readFileSync(path.join(repo, "index.html"), "utf8");
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
@@ -223,6 +224,7 @@ async function playRound(p, right, stopAt, waits = {}) {
   parent.dataset.act = "parent";
   p.doc.getElementById("app").appendChild(parent);
   p.tap(parent);
+  answerGate(p.doc);
   const card = p.q("[data-learn-progress]").textContent.replace(/\s+/g, " ");
   check(card.includes(`小小探險家 看過 ${explore.KEYS.length} / ${explore.KEYS.length} 題・答對過`), "家長 shows how many were seen and guessed right");
   shot(p, "parent");

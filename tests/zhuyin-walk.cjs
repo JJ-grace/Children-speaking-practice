@@ -5,6 +5,7 @@
 const fs = require("fs");
 const path = require("path");
 const { JSDOM } = require(process.env.JSDOM_PATH || "/tmp/jsd/node_modules/jsdom");
+const answerGate = require("./parent-gate.cjs");
 const repo = process.argv[2] || path.join(__dirname, "..");
 const html = fs.readFileSync(path.join(repo, "index.html"), "utf8");
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
@@ -60,12 +61,13 @@ const stepType = () => (q('[data-screen="zhuyin-play"]') || {}).dataset?.step;
 const phase = () => (q('[data-screen="zhuyin-play"]') || {}).dataset?.phase;
 const bigSym = () => (q(".zy-big") || {}).textContent;
 
-// The cards of a unit: 家長 → 孩子的表現 → 看全部字卡 (the 家長 button itself is held, so tap a stand-in).
+// The cards of a unit: 家長 → 孩子的表現 → 看全部字卡 (tap a stand-in for the 家長 button).
 const openCards = (unit) => {
   const button = doc.createElement("button");
   button.dataset.act = "parent";
   doc.getElementById("app").appendChild(button);
   button.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  check(answerGate(doc), "家長 asks the multiplication first");
   check(doc.querySelectorAll('.unit-cards [data-act="unit-cards"]').length === 5, "家長 has the cards of all five units");
   click(`[data-act="unit-cards"][data-id="${unit}"]`);
 };

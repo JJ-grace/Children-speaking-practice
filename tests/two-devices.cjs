@@ -3,6 +3,7 @@
 const fs = require("fs");
 const path = require("path");
 const { JSDOM } = require(process.env.JSDOM_PATH || "/tmp/jsd/node_modules/jsdom");
+const answerGate = require("./parent-gate.cjs");
 const repo = process.argv[2] || path.join(__dirname, "..");
 const html = fs.readFileSync(path.join(repo, "index.html"), "utf8");
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
@@ -52,6 +53,7 @@ function click(d, sel) {
 function act(d, a, extra) {
   d.doc.getElementById("app").insertAdjacentHTML("beforeend", `<button data-act="${a}" ${extra || ""} id="h-${a}"></button>`);
   click(d, `#h-${a}`);
+  if (a === "parent") answerGate(d.doc);
 }
 function check(ok, msg) { console.log(`${ok ? "PASS" : "FAIL"} ${msg}`); if (!ok) process.exitCode = 1; }
 

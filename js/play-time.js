@@ -158,7 +158,7 @@
     return { part: state.len ? Math.min(1, ms / (state.len * MIN)) : 0, minutes: Math.ceil(ms / MIN) };
   }
 
-  // A question only a grown-up can do, in front of 家長角落 while the child has to stop.
+  // A question only a grown-up can do, in front of 家長角落.
   function gate(rng) {
     const roll = rng || Math.random;
     const one = () => 6 + Math.min(3, Math.floor(roll() * 4));
