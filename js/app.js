@@ -4455,6 +4455,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     }
     mtLight(mt, mathShow.lights(step));
     const ask = mtAsked(mt);
+    mtSaid(mt, step, ask); // what was lit when it was cut off goes out
     speech.speakSeq(mathApi.stepPrompt(step), (part) => mtSaid(mt, step, ask, part)).then(() => { mtSaid(mt, step, ask); mtRow(mt, step, ask); });
   }
 
