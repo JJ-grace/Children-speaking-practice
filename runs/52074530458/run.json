@@ -1,0 +1,35 @@
+{
+  "model": "gemini-nano-banana-3",
+  "list": "trial-1",
+  "fix": "",
+  "report": [
+    {
+      "name": "bun",
+      "word": "包子",
+      "usage": {
+        "promptTokenCount": 2465,
+        "candidatesTokenCount": 1120,
+        "totalTokenCount": 6028,
+        "promptTokensDetails": [
+          {
+            "modality": "IMAGE",
+            "tokenCount": 2240
+          },
+          {
+            "modality": "TEXT",
+            "tokenCount": 225
+          }
+        ],
+        "candidatesTokensDetails": [
+          {
+            "modality": "IMAGE",
+            "tokenCount": 1120
+          }
+        ],
+        "thoughtsTokenCount": 2443,
+        "serviceTier": "standard"
+      },
+      "ok": true
+    }
+  ]
+}
