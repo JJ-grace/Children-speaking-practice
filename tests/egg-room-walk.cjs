@@ -32,7 +32,7 @@ async function open(rewards) {
   return p;
 }
 const home = async (p) => { p.click('[data-act="home"], .home-back'); await until(() => p.screen() === "home"); };
-const toHatch = async (p) => { p.click('[data-act="room-map"]'); p.click('[data-act="map-go"][data-id="hatch"]'); p.fresh(); p.click('.pet-stage[data-act="hatch"]'); await until(() => p.screen() === "hatch"); };
+const toHatch = async (p) => { p.click('[data-act="room-map"]'); p.fresh(); p.click('[data-act="map-go"][data-id="hatch"]'); await until(() => p.screen() === "hatch"); };
 
 (async () => {
   // A free room: as before.
@@ -116,7 +116,7 @@ const toHatch = async (p) => { p.click('[data-act="room-map"]'); p.click('[data-
   // A phone from before 城堡 (TY, 2026-12-27: 加一個房間): eight rooms, eight babies.
   p = await open(family(8, eggs.BABY_ROOMS.slice(0, 8), 2000));
   p.eggTab();
-  check(!!p.q(".need-room .room-castle .castle-floor") && /80/.test(p.q(".need-room .lock-price").textContent), "eight rooms full: 城堡 is the next one, 80");
+  check(!!p.q(".need-room .room-castle .place-bg") && /80/.test(p.q(".need-room .lock-price").textContent), "eight rooms full: 城堡 is the next one, 80");
   p.click('[data-act="buy-egg"]');
   p.shot("12-castle-shut");
   p.click('[data-act="open-room"]');
@@ -137,9 +137,11 @@ const toHatch = async (p) => { p.click('[data-act="room-map"]'); p.click('[data-
   p.shot("14-move");
   p.click('[data-act="move-close"]');
   await home(p);
-  for (let i = 0; i < 12 && p.q(".room-arrow.next"); i += 1) p.click(".room-arrow.next");
-  check(!!p.q(".pet-stage.room-castle .baby-wrap") && !p.q(".room-arrow.next"), "› ends at 城堡, where the baby stands");
+  check(!!p.q(".home-pic.room-castle .stand"), "the one that just hatched is the one on the home page, in its castle");
+  p.click(".home-pic");
+  check(p.screen() === "place" && !!p.q(".place-room.room-castle .place-friend") && p.all(".place-room .piece").length === 4, "a tap: the castle fills the screen, with everything in it");
   p.shot("15-castle-home");
+  await home(p);
   p.click('[data-act="collection"]');
   check(p.all(".album-cell").length === 10 && !p.q(".album-cell.missing"), "all ten friends are in the 寵物圖鑑");
 
