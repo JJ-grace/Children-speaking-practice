@@ -8,9 +8,9 @@ const data = require("../js/data.js");
 test("every animal has art and a default name clip", () => {
   assert.ok(pets.pets.length >= 6);
   pets.pets.forEach((pet) => {
-    const html = mascot.petHtml(pet.id, "happy", "hat");
+    const html = mascot.petHtml(pet.id, "happy", { head: "w-crown", back: "w-cape" });
     assert.match(html, new RegExp(`img/pets/${pet.id}-happy\\.webp`));
-    assert.match(html, /pet-hat/);
+    assert.match(html, /wear-behind[\s\S]*<img[\s\S]*wear-front/, "the cape lies behind the pet and the crown in front");
     assert.equal(mascot.artMood("cheer"), "happy");
     assert.equal(mascot.artMood("eat"), "eat");
     assert.equal(mascot.artMood("rest"), "sleepy");
