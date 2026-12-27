@@ -43,10 +43,10 @@ on:
         description: 哪一個 Gemini（都有免費額度）
         type: choice
         options:
+          - gemini-3.8-flash
           - gemini-helium
           - gemini-4-hydrogen
-          - gemini-3.8-flash
-        default: gemini-helium
+        default: gemini-3.8-flash
 
 permissions: {}
 
