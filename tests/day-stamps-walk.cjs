@@ -110,8 +110,8 @@ const parts = {
     check(p.get("rewards").granted[`daygift|${DAY}`], "what is inside is saved before it opens");
     check(await until(() => p.q(".ds-night") && p.screen() === "home"), "it opens at home");
     p.shot("gift-open");
-    await until(() => p.spoken.some((line) => /你拿到/.test(line)));
-    check(p.spoken.some((line) => /你拿到/.test(line)), "and is named");
+    await until(() => p.spoken.some((line) => /你拿到|送你十個金幣/.test(line)));
+    check(p.spoken.some((line) => /你拿到|送你十個金幣/.test(line)), "and is named");
     p.click('[data-act="stamp-gift-ok"]');
     check(!p.q(".ds-night") && p.q(".ds-pill") && !p.q('[data-act="stamp-gift"]'), "✓: the card again, no second gift");
     p.shot("home-3");
@@ -126,16 +126,16 @@ const parts = {
   },
 
   async gift() {
-    // Not opened yet: it waits at home. A sticker on one day, a thing for the home on the next.
+    // Not opened yet: it waits at home. Coins on one day, a thing for the home on the next.
     const day1 = new Date(START + 32 * 3600000).toISOString().slice(0, 10);
-    for (const [day, at, kind] of [[DAY, START, "sticker"], [day1, START + 86400000, "thing"]]) {
+    for (const [day, at, kind] of [[DAY, START, "coins"], [day1, START + 86400000, "thing"]]) {
       const p = await ready(phone(Object.assign(withRewards(flags(stamps.wanted({}, day), day)), { at })));
       check(Boolean(p.q(".ds-home-gift")) && !p.q(".ds-pill"), `${day}: the gift waits at home`);
       p.shot(`home-gift-${kind}`);
       p.click('[data-act="stamp-gift"]');
       await until(() => p.q(".ds-night"));
       const got = p.get("rewards");
-      check(kind === "thing" ? got.furniture.length === 1 : got.stickers.length === 1, `${day}: a ${kind}`);
+      check(kind === "thing" ? got.furniture.length === 1 : got.coins === 10 && !!p.q(".ds-coins"), `${day}: a ${kind}`);
       p.shot(`gift-${kind}`);
       p.pass(40);
       check(Boolean(p.q(".ds-night")), "it stays until ✓");

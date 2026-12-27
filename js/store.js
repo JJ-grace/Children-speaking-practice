@@ -101,7 +101,8 @@
         stickerPages: [],
         granted: {},
         levelCelebrated: 1,
-        outfit: "",
+        outfit: "", // before js/wear.js; an older version still writes it
+        wear: {},
         ownedOutfits: [],
         stamps: [],
         streak: 0,
@@ -166,7 +167,8 @@
       return {
         xp: Number(raw.xp) || 0,
         stickers: Array.isArray(raw.stickers) ? raw.stickers : [],
-        // 貼紙本 (2026-12-22): stickers earned before it was there count as already stuck.
+        // The sticker book is gone (2026-12-28). These five are only kept, so that a phone of the family
+        // with an older version still finds its book as it was.
         stuck: Array.isArray(raw.stuck) ? raw.stuck : (Array.isArray(raw.stickers) ? raw.stickers.slice() : []),
         shiny: Array.isArray(raw.shiny) ? raw.shiny.filter((id) => typeof id === "string") : [],
         shinyStuck: Array.isArray(raw.shinyStuck) ? raw.shinyStuck.filter((id) => typeof id === "string") : [],
@@ -174,6 +176,7 @@
         granted: raw.granted && typeof raw.granted === "object" ? raw.granted : {},
         levelCelebrated: Number(raw.levelCelebrated) || 1,
         outfit: typeof raw.outfit === "string" ? raw.outfit : base.outfit,
+        wear: plainMap(raw.wear), // what each pet has on, by pet and place (js/wear.js)
         ownedOutfits: Array.isArray(raw.ownedOutfits) ? raw.ownedOutfits : [],
         stamps: Array.isArray(raw.stamps) ? raw.stamps : [],
         streak: Number(raw.streak) || 0,

@@ -1,0 +1,72 @@
+// 打扮 (TY, 2026-12-28) in a simulated phone: the clothes go on the pet at once, one thing in a place, each
+// pet its own; what came before turns into new things; the 扭蛋機 and the treasure box give the new clothes.
+// Needs jsdom: npm install --prefix /tmp/jsd jsdom@24 (or set JSDOM_PATH). Run: node tests/wear-walk.cjs
+const { phone, ready, check, until, sleep } = require("./phone.cjs");
+const wear = require("../js/wear.js");
+
+async function open(rewards) {
+  const p = phone({ saved: {
+    "bobo.profiles.v1": JSON.stringify({ activeId: "k1", profiles: [{ id: "k1", name: "小明", avatar: "🍊", color: "#F4A261" }] }),
+    "bobo.meta.v1.k1": JSON.stringify({ helloSeen: true, petChosen: true, petId: "rabbit", gamesKnown: [] }),
+    "bobo.rewards.v1.k1": JSON.stringify(rewards),
+  } });
+  await ready(p);
+  p.dress = () => { p.click('[data-act="collection"]'); p.click('[data-act="coll-tab"][data-id="dress"]'); };
+  p.wear = (id) => p.click(`[data-act="wear"][data-id="${id}"]`);
+  p.on = () => p.all(".dress-thing.on").map((el) => el.dataset.id).join();
+  p.pet = () => p.q(".dress-pet .pet-art");
+  return p;
+}
+
+(async () => {
+  // A child who had things before, with two more pets.
+  let p = await open({ coins: 60, coinsEarned: 60, ownedOutfits: ["scarf", "hat", "bow", "cape"], capsules: ["cap-cloud", "room-sunny"], outfit: "cap-cloud", decor: "room-sunny",
+    rooms: ["yard", "beach"], eggs: ["egg-1", "egg-2"], hatched: ["egg-1:dog", "egg-2:penguin"], petHome: { "egg-1": "yard", "egg-2": "beach" } });
+  check(p.q(".pet-stage .wear-front") && !p.q(".pet-hat") && !/room-room-/.test(p.q(".pet-stage").className), "at home the pet wears the new thing for its old hat; the old wall colour is gone");
+  p.dress();
+  check(p.all(".dress-thing").length === 16 && p.all('.dress-thing[data-act="wear"]').length === 6 && p.on() === "w-knit", `six new things for six old ones, one of them on (${p.on()})`);
+  check(p.all(".dress-thing").every((el) => el.getAttribute("aria-label") && el.querySelector("svg")), "every thing is a drawing with a name for the screen reader");
+  p.spoken.length = 0;
+  p.wear("w-crown"); p.wear("w-scarf"); p.wear("w-cape");
+  check(p.on() === "w-crown,w-scarf,w-cape" && p.pet().dataset.mood === "jump" && p.pet().querySelector(".wear-behind"), "crown instead of the hat, with scarf and cape; the pet jumps");
+  check(await until(() => p.spoken.includes("星星披風")), "it says what went on");
+  p.wear("w-scarf");
+  check(p.on() === "w-crown,w-cape", "a second tap takes the scarf off");
+  check(await until(() => p.pet().dataset.mood === "happy"), "the pet stands still again");
+  p.click('[data-act="dress-pet"][data-id="1"]');
+  check(p.pet().dataset.pet === "dog" && p.on() === "", "the arrow brings the next pet, with nothing on yet");
+  p.wear("w-bow");
+  p.click('[data-act="dress-pet"][data-id="-1"]');
+  check(p.pet().dataset.pet === "rabbit" && p.on() === "w-crown,w-cape", "and back: each pet keeps its own");
+  p.click('.dress-thing.shut[data-id="treasure"]');
+  check(p.screen() === "collection", "a thing of the treasure box stays on the page");
+  p.click('.dress-thing.shut[data-id="capsule"]');
+  check(p.screen() === "gacha" && p.get("rewards").coins === 60, "a thing of the 扭蛋機 opens the machine and costs nothing");
+
+  // The machine: the first thing in it, then the same again.
+  p.w.Math.random = () => 0;
+  p.spoken.length = 0;
+  p.click('[data-act="spin"]');
+  check(await until(() => p.q(".capsule .wear-thumb")) && p.get("rewards").capsules.includes("w-fire") && p.get("rewards").coins === 40, "20 coins, the fire hat, drawn");
+  check(await until(() => p.spoken.includes("你拿到消防帽了！")), "and said");
+  await sleep(30);
+  p.click('[data-act="spin"]');
+  check(await until(() => p.get("rewards").coins === 28), "the same again gives 8 back");
+  p.click('[data-act="collection"]');
+  check(p.q('.dress-thing[data-act="wear"][data-id="w-fire"]'), "收藏 opens on the clothes, with the hat in it");
+
+  // Opened again: everything as it was left.
+  const again = p.keep();
+  p = phone({ saved: again });
+  await ready(p);
+  const box = p.get("rewards");
+  check(JSON.stringify(wear.on(box, "")) === JSON.stringify({ head: "w-crown", back: "w-cape" }) && wear.on(box, "egg-1").neck === "w-bow", "after closing the app the clothes are still on");
+  p.click('[data-act="room-map"]');
+  check(p.all('[data-pet="dog"] .wear-front').length && p.all('[data-pet="rabbit"] .wear-behind').length, "and on the pets in 全部的家");
+
+  // A new child has nothing, and one pet: no arrows.
+  p = await open({});
+  p.dress();
+  check(p.all(".dress-thing.shut").length === 16 && !p.q('[data-act="dress-pet"]') && !p.q(".dress-pet svg"), "a new child: sixteen grey shapes, no arrows");
+  process.exit(process.exitCode || 0);
+})();

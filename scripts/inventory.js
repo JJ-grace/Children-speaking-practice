@@ -35,7 +35,6 @@ data.words.forEach((word) => {
 Object.values(patterns.cues).forEach((cue) => add(cue.child));
 
 [
-  "你好棒，波波升級了！",
   "你好棒，完成一個小任務了。",
   "這一組玩完了。",
   "再看一看。",
@@ -107,7 +106,6 @@ Object.values(patterns.cues).forEach((cue) => add(cue.child));
   "。我們再聽一次：",
   "你很勇敢喔，我們再聽一次：",
   "哇，有新衣服，我好開心！",
-  "哇，你拿到新貼紙了！",
   "看圖片，說給我聽。一共四題。",
   "肚子",
   "豹子",
@@ -119,8 +117,8 @@ Object.values(pets.lines).forEach((text) => add(text));
 eggs.allLines().forEach((text) => add(text));
 require("../js/gifts.js").allLines().forEach((text) => add(text));
 require("../js/day-stamps.js").allLines().forEach((text) => add(text));
-require("../js/sticker-book.js").allLines().forEach((text) => add(text));
 capsule.items.forEach((item) => add(`你拿到${item.name}了！`));
+require("../js/wear.js").allLines().forEach((text) => add(text));
 pets.foods.forEach((food) => add(food.text));
 data.gameWords.forEach((word) => add(word.text));
 
