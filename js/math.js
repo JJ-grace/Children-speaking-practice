@@ -415,7 +415,9 @@
       // New ones: the first kinds, then a harder one, one of js/math-wide.js, js/math-start.js, js/math-life.js and js/math-space.js by turns.
       const unmet = kinds.filter((key) => !met.has(key));
       const turns = (sort) => unmet.filter((key) => !isSum(key) && sortOf(key) === sort);
-      const sorts = ["wide", "start", "hard", "life", "space"].map(turns);
+      // The sort of which least was met yet goes first, so that none waits until another one is through.
+      const done = (sort) => { const all = kinds.filter((key) => !isSum(key) && sortOf(key) === sort); return all.filter((key) => met.has(key)).length / all.length; };
+      const sorts = ["wide", "start", "hard", "life", "space"].sort((a, b) => done(a) - done(b)).map(turns);
       const later = sorts.flat().map((_, i) => sorts.map((sort) => sort[i])).flat().filter(Boolean);
       const news = unmet.filter((key) => !later.includes(key)).concat(later).slice(0, budget - (oldNumbers ? 0 : 1));
       // The sums of the round, once 加法 was met.
