@@ -50,3 +50,9 @@ test("every place and the 孵蛋房間 has a wide and a tall painting, small eno
   assert.equal(places.motion("snow"), places.motion("snow"), "the snow does not jump when the page is drawn again");
   for (const [, img] of src.matchAll(/src="(img\/places\/[^"$]+)"/g)) assert.ok(fs.existsSync(file(img)), img);
 });
+
+test("a place that fills the screen stays when another phone of the family goes somewhere else", () => {
+  const here = src.slice(src.indexOf("  function here() {"), src.indexOf("  function goPlace("));
+  assert.match(here, /if \(S\.route === "place" && placeOpen\(S\.at\)\) return S\.at;/);
+  assert.match(src, /S\.at = id;\s*S\.route = "place";/);
+});

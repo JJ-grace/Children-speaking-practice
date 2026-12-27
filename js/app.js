@@ -7367,8 +7367,10 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     return room ? room.name : "";
   }
 
-  // The place the child is in: on the home page the one in the picture, else the one last visited.
+  // The place the child is in: on the home page the one in the picture, else the one last visited. While a
+  // place fills the screen it stays, also when another phone of the family goes somewhere else.
   function here() {
+    if (S.route === "place" && placeOpen(S.at)) return S.at;
     const seat = S.route === "home" ? homeSeat() : null;
     return seat ? seat.where : capsuleApi.currentRoom(S.rewards);
   }
@@ -7399,6 +7401,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       S.rewards = Object.assign({}, S.rewards, { room: id });
       store.saveRewards(S.rewards);
     }
+    S.at = id;
     S.route = "place";
     render();
   }

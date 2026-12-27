@@ -2110,7 +2110,7 @@ body {
 
 /* The whole screen is the place. The painting is taller than any phone and stands on the bottom; everything
    is placed in .place-world, which keeps its shape, so things stand on the same ground on every phone. */
-.place-screen { position: fixed; z-index: 5; inset: 0; margin: 0 auto; width: min(100%, 75dvh); overflow: hidden; }
+.place-screen { position: fixed; z-index: 5; inset: 0; margin: 0 auto; width: 100%; width: min(100%, 75dvh); overflow: hidden; }
 .place-room { position: absolute; inset: 0; min-height: 0; padding: 0; border-radius: 0; display: block; }
 .place-world { position: absolute; left: 0; right: 0; bottom: 0; aspect-ratio: 402 / 680; }
 .place-screen .place-bg { inset: auto 0 0; height: auto; aspect-ratio: 402 / 880; }
@@ -3089,7 +3089,7 @@ body {
 .ds-gift.open { pointer-events: none; }
 .ds-gift.open .gift-art { animation: none; }
 .ds-gift.open .gift-lid { transform: translate(6px, -12px) rotate(28deg); transition: transform 0.25s cubic-bezier(0.2, 1.6, 0.4, 1); }
-.home-row .ds-home-gift { display: grid; place-items: center; }
+.home-row .ds-home-gift { display: grid; place-items: center; background: #fffdf8; }
 .home-row .ds-home-gift .gift-art { width: 58px; height: 58px; margin: -6px 0; }
 .home-row .ds-home-gift .gift-glow { inset: -30% 22%; }
 /* On the page of a finished round. */

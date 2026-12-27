@@ -21,7 +21,7 @@
 
   // What moves slowly in a place: [class, how many]. Only on the home page and on the whole screen.
   const MOVES = {
-    home: ["mote", 5], yard: ["mote", 5], beach: ["", 0], forest: ["mote", 7], snow: ["flake", 12], sea: ["bubble", 7],
+    home: ["mote", 5], yard: ["mote", 5], beach: ["", 0], forest: ["mote", 7], snow: ["flake", 8], sea: ["bubble", 7],
     space: ["twinkle", 8], candy: ["mote", 6], fair: ["mote", 6], castle: ["mote", 6], hatch: ["mote", 5],
   };
 
