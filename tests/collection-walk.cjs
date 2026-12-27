@@ -33,7 +33,7 @@ w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder;
 w.console.error = (...a) => console.log("[page error]", ...a);
 w.localStorage.setItem("bobo.profiles.v1", JSON.stringify({ activeId: kid, profiles: [{ id: kid, name: "小明", avatar: "🍊", color: "#F4A261" }] }));
 w.localStorage.setItem(`bobo.meta.v1.${kid}`, JSON.stringify({ helloSeen: true, petChosen: true, petId: "cat" }));
-w.localStorage.setItem(`bobo.rewards.v1.${kid}`, JSON.stringify({ coins: 0, coinsEarned: 0, xp: 300, stickers: ["apple", "cat"], stuck: ["apple"], capsules: ["st-bao", "cap-beret"], ownedOutfits: ["scarf", "hat", "bow", "cape"] }));
+w.localStorage.setItem(`bobo.rewards.v1.${kid}`, JSON.stringify({ coins: 0, coinsEarned: 0, xp: 300, stickers: ["apple", "cat"], stuck: ["apple"], capsules: ["st-bao", "cap-beret"], ownedOutfits: ["scarf", "hat", "bow", "cape", "w-straw", "w-round", "w-bell"] }));
 for (const src of scripts) w.eval(fs.readFileSync(path.join(repo, src), "utf8"));
 const origOnMissing = w.BOBO.speech.onMissingClip;
 w.BOBO.speech.onMissingClip = (fn) => origOnMissing((chunks) => { missing.push(...chunks); if (fn) fn(chunks); });

@@ -7960,6 +7960,11 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     chime("try");
   }
 
+  function collLine(tab) {
+    if (tab === "dress") return petsApi.lines.collDress;
+    return eggsApi.hatchOpen(S.rewards) ? eggsApi.lines.album : petsApi.lines.collPets;
+  }
+
   function openCollection(tab) {
     S.route = "collection";
     if (COLL_TABS.includes(tab)) S.collTab = tab;
