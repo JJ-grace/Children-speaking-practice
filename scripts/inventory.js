@@ -35,7 +35,6 @@ data.words.forEach((word) => {
 Object.values(patterns.cues).forEach((cue) => add(cue.child));
 
 [
-  "你好棒，波波升級了！",
   "你好棒，完成一個小任務了。",
   "這一組玩完了。",
   "再看一看。",

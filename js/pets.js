@@ -30,7 +30,6 @@
     helloGeneric: "我是你的好朋友。我們來玩！",
     dayDone: "今天的練習做完了，想再玩就按說話練習！",
     extraDone: "你又練完一輪了，好認真喔！",
-    levelUp: "你好棒，升級了！",
     taskDone: "你好棒，完成一個小任務了。",
     collPets: "這是寵物圖鑑。",
     collDress: "這裡有帽子、衣服和布置。按一下，就可以換。",

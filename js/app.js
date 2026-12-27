@@ -101,20 +101,6 @@
     }[ch]));
   }
 
-  function levelFor(xp) {
-    let current = data.levels[0];
-    data.levels.forEach((level) => {
-      if (xp >= level.xp) current = level;
-    });
-    return current;
-  }
-
-  function unlockedStoryIds(xp) {
-    const fromLevels = data.levels.filter((level) => level.storyId && xp >= level.xp).map((level) => level.storyId);
-    const extra = data.stories.filter((story) => story.unlockXp && xp >= story.unlockXp).map((story) => story.id);
-    return Array.from(new Set(fromLevels.concat(extra)));
-  }
-
   const petsApi = window.BOBO.pets;
   const historyApi = window.BOBO.history;
   const flowApi = window.BOBO.flow;
@@ -460,7 +446,6 @@
       "我是波波。我們來玩！": petsApi.lines.helloGeneric,
       "今天的練習做完了，想再玩就按說話練習！": petsApi.lines.dayDone,
       "你又練完一輪了，好認真喔！": petsApi.lines.extraDone,
-      "你好棒，波波升級了！": petsApi.lines.levelUp,
       "波波告訴你，是這個。": petsApi.lines.tell,
       "波波還沒聽到，再按一次說給我聽！": petsApi.lines.noHear,
       "波波現在聽不到麥克風。請爸爸媽媽幫忙聽一聽。": petsApi.lines.noMic,
@@ -579,11 +564,13 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     S.rewards.ownedOutfits.push(id);
   }
 
+  // Clothes that come by themselves after enough practice. The level names a child used to see
+  // (小不點, 會打招呼…) are gone (TY, 2026-12-28: 「搞不懂可以幹嘛 小朋友也看不懂」).
   function unlockGrownOutfits() {
-    const level = levelFor(S.rewards.xp).level;
-    if (level >= 3) ownOutfit("bow");
-    if (level >= 4) ownOutfit("hat");
-    if (level >= 5 || S.rewards.streak >= 3) ownOutfit("cape");
+    const xp = S.rewards.xp;
+    if (xp >= 60) ownOutfit("bow");
+    if (xp >= 130) ownOutfit("hat");
+    if (xp >= 210 || S.rewards.streak >= 3) ownOutfit("cape");
     store.saveRewards(S.rewards);
   }
 
@@ -712,7 +699,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       saved: false,
       misses: 0,
       recognitionPath: null,
-      pendingLevel: null,
       freeOffset: 0,
     }, fields);
   }
@@ -727,15 +713,10 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function grant(key, amount) {
     const rewards = S.rewards;
     rewards.granted = rewards.granted || {};
-    if (rewards.granted[key]) return null;
+    if (rewards.granted[key]) return;
     rewards.granted[key] = true;
-    const before = levelFor(rewards.xp);
     rewards.xp += amount;
-    const after = levelFor(rewards.xp);
-    store.saveRewards(rewards);
-    if (after.level > before.level && S.session) S.session.pendingLevel = after;
     unlockGrownOutfits();
-    return after;
   }
 
   function markEffort(bonus) {
@@ -985,7 +966,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function renderHello() {
     return `
       <div data-screen="hello" class="view hello">
-        <div class="bobo-wrap float grow-${levelFor(S.rewards.xp).level}">${petArt("cheer", 1)}</div>
+        <div class="bobo-wrap float">${petArt("cheer", 1)}</div>
         <h1>嗨，我是你的好朋友</h1>
         <p class="lead">我們一起玩說話。</p>
         <button type="button" class="btn btn-primary" data-act="hello">${ico("👋", "一起玩")}</button>
@@ -1563,17 +1544,14 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   }
 
   function renderReward() {
-    const level = S.session.pendingLevel;
     const more = S.plan.tasks.some((task) => !task.done);
     return `
       <div data-screen="reward" class="view">
         <section class="hero">
-          <div class="bobo-wrap grow-${levelFor(S.rewards.xp).level}">${petArt("jump")}</div>
+          <div class="bobo-wrap">${petArt("jump")}</div>
           <h1>你好棒</h1>
           <p class="prompt">完成一個小任務了。</p>
           <p class="lead">我好開心。</p>
-          ${level ? `<p class="prompt">升級了！現在是${esc(level.name)}。</p>` : ""}
-          ${level && level.storyId ? `<p class="whisper">新故事打開了。今天的小任務做完就可以聽。</p>` : ""}
           ${stampRow()}
           <button type="button" class="btn btn-primary" data-act="continue-reward">${more ? "繼續下一個" : "今天先到這裡"}</button>
         </section>
@@ -1586,9 +1564,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     return `
       <div data-screen="round-end" class="view">
         <section class="hero">
-          <div class="bobo-wrap grow-${levelFor(S.rewards.xp).level}">${petArt("happy")}</div>
+          <div class="bobo-wrap">${petArt("happy")}</div>
           <h1>這一組玩完了</h1>
-          <p class="lead">${S.session.pendingLevel ? `升級了！現在是${esc(S.session.pendingLevel.name)}。` : "你很努力喔！"}</p>
+          <p class="lead">你很努力喔！</p>
           <button type="button" class="btn btn-primary" data-act="home">回首頁</button>
           ${more ? `<button type="button" class="btn btn-ghost" data-act="more-words">再玩幾個</button>` : ""}
         </section>
@@ -1599,11 +1577,10 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // TY, 2026-12-23: 「要固定為說話練習」「那頁也改」: this page's button and lines say 說話練習 too,
   // like the first home button; the round arrow still shows that it starts another round.
   function renderDayDone() {
-    const level = levelFor(S.rewards.xp);
     return `
       <div data-screen="day-done" class="view">
         <section class="hero">
-          <div class="bobo-wrap grow-${level.level}">${petArt(S.rewards.openedTreasure === S.plan.date ? "jump" : "happy")}</div>
+          <div class="bobo-wrap">${petArt(S.rewards.openedTreasure === S.plan.date ? "jump" : "happy")}</div>
           <h1>${(S.plan.round || 0) > 0 ? "這一輪也做完了" : "今天的練習做完了"}</h1>
           <p class="lead">${(S.plan.round || 0) > 0 ? "好認真喔！想再玩，就按說話練習。" : "想再玩，就按說話練習。"}</p>
           ${renderTreasure()}
@@ -1677,25 +1654,19 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     return `<button type="button" class="treasure" data-act="open-treasure" aria-label="打開今天的寶盒"><b>${icons.svg("capsule")}</b><span>打開今天的寶盒</span></button>`;
   }
 
+  // Every story is open from the start: a lock would need explaining.
   function renderStories() {
-    const openIds = new Set(unlockedStoryIds(S.rewards.xp));
     return `
       <div data-screen="stories" class="view">
         <h1>小故事</h1>
         <h2>聽故事</h2>
-        <p class="whisper">故事是玩完之後的獎勵。點開來就會念。</p>
-        ${data.stories.map((story) => {
-          const open = openIds.has(story.id);
-          return `
-            <button type="button" class="story-card ${open ? "" : "locked"}" data-act="open-story" data-id="${esc(story.id)}" ${open ? "" : "disabled"}>
-              <span class="area-emoji" aria-hidden="true">${story.emoji}</span>
-              <span>
-                <strong>${esc(story.title)}</strong>
-                <small>${open ? "可以聽" : esc(storyLockText(story.id))}</small>
-              </span>
-            </button>
-          `;
-        }).join("")}
+        <p class="whisper">點開來就會念。</p>
+        ${data.stories.map((story) => `
+          <button type="button" class="story-card" data-act="open-story" data-id="${esc(story.id)}">
+            <span class="area-emoji" aria-hidden="true">${story.emoji}</span>
+            <span><strong>${esc(story.title)}</strong></span>
+          </button>
+        `).join("")}
       </div>
     `;
   }
@@ -5279,12 +5250,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     speech.speakSeq([row.say, row.now, row.why].concat(exploreApi.soundOf(row) || []));
   }
 
-  function storyLockText(storyId) {
-    const level = data.levels.find((item) => item.storyId === storyId);
-    if (!level || level.level <= 2) return "完成一個小任務就會打開。";
-    return "再長大一點就會打開。";
-  }
-
   function renderStory() {
     const story = data.storiesById[S.storyId];
     if (!story) return renderStories();
@@ -5979,7 +5944,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         S.restAsk = false;
         render();
         if (round > 0 && round <= 2 && task.id === "say2") grantFood(`extra-${round}`);
-        const cheer = speech.speak(withStamp(sess.pendingLevel ? "你好棒，波波升級了！" : "你好棒，完成一個小任務了。"));
+        const cheer = speech.speak(withStamp("你好棒，完成一個小任務了。"));
         chime("task");
         carryOn(sess, "reward", cheer, REWARD_DELAY, continueAfterReward);
         return;
@@ -6638,7 +6603,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     }
     if (act === "open-story") {
       const id = el.dataset.id;
-      if (!unlockedStoryIds(S.rewards.xp).includes(id)) return;
+      if (!data.storiesById[id]) return;
       S.storyId = id;
       S.storyPage = 0;
       S.route = "story";
@@ -6724,7 +6689,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     }
     sayTaskDone();
     render();
-    const cheer = speech.speak(withStamp(sess.pendingLevel ? "你好棒，波波升級了！" : "你好棒，完成一個小任務了。"));
+    const cheer = speech.speak(withStamp("你好棒，完成一個小任務了。"));
     chime("task");
     carryOn(sess, "reward", cheer, REWARD_DELAY, continueAfterReward);
   }
@@ -7888,18 +7853,19 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // the rest are grey shapes. Egg-only friends have a gold star.
   function petAlbum() {
     const have = eggsApi.collected(S.rewards, currentPet().id);
+    const cell = (b) => `
+      <div class="album-cell${have.has(b.id) ? "" : " missing"}${b.rare ? " rare" : ""}" aria-label="${have.has(b.id) ? esc(b.name) : "還沒有"}">
+        <img src="${mascot.petSrc(b.id, "happy")}" alt="" width="256" height="256" draggable="false">
+        ${b.rare ? `<i class="album-star" aria-hidden="true">★</i>` : ""}
+        <span>${have.has(b.id) ? esc(b.name) : "？"}</span>
+      </div>
+    `;
+    const row = (rare) => `<div class="album-row">${eggsApi.BABIES.filter((b) => Boolean(b.rare) === rare).map(cell).join("")}</div>`;
     return `
       <section class="pet-album" aria-label="寵物圖鑑">
         <h2>${icons.svg("album")}寵物圖鑑 <small>${have.size} / ${eggsApi.BABIES.length}</small></h2>
-        <div class="album-grid">
-          ${eggsApi.BABIES.map((b) => `
-            <div class="album-cell${have.has(b.id) ? "" : " missing"}${b.rare ? " rare" : ""}" aria-label="${have.has(b.id) ? esc(b.name) : "還沒有"}">
-              <img src="${mascot.petSrc(b.id, "happy")}" alt="" width="256" height="256" draggable="false">
-              ${b.rare ? `<i class="album-star" aria-hidden="true">★</i>` : ""}
-              <span>${have.has(b.id) ? esc(b.name) : "？"}</span>
-            </div>
-          `).join("")}
-        </div>
+        ${row(false)}
+        ${row(true)}
       </section>
     `;
   }
@@ -7922,7 +7888,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         ${art}<b>${label}</b>
       </button>
     `;
-    const body = tab === "dress" ? collDress() : collPets();
+    const body = tab === "dress" ? collDress() : petAlbum();
     return `
       <div data-screen="collection" class="view coll-view">
         <h1 class="sr-only">收藏</h1>
@@ -7932,17 +7898,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         </div>
         <div class="coll-panel coll-panel-${tab}" role="tabpanel">${body}</div>
       </div>
-    `;
-  }
-
-  function collPets() {
-    const level = levelFor(S.rewards.xp);
-    return `
-      ${petAlbum()}
-      <div class="level-track">
-        ${data.levels.map((item) => `<div class="level-pip ${S.rewards.xp >= item.xp ? "on" : ""}">${esc(item.name)}</div>`).join("")}
-      </div>
-      <p class="whisper">現在是${esc(level.name)}。</p>
     `;
   }
 
