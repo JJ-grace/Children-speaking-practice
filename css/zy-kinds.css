@@ -45,7 +45,7 @@
    Ten floors come out of the water: the top of the sea sinks past them. */
 .hk.sea .hs-sky { background: linear-gradient(to top, #3a8fc4 0, #56abd6 25%, #7cc8e6 48%, #a5e0f0 72%, #d2f3f8 100%); }
 .hk.sea .hs-stars { display: none; }
-.hk.sea .hs-scene::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(112deg, transparent 0 38px, rgba(255, 255, 255, 0.13) 38px 62px, transparent 62px 96px); }
+.hk.sea .hs-scene::before { content: ""; position: absolute; inset: 0; z-index: 1; background: repeating-linear-gradient(112deg, transparent 0 38px, rgba(255, 255, 255, 0.13) 38px 62px, transparent 62px 96px); }
 .hk.sea .hs-build { background: #d9f1fa; border-radius: 40px; box-shadow: 0 0 0 7px #ffb3a0, 0 0 0 10px #6f5644; margin: 9px 0 8px; height: 136px; padding: 0 18px 0 32px; }
 .hk.sea .hs-window, .hk.cake .hs-window { width: 112px; }
 .hk.sea .hs-roof svg.hk-sea-roof { width: 320px; margin: -26px -10px -4px; }
