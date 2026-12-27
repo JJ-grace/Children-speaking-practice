@@ -9,7 +9,12 @@ const { MODELS, readPrompt, run } = require("../scripts/gemini-text/ask.cjs");
 const KEY = "made-up-key-123";
 const workflow = fs.readFileSync(path.join(__dirname, "../.github/workflows/gemini-text.yml"), "utf8");
 const reply = (status, body) => ({ ok: status === 200, status, json: async () => body, text: async () => body });
-const said = (text, finishReason = "STOP") => reply(200, { candidates: [{ finishReason, content: { parts: [{ text: "想一下", thought: true }, { text }] } }] });
+const stream = (...pieces) => reply(200, pieces.map((piece) => `data: ${JSON.stringify(piece)}\r\n\r\n`).join(""));
+// In two pieces, after a thought.
+const said = (text, finishReason = "STOP") => stream(
+  { candidates: [{ content: { parts: [{ text: "想一下", thought: true }, { text: text.slice(0, 1) }] } }] },
+  { candidates: [{ finishReason, content: { parts: [{ text: text.slice(1) }] } }] },
+);
 
 // github: what GitHub has, by the end of the address.
 async function go(env, answers, github = {}) {
@@ -91,7 +96,7 @@ test("no question, a missing file, a wrong name or too much text: nothing is sen
 
 test("an answer that was cut off is saved and says so, a missing one is an error", async () => {
   assert.equal(JSON.parse((await go({ DO: "ask", QUESTION: "想" }, [said("一", "MAX_TOKENS")])).talk).end, "MAX_TOKENS");
-  assert.match((await go({}, [reply(200, { promptFeedback: { blockReason: "SAFETY" } })])).error.message, /SAFETY/);
+  assert.match((await go({}, [stream({ promptFeedback: { blockReason: "SAFETY" } })])).error.message, /SAFETY/);
 });
 
 test("a busy Gemini is asked again, a reached limit is named, a wrong key is not tried twice", async () => {

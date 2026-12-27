@@ -64,23 +64,27 @@ async function talkOf(env, ask) {
   return talk;
 }
 
-function textIn(answer) {
-  const first = (answer.candidates || [])[0] || {};
-  const text = ((first.content || {}).parts || []).filter((part) => part.text && !part.thought).map((part) => part.text).join("");
-  const why = (answer.promptFeedback && answer.promptFeedback.blockReason) || first.finishReason || "no reason given";
-  if (!text) throw new Error(`no answer came back (${why})`);
-  return { text, end: why };
+// An answer comes in pieces, one "data: {...}" a line, because a long one takes minutes and a
+// connection on which nothing comes is cut. (30 stories in one piece: no answer in 280 seconds.)
+function answerIn(stream) {
+  const pieces = stream.split(/\r?\n/).filter((line) => line.startsWith("data: ")).map((line) => JSON.parse(line.slice(6)));
+  const firsts = pieces.map((piece) => (piece.candidates || [])[0] || {});
+  const last = (list) => list.filter(Boolean).pop();
+  const text = firsts.flatMap((first) => (first.content || {}).parts || []).filter((part) => part.text && !part.thought).map((part) => part.text).join("");
+  const end = last(pieces.map((piece) => piece.promptFeedback && piece.promptFeedback.blockReason)) || last(firsts.map((first) => first.finishReason)) || "no reason given";
+  if (!text) throw new Error(`no answer came back (${end})`);
+  return { text, end, model: last(pieces.map((piece) => piece.modelVersion)), usage: last(pieces.map((piece) => piece.usageMetadata)) };
 }
 
 async function send(talk, model, key, ask, wait) {
   for (let turn = 1; ; turn += 1) {
-    const res = await ask(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    const res = await ask(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({ contents: talk }),
-      signal: AbortSignal.timeout(280000),
+      signal: AbortSignal.timeout(900000),
     });
-    if (res.ok) return res.json();
+    if (res.ok) return answerIn(await res.text());
     const error = (await res.json().catch(() => ({}))).error || {};
     if ((res.status === 429 || res.status === 503) && turn < 3) { await wait(turn * 30000); continue; }
     // The name of the limit that was reached says whether it is one of the free tier.
@@ -97,10 +101,8 @@ async function run(env, ask = fetch, wait = (ms) => new Promise((done) => setTim
   const asking = env.DO === "ask";
   try {
     const talk = asking ? await talkOf(env, ask) : [{ role: "user", parts: [{ text: "只回答一個字：好" }] }];
-    const answer = await send(talk, model, key, ask, wait);
-    const { text, end } = textIn(answer);
-    const used = answer.modelVersion || model;
-    log(`${used} ${JSON.stringify(answer.usageMetadata || {})}`);
+    const { text, end, model: used = model, usage = {} } = await send(talk, model, key, ask, wait);
+    log(`${used} ${JSON.stringify(usage)}`);
     if (!asking) { log("The key works."); return; }
     talk.push({ role: "model", parts: [{ text }] });
     fs.mkdirSync(env.OUT, { recursive: true });
