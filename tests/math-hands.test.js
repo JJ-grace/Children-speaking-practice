@@ -41,6 +41,8 @@ test("nothing of js/math-wide.js is taken away by a name that is there twice", (
   const more = ["IDEAS", "KEYS", "WIDE_KEYS", "make", "ask", "askText", "prompt", "answer", "miss", "show", "lines", "pics"];
   assert.deepEqual(Object.keys(base).filter((name) => base[name] !== hands[name]).sort(), more.slice().sort());
   assert.equal(new Set(math.KEYS).size, math.KEYS.length);
+  // A card of an earlier file with the same name would be drawn wrong (the glasses of 哪一杯 were called jar too).
+  assert.equal(new Set(art.KINDS).size, art.KINDS.length);
 });
 
 // The lines of a picture that is drawn from dot to dot and back, without which one is first and which way round.

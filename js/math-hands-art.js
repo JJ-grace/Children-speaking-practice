@@ -270,7 +270,7 @@
   // ---------- all kinds ----------
   const CARDS = {
     outline: [108, 108, 0, ({ points }) => `<g transform="translate(-54 0)">${outline(points, 0.98, 5, 5)}</g>`],
-    cave: [HILL[0], HILL[1], 90, cave], twos: [122, 106, 53, (o) => plate(o, {})], jar: [92, 98, 95, jar],
+    cave: [HILL[0], HILL[1], 90, cave], twos: [122, 106, 53, (o) => plate(o, {})], balls: [92, 98, 95, jar],
     pieces: [PIECES[0], PIECES[1], 59, ({ pieces }) => { const row = piecesRow(pieces); return pieces.map((one, i) => at(row[i][0], row[i][1], piece(one))).join(""); }],
   };
   const KINDS = base.KINDS.concat(Object.keys(CARDS));

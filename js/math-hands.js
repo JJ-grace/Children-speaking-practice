@@ -148,7 +148,7 @@
     const [color, other, third] = teach ? ["red", "blue"] : m.shuffle(TINTS);
     const all = JAR[teach ? 2 : level.id];
     const count = teach ? 2 : level.cards;
-    const jar = (n) => ({ k: "jar", balls: (teach ? (list) => list : m.shuffle)(Array.from({ length: all }, (_, i) => (i < n ? color : level.id === 3 && i % 2 ? third || other : other))) });
+    const jar = (n) => ({ k: "balls", balls: (teach ? (list) => list : m.shuffle)(Array.from({ length: all }, (_, i) => (i < n ? color : level.id === 3 && i % 2 ? third || other : other))) });
     // How many of that colour: just one jar is it.
     let some;
     if (want === "sure") some = [all].concat(m.shuffle([all - 1, all - 2, 1, 0]).slice(0, count - 1));
