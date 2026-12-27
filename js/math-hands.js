@@ -118,7 +118,7 @@
   }
 
   // ---------- 兩個一組 ----------
-  const FOODS = { strawberry: "草莓", apple: "蘋果", orange: "橘子", bun: "包子", donut: "甜甜圈" };
+  const FOODS = { strawberry: "草莓", apple: "蘋果", bun: "包子", donut: "甜甜圈" };
   const FOOD_NAMES = Object.keys(FOODS);
   const twosAsk = (food, none) => `${FOODS[food]}兩個兩個一組，哪一盤${none ? "剛好分完" : "會剩一個"}？`;
   function makeTwos(m, level, teach) {
