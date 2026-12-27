@@ -1,17 +1,22 @@
 (function (root, factory) {
   const node = typeof module === "object" && module.exports;
-  const api = factory(node ? require("./wear.js") : root.BOBO.wear);
+  const api = node ? factory(require("./wear.js"), require("./toys.js")) : factory(root.BOBO.wear, root.BOBO.toys);
   if (node) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.capsule = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (wear) {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (wear, toys) {
   const SPIN_COST = 20;
-  const REFUND = 8;
 
-  // Only clothes (js/wear.js) since 2026-12-28. Every id is remembered on the phones that have it: do not use
-  // the ids of before again. The six stickers (st-bao, st-bike, st-mango, st-moon, st-tiger, st-capsule) stay
-  // in the saved lists for nothing; the old hats and wall colours are in OLD of js/wear.js.
-  const items = wear.items.filter((item) => item.from === "capsule").map((item) => Object.assign({ kind: "wear" }, item));
+  // What comes out: ten clothes (js/wear.js) and the toys (js/toys.js). Every id is remembered on the phones
+  // that have it: do not use the ids of before again. The six stickers (st-bao, st-bike, st-mango, st-moon,
+  // st-tiger, st-capsule) stay in the saved lists for nothing; the old hats and wall colours are in OLD of
+  // js/wear.js.
+  const items = wear.items.filter((item) => item.from === "capsule").map((item) => Object.assign({ kind: "wear" }, item))
+    .concat(toys.items.map((item) => Object.assign({ kind: "toy" }, item)));
+
+  // How often a thing of one, two and three stars comes, in 100, the same as for the eggs. A level with
+  // nothing left gives its share to the others.
+  const ODDS = { 1: 70, 2: 24, 3: 6 };
 
   // Places to decorate. 房間 is there from the start; each other place opens once for its price.
   // Each place has its own spots and pieces, so it looks different at once. One pet lives in each
@@ -334,26 +339,43 @@
     return { ok: true, rewards: next };
   }
 
-  function pickItem(rng) {
-    const roll = (typeof rng === "function" ? rng() : Math.random()) * items.reduce((sum, item) => sum + item.weight, 0);
-    let cursor = 0;
-    for (let i = 0; i < items.length; i += 1) {
-      cursor += items[i].weight;
-      if (roll < cursor) return items[i];
-    }
-    return items[items.length - 1];
+  // What is still in the machine for this child: things not owned yet, and a toy only once its place is open.
+  // The glass of the machine shows one capsule for each, so a child sees how many are left.
+  function pool(rewards) {
+    const have = haveIds(rewards);
+    return items.filter((item) => !have.has(item.id) && (item.kind !== "toy" || roomOpen(rewards, item.room)));
   }
 
-  function openCapsule(owned, rng) {
-    const item = pickItem(rng);
-    const have = Array.isArray(owned) ? owned : [];
-    const duplicate = have.includes(item.id);
-    return {
-      item,
-      duplicate,
-      refund: duplicate ? REFUND : 0,
-      owned: duplicate ? have.slice() : have.concat(item.id),
-    };
+  // Toys that wait until their place is opened.
+  function waiting(rewards) {
+    const have = haveIds(rewards);
+    return items.filter((item) => item.kind === "toy" && !have.has(item.id) && !roomOpen(rewards, item.room));
+  }
+
+  // A thing the child has for an old one (js/wear.js) counts as had.
+  function haveIds(rewards) {
+    return new Set(((rewards && rewards.capsules) || []).concat(...wear.owned(rewards)));
+  }
+
+  function pickItem(list, rng) {
+    const roll = typeof rng === "function" ? rng : Math.random;
+    const levels = [1, 2, 3].filter((stars) => list.some((item) => item.stars === stars));
+    if (!levels.length) return null;
+    let at = roll() * levels.reduce((sum, stars) => sum + ODDS[stars], 0);
+    const stars = levels.find((level) => { at -= ODDS[level]; return at < 0; }) || levels[levels.length - 1];
+    const same = list.filter((item) => item.stars === stars);
+    return same[Math.min(same.length - 1, Math.floor(roll() * same.length))];
+  }
+
+  // One turn. Never a thing the child has already (TY said yes to it, 2026-12-28), so nothing is given back.
+  // Paid and kept at once: closing the app before the capsule is open loses nothing.
+  //   result.did: "got" | "short" | "empty" (everything is collected: a turn is free, js/capsule-machine.js)
+  function turn(rewards, rng) {
+    const item = pickItem(pool(rewards), rng);
+    if (!item) return { did: "empty", rewards };
+    const paid = spend(rewards, SPIN_COST);
+    if (!paid.ok) return { did: "short", rewards, short: paid.short };
+    return { did: "got", item, rewards: Object.assign({}, paid.rewards, { capsules: (paid.rewards.capsules || []).concat(item.id) }) };
   }
 
   function byId(id) {
@@ -362,7 +384,7 @@
 
   return {
     SPIN_COST,
-    REFUND,
+    ODDS,
     DAY_BONUS: 8,
     items,
     ROOMS,
@@ -381,8 +403,10 @@
     coinsFor,
     credit,
     spend,
+    pool,
+    waiting,
     pickItem,
-    openCapsule,
+    turn,
     byId,
   };
 });

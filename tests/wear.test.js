@@ -25,7 +25,7 @@ test("16 things, four for each place, each with a drawing of its own and a recor
 test("ten come out of the 扭蛋機 and six out of the treasure box, at the same prices as before", () => {
   const inside = capsule.items.filter((item) => item.kind === "wear");
   assert.equal(inside.length, 10);
-  assert.ok(inside.every((item) => item.weight > 0 && item.tier));
+  assert.ok(inside.every((item) => [1, 2, 3].includes(item.stars)));
   assert.ok(!capsule.items.some((item) => item.kind === "hat" || item.kind === "decor"));
   assert.equal(capsule.SPIN_COST, 20);
   assert.equal(wear.treasures({}).length, 6);

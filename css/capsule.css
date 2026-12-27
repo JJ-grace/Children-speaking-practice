@@ -1,0 +1,138 @@
+/* 扭蛋機 (js/capsule-machine.js), the toys with a pet playing (js/toy-play.js) and 收藏's page of toys. */
+
+/* ---- a toy in play: a box of 300 x 300, scaled ---- */
+.tp-box { position: absolute; left: 0; top: 0; width: 300px; height: 300px; transform-origin: 0 0; pointer-events: none; }
+.tp-box img { position: absolute; display: block; max-width: none; }
+.tp-pet, .tp-group { position: absolute; transform-origin: 50% 92%; }
+.tp-group { left: 0; top: 0; width: 300px; height: 300px; }
+.tp-face { position: absolute; inset: 0; visibility: hidden; }
+.tp-face.on { visibility: visible; }
+.tp-face img { left: 0; top: 0; width: 100%; height: 100%; }
+.tp-drop { position: absolute; left: 0; top: 0; width: 11px; height: 14px; border: 1px solid #6fb0d8; border-radius: 60% 60% 60% 60% / 75% 75% 50% 50%; background: radial-gradient(circle at 35% 40%, #e9f8ff, #86c8ee); }
+.tp-light { position: absolute; left: 0; top: 0; width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(closest-side, #fffde0, #fff09a 35%, rgba(255, 236, 130, 0)); }
+.tp-light.small { width: 24px; height: 24px; }
+.tp-night { position: absolute; left: -30px; top: -30px; width: 360px; height: 350px; border-radius: 50%; -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent); mask-image: radial-gradient(closest-side, #000 72%, transparent); background: radial-gradient(circle at 40% 60%, rgba(62, 80, 130, 0.55), rgba(38, 50, 98, 0.78)); }
+.tp-beam { position: absolute; left: 82px; top: 8px; width: 136px; height: 216px; background: linear-gradient(rgba(160, 240, 228, 0), rgba(160, 240, 228, 0.62)); -webkit-clip-path: polygon(0 0, 100% 0, 88% 100%, 12% 100%); clip-path: polygon(0 0, 100% 0, 88% 100%, 12% 100%); }
+.tp-ropes { position: absolute; left: 123px; top: 104px; width: 50px; height: 56px; border: solid #b98a5c; border-width: 0 2px; }
+.tp-hat { position: absolute; left: 0; top: -60px; width: 300px; height: 250px; overflow: hidden; }
+
+/* ---- a toy on its button, and as the shape in the capsule ---- */
+.toy-thumb { position: relative; display: block; width: 100%; aspect-ratio: 1; }
+.toy-thumb img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; }
+/* The low toys stand at the bottom of their picture: moved to the middle. */
+.toy-thumb-tramp img, .toy-thumb-floaty img { top: -12%; }
+.toy-thumb-hat img { top: -6%; }
+.toy-thumb .tp-b1 { left: 14%; top: -2%; width: 72%; height: 72%; }
+.toy-thumb .tp-b2 { left: 34%; top: 60%; width: 32%; height: 32%; }
+
+/* ---- the page of the machine ---- */
+.cap-stage {
+  /* From the bar at the top to the very bottom; nothing lies on the strip of the home indicator but the
+     background. clip and not hidden: a hidden box can still be moved by a tap on something near its edge. */
+  position: relative; margin: 0 -16px calc(-18px - env(safe-area-inset-bottom)); overflow: hidden; overflow: clip;
+  box-sizing: border-box; padding-bottom: env(safe-area-inset-bottom);
+  height: calc(100dvh - 84px - env(safe-area-inset-top)); min-height: calc(440px + env(safe-area-inset-bottom));
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.cap-stage button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.cap-stage button:disabled { opacity: 1; }
+.cm { position: absolute; padding: 0; border: 0; background: none; transform-origin: 50% 96%; }
+.cm img { position: absolute; display: block; max-width: none; }
+.cm img.full { left: 0; top: 0; width: 100%; height: 100%; }
+.cm.no { animation: cm-no 0.5s ease; }
+@keyframes cm-no { 20%, 60% { rotate: -4deg; } 40%, 80% { rotate: 4deg; } }
+.cm [class*="face-"], .cm [class*="mouth-"] { visibility: hidden; }
+.cm[data-face="eyes"] .face-eyes, .cm[data-face="squeeze"] .face-squeeze, .cm[data-face="smile"] .face-smile, .cm[data-face="sleep"] .face-sleep,
+.cm[data-mouth="shut"] .mouth-shut, .cm[data-mouth="open"] .mouth-open { visibility: visible; }
+.cm-ball { position: absolute; left: 0; top: 0; }
+.cm-ball img { left: 0; top: 0; width: 100%; height: 100%; }
+.cm-ball .cm-in { left: 13%; top: 8%; width: 74%; height: 74%; }
+.cm-nose { position: absolute; aspect-ratio: 1; }
+.cm-nose img { left: 0; top: 0; width: 100%; height: 100%; }
+.cm-shadow { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, rgba(130, 85, 50, 0.34), rgba(130, 85, 50, 0)); }
+.cm-price, .cm-more {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  border: 2px solid #ecc98e; background: #fff; box-shadow: 0 4px 0 #ecd2a4; color: #4a372b; font-weight: 800;
+}
+.cm-price { position: absolute; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); height: 56px; margin-left: -58px; width: 116px; border-radius: 28px; font-size: 26px; }
+.cm-price .ico { width: 32px; height: 32px; }
+.cm-price.poor, .cm-more.poor { opacity: 0.55 !important; }
+.cm-book { position: absolute; right: 16px; bottom: calc(22px + env(safe-area-inset-bottom)); width: 56px; height: 56px; display: grid; place-items: center; padding: 0; border: 1.5px solid #ecdcc6; border-radius: 20px; background: #fffdf8; box-shadow: 0 3px 0 #ecdfcb; }
+.cm-book .ico { width: 36px; height: 36px; }
+.cm-coin { position: absolute; left: 0; top: 0; width: 40px; height: 40px; pointer-events: none; }
+.cm-coin .ico { width: 40px; height: 40px; }
+.cm-veil { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(circle at 50% 45%, #fffaf0 0, #fbeedb 70%, #f6e2c8 100%); }
+.cm-hand { position: absolute; left: 0; top: 0; width: 64px; height: 64px; pointer-events: none; -webkit-filter: drop-shadow(0 3px 3px rgba(90, 60, 40, 0.25)); filter: drop-shadow(0 3px 3px rgba(90, 60, 40, 0.25)); }
+
+.cm-front { position: absolute; padding: 0; border: 0; background: none; }
+.cm-front > img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; }
+.cm-lid { transform-origin: 90% 50%; }
+.cm-glow { position: absolute; inset: -42%; border-radius: 50%; opacity: 0; }
+.cm-seam { position: absolute; left: 17%; top: 46%; width: 66%; height: 16%; border-radius: 50%; opacity: 0; -webkit-filter: blur(5px); filter: blur(5px); }
+.cm-front[data-stars="1"] .cm-glow { background: radial-gradient(closest-side, rgba(255, 226, 130, 0.95), rgba(255, 226, 130, 0.5) 45%, rgba(255, 226, 130, 0)); }
+.cm-front[data-stars="2"] .cm-glow { background: radial-gradient(closest-side, rgba(130, 190, 255, 0.95), rgba(130, 190, 255, 0.5) 45%, rgba(130, 190, 255, 0)); }
+.cm-front[data-stars="3"] .cm-glow { background: radial-gradient(closest-side, #ffec96 40%, rgba(255, 170, 190, 0.85) 55%, rgba(180, 160, 255, 0.7) 72%, rgba(130, 220, 240, 0.45) 86%, rgba(130, 220, 240, 0)); }
+.cm-front[data-stars="1"] .cm-seam { background: #ffe9a0; }
+.cm-front[data-stars="2"] .cm-seam { background: #bfe0ff; }
+.cm-front[data-stars="3"] .cm-seam { background: linear-gradient(90deg, #ff9fb0, #ffe08a, #a6e8b8, #9fd0ff, #cbb6ff); }
+.cm-shape { position: absolute; left: 21%; top: 11%; width: 58%; height: 58%; display: grid; place-items: center; -webkit-filter: brightness(0); filter: brightness(0); opacity: 0.4; }
+.cm-shape > img { width: 100%; }
+.cm-shape .wear-thumb { width: 100%; height: 76%; margin-top: -12%; }
+
+.cm-rays { position: absolute; border-radius: 50%; opacity: 0; pointer-events: none; -webkit-mask-image: radial-gradient(closest-side, #000 30%, transparent 95%); mask-image: radial-gradient(closest-side, #000 30%, transparent 95%); }
+.cm-rays[data-stars="1"] { background: repeating-conic-gradient(#ffeeb8 0 15deg, #fffaf0 15deg 30deg); }
+.cm-rays[data-stars="2"] { background: repeating-conic-gradient(#d9ebff 0 15deg, #f6fbff 15deg 30deg); }
+.cm-rays[data-stars="3"] { background: repeating-conic-gradient(#ffd9df 0 15deg, #fff3c4 15deg 30deg, #d8f3e0 30deg 45deg, #d9ebff 45deg 60deg); }
+.cm-flash { position: absolute; inset: 0; background: #fffdf4; opacity: 0; pointer-events: none; }
+.cm-show { position: absolute; transform-origin: 50% 80%; }
+.cm-show .pet-art { width: 100%; }
+.cm-stars { position: absolute; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; }
+.cm-stars svg { width: 30px; height: 30px; }
+.cm-use, .cm-more { position: absolute; bottom: calc(12px + env(safe-area-inset-bottom)); width: calc(50% - 22px); height: 76px; padding: 0; border-radius: 26px; font-size: 22px; }
+.cm-use { left: 16px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; background: #4fac93; box-shadow: 0 5px 0 #3b8c77; }
+.cm-use .toy-thumb { width: 62px; }
+.cm-use .wear-thumb { width: 60px; height: 52px; }
+.cm-use > img { width: 56px; height: 56px; }
+.cm-more { right: 16px; }
+.cm-more.alone { right: 25%; width: 50%; }
+.cm-more img { width: 54px; height: 54px; }
+.cm-more .ico { width: 26px; height: 26px; }
+.cm-use:active, .cm-more:active, .cm-price:active, .cm-book:active { translate: 0 3px; }
+
+/* ---- 收藏: 玩具 ---- */
+.coll-tab-toys { background: #fde7b4; }
+.coll-tab-toys.on { background: #fbd37f; }
+.coll-panel-toys { background: #fdf1d4; }
+.coll-view-toys { min-height: calc(100dvh - 102px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+.coll-panel-toys { flex: 1; padding: 8px; gap: 8px; -webkit-user-select: none; user-select: none; }
+.coll-tab .coll-toy { width: 38px; height: 38px; object-fit: contain; }
+.coll-tab.on .coll-toy { width: 52px; height: 52px; }
+.toy-stage { position: relative; flex: 1; min-height: 190px; overflow: hidden; border-radius: 18px; background: linear-gradient(#fff9ec, #fff1da 74%, #f6d9b2 74%, #f2d2ad); }
+.toy-play { position: absolute; left: 50%; bottom: 3%; padding: 0; border: 0; background: none; transform: translateX(-50%); }
+.toy-none { position: absolute; left: 50%; bottom: 5%; width: 200px; height: 200px; transform: translateX(-50%); }
+.toy-none img { position: absolute; display: block; }
+.toy-none .toy-plate { left: 0; bottom: -24%; width: 100%; }
+.toy-none .toy-pet { left: 22%; bottom: 14%; width: 56%; }
+/* In 收藏 the night of the fireflies fills the stage. */
+.toy-play .tp-night { left: -120px; top: -60px; width: 540px; height: 440px; border-radius: 0; -webkit-mask-image: none; mask-image: none; }
+.toy-stage .room-arrow { top: 12px; margin-top: 0; }
+.toy-stage .room-arrow.prev { left: 8px; }
+.toy-stage .room-arrow.next { right: 8px; }
+.toy-rows { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.toy-cell { position: relative; height: 72px; padding: 0; border: 0; border-radius: 16px; background: #fff; box-shadow: 0 2px 0 rgba(120, 80, 60, 0.12); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.toy-cell:active { transform: scale(0.95); }
+.toy-cell .toy-thumb { position: absolute; left: 50%; top: 50%; width: 60px; transform: translate(-50%, -50%); }
+.toy-cell.on { outline: 3px solid #e2673f; background: #fff4ea; }
+.toy-cell.shut { background: #efe6da; box-shadow: none; }
+.toy-cell.shut .toy-thumb { -webkit-filter: brightness(0); filter: brightness(0); opacity: 0.17; }
+.toy-from { position: absolute; right: 3px; bottom: 3px; width: 24px; height: 24px; }
+.toy-from .ico, .toy-from svg, .toy-from .place-ico { display: block; width: 24px; height: 24px; }
+.toy-cell.told .toy-from { animation: gift-rock 0.6s ease; }
+@media (max-height: 620px) {
+  .toy-stage { min-height: 170px; }
+  .toy-cell { height: 58px; }
+  .toy-cell .toy-thumb { width: 50px; }
+  .cm-price, .cm-book { bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .cm-use, .cm-more { height: 68px; bottom: calc(9px + env(safe-area-inset-bottom)); }
+  .coll-tab .coll-toy, .coll-tab.on .coll-toy { width: 38px; height: 38px; }
+}

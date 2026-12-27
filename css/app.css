@@ -628,18 +628,6 @@ details summary { font-weight: 800; cursor: pointer; }
   position: relative;
 }
 .tile-ico { font-size: 1.8rem; line-height: 1; }
-.machine {
-  width: min(240px, 70vw);
-  height: 240px;
-  margin: 8px auto;
-  border: 0;
-  border-radius: 36px;
-  background: linear-gradient(#fff, #f7e7d4);
-  box-shadow: var(--shadow);
-  font-size: 5rem;
-}
-.machine.spin .capsule { display: inline-block; animation: pet-hop 0.35s linear infinite; }
-.machine.open .capsule { display: inline-block; animation: pop-in 0.45s ease-out; }
 .panel-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .panel-card {
   width: 76px;
@@ -978,33 +966,7 @@ body {
 }
 .ls-stars i.on { background: var(--gold); }
 
-/* Gacha: a capsule-toy machine; the capsule drops out below, then opens to the prize. */
-.machine {
-  position: relative;
-  height: auto;
-  min-height: 250px;
-  padding: 18px 0 14px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  border: 1.5px solid var(--line);
-  background: linear-gradient(#fffdf8, #fbeedd);
-}
-.machine > .ico { width: 170px; height: 170px; transform-origin: 50% 90%; }
-.machine.spin > .ico { animation: egg-wiggle 0.5s ease-in-out infinite; }
-.machine .capsule { display: grid; place-items: center; width: 64px; height: 64px; font-size: 3rem; line-height: 1; }
-.machine .capsule .ico { width: 56px; height: 56px; }
-.machine.spin .capsule { animation: capsule-drop 0.5s ease-out; }
-@keyframes capsule-drop {
-  0% { transform: translateY(-40px) scale(0.6); opacity: 0; }
-  70% { transform: translateY(4px) scale(1.05); opacity: 1; }
-  100% { transform: none; }
-}
 .treasure b .ico { width: 1em; height: 1em; }
-@media (prefers-reduced-motion: reduce) {
-  .machine.spin > .ico, .machine.spin .capsule { animation: none; }
-}
 /* 聽故事再說: the idea cards under a picture being told back */
 .ls-kinds { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 8px 0 0; }
 .ls-kind { padding: 6px 12px; border-radius: 999px; border: 1.5px dashed var(--line); background: #fff; font-weight: 800; }
@@ -2048,7 +2010,6 @@ body {
 .dress-from { position: absolute; right: 3px; bottom: 3px; width: 24px; height: 24px; }
 .dress-from svg { display: block; width: 100%; height: 100%; }
 .dress-thing.told .dress-from { animation: gift-rock 0.6s ease; }
-.capsule .wear-thumb { width: 92px; height: 72px; }
 .treasure .wear-thumb { width: 96px; height: 70px; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

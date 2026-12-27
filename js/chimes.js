@@ -30,8 +30,19 @@
   const HORN = [0.8, 1, 1, 0.9, 0.7, 0.5, 0.35, 0.2];
   const WRONG = [].concat(reed(0, 0.11, 164.81, 0.095, HORN), reed(0.16, 0.11, 164.81, 0.095, HORN));
 
+  // The 扭蛋機: the knob clicking round, the capsule popping out, and the light coming out of its gap, with
+  // one more note for each star.
+  const click = (at) => [at, 0.035, 1500, 0.05];
+  const PLAYS = {
+    crank: [0, 0.09, 0.18, 0.27, 0.36, 0.45].map(click),
+    pop: [[0, 0.07, 392, 0.2], [0.06, 0.12, 784, 0.2]],
+    lit1: bell(0, 0.4, 783.99, 0.14),
+    lit2: [].concat(bell(0, 0.4, 783.99, 0.14), bell(0.12, 0.4, 987.77, 0.14)),
+    lit3: [].concat(bell(0, 0.4, 783.99, 0.14), bell(0.12, 0.4, 987.77, 0.14), bell(0.24, 0.6, 1174.66, 0.14)),
+  };
+
   const has = (kind) => kind === "right" || kind === "wrong";
-  const notesOf = (kind) => (kind === "right" ? RIGHT : WRONG);
+  const notesOf = (kind) => PLAYS[kind] || (kind === "right" ? RIGHT : WRONG);
   const lengthOf = (notes) => Math.max.apply(null, notes.map((note) => note[0] + note[1]));
 
   // Every recording starts with about 0.2 s of quiet, so the voice may start this much before the
@@ -58,5 +69,5 @@
     });
   }
 
-  return { MISSED, RIGHT, WRONG, has, notesOf, lengthOf, voiceAfter, play };
+  return { MISSED, RIGHT, WRONG, PLAYS, has, notesOf, lengthOf, voiceAfter, play };
 });

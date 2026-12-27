@@ -9,25 +9,25 @@
   // scarf and a cape go together. The drawings and where they sit on each pet are in js/wear-art.js.
   //
   // from: "treasure" comes out of the day's treasure box, "capsule" out of the 扭蛋機 (js/capsule.js puts
-  // them in, with tier and weight).
+  // them in; stars: how rare, 1 to 3).
   const SLOTS = ["head", "face", "neck", "back"];
   const items = [
     { id: "w-crown", slot: "head", name: "皇冠", from: "treasure" },
-    { id: "w-fire", slot: "head", name: "消防帽", from: "capsule", tier: "common", weight: 8 },
-    { id: "w-knit", slot: "head", name: "毛球帽", from: "capsule", tier: "common", weight: 8 },
+    { id: "w-fire", slot: "head", name: "消防帽", from: "capsule", stars: 1 },
+    { id: "w-knit", slot: "head", name: "毛球帽", from: "capsule", stars: 1 },
     { id: "w-straw", slot: "head", name: "小花草帽", from: "treasure" },
     { id: "w-round", slot: "face", name: "紅眼鏡", from: "treasure" },
-    { id: "w-star", slot: "face", name: "星星眼鏡", from: "capsule", tier: "common", weight: 8 },
-    { id: "w-dive", slot: "face", name: "潛水鏡", from: "capsule", tier: "rare", weight: 4 },
-    { id: "w-hero", slot: "face", name: "英雄眼罩", from: "capsule", tier: "rare", weight: 4 },
+    { id: "w-star", slot: "face", name: "星星眼鏡", from: "capsule", stars: 1 },
+    { id: "w-dive", slot: "face", name: "潛水鏡", from: "capsule", stars: 2 },
+    { id: "w-hero", slot: "face", name: "英雄眼罩", from: "capsule", stars: 2 },
     { id: "w-scarf", slot: "neck", name: "紅圍巾", from: "treasure" },
-    { id: "w-bow", slot: "neck", name: "大蝴蝶結", from: "capsule", tier: "common", weight: 8 },
+    { id: "w-bow", slot: "neck", name: "大蝴蝶結", from: "capsule", stars: 1 },
     { id: "w-bell", slot: "neck", name: "小鈴鐺", from: "treasure" },
-    { id: "w-medal", slot: "neck", name: "金牌", from: "capsule", tier: "rare", weight: 4 },
+    { id: "w-medal", slot: "neck", name: "金牌", from: "capsule", stars: 2 },
     { id: "w-cape", slot: "back", name: "星星披風", from: "treasure" },
-    { id: "w-wings", slot: "back", name: "蝴蝶翅膀", from: "capsule", tier: "common", weight: 8 },
-    { id: "w-rocket", slot: "back", name: "火箭背包", from: "capsule", tier: "special", weight: 1 },
-    { id: "w-bag", slot: "back", name: "小書包", from: "capsule", tier: "special", weight: 1 },
+    { id: "w-wings", slot: "back", name: "蝴蝶翅膀", from: "capsule", stars: 1 },
+    { id: "w-rocket", slot: "back", name: "火箭背包", from: "capsule", stars: 3 },
+    { id: "w-bag", slot: "back", name: "小書包", from: "capsule", stars: 1 },
   ];
 
   // The ten emoji clothes and the four 扭蛋 background colours are gone (TY, 2026-12-28: 「已經拿到的砍掉
