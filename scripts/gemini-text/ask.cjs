@@ -19,7 +19,8 @@ const fs = require("fs");
 const path = require("path");
 
 // Free of charge on Google's price page, 2026-12-27.
-const MODELS = ["gemini-helium", "gemini-4-hydrogen", "gemini-3.8-flash"];
+// The first one is asked unless another is chosen: on that day it answered, the other two did not in time.
+const MODELS = ["gemini-3.8-flash", "gemini-helium", "gemini-4-hydrogen"];
 const ANSWERS = "gemini-answers";
 const MOST = 400000; // characters in one request
 const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -64,8 +65,9 @@ async function talkOf(env, ask) {
   return talk;
 }
 
-// An answer comes in pieces, one "data: {...}" a line, because a long one takes minutes and a
-// connection on which nothing comes is cut. (30 stories in one piece: no answer in 280 seconds.)
+// An answer comes in pieces, one "data: {...}" a line. Its thoughts are asked for as well, and left out
+// here: they come first, and node gives up when nothing has come in 300 seconds, which is shorter than
+// Gemini thinks about 10 stories.
 function answerIn(stream) {
   const pieces = stream.split(/\r?\n/).filter((line) => line.startsWith("data: ")).map((line) => JSON.parse(line.slice(6)));
   const firsts = pieces.map((piece) => (piece.candidates || [])[0] || {});
@@ -76,16 +78,17 @@ function answerIn(stream) {
   return { text, end, model: last(pieces.map((piece) => piece.modelVersion)), usage: last(pieces.map((piece) => piece.usageMetadata)) };
 }
 
-async function send(talk, model, key, ask, wait) {
+async function send(talk, model, key, ask, wait, log) {
   for (let turn = 1; ; turn += 1) {
     const res = await ask(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({ contents: talk }),
+      body: JSON.stringify({ contents: talk, generationConfig: { thinkingConfig: { includeThoughts: true } } }),
       signal: AbortSignal.timeout(900000),
     });
     if (res.ok) return answerIn(await res.text());
     const error = (await res.json().catch(() => ({}))).error || {};
+    log(`Gemini answered ${res.status} (try ${turn})`);
     if ((res.status === 429 || res.status === 503) && turn < 3) { await wait(turn * 30000); continue; }
     // The name of the limit that was reached says whether it is one of the free tier.
     const limits = (error.details || []).flatMap((one) => one.violations || []).map((one) => one.quotaId).filter(Boolean);
@@ -101,7 +104,7 @@ async function run(env, ask = fetch, wait = (ms) => new Promise((done) => setTim
   const asking = env.DO === "ask";
   try {
     const talk = asking ? await talkOf(env, ask) : [{ role: "user", parts: [{ text: "只回答一個字：好" }] }];
-    const { text, end, model: used = model, usage = {} } = await send(talk, model, key, ask, wait);
+    const { text, end, model: used = model, usage = {} } = await send(talk, model, key, ask, wait, log);
     log(`${used} ${JSON.stringify(usage)}`);
     if (!asking) { log("The key works."); return; }
     talk.push({ role: "model", parts: [{ text }] });
