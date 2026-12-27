@@ -75,6 +75,7 @@
     toSpace: "寶寶搬到太空了。",
     toCandy: "寶寶搬到糖果屋了。",
     toFair: "寶寶搬到遊樂園了。",
+    toCastle: "寶寶搬到城堡了。",
     pickPlace: "寶寶要搬去哪裡？",
     waitHatch: "寶寶先住在孵蛋房間。",
     backHatch: "寶寶回孵蛋房間了。",
@@ -266,9 +267,10 @@
     return pool[Math.min(pool.length - 1, Math.floor(roll() * pool.length))];
   }
 
-  // The places a baby can live in, besides the 孵蛋房間, in order. 房間 is the first friend's.
-  const BABY_ROOMS = ["yard", "beach", "forest", "snow", "sea", "space", "candy", "fair"];
-  const MOVE_LINE = { yard: "toYard", beach: "toBeach", forest: "toForest", snow: "toSnow", sea: "toSea", space: "toSpace", candy: "toCandy", fair: "toFair", hatch: "backHatch" };
+  // The places a baby can live in, besides the 孵蛋房間, in order. 房間 is the first friend's. Nine, so
+  // that all ten friends of the 寵物圖鑑 have a room (TY, 2026-12-27: 「加一個房間」 → 城堡).
+  const BABY_ROOMS = ["yard", "beach", "forest", "snow", "sea", "space", "candy", "fair", "castle"];
+  const MOVE_LINE = { yard: "toYard", beach: "toBeach", forest: "toForest", snow: "toSnow", sea: "toSea", space: "toSpace", candy: "toCandy", fair: "toFair", castle: "toCastle", hatch: "backHatch" };
 
   function moveLine(to) {
     return lines[MOVE_LINE[to]] || "";
