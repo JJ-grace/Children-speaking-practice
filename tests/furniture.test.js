@@ -22,22 +22,22 @@ const rich = () => loadAs({ coins: 100 });
 
 test("the room has 24 pieces across 8 spots, 院子 16 across 6, and each other place 12 across 4", () => {
   const count = (room) => cap.furniture.filter((f) => cap.spotById(f.spot).room === room).length;
-  assert.equal(cap.furniture.length, 124);
+  assert.equal(cap.furniture.length, 136);
   assert.equal(count("home"), 24);
   assert.equal(count("yard"), 16);
-  for (const room of ["beach", "forest", "snow", "sea", "space", "candy", "fair"]) {
+  for (const room of ["beach", "forest", "snow", "sea", "space", "candy", "fair", "castle"]) {
     assert.equal(count(room), 12, room);
     assert.equal(cap.spotsIn(room).length, 4, room);
   }
   assert.equal(cap.spotsIn("home").length, 8);
   assert.equal(cap.spotsIn("yard").length, 6);
   const spots = cap.SPOTS.map((spot) => spot.id);
-  assert.equal(new Set(spots).size, 42);
+  assert.equal(new Set(spots).size, 46);
   for (const spot of spots) {
     assert.ok(cap.furniture.filter((f) => f.spot === spot).length >= 2, spot);
   }
   const ids = new Set(cap.furniture.map((f) => f.id));
-  assert.equal(ids.size, 124);
+  assert.equal(ids.size, 136);
   for (const f of cap.furniture) {
     assert.ok(f.price > 0 && f.price <= 40 && f.name, f.id);
     assert.ok(cap.spotById(f.spot), f.id);
@@ -47,9 +47,9 @@ test("the room has 24 pieces across 8 spots, 院子 16 across 6, and each other 
 });
 
 test("院子 60 and every other place 80 open like 院子, and each new spot has a place in the stylesheet (TY: 房間要更多間, 再多幾個房間, 院子以外都 80 枚)", () => {
-  assert.deepEqual(cap.ROOMS.map((r) => [r.id, r.price]), [["home", 0], ["yard", 60], ["beach", 80], ["forest", 80], ["snow", 80], ["sea", 80], ["space", 80], ["candy", 80], ["fair", 80]]);
+  assert.deepEqual(cap.ROOMS.map((r) => [r.id, r.price]), [["home", 0], ["yard", 60], ["beach", 80], ["forest", 80], ["snow", 80], ["sea", 80], ["space", 80], ["candy", 80], ["fair", 80], ["castle", 80]]);
   const css = fs.readFileSync(path.join(__dirname, "..", "css", "app.css"), "utf8");
-  for (const room of ["beach", "forest", "snow", "sea", "space", "candy", "fair"]) {
+  for (const room of ["beach", "forest", "snow", "sea", "space", "candy", "fair", "castle"]) {
     assert.match(css, new RegExp(`\\.room-stage\\.room-${room}`), room);
     for (const spot of cap.spotsIn(room)) assert.match(css, new RegExp(`\\.room-stage \\.spot-${spot.id}[ ,]`), spot.id);
     let r = loadAs({ coins: 500 });
@@ -67,7 +67,7 @@ test("院子 60 and every other place 80 open like 院子, and each new spot has
   }
   const pets = require("../js/pets.js");
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "audio", "manifest.json"), "utf8")).byText;
-  for (const room of ["yard", "beach", "forest", "snow", "sea", "space", "candy", "fair"]) {
+  for (const room of ["yard", "beach", "forest", "snow", "sea", "space", "candy", "fair", "castle"]) {
     for (const kind of ["go", "open", "shut", "shop", "shopShut", "ask"]) {
       const line = pets.roomLine(room, kind);
       assert.ok(line && manifest[line], `${room} ${kind}`);
@@ -334,10 +334,15 @@ test("全部的家 is three to a row and a shut place shows its price on the pic
   const appJs = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
   assert.match(css, /\.place-grid \{[^}]*grid-template-columns: repeat\(3,/);
   assert.match(appJs, /class="lock-price">\$\{icons\.svg\("coin"\)\}\$\{room\.price\}/);
-  // iPhone SE: 516px for the sheet. Ten places = 4 rows of (4 + 54 + 4 + 20 + 4 + 3) + 3 gaps of 8,
+  // iPhone SE: 516px for the sheet. Eleven places = 4 rows of (4 + 54 + 4 + 20 + 4 + 3) + 3 gaps of 8,
   // then 10 gap + 60 button + 36 padding.
   const card = 4 + 54 + 4 + 20 + 4 + 3;
   assert.ok(4 * card + 3 * 8 + 10 + 60 + 36 <= 516);
-  // The move picker: baby picture 72 + 10, then 3 rows of nine places.
-  assert.ok(72 + 10 + 3 * card + 2 * 8 + 10 + 60 + 36 <= 516);
+  // The move picker: ten places = 4 rows too, under the baby, so both are smaller there.
+  const head = Number(css.match(/\.move-sheet \.place-head \.pet-art \{ width: (\d+)px/)[1]);
+  const [thumb, small] = [...css.matchAll(/\.move-sheet \.thumb-stage \{ height: (\d+)px/g)].map((hit) => Number(hit[1]));
+  assert.ok(head + 10 + 4 * (card - 54 + small) + 3 * 8 + 10 + 60 + 36 <= 516);
+  // iPhone 15 in Safari: 659 - 32.
+  assert.ok(head + 10 + 4 * (card - 54 + thumb) + 3 * 8 + 10 + 70 + 36 <= 627);
+  assert.ok(4 * (card - 54 + 78) + 3 * 8 + 10 + 70 + 36 <= 627, "全部的家 too");
 });

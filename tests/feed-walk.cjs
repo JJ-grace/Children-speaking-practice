@@ -119,8 +119,8 @@ async function leaveMidway() {
 }
 
 // TY, 2026-12-25: 「切換到其他房間餵食，但還是第一個房間的寵物吃」. Every open place, fed once.
-const ROOMS = ["yard", "beach", "forest", "snow", "sea", "space", "candy"]; // 遊樂園 stays empty
-const LIVES = { yard: ["penguin", "小企鵝"], beach: ["owl", "小貓頭鷹"], forest: ["seal", "小海豹"], snow: ["panda", "小熊貓"], sea: ["bobo", "小鳥"], space: ["dino", "小恐龍"], candy: ["cat", "小貓"] };
+const ROOMS = ["yard", "beach", "forest", "snow", "sea", "space", "candy", "castle"]; // 遊樂園 stays empty
+const LIVES = { yard: ["penguin", "小企鵝"], beach: ["owl", "小貓頭鷹"], forest: ["seal", "小海豹"], snow: ["panda", "小熊貓"], sea: ["bobo", "小鳥"], space: ["dino", "小恐龍"], candy: ["cat", "小貓"], castle: ["dog", "小狗"] };
 function family(room, more) {
   const ids = ROOMS.map((r, i) => `egg-${i + 1}`);
   return Object.assign({
@@ -159,14 +159,14 @@ async function hatchRoom() {
   const p = phone(family("hatch", { rooms: [], petHome: {} }));
   await sleep(150);
   p.tap(".feed-badge");
-  check(p.name() === "小貓" && p.room() === "room-hatch", `孵蛋房間: the newest baby eats there (${p.name()})`);
+  check(p.name() === "小狗" && p.room() === "room-hatch", `孵蛋房間: the newest baby eats there (${p.name()})`);
   const met = [p.name()];
-  for (let i = 0; i < 6; i += 1) { p.tap(".nest-other"); met.push(p.name()); }
-  check(new Set(met).size === 7, `a tap on the next one reaches every baby (${met.join("、")})`);
+  for (let i = 0; i < 7; i += 1) { p.tap(".nest-other"); met.push(p.name()); }
+  check(new Set(met).size === 8, `a tap on the next one reaches every baby (${met.join("、")})`);
   check(p.spoken[p.spoken.length - 1] === p.name(), "its name is said");
   p.tap('.plate[data-id="bun"]');
   await sleep(1300);
-  check(JSON.stringify(p.saved().babyFull) === '{"egg-6":1}' && p.saved().fullness === 2, `the one that was picked got the heart (${JSON.stringify(p.saved().babyFull)})`);
+  check(JSON.stringify(p.saved().babyFull) === '{"egg-7":1}' && p.saved().fullness === 2, `the one that was picked got the heart (${JSON.stringify(p.saved().babyFull)})`);
 }
 
 // TY, 2026-12-25: 「吃飽的寵物會送金幣或裝飾品給主人」. Opened for a few pets in turn, so both kinds come.

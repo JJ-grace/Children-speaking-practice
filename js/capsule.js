@@ -41,6 +41,7 @@
     { id: "space", name: "太空", price: 80 },
     { id: "candy", name: "糖果屋", price: 80 },
     { id: "fair", name: "遊樂園", price: 80 },
+    { id: "castle", name: "城堡", price: 80 },
   ];
 
   // Things to decorate the friend's room. Each sits in one fixed spot of a room, so a
@@ -88,6 +89,10 @@
     { id: "fair-left", name: "左邊", room: "fair" },
     { id: "fair-right", name: "右邊", room: "fair" },
     { id: "fair-toy", name: "小東西", room: "fair" },
+    { id: "castle-sky", name: "上面", room: "castle" },
+    { id: "castle-left", name: "左邊", room: "castle" },
+    { id: "castle-right", name: "右邊", room: "castle" },
+    { id: "castle-toy", name: "小東西", room: "castle" },
   ];
 
   const furniture = [
@@ -215,6 +220,18 @@
     { id: "fa-ticket", spot: "fair-toy", art: "ticket", name: "門票", price: 10 },
     { id: "fa-pinwheel", spot: "fair-toy", art: "pinwheel", name: "風車", price: 10 },
     { id: "fa-cottoncandy", spot: "fair-toy", art: "cottoncandy", name: "棉花糖", price: 15 },
+    { id: "ca-flags", spot: "castle-sky", art: "castleflags", name: "城堡旗子", price: 15 },
+    { id: "ca-glass", spot: "castle-sky", art: "stainedglass", name: "彩色窗戶", price: 20 },
+    { id: "ca-chandelier", spot: "castle-sky", art: "chandelier", name: "水晶燈", price: 25 },
+    { id: "ca-fireplace", spot: "castle-left", art: "fireplace", name: "壁爐", price: 30 },
+    { id: "ca-armor", spot: "castle-left", art: "armor", name: "盔甲", price: 35 },
+    { id: "ca-harp", spot: "castle-left", art: "harp", name: "豎琴", price: 35 },
+    { id: "ca-mirror", spot: "castle-right", art: "magicmirror", name: "魔法鏡子", price: 25 },
+    { id: "ca-dragon", spot: "castle-right", art: "dragon", name: "小飛龍", price: 35 },
+    { id: "ca-throne", spot: "castle-right", art: "throne", name: "國王的椅子", price: 40 },
+    { id: "ca-jewel", spot: "castle-toy", art: "jewel", name: "寶石", price: 10 },
+    { id: "ca-wand", spot: "castle-toy", art: "wand", name: "魔法棒", price: 10 },
+    { id: "ca-crown", spot: "castle-toy", art: "crown", name: "皇冠", price: 15 },
   ];
 
   function roomById(id) {

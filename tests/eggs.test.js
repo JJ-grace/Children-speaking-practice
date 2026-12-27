@@ -313,12 +313,17 @@ test("nothing a child has is lost: more babies than places stay, and so does an 
   assert.equal(eggs.babies(out.rewards, ["yard"]).length, 2);
 });
 
-test("all eight places open and full: no more eggs", () => {
+test("all nine places open and full: no more eggs, and the 寵物圖鑑 is full too (TY, 2026-12-27: 加一個房間)", () => {
   const all = eggs.BABY_ROOMS.slice();
-  assert.equal(eggs.roomFor(withBabies(7), all), "yes");
-  assert.equal(eggs.roomFor(withBabies(8), all), "full");
-  assert.equal(eggs.buyEgg(withBabies(8), all).did, "full");
-  assert.equal(eggs.roomFor(withBabies(11), all.slice(0, 7)), "no", "a place can still be opened");
+  assert.equal(eggs.roomFor(withBabies(8), all), "yes");
+  assert.equal(eggs.roomFor(withBabies(9), all), "full");
+  assert.equal(eggs.buyEgg(withBabies(9), all).did, "full");
+  assert.equal(eggs.roomFor(withBabies(11), all.slice(0, 8)), "no", "a place can still be opened");
+  // The first friend and one baby for each place are all ten.
+  let r = rich({ coins: 9000 });
+  while (eggs.roomFor(r, all) === "yes") r = eggs.hatch(careToFull(eggs.buyEgg(r, all).rewards), { firstPet: "dog", openRooms: all }).rewards;
+  assert.equal(eggs.collected(r, "dog").size, eggs.BABIES.length);
+  assert.ok(eggs.babies(r, all).every((b) => b.where !== "hatch"), "everybody has a room");
   // Every place in the shop but the first friend's is one for a baby.
   assert.deepEqual(require("../js/capsule.js").ROOMS.map((r) => r.id).filter((id) => id !== "home"), all);
 });

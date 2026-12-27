@@ -122,8 +122,8 @@ const rewards = () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`
   click('.room-arrow.next');
   check(await until(() => q(".room-yard") && q(".baby-wrap")), "＞ goes to 院子, where the baby lives");
   click('[data-act="room-map"]');
-  check(await until(() => q(".place-sheet")) && doc.querySelectorAll(".place-card").length === 10, "the name tag opens 全部的家 with all ten places");
-  check(!!q('.place-card.here[data-id="yard"]') && doc.querySelectorAll(".place-card.shut").length === 7, "院子 has the green frame; the seven other places are locked");
+  check(await until(() => q(".place-sheet")) && doc.querySelectorAll(".place-card").length === 11, "the name tag opens 全部的家 with all eleven places");
+  check(!!q('.place-card.here[data-id="yard"]') && doc.querySelectorAll(".place-card.shut").length === 8, "院子 has the green frame; the eight other places are locked");
   check(!!q('.place-card.shut[data-id="fair"] .lock-price') && q('.place-card.shut[data-id="fair"] .lock-price').textContent.includes("80") && !q('.place-card[data-id="fair"] b small'), "a locked place shows its lock and price (遊樂園 80) on the picture");
   check(await until(() => spoken.includes(w.BOBO.pets.lines.roomMap)), "「這是全部的家。點一個地方，就去那裡。」");
   click('[data-act="map-go"][data-id="beach"]');
@@ -177,7 +177,7 @@ const rewards = () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`
   click(".shop-room .room-arrow.next");
   check(!!q(".shop-room.shut .room-space") && spoken.includes(w.BOBO.pets.roomLine("space", "shopShut")), "› in the shop goes on to 太空, still locked");
   click('.shop-room [data-act="room-map"]');
-  check(doc.querySelectorAll(".place-card").length === 9 && !!q('.place-card.here[data-id="space"]') && !q('.place-card[data-id="hatch"]'), "全部的家 in the shop: the nine places to decorate");
+  check(doc.querySelectorAll(".place-card").length === 10 && !!q('.place-card.here[data-id="space"]') && !q('.place-card[data-id="hatch"]'), "全部的家 in the shop: the ten places to decorate");
   click('[data-act="map-go"][data-id="yard"]');
   check(!q(".place-sheet") && !!q(".shop-room:not(.shut) .room-yard") && !!q('[data-screen="shop"]'), "a tap there stays in the shop and shows 院子");
   click('[data-act="home"], .home-back');
@@ -191,7 +191,7 @@ const rewards = () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`
   await until(() => q('[data-screen="hatch"]'));
   click('[data-act="baby-where"]');
   await until(() => q(".place-sheet .place-head"));
-  check(doc.querySelectorAll(".place-sheet .place-card").length === 9 && !!q('.place-card.shut[data-to="fair"]'), "寶寶要搬去哪裡 shows all eight places and the 孵蛋房間; 遊樂園 is still locked");
+  check(doc.querySelectorAll(".place-sheet .place-card").length === 10 && !!q('.place-card.shut[data-to="fair"]'), "寶寶要搬去哪裡 shows all nine places and the 孵蛋房間; 遊樂園 is still locked");
   click('[data-act="baby-move"][data-to="sea"]');
   check(await until(() => spoken.includes(eggs.lines.toSea)) && rewards().petHome["egg-1"] === "sea", "the baby moves to 海底");
 

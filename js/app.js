@@ -1098,6 +1098,15 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         ${art("fair-toy")}
       `;
     }
+    if (room === "castle") {
+      return `
+        <span class="castle-floor" aria-hidden="true"></span>
+        ${setup["castle-sky"] ? art("castle-sky") : furnitureArt.svg("archwindow", "castle-window")}
+        ${art("castle-left")}
+        ${art("castle-right")}
+        ${art("castle-toy")}
+      `;
+    }
     if (room === "snow") {
       return `
         <span class="snow-ground" aria-hidden="true"></span>
@@ -1133,7 +1142,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   }
 
   // Places with their own picture (not the 房間 with wallpaper).
-  const OUTDOOR = ["yard", "beach", "forest", "snow", "sea", "space", "candy", "fair"];
+  const OUTDOOR = ["yard", "beach", "forest", "snow", "sea", "space", "candy", "fair", "castle"];
 
   function roomClass(roomId) {
     const room = roomId || capsuleApi.currentRoom(S.rewards);
@@ -1149,7 +1158,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const c = `place-ico ${cls || ""}`;
     if (id === "home") return `<span class="${c}">${icons.svg("home")}</span>`;
     if (id === "hatch") return `<span class="${c}">${eggArt.svg("go-hatch", "")}</span>`;
-    const art = { yard: "tree", beach: "parasol", forest: "pine", snow: "snowman", sea: "fish", space: "rocket", candy: "lolli", fair: "balloon" }[id];
+    const art = { yard: "tree", beach: "parasol", forest: "pine", snow: "snowman", sea: "fish", space: "rocket", candy: "lolli", fair: "balloon", castle: "castle" }[id];
     return `<span class="${c}">${furnitureArt.svg(art, "")}</span>`;
   }
 
@@ -7375,7 +7384,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // Where the home picture can be: 房間, 院子 once it is open, and the 孵蛋房間 once there is an
   // egg. A shut 院子 comes last, with a lock, so the arrow still shows it can be opened.
   function places() {
-    // Open places in their fixed order (房間, 孵蛋房間, 院子, 海邊 … 遊樂園), then the next shut
+    // Open places in their fixed order (房間, 孵蛋房間, 院子, 海邊 … 城堡), then the next shut
     // place with a lock, so the arrow still shows there is more to open. 「全部的家」 shows them all.
     const list = ["home"];
     if (eggsApi.hatchOpen(S.rewards)) list.push("hatch");
@@ -7666,7 +7675,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     };
     return `
       <div class="overlay place-overlay">
-        <div class="sheet place-sheet" role="dialog" aria-label="${esc(baby.name)}要搬去哪裡">
+        <div class="sheet place-sheet move-sheet" role="dialog" aria-label="${esc(baby.name)}要搬去哪裡">
           <div class="place-head">${babyArt(baby, "happy")}</div>
           <div class="place-grid">${eggsApi.BABY_ROOMS.map(card).join("")}${card("hatch")}</div>
           <div class="buy-btns"><button type="button" class="buy-no" data-act="move-close" aria-label="不要搬">${BUY_NO}<span>不要</span></button></div>

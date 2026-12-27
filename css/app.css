@@ -2313,6 +2313,34 @@ body {
 .room-stage .spot-space-toy.piece-helmet { width: 11%; max-width: 46px; }
 .room-stage .spot-fair-toy.piece-cottoncandy, .room-stage .spot-fair-toy.piece-pinwheel { width: 8%; max-width: 34px; }
 
+/* ---------- 城堡 (TY 2026-12-27: 加一個房間, so that all ten friends have a home) ----------
+   Inside a purple castle: brick wall, a red carpet on a stone floor. No other place is purple. */
+.room-stage.room-castle, .home-screen .pet-stage.room-stage.room-castle {
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 60%),
+    linear-gradient(90deg, #a98fd6 0 2px, transparent 2px) 0 0 / 44px 40px,
+    linear-gradient(90deg, #a98fd6 0 2px, transparent 2px) 22px 20px / 44px 40px,
+    linear-gradient(#a98fd6 0 2px, transparent 2px) 0 0 / 100% 20px,
+    #bda6e4;
+}
+.castle-floor {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 29%;
+  background: linear-gradient(90deg, transparent 0 28%, #f6c453 28% 29.5%, #e06a72 29.5% 70.5%, #f6c453 70.5% 72%, transparent 72%), #ddd3ea;
+  border-top: 3px solid #8f76bf;
+}
+.castle-window { position: absolute; top: 7%; right: 11%; width: 15%; max-width: 58px; height: auto; }
+.room-stage .spot-castle-sky { top: 6%; right: 9%; width: 16%; max-width: 62px; }
+.room-stage .spot-castle-sky.piece-castleflags { top: 5%; right: 4%; width: 40%; max-width: 156px; }
+.room-stage .spot-castle-sky.piece-chandelier { top: 0; right: 6%; width: 24%; max-width: 92px; }
+.room-stage .spot-castle-left { bottom: 16%; left: 3%; width: 27%; max-width: 108px; }
+.room-stage .spot-castle-left.piece-armor { width: 20%; max-width: 78px; }
+.room-stage .spot-castle-left.piece-harp { width: 22%; max-width: 86px; }
+.room-stage .spot-castle-right { bottom: 14%; right: 3%; width: 23%; max-width: 92px; }
+.room-stage .spot-castle-right.piece-magicmirror { width: 18%; max-width: 72px; }
+.room-stage .spot-castle-right.piece-dragon { width: 28%; max-width: 112px; }
+.room-stage .spot-castle-toy { bottom: 5%; left: 70%; width: 13%; max-width: 52px; z-index: 3; }
+.room-stage .spot-castle-toy.piece-wand { width: 9%; max-width: 36px; }
+
 /* A small picture for each place: in 「全部的家」 and to move a baby (not on the ‹ › arrows). */
 .place-ico { display: inline-grid; place-items: center; flex: none; }
 .place-ico svg { width: 100%; height: 100%; }
@@ -2337,7 +2365,7 @@ body {
 .place-sheet { align-items: stretch; gap: 10px; max-height: calc(100dvh - 32px); overflow: auto; }
 .place-head { display: grid; place-items: center; }
 .place-head .pet-art { width: 72px; }
-/* Three to a row, so all ten places fit on an iPhone SE without scrolling. */
+/* Three to a row, so all eleven places fit on an iPhone SE without scrolling. */
 .place-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .place-card {
   position: relative;
@@ -2365,8 +2393,14 @@ body {
 .baby-move { background: #f8e2b8; box-shadow: 0 3px 0 #e8c584; display: flex; align-items: center; justify-content: center; gap: 2px; }
 .baby-move .move-art { width: 30px; height: 30px; }
 .move-arrows { font-size: 1.1rem; font-weight: 900; color: #7b5a45; }
+/* 寶寶要搬去哪裡: ten places in four rows under the baby, on one screen (iPhone 15, and SE below). */
+.move-sheet .place-head .pet-art { width: 56px; }
+.move-sheet .thumb-stage { height: 62px; }
+.move-sheet .place-pet { width: 44px; }
 @media (max-height: 620px) {
   .place-card .thumb-stage { height: 54px; }
+  .move-sheet .thumb-stage { height: 42px; }
+  .move-sheet .place-pet { width: 34px; }
   .place-pet { width: 44px; }
   .place-sheet .buy-btns .buy-no { min-height: 60px; }
 }

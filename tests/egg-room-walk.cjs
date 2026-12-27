@@ -113,20 +113,50 @@ const toHatch = async (p) => { p.click('[data-act="room-map"]'); p.click('[data-
   check(!!p.q(".shop-stage.room-beach .bobo-wrap"), "and stands there in the shop's picture");
   p.shot("8-moved-in");
 
+  // A phone from before 城堡 (TY, 2026-12-27: 加一個房間): eight rooms, eight babies.
+  p = await open(family(8, eggs.BABY_ROOMS.slice(0, 8), 2000));
+  p.eggTab();
+  check(!!p.q(".need-room .room-castle .castle-floor") && /80/.test(p.q(".need-room .lock-price").textContent), "eight rooms full: 城堡 is the next one, 80");
+  p.click('[data-act="buy-egg"]');
+  p.shot("12-castle-shut");
+  p.click('[data-act="open-room"]');
+  p.click('[data-act="buy-yes"]');
+  check(p.saved().rooms.includes("castle") && await p.said(lines.castleOpen), `「${lines.castleOpen}」`);
+  check(p.all(".decor-card").length === 12, "with 12 things to buy");
+  ["ca-glass", "ca-fireplace", "ca-throne", "ca-crown"].forEach((id) => { p.click(`[data-act="decor"][data-id="${id}"]`); p.click('[data-act="buy-yes"]'); });
+  check(p.all(".shop-stage.room-castle .piece").length === 4, "each stands in the castle");
+  p.shot("13-castle-shop");
+  p.click('[data-act="shop-tab"][data-id="egg"]');
+  p.click('[data-act="buy-egg"]');
+  p.click('[data-act="buy-yes"]');
+  for (const item of eggs.CARE) { p.click(`[data-act="care"][data-id="${item.id}"]`); p.click('[data-act="buy-yes"]'); }
+  check(await until(() => p.q(".hatch-ok"), 8000) && p.saved().petHome["egg-9"] === "castle" && await p.said(eggs.lines.toCastle), "the ninth baby hatches and lives there: 「寶寶搬到城堡了。」");
+  p.click('[data-act="hatch-ok"]');
+  p.click('[data-act="baby-where"]');
+  check(p.all(".move-sheet .place-card").length === 10, "寶寶要搬去哪裡 has the castle too");
+  p.shot("14-move");
+  p.click('[data-act="move-close"]');
+  await home(p);
+  for (let i = 0; i < 12 && p.q(".room-arrow.next"); i += 1) p.click(".room-arrow.next");
+  check(!!p.q(".pet-stage.room-castle .baby-wrap") && !p.q(".room-arrow.next"), "› ends at 城堡, where the baby stands");
+  p.shot("15-castle-home");
+  p.click('[data-act="collection"]');
+  check(p.all(".album-cell").length === 10 && !p.q(".album-cell.missing"), "all ten friends are in the 寵物圖鑑");
+
   // Every room open and full.
-  p = await open(family(8, eggs.BABY_ROOMS.slice(), 2000));
+  p = await open(family(9, eggs.BABY_ROOMS.slice(), 2000));
   p.eggTab();
   check(await p.said(allHome) && !!p.q(".egg-buy.all-home .home-face") && !p.q(".egg-buy .lock-price"), `all full: 「${allHome}」, a house with babies, no price`);
   check(!p.q(".care-row"), "the things for an egg are gone: there will be no egg");
   p.shot("9-full-shop");
   p.fresh();
   p.click('[data-act="buy-egg"]');
-  check(p.screen() === "home" && p.all(".place-sheet .place-pet").length === 9 && !p.q(".place-card.shut"), "a tap shows 全部的家 with everybody in it");
+  check(p.screen() === "home" && p.all(".place-sheet .place-pet").length === 10 && !p.q(".place-card.shut"), "a tap shows 全部的家 with everybody in it");
   check(await p.said(allHome) && p.saved().coins === 2000, "and spends nothing");
   p.shot("10-full-map");
   p.click('[data-act="map-close"]');
   await toHatch(p);
-  check(await p.said(allHome) && !!p.q(".egg-buy.big.all-home") && p.all(".baby-card").length === 8, "the 孵蛋房間 says the same");
+  check(await p.said(allHome) && !!p.q(".egg-buy.big.all-home") && p.all(".baby-card").length === 9, "the 孵蛋房間 says the same");
   p.shot("11-full-hatch");
   check(!p.spoken.includes(eggBusy), "never 「蛋還在孵」 without an egg");
   process.exit(process.exitCode || 0);
