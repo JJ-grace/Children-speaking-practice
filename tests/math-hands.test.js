@@ -85,7 +85,7 @@ test("過山洞: it goes through just one of them (or all but one), with room to
     const [, w, h] = hands.CAVE_RIDES[step.ride];
     const goes = step.options.map((one) => one.w >= w + 8 && one.h >= h + 8);
     // What does not is a good deal too low or too narrow: nothing in between.
-    step.options.forEach((one, i) => assert.ok(goes[i] || one.w <= w * 0.75 || one.h <= h * 0.75, id(step)));
+    step.options.forEach((one, i) => assert.ok(goes[i] || one.w <= w * (level === 3 ? 0.82 : 0.75) || one.h <= h * (level === 3 ? 0.82 : 0.75), id(step)));
     assert.equal(goes.filter((one) => one === !step.not).length, 1, id(step));
     assert.equal(goes.indexOf(!step.not), Number(step.right), id(step));
     assert.ok(!step.not || (level === 3 && !teach));

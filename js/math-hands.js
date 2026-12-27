@@ -37,7 +37,7 @@
     oneLeft: "這一盤會剩一個。",
     noneLeft: "這一盤剛好分完。",
     alike: "每一罐都是八顆，",
-    buildIs: "這一組剛剛好。",
+    buildIs: "每一塊都有地方放，剛剛好。",
   };
   const TINTS = Object.keys(base.COLOR_NAMES);
   const tint = (color) => base.COLOR_NAMES[color];
@@ -47,7 +47,7 @@
   const OUTLINES = {
     triangle: [[50, 6], [94, 90], [6, 90]],
     square: [[10, 10], [90, 10], [90, 90], [10, 90]],
-    diamond: [[50, 2], [86, 50], [50, 98], [14, 50]],
+    kite: [[50, 2], [88, 36], [50, 98], [12, 36]],
     house: [[50, 4], [92, 40], [92, 94], [8, 94], [8, 40]],
     boat: [[6, 62], [46, 62], [46, 6], [94, 62], [76, 94], [24, 94]],
     fish: [[96, 50], [62, 16], [30, 36], [4, 14], [4, 86], [30, 64], [62, 84]],
@@ -63,10 +63,9 @@
     seven: [[[50, 4], [96, 36], [74, 50], [84, 96], [16, 96], [26, 50], [4, 36]], ["0123456", "0246135", "0134652", "0125346", "0132546"]],
     eight: [[[30, 4], [70, 4], [96, 34], [96, 70], [68, 96], [32, 96], [4, 70], [4, 34]], ["01234567", "01735462", "03214765", "01634527"]],
   };
-  const LINK_OF = { 1: ["triangle", "square", "diamond", "house"], 2: ["house", "boat", "fish", "arrow", "crown", "square", "triangle", "diamond"] };
-  const FAR = ["star", "crown", "arrow", "fish"];
+  const LINK_OF = { 1: ["triangle", "square", "kite", "house"], 2: ["house", "boat", "fish", "arrow", "crown", "star"] };
   const wayOf = (name, order) => Array.from(order).map((i) => DOTS[name][0][Number(i)]);
-  const OUTLINE_NAMES = { triangle: "三角形", square: "正方形", diamond: "菱形", house: "房子", boat: "小船", fish: "魚", arrow: "箭頭", crown: "皇冠", star: "星星" };
+  const OUTLINE_NAMES = { triangle: "三角形", square: "正方形", kite: "風箏", house: "房子", boat: "小船", fish: "魚", arrow: "箭頭", crown: "皇冠", star: "星星" };
   const linkLine = (name) => `連起來是${OUTLINE_NAMES[name]}。`;
   const linkAsk = (n) => `從一連到${zh(n)}，再連回一，會變成哪一個？`;
   function makeLink(m, level, teach) {
@@ -78,13 +77,13 @@
       return !teach && m.rand() < 0.5 ? round.reverse() : round;
     };
     const card = (points) => ({ k: "outline", points });
-    const rows = teach ? ["triangle"] : hard ? Object.keys(DOTS).concat("star") : LINK_OF[level.id];
+    const rows = teach ? ["triangle"] : hard ? Object.keys(DOTS) : LINK_OF[level.id];
     const { row, name } = teach ? { row: "triangle", name: "link:triangle" } : pickOne(m, rows, (one) => `link:${one}`);
     if (DOTS[row]) {
       const [it, ...others] = m.shuffle(DOTS[row][1]).map((order) => wayOf(row, order));
       return choose(m, { type: "link", key: "link", points: from(it), note: name }, card(it), others.slice(0, level.cards - 1).map(card));
     }
-    const others = m.shuffle((hard ? FAR : LINK_OF[teach ? 1 : level.id]).filter((one) => one !== row)).slice(0, (teach ? 2 : level.cards) - 1);
+    const others = m.shuffle(LINK_OF[teach ? 1 : level.id].filter((one) => one !== row)).slice(0, (teach ? 2 : level.cards) - 1);
     return choose(m, { type: "link", key: "link", points: from(OUTLINES[row]), form: row, note: name }, card(OUTLINES[row]), others.map((one) => card(OUTLINES[one])));
   }
 
@@ -95,18 +94,19 @@
   const caveAsk = (ride, not) => `哪一個山洞，${CAVE_RIDES[ride][0]}過${not ? "不" : "得"}去？`;
   // What goes through has room all round; what does not is a good deal too low or too narrow.
   const ROOM = [8, 8];
-  const TIGHT = 0.68;
+  const TIGHT = { 1: 0.68, 2: 0.68, 3: 0.78 };
   const caveFits = (ride, { w, h }) => w >= CAVE_RIDES[ride][1] + ROOM[0] && h >= CAVE_RIDES[ride][2] + ROOM[1];
   function makeCave(m, level, teach) {
     const { row: ride, name } = teach ? { row: "bus", name: "cave:bus" } : pickOne(m, RIDE_NAMES, (row) => `cave:${row}`);
     const [, w, h] = CAVE_RIDES[ride];
     const count = teach ? 2 : level.cards;
+    const tight = TIGHT[level.id];
     const not = level.id === 3 && !teach && m.rand() < 0.4;
     const wide = () => w + ROOM[0] + m.int(0, 12);
     const high = () => h + ROOM[1] + m.int(0, 10);
-    const low = () => ({ w: wide() + 8, h: Math.round(h * TIGHT) });
-    const narrow = () => ({ w: Math.round(w * TIGHT), h: high() + 4 });
-    const both = () => ({ w: Math.round(w * TIGHT) + 2, h: Math.round(h * TIGHT) + 2 });
+    const low = () => ({ w: wide() + 8, h: Math.round(h * tight) });
+    const narrow = () => ({ w: Math.round(w * tight), h: high() + 4 });
+    const both = () => ({ w: Math.round(w * tight), h: Math.round(h * tight) });
     const cave = ({ w: cw, h: ch }) => ({ k: "cave", w: cw, h: ch });
     let right = { w: wide(), h: high() };
     let others = m.shuffle([low(), narrow()]).concat(both());
@@ -151,8 +151,8 @@
     const jar = (n) => ({ k: "balls", balls: (teach ? (list) => list : m.shuffle)(Array.from({ length: all }, (_, i) => (i < n ? color : level.id === 3 && i % 2 ? third || other : other))) });
     // How many of that colour: just one jar is it.
     let some;
-    if (want === "sure") some = [all].concat(m.shuffle([all - 1, all - 2, 1, 0]).slice(0, count - 1));
-    else if (want === "never") some = [0].concat(m.shuffle([1, 2, all - 1, all]).slice(0, count - 1));
+    if (want === "sure") some = [all].concat(m.shuffle(level.id === 3 && !teach ? [all - 1, all - 2, all - 3] : [all - 1, all - 2, 1, 0]).slice(0, count - 1));
+    else if (want === "never") some = [0].concat(m.shuffle(level.id === 3 && !teach ? [1, 2, 3] : [1, 2, all - 1, all]).slice(0, count - 1));
     else { const top = m.int(5, 7); some = [top].concat(m.shuffle([1, 2, 3, 4, 5].filter((n) => n <= top - 2)).slice(0, count - 1)); }
     return choose(m, { type: "grab", key: "grab", want, color, all, note: name }, jar(some[0]), some.slice(1).map(jar));
   }
@@ -181,7 +181,7 @@
     house: ["這間房子", [["box", 48, 46, 0, 30], ["tri", 48, 30, 0, 0]]],
     tree: ["這棵樹", [["box", 16, 26, 20, 52], ["tri", 56, 52, 0, 0]]],
     boat: ["這艘小船", [["hull", 70, 22, 0, 46], ["left", 28, 46, 35, 0], ["right", 22, 34, 13, 12]]],
-    rocket: ["這支火箭", [["box", 26, 48, 14, 28], ["tri", 26, 28, 14, 0], ["right", 14, 28, 0, 48], ["left", 14, 28, 40, 48]]],
+    rocket: ["這艘火箭", [["box", 26, 48, 14, 28], ["tri", 26, 28, 14, 0], ["right", 14, 28, 0, 48], ["left", 14, 28, 40, 48]]],
     cone: ["這支冰淇淋", [["dome", 44, 22, 0, 0], ["hang", 44, 52, 0, 22]]],
     mushroom: ["這朵香菇", [["dome", 60, 30, 0, 0], ["box", 22, 34, 19, 30]]],
     castle: ["這座城堡", [["box", 60, 34, 0, 26], ["tri", 24, 26, 0, 0], ["tri", 24, 26, 36, 0]]],
@@ -191,7 +191,7 @@
   const SLANT = 14; // how much shorter a hull is below, on each side
   const AREA = { box: 1, tri: 0.5, hang: 0.5, left: 0.5, right: 0.5, dome: Math.PI / 4 };
   const areaOf = ([form, w, h]) => (form === "hull" ? (w - SLANT) * h : AREA[form] * w * h);
-  // Not even some of the pieces are as large as the shape, so they can never fill it.
+  // No part of the pieces (nor all of them) is as large as the shape, so they can never just fill it.
   function neverFills(pieces, all) {
     const want = all.reduce((sum, one) => sum + areaOf(one), 0);
     for (let bits = 1; bits < 1 << pieces.length; bits += 1) {
@@ -248,6 +248,7 @@
   }
   const piecesOf = (one) => meets(one) + (ROPES[one.rope].ring ? 0 : 1);
   const snipAsk = (cuts) => `照著紅線剪${zhOf(cuts)}刀，繩子會變成幾條？`;
+  const cutLine = (n) => `紅線剪斷${zhOf(n)}個地方，`;
   const snipLine = (n) => `變成${zhOf(n)}條。`;
   function makeSnip(m, level, teach) {
     const { row, name } = teach ? { row: CUTS[0], name: "snip:line-0" } : pickOne(m, CUTS, (one) => `snip:${one.rope}-${one.i}`);
@@ -294,7 +295,7 @@
       case "grab": return step.want === "most" ? [LINES.alike, mostLine(step.color)] : [(step.want === "sure" ? allLine : noLine)(step.color)];
       case "measure": return [measureLine(step.n)];
       case "build": return [LINES.buildIs];
-      case "snip": return [snipLine(step.n)];
+      case "snip": return [cutLine(meets(step)), snipLine(step.n)];
       default: return base.answer(step);
     }
   }
@@ -311,7 +312,7 @@
     LONG_NAMES.forEach((thing) => out.push(measureAsk(thing)));
     for (let n = 3; n <= 7; n += 1) out.push(measureLine(n));
     BUILD_NAMES.forEach((it) => out.push(buildAsk(it)));
-    CUTS.forEach((one) => out.push(snipAsk(one.cuts), snipLine(piecesOf(one))));
+    CUTS.forEach((one) => out.push(snipAsk(one.cuts), cutLine(meets(one)), snipLine(piecesOf(one))));
     return Array.from(new Set(out));
   }
   const pics = () => Array.from(new Set(base.pics().concat(FOOD_NAMES)));
