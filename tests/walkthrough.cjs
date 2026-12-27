@@ -156,9 +156,6 @@ async function main() {
     if (await page.$("[data-act=start-day]")) throw new Error("day-done still offers another round");
     await shot(page, "day-done.png");
 
-    await click(page, "[data-act=stickers]");
-    await page.waitForSelector("[data-screen=stickers]");
-    await shot(page, "stickers.png");
     await click(page, "[data-act=home]");
     await page.waitForSelector("[data-screen=home]");
     const after = await page.$eval("[data-screen=home]", (el) => el.innerText);
