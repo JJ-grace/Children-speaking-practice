@@ -138,7 +138,7 @@
   const taigiApi = window.BOBO.taigi;
   const mathApi = window.BOBO.math;
   const mathArt = window.BOBO.mathArt;
-  const lifeArt = window.BOBO.mathStartArt;
+  const lifeArt = window.BOBO.mathWideArt;
   const mathShow = window.BOBO.mathShow;
   const exploreApi = window.BOBO.explore;
   const exploreArt = window.BOBO.exploreArt;
@@ -4229,7 +4229,15 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     mtLight(mt, []);
     // Counted from when the question starts to sound: the button's name may come before it.
     const ask = mtAsked(mt);
-    speech.speakSeq(mathApi.stepPrompt(step), (part) => { if (part === 0) mtLight(mt, mathShow.lights(step)); }).then(() => mtRow(mt, step, ask));
+    speech.speakSeq(mathApi.stepPrompt(step), (part) => { if (part === 0) mtLight(mt, mathShow.lights(step)); mtSaid(mt, step, ask, part); }).then(() => { mtSaid(mt, step, ask); mtRow(mt, step, ask); });
+  }
+
+  // A question that is said in parts (sayParts of js/math-wide.js): what the part is about lights up while it is said.
+  function mtSaid(mt, step, ask, part) {
+    const cur = currentMt();
+    if (!cur || cur.mt !== mt || cur.step !== step || mt.asked !== ask || mt.phase !== "prompt" || !mathApi.isLife(step.key)) return;
+    const name = mathApi.sayParts(step)[part];
+    document.querySelectorAll(".mt-life-board .mt-say").forEach((one) => one.classList.toggle("lit", one.getAttribute("data-say") === name));
   }
 
   // The arrows of 照箭頭走 (mathShow.rowIn) light up from the first to the last one after the question is
@@ -4264,7 +4272,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // 要有標示123」).
   // Not where a card shows an amount (a 1 on three frogs would mislead): there the pictures of the
   // question only lose their card (css .mt-plain).
-  const MT_NUMBERED = ["weigh", "line", "sudo", "gap", "pattern", "grow", "turn", "view", "over", "fold", "odd", "who", "figure", "clock", "half", "route", "where", "solid", "both", "chart", "land", "patch", "same", "shadow", "top", "mirror", "string", "maze", "front", "cup", "change", "pair", "net", "gear", "hole", "rest", "hide", "fence", "sizes", "stage", "basket", "water", "boxes", "topple", "spin"];
+  const MT_NUMBERED = ["weigh", "line", "sudo", "gap", "pattern", "grow", "turn", "view", "over", "fold", "odd", "who", "figure", "clock", "half", "route", "where", "solid", "both", "chart", "land", "patch", "same", "shadow", "top", "mirror", "string", "maze", "front", "cup", "change", "pair", "net", "gear", "hole", "rest", "hide", "fence", "sizes", "stage", "basket", "water", "boxes", "topple", "spin", "roll", "photo", "meet", "hoops"];
   const mtAmounts = (step) => step.options.some((spec) => spec.k === "bars" || spec.n > 1);
   // Nor where the question itself says 第二 or 第三: a 2 on another card would mislead.
   const mtNumbered = (step) => MT_NUMBERED.includes(step.type) && !mtAmounts(step) && !step.second && !["second", "third"].includes(step.ask);
@@ -4470,7 +4478,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     }
     mtLight(mt, mathShow.lights(step));
     const ask = mtAsked(mt);
-    speech.speakSeq(mathApi.stepPrompt(step)).then(() => mtRow(mt, step, ask));
+    speech.speakSeq(mathApi.stepPrompt(step), (part) => mtSaid(mt, step, ask, part)).then(() => { mtSaid(mt, step, ask); mtRow(mt, step, ask); });
   }
 
   function mtNext() {

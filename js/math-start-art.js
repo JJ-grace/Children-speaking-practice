@@ -543,5 +543,5 @@
     if (key === "spin") return svg(130, 112, at(65, 56, spun([[0, 0, 0], [1, 0, 0], [2, 0, 0], [0, 0, 1]], 0, 104)));
     return base.idea(key);
   }
-  return Object.assign({}, base, { KINDS, spec, board, scene, idea, wallOf, startTools: { cut, crate, spun, WOOD, OK } });
+  return Object.assign({}, base, { KINDS, spec, board, scene, idea, wallOf, startTools: { cut, crate, spun, shape, FORMS, WOOD, OK } });
 });

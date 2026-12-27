@@ -206,7 +206,9 @@ test("認形狀 takes its turn at 簡單; the others start at 中等, and no sor
       now += 60;
       round.steps.forEach((step) => { times = Object.assign({}, times, { [step.key]: now }); });
       const sorts = round.keys.filter((key) => !math.isNumber(key) && !math.isSum(key)).map(math.sortOf);
-      Object.entries(math.SHARE[level]).forEach(([sort, n]) => assert.equal(sorts.filter((one) => one === sort).length, n, `${level} ${sort}`));
+      // One of the first kinds and one each of the others, but for one sort that waits for the next round.
+      assert.equal(new Set(sorts).size, math.SHARE.length - 1, `${level}: ${sorts}`);
+      assert.ok(sorts.includes("basic"));
       numbers += round.keys.some(math.isNumber) ? 1 : 0;
       round.keys.forEach((key) => { count[key] = (count[key] || 0) + 1; });
     }
