@@ -84,6 +84,22 @@ async function closed() {
   check(p.all(".cm-ball").length === 20, "twenty capsules for twenty things");
   p.click(".cm");
   const saved = p.keep();
+  // Home and back before it is open: the capsule still waits, and nothing is paid again.
+  await landed(p);
+  const kept = p.get("rewards").capsules[0];
+  p.click('[data-act="home"]');
+  p.click('[data-act="gacha"]');
+  check(p.phase() === "shut" && p.q(".cm-front"), "home and back: the capsule waits, still shut");
+  p.click(".cm-front");
+  await sleep(450);
+  p.click(".cm-front");
+  check(p.phase() === "open" && p.get("rewards").capsules.join() === kept, "and opens, with the same thing");
+  p.spoken.length = 0;
+  p.click(".cm-more");
+  check(p.phase() === "open" && p.q(".cm-use") && await until(() => p.spoken.includes(lines.needCoins)), "too few coins for another turn: it says so, and what came out stays");
+  p.click('[data-act="home"]');
+  p.click('[data-act="gacha"]');
+  check(p.phase() === "idle", "an open one is gone after that");
   p = phone({ saved });
   await ready(p);
   check(p.get("rewards").coins === 0 && p.get("rewards").capsules.length === 1, "closed in the middle of a turn: paid and kept");

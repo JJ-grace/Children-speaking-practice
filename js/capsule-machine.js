@@ -117,7 +117,7 @@
     const H = (stage.clientHeight || 468) - (parseFloat(view.getComputedStyle(stage).paddingBottom) || 0);
     const free = state.count === 0;
     const poor = !free && state.coins < state.cost;
-    const h = Math.min(H - 92, W * 1.17);
+    const h = Math.max(180, Math.min(H - 92, W * 1.17));
     const u = h / 450;
     const w = 320 * u;
     const top = Math.max(0, (H - 92 - h) / 2);
@@ -225,7 +225,9 @@
     let last = 0;
     let made = {};
     const once = (key, fn) => { if (!made[key]) { made[key] = true; fn(); } };
-    const sound = (name) => { if (on && on.sound) on.sound(name); };
+    let quiet = false; // while a page that was drawn again is put back where it was
+    let stopped = false;
+    const sound = (name) => { if (on && on.sound && !quiet) on.sound(name); };
 
     function pointTo(x, y, t) {
       hand.style.display = "";
@@ -343,19 +345,22 @@
       last = now;
       since += dt;
       draw(since, dt);
-      frame = view.requestAnimationFrame(tick);
+      if (!stopped) frame = view.requestAnimationFrame(tick);
     }
 
     function stop() {
+      stopped = true;
       view.cancelAnimationFrame(frame);
       if (toy) toy.stop();
     }
 
     // The page was drawn again in the middle: go on from there. A turn that was running counts as done.
     if (["turn", "shut", "lit", "open"].includes(state.phase) && state.prize) {
+      quiet = true;
       go("shut");
       if (state.phase === "lit" || state.phase === "open") go("lit");
       if (state.phase === "open") go("open");
+      quiet = false;
     } else go("");
     if (!state.still) frame = view.requestAnimationFrame(tick);
 

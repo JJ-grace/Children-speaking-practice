@@ -6440,7 +6440,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       return;
     }
     if (act === "spin") { spinCapsule(); return; }
-    if (act === "spin-again") { S.capsule = null; render(); spinCapsule(); return; }
+    if (act === "spin-again") { spinAgain(); return; }
     if (act === "capsule-tap") { tapCapsule(); return; }
     if (act === "capsule-use") { useCapsule(); return; }
     if (act === "toy-pick") { pickToy(el.dataset.id); return; }
@@ -7040,6 +7040,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
 
   function loadActiveChild() {
     S.seat = S.lastSeat = S.freshEgg = null;
+    S.capsule = null;
     S.rewards = store.loadRewards();
     S.meta = store.loadMeta();
     S.plan = daily.loadToday(data, store, null, focusOptions());
@@ -7912,7 +7913,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   }
 
   function openGacha() {
-    S.capsule = null;
+    // One that is not open yet waits in front of the machine, also when the child went home in between.
+    if (S.capsule && S.capsule.phase === "open") S.capsule = null;
     S.capSaid = {};
     S.route = "gacha";
     render();
@@ -7943,6 +7945,18 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     }
     S.capsule = { phase: "turn", prize };
     capShow.turn(prize, { coins: S.rewards.coins || 0, count: capsuleApi.pool(S.rewards).length });
+  }
+
+  // Straight from what came out to the next turn. With too few coins the thing stays where it is.
+  function spinAgain() {
+    if (capsuleApi.turn(S.rewards, Math.random).did === "short") {
+      nudge(document.querySelector(".cm-more"), "no", 500);
+      speech.speak(petsApi.lines.needCoins);
+      return;
+    }
+    S.capsule = null;
+    render();
+    spinCapsule();
   }
 
   function capLanded() {

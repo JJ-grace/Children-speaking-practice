@@ -39,7 +39,7 @@
 .cm { position: absolute; padding: 0; border: 0; background: none; transform-origin: 50% 96%; }
 .cm img { position: absolute; display: block; max-width: none; }
 .cm img.full { left: 0; top: 0; width: 100%; height: 100%; }
-.cm.no { animation: cm-no 0.5s ease; }
+.cm.no, .cm-more.no { animation: cm-no 0.5s ease; }
 @keyframes cm-no { 20%, 60% { rotate: -4deg; } 40%, 80% { rotate: 4deg; } }
 .cm [class*="face-"], .cm [class*="mouth-"] { visibility: hidden; }
 .cm[data-face="eyes"] .face-eyes, .cm[data-face="squeeze"] .face-squeeze, .cm[data-face="smile"] .face-smile, .cm[data-face="sleep"] .face-sleep,
