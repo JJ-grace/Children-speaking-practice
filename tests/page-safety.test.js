@@ -60,7 +60,11 @@ test("synced data only ever fills its own box", () => {
   assert.deepEqual(meta.played.taigi, { 弓蕉: 8, x: 0 });
 });
 
-test("only the app's own hats are drawn", () => {
-  assert.match(mascot.petHtml("bobo", "happy", "hat"), /🎩/);
-  ["", undefined, "constructor", "toString", "none"].forEach((id) => assert.doesNotMatch(mascot.petHtml("bobo", "happy", id), /pet-hat/));
+test("only the app's own clothes are drawn", () => {
+  const WEAR = /wear-(behind|front)/;
+  assert.match(mascot.petHtml("bobo", "happy", { head: "w-crown" }), WEAR);
+  ["", undefined, "constructor", "w-constructor", "w-toString", "none", "<img onerror=1>"].forEach((id) => {
+    assert.doesNotMatch(mascot.petHtml("bobo", "happy", { head: id, face: id, neck: id, back: id }), WEAR, String(id));
+  });
+  assert.doesNotMatch(mascot.petHtml("constructor", "happy", { head: "w-crown" }), WEAR);
 });

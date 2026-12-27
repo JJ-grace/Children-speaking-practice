@@ -1,0 +1,264 @@
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  root.BOBO = root.BOBO || {};
+  root.BOBO.wearArt = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  // The clothes of 打扮 (js/wear.js), in the style of the pets, and where they sit on each pet. Everything is
+  // drawn in the box of the pet's own picture, 256 x 256, so it grows, breathes and jumps with the pet.
+  //
+  // A new pet needs a line in FIT, one in MOOD, and one in FOOD; without them it simply wears nothing.
+  // FIT says, for the happy picture, where things sit:
+  // head [x, y, width, tilt] rim of a hat; eyes [x1, y1, x2, y2]; neck [x, y, half width, sag];
+  // back [half width at the bottom, y of the bottom].
+  const FIT = {
+    bobo:    { head: [128, 40, 108, -3], eyes: [85, 108, 151, 110], neck: [127, 141, 100, 20], back: [124, 226] },
+    rabbit:  { head: [115, 86, 84, -3],  eyes: [84, 136, 133, 139], neck: [119, 170, 60, 12],  back: [98, 232] },
+    cat:     { head: [114, 40, 94, -3],  eyes: [74, 110, 134, 113], neck: [118, 146, 66, 14],  back: [104, 228] },
+    dog:     { head: [130, 36, 104, -3], eyes: [85, 108, 144, 111], neck: [124, 150, 68, 13],  back: [104, 228] },
+    dino:    { head: [114, 47, 98, -5],  eyes: [68, 104, 126, 109], neck: [114, 145, 66, 14],  back: [108, 224] },
+    panda:   { head: [130, 37, 96, -2],  eyes: [89, 101, 148, 102], neck: [127, 146, 70, 14],  back: [112, 226] },
+    leopard: { head: [114, 44, 94, -3],  eyes: [77, 108, 134, 111], neck: [117, 146, 63, 13],  back: [102, 228] },
+    owl:     { head: [128, 50, 94, 0],   eyes: [102, 97, 154, 97],  neck: [128, 134, 78, 15],  back: [104, 212] },
+    penguin: { head: [128, 47, 100, 0],  eyes: [106, 89, 150, 89],  neck: [128, 128, 79, 16],  back: [104, 216] },
+    seal:    { head: [129, 63, 92, 0],   eyes: [106, 97, 150, 97],  neck: [126, 140, 71, 14],  back: [100, 214] },
+  };
+  // How each other picture differs from the happy one: [scale, turn, dx, dy].
+  const MOOD = {
+    bobo: { eat: [1, 0, -4, 0], sleepy: [1, 0, -1, 0], jump: [0.75, 8, 34, 24] },
+    rabbit: { eat: [1, 0, 5, -4], sleepy: [1, 0, 0, -3], jump: [0.85, 4, 26, 4] },
+    cat: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, -1], jump: [0.75, 4, 38, 10] },
+    dog: { eat: [1, 0, 0, 0], sleepy: [1, 0, -1, -2], jump: [0.75, 4, 30, 20] },
+    dino: { eat: [1, 0, 1, 0], sleepy: [1, 0, -1, 1], jump: [0.8, 4, 32, 18] },
+    panda: { eat: [1, 0, 2, 2], sleepy: [1, 0, 0, 1], jump: [0.75, 4, 30, 22] },
+    leopard: { eat: [1, 0, 1, 0], sleepy: [1, 0, 0, 0], jump: [0.75, 4, 34, 14] },
+    owl: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [0.85, 0, 20, 6] },
+    penguin: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [0.85, 0, 20, 6] },
+    seal: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [0.85, 0, 20, 6] },
+  };
+  // The strawberry and paw of the eating picture stay in front: [x, y, rx, ry].
+  const FOOD = {
+    bobo: [[92, 150, 23, 27], [64, 162, 20, 22]], rabbit: [[98, 164, 18, 21], [74, 178, 15, 15], [124, 176, 16, 15]],
+    cat: [[88, 152, 23, 26], [62, 170, 21, 18]], dog: [[96, 151, 22, 26], [66, 168, 20, 19]],
+    dino: [[85, 154, 21, 25], [58, 166, 17, 18]], panda: [[93, 146, 21, 25], [70, 163, 21, 21]],
+    leopard: [[88, 152, 21, 26], [64, 168, 18, 21], [112, 166, 19, 17]], owl: [[128, 146, 16, 21]], penguin: [[128, 126, 16, 22]], seal: [[128, 146, 16, 22]],
+  };
+
+  const L = "#7a5643";
+  const S = (w) => `stroke="${L}" stroke-width="${w || 2.6}" stroke-linejoin="round" stroke-linecap="round"`;
+  const star = (x, y, r, turn) => {
+    let d = "";
+    for (let i = 0; i < 10; i += 1) {
+      const a = ((i * 36 - 90 + (turn || 0)) * Math.PI) / 180;
+      const q = i % 2 ? r * 0.52 : r;
+      d += `${i ? "L" : "M"}${(x + q * Math.cos(a)).toFixed(1)} ${(y + q * Math.sin(a)).toFixed(1)}`;
+    }
+    return d + "Z";
+  };
+
+  // ---- head: (0,0) is the middle of the rim, the rim is 100 wide ----
+  const HEAD = {
+    crown: () => `
+      <path d="M-40 2 L-46 -44 L-23 -24 L0 -56 L23 -24 L46 -44 L40 2 Q0 14 -40 2Z" fill="#ffd257" ${S()}/>
+      <path d="M-40 2 L-42 -13 Q0 0 42 -13 L40 2 Q0 14 -40 2Z" fill="#f6b73c" ${S(2.2)}/>
+      <path d="M-37 -30 L-34 -18 M-1 -44 L-9 -29" stroke="#fff3c4" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <circle cx="-46" cy="-46" r="6.5" fill="#f48f9b" ${S(2.2)}/><circle cx="0" cy="-58" r="7.5" fill="#7cc4ee" ${S(2.2)}/><circle cx="46" cy="-46" r="6.5" fill="#f48f9b" ${S(2.2)}/>
+      <ellipse cx="0" cy="1" rx="7" ry="5.5" fill="#ef6b78" ${S(2)}/><circle cx="-24" cy="-2.5" r="4" fill="#8fd6b5" ${S(1.8)}/><circle cx="24" cy="-2.5" r="4" fill="#8fd6b5" ${S(1.8)}/>`,
+    fire: () => `
+      <path d="M-58 4 Q-52 -8 -40 -8 L40 -8 Q52 -8 58 4 Q30 17 0 17 Q-30 17 -58 4Z" fill="#d9434a" ${S()}/>
+      <path d="M-41 -4 Q-42 -52 0 -54 Q42 -52 41 -4 Q0 8 -41 -4Z" fill="#ef5d5d" ${S()}/>
+      <path d="M-7 -53 Q0 -62 7 -53 L7 -40 L-7 -40Z" fill="#d9434a" ${S(2.2)}/>
+      <path d="M-31 -14 Q-32 -36 -18 -43" stroke="#ffb3ae" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <path d="M0 -40 Q10 -34 18 -35 Q20 -13 0 -2 Q-20 -13 -18 -35 Q-10 -34 0 -40Z" fill="#ffd257" ${S(2.2)}/>
+      <path d="M0 -31 C8 -23 9 -18 6 -13 C4 -9 -4 -9 -6 -13 C-9 -18 -3 -21 0 -31Z" fill="#ef6b3f" ${S(1.6)}/>`,
+    knit: () => `
+      <path d="M-42 -4 Q-44 -52 0 -54 Q44 -52 42 -4 Q0 8 -42 -4Z" fill="#8cc9ef" ${S()}/>
+      <path d="M-41 -20 Q-28 -30 -20 -22 T0 -22 T20 -22 T41 -20 L38 -34 Q28 -28 19 -34 T0 -35 T-19 -34 T-38 -34Z" fill="#fff" opacity=".9"/>
+      <path d="M-46 -8 Q0 7 46 -8 Q51 0 47 10 Q0 24 -47 10 Q-51 0 -46 -8Z" fill="#fff8ea" ${S()}/>
+      <path d="M-30 -1 L-31 13 M-15 2 L-15 16 M0 3 L0 17 M15 2 L15 16 M30 -1 L31 13" stroke="#e3cdb2" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="0" cy="-60" r="14" fill="#fff8ea" ${S()}/><path d="M-7 -64 l4 4 M3 -68 l0 5 M7 -58 l-5 1 M-4 -53 l3 -4" stroke="#e3cdb2" stroke-width="2.4" stroke-linecap="round"/>`,
+    straw: () => `
+      <ellipse cx="0" cy="2" rx="66" ry="17" fill="#f7d98b" ${S()}/>
+      <path d="M-55 3 Q0 19 55 3 M-44 -5 Q0 8 44 -5" stroke="#dcb25c" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M-36 -2 Q-36 -44 0 -45 Q36 -44 36 -2 Q0 9 -36 -2Z" fill="#fbe3a0" ${S()}/>
+      <path d="M-24 -33 Q0 -26 24 -33 M-31 -22 Q0 -13 31 -22" stroke="#dcb25c" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M-37 -13 Q0 0 37 -13 L36 -2 Q0 9 -36 -2Z" fill="#f48f9b" ${S(2.2)}/>
+      <g transform="translate(24 -8)">${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-9" rx="6.5" ry="8" transform="rotate(${a})" fill="#fff" ${S(1.8)}/>`).join("")}<circle r="5.5" fill="#ffd257" ${S(1.8)}/></g>`,
+  };
+
+  // ---- face: eyes at (-30,0) and (30,0) ----
+  const rim = (d, color, glass) => `<path d="${d}" fill="${glass}" stroke="${L}" stroke-width="9" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${color}" stroke-width="4.6" stroke-linejoin="round"/>`;
+  const both = (fn) => fn(-30) + fn(30);
+  const FACE = {
+    round: () => `<path d="M-9 -3 Q0 -10 9 -3" fill="none" stroke="${L}" stroke-width="8" stroke-linecap="round"/><path d="M-9 -3 Q0 -10 9 -3" fill="none" stroke="#ef6b78" stroke-width="3.6" stroke-linecap="round"/>
+      ${both((x) => rim(`M${x - 21} 0a21 21 0 1 0 42 0a21 21 0 1 0 -42 0Z`, "#ef6b78", "none") + `<path d="M${x - 13} -5 Q${x - 11} -12 ${x - 5} -14" stroke="#fff" stroke-width="3.5" stroke-linecap="round" fill="none"/>`)}`,
+    star: () => `<path d="M-8 -3 Q0 -9 8 -3" fill="none" stroke="${L}" stroke-width="8" stroke-linecap="round"/><path d="M-8 -3 Q0 -9 8 -3" fill="none" stroke="#ffc53d" stroke-width="3.6" stroke-linecap="round"/>
+      ${both((x) => rim(star(x, 1, 29, x < 0 ? -6 : 6), "#ffc53d", "rgba(255,226,130,.32)"))}`,
+    dive: () => `<path d="M-60 -6 L-78 -12 M60 -6 L78 -12" stroke="${L}" stroke-width="13"/><path d="M-60 -6 L-78 -12 M60 -6 L78 -12" stroke="#ffb14a" stroke-width="8"/>
+      <path d="M-46 -25 H46 Q62 -25 62 -8 V4 Q62 23 44 23 H22 Q12 23 8 14 Q0 4 -8 14 Q-12 23 -22 23 H-44 Q-62 23 -62 4 V-8 Q-62 -25 -46 -25Z" fill="rgba(190,232,255,.34)" stroke="${L}" stroke-width="11" stroke-linejoin="round"/>
+      <path d="M-46 -25 H46 Q62 -25 62 -8 V4 Q62 23 44 23 H22 Q12 23 8 14 Q0 4 -8 14 Q-12 23 -22 23 H-44 Q-62 23 -62 4 V-8 Q-62 -25 -46 -25Z" fill="none" stroke="#ffb14a" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M-51 -4 L-41 -16 M-48 8 L-35 -7" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>`,
+    hero: () => `<path fill-rule="evenodd" d="M0 -14 Q-16 -30 -40 -27 Q-62 -26 -74 -38 Q-72 -2 -54 14 Q-34 26 -14 14 Q-6 8 0 8 Q6 8 14 14 Q34 26 54 14 Q72 -2 74 -38 Q62 -26 40 -27 Q16 -30 0 -14Z M-46 0 a16 14.5 0 1 0 32 0 a16 14.5 0 1 0 -32 0Z M14 0 a16 14.5 0 1 0 32 0 a16 14.5 0 1 0 -32 0Z" fill="#6f8fe0" ${S()}/>
+      <path d="M-62 -23 Q-48 -17 -36 -20 M62 -23 Q48 -17 36 -20" stroke="#b9cbf7" stroke-width="3.5" stroke-linecap="round" fill="none"/>`,
+  };
+
+  // ---- neck: a band from edge to edge of the pet, and the thing in the middle ----
+  // f = { x, y, h (half width), g (sag) }
+  const band = (f, up, down, fill, ex) => {
+    const h = f.h + (ex || 0);
+    return `<path d="M${-h} ${-up} Q0 ${f.g * 2 - up} ${h} ${-up} Q${h + up * 0.45} ${(down - up) / 2} ${h - 2} ${down} Q0 ${f.g * 2 + down} ${-h + 2} ${down} Q${-h - up * 0.45} ${(down - up) / 2} ${-h} ${-up}Z" fill="${fill}" ${S()}/>`;
+  };
+  const NECK = {
+    scarf: (f) => {
+      const k = Math.min(1.15, f.h / 66);
+      return `
+      <g transform="translate(${f.h * 0.42} ${f.g * 0.82}) scale(${k}) rotate(-8)">
+        <path d="M-11 4 L-15 50 Q0 56 15 51 L12 4Z" fill="#e2545a" ${S()}/>
+        <path d="M-14 34 Q0 39 14 35 L14.5 43 Q0 47 -14.6 42Z" fill="#fff3df"/>
+        <path d="M-11 52 l-1 8 M-4 54 l0 8 M4 54 l1 8 M11 52 l2 8" ${S(3)} fill="none"/>
+      </g>
+      ${band(f, 9, 10, "#ef6a6a", 3)}
+      ${[-0.72, -0.32, 0.06].map((t) => { const x = f.h * t; const y = f.g * (1 - t * t); return `<path d="M${x} ${y - 8} l9 1 l-1 17 l-9 -1Z" fill="#fff3df"/>`; }).join("")}
+      <g transform="translate(${f.h * 0.42} ${f.g * 0.82}) scale(${k})"><path d="M-14 -11 Q0 -17 14 -10 Q19 1 12 12 Q0 17 -13 11 Q-18 0 -14 -11Z" fill="#ef6a6a" ${S()}/><path d="M-8 -5 Q0 -9 7 -5" stroke="#ffb3ae" stroke-width="3" fill="none" stroke-linecap="round"/></g>`;
+    },
+    bow: (f) => {
+      const k = Math.min(1.2, f.h / 62);
+      return `${band(f, 4, 4, "#ffd257", 1)}
+      <g transform="translate(0 ${f.g + 2}) scale(${k})">
+        <path d="M-6 0 Q-26 -28 -45 -20 Q-52 0 -44 20 Q-26 26 -6 0Z" fill="#ffd257" ${S()}/><path d="M6 0 Q26 -28 45 -20 Q52 0 44 20 Q26 26 6 0Z" fill="#ffd257" ${S()}/>
+        ${[[-34, -9], [-24, 5], [-37, 8], [34, -9], [24, 5], [37, 8]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="#fff"/>`).join("")}
+        <path d="M-9 -9 Q0 -13 9 -9 Q12 0 9 9 Q0 13 -9 9 Q-12 0 -9 -9Z" fill="#f6b73c" ${S()}/>
+      </g>`;
+    },
+    bell: (f) => {
+      const k = Math.min(1.15, f.h / 62);
+      return `${band(f, 6, 6, "#58bfa6", 2)}
+      <g transform="translate(0 ${f.g + 17 * k}) scale(${k})">
+        <circle r="17" fill="#ffd257" ${S()}/><path d="M-17 1 Q0 8 17 1" fill="none" ${S(2.4)}/><circle cy="8" r="3.4" fill="${L}"/><path d="M0 9 V16" ${S(2.4)}/>
+        <path d="M-10 -6 Q-7 -12 -1 -12" stroke="#fff3c4" stroke-width="4" stroke-linecap="round" fill="none"/>
+      </g>`;
+    },
+    medal: (f) => {
+      const k = Math.min(1.1, f.h / 66);
+      const e = f.h * 0.82;
+      const y = f.g * 0.35 - 4;
+      return `<path d="M${-e} ${y} L0 ${f.g + 26 * k} L${e} ${y} L${e - 15} ${y - 2} L0 ${f.g + 10 * k} L${-e + 15} ${y - 2}Z" fill="#7aa5ea" ${S()}/>
+      <g transform="translate(0 ${f.g + 38 * k}) scale(${k})">
+        <circle r="21" fill="#ffd257" ${S()}/><circle r="15" fill="#ffe28e" ${S(1.8)}/><path d="${star(0, 0.5, 11)}" fill="#f6a93c" ${S(1.8)}/>
+      </g>`;
+    },
+  };
+
+  // ---- back: behind the pet, plus what shows in front (a tie, straps) ----
+  // f = { x, y, h, g, b (half width at the bottom), d (length) }
+  const straps = (f, color) => [-1, 1].map((s) => {
+    const x = s * f.h * 0.62;
+    return `<path d="M${x - s * 2} ${f.g * 0.3 - 6} Q${x + s * 1} ${f.g + 24} ${s * f.h * 0.98} ${f.g + 46}" fill="none" stroke="${L}" stroke-width="13" stroke-linecap="round"/><path d="M${x - s * 2} ${f.g * 0.3 - 6} Q${x + s * 1} ${f.g + 24} ${s * f.h * 0.98} ${f.g + 46}" fill="none" stroke="${color}" stroke-width="8" stroke-linecap="round"/>`;
+  }).join("");
+  const BACK = {
+    cape: {
+      behind: (f) => {
+        const { h, b, d } = f;
+        const w = (b * 2) / 5;
+        let hem = "";
+        for (let i = 0; i < 5; i += 1) hem += `Q${b - w * (i + 0.5)} ${d + 13} ${b - w * (i + 1)} ${d - (i === 4 ? 4 : 0)} `;
+        return `<path d="M${-h * 0.8} -14 Q${-h - 14} 10 ${-b} ${d - 4} L${b} ${d - 4} Q${h + 14} 10 ${h * 0.8} -14Z" fill="#6c7fd8"/>
+        <path d="M${-h * 0.8} -14 Q${-h - 14} 10 ${-b} ${d - 4} Q${-b + w * 0.5} ${d + 13} ${-b + w} ${d} Q${-b + w * 1.5} ${d + 13} ${-b + w * 2} ${d} Q0 ${d + 13} ${b - w * 2} ${d} Q${b - w * 1.5} ${d + 13} ${b - w} ${d} Q${b - w * 0.5} ${d + 13} ${b} ${d - 4} Q${h + 14} 10 ${h * 0.8} -14Z" fill="#6c7fd8" ${S()}/>
+        ${[-1, 1].map((s) => `<path d="${star(s * (b - 14), d * 0.78, 8.5, s * 10)}" fill="#ffd257"/><path d="${star(s * (h + (b - h) * 0.5 + 1), d * 0.42, 6, -s * 8)}" fill="#ffd257"/>`).join("")}`;
+      },
+      front: (f, covered) => `${band(f, 5, 5, "#8c9cec", 2)}${covered ? "" : `<path d="${star(0, f.g + 2, 15)}" fill="#ffd257" ${S(2.4)}/>`}`,
+    },
+    wings: {
+      behind: (f) => [-1, 1].map((s) => `<g transform="translate(${s * f.h * 0.72} ${f.g + 22}) scale(${s} 1)">
+        <path d="M0 0 Q14 -62 58 -58 Q88 -48 72 -14 Q56 8 0 6Z" fill="#ffb7cf" ${S()}/>
+        <path d="M0 4 Q52 6 64 28 Q62 56 36 50 Q12 40 0 10Z" fill="#c9b4f2" ${S()}/>
+        <path d="M34 -18 Q44 -44 60 -44 Q70 -36 60 -20 Q48 -10 34 -18Z" fill="#ffe3ec"/><circle cx="46" cy="30" r="8" fill="#efe6ff"/>
+      </g>`).join(""),
+      front: () => "",
+    },
+    rocket: {
+      behind: (f) => [-1, 1].map((s) => `<g transform="translate(${s * (f.h + 12)} ${f.g - 6})">
+        <path d="M-11 62 Q-13 84 0 98 Q13 84 11 62Z" fill="#ffb14a" ${S()}/><path d="M-5 64 Q-6 76 0 84 Q6 76 5 64Z" fill="#fff0a8"/>
+        <path d="M-14 56 L-10 66 H10 L14 56Z" fill="#9aa7b8" ${S()}/>
+        <path d="M-18 2 Q-18 -26 0 -34 Q18 -26 18 2 V52 Q0 60 -18 52Z" fill="#f4f7fb" ${S()}/>
+        <path d="M-17 -7 Q-14 -28 0 -34 Q14 -28 17 -7 Q0 0 -17 -7Z" fill="#ef6a6a" ${S()}/>
+        <path d="M-18 34 Q0 41 18 34 V44 Q0 51 -18 44Z" fill="#7cc4ee" ${S(2)}/>
+        <path d="M-10 6 V26" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+      </g>`).join(""),
+      front: (f) => straps(f, "#ef6a6a"),
+    },
+    bag: {
+      behind: (f) => { const w = f.h + 24; const t = f.g - 14; const e = f.d - 14; return `
+        ${[-1, 1].map((s) => `<path d="M${s * (w - 4)} ${e - 40} Q${s * (w + 17)} ${e - 40} ${s * (w + 17)} ${e - 24} Q${s * (w + 17)} ${e - 7} ${s * (w - 4)} ${e - 7}Z" fill="#ffd257" ${S()}/>`).join("")}
+        <path d="M${-w} ${t + 26} Q${-w} ${t} ${-w + 26} ${t} H${w - 26} Q${w} ${t} ${w} ${t + 26} V${e - 14} Q${w} ${e} ${w - 14} ${e} H${-w + 14} Q${-w} ${e} ${-w} ${e - 14}Z" fill="#ff9f5a" ${S()}/>
+        <path d="M${-w} ${t + 30} Q0 ${t + 54} ${w} ${t + 30}" fill="none" ${S()}/>`; },
+      front: (f) => straps(f, "#ff9f5a"),
+    },
+  };
+
+  // Where a thing comes from, on a thing the child does not have yet: the treasure box.
+  const GIFT = `<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="${L}" stroke-width="3.5" stroke-linejoin="round"><rect x="10" y="28" width="44" height="28" rx="4" fill="#f48f9b"/><rect x="6" y="18" width="52" height="13" rx="4" fill="#f7aab5"/><path d="M27 18h10v38H27z" fill="#ffd257"/><path d="M32 18C20 20 14 6 22 6c6 0 10 8 10 12 0-4 4-12 10-12 8 0 2 14-10 12z" fill="#ffd257"/></g></svg>`;
+
+  const DRAW = { head: HEAD, face: FACE, neck: NECK, back: BACK };
+
+  let uid = 0;
+  // wear = { head, face, neck, back } of ids (js/wear.js). Returns { behind, front } as svg strings.
+  function layers(pet, mood, ids) {
+    const fit = Object.prototype.hasOwnProperty.call(FIT, pet) ? FIT[pet] : null;
+    const wear = {};
+    Object.keys(DRAW).forEach((slot) => {
+      const key = String((ids && ids[slot]) || "").replace(/^w-/, "");
+      if (Object.prototype.hasOwnProperty.call(DRAW[slot], key)) wear[slot] = key;
+    });
+    if (!fit || !Object.keys(wear).length) return { behind: "", front: "" };
+    const m = (MOOD[pet] || {})[mood] || [1, 0, 0, 0];
+    const at = `translate(${m[2]} ${m[3]}) scale(${m[0]}) rotate(${m[1]} 128 90)`;
+    const [nx, ny, nh, ng] = fit.neck;
+    const nf = { h: nh, g: ng, b: fit.back[0], d: fit.back[1] - ny };
+    const neckAt = `translate(${nx} ${ny})`;
+    const wrap = (cls, body) => (body ? `<svg class="${cls}" viewBox="0 0 256 256" aria-hidden="true"><g transform="${at}">${body}</g></svg>` : "");
+    const back = wear.back ? BACK[wear.back] : null;
+    let mid = "";
+    if (back) mid += back.front(nf, Boolean(wear.neck));
+    if (wear.neck) mid += NECK[wear.neck](nf);
+    if (mid) mid = `<g transform="${neckAt}">${mid}</g>`;
+    if (mid && mood === "eat" && FOOD[pet]) {
+      uid += 1;
+      const inv = `scale(${1 / m[0]}) translate(${-m[2]} ${-m[3]})`;
+      mid = `<mask id="wf${uid}" maskUnits="userSpaceOnUse" x="-80" y="-80" width="420" height="420"><rect x="-80" y="-80" width="420" height="420" fill="#fff"/><g transform="${inv}">${FOOD[pet].map(([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#000"/>`).join("")}</g></mask><g mask="url(#wf${uid})">${mid}</g>`;
+    }
+    let top = "";
+    if (wear.face) {
+      const [x1, y1, x2, y2] = fit.eyes;
+      const k = Math.min(1.04, Math.hypot(x2 - x1, y2 - y1) / 60);
+      top += `<g transform="translate(${(x1 + x2) / 2} ${(y1 + y2) / 2}) rotate(${(Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI}) scale(${k})">${FACE[wear.face]()}</g>`;
+    }
+    if (wear.head) {
+      const [x, y, w, r] = fit.head;
+      top += `<g transform="translate(${x} ${y}) rotate(${r}) scale(${w / 100})">${HEAD[wear.head]()}</g>`;
+    }
+    return { behind: back ? wrap("wear-behind", `<g transform="${neckAt}">${back.behind(nf)}</g>`) : "", front: wrap("wear-front", mid + top) };
+  }
+
+  // The thing by itself, for its button.
+  const BOX = { crown: [-58, -72, 116, 92], fire: [-64, -66, 128, 88], knit: [-60, -80, 120, 108], straw: [-72, -54, 144, 80],
+    round: [-62, -32, 124, 64], star: [-66, -36, 132, 72], dive: [-86, -42, 172, 78], hero: [-80, -46, 160, 74],
+    scarf: [-62, -22, 124, 100], bow: [-64, -20, 128, 62], bell: [-64, -18, 128, 72], medal: [-60, -14, 120, 96] };
+  function thumb(item) {
+    const key = item.id.replace(/^w-/, "");
+    const slot = item.slot;
+    const f = { h: 50, g: 12, b: 66, d: 92 };
+    if (slot === "head") return `<svg class="wear-thumb" aria-hidden="true" viewBox="${BOX[key].join(" ")}">${HEAD[key]()}</svg>`;
+    if (slot === "face") return `<svg class="wear-thumb" aria-hidden="true" viewBox="${BOX[key].join(" ")}">${FACE[key]()}</svg>`;
+    if (slot === "neck") return `<svg class="wear-thumb" aria-hidden="true" viewBox="${BOX[key].join(" ")}">${NECK[key](f)}</svg>`;
+    return THUMB_BACK[key];
+  }
+  const THUMB_BACK = {
+    cape: `<svg class="wear-thumb" aria-hidden="true" viewBox="-66 -30 132 112"><path d="M-22 -8 Q-44 2 -58 66 Q-46 80 -35 70 Q-23 82 -12 72 Q0 82 12 72 Q23 82 35 70 Q46 80 58 66 Q44 2 22 -8Z" fill="#6c7fd8" ${S()}/><path d="M-20 -6 Q-10 40 -12 71 M20 -6 Q10 40 12 71" stroke="#5566bd" stroke-width="2.6" fill="none"/><path d="${star(-32, 48, 9, 8)}" fill="#ffd257"/><path d="${star(32, 48, 9, -8)}" fill="#ffd257"/><path d="${star(0, 50, 7)}" fill="#ffd257"/><path d="${star(-27, 20, 6)}" fill="#ffd257"/><path d="${star(27, 20, 6)}" fill="#ffd257"/><path d="M0 -4 L-30 -24 Q-36 -6 -22 6 Q-8 8 0 2 Q8 8 22 6 Q36 -6 30 -24Z" fill="#8c9cec" ${S()}/><path d="${star(0, 1, 11)}" fill="#ffd257" ${S(2.2)}/></svg>`,
+    wings: `<svg class="wear-thumb" aria-hidden="true" viewBox="-84 -66 168 128">${BACK.wings.behind({ h: 6, g: -22 })}<ellipse cx="0" cy="4" rx="6" ry="20" fill="#fff3df" ${S()}/></svg>`,
+    rocket: `<svg class="wear-thumb" aria-hidden="true" viewBox="-52 -46 104 152">${BACK.rocket.behind({ h: 10, g: 6 })}<path d="M-6 14 H6 V34 H-6Z" fill="#9aa7b8" ${S()}/></svg>`,
+    bag: `<svg class="wear-thumb" aria-hidden="true" viewBox="-56 -44 112 128"><path d="M-14 -18 Q0 -44 14 -18" fill="none" stroke="${L}" stroke-width="10"/><path d="M-14 -18 Q0 -44 14 -18" fill="none" stroke="#ffd257" stroke-width="5"/><path d="M-38 10 Q-38 -20 -10 -22 H10 Q38 -20 38 10 V66 Q38 76 28 76 H-28 Q-38 76 -38 66Z" fill="#ff9f5a" ${S()}/><path d="M-26 38 H26 V64 Q26 68 22 68 H-22 Q-26 68 -26 64Z" fill="#ffd257" ${S()}/><path d="M-38 12 Q0 30 38 12" fill="none" ${S()}/><path d="M-6 16 h12 v12 h-12Z" fill="#fff3df" ${S(2.2)}/><path d="M-44 34 Q-52 36 -50 58 L-38 58 V34Z M44 34 Q52 36 50 58 L38 58 V34Z" fill="#ffd257" ${S()}/></svg>`,
+  };
+
+  return { FIT, MOOD, FOOD, layers, thumb, GIFT };
+});

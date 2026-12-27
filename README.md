@@ -41,7 +41,7 @@ node --test tests/*.test.js
 | 學台語 | `js/taigi.js` |
 | 學數學 | `js/math*.js`、`js/logic*.js` |
 | 小小探險家 | `js/explore*.js` |
-| 寵物、商店、收藏 | `js/pets.js`、`js/eggs.js`、`js/gifts.js`、`js/capsule.js` |
+| 寵物、商店、收藏 | `js/pets.js`、`js/eggs.js`、`js/gifts.js`、`js/capsule.js`、`js/wear.js`、`js/wear-art.js` |
 | 眼睛休息、每天玩多久 | `js/play-time.js`、`js/play-time-art.js` |
 | 每日集章、換一個玩 | `js/day-stamps.js` |
 | 聲音和麥克風 | `js/speech.js`、`js/chimes.js` |

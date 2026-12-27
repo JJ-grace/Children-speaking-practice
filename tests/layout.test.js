@@ -55,7 +55,7 @@ test("a question fits on one iPhone screen: 再聽一次 sits beside 下一題 a
   const fs = require("fs");
   const path = require("path");
   const src = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
-  const zy = src.slice(src.indexOf("function zyActions"), src.indexOf("function storyLockText"));
+  const zy = src.slice(src.indexOf("function zyActions"), src.indexOf("function renderStory()"));
   assert.match(zy, /btn-row zy-row/, "注音: 再聽一次 and 下一題 in one row");
   assert.match(src, /<div class="zy-hero">/, "注音: the symbol and its picture side by side");
   const story = src.slice(src.indexOf("function renderListenStory"), src.indexOf("function openZhuyinList"));

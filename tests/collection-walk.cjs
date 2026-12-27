@@ -33,7 +33,7 @@ w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder;
 w.console.error = (...a) => console.log("[page error]", ...a);
 w.localStorage.setItem("bobo.profiles.v1", JSON.stringify({ activeId: kid, profiles: [{ id: kid, name: "小明", avatar: "🍊", color: "#F4A261" }] }));
 w.localStorage.setItem(`bobo.meta.v1.${kid}`, JSON.stringify({ helloSeen: true, petChosen: true, petId: "cat" }));
-w.localStorage.setItem(`bobo.rewards.v1.${kid}`, JSON.stringify({ coins: 0, coinsEarned: 0, xp: 300, stickers: ["apple", "cat"], stuck: ["apple"], capsules: ["st-bao", "cap-beret"], ownedOutfits: ["scarf", "hat", "bow", "cape"] }));
+w.localStorage.setItem(`bobo.rewards.v1.${kid}`, JSON.stringify({ coins: 0, coinsEarned: 0, xp: 300, stickers: ["apple", "cat"], stuck: ["apple"], capsules: ["st-bao", "cap-beret"], ownedOutfits: ["scarf", "hat", "bow", "cape", "w-straw", "w-round", "w-bell"] }));
 for (const src of scripts) w.eval(fs.readFileSync(path.join(repo, src), "utf8"));
 const origOnMissing = w.BOBO.speech.onMissingClip;
 w.BOBO.speech.onMissingClip = (fn) => origOnMissing((chunks) => { missing.push(...chunks); if (fn) fn(chunks); });
@@ -70,8 +70,8 @@ const shot = (name) => { if (process.env.SHOTS) { fs.mkdirSync(process.env.SHOTS
   check(await until(() => spoken.includes(lines.collPets)), "「這是寵物圖鑑。」");
   shot("coll-pets");
   click('[data-act="coll-tab"][data-id="dress"]');
-  check(await until(() => q(".coll-panel-dress .collect-grid")), "the hat tab shows the clothes");
-  check(await until(() => spoken.includes(lines.collDress)), "「這裡有帽子、衣服和布置。按一下，就可以換。」");
+  check(await until(() => doc.querySelectorAll(".coll-panel-dress .dress-thing").length === 16), "the hat tab shows the clothes");
+  check(await until(() => spoken.includes(lines.collDress)), "「這裡有帽子和衣服。按一下，就穿上去。」");
   check(!/貼紙/.test(doc.body.innerHTML), "no sticker anywhere, though this phone has one from the 扭蛋");
   shot("coll-dress");
 
