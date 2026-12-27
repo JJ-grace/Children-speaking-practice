@@ -1,0 +1,57 @@
+# Asks Gemini a question in words, free of charge (what it does: scripts/gemini-text/ask.cjs).
+# It only starts by hand, by someone who can write to this repository. Pull requests and forks never
+# start it, and a fork has no key. The answer is in the log of the run; nothing in the repository changes.
+#
+# The key: Settings > Secrets and variables > Actions, named FREE_GEMINI_API_KEY, from a Google project
+# without billing. The key of the pictures (GEMINI_API_KEY) costs money and does not belong here.
+name: Ask Gemini in words (free)
+
+on:
+  workflow_dispatch:
+    inputs:
+      do:
+        description: check 只測金鑰；ask 送出題目
+        type: choice
+        options:
+          - check
+          - ask
+        default: check
+      prompt:
+        description: 題目的檔名（scripts/gemini-text/，不用寫 .txt）
+        required: false
+        default: stories-1
+      model:
+        description: 哪一個 Gemini（都有免費額度）
+        type: choice
+        options:
+          - gemini-helium
+          - gemini-4-hydrogen
+          - gemini-3.8-flash
+        default: gemini-helium
+
+permissions: {}
+
+concurrency:
+  group: gemini-text
+  cancel-in-progress: false
+
+jobs:
+  ask:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Ask Gemini
+        env:
+          FREE_GEMINI_API_KEY: ${{ secrets.FREE_GEMINI_API_KEY }}
+          DO: ${{ inputs.do }}
+          PROMPT: ${{ inputs.prompt }}
+          MODEL: ${{ inputs.model }}
+        run: node scripts/gemini-text/ask.cjs
