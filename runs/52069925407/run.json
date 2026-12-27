@@ -1,0 +1,13 @@
+{
+  "model": "gemini-nano-banana-3",
+  "list": "trial-1",
+  "fix": "",
+  "report": [
+    {
+      "name": "bun",
+      "word": "包子",
+      "ok": false,
+      "why": "Gemini answered 429: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.goo"
+    }
+  ]
+}
