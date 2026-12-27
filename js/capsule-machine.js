@@ -33,6 +33,8 @@
   const GLASS = { x: 160, y: 150, rx: 129, ry: 110, floor: 223 };
   const radius = (n) => (n < 8 ? 31 : n > 24 ? 15.5 : n > 14 ? 19.5 : 22);
 
+  const RESTING = new Map();
+
   function balls(count) {
     const r = radius(count);
     const roll = dice(21);
@@ -56,8 +58,9 @@
             const b = list[j];
             const dx = b.x - a.x;
             const dy = b.y - a.y;
-            const d = Math.hypot(dx, dy) || 0.01;
-            if (d >= 2 * r) continue;
+            const apart = dx * dx + dy * dy;
+            if (apart >= 4 * r * r) continue;
+            const d = Math.sqrt(apart) || 0.01;
             const push = (2 * r - d) / 2;
             const nx = dx / d;
             const ny = dy / d;
@@ -72,9 +75,9 @@
           const ey = GLASS.ry - r;
           const dx = (b.x - GLASS.x) / ex;
           const dy = (b.y - GLASS.y) / ey;
-          const d = Math.hypot(dx, dy);
+          const d = Math.sqrt(dx * dx + dy * dy);
           if (d > 1) {
-            const l = Math.hypot(dx / ex, dy / ey);
+            const l = Math.sqrt((dx / ex) ** 2 + (dy / ey) ** 2);
             const nx = dx / ex / l;
             const ny = dy / ey / l;
             b.x = GLASS.x + (dx / d) * ex;
@@ -87,8 +90,12 @@
       }
       list.forEach((b) => { b.turn += ((b.vx * dt) / r) * 40; });
     }
-    for (let i = 0; i < 900; i += 1) step(1 / 180, false, 0);
-    list.forEach((b) => { b.vx = 0; b.vy = 0; });
+    // How they come to rest is worked out once for each number of them.
+    if (!RESTING.has(count)) {
+      for (let i = 0; i < 600; i += 1) step(1 / 150, false, 0);
+      RESTING.set(count, list.map((b) => ({ x: b.x, y: b.y, turn: b.turn })));
+    }
+    RESTING.get(count).forEach((at, i) => Object.assign(list[i], at, { vx: 0, vy: 0 }));
     return { r, list, step };
   }
 
