@@ -310,13 +310,6 @@
     },
   ];
 
-  const outfits = [
-    { id: "scarf", name: "紅圍巾", emoji: "🧣" },
-    { id: "hat", name: "小帽子", emoji: "🎩" },
-    { id: "bow", name: "蝴蝶結", emoji: "🎀" },
-    { id: "cape", name: "星星披風", emoji: "✨" },
-  ];
-
   function contentBatches() {
     if (typeof require === "function") {
       try {
@@ -569,7 +562,6 @@
     storiesById,
     pictureStories: pictureList,
     pictureStoriesById,
-    outfits,
     lexicon: words.map((item) => item.text),
   };
 });

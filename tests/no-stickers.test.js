@@ -19,9 +19,9 @@ test("no screen and no spoken line of the app gives a sticker", () => {
   assert.ok(!/sticker/.test(read("index.html")));
 });
 
-test("扭蛋 holds clothes and decorations only, and a phone that has old stickers can still open one", () => {
-  assert.ok(cap.items.length >= 10);
-  assert.ok(cap.items.every((item) => ["hat", "decor"].includes(item.kind)));
+test("扭蛋 holds clothes only, and a phone that has old stickers can still open one", () => {
+  assert.equal(cap.items.length, 10);
+  assert.ok(cap.items.every((item) => item.kind === "wear"));
   const owned = ["st-bao", "st-tiger"];
   const got = cap.openCapsule(owned, () => 0);
   assert.equal(got.duplicate, false);

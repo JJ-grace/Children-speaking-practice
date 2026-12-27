@@ -1,26 +1,17 @@
 (function (root, factory) {
-  const api = factory();
-  if (typeof module === "object" && module.exports) module.exports = api;
+  const node = typeof module === "object" && module.exports;
+  const api = factory(node ? require("./wear.js") : root.BOBO.wear);
+  if (node) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.capsule = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (wear) {
   const SPIN_COST = 20;
   const REFUND = 8;
 
-  // Every id here is remembered on the phones that have it. The six stickers of before 2026-12-28 (st-bao,
-  // st-bike, st-mango, st-moon, st-tiger, st-capsule) stay in the saved lists: do not use those ids again.
-  const items = [
-    { id: "cap-beret", kind: "hat", name: "圓圓帽", emoji: "🎩", tier: "common", weight: 8 },
-    { id: "cap-ribbon", kind: "hat", name: "小蝴蝶結", emoji: "🎀", tier: "common", weight: 8 },
-    { id: "cap-sprout", kind: "hat", name: "小芽芽", emoji: "🌱", tier: "common", weight: 8 },
-    { id: "cap-cloud", kind: "hat", name: "雲朵帽", emoji: "☁️", tier: "rare", weight: 4 },
-    { id: "cap-star", kind: "hat", name: "星星帽", emoji: "⭐", tier: "rare", weight: 4 },
-    { id: "cap-hood", kind: "hat", name: "果凍兜帽", emoji: "🫧", tier: "special", weight: 1 },
-    { id: "room-sunny", kind: "decor", name: "暖暖窗", emoji: "🌤️", tier: "common", weight: 8 },
-    { id: "room-flower", kind: "decor", name: "花草地", emoji: "🌸", tier: "common", weight: 8 },
-    { id: "room-night", kind: "decor", name: "小夜燈", emoji: "🌙", tier: "rare", weight: 4 },
-    { id: "room-shop", kind: "decor", name: "小店櫃", emoji: "🏪", tier: "special", weight: 1 },
-  ];
+  // Only clothes (js/wear.js) since 2026-12-28. Every id is remembered on the phones that have it: do not use
+  // the ids of before again. The six stickers (st-bao, st-bike, st-mango, st-moon, st-tiger, st-capsule) stay
+  // in the saved lists for nothing; the old hats and wall colours are in OLD of js/wear.js.
+  const items = wear.items.filter((item) => item.from === "capsule").map((item) => Object.assign({ kind: "wear" }, item));
 
   // Places to decorate. 房間 is there from the start; each other place opens once for its price.
   // Each place has its own spots and pieces, so it looks different at once. One pet lives in each
