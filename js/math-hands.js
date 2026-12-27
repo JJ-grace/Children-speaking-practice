@@ -82,7 +82,7 @@
       const [it, ...others] = m.shuffle(DOTS[row][1]).map((order) => wayOf(row, order));
       return choose(m, { type: "link", key: "link", points: from(it), note: name }, card(it), others.slice(0, level.cards - 1).map(card));
     }
-    const others = m.shuffle((hard ? FAR : LINK_OF[level.id]).filter((one) => one !== row)).slice(0, (teach ? 2 : level.cards) - 1);
+    const others = m.shuffle((hard ? FAR : LINK_OF[teach ? 1 : level.id]).filter((one) => one !== row)).slice(0, (teach ? 2 : level.cards) - 1);
     return choose(m, { type: "link", key: "link", points: from(OUTLINES[row]), note: name }, card(OUTLINES[row]), others.map((one) => card(OUTLINES[one])));
   }
 
@@ -178,7 +178,7 @@
   const BUILDS = {
     house: ["這間房子", [["box", 48, 46, 0, 30], ["tri", 48, 30, 0, 0]]],
     tree: ["這棵樹", [["box", 16, 26, 20, 52], ["tri", 56, 52, 0, 0]]],
-    boat: ["這艘小船", [["hull", 76, 22, 0, 48], ["left", 32, 48, 38, 0], ["right", 26, 36, 12, 12]]],
+    boat: ["這艘小船", [["hull", 70, 22, 0, 46], ["left", 28, 46, 35, 0], ["right", 22, 34, 13, 12]]],
     rocket: ["這支火箭", [["box", 26, 48, 14, 28], ["tri", 26, 28, 14, 0], ["right", 14, 28, 0, 48], ["left", 14, 28, 40, 48]]],
     cone: ["這支冰淇淋", [["dome", 44, 22, 0, 0], ["hang", 44, 52, 0, 22]]],
     mushroom: ["這朵香菇", [["dome", 60, 30, 0, 0], ["box", 22, 34, 19, 30]]],
@@ -230,7 +230,7 @@
   const ROPES = {
     line: { points: [[60, 95], [270, 95]], down: [[165], [120, 210], [110, 165, 220]] },
     u: { points: [[110, 24], [110, 160], [210, 160], [210, 24]], across: [[80], [60, 105]] },
-    n: { points: [[80, 164], [80, 30], [160, 30], [160, 160], [240, 160], [240, 26]], across: [[95], [75, 118]] },
+    n: { points: [[80, 164], [80, 30], [160, 30], [160, 160], [240, 160], [240, 26]], across: [[95]] },
     w: { points: [[62, 24], [62, 160], [127, 160], [127, 40], [193, 40], [193, 160], [258, 160], [258, 24]], across: [[98]] },
     ring: { points: [[90, 40], [230, 40], [230, 150], [90, 150]], ring: true, across: [[95], [72, 118]] },
     hook: { points: [[70, 40], [250, 40], [250, 150], [130, 150]], down: [[190], [160, 210]] },
