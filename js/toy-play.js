@@ -280,7 +280,7 @@
     let from = 0;
     let frame = 0;
     const tick = (now) => {
-      if (!el.isConnected) return;
+      if (!box.isConnected) return;
       if (!from) from = now;
       draw((now - from) / 1000);
       frame = view.requestAnimationFrame(tick);
