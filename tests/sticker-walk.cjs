@@ -101,8 +101,8 @@ const rewards = () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`
   check(await until(() => q(".coll-panel-pets .pet-album")), "the face tab shows the 寵物圖鑑");
   check(await until(() => spoken.includes(book.lines.pets)), "「這是寵物圖鑑。」");
   click('[data-act="coll-tab"][data-id="dress"]');
-  check(await until(() => q(".coll-panel-dress .collect-grid")) && doc.querySelectorAll(".coll-panel-dress .collect").length === 14, "the hat tab: 4 clothes + 6 hats, then 4 decorations");
-  check(await until(() => spoken.includes(book.lines.dress)), "「這裡有帽子、衣服和布置。按一下，就可以換。」");
+  check(await until(() => doc.querySelectorAll(".coll-panel-dress .dress-thing").length === 16), "the hat tab: 16 things to wear");
+  check(await until(() => spoken.includes(w.BOBO.wear.lines.dress)), "「這裡有帽子和衣服。按一下，就穿上去。」");
 
   click('[data-act="home"]');
   await until(() => q('[data-screen="home"]'));

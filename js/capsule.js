@@ -1,30 +1,22 @@
 (function (root, factory) {
-  const api = factory();
-  if (typeof module === "object" && module.exports) module.exports = api;
+  const node = typeof module === "object" && module.exports;
+  const api = factory(node ? require("./wear.js") : root.BOBO.wear);
+  if (node) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.capsule = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (wear) {
   const SPIN_COST = 20;
   const REFUND = 8;
 
-  const items = [
-    { id: "cap-beret", kind: "hat", name: "圓圓帽", emoji: "🎩", tier: "common", weight: 8 },
-    { id: "cap-ribbon", kind: "hat", name: "小蝴蝶結", emoji: "🎀", tier: "common", weight: 8 },
-    { id: "cap-sprout", kind: "hat", name: "小芽芽", emoji: "🌱", tier: "common", weight: 8 },
-    { id: "cap-cloud", kind: "hat", name: "雲朵帽", emoji: "☁️", tier: "rare", weight: 4 },
-    { id: "cap-star", kind: "hat", name: "星星帽", emoji: "⭐", tier: "rare", weight: 4 },
-    { id: "cap-hood", kind: "hat", name: "果凍兜帽", emoji: "🫧", tier: "special", weight: 1 },
-    { id: "room-sunny", kind: "decor", name: "暖暖窗", emoji: "🌤️", tier: "common", weight: 8 },
-    { id: "room-flower", kind: "decor", name: "花草地", emoji: "🌸", tier: "common", weight: 8 },
-    { id: "room-night", kind: "decor", name: "小夜燈", emoji: "🌙", tier: "rare", weight: 4 },
-    { id: "room-shop", kind: "decor", name: "小店櫃", emoji: "🏪", tier: "special", weight: 1 },
+  // The clothes (kind "wear") are in js/wear.js.
+  const items = wear.items.filter((item) => item.from === "capsule").map((item) => Object.assign({ kind: "wear" }, item)).concat([
     { id: "st-bao", kind: "sticker", name: "水餃貼紙", emoji: "🥟", tier: "common", weight: 8 },
     { id: "st-bike", kind: "sticker", name: "腳踏車貼紙", emoji: "🚲", tier: "common", weight: 8 },
     { id: "st-mango", kind: "sticker", name: "芒果貼紙", emoji: "🥭", tier: "common", weight: 8 },
     { id: "st-moon", kind: "sticker", name: "月亮貼紙", emoji: "🌕", tier: "rare", weight: 4 },
     { id: "st-tiger", kind: "sticker", name: "石虎貼紙", emoji: "🐆", tier: "rare", weight: 4 },
     { id: "st-capsule", kind: "sticker", name: "扭蛋貼紙", emoji: "🥚", tier: "special", weight: 1 },
-  ];
+  ]);
 
   // Places to decorate. 房間 is there from the start; each other place opens once for its price.
   // Each place has its own spots and pieces, so it looks different at once. One pet lives in each

@@ -12,7 +12,7 @@
   //   s  收集的東西（貼紙、衣服、蓋章日、扭蛋收藏、家具）：兩邊合起來，不會少。
   //   f  已經給過獎勵的記號（granted）：合起來，只留最近 14 天的。
   //   m  只會變大的數字（levelCelebrated）。
-  //   r  選一個的（寵物、帽子、家具擺法、今天的題目、設定）：最後改的為準。
+  //   r  選一個的（寵物、家具擺法、今天的題目、設定）：最後改的為準。
   //   h  一筆一筆的（練習紀錄、小朋友名單）：每筆各自以最後改的為準。練習紀錄留多久在 js/history.js。
   //   e  「清除資料」的時間：比較新的一方整份勝出，舊的資料不會再被合回來。
   //
@@ -38,7 +38,8 @@
     // none of it yet, while the other phone's counts may already be here: that must not take them away.
     grow: ["score"],
     // 每一格各自以最後改的為準（每隻寶寶的愛心）：兩台各餵一隻，兩隻的愛心都留著。
-    rmap: ["babyFull"],
+    // wear: 每隻寵物每個位置穿什麼（"me.head"），兩台換不同的地方都留著。
+    rmap: ["babyFull", "wear"],
     // 每一格各自取比較大的（每隻寵物的禮物打開了幾個、送過多少金幣）。
     mmap: ["giftOpen", "giftCoins"],
     max: ["levelCelebrated"],

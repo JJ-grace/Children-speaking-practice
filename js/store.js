@@ -101,7 +101,8 @@
         stickerPages: [],
         granted: {},
         levelCelebrated: 1,
-        outfit: "",
+        outfit: "", // before js/wear.js; an older version still writes it
+        wear: {},
         ownedOutfits: [],
         stamps: [],
         streak: 0,
@@ -174,6 +175,7 @@
         granted: raw.granted && typeof raw.granted === "object" ? raw.granted : {},
         levelCelebrated: Number(raw.levelCelebrated) || 1,
         outfit: typeof raw.outfit === "string" ? raw.outfit : base.outfit,
+        wear: plainMap(raw.wear), // what each pet has on, by pet and place (js/wear.js)
         ownedOutfits: Array.isArray(raw.ownedOutfits) ? raw.ownedOutfits : [],
         stamps: Array.isArray(raw.stamps) ? raw.stamps : [],
         streak: Number(raw.streak) || 0,

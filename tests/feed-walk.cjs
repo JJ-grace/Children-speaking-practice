@@ -36,7 +36,7 @@ function phone(rewards) {
   return {
     doc, spoken, tap,
     name: () => doc.querySelector(".picnic").getAttribute("aria-label").replace("點食物餵", ""),
-    pic: () => doc.querySelector(".bobo-wrap .pet-art > img").getAttribute("src"),
+    pic: () => doc.querySelector(".bobo-wrap .pet-art .pet-body > img").getAttribute("src"),
     room: () => (doc.querySelector(".pet-stage").className.match(/room-(?!stage)\w+/) || ["room-home"])[0],
     saved: () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`)),
     hearts: () => doc.querySelectorAll(".hearts .on").length,
