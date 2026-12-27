@@ -49,7 +49,8 @@
   }
 
   // canvas: covers the scene. options: tier, floors, still (reduced motion: one drawn picture),
-  // half: half the house's width on the canvas, onBurst(size) for the sound. Returns { stop }.
+  // half: half the house's width on the canvas, bubbles: under the sea they are bubbles, onBurst(size)
+  // for the sound. Returns { stop }.
   function start(canvas, options) {
     const o = options || {};
     const show = SHOWS[o.tier] || SHOWS.none;
@@ -70,7 +71,7 @@
     let flash = 0;
     const holders = [];
     // One pair for each floor, in the grass beside the house (half: half the house's width).
-    const nHold = show.sparklers ? Math.max(1, Math.min(3, Number(o.floors) || 1)) * 2 : 0;
+    const nHold = show.sparklers && !o.bubbles ? Math.max(1, Math.min(3, Number(o.floors) || 1)) * 2 : 0;
     const wall = Math.min(w * 0.4, Number(o.half) || w * 0.27);
     const space = Math.max(20, w / 2 - wall);
     for (let i = 0; i < nHold; i += 1) {
@@ -113,6 +114,18 @@
       ctx.stroke();
     };
 
+    const ring = (x, y, r, color, alpha) => {
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, TAU);
+      ctx.stroke();
+      ctx.globalAlpha = alpha * 0.3;
+      ctx.fillStyle = color;
+      ctx.fill();
+    };
+
     function drawHolder(one, t) {
       const len = 34;
       const tipX = one.x + Math.sin(one.tilt) * len;
@@ -146,6 +159,12 @@
       }
       ctx.lineCap = "round";
       holders.forEach((one) => drawHolder(one, t));
+      if (o.bubbles) {
+        rockets.forEach((one) => ring(one.x, one.y, 7, "#e8fdff", 0.9));
+        sparks.forEach((one) => ring(one.x, one.y, one.size * 2.1, one.color, Math.min(1, Math.max(0, 1 - one.age / one.life) * 1.6)));
+        ctx.globalAlpha = 1;
+        return;
+      }
       rockets.forEach((one) => line(one.x, one.y, one.x, one.y + 22, "#ffe9a8", 3, 0.9));
       sparks.forEach((one) => {
         const fade = Math.max(0, 1 - one.age / one.life);
@@ -181,12 +200,23 @@
       }
     }
 
+    // In place of sparklers, under the sea: bubbles rise from the sand, one row for each floor.
+    function bubble(dt) {
+      if (!show.sparklers || !o.bubbles) return;
+      for (let k = 0; k < Math.max(1, Math.min(3, Number(o.floors) || 1)) * 2; k += 1) {
+        if (rng() > dt * 5) continue;
+        const x = w / 2 + (k % 2 ? 1 : -1) * (wall + space * [0.5, 0.82, 0.2][Math.floor(k / 2)]);
+        sparks.push({ x: x + (rng() - 0.5) * 14, y: h - 30, vx: (rng() - 0.5) * 16, vy: -h * (0.16 + rng() * 0.1), age: 0, life: 3.2, drag: 0.02, fall: 0, color: "#e8fdff", size: 2 + rng() * 3, tail: 0 });
+      }
+    }
+
     if (o.still) {
       const spots = { small: 2, big: 3, sky: 6 }[o.tier] || 0;
       for (let i = 0; i < spots; i += 1) {
         burst(w * (i % 2 ? 0.84 : 0.16), h * (0.16 + Math.floor(i / 2) * 0.2), show.kinds[i % show.kinds.length], side * show.r[0] * 0.9);
       }
-      for (let i = 0; i < 22; i += 1) move(0.02);
+      if (o.bubbles) for (let i = 0; i < 60; i += 1) { bubble(0.05); move(0.05); }
+      else for (let i = 0; i < 22; i += 1) move(0.02);
       flash = 0;
       paint(0);
       return { stop() {} };
@@ -209,6 +239,7 @@
         next = now - begun + show.every * (now - begun > 15000 ? 2.4 : 1);
       }
       pour(dt);
+      bubble(dt);
       move(dt);
       paint((now - begun) / 1000);
       raf = window.requestAnimationFrame(frame);
