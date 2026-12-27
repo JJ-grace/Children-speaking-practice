@@ -94,6 +94,7 @@
 .hk.rocket[data-fly="up"] .hs-tower { transform: translateY(-270px); animation: hk-float 3s 1.9s ease-in-out infinite; }
 .hk.rocket[data-fly="up"][data-tier="sky"] .hs-tower { transform: translateY(-256px) rotate(7deg); }
 .hk.rocket[data-fly="up"][data-tier="sky"] .hk-space { opacity: 1; }
+.hk.rocket .hs-scene.still :is(.hs-extra, .hs-around, .hs-ground, .hs-pad, .hs-tower, .hk-chute, .hk-smoke, .hk-space) { transition: none; }
 .hk.rocket[data-fly="fire"] .hk-flames, .hk.rocket[data-fly="up"] .hk-flames { opacity: 1; transform-origin: 250px 100px; animation: hk-burn 0.35s ease-in-out infinite; }
 .hk.rocket[data-fly="fire"] .hs-tower { animation: hk-shake 0.16s linear infinite; }
 .hk.rocket[data-fly="fire"] .hk-smoke, .hk.rocket[data-fly="up"] .hk-smoke { opacity: 1; transform: none; }
