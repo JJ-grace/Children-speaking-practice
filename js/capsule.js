@@ -7,6 +7,8 @@
   const SPIN_COST = 20;
   const REFUND = 8;
 
+  // Every id here is remembered on the phones that have it. The six stickers of before 2026-12-28 (st-bao,
+  // st-bike, st-mango, st-moon, st-tiger, st-capsule) stay in the saved lists: do not use those ids again.
   const items = [
     { id: "cap-beret", kind: "hat", name: "圓圓帽", emoji: "🎩", tier: "common", weight: 8 },
     { id: "cap-ribbon", kind: "hat", name: "小蝴蝶結", emoji: "🎀", tier: "common", weight: 8 },
@@ -18,12 +20,6 @@
     { id: "room-flower", kind: "decor", name: "花草地", emoji: "🌸", tier: "common", weight: 8 },
     { id: "room-night", kind: "decor", name: "小夜燈", emoji: "🌙", tier: "rare", weight: 4 },
     { id: "room-shop", kind: "decor", name: "小店櫃", emoji: "🏪", tier: "special", weight: 1 },
-    { id: "st-bao", kind: "sticker", name: "水餃貼紙", emoji: "🥟", tier: "common", weight: 8 },
-    { id: "st-bike", kind: "sticker", name: "腳踏車貼紙", emoji: "🚲", tier: "common", weight: 8 },
-    { id: "st-mango", kind: "sticker", name: "芒果貼紙", emoji: "🥭", tier: "common", weight: 8 },
-    { id: "st-moon", kind: "sticker", name: "月亮貼紙", emoji: "🌕", tier: "rare", weight: 4 },
-    { id: "st-tiger", kind: "sticker", name: "石虎貼紙", emoji: "🐆", tier: "rare", weight: 4 },
-    { id: "st-capsule", kind: "sticker", name: "扭蛋貼紙", emoji: "🥚", tier: "special", weight: 1 },
   ];
 
   // Places to decorate. 房間 is there from the start; each other place opens once for its price.
