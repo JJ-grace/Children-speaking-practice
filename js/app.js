@@ -3008,7 +3008,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const sky = { sparkler: 0.12, small: 0.4, big: 0.92, sky: 1 }[tier];
     const go = (name, number) => {
       page.dataset.fly = name;
-      count.innerHTML = number ? `<b>${number}</b>` : "";
+      count.innerHTML = number ? `<b data-n="${number}">${number}</b>` : "";
       scene.style.setProperty("--hs-high", String(name === "up" ? sky : name === "back" ? 0.6 : name === "land" ? 1 : 0.12));
     };
     page.dataset.tier = tier;

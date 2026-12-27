@@ -81,8 +81,10 @@
 .hk-chute svg { display: block; width: 280px; height: 246px; }
 .hk-space { position: absolute; inset: 0; opacity: 0; transition: opacity 1.4s ease-in; background: linear-gradient(to top, #3a2f78 0, #2b2560 35%, #1a1a44 100%); }
 .hk-space .hs-stars { height: 100%; }
-.hk-count { position: absolute; left: 0; right: 0; top: 30%; z-index: 5; text-align: center; font-size: 150px; line-height: 1; font-weight: 800; color: #ffc93c; -webkit-text-stroke: 16px #6f5644; paint-order: stroke fill; pointer-events: none; }
-.hk-count b { display: inline-block; animation: hs-build 0.4s cubic-bezier(0.25, 1.6, 0.45, 1); }
+.hk-count { position: absolute; left: 0; right: 0; top: 30%; z-index: 5; text-align: center; font-size: 150px; line-height: 1; font-weight: 800; color: #ffc93c; pointer-events: none; }
+/* The outline is a second number behind the first: a stroke on the number itself could cover it. */
+.hk-count b::before { content: attr(data-n); position: absolute; left: 0; top: 0; z-index: -1; -webkit-text-stroke: 16px #6f5644; }
+.hk-count b { position: relative; isolation: isolate; display: inline-block; animation: hs-build 0.4s cubic-bezier(0.25, 1.6, 0.45, 1); }
 
 /* The flight (js/app.js hsFly): count, fire, up, back, land. With one to three parts it goes up over
    the trees and the ground stays; higher, the ground sinks away and the clouds or space come. */
