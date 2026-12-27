@@ -127,8 +127,6 @@
   const giftsApi = window.BOBO.gifts;
   const stampApi = window.BOBO.dayStamps;
   const eggArt = window.BOBO.eggArt;
-  const stickerBook = window.BOBO.stickerBook;
-  const stickerArt = window.BOBO.stickerArt;
   const storyTalk = window.BOBO.storyTalk;
   const zhuyinApi = window.BOBO.zhuyin;
   const houseApi = window.BOBO.zyHouse;
@@ -206,7 +204,7 @@
 
   // 家庭碼同步 (js/sync.js). Screens where nothing is half-done, so new data from another device can be shown.
   const syncLib = window.BOBO.sync;
-  const SYNC_SAFE = new Set(["who", "welcome", "home", "stickers", "nest", "shop", "hatch", "collection", "parent", "stories", "family", "zhuyin", "english", "taigi", "math", "explore"]);
+  const SYNC_SAFE = new Set(["who", "welcome", "home", "nest", "shop", "hatch", "collection", "parent", "stories", "family", "zhuyin", "english", "taigi", "math", "explore"]);
   let syncEngine = null;
 
   function typingNow() {
@@ -319,7 +317,7 @@
         <section class="card" style="padding:14px" data-sync="pick">
           <h2>加入家庭</h2>
           <p>家庭裡有：${ui.kids.length ? ui.kids.map((kid) => `${esc(kid.avatar)} ${esc(kid.name)}`).join("、") : "還沒有小朋友"}。</p>
-          <p>這台的小朋友，是家庭裡的誰？選同一人：金幣、貼紙、紀錄會合併，名字和設定用家庭的。</p>
+          <p>這台的小朋友，是家庭裡的誰？選同一人：金幣、收藏、紀錄會合併，名字和設定用家庭的。</p>
           ${locals.map((kid) => `
             <label class="name-field sync-pick">${esc(kid.avatar)} ${esc(kid.name)}
               <select data-same-as="${esc(kid.id)}">
@@ -715,7 +713,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       misses: 0,
       recognitionPath: null,
       pendingLevel: null,
-      sticker: null,
       freeOffset: 0,
     }, fields);
   }
@@ -747,17 +744,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const key = `${S.plan.date}|${S.session.mode}|${S.session.kind}|${item.id}`;
     grant(`effort|${key}`, XP_EFFORT);
     if (bonus) grant(`bonus|${key}`, XP_BONUS);
-  }
-
-  // The next sticker for the 貼紙本 (js/sticker-book.js): it waits there until the child sticks it.
-  function grantSticker(taskId) {
-    const key = `sticker|${S.plan.date}|${taskId}`;
-    if (S.rewards.granted[key]) return null;
-    S.rewards.granted[key] = true;
-    const got = stickerBook.earn(data, S.rewards, key);
-    S.rewards = got.rewards;
-    store.saveRewards(S.rewards);
-    return got.sticker ? Object.assign({ shiny: got.shiny }, got.sticker) : null;
   }
 
   const historyTools = () => ({ data, judge: judgeApi, flow: flowApi, find: findApi });
@@ -835,7 +821,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       groups: renderGroups,
       language: renderLanguage,
       parent: renderParent,
-      stickers: renderStickers,
       stories: renderStories,
       story: renderStory,
       "listen-story": renderListenStory,
@@ -1179,7 +1164,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       ["collection", "album", "收藏"],
     ];
     const place = here();
-    const waitingStickers = stickerBook.waitingCount(data, S.rewards);
     const baby = eggsApi.BABY_ROOMS.includes(place) ? eggsApi.babyIn(S.rewards, place, openRooms()) : null;
     const eater = eaterAt(place);
     let egg = "";
@@ -1263,10 +1247,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         </div>
         <div class="home-tiles">
           ${tiles.map(([act, icon, label]) => `
-            <button type="button" class="tile" data-act="${act}" aria-label="${label}${act === "collection" && waitingStickers ? `，有 ${waitingStickers} 張貼紙可以貼` : ""}">
+            <button type="button" class="tile" data-act="${act}" aria-label="${label}">
               ${icons.svg(icon)}
               <span class="tile-label">${label}</span>
-              ${act === "collection" && waitingStickers ? `<b class="tile-badge" aria-hidden="true">${waitingStickers}</b>` : ""}
             </button>
           `).join("")}
         </div>
@@ -1580,7 +1563,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   }
 
   function renderReward() {
-    const sticker = S.session.sticker;
     const level = S.session.pendingLevel;
     const more = S.plan.tasks.some((task) => !task.done);
     return `
@@ -1589,7 +1571,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
           <div class="bobo-wrap grow-${levelFor(S.rewards.xp).level}">${petArt("jump")}</div>
           <h1>你好棒</h1>
           <p class="prompt">完成一個小任務了。</p>
-          ${sticker ? `<div class="sticker pop${sticker.shiny ? " shiny" : ""}"><b>${sticker.emoji}</b><span>${esc(sticker.name)}</span></div>` : `<p class="lead">我好開心。</p>`}
+          <p class="lead">我好開心。</p>
           ${level ? `<p class="prompt">升級了！現在是${esc(level.name)}。</p>` : ""}
           ${level && level.storyId ? `<p class="whisper">新故事打開了。今天的小任務做完就可以聽。</p>` : ""}
           ${stampRow()}
@@ -1688,15 +1670,11 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (S.rewards.openedTreasure === S.plan.date) {
       const prize = S.treasurePrize;
       if (!prize) return `<p class="whisper">今天的寶盒已經打開了。</p>`;
+      if (prize.kind === "coins") return `<div class="treasure open"><b>${icons.svg("coin")}</b><span>${prize.coins} 枚金幣</span></div>`;
       const item = prize.item;
       return `<div class="treasure open"><b>${item ? item.emoji : "✨"}</b><span>${item ? esc(item.name) : "今天的禮物"}</span></div>`;
     }
     return `<button type="button" class="treasure" data-act="open-treasure" aria-label="打開今天的寶盒"><b>${icons.svg("capsule")}</b><span>打開今天的寶盒</span></button>`;
-  }
-
-  // The old 貼紙本 address opens the 貼紙 tab of 收藏.
-  function renderStickers() {
-    return renderCollection("stickers");
   }
 
   function renderStories() {
@@ -2062,7 +2040,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (round > 0) {
       grant(`task|${S.plan.date}|r${round}|${task.id}`, Math.max(2, 6 - round));
     } else {
-      grantSticker(task.id);
       grant(`task|${S.plan.date}|r0|${task.id}`, XP_TASK);
       grantFood(`task-${task.id}`);
     }
@@ -5582,10 +5559,10 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         <p><strong>隱私：</strong>沒有帳號，不會保存錄音。手機不能自己辨識時，那一句可能送到 Apple 或 Google 轉文字。用家庭碼共用的紀錄加密後才上傳。</p>
         <p class="disclaimer">${esc(data.disclaimer)}</p>
         ${data.tips.map((tip) => `<p>${esc(tip)}</p>`).join("")}
-        <p>每天 6 個小任務（含 1 個小遊戲），約 10 分鐘。做完可以再練，再練的貼紙和食物少一點。扭蛋每次 ${capsuleApi.SPIN_COST} 枚金幣，一天幾次都可以。</p>
+        <p>每天 6 個小任務（含 1 個小遊戲），約 10 分鐘。做完可以再練，再練的食物少一點。扭蛋每次 ${capsuleApi.SPIN_COST} 枚金幣，一天幾次都可以。</p>
         `)}
         ${fold("clear", "清除資料", "", () => `
-        <p>清掉${esc(me ? me.name : "這個小朋友")}的紀錄、貼紙和好朋友，從頭開始。</p>
+        <p>清掉${esc(me ? me.name : "這個小朋友")}的紀錄、金幣和好朋友，從頭開始。</p>
         <button type="button" class="btn btn-ghost" data-act="confirm-clear">清除${esc(me ? me.name : "這個小朋友")}的資料</button>
         `)}
       </div>
@@ -5648,7 +5625,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     return `
       <div data-screen="confirm-clear" class="view">
         <h1>清除資料？</h1>
-        <p class="lead">清掉這個小朋友的紀錄、貼紙和好朋友，不能復原。其他小朋友不受影響。</p>
+        <p class="lead">清掉這個小朋友的紀錄、金幣和好朋友，不能復原。其他小朋友不受影響。</p>
         <button type="button" class="btn btn-ghost" data-act="parent">先保留</button>
         <button type="button" class="btn btn-primary" data-act="clear-yes">清除</button>
       </div>
@@ -5993,9 +5970,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         const round = S.plan.round || 0;
         if (round > 0) {
           grant(`task|${S.plan.date}|r${round}|${task.id}`, Math.max(2, 6 - round));
-          if (round === 1 && task.id === "say1") sess.sticker = grantSticker(`extra-${round}`);
         } else {
-          sess.sticker = grantSticker(task.id);
           grant(`task|${S.plan.date}|r0|${task.id}`, XP_TASK);
           grantFood(`task-${task.id}`);
         }
@@ -6346,19 +6321,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       if (S.route === "collection" && next === collTab()) return;
       S.route = "collection";
       S.collTab = next;
-      if (next === "stickers") S.bookPage = null;
       render();
       speech.speak(collLine(next));
-      return;
-    }
-    if (act === "stick") { stickNow(); return; }
-    if (act === "book-next") { closePageDone(); return; }
-    if (act === "book-page") {
-      const index = Number(el.dataset.id);
-      if (!Number.isInteger(index) || index < 0 || index >= data.stickerPages.length) return;
-      if (!stickerBook.pageOpen(data, S.rewards, index)) { speech.speak(stickerBook.lines.pageShut); return; }
-      S.bookPage = index;
-      render();
       return;
     }
     if (act === "decor") {
@@ -6601,7 +6565,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       return;
     }
     if (act === "parent-hold" || act === "parent") { askParent(); return; }
-    if (act === "stickers") { openCollection("stickers"); return; }
     if (act === "stories") {
       if (S.route === "listen-story") {
         clearTimeout(lsTimer);
@@ -6756,7 +6719,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (round > 0) {
       grant(`task|${S.plan.date}|r${round}|${task.id}`, Math.max(2, 6 - round));
     } else {
-      sess.sticker = grantSticker(task.id);
       grant(`task|${S.plan.date}|r0|${task.id}`, XP_TASK);
       grantFood(`task-${task.id}`);
     }
@@ -7101,7 +7063,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     return `
       <div data-screen="who" class="view">
         <h1>是誰要玩呢？</h1>
-        <p class="lead">每個人有自己的練習、貼紙和好朋友。</p>
+        <p class="lead">每個人有自己的練習、金幣和好朋友。</p>
         <div class="who-list">
           ${profiles.map((profile) => `
             <button type="button" class="who-card" data-act="use-profile" data-id="${esc(profile.id)}">
@@ -7141,7 +7103,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     return `
       <div data-screen="confirm-delete" class="view">
         <h1>清掉這個小朋友？</h1>
-        <p class="lead">${profile ? `${esc(profile.avatar)} ${esc(profile.name)}` : ""}的練習、貼紙和好朋友會不見。其他小朋友還在。</p>
+        <p class="lead">${profile ? `${esc(profile.avatar)} ${esc(profile.name)}` : ""}的練習、金幣和好朋友會不見。其他小朋友還在。</p>
         <button type="button" class="btn btn-ghost" data-act="parent">先保留</button>
         <button type="button" class="btn btn-primary" data-act="delete-yes">清掉</button>
       </div>
@@ -7942,39 +7904,34 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     `;
   }
 
-  // 收藏 (TY, 2026-12-22: 寵物圖鑑、貼紙的區塊分區設計不太直覺): three big tabs on top that a child
-  // tells apart without reading, each with its own picture and colour: the friend's face
-  // (寵物圖鑑), a hat (衣服、帽子和布置) and a sticker (貼紙本). The open tab is bigger and the
-  // panel under it takes its colour.
-  const COLL_TABS = ["pets", "dress", "stickers"];
+  // 收藏 (TY, 2026-12-22: 區塊分區設計不太直覺): two big tabs on top that a child tells apart without
+  // reading, each with its own picture and colour: the friend's face (寵物圖鑑) and a hat (衣服、帽子
+  // 和布置). The open tab is bigger and the panel under it takes its colour. There was a third tab, a
+  // sticker book, until TY took it out (2026-12-28: 「貼紙拿掉」).
+  const COLL_TABS = ["pets", "dress"];
 
-  function collTab(force) {
-    if (COLL_TABS.includes(force)) return force;
+  function collTab() {
     return COLL_TABS.includes(S.collTab) ? S.collTab : "pets";
   }
 
-  function renderCollection(force) {
-    const tab = collTab(force);
+  function renderCollection() {
+    const tab = collTab();
     const pet = currentPet();
-    const waitingCount = stickerBook.waitingCount(data, S.rewards);
     const tabBtn = (id, art, label) => `
       <button type="button" class="coll-tab coll-tab-${id}${tab === id ? " on" : ""}" data-act="coll-tab" data-id="${id}" role="tab" aria-selected="${tab === id}" aria-label="${label}">
         ${art}<b>${label}</b>
-        ${id === "stickers" && waitingCount ? `<i class="tile-badge" aria-hidden="true">${waitingCount}</i>` : ""}
       </button>
     `;
-    const body = tab === "dress" ? collDress() : tab === "stickers" ? collStickers() : collPets();
+    const body = tab === "dress" ? collDress() : collPets();
     return `
-      <div data-screen="${force === "stickers" ? "stickers" : "collection"}" class="view coll-view">
+      <div data-screen="collection" class="view coll-view">
         <h1 class="sr-only">收藏</h1>
         <div class="coll-tabs" role="tablist">
           ${tabBtn("pets", `<img class="coll-face" src="${mascot.petSrc(pet.id, "happy")}" alt="" draggable="false">`, "寵物")}
           ${tabBtn("dress", icons.svg("hat"), "帽子")}
-          ${tabBtn("stickers", icons.svg("sticker"), "貼紙")}
         </div>
         <div class="coll-panel coll-panel-${tab}" role="tabpanel">${body}</div>
       </div>
-      ${S.pageDone ? renderPageDone() : ""}
     `;
   }
 
@@ -8009,143 +7966,14 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     `;
   }
 
-  // 貼紙本: one picture at a time. A sticker waiting to be stuck sits in the tray under the
-  // picture and its place on the picture glows; tapping either sticks it.
-  function bookPageIndex() {
-    const max = data.stickerPages.length - 1;
-    const pick = Number.isInteger(S.bookPage) ? S.bookPage : stickerBook.startPage(data, S.rewards);
-    return Math.max(0, Math.min(max, pick));
-  }
-
-  function collStickers() {
-    const index = bookPageIndex();
-    const page = data.stickerPages[index];
-    const stuck = new Set(S.rewards.stuck || []);
-    const glow = new Set(S.rewards.shinyStuck || []);
-    const wait = stickerBook.waiting(data, S.rewards);
-    const count = stickerBook.pageCount(page, S.rewards);
-    const nextOpen = index < data.stickerPages.length - 1 && stickerBook.pageOpen(data, S.rewards, index + 1);
-    const lastPage = index >= data.stickerPages.length - 1;
-    const spots = page.spots.map((spot) => {
-      const at = `style="left:${spot.x}%;top:${spot.y}%"`;
-      if (wait && wait.item.id === spot.id) {
-        return `<button type="button" class="book-spot target${wait.shiny ? " shiny" : ""}" data-act="stick" ${at} aria-label="把${esc(spot.name)}貼在這裡"><b class="ghost">${spot.emoji}</b></button>`;
-      }
-      if (stuck.has(spot.id)) {
-        const pop = S.justStuck === spot.id ? " pop" : "";
-        return `<span class="book-spot on${glow.has(spot.id) ? " shiny" : ""}${pop}" ${at} aria-label="${esc(spot.name)}"><b>${spot.emoji}</b></span>`;
-      }
-      return `<span class="book-spot empty" ${at} aria-hidden="true"><b class="ghost">${spot.emoji}</b></span>`;
-    }).join("");
-    const capsuleStickers = capsuleApi.items.filter((item) => item.kind === "sticker");
-    const ownedCaps = new Set(S.rewards.capsules || []);
-    return `
-      <div class="book-page" aria-label="貼紙本第 ${index + 1} 頁，${esc(page.name)}">
-        ${stickerArt.scene(page.id)}
-        ${spots}
-      </div>
-      <div class="book-nav">
-        <button type="button" class="room-arrow book-arrow" data-act="book-page" data-id="${index - 1}" aria-label="上一頁" ${index === 0 ? "disabled" : ""}>＜</button>
-        <div class="book-mid">
-          <span class="book-dots" aria-label="第 ${index + 1} 頁，共 ${data.stickerPages.length} 頁">
-            ${data.stickerPages.map((row, i) => `<i class="${i === index ? "here" : ""}${stickerBook.pageCount(row, S.rewards) === row.ids.length ? " full" : ""}"></i>`).join("")}
-          </span>
-          <span class="book-count" aria-label="這一頁貼了 ${count} 張，共 ${page.ids.length} 張">
-            ${page.ids.map((id) => `<i class="${stuck.has(id) ? "on" : ""}"></i>`).join("")}
-            <span class="book-prize">${icons.svg("coin")}${stickerBook.PAGE_COINS}</span>
-          </span>
-        </div>
-        <button type="button" class="room-arrow book-arrow" data-act="book-page" data-id="${index + 1}" aria-label="${nextOpen ? "下一頁" : "下一頁還沒打開"}" ${lastPage ? "disabled" : ""}>＞${!lastPage && !nextOpen ? `<span class="room-arrow-lock">${icons.svg("lock")}</span>` : ""}</button>
-      </div>
-      ${wait ? `
-        <button type="button" class="book-tray${wait.shiny ? " shiny" : ""}" data-act="stick" aria-label="新貼紙${esc(wait.item.name)}，按一下貼上去">
-          <b>${wait.item.emoji}</b>
-          <span class="book-tap" aria-hidden="true">${icons.svg("wave")}</span>
-          ${waitingCountBadge()}
-        </button>
-      ` : `<p class="whisper">做完小任務，就會拿到貼紙。</p>`}
-      ${capsuleStickers.some((item) => ownedCaps.has(item.id)) ? `
-        <h2 class="coll-head">${icons.svg("capsule")}扭蛋貼紙</h2>
-        <div class="collect-grid three">
-          ${capsuleStickers.map((item) => `
-            <div class="collect ${ownedCaps.has(item.id) ? "" : "locked"}" aria-label="${ownedCaps.has(item.id) ? esc(item.name) : "還沒有"}">
-              <span class="glyph" aria-hidden="true">${item.emoji}</span>
-            </div>
-          `).join("")}
-        </div>
-      ` : ""}
-    `;
-  }
-
-  function waitingCountBadge() {
-    const n = stickerBook.waitingCount(data, S.rewards);
-    return n > 1 ? `<i class="tile-badge" aria-hidden="true">${n}</i>` : "";
-  }
-
-  // A full page: the friend jumps and gives the coins; the big arrow turns to the next page.
-  function renderPageDone() {
-    const done = S.pageDone;
-    return `
-      <div class="overlay">
-        <div class="sheet page-done" role="dialog" aria-label="這一頁貼滿了">
-          <div class="bobo-wrap">${petArt("jump")}</div>
-          <p class="page-done-prize">${icons.svg("coin")}<b>+${stickerBook.PAGE_COINS}</b></p>
-          <button type="button" class="btn btn-primary page-done-next" data-act="book-next" aria-label="${done.all ? "好" : "翻到下一頁"}">${icons.svg(done.all ? "star" : "next")}</button>
-        </div>
-      </div>
-    `;
-  }
-
-  function stickNow() {
-    const got = stickerBook.stick(data, S.rewards);
-    if (!got.sticker) return;
-    S.rewards = got.rewards;
-    store.saveRewards(S.rewards);
-    S.bookPage = data.stickerPages.findIndex((page) => page.id === got.sticker.page);
-    S.justStuck = got.sticker.id;
-    if (got.pageDone) {
-      giveCoins(stickerBook.PAGE_COINS);
-      S.pageDone = { page: got.pageDone.id, all: got.allDone };
-    }
-    render();
-    S.justStuck = "";
-    chime(got.pageDone ? "task" : "got");
-    speech.speak(got.pageDone ? stickerBook.lines.pageDone : stickerBook.lines.stuck);
-  }
-
-  function closePageDone() {
-    const done = S.pageDone;
-    S.pageDone = null;
-    if (!done) { render(); return; }
-    const index = data.stickerPages.findIndex((page) => page.id === done.page);
-    const wait = stickerBook.waiting(data, S.rewards);
-    if (done.all) {
-      render();
-      speech.speak(stickerBook.lines.allDone);
-      return;
-    }
-    if (index < data.stickerPages.length - 1 && stickerBook.pageOpen(data, S.rewards, index + 1)) S.bookPage = index + 1;
-    if (wait) S.bookPage = data.stickerPages.findIndex((page) => page.id === wait.item.page);
-    render();
-    speech.speak(stickerBook.lines.nextPage);
-  }
-
   function collLine(tab) {
-    if (tab === "dress") return stickerBook.lines.dress;
-    if (tab === "stickers") {
-      const wait = stickerBook.waiting(data, S.rewards);
-      if (wait) return wait.shiny ? stickerBook.lines.freshShiny : stickerBook.lines.fresh;
-      return stickerBook.lines.book;
-    }
-    return eggsApi.hatchOpen(S.rewards) ? eggsApi.lines.album : stickerBook.lines.pets;
+    if (tab === "dress") return petsApi.lines.collDress;
+    return eggsApi.hatchOpen(S.rewards) ? eggsApi.lines.album : petsApi.lines.collPets;
   }
 
   function openCollection(tab) {
     S.route = "collection";
-    S.pageDone = null;
     if (COLL_TABS.includes(tab)) S.collTab = tab;
-    else if (stickerBook.waitingCount(data, S.rewards)) S.collTab = "stickers";
-    if (S.collTab === "stickers") S.bookPage = null;
     render();
     speech.speak(collLine(collTab()));
   }
@@ -8765,7 +8593,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // TY, 2026-12-25. The rules, the lines and what is saved where: js/play-time.js. Play is never cut in
   // the middle of a question: each unit asks pauseHere() before its next one, and a page without
   // questions (IDLE) stops once the child has been still for a moment.
-  const IDLE = new Set(["home", "shop", "nest", "hatch", "gacha", "collection", "stickers", "stories", "groups", "language", "day-done", "swap"]);
+  const IDLE = new Set(["home", "shop", "nest", "hatch", "gacha", "collection", "stories", "groups", "language", "day-done", "swap"]);
   // The parents' pages, and the ones before a child is chosen: they are not play.
   const NOT_PLAY = new Set(["parent", "confirm-clear", "confirm-delete", "add-profile", "family", "who", "welcome", "pick-pet", "hello", "zhuyin", "english", "taigi", "math", "explore"]);
   const TICK_MS = 2000;
@@ -8837,7 +8665,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const key = `${S.route}|${round ? round.phase : ""}`;
     if (key !== stillKey) { stillKey = key; stillAt = Date.now(); }
     const done = round && (round.phase === "round-end" || (round.phase === "done" && !round.taskId));
-    if (!(IDLE.has(S.route) || done) || S.hatching || S.giftPrize || S.dayGift || S.buyAsk || S.pageDone || S.restAsk) return;
+    if (!(IDLE.has(S.route) || done) || S.hatching || S.giftPrize || S.dayGift || S.buyAsk || S.restAsk) return;
     const over = -Math.min(...Object.values(playTime.left(t.state, t.set, t.total, t.extra)));
     // A child who taps on and on is stopped a minute later, between two taps.
     const long = Date.now() - stillAt;
@@ -9322,7 +9150,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function openDayGift(box) {
     const day = daily.taipeiToday();
     const kid = store.activeProfile();
-    const got = stampApi.open(S.rewards, { day, seed: kid ? kid.id : "", sticker: (rewards) => stickerBook.earn(data, rewards, `sticker|${day}|daygift`) });
+    const got = stampApi.open(S.rewards, { day, seed: kid ? kid.id : "" });
     if (got.did === "none") { render(); return; }
     S.rewards = got.rewards;
     store.saveRewards(S.rewards);
@@ -9338,8 +9166,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   }
 
   function dayGiftLine(got) {
-    if (got.did === "thing") return stampApi.thingLine(got.item);
-    return got.did === "sticker" ? "哇，你拿到新貼紙了！" : stampApi.lines.coins;
+    return got.did === "thing" ? stampApi.thingLine(got.item) : stampApi.lines.coins;
   }
 
   let giftShow = null;
@@ -9354,9 +9181,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const got = S.dayGift;
     const inside = got.did === "thing"
       ? `<div class="buy-pic gift-pic">${furnitureArt.svg(got.item.art, "buy-art")}</div><b class="buy-name">${esc(got.item.name)}</b>`
-      : got.did === "sticker"
-        ? `<div class="sticker pop${got.shiny ? " shiny" : ""}"><b>${got.sticker.emoji}</b><span>${esc(got.sticker.name)}</span></div>`
-        : `<div class="buy-pic gift-pic ds-coins">${icons.svg("coin")}<b>${got.coins}</b></div>`;
+      : `<div class="buy-pic gift-pic ds-coins">${icons.svg("coin")}<b>${got.coins}</b></div>`;
     return `
       <div class="overlay buy-overlay ds-night">
         <canvas class="ds-sky" aria-hidden="true"></canvas>
@@ -9488,14 +9313,13 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       if (!S.rewards.outfit) S.rewards.outfit = prize.id;
       S.treasurePrize = { kind: "outfit", item: prize };
     } else {
-      const sticker = grantSticker(`treasure-${S.plan.date}`);
-      S.treasurePrize = { kind: "sticker", item: sticker };
+      S.treasurePrize = { kind: "coins", coins: stampApi.COINS }; // the line says how many
     }
     S.rewards.openedTreasure = S.plan.date;
     store.saveRewards(S.rewards);
-    giveCoins(6);
+    giveCoins(S.treasurePrize.kind === "coins" ? S.treasurePrize.coins : 6);
     render();
-    speech.speak(S.treasurePrize && S.treasurePrize.kind === "outfit" ? "哇，有新衣服，我好開心！" : "哇，你拿到新貼紙了！");
+    speech.speak(S.treasurePrize.kind === "coins" ? stampApi.lines.coins : "哇，有新衣服，我好開心！");
     chime("task");
   }
 

@@ -227,7 +227,7 @@ const game = () => q('[data-screen="game"]');
   const saved = JSON.parse(w.localStorage.getItem(`bobo.daily.v1.${kid}`));
   check(saved.tasks.find((task) => task.kind === "game").done, "the game task is done in today's plan");
   const rewards = JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`) || "{}");
-  check(Object.keys(rewards.granted || {}).some((key) => key.includes("|game")), "it gives the small-task rewards (sticker and growth)");
+  check(Object.keys(rewards.granted || {}).some((key) => key.includes("|game")), "it gives the small-task rewards (food and growth)");
   check(!(rewards.gamePlays > 0), "it does not use up the parent's daily 扭蛋 count");
   check(JSON.parse(w.localStorage.getItem(`bobo.meta.v1.${kid}`)).gamesKnown.join() === GAME, "the game is remembered as played");
   const word = dataNode.wordsById[plan.tasks[plan.tasks.length - 1].itemIds[0]].text;
