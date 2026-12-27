@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const cap = require("../js/capsule.js");
+const places = require("../js/places.js");
 const storeApi = require("../js/store.js");
 const art = require("../js/furniture-art.js");
 
@@ -50,13 +51,12 @@ test("院子 60 and every other place 80 open like 院子, and each new spot has
   assert.deepEqual(cap.ROOMS.map((r) => [r.id, r.price]), [["home", 0], ["yard", 60], ["beach", 80], ["forest", 80], ["snow", 80], ["sea", 80], ["space", 80], ["candy", 80], ["fair", 80], ["castle", 80]]);
   const css = fs.readFileSync(path.join(__dirname, "..", "css", "app.css"), "utf8");
   for (const room of ["beach", "forest", "snow", "sea", "space", "candy", "fair", "castle"]) {
-    assert.match(css, new RegExp(`\\.room-stage\\.room-${room}`), room);
+    for (const shape of ["wide", "tall"]) assert.ok(fs.statSync(path.join(__dirname, "..", places.src(room, shape))).size > 5000, `${room} ${shape}`);
     for (const spot of cap.spotsIn(room)) assert.match(css, new RegExp(`\\.room-stage \\.spot-${spot.id}[ ,]`), spot.id);
     let r = loadAs({ coins: 500 });
     const opened = cap.openRoom(r, room);
     assert.equal(opened.did, "opened");
     assert.equal(opened.rewards.coins, 500 - cap.roomById(room).price);
-    assert.match(css, new RegExp(`\\.room-stage\\.room-${room}[ ,]`), `${room} has a background`);
     assert.equal(cap.currentRoom(opened.rewards), room);
     r = opened.rewards;
     const piece = cap.furniture.find((f) => cap.spotById(f.spot).room === room);
@@ -80,9 +80,6 @@ test("every 院子 spot has a place in the stylesheet", () => {
   for (const spot of cap.spotsIn("yard")) {
     assert.match(css, new RegExp(`\\.room-stage \\.spot-${spot.id} \\{`), spot.id);
   }
-  assert.match(css, /\.room-stage\.room-yard/);
-  assert.match(art.svg("cloud"), /<svg/);
-  assert.match(art.svg("bush"), /<svg/);
 });
 
 test("wallpapers have a pattern in the stylesheet", () => {
@@ -224,13 +221,13 @@ test("the new 院子 sentences have HsiaoChen recordings", () => {
   }
 });
 
-test("the home arrows change place, not the feeding page, and the shop can open 院子", () => {
+test("全部的家 changes place, not the feeding page, and the shop can open 院子", () => {
   const src = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
   const nest = src.slice(src.indexOf("function renderNest()"), src.indexOf("function moleArt("));
   assert.doesNotMatch(nest, /roomSwitch|go-room/, "feeding keeps to one screen");
-  assert.match(src, /data-act="go-room"/);
+  assert.match(src, /data-act="map-go"/);
   assert.match(src, /data-act="open-room"/);
-  assert.match(src, /act === "go-room"/);
+  assert.match(src, /act === "map-go"/);
   assert.match(src, /act === "open-room"/);
 });
 
@@ -283,25 +280,19 @@ test("the shop sells no 點心 and opens on 布置家 (TY, 2026-12-24)", () => {
   assert.match(nest, /data-act="feed"/);
 });
 
-test("on the home screen a ＞ / ＜ on the picture changes place, and swiping still works", () => {
+// TY, 2026-12-28: one big pet on the home page, nothing to press on the picture; the ＜ ＞ on it are gone.
+test("the home picture has no buttons on it: a tap opens the place, the map and the food are in the row under it", () => {
   const src = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
   const css = fs.readFileSync(path.join(__dirname, "..", "css", "app.css"), "utf8");
   const home = src.slice(src.indexOf("function renderHome()"), src.indexOf("function renderSession()"));
-  assert.match(home, /data-swipe="room"/);
-  assert.match(home, /roomArrow\(\)/, "a ＞ / ＜ button on the edge of the picture");
-  assert.doesNotMatch(src, /roomDots|room-dot/, "the dots are gone");
-  const arrow = src.slice(src.indexOf("function roomArrow("), src.indexOf("function swipeRoom("));
-  assert.match(arrow, /data-act="go-room"/);
-  const swipe = src.slice(src.indexOf("function swipeRoom("), src.indexOf("function goRoom("));
-  assert.match(swipe, /goPlace\(next, "swipe"\)/);
-  // A shut place: a swipe only nudges the picture; a tap on the arrow goes to the shop.
-  const go = src.slice(src.indexOf("function goPlace("), src.indexOf("function swipeRoom("));
-  const shut = go.slice(go.indexOf("if (!placeOpen(id))"), go.indexOf("const order = places();"));
-  const bySwipe = shut.slice(shut.indexOf('if (how === "swipe")'), shut.indexOf("} else {"));
-  assert.match(bySwipe, /S\.roomSlide = "nudge"/, "a shut 院子 is not entered by a swipe");
-  assert.doesNotMatch(bySwipe, /S\.route = "shop"/, "a swipe never leaves the home screen");
-  assert.match(src, /el\.dataset\.swipe\) \{ swipedAt = 0; return; \}/, "a swipe is not also a tap");
-  assert.match(css, /\[data-swipe="room"\] \{ touch-action: pan-y; \}/);
+  const wrap = home.slice(home.indexOf('class="pet-stage-wrap"'), home.indexOf('class="home-row"'));
+  assert.equal((wrap.match(/<button/g) || []).length, 1, "only the picture itself");
+  assert.match(wrap, /data-act="see-place"/);
+  assert.doesNotMatch(src, /roomArrow|roomDots|room-dot|go-room/);
+  const row = home.slice(home.indexOf('class="home-row"'), home.indexOf('class="home-learn"'));
+  assert.match(row, /data-act="room-map"[\s\S]*stampPill\(\)[\s\S]*data-act="nest"/);
+  assert.match(src, /el\.dataset\.swipe\) \{ swipedAt = 0; return; \}/, "in the shop a swipe is not also a tap");
+  assert.match(css, /\.shop-stage \{[^}]*touch-action: pan-y/);
 });
 
 test("the shop asks once before spending coins: a new piece, or opening 院子", () => {

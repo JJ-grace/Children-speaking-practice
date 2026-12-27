@@ -7,12 +7,12 @@ test("the home screen can open the pet's home for feeding", () => {
   const src = fs.readFileSync(require("node:path").join(__dirname, "../js/app.js"), "utf8");
   const home = src.slice(src.indexOf("function renderHome"), src.indexOf("function renderSession"));
   assert.match(home, /data-act="nest"/);
-  assert.match(home, /aria-label="餵\$\{esc\(eater\.name\)\}/);
-  assert.match(home, /data-act="pet-tap"/);
-  const tap = src.slice(src.indexOf('act === "pet-tap"'), src.indexOf('act === "parent-hold"'));
-  assert.match(tap, /openNest\(\)/);
+  assert.match(home, /aria-label="餵\$\{esc\(pet\.name\)\}/);
+  const place = src.slice(src.indexOf("function renderPlace("), src.indexOf("function renderHome"));
+  assert.match(place, /data-act="nest"/, "and so can the place that fills the screen");
+  const tap = src.slice(src.indexOf('act === "see-place"'), src.indexOf('act === "open-gift"'));
   // TY, 2026-12-24: 「拍拍我」 made children pat the phone, so the pet asks them in instead.
-  assert.match(tap, /speech\.speak\("來我家玩！"\)/);
+  assert.match(tap, /goPlace\(el\.dataset\.id, "來我家玩！"\)/);
   assert.doesNotMatch(src, /拍拍我/);
   assert.equal(barFor("nest").left, "home");
   assert.equal(barFor("nest").label, "回家");

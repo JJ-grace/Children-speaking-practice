@@ -193,10 +193,6 @@ const parts = {
       check(p.spoken.slice(from).join() === lines.rest, `${act}: and only that is said (${p.spoken.slice(from).join("|")})`);
       p.click('[data-act="brk-home"]');
     }
-    const at = (type, x) => p.q('[data-swipe="room"]').dispatchEvent(new p.w.MouseEvent(type, { bubbles: true, clientX: x, clientY: 200 }));
-    at("pointerdown", 300); at("pointerup", 100);
-    check(p.screen() === "rest", "a swipe on the room: the rest again");
-    p.click('[data-act="brk-home"]');
     p.gate(false, ".gear");
     check(p.screen() === "home" && !p.q(".gate-sum"), "⚙️ and a wrong answer: still the home page");
     p.gate(true, ".gear");

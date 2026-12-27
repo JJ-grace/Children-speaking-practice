@@ -22,7 +22,11 @@ async function open(rewards) {
   // A child who had things before, with two more pets.
   let p = await open({ coins: 60, coinsEarned: 60, ownedOutfits: ["scarf", "hat", "bow", "cape"], capsules: ["cap-cloud", "room-sunny"], outfit: "cap-cloud", decor: "room-sunny",
     rooms: ["yard", "beach"], eggs: ["egg-1", "egg-2"], hatched: ["egg-1:dog", "egg-2:penguin"], petHome: { "egg-1": "yard", "egg-2": "beach" } });
-  check(p.q(".pet-stage .wear-front") && !p.q(".pet-hat") && !/room-room-/.test(p.q(".pet-stage").className), "at home the pet wears the new thing for its old hat; the old wall colour is gone");
+  p.click(".home-map");
+  p.click('[data-act="map-go"][data-id="home"]');
+  check(p.q(".place-friend .wear-front") && !p.q(".pet-hat") && !/room-room-/.test(p.q(".place-room").className), "in the 房間 the pet wears the new thing for its old hat; the old wall colour is gone");
+  p.click('[data-act="home"]');
+  check(p.all(".home-pic .stand .pet-art").length === 2, "at home one pet stands, in its happy and its waving picture");
   p.dress();
   check(p.all(".dress-thing").length === 16 && p.all('.dress-thing[data-act="wear"]').length === 6 && p.on() === "w-knit", `six new things for six old ones, one of them on (${p.on()})`);
   check(p.all(".dress-thing").every((el) => el.getAttribute("aria-label") && el.querySelector("svg")), "every thing is a drawing with a name for the screen reader");
