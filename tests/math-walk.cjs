@@ -822,6 +822,6 @@ else (async () => {
   check(!!p.q('[data-screen="parent"]'), "回家長 goes back to 家長");
   p.click('[data-act="fold"][data-id="score-math"]');
   const card = p.q('[data-fold="score-math"]').textContent.replace(/\s+/g, " ");
-  check(/\d+% ?\d+ 題對 \d+.*到現在：答對過 \d+ \/ 86 種題目/.test(card), `家長 shows 學數學 (${card.slice(0, 120)})`);
+  check(/\d+% ?\d+ \/ \d+.*答對過 \d+ \/ 86 種題目/.test(card), `家長 shows 學數學 (${card.slice(0, 120)})`);
   process.exit(process.exitCode || 0);
 })().catch((err) => { console.log("FAIL", err.stack); process.exit(1); });

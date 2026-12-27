@@ -47,11 +47,11 @@ test("a phone that had 辨識測試 open gets 孩子的表現, and its old tries
 
 test("the parent's 沒答對的題目 list shows sentences without a zhuyin line", () => {
   const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../js/app.js"), "utf8");
-  const start = src.indexOf("function missCards(");
+  const start = src.indexOf("function missesOf(");
   const body = src.slice(start, src.indexOf("function renderParent(", start));
   assert.ok(start > 0);
   assert.doesNotMatch(body, /targetZhuyin/);
   assert.doesNotMatch(body, /class="zhuyin"/);
-  assert.match(body, /missButtons\(item\)/);
-  assert.match(src, /const missButtons = [\s\S]{0,200}data-act="replay-item"[\s\S]{0,200}data-act="focus-miss"/);
+  assert.match(body, /data-act="focus-miss"/);
+  assert.match(body, /data-act="miss-look"/);
 });
