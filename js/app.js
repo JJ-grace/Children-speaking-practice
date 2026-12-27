@@ -7259,7 +7259,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
 
   // What the friend says about the part of the shop the child is looking at.
   function shopLine() {
-    if (S.shopTab === "egg") return eggsApi.lines.shopEgg;
+    if (S.shopTab === "egg") return noEggLine() || eggsApi.lines.shopEgg;
     const room = shopRoomPicked();
     if (!capsuleApi.roomOpen(S.rewards, room)) return petsApi.roomLine(room, "shopShut");
     return petsApi.roomLine(room, "shop");
@@ -7320,7 +7320,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         ${stage}
         <div class="room-open-card">
           <p class="lead">${esc(room.name)}還沒打開。打開以後，可以買${esc(room.name)}的東西來布置。</p>
-          <button type="button" class="btn btn-primary room-open-btn" data-act="open-room" data-id="${esc(room.id)}" aria-label="打開${esc(room.name)}，${room.price} 枚金幣">
+          <button type="button" class="btn btn-primary room-open-btn${S.roomWanted ? " told" : ""}" data-act="open-room" data-id="${esc(room.id)}" aria-label="打開${esc(room.name)}，${room.price} 枚金幣">
             ${icons.svg("coin")}${room.price} 打開${esc(room.name)}
           </button>
           ${short ? `<p class="whisper">還差 ${short} 枚金幣。</p>` : ""}
@@ -7360,12 +7360,15 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       return;
     }
     if (result.did === "open") { S.shopRoom = id; render(); return; }
+    // A baby that waits in the 孵蛋房間 moves in at once.
     S.rewards = result.rewards;
+    const settled = eggsApi.settle(S.rewards, id, openRooms());
+    S.rewards = settled.rewards;
     S.shopRoom = id;
     store.saveRewards(S.rewards);
     S.petMood = "jump";
     render();
-    speech.speak(petsApi.roomLine(id, "open"));
+    speech.speak(settled.did === "moved" ? [petsApi.roomLine(id, "open"), eggsApi.moveLine(id)] : petsApi.roomLine(id, "open"));
     chime("got");
   }
 
@@ -7576,8 +7579,44 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     `;
   }
 
+  // With no egg on the way: may the child buy one now? "yes" | "no" (a room first) | "full".
+  function eggRoom() {
+    return eggsApi.currentEgg(S.rewards) ? "yes" : eggsApi.roomFor(S.rewards, openRooms());
+  }
+
+  // What the friend says when no egg can be bought because of the rooms; "" when one can.
+  function noEggLine() {
+    return { no: eggsApi.lines.needRoom, full: eggsApi.lines.allHome }[eggRoom()] || "";
+  }
+
+  function nextShutRoom() {
+    return capsuleApi.ROOMS.find((room) => !capsuleApi.roomOpen(S.rewards, room.id)) || null;
+  }
+
+  // The big egg button. No room for a baby (TY, 2026-12-27: 「改成要有空房間」): the next room with
+  // its lock and price, an arrow, and a pale egg, so it reads "this first, then the egg". Every room
+  // open and full: the house with the babies looking out; a tap shows where everybody lives.
   function buyEggButton(where) {
     const price = eggsApi.eggPrice(S.rewards);
+    const state = eggRoom();
+    const next = nextShutRoom();
+    if (state === "no" && next) {
+      return `
+        <button type="button" class="egg-buy need-room${where ? ` ${where}` : ""}" data-act="buy-egg" aria-label="先打開${esc(next.name)}，${next.price} 枚金幣，才能買蛋">
+          <span class="pet-stage ${roomClass(next.id)} thumb-stage" aria-hidden="true">${roomInner(next.id)}<span class="thumb-lock">${icons.svg("lock")}<span class="lock-price">${icons.svg("coin")}${next.price}</span></span></span>
+          <svg class="then" viewBox="0 0 40 32" aria-hidden="true" focusable="false"><path d="M4 16 H32 M21 5 L33 16 L21 27" fill="none" stroke="#d9921a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          ${eggArt.svg("egg", "egg-buy-art")}
+        </button>
+      `;
+    }
+    if (state === "full") {
+      return `
+        <button type="button" class="egg-buy all-home${where ? ` ${where}` : ""}" data-act="buy-egg" aria-label="家裡住滿寶寶了，去看看大家">
+          ${icons.svg("home")}
+          ${eggsApi.babies(S.rewards, openRooms()).slice(-3).map((b) => `<span class="home-face" aria-hidden="true">${babyArt(b, "happy")}</span>`).join("")}
+        </button>
+      `;
+    }
     return `
       <button type="button" class="egg-buy${where ? ` ${where}` : ""}" data-act="buy-egg" aria-label="買一顆蛋，${price} 枚金幣">
         ${eggArt.svg("egg", "egg-buy-art")}
@@ -7713,7 +7752,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
             ${eggBar("mini")}
           </button>
         ` : buyEggButton()}
-        ${careButtons()}
+        ${eggRoom() === "full" ? "" : careButtons()}
         ${eggsApi.hatchOpen(S.rewards) ? `<button type="button" class="btn btn-ghost go-hatch-btn" data-act="hatch" aria-label="去孵蛋房間">${eggArt.svg("go-hatch", "btn-ico")}<span class="btn-label">孵蛋房間</span></button>` : ""}
       </div>
     `;
@@ -7725,25 +7764,47 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     render();
     const egg = eggsApi.currentEgg(S.rewards);
     if (egg && eggsApi.progress(S.rewards, egg) >= eggsApi.FULL) { startHatch(); return; }
-    speech.speak(egg ? eggsApi.lines.hatchCare : eggsApi.lines.hatchEmpty);
+    speech.speak(egg ? eggsApi.lines.hatchCare : noEggLine() || eggsApi.lines.hatchEmpty);
+  }
+
+  // No room for an egg: to 布置家, on the next room that can be opened, whose button moves. With
+  // every room open and full there is nothing left to buy: home, to 全部的家 with everybody in it.
+  function noEggNow() {
+    const line = noEggLine();
+    const next = nextShutRoom();
+    if (next) {
+      S.shopTab = "home";
+      S.shopRoom = next.id;
+      S.route = "shop";
+      S.roomWanted = true;
+    } else {
+      S.route = "home";
+      S.roomMap = true;
+    }
+    render();
+    S.roomWanted = false;
+    window.scrollTo(0, 0);
+    speech.speak(line);
   }
 
   function askEgg() {
     if (eggsApi.currentEgg(S.rewards)) { speech.speak(eggsApi.lines.eggBusy); return; }
+    if (noEggLine()) { noEggNow(); return; }
     askBuy("egg", "egg");
   }
 
   function askCare(id) {
     const egg = eggsApi.currentEgg(S.rewards);
-    if (!egg) { speech.speak(eggsApi.lines.needEgg); return; }
+    if (!egg) { speech.speak(noEggLine() || eggsApi.lines.needEgg); return; }
     if (eggsApi.progress(S.rewards, egg) >= eggsApi.FULL) { if (S.route !== "hatch") S.route = "hatch"; render(); startHatch(); return; }
     if (eggsApi.careCounts(S.rewards, egg)[id]) { speech.speak(eggsApi.lines.careDone); return; }
     askBuy("care", id);
   }
 
   function buyEggNow() {
-    const result = eggsApi.buyEgg(S.rewards);
+    const result = eggsApi.buyEgg(S.rewards, openRooms());
     if (result.did === "busy") { render(); speech.speak(eggsApi.lines.eggBusy); return; }
+    if (result.did === "no-room" || result.did === "full") { noEggNow(); return; }
     if (result.did === "short") { render(); speech.speak(petsApi.lines.needCoins); return; }
     S.rewards = Object.assign({}, result.rewards, { room: "hatch" });
     store.saveRewards(S.rewards);
@@ -7757,7 +7818,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
 
   function careNow(id) {
     const result = eggsApi.careEgg(S.rewards, id);
-    if (result.did === "none") { render(); speech.speak(eggsApi.lines.needEgg); return; }
+    if (result.did === "none") { render(); speech.speak(noEggLine() || eggsApi.lines.needEgg); return; }
     if (result.did === "short") { render(); speech.speak(petsApi.lines.needCoins); return; }
     if (result.did === "given") { render(); speech.speak(eggsApi.lines.careDone); return; }
     if (result.did === "unknown") { render(); return; }

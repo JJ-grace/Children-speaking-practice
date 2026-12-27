@@ -5,7 +5,8 @@
   root.BOBO.eggs = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   // 孵蛋 (TY, 2026-12-22): buy an egg with coins, buy things to look after it, and when the bar
-  // is full a baby comes out. One egg at a time; each new egg costs more. A baby is one of the
+  // is full a baby comes out. One egg at a time; each new egg costs more. An egg can be bought only
+  // while there is a room for its baby (TY, 2026-12-27: 「改成要有空房間」). A baby is one of the
   // friends the app already has, or (about 1 in 5) one of three that only come from an egg.
   // No animal comes twice until every one has been collected. Babies never grow up.
   //
@@ -79,6 +80,8 @@
     backHatch: "寶寶回孵蛋房間了。",
     album: "這是寵物圖鑑。灰灰的，還沒有孵出來。",
     careDone: "這個已經給蛋了，換別的吧。",
+    needRoom: "先打開新房間，蛋寶寶才有地方住。",
+    allHome: "家裡住滿寶寶了，好熱鬧！我們去看看大家。",
   };
 
   const stageLines = {
@@ -181,9 +184,23 @@
     };
   }
 
-  //   result.did: "bought" | "busy" (an egg is still in the 孵蛋房間) | "short"
-  function buyEgg(rewards) {
+  // Is there a room for one more baby? As many babies as open places (TY, 2026-12-22: 「有幾個房間
+  // 就可以養幾個寵物」); the first friend's 房間 and the 孵蛋房間 are not for babies. Every egg ever
+  // bought counts, wherever its baby is now, so moving one back to the 孵蛋房間 frees nothing.
+  // A child who already has more babies than places keeps them all.
+  //   "yes" | "no" (a place can still be opened) | "full" (all are open: no more eggs)
+  function roomFor(rewards, open) {
+    const places = openList(open).length;
+    if (eggList(rewards).length < places) return "yes";
+    return places < BABY_ROOMS.length ? "no" : "full";
+  }
+
+  //   open: the places that are open now.
+  //   result.did: "bought" | "busy" (an egg is still in the 孵蛋房間) | "no-room" | "full" | "short"
+  function buyEgg(rewards, open) {
     if (currentEgg(rewards)) return { did: "busy", rewards };
+    const room = roomFor(rewards, open);
+    if (room !== "yes") return { did: room === "full" ? "full" : "no-room", rewards };
     const price = eggPrice(rewards);
     const paid = spend(rewards, price);
     if (!paid.ok) return { did: "short", rewards, short: paid.short, price };
@@ -304,6 +321,16 @@
     return list;
   }
 
+  // A place that was just opened: the baby that has waited longest in the 孵蛋房間 moves in, so a
+  // new place does not stand empty while the shop says there is no room for an egg.
+  //   result.did: "moved" | "none"
+  function settle(rewards, room, open) {
+    if (!openList(open).includes(room) || babyIn(rewards, room, open)) return { did: "none", rewards };
+    const baby = babies(rewards, open).find((b) => b.where === "hatch");
+    if (!baby) return { did: "none", rewards };
+    return moveBaby(rewards, baby.egg, room, open);
+  }
+
   function babyIn(rewards, room, open) {
     return babies(rewards, open).find((b) => b.where === room) || null;
   }
@@ -357,6 +384,7 @@
     hatchOpen,
     careCounts,
     progress,
+    roomFor,
     buyEgg,
     careEgg,
     collected,
@@ -368,5 +396,6 @@
     babyIn,
     yardBaby,
     moveBaby,
+    settle,
   };
 });
