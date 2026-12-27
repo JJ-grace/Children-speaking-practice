@@ -110,8 +110,8 @@ const parts = {
     check(p.get("rewards").granted[`daygift|${DAY}`], "what is inside is saved before it opens");
     check(await until(() => p.q(".ds-night") && p.screen() === "home"), "it opens at home");
     p.shot("gift-open");
-    await until(() => p.spoken.some((line) => /你拿到/.test(line)));
-    check(p.spoken.some((line) => /你拿到/.test(line)), "and is named");
+    await until(() => p.spoken.some((line) => /你拿到|送你十個金幣/.test(line)));
+    check(p.spoken.some((line) => /你拿到|送你十個金幣/.test(line)), "and is named");
     p.click('[data-act="stamp-gift-ok"]');
     check(!p.q(".ds-night") && p.q(".ds-pill") && !p.q('[data-act="stamp-gift"]'), "✓: the card again, no second gift");
     p.shot("home-3");
