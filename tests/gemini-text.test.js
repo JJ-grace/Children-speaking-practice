@@ -61,6 +61,12 @@ test("unless ask is chosen, only a short question is sent and nothing is saved",
   assert.equal(answer, null);
 });
 
+test("thoughts are asked for, so that something comes early, and are not saved", async () => {
+  const { sent, talk, answer } = await go({ DO: "ask", QUESTION: "想" }, [said("好")]);
+  assert.equal(JSON.parse(sent[0].options.body).generationConfig.thinkingConfig.includeThoughts, true);
+  assert.ok(!talk.includes("想一下") && !answer.includes("想一下"));
+});
+
 test("a prompt from a file, and the key only in its header", async () => {
   const { sent, answer } = await go({ DO: "ask", PROMPT: "stories-1" }, [said(`一\n${KEY}`)]);
   assert.equal(sent[0].talk[0].parts[0].text, readPrompt("stories-1"));

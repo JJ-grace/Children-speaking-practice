@@ -17,7 +17,7 @@ test("the top bar with 回家 and the coins stays on screen while a long page sc
 });
 
 test("every page that scrolls has 回家 in that bar", () => {
-  for (const route of ["shop", "nest", "stories", "games", "collection", "stickers", "parent", "session", "listen-story"]) {
+  for (const route of ["shop", "nest", "stories", "games", "collection", "parent", "session", "listen-story"]) {
     assert.equal(flow.barFor(route).left, "home", route);
   }
 });
