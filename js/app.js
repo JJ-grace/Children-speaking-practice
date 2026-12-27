@@ -7960,8 +7960,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     chime("try");
   }
 
-  }
-
   function openCollection(tab) {
     S.route = "collection";
     if (COLL_TABS.includes(tab)) S.collTab = tab;
