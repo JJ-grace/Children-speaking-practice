@@ -92,6 +92,7 @@
     toneRule: "點圓圈聽聽看，選好按勾勾。",
     show: "我來拼給你看。",
     none: "沒關係，下次再一起蓋。",
+    count: "三、二、一，發射！",
   };
   // Said when the tenth question is over: how high the house is, and its fireworks.
   const COUNT = ["", "一", "兩", "三", "四", "五", "六", "七", "八", "九", "十"];
@@ -103,14 +104,43 @@
     { id: "sky", from: 10, line: "變成城堡了！" },
   ];
 
+  // What is built (TY, 2026-12-28: 「可以在原本的增加2」, 換大樓 = 每次蓋的不一樣). The words and the
+  // rules are the same for all; js/house-kinds.js has the drawings. Each says how high it is in its
+  // own way, and each height has its own ending. The house above keeps its lines.
+  const KINDS = ["house", "tree", "cake", "sea", "rocket"];
+  const ENDS = {
+    tree: ["你蓋了#層樹屋", "螢火蟲來了！", "放煙火囉！", "放大煙火囉！", "大樹開花了！"],
+    cake: ["你做了#層蛋糕", "點蠟燭囉！", "放煙火囉！", "放大煙火囉！", "變成彩虹蛋糕了！"],
+    sea: ["你蓋了#層海底大樓", "水母發光了！", "放泡泡煙火囉！", "放大泡泡煙火囉！", "衝出海面了！"],
+    rocket: ["你蓋了#節火箭", "飛過大樹了！", "飛進雲裡了！", "飛到雲上面了！", "飛上太空了！"],
+  };
+  const kindOf = (kind) => (KINDS.includes(kind) ? kind : "house");
+
+  // Every kind once before one comes again, and never the same one twice in a row.
+  function pickKind(seen, rng) {
+    const rand = typeof rng === "function" ? rng : Math.random;
+    const old = (Array.isArray(seen) ? seen : []).filter((kind) => KINDS.includes(kind));
+    let open = KINDS.filter((kind) => !old.includes(kind));
+    if (!open.length) open = KINDS.filter((kind) => kind !== old[old.length - 1]);
+    return open[Math.floor(rand() * open.length)];
+  }
+
+  // The kinds built so far, this one last; after all of them the count starts over.
+  function kindsAfter(seen, kind) {
+    const old = (Array.isArray(seen) ? seen : []).filter((one) => KINDS.includes(one) && one !== kind);
+    return old.length >= KINDS.length - 1 ? [kind] : old.concat(kind);
+  }
+
   function tierOf(floors) {
     const n = Math.max(0, Math.min(ROUND, Number(floors) || 0));
     return TIERS.filter((tier) => n >= tier.from).pop().id;
   }
 
-  function endLine(floors) {
+  function endLine(floors, kind) {
     const n = Math.max(0, Math.min(ROUND, Number(floors) || 0));
     if (!n) return LINES.none;
+    const ends = ENDS[kind];
+    if (ends) return `${ends[0].replace("#", COUNT[n])}，${ends[TIERS.filter((tier) => n >= tier.from).length - 1]}`;
     return `你蓋了${COUNT[n]}層樓，${TIERS.filter((tier) => n >= tier.from).pop().line}`;
   }
 
@@ -186,7 +216,7 @@
   // The lines the unit says, for the recordings: { text, spoken }.
   function lines() {
     const out = Object.values(LINES).map((text) => ({ text }));
-    for (let n = 1; n <= ROUND; n += 1) out.push({ text: endLine(n) });
+    KINDS.forEach((kind) => { for (let n = 1; n <= ROUND; n += 1) out.push({ text: endLine(n, kind) }); });
     WORDS.forEach((row) => out.push({ text: row.word }));
     INITIALS.concat(MEDIALS, FINALS).forEach((sym) => out.push({ text: sym, spoken: `{~${sym}}` }));
     Object.keys(TONE_CHARS).forEach((base) => {
@@ -218,7 +248,7 @@
 
   return {
     TWO, THREE, WORDS, BY_WORD, TONE_TWO, TONES, TONE_CHARS, INITIALS, MEDIALS, FINALS, ROUND, TRIES, LINES, ALSO,
-    split, tooClose, tierOf, endLine, question, pickWords, pickRooms, steps, wrongSlots, parts, spellLines, toneLine,
+    KINDS, kindOf, pickKind, kindsAfter, split, tooClose, tierOf, endLine, question, pickWords, pickRooms, steps, wrongSlots, parts, spellLines, toneLine,
     askLines, lines, turn, canResume,
   };
 });

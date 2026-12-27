@@ -119,6 +119,7 @@
   const zhuyinApi = window.BOBO.zhuyin;
   const houseApi = window.BOBO.zyHouse;
   const houseArt = window.BOBO.houseArt;
+  const houseKinds = window.BOBO.houseKinds;
   const fireworksApi = window.BOBO.fireworks;
   const englishApi = window.BOBO.english;
   const taigiApi = window.BOBO.taigi;
@@ -2719,13 +2720,16 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // wait: 下一題 is always there, also while a floor is still being built.
   const HS_BUILD_DELAY = 250; // from the end of the spelling to the room appearing
   const HS_NEXT_DELAY = 2600; // time to look at the new room before going on alone
-  const HS_VIEW = { ground: 34, peek: 30, build: 132, roof: 40, castle: 146, pet: 70 };
+  const HS_VIEW = { ground: 34, peek: 30, build: 132 };
   let hsShow = null;
 
   const hsStep = (step) => Boolean(step) && (step.type === "house" || step.type === "house-end");
   const hsBox = () => (S.meta && S.meta.zhuyinHouse && typeof S.meta.zhuyinHouse === "object" ? S.meta.zhuyinHouse : {});
   const hsToday = () => (S.plan && S.plan.date) || "";
   const hsStill = () => Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  // The drawings of what this round builds (js/house-kinds.js); a round saved before there were
+  // kinds is a house.
+  const hsArt = (zy) => houseKinds.get(zy.house && zy.house.kind);
   const hsKnows = (id) => ((S.meta && S.meta.gamesKnown) || []).includes(id);
 
   // Every second round has a house.
@@ -2737,18 +2741,26 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const round = zhuyinApi.pickRound(level, undefined, S.meta.zhuyinKnown, playedTimes("zhuyin"));
     const plan = zhuyinApi.houseRound(round, undefined, level, S.meta.zhuyinWords);
     const steps = plan.before.concat(houseApi.steps(level, undefined, playedTimes("house")), plan.after);
+    // The very first one is a house, as its rule says 「蓋一層樓」; then every kind takes its turn.
+    const kind = hsKnows("house") ? houseApi.pickKind(hsBox().kinds) : "house";
     S.zy = { id: plan.group.id, group: plan.group, grade: level, steps, at: 0, attempts: 0, wrongs: 0, phase: "prompt", say: "", heard: "", log: [], ticket: 0,
-      house: { rooms: houseApi.pickRooms(houseArt.ROOM_IDS, hsBox().seen), floors: 0 } };
+      house: { kind, rooms: houseApi.pickRooms(houseKinds.get(kind).ROOM_IDS, hsSeen(kind)), floors: 0 } };
     S.route = "zhuyin-play";
     runZyStep();
   }
 
-  // The round is saved at each question, with the house's height: leaving halfway (home, a
+  // The rooms of the last one of a kind, so the next one has others.
+  function hsSeen(kind) {
+    const box = hsBox();
+    return kind === "house" ? box.seen : (box.seenBy || {})[kind];
+  }
+
+  // The round is saved at each question, with the house's kind and height: leaving halfway (home, a
   // refresh, the app closed) and coming back the same day goes on at the same question.
   function hsSave(zy, at) {
     if (!S.meta) return;
     S.meta.zhuyinHouse = Object.assign({}, hsBox(), {
-      round: { day: hsToday(), level: zy.grade, group: zy.group, steps: zy.steps, at: at === undefined ? zy.at : at, log: zy.log, kept: zy.kept || 0, noted: zy.noted || [], rooms: zy.house.rooms, floors: zy.house.floors },
+      round: { day: hsToday(), level: zy.grade, group: zy.group, steps: zy.steps, at: at === undefined ? zy.at : at, log: zy.log, kept: zy.kept || 0, noted: zy.noted || [], kind: zy.house.kind, rooms: zy.house.rooms, floors: zy.house.floors },
     });
     store.saveMeta(S.meta);
   }
@@ -2758,7 +2770,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (!houseApi.canResume(saved, hsToday()) || saved.round.level !== level) return false;
     const round = JSON.parse(JSON.stringify(saved.round));
     S.zy = { id: round.group.id, group: round.group, grade: level, steps: round.steps, at: round.at, attempts: 0, wrongs: 0, phase: "prompt", say: "", heard: "", log: round.log || [], ticket: 0, kept: round.kept || 0, noted: round.noted || [],
-      house: { rooms: round.rooms, floors: round.floors } };
+      house: { kind: houseApi.kindOf(round.kind), rooms: round.rooms, floors: round.floors } };
     S.route = "zhuyin-play";
     runZyStep();
     return true;
@@ -2767,7 +2779,13 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function hsRoundDone(zy) {
     const box = Object.assign({}, hsBox(), { last: zy.house ? "house" : "" });
     delete box.round;
-    if (zy.house) box.seen = zy.house.rooms.slice(0, zy.house.floors);
+    if (zy.house) {
+      const { kind } = zy.house;
+      const rooms = zy.house.rooms.slice(0, zy.house.floors);
+      if (kind === "house") box.seen = rooms;
+      else box.seenBy = Object.assign({}, box.seenBy, { [kind]: rooms });
+      box.kinds = houseApi.kindsAfter(box.kinds, kind);
+    }
     S.meta.zhuyinHouse = box;
   }
 
@@ -2943,7 +2961,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     zy.ticket += 1;
     speech.cancel();
     speech.unlock();
-    if (step.type === "house-end") { speech.speak(houseApi.endLine(zy.house.floors)); return; }
+    if (step.type === "house-end") { speech.speak(houseApi.endLine(zy.house.floors, zy.house.kind)); return; }
     if (zy.phase === "feedback") { speech.speakSeq(houseApi.spellLines(step)); return; }
     speech.speakSeq([step.word, zy.hs.stage === "tone" ? houseApi.LINES.tone : houseApi.LINES.ask]);
   }
@@ -2956,15 +2974,57 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     });
     store.saveMeta(S.meta);
     chime(zy.house.floors >= 7 ? "rare" : zy.house.floors ? "hatch" : "listen");
-    speech.speak(houseApi.endLine(zy.house.floors));
+    const line = houseApi.endLine(zy.house.floors, zy.house.kind);
+    speech.speakSeq(zy.house.kind === "rocket" && zy.house.floors ? [houseApi.LINES.count, line] : [line]);
   }
 
   function hsFire() {
     const cur = currentZy();
     if (!cur || cur.step.type !== "house-end") return;
     speech.unlock();
-    hsFireworks(cur.zy);
+    const water = document.querySelector(".hk-air");
+    if (water) water.replaceWith(water.cloneNode(true)); // it comes out of the sea once more
+    hsFinish(cur.zy);
     hsEnd(cur.zy);
+  }
+
+  // The end of each kind: a rocket flies, ten floors come out of the sea, the others have fireworks.
+  function hsFinish(zy) {
+    if (hsShow) hsShow.stop();
+    hsShow = null;
+    if (zy.house.kind === "rocket" && zy.house.floors) hsFly(zy);
+    else if (zy.house.kind !== "sea" || zy.house.floors < houseApi.ROUND) hsFireworks(zy);
+  }
+
+  // The flight: 3, 2, 1 with the voice (its times are those of the recording), fire, up. All ten
+  // parts stay out in space; a shorter rocket comes back on its parachute, and then the fireworks.
+  const HS_FLIGHT = [[220, "count", 3], [860, "count", 2], [1340, "count", 1], [1850, "fire"], [2500, "up"], [7600, "back"], [11300, "land"]];
+  function hsFly(zy) {
+    const page = document.querySelector('[data-screen="zhuyin-play"].hs');
+    if (!page) return;
+    const scene = page.querySelector(".hs-scene");
+    const count = page.querySelector(".hk-count");
+    const tier = houseApi.tierOf(zy.house.floors);
+    const sky = { sparkler: 0.12, small: 0.4, big: 0.92, sky: 1 }[tier];
+    const go = (name, number) => {
+      page.dataset.fly = name;
+      count.innerHTML = number ? `<b data-n="${number}">${number}</b>` : "";
+      scene.style.setProperty("--hs-high", String(name === "up" ? sky : name === "back" ? 0.6 : name === "land" ? 1 : 0.12));
+    };
+    page.dataset.tier = tier;
+    scene.classList.add("still");
+    go("");
+    void scene.offsetWidth;
+    if (hsStill()) { go("up"); return; }
+    scene.classList.remove("still");
+    let stopped = false;
+    const timers = HS_FLIGHT.slice(0, tier === "sky" ? 5 : 7).map(([at, name, number]) => setTimeout(() => {
+      if (stopped || !page.isConnected) return;
+      go(name, number);
+      if (name === "fire") hsPop("sky", 2.2);
+      if (name === "land") { hsShow = null; hsFireworks(zy); }
+    }, at));
+    hsShow = { stop() { stopped = true; timers.forEach(clearTimeout); page.dataset.fly = ""; count.innerHTML = ""; } };
   }
 
   function hsFireworks(zy) {
@@ -2976,6 +3036,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     hsShow = fireworksApi.start(canvas, {
       tier: houseApi.tierOf(zy.house.floors),
       floors: zy.house.floors,
+      bubbles: zy.house.kind === "sea",
       half: (houseArt.FLOOR_W / 2) * (parseFloat(canvas.parentNode.style.getPropertyValue("--hs-k")) || 0.6),
       still: hsStill(),
       onBurst: (size) => { pops += 1; if (pops < 26) hsPop(size); },
@@ -2983,10 +3044,10 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   }
 
   // A soft far-away pop, quieter than the voice.
-  function hsPop(size) {
+  function hsPop(size, seconds) {
     if (!audioCtx || audioCtx.state !== "running" || !audioCtx.createBuffer) return;
     const rate = audioCtx.sampleRate;
-    const long = { small: 0.16, big: 0.3, sky: 0.36 }[size] || 0.16;
+    const long = seconds || { small: 0.16, big: 0.3, sky: 0.36 }[size] || 0.16;
     const buffer = audioCtx.createBuffer(1, Math.floor(rate * long), rate);
     const wave = buffer.getChannelData(0);
     for (let i = 0; i < wave.length; i += 1) wave[i] = (Math.random() * 2 - 1) * (1 - i / wave.length) ** 3;
@@ -3035,6 +3096,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const pet = currentPet().id;
     const floors = zy.house.floors;
     const right = hs.stage === "right";
+    const art = hsArt(zy);
+    const wide = art.width(Math.max(0, hs.built || end ? hsRooms(zy) - 1 : hsRooms(zy)));
     const parts = {};
     parts.ask = end || done ? "" : `<button type="button" class="hs-ask" data-act="zy-again" aria-label="${esc(step.word)}，再聽一次"><img src="img/zhuyin/${esc(step.pic)}.webp" alt="" draggable="false"></button>`;
     if (end) {
@@ -3053,7 +3116,11 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         <div class="hs-spell${step.med ? " three" : ""}">${slot("ini")}${step.med ? slot("med") : ""}${slot("fin")}${tone}</div>
         <div class="hs-window${done ? " lit" : ""}">${done ? `<img src="img/zhuyin/${esc(step.pic)}.webp" alt="" draggable="false">` : "<b>?</b>"}</div>`;
     }
-    parts.roof = end && floors === houseApi.ROUND ? houseArt.castle() : end && !floors ? `<div class="hs-plot">${houseArt.plot()}</div>` : houseArt.roof();
+    parts.roof = end && floors === houseApi.ROUND ? art.crown() : end && !floors ? `<div class="hs-plot">${art.plot()}</div>` : art.roof(end ? floors : 0, wide);
+    if (art.extra) {
+      parts.extra = end && floors ? art.extra(floors) : "";
+      parts.pad = art.pad(floors);
+    }
     parts.pet = `<img src="${mascot.petSrc(pet, right || (end && floors) ? "jump" : "happy")}" alt="" draggable="false">`;
     const rowOf = (name) => `<div class="hs-row ${name}">${step.cards[name].map((sym) => {
       const cls = [hs.picks[name] === sym ? "on" : "", hs.off[name].includes(sym) ? "off" : ""].filter(Boolean).join(" ");
@@ -3067,8 +3134,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     } else parts.tray = step.slots.map(rowOf).join("");
     const big = done || end;
     const next = `<button type="button" class="btn ${big ? "btn-primary ls-big" : "btn-ghost"} zy-skip" data-act="zy-next">${ico("➡️", "下一題")}</button>`;
+    const show = zy.house.kind === "rocket" ? ico("🚀", "再飛一次") : zy.house.kind === "sea" && floors === houseApi.ROUND ? ico("🌈", "再看一次") : ico("🎆", "再放一次");
     const again = end
-      ? (floors ? `<button type="button" class="btn btn-ghost" data-act="hs-fire">${ico("🎆", "再放一次")}</button>` : `<button type="button" class="btn btn-ghost" data-act="zy-again">${ico("🔊", "再聽一次")}</button>`)
+      ? (floors ? `<button type="button" class="btn btn-ghost" data-act="hs-fire">${show}</button>` : `<button type="button" class="btn btn-ghost" data-act="zy-again">${ico("🔊", "再聽一次")}</button>`)
       : `<button type="button" class="btn btn-ghost" data-act="zy-again">${ico("🔊", "再聽一次")}</button>`;
     parts.actions = `<div class="btn-row zy-row${big ? " zy-row-go" : ""}">${again}${next}</div>`;
     return parts;
@@ -3083,22 +3151,24 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
 
   function renderHouse(zy, step) {
     const parts = hsParts(zy, step);
-    const rooms = zy.house.rooms.slice(0, hsRooms(zy)).map((id, index) => houseArt.room(id, index)).reverse().join("");
+    const art = hsArt(zy);
+    const rooms = zy.house.rooms.slice(0, hsRooms(zy)).map((id, index) => art.room(id, index)).reverse().join("");
+    const more = Boolean(art.extra);
     const part = (name, cls) => `<div class="${cls}" data-hs="${name}">${parts[name]}</div>`;
     return `
-      <div data-screen="zhuyin-play" class="view zy hs" data-phase="${esc(zy.phase)}" data-step="${esc(step.type)}" data-hs-stage="${hsKind(zy)}" data-floors="${zy.house.floors}">
+      <div data-screen="zhuyin-play" class="view zy hs${more ? ` hk ${art.id}` : ""}" data-phase="${esc(zy.phase)}" data-step="${esc(step.type)}" data-hs-stage="${hsKind(zy)}" data-floors="${zy.house.floors}">
         <div class="hs-scene still">
-          <div class="hs-sky"><div class="hs-stars"></div></div>
+          <div class="hs-sky"><div class="hs-stars"></div></div>${art.chute ? `<div class="hk-space"><div class="hs-stars"></div></div><div class="hk-count" aria-hidden="true"></div>` : ""}
           <canvas class="hs-sky-show" aria-hidden="true"></canvas>
           <div class="hs-world">
-            <div class="hs-around">${houseArt.around()}</div>
-            <div class="hs-ground">${houseArt.ground()}</div>
+            <div class="hs-around">${art.around()}</div>
+            <div class="hs-ground">${art.ground()}</div>${more ? part("pad", "hs-pad") + part("extra", "hs-extra") : ""}
             <div class="hs-tower">
-              <div class="hs-slide-in">${houseArt.slide()}</div>
+              ${art.slide ? `<div class="hs-slide-in">${art.slide()}</div>` : ""}${art.chute ? `<div class="hk-chute">${art.chute()}</div>` : ""}
               ${part("pet", "hs-pet")}
               ${part("roof", "hs-roof")}
               ${part("build", "hs-build")}
-              <div class="hs-rooms">${rooms}</div>
+              <div class="hs-rooms">${rooms}</div>${more ? `<div class="hs-foot">${art.foot()}</div>` : ""}
             </div>
           </div>
           <div data-hs="ask">${parts.ask}</div>
@@ -3134,7 +3204,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const want = hsRooms(zy);
     while (box.children.length < want) {
       const index = box.children.length;
-      box.insertAdjacentHTML("afterbegin", houseArt.room(zy.house.rooms[index], index));
+      box.insertAdjacentHTML("afterbegin", hsArt(zy).room(zy.house.rooms[index], index));
       box.firstElementChild.classList.add("fresh");
     }
     const bar = document.querySelector("header.top");
@@ -3145,7 +3215,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     void scene.offsetWidth;
     scene.classList.remove("still");
     hsCamera();
-    if (kind === "end" && was !== "end") hsFireworks(zy);
+    if (kind === "end" && was !== "end") hsFinish(zy);
   }
 
   // The camera: while the child spells, the floor being built and a little of what is under it;
@@ -3160,20 +3230,23 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const h = scene.clientHeight || 300;
     const rooms = hsRooms(zy);
     const top = rooms * houseArt.FLOOR_H;
-    const V = HS_VIEW;
-    let base = rooms ? V.ground + top - V.peek : 0;
-    let tall = V.build + V.roof + V.pet + (rooms ? V.peek : V.ground);
+    const art = hsArt(zy);
+    // foot: from the grass to the first floor (a cake stands on a plate, a rocket on its engines).
+    const V = Object.assign({ foot: HS_VIEW.ground + art.view.base }, HS_VIEW, art.view);
+    const low = Math.min(V.foot, 74);
+    let base = rooms ? V.foot + top - V.peek : V.foot - low;
+    let tall = V.build + (V.ask || V.roof) + V.pet + (rooms ? V.peek : low);
     let wide = 330;
     if (kind === "built") {
       const seen = Math.min(rooms, 3);
-      base = rooms > 3 ? V.ground + top - seen * houseArt.FLOOR_H - 20 : 0;
-      tall = seen * houseArt.FLOOR_H + V.roof + V.pet + (rooms > 3 ? 20 : V.ground);
+      base = rooms > 3 ? V.foot + top - seen * houseArt.FLOOR_H - 20 : 0;
+      tall = seen * houseArt.FLOOR_H + V.roof + V.pet + (rooms > 3 ? 20 : V.foot);
       tall = Math.max(tall, 300);
     } else if (kind === "end") {
       base = 0;
-      tall = (V.ground + top + (rooms >= houseApi.ROUND ? V.castle : V.roof) + V.pet) * 1.06;
+      tall = (V.foot + top + (rooms >= houseApi.ROUND ? V.crown : V.roof) + V.pet + (rooms && art.fly ? art.fly : 0)) * (art.fly ? 1.02 : 1.06);
       tall = Math.max(tall, 560);
-      wide = rooms && rooms < 4 ? 520 : 440;
+      wide = art.id !== "house" ? (rooms < 4 ? 620 : V.wide || 560) : rooms && rooms < 4 ? 520 : 440;
     }
     const k = Math.min(h / tall, w / wide);
     // A low screen (iPhone SE) leaves room at the sides: the house moves over, so the picture
@@ -3182,7 +3255,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const side = asking ? Math.max(0, Math.min(46, (w - 324 * k) / 2)) : 0;
     const beside = w / 2 + side - 150 * k - 16;
     scene.style.setProperty("--hs-side", `${side.toFixed(1)}px`);
-    scene.style.setProperty("--hs-ask", `${Math.round(beside > 80 ? Math.min(104, beside) : Math.min(104, (V.pet + V.roof) * k - 4))}px`);
+    scene.style.setProperty("--hs-ask", `${Math.round(beside > 80 ? Math.min(104, beside) : Math.min(104, (V.pet + (V.ask || V.roof)) * k - 4))}px`);
+    scene.style.setProperty("--hk-base", `${V.base}px`);
+    scene.style.setProperty("--hk-w", `${art.width(Math.max(0, kind === "end" || kind === "built" ? rooms - 1 : rooms))}px`);
     scene.style.setProperty("--hs-k", k.toFixed(4));
     scene.style.setProperty("--hs-down", `${(base * k).toFixed(1)}px`);
     const height = kind === "end" ? (rooms ? 1 : 0.55) : Math.min(1, rooms / houseApi.ROUND);
@@ -3197,7 +3272,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (!page || !cur || !hsStep(cur.step)) return;
     page.hsShown = hsParts(cur.zy, cur.step);
     hsCamera();
-    if (cur.step.type === "house-end") hsFireworks(cur.zy);
+    if (cur.step.type === "house-end") hsFinish(cur.zy);
   }
   window.addEventListener("resize", () => { if (S.route === "zhuyin-play") hsCamera(); });
 
