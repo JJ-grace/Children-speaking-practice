@@ -550,7 +550,7 @@
   function answerText(step) {
     if (step.type === "stage") return life.stageRight(step.story, step.ask, true);
     const said = answerLines(step);
-    return (step.type === "clock" ? said.slice(0, 1) : step.second || step.type === "photo" ? said.slice(-1) : said).join("");
+    return (step.type === "clock" ? said.slice(0, 1) : step.second || ["photo", "mill", "grab"].includes(step.type) ? said.slice(-1) : said).join("");
   }
   function answerLine(step) {
     if (step.type === "match") return plateIsLine(step.n);

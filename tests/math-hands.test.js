@@ -80,7 +80,7 @@ test("連連看: the dots in the order of the numbers make just one of the cards
 test("過山洞: it goes through just one of them (or all but one), with room to see", () => {
   const seen = new Set();
   many("cave", (step, level, teach) => {
-    const [, w, h] = hands.RIDES[step.ride];
+    const [, w, h] = hands.CAVE_RIDES[step.ride];
     const goes = step.options.map((one) => one.w >= w + 8 && one.h >= h + 8);
     // What does not is a good deal too low or too narrow: nothing in between.
     step.options.forEach((one, i) => assert.ok(goes[i] || one.w <= w * 0.75 || one.h <= h * 0.75, id(step)));

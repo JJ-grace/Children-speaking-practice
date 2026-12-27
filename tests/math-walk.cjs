@@ -230,7 +230,7 @@ function rightAnswer(p, kind) {
       return String(found[0][1]);
     }
     if (kind === "cave") {
-      const [, wide, high] = Object.values(life.RIDES).find(([name]) => ask.includes(name));
+      const [, wide, high] = Object.values(life.CAVE_RIDES).find(([name]) => ask.includes(name));
       const fits = options().map((el) => { const d = corners(el.querySelectorAll("path")[1]); const n = el.querySelectorAll("path")[1].getAttribute("d").match(/-?[\d.]+/g).map(Number); return -2 * n[0] > wide && Math.max(...n.map((one) => -one)) > high && d.length > 0; });
       check(fits.filter((one) => one !== ask.includes("不去")).length === 1, `cave: just one (${fits})`);
       return String(fits.indexOf(!ask.includes("不去")));

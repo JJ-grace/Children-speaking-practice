@@ -88,16 +88,16 @@
 
   // ---------- 過山洞 ----------
   // From the front, [wide, high]; the caves are drawn to the same scale (css .mt-options-cave).
-  const RIDES = { bus: ["公車", 34, 52], car: ["車子", 44, 34], truck: ["卡車", 46, 50], train: ["火車", 38, 46] };
-  const RIDE_NAMES = Object.keys(RIDES);
-  const caveAsk = (ride, not) => `哪一個山洞，${RIDES[ride][0]}過${not ? "不" : "得"}去？`;
+  const CAVE_RIDES = { bus: ["公車", 34, 52], car: ["車子", 44, 34], truck: ["卡車", 46, 50], train: ["火車", 38, 46] };
+  const RIDE_NAMES = Object.keys(CAVE_RIDES);
+  const caveAsk = (ride, not) => `哪一個山洞，${CAVE_RIDES[ride][0]}過${not ? "不" : "得"}去？`;
   // What goes through has room all round; what does not is a good deal too low or too narrow.
   const ROOM = [8, 8];
   const TIGHT = 0.68;
-  const caveFits = (ride, { w, h }) => w >= RIDES[ride][1] + ROOM[0] && h >= RIDES[ride][2] + ROOM[1];
+  const caveFits = (ride, { w, h }) => w >= CAVE_RIDES[ride][1] + ROOM[0] && h >= CAVE_RIDES[ride][2] + ROOM[1];
   function makeCave(m, level, teach) {
     const { row: ride, name } = teach ? { row: "bus", name: "cave:bus" } : pickOne(m, RIDE_NAMES, (row) => `cave:${row}`);
-    const [, w, h] = RIDES[ride];
+    const [, w, h] = CAVE_RIDES[ride];
     const count = teach ? 2 : level.cards;
     const not = level.id === 3 && !teach && m.rand() < 0.4;
     const wide = () => w + ROOM[0] + m.int(0, 12);
@@ -287,7 +287,7 @@
     const right = step.options && step.options[Number(step.right)];
     switch (step.key) {
       case "link": return [LINES.linkIs];
-      case "cave": return [step.not ? (right.h < RIDES[step.ride][2] ? LINES.low : LINES.narrow) : LINES.fits];
+      case "cave": return [step.not ? (right.h < CAVE_RIDES[step.ride][2] ? LINES.low : LINES.narrow) : LINES.fits];
       case "twos": return [step.none ? LINES.noneLeft : LINES.oneLeft];
       case "grab": return step.want === "most" ? [LINES.alike, mostLine(step.color)] : [(step.want === "sure" ? allLine : noLine)(step.color)];
       case "measure": return [measureLine(step.n)];
@@ -315,7 +315,7 @@
 
   return Object.assign({}, base, {
     HANDS: IDEAS, IDEAS: base.IDEAS.concat(IDEAS), KEYS: base.KEYS.concat(KEYS), HANDS_KEYS: KEYS, HANDS_LINES: LINES, WIDE_KEYS: base.WIDE_KEYS.concat(KEYS),
-    SLANT, OUTLINES, DOTS, RIDES, ROOM, caveFits, FOODS, ballsOf, LONGS, BUILDS, areaOf, neverFills, wrongSets, ROPES, CUTS, cutsOf, meets, piecesOf,
+    SLANT, OUTLINES, DOTS, CAVE_RIDES, ROOM, caveFits, FOODS, ballsOf, LONGS, BUILDS, areaOf, neverFills, wrongSets, ROPES, CUTS, cutsOf, meets, piecesOf,
     make, ask, askText, prompt, answer, miss, show, lines, pics,
   });
 });

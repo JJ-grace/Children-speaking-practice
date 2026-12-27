@@ -143,9 +143,9 @@ test("數字機器: the two numbers leave only one thing that it can do", () => 
     // Nor do the two add up to the same (3 to 7, 6 to 4).
     assert.notEqual(step.rows[0][0] + step.rows[0][1], step.rows[1][0] + step.rows[1][1]);
     assert.equal(new Set(step.rows.map(([a]) => a).concat(step.c)).size, 3);
-    assert.ok(step.n >= 1 && step.n <= 20 && (level === 3 || step.n <= 13));
+    assert.ok(step.n >= 1 && step.n <= 20 && (level === 3 || step.n <= 10));
     seen.add(`${step.rule} ${step.c}`);
-  }, 480);
+  }, 960);
   assert.ok(seen.size >= 60, String(seen.size));
 });
 
@@ -195,8 +195,10 @@ test("數字表: ten to a row, the number is worked out from one two steps away"
     assert.equal(wide.gridWay(step).reduce((sum, way) => sum + by[way], at(...step.start)), step.n);
     // The number is not in the picture yet.
     assert.ok(!art.board(step).includes(`>${step.n}<`));
+    // 一百 is not recorded: never the answer.
+    assert.ok(step.n <= 99);
     seen.add(step.n);
-  }, 480);
+  }, 1600);
   assert.ok(seen.size >= 70, String(seen.size));
 });
 

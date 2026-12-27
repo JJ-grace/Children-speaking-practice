@@ -222,12 +222,12 @@
   // ---------- 數字機器 ----------
   // What it can do. Two numbers show which one it is: no two of these make the same out of both.
   const RULES = {
-    more1: [(n) => n + 1, "每次多一。", "+1"], more2: [(n) => n + 2, "每次多二。", "+2"], more3: [(n) => n + 3, "每次多三。", "+3"],
-    more5: [(n) => n + 5, "每次多五。", "+5"], more10: [(n) => n + 10, "每次多十。", "+10"],
-    less1: [(n) => n - 1, "每次少一。", "−1"], less2: [(n) => n - 2, "每次少二。", "−2"], less3: [(n) => n - 3, "每次少三。", "−3"],
-    twice: [(n) => n * 2, "每次變兩倍。", "×2"],
+    more1: [(n) => n + 1, "放進去的數字，都會多一。", "+1"], more2: [(n) => n + 2, "放進去的數字，都會多二。", "+2"], more3: [(n) => n + 3, "放進去的數字，都會多三。", "+3"],
+    more5: [(n) => n + 5, "放進去的數字，都會多五。", "+5"], more10: [(n) => n + 10, "放進去的數字，都會多十。", "+10"],
+    less1: [(n) => n - 1, "放進去的數字，都會少一。", "−1"], less2: [(n) => n - 2, "放進去的數字，都會少二。", "−2"], less3: [(n) => n - 3, "放進去的數字，都會少三。", "−3"],
+    twice: [(n) => n * 2, "放進去的數字，都會變兩倍。", "×2"],
   };
-  const RULES_OF = { 2: ["more1", "more2", "more3", "less1", "less2"], 3: ["more3", "more5", "more10", "less2", "less3", "twice"] };
+  const RULES_OF = { 2: ["more1", "more2", "less1"], 3: ["more3", "more5", "more10", "less2", "less3", "twice"] };
   const intoLine = (n) => `${zh(n)}放進去，`;
   const outLine = (n) => `變成${zh(n)}。`;
   const whatLine = (n) => `${zh(n)}放進去，會變成幾？`;
@@ -235,7 +235,7 @@
   function makeMill(m, level, teach) {
     const { row: rule, name } = teach ? { row: "more1", name: "mill:more1" } : pickOne(m, RULES_OF[level.id === 3 ? 3 : 2], (row) => `mill:${row}`);
     const [does] = RULES[rule];
-    const can = Array.from({ length: rule === "twice" ? 6 : millTop }, (_, i) => i + 1).filter((n) => does(n) >= 1 && does(n) <= 20 && (level.id === 3 || does(n) <= 12));
+    const can = Array.from({ length: rule === "twice" ? 6 : millTop }, (_, i) => i + 1).filter((n) => does(n) >= 1 && does(n) <= 20 && (level.id === 3 || does(n) <= 10));
     const [a, b, c] = m.shuffle(can);
     const n = does(c);
     const [first] = m.shuffle([a, b]);
@@ -247,7 +247,7 @@
   // ---------- 兩個圈圈 ----------
   const FORMS = { circle: "圓形", square: "正方形", triangle: "三角形", star: "星星" };
   const FORM_NAMES = Object.keys(FORMS);
-  const hoopColor = (color) => `${tint(color)}的，都要放這一圈，`;
+  const hoopColor = (color) => `${tint(color)}的，都要放這一圈。`;
   const hoopForm = (shape) => `${FORMS[shape]}，都要放那一圈。`;
   const hoopAsk = (color, shape) => `${tint(color)}的${FORMS[shape]}放哪裡？`;
   const isColor = (color, yes) => `${yes ? "是" : "不是"}${tint(color)}。`;
@@ -273,9 +273,10 @@
   const SIGNS = { star: "星星", moon: "月亮", heart: "愛心" };
   const SIGN_NAMES = Object.keys(SIGNS);
   const WORTHS = { twice: [2, 5], sum: 10 };
-  const twiceLine = (a, n) => `兩個${SIGNS[a]}合起來是${zh(2 * n)}，`;
+  const twiceLine = (a, n) => `兩個${SIGNS[a]}合起來是${zh(2 * n)}。`;
   const plusLine = (a, b, n) => `${SIGNS[a]}加${SIGNS[b]}是${zh(n)}。`;
   const worthAsk = (a) => `${SIGNS[a]}是幾？`;
+  const makesLine = (a, b) => `${zh(a)}加${zh(b)}是${zh(a + b)}。`; // recorded for js/math-sums.js
   const worthLine = (a, n) => `${SIGNS[a]}是${zh(n)}。`;
   function makeWorth(m, level, teach) {
     const [a, b, c] = m.shuffle(SIGN_NAMES);
@@ -313,7 +314,7 @@
       // One step too few or too many, to the side or down; the digits changed round.
       const turned = Number(String(n).split("").reverse().join(""));
       const near = m.shuffle([n + 10, n - 10, n + 1, n - 1]).concat(turned).filter((one) => one >= 1 && one <= 100 && one !== n && !shown.includes(one));
-      if (n < 11 || near.length < 3) continue;
+      if (n < 11 || n > 99 || near.length < 3) continue;
       return { type: "grid", key: "grid", from, r, c, seen, start: start[1], n, note: `grid:${Math.floor(n / 10)}`, right: String(n), cards: cardsOf(m, n, near, teach ? 2 : level.cards) };
     }
   }
@@ -382,7 +383,7 @@
   function show(step) {
     if (step.key === "clue") return ask(step).slice(0, -1);
     if (step.key === "hoops") return [isColor(step.color, step.it.color === step.color), isForm(step.shape, step.it.shape === step.shape)];
-    if (step.key === "worth") return Object.keys(step.values).slice(0, -1).map((name) => worthLine(name, step.values[name]));
+    if (step.key === "worth") return step.rows.flatMap(({ a, b }, i) => [makesLine(step.values[a], step.values[b])].concat(i < step.rows.length - 1 ? worthLine(b, step.values[b]) : []));
     if (step.key === "grid") return gridWay(step).map((way) => WAY_LINES[way]);
     return MAKERS[step.key] ? [] : base.show(step);
   }
@@ -406,6 +407,7 @@
       out.push(worthAsk(a));
       for (let n = WORTHS.twice[0]; n <= WORTHS.twice[1]; n += 1) out.push(twiceLine(a, n));
       for (let n = 1; n <= 7; n += 1) out.push(worthLine(a, n));
+      for (let n = 1; n <= 7; n += 1) for (let k = 1; k <= 7 && n + k <= WORTHS.sum; k += 1) out.push(makesLine(n, k));
       SIGN_NAMES.forEach((b) => { if (a !== b) for (let n = 3; n <= WORTHS.sum; n += 1) out.push(plusLine(a, b, n)); });
     });
     return Array.from(new Set(out));

@@ -98,7 +98,7 @@
   function lying(n, seed) {
     const cols = n <= 4 ? 2 : n <= 9 ? 3 : 4;
     const rows = Math.ceil(n / cols);
-    const [gx, gy] = [n > 9 ? 23 : n > 4 ? 28 : 34, rows > 3 ? 20 : rows > 2 ? 26 : 32];
+    const [gx, gy] = [n > 9 ? 24 : n > 4 ? 29 : 34, rows > 3 ? 21 : rows > 2 ? 27 : 32];
     return Array.from({ length: n }, (_, i) => {
       const row = Math.floor(i / cols);
       const col = row % 2 ? cols - 1 - (i % cols) : i % cols;

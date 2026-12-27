@@ -401,8 +401,11 @@
     ),
     // Sum by sum, what is known by then.
     worth: (step, says, slow) => [{ set: { row: -1, known: 0, ok: false }, ms: 300 }].concat(step.rows.map((_, i) => (i < step.rows.length - 1
-      ? { set: { row: i, known: i + 1 }, ms: 1000, say: slow ? says.show.slice(i, i + 1) : null }
-      : { set: { row: i }, ms: 800 })), { set: { ok: true }, ms: 200, say: says.answer }),
+      ? { set: { row: i, known: i + 1 }, ms: 1000, say: slow ? says.show.slice(2 * i, 2 * i + 2) : null }
+      : { set: { row: i }, ms: 800, say: slow ? says.show.slice(2 * i) : null })), { set: { ok: true }, ms: 200, say: says.answer }),
+    // From the nearest number that is there, square by square.
+    grid: (step, says, slow) => [{ set: { lit: false, walked: 0, ok: false }, ms: 250 }, { set: { lit: true }, ms: 500 }].concat(says.show.map((line, i) => ({ set: { walked: i + 1 }, ms: 850, say: slow ? [line] : null })), { set: { ok: true }, ms: 200, say: says.answer }),
+
     // ---------- js/math-hands.js ----------
     // From dot to dot; counted when it is slow, and at last back to 1.
     link: (step, says, slow) => {
@@ -436,9 +439,6 @@
     },
     // The scissors go along the line, then the pieces are counted.
     snip: (step, says, slow) => [{ set: { cut: 0, count: 0, ok: false }, ms: 300 }, { ms: 1100, rest: 250, at: (p) => ({ cut: p }) }, { set: { cut: 1 }, ms: 200 }].concat(counted("count", 0, step.n, slow, number, 260), { set: { ok: true }, ms: 200, say: says.answer }),
-    // ---------- js/math-wide.js: grid ----------
-    // From the nearest number that is there, square by square.
-    grid: (step, says, slow) => [{ set: { lit: false, walked: 0, ok: false }, ms: 250 }, { set: { lit: true }, ms: 500 }].concat(says.show.map((line, i) => ({ set: { walked: i + 1 }, ms: 850, say: slow ? [line] : null })), { set: { ok: true }, ms: 200, say: says.answer }),
   };
   const has = (step) => Boolean(step && MOVIES[step.type]);
   const movie = (step, says, slow) => MOVIES[step.type](step, says, slow);
