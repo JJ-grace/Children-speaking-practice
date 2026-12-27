@@ -229,7 +229,7 @@ async function playRound(p, right, stopAt, waits = {}) {
   p.click('[data-act="fold"][data-id="score-explore"]');
   const card = p.q('[data-fold="score-explore"]').textContent.replace(/\s+/g, " ");
   const known = p.meta().exploreKnown.filter((id) => explore.KEYS.includes(id)).length;
-  check(card.includes(`到現在：答對過 ${known} / ${explore.KEYS.length} 題`) && /\d+% ?\d+ 題對 \d+/.test(card), `家長 shows how many were right (${card.slice(0, 120)})`);
+  check(card.includes(`答對過 ${known} / ${explore.KEYS.length} 題`) && /\d+% ?\d+ \/ \d+/.test(card), `家長 shows how many were right (${card.slice(0, 120)})`);
   shot(p, "parent");
   p.click('[data-act="fold"][data-id="cards"]');
   p.click('[data-act="unit-cards"][data-id="explore"]');

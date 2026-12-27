@@ -18,16 +18,6 @@
   const XP_BONUS = 2;
   const XP_TASK = 15;
 
-  const AREA = {
-    articulation: "發音／構音",
-    comprehension: "語言理解",
-    expression: "語言表達",
-  };
-  const PATH_LABEL = {
-    "on-device": "這次在手機上辨識",
-    "vendor-service": "這次由瀏覽器的語音服務轉成文字",
-    unavailable: "沒有用到語音辨識",
-  };
   const FAIL_CHILD = {
     "not-allowed": "波波現在聽不到麥克風。請爸爸媽媽幫忙聽一聽。",
     unsupported: "波波現在聽不到麥克風。請爸爸媽媽幫忙聽一聽。",
@@ -58,7 +48,6 @@
     storyPage: 0,
     groupId: null,
     historyFilter: "all",
-    reportQuery: "",
     restAsk: false,
     voiceStatus: "pending",
     voiceNote: "",
@@ -120,6 +109,7 @@
   const zhuyinApi = window.BOBO.zhuyin;
   const houseApi = window.BOBO.zyHouse;
   const houseArt = window.BOBO.houseArt;
+  const houseKinds = window.BOBO.houseKinds;
   const fireworksApi = window.BOBO.fireworks;
   const englishApi = window.BOBO.english;
   const taigiApi = window.BOBO.taigi;
@@ -780,7 +770,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (S.route === "home" || (S.route === "session" && S.session && S.session.phase === "reward")) analyticsApi.flush();
     if (S.route !== "home") { S.peek = false; S.seat = null; }
     stayStopped();
-    if (!PARENT_SIDE.has(S.route)) { S.unlocked = S.fromStop = false; S.folds = {}; S.naming = ""; }
+    if (!PARENT_SIDE.has(S.route)) { S.unlocked = S.fromStop = false; S.folds = {}; S.naming = ""; S.lookFrom = null; }
     const app = document.getElementById("app");
     const views = {
       who: renderWho,
@@ -2671,13 +2661,16 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // wait: 下一題 is always there, also while a floor is still being built.
   const HS_BUILD_DELAY = 250; // from the end of the spelling to the room appearing
   const HS_NEXT_DELAY = 2600; // time to look at the new room before going on alone
-  const HS_VIEW = { ground: 34, peek: 30, build: 132, roof: 40, castle: 146, pet: 70 };
+  const HS_VIEW = { ground: 34, peek: 30, build: 132 };
   let hsShow = null;
 
   const hsStep = (step) => Boolean(step) && (step.type === "house" || step.type === "house-end");
   const hsBox = () => (S.meta && S.meta.zhuyinHouse && typeof S.meta.zhuyinHouse === "object" ? S.meta.zhuyinHouse : {});
   const hsToday = () => (S.plan && S.plan.date) || "";
   const hsStill = () => Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  // The drawings of what this round builds (js/house-kinds.js); a round saved before there were
+  // kinds is a house.
+  const hsArt = (zy) => houseKinds.get(zy.house && zy.house.kind);
   const hsKnows = (id) => ((S.meta && S.meta.gamesKnown) || []).includes(id);
 
   // Every second round has a house.
@@ -2689,18 +2682,26 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const round = zhuyinApi.pickRound(level, undefined, S.meta.zhuyinKnown, playedTimes("zhuyin"));
     const plan = zhuyinApi.houseRound(round, undefined, level, S.meta.zhuyinWords);
     const steps = plan.before.concat(houseApi.steps(level, undefined, playedTimes("house")), plan.after);
+    // The very first one is a house, as its rule says 「蓋一層樓」; then every kind takes its turn.
+    const kind = hsKnows("house") ? houseApi.pickKind(hsBox().kinds) : "house";
     S.zy = { id: plan.group.id, group: plan.group, grade: level, steps, at: 0, attempts: 0, wrongs: 0, phase: "prompt", say: "", heard: "", log: [], ticket: 0,
-      house: { rooms: houseApi.pickRooms(houseArt.ROOM_IDS, hsBox().seen), floors: 0 } };
+      house: { kind, rooms: houseApi.pickRooms(houseKinds.get(kind).ROOM_IDS, hsSeen(kind)), floors: 0 } };
     S.route = "zhuyin-play";
     runZyStep();
   }
 
-  // The round is saved at each question, with the house's height: leaving halfway (home, a
+  // The rooms of the last one of a kind, so the next one has others.
+  function hsSeen(kind) {
+    const box = hsBox();
+    return kind === "house" ? box.seen : (box.seenBy || {})[kind];
+  }
+
+  // The round is saved at each question, with the house's kind and height: leaving halfway (home, a
   // refresh, the app closed) and coming back the same day goes on at the same question.
   function hsSave(zy, at) {
     if (!S.meta) return;
     S.meta.zhuyinHouse = Object.assign({}, hsBox(), {
-      round: { day: hsToday(), level: zy.grade, group: zy.group, steps: zy.steps, at: at === undefined ? zy.at : at, log: zy.log, kept: zy.kept || 0, noted: zy.noted || [], rooms: zy.house.rooms, floors: zy.house.floors },
+      round: { day: hsToday(), level: zy.grade, group: zy.group, steps: zy.steps, at: at === undefined ? zy.at : at, log: zy.log, kept: zy.kept || 0, noted: zy.noted || [], kind: zy.house.kind, rooms: zy.house.rooms, floors: zy.house.floors },
     });
     store.saveMeta(S.meta);
   }
@@ -2710,7 +2711,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (!houseApi.canResume(saved, hsToday()) || saved.round.level !== level) return false;
     const round = JSON.parse(JSON.stringify(saved.round));
     S.zy = { id: round.group.id, group: round.group, grade: level, steps: round.steps, at: round.at, attempts: 0, wrongs: 0, phase: "prompt", say: "", heard: "", log: round.log || [], ticket: 0, kept: round.kept || 0, noted: round.noted || [],
-      house: { rooms: round.rooms, floors: round.floors } };
+      house: { kind: houseApi.kindOf(round.kind), rooms: round.rooms, floors: round.floors } };
     S.route = "zhuyin-play";
     runZyStep();
     return true;
@@ -2719,7 +2720,13 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function hsRoundDone(zy) {
     const box = Object.assign({}, hsBox(), { last: zy.house ? "house" : "" });
     delete box.round;
-    if (zy.house) box.seen = zy.house.rooms.slice(0, zy.house.floors);
+    if (zy.house) {
+      const { kind } = zy.house;
+      const rooms = zy.house.rooms.slice(0, zy.house.floors);
+      if (kind === "house") box.seen = rooms;
+      else box.seenBy = Object.assign({}, box.seenBy, { [kind]: rooms });
+      box.kinds = houseApi.kindsAfter(box.kinds, kind);
+    }
     S.meta.zhuyinHouse = box;
   }
 
@@ -2895,7 +2902,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     zy.ticket += 1;
     speech.cancel();
     speech.unlock();
-    if (step.type === "house-end") { speech.speak(houseApi.endLine(zy.house.floors)); return; }
+    if (step.type === "house-end") { speech.speak(houseApi.endLine(zy.house.floors, zy.house.kind)); return; }
     if (zy.phase === "feedback") { speech.speakSeq(houseApi.spellLines(step)); return; }
     speech.speakSeq([step.word, zy.hs.stage === "tone" ? houseApi.LINES.tone : houseApi.LINES.ask]);
   }
@@ -2908,15 +2915,57 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     });
     store.saveMeta(S.meta);
     chime(zy.house.floors >= 7 ? "rare" : zy.house.floors ? "hatch" : "listen");
-    speech.speak(houseApi.endLine(zy.house.floors));
+    const line = houseApi.endLine(zy.house.floors, zy.house.kind);
+    speech.speakSeq(zy.house.kind === "rocket" && zy.house.floors ? [houseApi.LINES.count, line] : [line]);
   }
 
   function hsFire() {
     const cur = currentZy();
     if (!cur || cur.step.type !== "house-end") return;
     speech.unlock();
-    hsFireworks(cur.zy);
+    const water = document.querySelector(".hk-air");
+    if (water) water.replaceWith(water.cloneNode(true)); // it comes out of the sea once more
+    hsFinish(cur.zy);
     hsEnd(cur.zy);
+  }
+
+  // The end of each kind: a rocket flies, ten floors come out of the sea, the others have fireworks.
+  function hsFinish(zy) {
+    if (hsShow) hsShow.stop();
+    hsShow = null;
+    if (zy.house.kind === "rocket" && zy.house.floors) hsFly(zy);
+    else if (zy.house.kind !== "sea" || zy.house.floors < houseApi.ROUND) hsFireworks(zy);
+  }
+
+  // The flight: 3, 2, 1 with the voice (its times are those of the recording), fire, up. All ten
+  // parts stay out in space; a shorter rocket comes back on its parachute, and then the fireworks.
+  const HS_FLIGHT = [[220, "count", 3], [860, "count", 2], [1340, "count", 1], [1850, "fire"], [2500, "up"], [7600, "back"], [11300, "land"]];
+  function hsFly(zy) {
+    const page = document.querySelector('[data-screen="zhuyin-play"].hs');
+    if (!page) return;
+    const scene = page.querySelector(".hs-scene");
+    const count = page.querySelector(".hk-count");
+    const tier = houseApi.tierOf(zy.house.floors);
+    const sky = { sparkler: 0.12, small: 0.4, big: 0.92, sky: 1 }[tier];
+    const go = (name, number) => {
+      page.dataset.fly = name;
+      count.innerHTML = number ? `<b data-n="${number}">${number}</b>` : "";
+      scene.style.setProperty("--hs-high", String(name === "up" ? sky : name === "back" ? 0.6 : name === "land" ? 1 : 0.12));
+    };
+    page.dataset.tier = tier;
+    scene.classList.add("still");
+    go("");
+    void scene.offsetWidth;
+    if (hsStill()) { go("up"); return; }
+    scene.classList.remove("still");
+    let stopped = false;
+    const timers = HS_FLIGHT.slice(0, tier === "sky" ? 5 : 7).map(([at, name, number]) => setTimeout(() => {
+      if (stopped || !page.isConnected) return;
+      go(name, number);
+      if (name === "fire") hsPop("sky", 2.2);
+      if (name === "land") { hsShow = null; hsFireworks(zy); }
+    }, at));
+    hsShow = { stop() { stopped = true; timers.forEach(clearTimeout); page.dataset.fly = ""; count.innerHTML = ""; } };
   }
 
   function hsFireworks(zy) {
@@ -2928,6 +2977,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     hsShow = fireworksApi.start(canvas, {
       tier: houseApi.tierOf(zy.house.floors),
       floors: zy.house.floors,
+      bubbles: zy.house.kind === "sea",
       half: (houseArt.FLOOR_W / 2) * (parseFloat(canvas.parentNode.style.getPropertyValue("--hs-k")) || 0.6),
       still: hsStill(),
       onBurst: (size) => { pops += 1; if (pops < 26) hsPop(size); },
@@ -2935,10 +2985,10 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   }
 
   // A soft far-away pop, quieter than the voice.
-  function hsPop(size) {
+  function hsPop(size, seconds) {
     if (!audioCtx || audioCtx.state !== "running" || !audioCtx.createBuffer) return;
     const rate = audioCtx.sampleRate;
-    const long = { small: 0.16, big: 0.3, sky: 0.36 }[size] || 0.16;
+    const long = seconds || { small: 0.16, big: 0.3, sky: 0.36 }[size] || 0.16;
     const buffer = audioCtx.createBuffer(1, Math.floor(rate * long), rate);
     const wave = buffer.getChannelData(0);
     for (let i = 0; i < wave.length; i += 1) wave[i] = (Math.random() * 2 - 1) * (1 - i / wave.length) ** 3;
@@ -2987,6 +3037,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const pet = currentPet().id;
     const floors = zy.house.floors;
     const right = hs.stage === "right";
+    const art = hsArt(zy);
+    const wide = art.width(Math.max(0, hs.built || end ? hsRooms(zy) - 1 : hsRooms(zy)));
     const parts = {};
     parts.ask = end || done ? "" : `<button type="button" class="hs-ask" data-act="zy-again" aria-label="${esc(step.word)}，再聽一次"><img src="img/zhuyin/${esc(step.pic)}.webp" alt="" draggable="false"></button>`;
     if (end) {
@@ -3005,7 +3057,11 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         <div class="hs-spell${step.med ? " three" : ""}">${slot("ini")}${step.med ? slot("med") : ""}${slot("fin")}${tone}</div>
         <div class="hs-window${done ? " lit" : ""}">${done ? `<img src="img/zhuyin/${esc(step.pic)}.webp" alt="" draggable="false">` : "<b>?</b>"}</div>`;
     }
-    parts.roof = end && floors === houseApi.ROUND ? houseArt.castle() : end && !floors ? `<div class="hs-plot">${houseArt.plot()}</div>` : houseArt.roof();
+    parts.roof = end && floors === houseApi.ROUND ? art.crown() : end && !floors ? `<div class="hs-plot">${art.plot()}</div>` : art.roof(end ? floors : 0, wide);
+    if (art.extra) {
+      parts.extra = end && floors ? art.extra(floors) : "";
+      parts.pad = art.pad(floors);
+    }
     parts.pet = `<img src="${mascot.petSrc(pet, right || (end && floors) ? "jump" : "happy")}" alt="" draggable="false">`;
     const rowOf = (name) => `<div class="hs-row ${name}">${step.cards[name].map((sym) => {
       const cls = [hs.picks[name] === sym ? "on" : "", hs.off[name].includes(sym) ? "off" : ""].filter(Boolean).join(" ");
@@ -3019,8 +3075,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     } else parts.tray = step.slots.map(rowOf).join("");
     const big = done || end;
     const next = `<button type="button" class="btn ${big ? "btn-primary ls-big" : "btn-ghost"} zy-skip" data-act="zy-next">${ico("➡️", "下一題")}</button>`;
+    const show = zy.house.kind === "rocket" ? ico("🚀", "再飛一次") : zy.house.kind === "sea" && floors === houseApi.ROUND ? ico("🌈", "再看一次") : ico("🎆", "再放一次");
     const again = end
-      ? (floors ? `<button type="button" class="btn btn-ghost" data-act="hs-fire">${ico("🎆", "再放一次")}</button>` : `<button type="button" class="btn btn-ghost" data-act="zy-again">${ico("🔊", "再聽一次")}</button>`)
+      ? (floors ? `<button type="button" class="btn btn-ghost" data-act="hs-fire">${show}</button>` : `<button type="button" class="btn btn-ghost" data-act="zy-again">${ico("🔊", "再聽一次")}</button>`)
       : `<button type="button" class="btn btn-ghost" data-act="zy-again">${ico("🔊", "再聽一次")}</button>`;
     parts.actions = `<div class="btn-row zy-row${big ? " zy-row-go" : ""}">${again}${next}</div>`;
     return parts;
@@ -3035,22 +3092,24 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
 
   function renderHouse(zy, step) {
     const parts = hsParts(zy, step);
-    const rooms = zy.house.rooms.slice(0, hsRooms(zy)).map((id, index) => houseArt.room(id, index)).reverse().join("");
+    const art = hsArt(zy);
+    const rooms = zy.house.rooms.slice(0, hsRooms(zy)).map((id, index) => art.room(id, index)).reverse().join("");
+    const more = Boolean(art.extra);
     const part = (name, cls) => `<div class="${cls}" data-hs="${name}">${parts[name]}</div>`;
     return `
-      <div data-screen="zhuyin-play" class="view zy hs" data-phase="${esc(zy.phase)}" data-step="${esc(step.type)}" data-hs-stage="${hsKind(zy)}" data-floors="${zy.house.floors}">
+      <div data-screen="zhuyin-play" class="view zy hs${more ? ` hk ${art.id}` : ""}" data-phase="${esc(zy.phase)}" data-step="${esc(step.type)}" data-hs-stage="${hsKind(zy)}" data-floors="${zy.house.floors}">
         <div class="hs-scene still">
-          <div class="hs-sky"><div class="hs-stars"></div></div>
+          <div class="hs-sky"><div class="hs-stars"></div></div>${art.chute ? `<div class="hk-space"><div class="hs-stars"></div></div><div class="hk-count" aria-hidden="true"></div>` : ""}
           <canvas class="hs-sky-show" aria-hidden="true"></canvas>
           <div class="hs-world">
-            <div class="hs-around">${houseArt.around()}</div>
-            <div class="hs-ground">${houseArt.ground()}</div>
+            <div class="hs-around">${art.around()}</div>
+            <div class="hs-ground">${art.ground()}</div>${more ? part("pad", "hs-pad") + part("extra", "hs-extra") : ""}
             <div class="hs-tower">
-              <div class="hs-slide-in">${houseArt.slide()}</div>
+              ${art.slide ? `<div class="hs-slide-in">${art.slide()}</div>` : ""}${art.chute ? `<div class="hk-chute">${art.chute()}</div>` : ""}
               ${part("pet", "hs-pet")}
               ${part("roof", "hs-roof")}
               ${part("build", "hs-build")}
-              <div class="hs-rooms">${rooms}</div>
+              <div class="hs-rooms">${rooms}</div>${more ? `<div class="hs-foot">${art.foot()}</div>` : ""}
             </div>
           </div>
           <div data-hs="ask">${parts.ask}</div>
@@ -3086,7 +3145,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const want = hsRooms(zy);
     while (box.children.length < want) {
       const index = box.children.length;
-      box.insertAdjacentHTML("afterbegin", houseArt.room(zy.house.rooms[index], index));
+      box.insertAdjacentHTML("afterbegin", hsArt(zy).room(zy.house.rooms[index], index));
       box.firstElementChild.classList.add("fresh");
     }
     const bar = document.querySelector("header.top");
@@ -3097,7 +3156,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     void scene.offsetWidth;
     scene.classList.remove("still");
     hsCamera();
-    if (kind === "end" && was !== "end") hsFireworks(zy);
+    if (kind === "end" && was !== "end") hsFinish(zy);
   }
 
   // The camera: while the child spells, the floor being built and a little of what is under it;
@@ -3112,20 +3171,23 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const h = scene.clientHeight || 300;
     const rooms = hsRooms(zy);
     const top = rooms * houseArt.FLOOR_H;
-    const V = HS_VIEW;
-    let base = rooms ? V.ground + top - V.peek : 0;
-    let tall = V.build + V.roof + V.pet + (rooms ? V.peek : V.ground);
+    const art = hsArt(zy);
+    // foot: from the grass to the first floor (a cake stands on a plate, a rocket on its engines).
+    const V = Object.assign({ foot: HS_VIEW.ground + art.view.base }, HS_VIEW, art.view);
+    const low = Math.min(V.foot, 74);
+    let base = rooms ? V.foot + top - V.peek : V.foot - low;
+    let tall = V.build + (V.ask || V.roof) + V.pet + (rooms ? V.peek : low);
     let wide = 330;
     if (kind === "built") {
       const seen = Math.min(rooms, 3);
-      base = rooms > 3 ? V.ground + top - seen * houseArt.FLOOR_H - 20 : 0;
-      tall = seen * houseArt.FLOOR_H + V.roof + V.pet + (rooms > 3 ? 20 : V.ground);
+      base = rooms > 3 ? V.foot + top - seen * houseArt.FLOOR_H - 20 : 0;
+      tall = seen * houseArt.FLOOR_H + V.roof + V.pet + (rooms > 3 ? 20 : V.foot);
       tall = Math.max(tall, 300);
     } else if (kind === "end") {
       base = 0;
-      tall = (V.ground + top + (rooms >= houseApi.ROUND ? V.castle : V.roof) + V.pet) * 1.06;
+      tall = (V.foot + top + (rooms >= houseApi.ROUND ? V.crown : V.roof) + V.pet + (rooms && art.fly ? art.fly : 0)) * (art.fly ? 1.02 : 1.06);
       tall = Math.max(tall, 560);
-      wide = rooms && rooms < 4 ? 520 : 440;
+      wide = art.id !== "house" ? (rooms < 4 ? 620 : V.wide || 560) : rooms && rooms < 4 ? 520 : 440;
     }
     const k = Math.min(h / tall, w / wide);
     // A low screen (iPhone SE) leaves room at the sides: the house moves over, so the picture
@@ -3134,7 +3196,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const side = asking ? Math.max(0, Math.min(46, (w - 324 * k) / 2)) : 0;
     const beside = w / 2 + side - 150 * k - 16;
     scene.style.setProperty("--hs-side", `${side.toFixed(1)}px`);
-    scene.style.setProperty("--hs-ask", `${Math.round(beside > 80 ? Math.min(104, beside) : Math.min(104, (V.pet + V.roof) * k - 4))}px`);
+    scene.style.setProperty("--hs-ask", `${Math.round(beside > 80 ? Math.min(104, beside) : Math.min(104, (V.pet + (V.ask || V.roof)) * k - 4))}px`);
+    scene.style.setProperty("--hk-base", `${V.base}px`);
+    scene.style.setProperty("--hk-w", `${art.width(Math.max(0, kind === "end" || kind === "built" ? rooms - 1 : rooms))}px`);
     scene.style.setProperty("--hs-k", k.toFixed(4));
     scene.style.setProperty("--hs-down", `${(base * k).toFixed(1)}px`);
     const height = kind === "end" ? (rooms ? 1 : 0.55) : Math.min(1, rooms / houseApi.ROUND);
@@ -3149,7 +3213,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (!page || !cur || !hsStep(cur.step)) return;
     page.hsShown = hsParts(cur.zy, cur.step);
     hsCamera();
-    if (cur.step.type === "house-end") hsFireworks(cur.zy);
+    if (cur.step.type === "house-end") hsFinish(cur.zy);
   }
   window.addEventListener("resize", () => { if (S.route === "zhuyin-play") hsCamera(); });
 
@@ -5219,24 +5283,80 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     return item ? item.name : id;
   }
 
-  // 說話練習's questions that were missed or needed another try, from 練習紀錄. period: "week" or "all" (7 days).
-  const sayMisses = (period) => reportApi.misses(store.loadHistory(), data, period, S.plan.date, judgeApi);
+  // ---------- 沒答對的題目 ----------
+  // TY, 2026-12-28: 「沒答對的題目只有說話練習」. The questions of the last 7 days that were not right at the first
+  // answer, of every subject. 說話練習's come from 練習紀錄, with what the phone heard; the others from js/score.js,
+  // which keeps the kind of a 數學 question and the symbol or word of the rest, not how it was asked.
+  const itemsFrom = () => scoreApi.plus(daily.taipeiToday(), 1 - scoreApi.ITEM_DAYS);
 
-  const missButtons = (item) => `<button type="button" class="btn btn-tiny" data-act="replay-item" data-id="${esc(item.itemId)}" data-kind="${esc(item.area)}">再聽</button>${
-    item.focus ? `<button type="button" class="btn btn-tiny" data-act="focus-miss" data-id="${esc(item.focus)}">多練 ${esc(focusLabel(item.focus))}</button>` : ""}`;
+  // What was asked, for a parent who was not there: the word to say, or the question and its answer.
+  function askedOf(area, id, other) {
+    if (area === "articulation") return (data.wordsById[id] || {}).text || other;
+    const item = area === "comprehension" ? data.comprehensionById[id] : data.expressionById[id];
+    if (!item) return other;
+    const answer = area === "comprehension" ? item.answer : /^(這是|你看到)什麼/.test(item.speak || "") ? item.keyword : "";
+    return `${item.speak || ""}${answer ? `（${answer}）` : ""}` || other;
+  }
 
-  function missCards(list) {
-    const query = (S.reportQuery || "").trim();
-    const shown = list.filter((item) => !query || `${item.target}${item.heard}${item.focus}`.includes(query)).slice(0, 30);
-    if (!shown.length) return `<p class="whisper">${query ? "沒有找到這個詞。" : "最近沒有答錯或重試的詞。"}</p>`;
-    return shown.map((item) => `
-      <article class="miss-card">
-        <p><strong>${esc(item.target || "這一題")}</strong>　${esc(item.count)} 次</p>
-        <p class="whisper">${item.lastDate ? esc(item.lastDate) : ""}${item.heard ? `　聽到：${esc(item.heard)}` : ""}</p>
-        ${item.pattern ? `<p class="miss-pattern">可能說成：<span>${esc(item.pattern)}</span></p>` : ""}
-        <div class="mark-row">${missButtons(item)}</div>
-      </article>
-    `).join("");
+  const heardOf = (text) => (text ? `聽到「${esc(text)}」` : "");
+  const tiny = (label, attrs) => `<button type="button" class="btn btn-tiny" ${attrs}>${label}</button>`;
+
+  function missesOf(missed) {
+    const lists = Object.assign({}, missed, { say: reportApi.misses(store.loadHistory(), data, itemsFrom(), judgeApi) });
+    return scoreApi.SUBJECTS.map((subject) => ({
+      subject,
+      rows: lists[subject].map((row) => (subject === "say" ? {
+        name: askedOf(row.area, row.itemId, row.target),
+        note: `${heardOf(row.heard)}${row.pattern ? ` ${esc(row.pattern)}` : ""}`,
+        count: row.count,
+        button: row.focus ? tiny(`多練 ${esc(focusLabel(row.focus))}`, `data-act="focus-miss" data-id="${esc(row.focus)}"`) : "",
+      } : missedCard(subject, row))).filter((row) => row.name),
+    })).filter((one) => one.rows.length);
+  }
+
+  function missedCard(subject, { id, count }) {
+    const name = scoreName(subject, id);
+    const row = { name, note: "", count, button: "" };
+    if (subject === "explore") {
+      const one = exploreApi.byId(id);
+      if (one) Object.assign(row, { name: one.ask || name, note: one.right && exploreApi.SAYS[id] ? `答案：${esc(exploreApi.SAYS[id][one.right])}` : "" });
+    }
+    if (subject === "taigi" && name) row.name = `聽台語，找${name}`;
+    if (name && (subject !== "zhuyin")) row.button = tiny("看", `data-act="miss-look" data-unit="${subject}" data-id="${esc(id)}" aria-label="看${esc(name)}"`);
+    return row;
+  }
+
+  const MISS_ROWS = 5; // of each subject, until a tap shows them all
+  function renderMisses(groups) {
+    return groups.map(({ subject, rows }) => {
+      const all = Boolean(S.folds && S.folds[`miss-${subject}`]);
+      return `
+        <h3 class="miss-of"><span class="score-ico u-${subject}">${icons.svg(UNIT_LOOK[subject].icon)}</span>${UNIT_LOOK[subject].name}<small>${rows.length} ${subject === "math" ? "種題型" : "題"}</small></h3>
+        ${(all ? rows : rows.slice(0, MISS_ROWS)).map((row) => `
+          <div class="score-miss"><p><b>${esc(row.name)}</b>${row.count > 1 ? ` <i>${row.count} 次</i>` : ""}${row.note ? `<small>${row.note}</small>` : ""}</p>${row.button}</div>`).join("")}
+        ${rows.length > MISS_ROWS ? tiny(all ? "收起來" : `還有 ${rows.length - MISS_ROWS} ${subject === "math" ? "種" : "題"}`, `data-act="fold" data-id="miss-${subject}"`) : ""}`;
+    }).join("") || `<p class="whisper">最近 7 天沒有。</p>`;
+  }
+
+  // 看: the card of that question, over its page. Closed, it is 孩子的表現 again, where it was.
+  function missLook(unit, id) {
+    const from = window.scrollY;
+    openCards(unit);
+    S.lookFrom = from;
+    if (unit === "math") mtLook(id);
+    else if (unit === "explore") exLook(id);
+    else if (unit === "english") enLook(id);
+    else if (unit === "taigi") twLook(taigiApi.DECK_ORDER.find((name) => taigiApi.item(name, id)), id);
+  }
+
+  function lookClose(which) {
+    const from = S.lookFrom;
+    S[which] = null;
+    S.lookFrom = null;
+    speech.cancel();
+    if (!Number.isFinite(from)) { render(); return; }
+    askParent();
+    window.scrollTo(0, from);
   }
 
   function renderParent() {
@@ -5258,13 +5378,15 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // with a unit's cards is opened from 家長 → 孩子的表現.
   const CARD_PAGES = scoreApi.SUBJECTS.filter((id) => id !== "say");
   function openCards(unit) {
+    S.lookFrom = null;
     ({ zhuyin: openZhuyinList, english: openEnglishList, taigi: openTaigiList, math: openMathList, explore: openExploreList }[unit] || goHome)();
   }
   const cardsBack = () => `<button type="button" class="btn btn-ghost cards-back" data-act="parent">回家長</button>`;
 
   // 家長角落 → 孩子的表現 (TY, 2026-12-26: 「主要kpi重新思考」, 「每一科的進步」, 「表現我想知道的是 答題正確率」,
-  // 「順序和首頁一樣順序」): this week and, beside it, last week. One row for each subject with how many of
-  // the questions were right at the first answer (js/score.js); a tap opens the levels and the questions.
+  // 「順序和首頁一樣順序」): this week and, beside it, all
+  // from the first day (TY, 2026-12-28: 「我想知道這週和累積」). One row for each subject with how many of the
+  // questions were right at the first answer (js/score.js); a tap opens the levels.
   const LEVEL_OF_NOW = {
     say: () => Number(S.meta.speakLevel) || Number(S.plan.level) || 1,
     math: mtLevel,
@@ -5308,50 +5430,43 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     return "";
   }
 
-  const few = (row) => `${row.n} 題對 ${row.r}`;
+  // A rate with how many questions it is of. From a few questions there is no percentage.
+  function rateCell(row) {
+    if (!row.n) return `<span class="score-rate none">沒答題</span>`;
+    if (row.n < scoreApi.ENOUGH) return `<span class="score-rate"><b class="few">${row.r} / ${row.n}</b><small>題數少</small></span>`;
+    return `<span class="score-rate"><b>${scoreApi.percent(row)}%</b><small>${row.r} / ${row.n}</small></span>`;
+  }
 
-  function scoreRow(subject, week) {
+  function scoreRow(subject, report) {
     const look = UNIT_LOOK[subject];
-    const now = week.now.subjects[subject];
-    const last = week.last.subjects[subject];
-    const enough = (row) => row.n >= scoreApi.ENOUGH;
+    const [now, last, all] = ["now", "last", "all"].map((name) => report[name].subjects[subject]);
     const level = LEVEL_OF_NOW[subject]();
     const before = Math.max(0, ...[1, 2, 3].filter((lv) => last.levels[lv].n));
-    const up = enough(last) && level > before;
+    const up = last.n >= scoreApi.ENOUGH && level > before;
     const name = LEVEL_NAMES[level] || "";
-    const lastWeek = enough(last) ? `上週 ${scoreApi.percent(last)}%` : last.n ? `上週 ${few(last)}` : "";
     const open = Boolean(S.folds && S.folds[`score-${subject}`]);
-    const rate = enough(now) ? `<b>${subject === "taigi" ? "<small>聽懂</small> " : ""}${scoreApi.percent(now)}%</b><small>${few(now)}</small>`
-      : now.n ? `<b class="few">${few(now)}</b><small>題數還少</small>` : `<small class="none">${week.compare ? "這週沒答題" : "還沒有紀錄"}</small>`;
     return `
       <div class="fold score${open ? " open" : ""}" data-fold="score-${subject}">
         <button type="button" class="fold-head" data-act="fold" data-id="score-${subject}" aria-expanded="${open}">
           <span class="score-ico u-${subject}">${icons.svg(look.icon)}</span>
-          <span class="score-name"><b>${look.name}</b><small>${up ? `<em>升${name}</em>` : name}${lastWeek ? `・${lastWeek}` : ""}</small></span>
-          <span class="score-rate">${rate}</span><i aria-hidden="true"></i>
+          <span class="score-name"><b>${look.name}</b><small>${up ? `<em>升${name}</em>` : name}</small></span>
+          ${rateCell(now)}${rateCell(all)}<i aria-hidden="true"></i>
         </button>
-        ${open ? `<div class="fold-body">${scoreBody(subject, now, up)}</div>` : ""}
+        ${open ? `<div class="fold-body">${scoreBody(subject, now, all, up)}</div>` : ""}
       </div>`;
   }
 
-  function scoreBody(subject, now, up) {
+  function scoreBody(subject, now, all, up) {
     const say = subject === "say";
-    const fresh = say ? reportApi.firstTime(store.loadHistory(), S.plan.date) : now.fresh.map((id) => scoreName(subject, id)).filter(Boolean);
-    const missed = (say ? sayMisses("week").map((item) => ({ name: item.target, count: item.count, buttons: missButtons(item) }))
-      : now.missed.map((row) => ({ name: scoreName(subject, row.id), count: row.count, buttons: "" })))
-      .filter((row) => row.name && row.count >= scoreApi.OFTEN).slice(0, 3);
+    const fresh = say ? reportApi.firstTime(store.loadHistory(), scoreApi.monday(daily.taipeiToday())) : now.fresh.map((id) => scoreName(subject, id)).filter(Boolean);
     const title = say ? "這週第一次就說對" : subject === "math" || subject === "explore" ? "這週新答對" : "這週新會說的";
     const total = soFar(subject);
     return `
-      <h3>這週每個難度</h3>
-      ${[1, 2, 3].map((lv) => {
-        const row = now.levels[lv];
-        return `<div class="score-lv${row.n ? "" : " off"}"><b>${LEVEL_NAMES[lv]}</b><span class="meter" aria-hidden="true"><i style="width:${scoreApi.percent(row)}%"></i></span><span>${row.n ? `${row.n >= scoreApi.ENOUGH ? `${scoreApi.percent(row)}% ` : ""}<small>${few(row)}</small>` : "這週沒有"}</span></div>`;
-      }).join("")}
-      ${up ? `<p class="whisper">題目變難，正確率會先掉一點。</p>` : ""}
+      ${[1, 2, 3].map((lv) => `<div class="score-lv"><b>${LEVEL_NAMES[lv]}</b>${rateCell(now.levels[lv])}${rateCell(all.levels[lv])}</div>`).join("")}
+      ${up ? `<p class="whisper">剛升難度，正確率會先掉一點。</p>` : ""}
+      ${subject === "taigi" ? `<p class="whisper">只算聽台語、點圖片。</p>` : ""}
       ${fresh.length ? `<h3>${title}</h3><div class="score-chips">${fresh.slice(0, 3).map((name) => `<span>${esc(name)}</span>`).join("")}${fresh.length > 3 ? `<span>還有 ${fresh.length - 3} 個</span>` : ""}</div>` : ""}
-      ${missed.length ? `<h3>${say ? "常常沒說對" : "常常答錯"}</h3>${missed.map((row) => `<div class="score-miss"><p><b>${esc(row.name)}</b> ${row.count} 次</p>${row.buttons}</div>`).join("")}` : ""}
-      ${total ? `<p class="whisper">到現在：${total}。</p>` : ""}
+      ${total ? `<p class="whisper">${total}</p>` : ""}
     `;
   }
 
@@ -5359,33 +5474,28 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const me = store.activeProfile();
     const today = daily.taipeiToday();
     const t = timeNow();
-    const week = scoreApi.week(S.rewards.score, Object.assign({}, S.rewards.playTime, t ? { [t.day]: t.total } : {}), today);
-    const { now, last } = week;
-    const start = week.began > scoreApi.plus(scoreApi.monday(today), -7) ? `（${week.began.slice(5).split("-").map(Number).join("/")} 起）` : "";
-    const rows = () => store.loadHistory().filter((row) => S.historyFilter === "all" || row.area === S.historyFilter).slice(0, 30);
-    const missed = sayMisses("all");
+    const report = scoreApi.report(S.rewards.score, Object.assign({}, S.rewards.playTime, t ? { [t.day]: t.total } : {}), today);
+    const { now, last, all } = report;
+    const since = report.since ? `，${report.since.slice(5).split("-").map(Number).join("/")} 起` : "";
+    const missed = missesOf(report.missed);
+    const played = last.days > 0;
     return `
       <section class="card score-top">
         <h2>${esc(me ? me.name : "小朋友")}這週</h2>
         <div>
-          <p><b>${now.spoke}</b> 次開口<small>${week.compare ? `上週 ${last.spoke} 次${start}` : week.began ? "第一週，下週起可以比" : "從下一次玩開始記"}</small></p>
-          <p><b>${now.days}</b> 天，${now.minutes} 分鐘<small>${week.compare ? `上週 ${last.days} 天，${last.minutes} 分鐘` : ""}</small></p>
+          <p><b>${now.spoke}</b> 次開口<small>累積 ${all.spoke} 次</small></p>
+          <p><b>${now.days}</b> 天，${now.minutes} 分鐘${played ? `<small>上週 ${last.days} 天，${last.minutes} 分鐘</small>` : ""}</p>
         </div>
       </section>
-      <h2 class="fold-group">每一科的正確率<small>第一次就答對的</small></h2>
-      <div class="folds" data-scores>${scoreApi.SUBJECTS.map((id) => scoreRow(id, week)).join("")}</div>
-      <h2 class="fold-group">其他</h2>
+      <h2 class="fold-group">每一科的正確率<small>第一次就答對${since}</small></h2>
+      <div class="folds" data-scores>
+        <div class="score-cols" aria-hidden="true"><span>這週</span><span>累積</span></div>
+        ${scoreApi.SUBJECTS.map((id) => scoreRow(id, report)).join("")}
+      </div>
+      <h2 class="fold-group">其他<small>最近 7 天</small></h2>
       <div class="folds">
-        ${fold("missed", "沒答對的題目", `說話練習 ${missed.length} 題`, () => `
-        <input class="report-search" data-report-q value="${esc(S.reportQuery || "")}" placeholder="找詞" maxlength="12">
-        <div data-miss-list>${missCards(missed)}</div>`)}
-        ${fold("records", "練習紀錄", "最近 7 天", () => `
-        <div class="filters" role="tablist">
-          ${[["all", "全部"], ["articulation", "發音"], ["comprehension", "理解"], ["expression", "表達"]].map(([id, label]) => `
-            <button type="button" class="chip ${S.historyFilter === id ? "on" : ""}" data-act="filter" data-id="${id}">${label}</button>
-          `).join("")}
-        </div>
-        ${rows().map(renderHistoryCard).join("") || `<p class="whisper">還沒有紀錄，玩完一個活動就會出現。</p>`}`)}
+        ${fold("missed", "沒答對的題目", `${missed.reduce((sum, one) => sum + one.rows.length, 0)} 題`, () => renderMisses(missed))}
+        ${fold("records", "說話練習的紀錄", `${sayRecords().length} 題`, renderRecords)}
         ${fold("cards", "看全部字卡", "", () => `
         <div class="filters unit-cards">${CARD_PAGES.map((id) => `<button type="button" class="chip" data-act="unit-cards" data-id="${id}">${UNIT_LOOK[id].name}</button>`).join("")}</div>`)}
       </div>
@@ -5466,7 +5576,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         ${fold("consent", "匿名使用摘要", analyticsApi.consented() ? "已打開" : "已關掉", renderConsent)}
         ${fold("about", "關於", "聽不到聲音、隱私", () => `
         <p><strong>聽不到聲音：</strong>關掉 iPhone 側邊的靜音開關，再按「再聽一次」。</p>
-        <p><strong>怎麼聽孩子說：</strong>題目念完就自動聽，看到大麥克風就可以說。手機把那一句轉成文字，在這支手機比對聲母、韻母、聲調。沒說到會再示範，試三次就換下一題。辨識聽錯的題目，可在紀錄改成「做到了」。</p>
+        <p><strong>怎麼聽孩子說：</strong>題目念完就自動聽，看到大麥克風就可以說。手機把那一句轉成文字，在這支手機比對聲母、韻母、聲調。沒說到會再示範，試三次就換下一題。</p>
         <p><strong>隱私：</strong>沒有帳號，不會保存錄音。手機不能自己辨識時，那一句可能送到 Apple 或 Google 轉文字。用家庭碼共用的紀錄加密後才上傳。</p>
         <p class="disclaimer">${esc(data.disclaimer)}</p>
         ${data.tips.map((tip) => `<p>${esc(tip)}</p>`).join("")}
@@ -5480,41 +5590,54 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     `;
   }
 
-  // How to help with this question: what 「家長幫忙」 under the question said until 2026-12-26.
+  // ---------- 說話練習的紀錄 ----------
+  // TY, 2026-12-28: 「好朋友有點廢 整個設計太冗長」. A line for each question: what was asked, what the phone
+  // heard, right or not. The day is said once. 怎麼幫 is there for a question that was not right.
+  const sayRecords = () => store.loadHistory().filter((row) => reportApi.rowDate(row) >= itemsFrom());
+
+  const RECORD_ROWS = 20; // until a tap shows them all
+  function renderRecords() {
+    const rows = sayRecords().filter((row) => S.historyFilter === "all" || row.area === S.historyFilter);
+    const all = Boolean(S.folds && S.folds["records-all"]);
+    let day = "";
+    return `
+        <div class="filters" role="tablist">
+          ${[["all", "全部"], ["articulation", "跟我說"], ["comprehension", "找出來"], ["expression", "說一說"]].map(([id, label]) => `
+            <button type="button" class="chip ${S.historyFilter === id ? "on" : ""}" data-act="filter" data-id="${id}">${label}</button>
+          `).join("")}
+        </div>
+        ${(all ? rows : rows.slice(0, RECORD_ROWS)).map((row) => {
+          const date = reportApi.rowDate(row);
+          const head = date === day ? "" : `<h3 class="say-day">${dayName(date)}</h3>`;
+          day = date;
+          return head + renderRecord(row);
+        }).join("") || `<p class="whisper">最近 7 天沒有。</p>`}
+        ${rows.length > RECORD_ROWS ? tiny(all ? "收起來" : `還有 ${rows.length - RECORD_ROWS} 題`, `data-act="fold" data-id="records-all"`) : ""}`;
+  }
+
+  const dayName = (date) => `${date.slice(5).split("-").map(Number).join("/")}（${"日一二三四五六"[new Date(`${date}T00:00:00Z`).getUTCDay()]}）`;
+
+  function renderRecord(row) {
+    const right = row.level === "got-it";
+    const tries = Number(row.attempts) || 0;
+    const said = row.skipped ? "跳過" : right ? (tries ? `第 ${tries + 1} 次對` : "對了") : row.level === "none" || !row.level ? "沒聽到" : "還沒對";
+    const help = right || said === "沒聽到" || row.skipped ? "" : helpLine(row);
+    const open = Boolean(help && S.folds && S.folds[`rec-${row.id}`]);
+    return `
+      <div class="say-row${right ? " ok" : ""}">
+        <p><b>${esc(askedOf(row.area, row.itemId, row.target || row.prompt || ""))}</b>${row.recognized ? `<small>${heardOf(row.recognized)}</small>` : ""}</p><span>${said}</span>${help ? tiny("怎麼幫", `data-act="fold" data-id="rec-${esc(row.id)}" aria-expanded="${open}"`) : ""}
+      </div>${open ? help : ""}`;
+  }
+
+  // How to help with a question that was not right yet.
   function helpLine(row) {
     const word = row.area === "articulation" ? data.wordsById[row.itemId] : null;
     // Words that start with a vowel (鴨子, 眼鏡) are in no sound group, so they have no group note.
     const group = word && groupById(word.group);
-    const item = row.area === "comprehension" ? data.comprehensionById[row.itemId] : row.area === "expression" ? data.expressionById[row.itemId] : null;
-    // 找出來 has told the answer in the line above when it was missed.
-    const known = item && item.parent && String(row.parentHint || "").includes(item.parent.split("。")[0]);
-    const lines = word ? [group && group.note, word.note] : [item && !known && item.parent];
+    const item = row.area === "expression" ? data.expressionById[row.itemId] : null;
     const zhuyin = word ? `<span class="help-zhuyin">${esc(judgeApi.wordZhuyin(word))}</span>` : "";
-    const told = lines.filter(Boolean).map(esc).join("<br>");
-    return zhuyin || told ? `<p class="help-line"><b>怎麼幫</b>${zhuyin}${zhuyin && told ? "<br>" : ""}${told}</p>` : "";
-  }
-
-  function renderHistoryCard(saved) {
-    const row = historyApi.whole(saved, historyTools());
-    const mark = row.parentMark === "done" ? "做到了" : row.parentMark === "again" ? "再試一次" : "尚未標記";
-    const when = formatWhen(row.at);
-    return `
-      <article class="history-card">
-        <div class="history-top"><span>${esc(when)}</span><span>${row.mode === "extra" ? "再練一輪 · " : ""}${esc(AREA[row.area] || "")}</span></div>
-        <p><strong>${esc(row.target || row.prompt || "")}</strong></p>
-        ${row.recognized ? `<p>聽到：${esc(row.recognized)}</p>` : ""}
-        ${row.childFeedback ? `<p>好朋友說：${esc(petText(row.childFeedback))}</p>` : ""}
-        ${row.attempts > 1 ? `<p class="whisper">試了 ${row.attempts} 次</p>` : ""}
-        ${row.parentHint ? `<p class="whisper">${esc(row.parentHint)}</p>` : ""}
-        ${helpLine(row)}
-        <p>家長：${mark}</p>
-        ${row.recognitionPath ? `<p class="whisper">${esc(PATH_LABEL[row.recognitionPath] || "")}</p>` : ""}
-        <div class="mark-row">
-          <button type="button" class="btn btn-ghost" data-act="history-mark" data-id="${esc(row.id)}" data-mark="done">做到了</button>
-          <button type="button" class="btn btn-ghost" data-act="history-mark" data-id="${esc(row.id)}" data-mark="again">再試一次</button>
-        </div>
-      </article>
-    `;
+    const told = (word ? [group && group.note, word.note] : [item && item.parent]).filter(Boolean).map(esc).join("<br>");
+    return zhuyin || told ? `<p class="help-line">${zhuyin}${zhuyin && told ? "<br>" : ""}${told}</p>` : "";
   }
 
   function formatWhen(iso) {
@@ -6445,10 +6568,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       return;
     }
     if (act === "extra-round") { startExtra(); return; }
-    if (act === "replay-item") {
-      replayItem(el.dataset.kind, el.dataset.id);
-      return;
-    }
     if (act === "focus-miss") {
       const id = el.dataset.id;
       S.meta.focusMode = "pick";
@@ -6475,6 +6594,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (act === "ls-place") { lsPlace(Number(el.dataset.index)); return; }
     if (act === "ls-continue") { lsContinue(); return; }
     if (act === "zhuyin") { openZhuyin(); return; }
+    if (act === "miss-look") { missLook(el.dataset.unit, el.dataset.id); return; }
     if (act === "unit-cards") { openCards(el.dataset.id); return; }
     if (act === "zy-open") { openZhuyin(); return; }
     if (act === "zy-mic") { zyListen(false); return; }
@@ -6497,7 +6617,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (act === "mt-next") { mtNext(); return; }
     if (act === "mt-look") { mtLook(el.dataset.key); return; }
     if (act === "mt-look-hear") { if (S.mtLook) mtLook(S.mtLook); return; }
-    if (act === "mt-look-close") { S.mtLook = null; speech.cancel(); render(); return; }
+    if (act === "mt-look-close") { lookClose("mtLook"); return; }
     if (act === "explore" || act === "ex-open") { openExplore(); return; }
     if (act === "ex-guess") { exGuess(el.dataset.value); return; }
     if (act === "ex-sound") { exSound(); return; }
@@ -6507,11 +6627,11 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (act === "ex-next") { exNext(); return; }
     if (act === "ex-look") { exLook(el.dataset.key); return; }
     if (act === "ex-look-hear") { if (S.exLook) exLook(S.exLook); return; }
-    if (act === "ex-look-close") { S.exLook = null; speech.cancel(); render(); return; }
+    if (act === "ex-look-close") { lookClose("exLook"); return; }
     if (act === "tw-open") { S.twLook = null; openTaigi(); return; }
     if (act === "tw-look") { twLook(el.dataset.deck, el.dataset.key); return; }
     if (act === "tw-look-hear") { if (S.twLook) twLook(S.twLook.deck, S.twLook.key); return; }
-    if (act === "tw-look-close") { S.twLook = null; speech.cancel(); render(); return; }
+    if (act === "tw-look-close") { lookClose("twLook"); return; }
     if (act === "tw-mic") { twListen(false); return; }
     if (act === "tw-again") { twAgain(); return; }
     if (act === "tw-next") { twNext(); return; }
@@ -6523,7 +6643,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (act === "en-card") { enPick(el.dataset.value); return; }
     if (act === "en-look") { enLook(el.dataset.sym); return; }
     if (act === "en-look-hear") { if (S.enLook) enLook(S.enLook); return; }
-    if (act === "en-look-close") { S.enLook = null; speech.cancel(); render(); return; }
+    if (act === "en-look-close") { lookClose("enLook"); return; }
     if (act === "analytics-toggle") {
       analyticsApi.setConsent(!analyticsApi.consented());
       render();
@@ -6549,11 +6669,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     }
     if (act === "filter") {
       S.historyFilter = el.dataset.id || "all";
-      render();
-      return;
-    }
-    if (act === "history-mark") {
-      store.updateHistory(el.dataset.id, { parentMark: el.dataset.mark });
       render();
       return;
     }
@@ -8450,13 +8565,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       }
     });
     if (judgeApi.absorbWords) judgeApi.absorbWords(data.words);
-    document.addEventListener("input", (event) => {
-      const box = event.target.closest("[data-report-q]");
-      if (!box) return;
-      S.reportQuery = box.value;
-      const list = document.querySelector("[data-miss-list]");
-      if (list) list.innerHTML = missCards(sayMisses("all"));
-    });
     if (speech.loadManifest) {
       // The deploy writes its commit into <meta name="app-build">; asking with it gets the
       // manifest of this build, not a copy the phone kept from an older one.
@@ -9162,13 +9270,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     store.saveDaily(S.plan);
     S.session = null;
     startTask(0, true);
-  }
-
-  function replayItem(kind, id) {
-    const item = resolveItem(kind, id);
-    if (!item) return;
-    if (kind === "articulation") speech.speak(`跟我說：${item.text}`);
-    else speech.speak(item.speak || item.keyword || "");
   }
 
   function refreshPlan() {

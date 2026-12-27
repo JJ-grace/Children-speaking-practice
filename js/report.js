@@ -4,30 +4,11 @@
   root.BOBO = root.BOBO || {};
   root.BOBO.report = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
-  function weekKey(dateStr) {
-    const bits = String(dateStr || "").split("-").map(Number);
-    if (bits.length < 3 || !bits[0]) return "";
-    const dt = new Date(Date.UTC(bits[0], bits[1] - 1, bits[2]));
-    const day = dt.getUTCDay() || 7;
-    dt.setUTCDate(dt.getUTCDate() + 4 - day);
-    const yearStart = new Date(Date.UTC(dt.getUTCFullYear(), 0, 1));
-    const week = Math.ceil((((dt - yearStart) / 86400000) + 1) / 7);
-    return `${dt.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
-  }
-
   function rowDate(row) {
     if (!row) return "";
     if (row.date) return String(row.date).slice(0, 10);
     if (row.at) return String(row.at).slice(0, 10);
     return "";
-  }
-
-  function inPeriod(row, period, today) {
-    if (period === "all") return true;
-    const date = rowDate(row);
-    if (!date) return false;
-    if (period === "today") return date === today;
-    return weekKey(date) && weekKey(date) === weekKey(today);
   }
 
   // A row counts only when the child actually answered. Level "none" means
@@ -62,8 +43,7 @@
         targetZhuyin: "",
         pattern: "",
       };
-      const add = wrong ? Math.max(1, Number(row.attempts) || 1) : Number(row.attempts) || 1;
-      prev.count += add;
+      prev.count += 1;
       const date = rowDate(row);
       if (!prev.lastDate || date >= prev.lastDate) {
         prev.lastDate = date;
@@ -88,17 +68,17 @@
     return Array.from(map.values()).sort((a, b) => b.count - a.count || a.target.localeCompare(b.target, "zh-Hant"));
   }
 
-  // period: "week" (Monday to today) or "all" (what js/history.js keeps, the last 7 days).
-  function misses(history, data, period, today, judge) {
-    return collectMisses((history || []).filter((row) => inPeriod(row, period || "all", today)), data, judge);
+  // The questions of 說話練習 not right at the first try since a day: how many times, and what was heard.
+  function misses(history, data, since, judge) {
+    return collectMisses((history || []).filter((row) => rowDate(row) >= since), data, judge);
   }
 
-  // The words of 跟我說 that were right at the first try this week, the newest first.
-  function firstTime(history, today) {
+  // The words of 跟我說 that were right at the first try since a day, the newest first.
+  function firstTime(history, since) {
     const rows = (history || []).filter((row) => counted(row) && row.area === "articulation" && row.level === "got-it"
-      && !(Number(row.attempts) > 0) && row.target && inPeriod(row, "week", today));
+      && !(Number(row.attempts) > 0) && row.target && rowDate(row) >= since);
     return Array.from(new Set(rows.map((row) => row.target)));
   }
 
-  return { misses, firstTime, weekKey, inPeriod };
+  return { misses, firstTime, rowDate };
 });

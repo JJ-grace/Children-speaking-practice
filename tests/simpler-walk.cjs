@@ -165,8 +165,11 @@ const parts = {
     const p = await ready(phone(saved({ parentTab: "report" }, {}, { "bobo.history.v1.k1": JSON.stringify(list) })));
     await parent(p);
     p.click('[data-act="fold"][data-id="records"]');
-    const help = p.all(".help-line").map((el) => el.textContent);
-    check(help.length === 2 && /ㄒㄧㄤ.*ㄐㄧㄠ/.test(help[0]) && help[0].length > 14 && help[1].includes(tell.parent), `怎麼幫 under the records, not where the answer is told already: ${help.join(" | ")}`);
+    const rows = p.all(".say-row").map((el) => el.textContent.replace(/\s+/g, " ").trim());
+    check(rows.length === 3 && /^香蕉 ?聽到「香標」 ?還沒對 ?怎麼幫$/.test(rows[0]) && rows[1].startsWith(`${find.speak}（${find.answer}）`) && !p.q(".help-line"), `a line for each question, with what was asked: ${rows.join(" | ")}`);
+    const help = [0, 1].map((i) => { p.all('.say-row [data-act="fold"]')[i].click(); const said = p.q(".help-line").textContent; p.all('.say-row [data-act="fold"]')[i].click(); return said; });
+    check(p.all('.say-row [data-act="fold"]').length === 2 && /ㄒㄧㄤ.*ㄐㄧㄠ/.test(help[0]) && help[0].length > 14 && help[1].includes(tell.parent), `怎麼幫 after a tap, not where the answer is told already: ${help.join(" | ")}`);
+    check(p.all(".say-day").length === 1 && !/好朋友|標記|做到了|手機/.test(rows.join()), "the day once, and none of the long lines");
     check(!named(p).length, `no name in the records (${named(p)})`);
     p.shot("records");
   },
