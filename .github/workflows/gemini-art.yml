@@ -1,0 +1,71 @@
+# Asks Gemini to draw the pictures of a list in scripts/gemini-art/ (what it does: draw.cjs there).
+# Every run costs money, so it only starts by hand, by someone who can write to this repository. Pull
+# requests and forks never start it, and a fork has no key. It cannot change the repository: the
+# drawings are kept with the run, and a picture goes into the app in a pull request of its own.
+#
+# The key: Settings > Secrets and variables > Actions > New repository secret, named GEMINI_API_KEY.
+name: Draw pictures with Gemini
+
+on:
+  workflow_dispatch:
+    inputs:
+      list:
+        description: 清單的檔名（scripts/gemini-art/，不用寫 .json）
+        required: true
+        default: trial-1
+      only:
+        description: 只畫哪幾張，用逗號分開（空白就是整份清單）
+        required: false
+      fix:
+        description: 重畫一張時，要改哪裡
+        required: false
+      from_run:
+        description: 重畫時，上次那張在哪一次執行（網址最後的數字）
+        required: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: gemini-art
+  cancel-in-progress: false
+
+jobs:
+  draw:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Get the picture to correct
+        if: inputs.fix != ''
+        uses: actions/download-artifact@v8
+        with:
+          name: gemini-art
+          path: ${{ runner.temp }}/previous
+          run-id: ${{ inputs.from_run }}
+          github-token: ${{ github.token }}
+
+      - name: Draw
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          LIST: ${{ inputs.list }}
+          ONLY: ${{ inputs.only }}
+          FIX: ${{ inputs.fix }}
+          PREVIOUS: ${{ runner.temp }}/previous
+          OUT: ${{ runner.temp }}/gemini-art
+        run: node scripts/gemini-art/draw.cjs
+
+      - name: Keep the drawings
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gemini-art
+          path: ${{ runner.temp }}/gemini-art
+          if-no-files-found: ignore
+          retention-days: 30

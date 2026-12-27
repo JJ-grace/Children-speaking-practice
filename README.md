@@ -47,6 +47,7 @@ node --test tests/*.test.js
 | 聲音和麥克風 | `js/speech.js`、`js/chimes.js` |
 
 圖由 `scripts/*_art*.py` 畫，放在 `img/`。
+也可以叫 Gemini 畫：`scripts/gemini-art/` 放清單，在 GitHub 的 Actions 手動執行，每張要付費，畫好的先看過才放進 `img/`。
 
 ## 加題目和錄音
 
