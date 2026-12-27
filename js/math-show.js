@@ -1,6 +1,6 @@
 (function (root, factory) {
   const inNode = typeof require === "function";
-  const api = factory(inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-start.js") : root.BOBO.mathStart);
+  const api = factory(inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-wide.js") : root.BOBO.mathWide);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.mathShow = api;
@@ -375,6 +375,36 @@
     code: (step, says, slow) => [{ set: { known: 0 }, ms: 400 }].concat(says.show.map((word, i) => ({ set: { known: i + 1 }, ms: 800, say: slow ? [word] : null })), { set: {}, ms: 200, say: says.answer }),
     // Quarter by quarter, slowly.
     spin: (step, says) => [{ ms: 0, rest: 500, at: () => ({ go: 0, ok: false }) }, { ms: 1100 * step.by + 300, rest: 150, at: (p) => ({ go: step.by * smooth(p) }) }, { set: { go: step.by, ok: true }, ms: 200, say: says.answer }],
+
+    // ---------- js/math-wide.js ----------
+    // All the way down, not too fast.
+    roll: (step, says) => [{ ms: 0, rest: 350, at: () => ({ go: 0, ok: false }) }, { ms: 900 + step.rows * 700, rest: 100, at: (p) => ({ go: p }) }, { set: { go: 1, ok: true }, ms: 200, say: says.answer }],
+    // Where it is seen from lights up, and the photo comes out of that camera.
+    photo: (step, says) => [{ ms: 0, rest: 350, at: () => ({ on: 0, go: 0, ok: false }) }, { ms: 600, at: (p) => ({ on: smooth(p) }) }, { ms: 900, rest: 100, at: (p) => ({ go: smooth(p) }), say: says.answer.slice(0, 1) }, { set: { on: 1, go: 1, ok: true }, ms: 200, say: says.answer.slice(1) }],
+    // The one walks along its row, then the other along its column, both to the end.
+    meet: (step, says) => [{ set: { a: 0, b: 0, ok: false }, ms: 350 }, { ms: step.size * 300, rest: 200, at: (p) => ({ a: part(p, step.size) }) }, { ms: step.size * 300, rest: 250, at: (p) => ({ b: part(p, step.size) }) }, { set: { ok: true }, ms: 200, say: says.answer }],
+    // Clue by clue, the numbers that it cannot be fade.
+    clue: (step, says, slow) => {
+      const all = Array.from({ length: step.top }, (_, i) => i + 1);
+      const tests = [[[step.low], (n) => n <= step.low], [[step.high], (n) => n >= step.high]].concat(step.not.map((one) => [[one], (n) => n === one]));
+      return [{ set: { out: [], ring: [], ok: false }, ms: 300 }].concat(
+        tests.map(([ring], i) => ({ set: { ring, out: all.filter((n) => tests.slice(0, i + 1).some(([, gone]) => gone(n))) }, ms: 800, say: slow ? says.show.slice(i, i + 1) : null })),
+        { set: { ring: [], ok: true }, ms: 200, say: says.answer },
+      );
+    },
+    // The two that are known go through; then what the machine does is written on it, and the third one goes through.
+    mill: (step, says) => [{ ms: 0, rest: 300, at: () => ({ go: 0, rule: false, ok: false }) }, { ms: 1100, rest: 100, at: (p) => ({ go: p }) }, { ms: 1100, rest: 150, at: (p) => ({ go: 1 + p }) }, { set: { rule: true }, ms: 500, say: says.answer.slice(0, 1) }, { ms: 1200, rest: 50, at: (p) => ({ go: 2 + p }) }, { set: { go: 3, ok: true }, ms: 200, say: says.answer.slice(1) }],
+    // Is it one for the first hoop, is it one for the second; then it goes to its place.
+    hoops: (step, says, slow) => [{ set: { tested: 0, go: 0, ok: false }, ms: 350 }].concat(
+      [1, 2].map((tested) => ({ set: { tested }, ms: 750, say: slow ? says.show.slice(tested - 1, tested) : null })),
+      { ms: 900, rest: 50, at: (p) => ({ go: smooth(p) }) }, { set: { go: 1, ok: true }, ms: 200, say: says.answer },
+    ),
+    // Sum by sum, what is known by then.
+    worth: (step, says, slow) => [{ set: { row: -1, known: 0, ok: false }, ms: 300 }].concat(step.rows.map((_, i) => (i < step.rows.length - 1
+      ? { set: { row: i, known: i + 1 }, ms: 1000, say: slow ? says.show.slice(2 * i, 2 * i + 2) : null }
+      : { set: { row: i }, ms: 800, say: slow ? says.show.slice(2 * i) : null })), { set: { ok: true }, ms: 200, say: says.answer }),
+    // From the nearest number that is there, square by square.
+    grid: (step, says, slow) => [{ set: { lit: false, walked: 0, ok: false }, ms: 250 }, { set: { lit: true }, ms: 500 }].concat(says.show.map((line, i) => ({ set: { walked: i + 1 }, ms: 850, say: slow ? [line] : null })), { set: { ok: true }, ms: 200, say: says.answer }),
   };
   const has = (step) => Boolean(step && MOVIES[step.type]);
   const movie = (step, says, slow) => MOVIES[step.type](step, says, slow);

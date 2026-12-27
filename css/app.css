@@ -2836,6 +2836,24 @@ body {
 .mt-options-spin .mt-option .mt-art { max-width: 146px; }
 .mt-options-basket, .mt-options-water, .mt-options-boxes, .mt-options-topple, .mt-options-code, .mt-options-spin { gap: 16px 10px; margin-top: 16px; }
 .mt-life-hop + .mt-life-cards, .mt-life-ten + .mt-life-cards { margin-top: 10px; }
+/* js/math-wide.js. What the voice is just speaking of lights up. */
+.mt-say { opacity: 0; transition: opacity .15s; }
+.mt-say.lit { opacity: 1; }
+.mt-life-board.mt-life-roll { height: min(300px, 43svh); }
+.mt-life-board.mt-life-photo { height: min(260px, 38svh); }
+.mt-life-board.mt-life-meet { height: min(290px, 42svh); }
+.mt-life-board.mt-life-clue { height: min(200px, 30svh); }
+.mt-life-board.mt-life-mill { height: min(230px, 34svh); }
+.mt-life-board.mt-life-hoops { height: min(240px, 34svh); }
+.mt-life-board.mt-life-worth { height: min(220px, 32svh); }
+.mt-life-board.mt-life-grid { height: min(220px, 32svh); }
+.mt-options.n4.mt-options-roll, .mt-options.n4.mt-options-photo, .mt-options.n4.mt-options-meet { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.mt-options.mt-options-roll .mt-option, .mt-options.mt-options-photo .mt-option, .mt-options.mt-options-meet .mt-option { height: min(104px, 15svh); padding: 5px; }
+.mt-options-roll .mt-option .mt-art, .mt-options-meet .mt-option .mt-art { max-width: 76px; }
+.mt-options.mt-options-hoops .mt-option { height: min(112px, 15svh); padding: 5px; }
+.mt-options-hoops .mt-option .mt-art { max-width: 150px; }
+.mt-options-roll, .mt-options-photo, .mt-options-meet, .mt-options-hoops { gap: 16px 10px; margin-top: 16px; }
+.mt-life-clue + .mt-life-cards, .mt-life-mill + .mt-life-cards, .mt-life-worth + .mt-life-cards, .mt-life-grid + .mt-life-cards { margin-top: 10px; }
 /* The gap and the pieces to one scale. */
 .mt-life-board.mt-life-patch { height: calc(min(122px, 16.4svh) + 20px); }
 .mt-options.mt-options-patch .mt-option { height: calc(min(122px, 16.4svh) + 6px); padding: 3px; }

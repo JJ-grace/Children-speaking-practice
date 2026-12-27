@@ -1,6 +1,6 @@
 (function (root, factory) {
   const inNode = typeof require === "function";
-  const api = factory(inNode ? require("./played.js") : root.BOBO.played, inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-sums.js") : root.BOBO.mathSums, inNode ? require("./math-start.js") : root.BOBO.mathStart);
+  const api = factory(inNode ? require("./played.js") : root.BOBO.played, inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-sums.js") : root.BOBO.mathSums, inNode ? require("./math-wide.js") : root.BOBO.mathWide);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.math = api;
@@ -12,7 +12,7 @@
   //
   // Then the logic questions (js/logic.js, and harder ones for 中等 and 困難 in js/logic-hard.js):
   // piles of blocks, a missing piece, turned shapes, patterns, the odd one out and clues. And 加法
-  // and 減法 (js/math-sums.js). And clocks, money, shapes and more out of 小一 and 小二 (js/math-life.js, js/math-more.js, js/math-space.js, js/math-start.js).
+  // and 減法 (js/math-sums.js). And clocks, money, shapes and more out of 小一 and 小二 (js/math-life.js, js/math-more.js, js/math-space.js, js/math-start.js, js/math-wide.js).
   //
   // 簡單: one kind a round, the seven kinds take turns, numbers 1–5, 2 cards.
   // 中等: the kinds are mixed at random, 1–10, 3 cards (4 friends in the queue).
@@ -325,9 +325,10 @@
   }
 
   // How many of the five ideas of a mixed round are of the first kinds, of js/math-life.js and js/math-more.js, of
-  // js/math-space.js, of js/math-start.js and of the harder logic ones.
-  const SHARE = { 2: { basic: 1, life: 1, hard: 1, space: 1, start: 1 }, 3: { hard: 1, life: 1, space: 1, basic: 1, start: 1 } };
-  const sortOf = (key) => (life.START_KEYS.includes(key) ? "start" : life.SPACE_KEYS.includes(key) ? "space" : isLife(key) ? "life" : HARD_KEYS.includes(key) ? "hard" : "basic");
+  // js/math-space.js, of js/math-start.js, of js/math-wide.js and of the harder logic ones. That is one more than there is
+  // room for: the first kinds are always there, and by lot one of the others waits for the next round.
+  const SHARE = ["basic", "hard", "life", "space", "start", "wide"];
+  const sortOf = (key) => (life.WIDE_KEYS.includes(key) ? "wide" : life.START_KEYS.includes(key) ? "start" : life.SPACE_KEYS.includes(key) ? "space" : isLife(key) ? "life" : HARD_KEYS.includes(key) ? "hard" : "basic");
 
   // Never the same thing twice in a row, when it can be helped.
   function spread(list) {
@@ -411,10 +412,12 @@
       // The kinds of this level; the harder ones have a level they start at (from).
       const openSums = sums.open(st.known, level.id);
       const kinds = IDEAS.filter((idea) => (isSum(idea.key) ? openSums.includes(idea.key) : !(idea.from > level.id))).map((idea) => idea.key);
-      // New ones: the first kinds, then a harder one, one of js/math-life.js, js/math-space.js and js/math-start.js by turns.
+      // New ones: the first kinds, then a harder one, one of js/math-wide.js, js/math-start.js, js/math-life.js and js/math-space.js by turns.
       const unmet = kinds.filter((key) => !met.has(key));
       const turns = (sort) => unmet.filter((key) => !isSum(key) && sortOf(key) === sort);
-      const sorts = ["start", "hard", "life", "space"].map(turns);
+      // The sort of which least was met yet goes first, so that none waits until another one is through.
+      const done = (sort) => { const all = kinds.filter((key) => !isSum(key) && sortOf(key) === sort); return all.filter((key) => met.has(key)).length / all.length; };
+      const sorts = ["wide", "start", "hard", "life", "space"].sort((a, b) => done(a) - done(b)).map(turns);
       const later = sorts.flat().map((_, i) => sorts.map((sort) => sort[i])).flat().filter(Boolean);
       const news = unmet.filter((key) => !later.includes(key)).concat(later).slice(0, budget - (oldNumbers ? 0 : 1));
       // The sums of the round, once 加法 was met.
@@ -426,7 +429,7 @@
       // Five ideas a round, the new ones and the ones that wait longest, two sums and a number. Each
       // sort has its share (SHARE), so that the first kinds still come now that there are many.
       const old = played.order(kinds.filter((key) => met.has(key) && !isSum(key)), st.times, m.rand);
-      const room = Object.assign({}, SHARE[level.id]);
+      const room = Object.fromEntries(SHARE.slice(0, 1).concat(m.shuffle(SHARE.slice(1))).map((sort) => [sort, 1]));
       newIdeas.forEach((key) => { room[sortOf(key)] -= 1; });
       // The half of a sort that was there last is not taken just to fill its share.
       const due = Object.keys(room).flatMap((sort) => {
@@ -547,7 +550,7 @@
   function answerText(step) {
     if (step.type === "stage") return life.stageRight(step.story, step.ask, true);
     const said = answerLines(step);
-    return (step.type === "clock" ? said.slice(0, 1) : step.second ? said.slice(-1) : said).join("");
+    return (step.type === "clock" ? said.slice(0, 1) : step.second || ["photo", "mill"].includes(step.type) ? said.slice(-1) : said).join("");
   }
   function answerLine(step) {
     if (step.type === "match") return plateIsLine(step.n);
@@ -648,7 +651,7 @@
 
   return {
     NUMBERS, NUMBER_KEYS, NUMBER_PICS, IDEAS, IDEA_KEYS, HARD_KEYS, SHARE, sortOf, KEYS, THINGS, FOOD, FRIENDS, NAMES, TRAINS, ARTS, WORDS, COLORS, DECKS, LEVELS, LINES,
-    isNumber, levelOf, nextDeck, lines, makeRound, isTouch, tapsOf, thingsOf, stepPrompt, askText, touchSay, answerLines, answerText, pick, doneLine, isLogic, isSum, isLife, isMinus: sums.isMinus, clash: (step, value) => (isLogic(step.key) ? logic.clash(step, value) : null), whyLines: (step) => (isLogic(step.key) ? logic.why(step) : []), showLines: (step) => (sideOf(step.key) && sideOf(step.key).show(step)) || [], marks: sums.marks, steady: sums.steady, maker,
+    isNumber, levelOf, nextDeck, lines, makeRound, isTouch, tapsOf, thingsOf, stepPrompt, askText, touchSay, answerLines, answerText, pick, doneLine, isLogic, isSum, isLife, sayParts: life.sayParts, isMinus: sums.isMinus, clash: (step, value) => (isLogic(step.key) ? logic.clash(step, value) : null), whyLines: (step) => (isLogic(step.key) ? logic.why(step) : []), showLines: (step) => (sideOf(step.key) && sideOf(step.key).show(step)) || [], marks: sums.marks, steady: sums.steady, maker,
     stars, roundScore, nextAutoLevel, addRound, look,
   };
 });
