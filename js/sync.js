@@ -179,7 +179,7 @@
       Object.keys(doc.c).forEach((key) => {
         if (key.indexOf("playTime:") === 0 && !playKeep(key, nowMs)) delete doc.c[key];
       });
-      rollScore(doc.c, today);
+      putScore(doc.c, scoreApi.roll(scoreOf(doc.c), today, DEVICES));
     }
     return doc;
   }
@@ -194,10 +194,13 @@
     }));
     return out;
   };
-  const DEVICES = { sum: BY_DEVICE((a, b) => a + b), most: BY_DEVICE(Math.max) };
+  const DEVICES = {
+    sum: BY_DEVICE((a, b) => a + b),
+    most: BY_DEVICE(Math.max),
+    less: (from, what) => Object.fromEntries(Object.keys(from).map((dev) => [dev, [0, 1].map((k) => Math.max(0, (Number(from[dev][k]) || 0) - (Number((what[dev] || [])[k]) || 0)))])),
+  };
   const scoreOf = (counts) => Object.fromEntries(Object.keys(counts).filter((key) => key.indexOf("score:") === 0).map((key) => [key.slice(6), counts[key]]));
-  function rollScore(counts, today) {
-    const next = scoreApi.roll(scoreOf(counts), today, DEVICES);
+  function putScore(counts, next) {
     Object.keys(scoreOf(counts)).forEach((key) => { delete counts[`score:${key}`]; });
     Object.keys(next).forEach((key) => { counts[`score:${key}`] = next[key]; });
   }
@@ -208,13 +211,6 @@
     const x = fixDoc(clone(a));
     const y = fixDoc(clone(b));
     if (canon(x.e) !== canon(y.e)) return finalize(kind, later(x.e, y.e) ? x : y, nowMs);
-    if (kind === "rewards" && nowMs) {
-      const today = taipeiDay(nowMs);
-      [[x, y], [y, x]].forEach(([one, other]) => {
-        const wrong = scoreApi.ahead(scoreOf(one.c), today);
-        if (wrong.length && Object.keys(scoreOf(other.c)).length > scoreApi.ahead(scoreOf(other.c), today).length) wrong.forEach((key) => { delete one.c[`score:${key}`]; });
-      });
-    }
     const out = emptyDoc(x.e);
     new Set(Object.keys(x.r).concat(Object.keys(y.r))).forEach((name) => {
       out.r[name] = later(x.r[name], y.r[name]) ? x.r[name] : y.r[name];
@@ -257,11 +253,13 @@
     if (kind === "rewards") {
       const out = {};
       REWARDS.cnt.forEach((name) => { out[name] = Math.max(0, sumCounter(d.c[name])); });
+      const counts = Object.assign({}, d.c);
+      putScore(counts, scoreApi.settle(scoreOf(counts), DEVICES));
       REWARDS.cmap.forEach((name) => {
         const box = {};
-        Object.keys(d.c).forEach((key) => {
+        Object.keys(counts).forEach((key) => {
           if (key.indexOf(`${name}:`) !== 0) return;
-          const total = sumCounter(d.c[key]);
+          const total = sumCounter(counts[key]);
           if (total > 0) box[key.slice(name.length + 1)] = total;
         });
         out[name] = box;
@@ -381,7 +379,8 @@
         });
       });
     }
-    if (kind === "rewards") rollScore(d.c, taipeiDay(nowMs)); // so that both sides below have the same days in all
+    const end = kind === "rewards" ? scoreApi.edge(taipeiDay(nowMs), scoreOf(d.c), plain.score) : "";
+    if (end) putScore(d.c, scoreApi.roll(scoreOf(d.c), taipeiDay(nowMs), DEVICES, end)); // both sides below have the same days in all
     const current = value(kind, d);
     if (kind === "rewards") {
       REWARDS.cnt.forEach((name) => {
@@ -390,7 +389,7 @@
       });
       REWARDS.cmap.forEach((name) => {
         const has = plain[name] && typeof plain[name] === "object" ? plain[name] : {};
-        const mine = name === "score" ? scoreApi.rolled(has, taipeiDay(nowMs)) : has;
+        const mine = name === "score" ? scoreApi.rolled(has, taipeiDay(nowMs), end) : has;
         const theirs = current[name] || {};
         new Set(Object.keys(mine).concat(Object.keys(theirs))).forEach((item) => {
           const diff = Math.max(0, Number(mine[item]) || 0) - (theirs[item] || 0);

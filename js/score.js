@@ -38,19 +38,20 @@
   const DATE = /^\d{4}-\d{2}-\d{2}$/;
   const isItem = (parts) => parts[2] === "x" || parts[2] === "+";
   const keepsItem = (day, today) => day > plus(today, -ITEM_DAYS);
-  // The last day that is in all: the Sunday before last week.
-  const cut = (today) => plus(monday(today), -8);
+  // The last day that is in all: the Sunday before last week. On a Monday at 0:00 one phone of a family is a
+  // few minutes ahead of the other: what it has rolled stays so, as long as today is not in it.
+  const labels = (box) => Object.keys(box || {}).filter((key) => key.startsWith("all|")).map((key) => key.split("|")[1]);
+  const edge = (today, ...boxes) => [plus(monday(today), -8)].concat(...boxes.map(labels)).filter((day) => day < today).sort().pop();
 
   // Puts the days before last week together into all. by: how two counts are added (sum) and which of two
   // is the fuller one (most): numbers on a phone, the counts of each device in a family's record.
-  // An all from a day still to come was made by a phone whose clock was ahead: it stays as it is (ahead).
+  // An all that has today in it was made by a phone whose clock was ahead: it stays beside the rest (settle).
   //
   // It must come out the same however often and on however many phones it is done. A family's phones do not
   // roll on the same day, and one can come back after weeks with days the others have never seen. So
   // everything that is known is counted out separately, an all with the days after it, and the days alone,
   // and the largest is taken, not the sum: each can miss something, none has anything twice.
-  function roll(box, today, by) {
-    const end = cut(today);
+  function roll(box, today, by, end = edge(today, box)) {
     const out = {};
     const old = {};
     // A box of before since was kept: its first day.
@@ -79,12 +80,27 @@
     return out;
   }
 
-  const NUMBERS = { sum: (list) => list.reduce((a, b) => a + b, 0), most: (list) => Math.max(...list) };
-  const rolled = (box, today) => roll(box, today, NUMBERS);
+  // A phone whose clock was more than a week ahead has put days into its all that the others still keep one by
+  // one. To show a family's record, such an all counts only for what it has beyond the others. The record
+  // itself keeps it as it is, so that every phone comes to the same. box is rolled: one all, or none, is older
+  // than its days.
+  function settle(box, by) {
+    const out = Object.assign({}, box);
+    Object.keys(box).filter((key) => key.startsWith("all|")).sort().forEach((key) => {
+      const [, until, ...rest] = key.split("|");
+      const name = rest.join("|");
+      const known = Object.keys(out).filter((other) => {
+        const parts = other.split("|");
+        const all = parts[0] === "all";
+        return parts.slice(all ? 2 : 1).join("|") === name && (all ? parts[1] < until : DATE.test(parts[0]) && parts[0] <= until);
+      });
+      if (known.length) out[key] = by.less(box[key], by.sum(known.map((other) => out[other])));
+    });
+    return out;
+  }
 
-  // A phone whose clock was ahead has put days into all that the others still keep one by one. Beside a
-  // record with a right clock its all is left out (js/sync.js), or those days would count twice.
-  const ahead = (box, today) => Object.keys(box || {}).filter((key) => key.startsWith("all|") && key.split("|")[1] > cut(today));
+  const NUMBERS = { sum: (list) => list.reduce((a, b) => a + b, 0), most: (list) => Math.max(...list) };
+  const rolled = (box, today, end) => roll(box, today, NUMBERS, end);
 
   // One more of each key today.
   function add(box, today, keys) {
@@ -169,5 +185,5 @@
   // Two phones' counts of one child, seen in a moment between their syncs, can miss an "n": never over 100.
   const percent = (row) => (row.n ? Math.min(100, Math.round((100 * row.r) / row.n)) : 0);
 
-  return { DAYS, ITEM_DAYS, ENOUGH, SUBJECTS, SUBJECT_OF, plus, monday, roll, rolled, ahead, answered, spoke, learned, report, percent };
+  return { DAYS, ITEM_DAYS, ENOUGH, SUBJECTS, SUBJECT_OF, plus, monday, edge, roll, rolled, settle, answered, spoke, learned, report, percent };
 });

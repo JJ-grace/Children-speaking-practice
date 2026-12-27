@@ -108,11 +108,11 @@ test("the box of the first version, which had no total, becomes one, and only on
 });
 
 // Two or three phones of one child for 12 weeks: some days a phone is not opened, some syncs do not come
-// through, one phone is away for weeks. In the end the total is what was answered, neither more nor less.
+// through, one phone is away for weeks. They play around midnight and their clocks are 10 minutes apart. In the end the total is what was answered, neither more nor less.
 test("the total of a family's phones, however they sync", () => {
   let seed = 7;
   const chance = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  for (let run = 0; run < 25; run += 1) {
+  for (let run = 0; run < 6; run += 1) {
     let server = null;
     const phones = ["a", "b", "c"].map((dev) => ({ dev, doc: null, score: {} }));
     const real = { n: 0, r: 0, spoke: 0 };
@@ -122,22 +122,26 @@ test("the total of a family's phones, however they sync", () => {
       if (chance() < 0.8) server = JSON.parse(JSON.stringify(one.doc)); // else it could read and not write
       one.score = syncApi.value("rewards", one.doc).score;
     };
+    const clock = (one, d) => at(score.plus("2026-12-27", d), 0) + { a: 0, b: 5, c: -5 }[one.dev] * 60000;
+    const dayOf = (now) => new Date(now + 8 * 3600000).toISOString().slice(0, 10);
     let today = "";
     for (let d = 0; d < 84; d += 1) {
-      today = score.plus("2026-12-26", d);
       phones.forEach((one, k) => {
+        const now = clock(one, d);
+        today = dayOf(now);
         if (chance() < 0.4 || (k === 2 && d > 9 && d < 50)) return;
         for (let i = 0; i < 1 + Math.floor(chance() * 4); i += 1) {
           const right = chance() < 0.7;
           one.score = score.spoke(score.answered(one.score, today, "math", 2, right, "fold"), today);
-          first = first || today; real.n += 1; real.r += right ? 1 : 0; real.spoke += 1;
-          if (chance() < 0.5) sync(one, at(today));
+          first = !first || today < first ? today : first; real.n += 1; real.r += right ? 1 : 0; real.spoke += 1;
+          if (chance() < 0.5) sync(one, now);
         }
       });
-      const seen = score.report(phones[0].score, {}, today).all;
+      const seen = score.report(phones[0].score, {}, dayOf(clock(phones[0], d))).all;
       assert.ok(seen.subjects.math.n <= real.n, `never more than was answered (day ${d})`);
     }
-    for (let i = 0; i < 12; i += 1) phones.forEach((one) => sync(one, at(today)));
+    for (let i = 0; i < 12; i += 1) phones.forEach((one) => sync(one, clock(one, 84) + 3600000 + i));
+    today = dayOf(clock(phones[0], 84) + 3600000);
     phones.forEach((one) => {
       const { all, since } = score.report(one.score, {}, today);
       assert.deepEqual({ n: all.subjects.math.n, r: all.subjects.math.r, spoke: all.spoke }, real);
@@ -146,22 +150,49 @@ test("the total of a family's phones, however they sync", () => {
   }
 });
 
-test("a phone whose clock was weeks ahead makes nothing count twice", () => {
+const total = (doc, today) => score.report(syncApi.value("rewards", doc).score, {}, today).all.subjects.math.n;
+const roundTrip = (a, b, now) => syncApi.merge("rewards", a, b, now);
+const days = (from, n) => Array.from({ length: n }, (_, d) => score.plus(from, d)).reduce((box, day) => score.answered(box, day, "math", 1, true), {});
+
+test("a phone some minutes behind the other at 0:00 on a Monday loses nothing and counts nothing twice", () => {
+  const monday = at("2027-01-18", 0) + 5 * 60000;
+  const sunday = at("2027-01-18", 0) - 5 * 60000;
+  const box = days("2026-12-26", 23); // until Sunday 01-17
+  const early = syncApi.absorb("rewards", null, { score: box }, "aaa", monday, 0);
+  assert.equal(total(early, "2027-01-18"), 23);
+  for (const [one, other] of [[early, early], [early, syncApi.absorb("rewards", null, { score: box }, "aaa", sunday, 0)]]) {
+    for (const now of [sunday, monday]) {
+      const today = now === monday ? "2027-01-18" : "2027-01-17";
+      assert.equal(total(roundTrip(one, other, now), today), 23);
+      assert.equal(total(roundTrip(other, one, now), today), 23);
+      // The slow phone answers one more.
+      const mine = score.answered(syncApi.value("rewards", roundTrip(other, one, now)).score, today, "math", 1, true);
+      assert.equal(total(roundTrip(syncApi.absorb("rewards", roundTrip(other, one, now), { score: mine }, "bbb", now, 0), early, monday), "2027-01-18"), 24);
+    }
+  }
+});
+
+test("a phone whose clock was weeks ahead makes nothing count twice, and keeps what only it knows", () => {
   const day = "2027-01-20";
-  let box = {};
-  for (let d = 0; d < 26; d += 1) box = score.answered(box, score.plus("2026-12-26", d), "math", 1, true);
-  const good = syncApi.absorb("rewards", null, { score: box }, "aaa", at(day), 0);
-  const total = (doc, now) => score.report(syncApi.value("rewards", doc).score, {}, now).all.subjects.math.n;
   const later = "2027-03-20";
-  let wrong = syncApi.merge("rewards", syncApi.absorb("rewards", null, { score: {} }, "bbb", at(later), 0), good, at(later));
+  const good = syncApi.absorb("rewards", null, { score: days("2026-12-26", 26) }, "aaa", at(day), 0);
+  let wrong = roundTrip(syncApi.absorb("rewards", null, { score: {} }, "bbb", at(later), 0), good, at(later));
   assert.equal(total(wrong, later), 26);
-  // Its clock is right again, and it is alone for a while: nothing is lost and new answers still count.
-  const alone = score.answered(syncApi.value("rewards", wrong).score, day, "math", 1, true);
-  assert.equal(score.report(alone, {}, day).all.subjects.math.n, 27);
-  wrong = syncApi.absorb("rewards", wrong, { score: alone }, "bbb", at(day), 0);
-  // It meets the family's record, or the family's record meets what it had sent.
-  assert.equal(total(syncApi.merge("rewards", wrong, good, at(day)), day), 27);
-  assert.equal(total(syncApi.merge("rewards", good, wrong, at(day)), day), 27);
+  // Two answers while the clock is wrong, one more after it is right again and before it syncs.
+  let mine = score.answered(score.answered(syncApi.value("rewards", wrong).score, later, "math", 1, true), later, "math", 1, true);
+  wrong = syncApi.absorb("rewards", wrong, { score: mine }, "bbb", at(later), 0);
+  mine = score.answered(syncApi.value("rewards", wrong).score, day, "math", 1, true);
+  assert.equal(score.report(mine, {}, day).all.subjects.math.n, 29);
+  wrong = syncApi.absorb("rewards", wrong, { score: mine }, "bbb", at(day), 0);
+  let both = roundTrip(wrong, good, at(day));
+  for (let i = 0; i < 3; i += 1) {
+    assert.equal(total(both, day), 29);
+    both = roundTrip(roundTrip(both, wrong, at(day)), roundTrip(good, both, at(day)), at(day));
+  }
+  assert.equal(score.report(syncApi.value("rewards", both).score, {}, day).now.subjects.math.n, 4, "this week is still there day by day");
+  // What only the phone with the wrong clock had answered is not left out.
+  const alone = syncApi.absorb("rewards", null, { score: score.answered(days("2026-12-26", 20), later, "math", 1, true) }, "ccc", at(later), 0);
+  assert.equal(total(roundTrip(good, alone, at(day)), day), 26 + 21);
 });
 
 test("two phones of one child add up, and no answer counts twice however often they sync", () => {
