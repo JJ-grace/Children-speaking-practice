@@ -1,13 +1,17 @@
 // Asks Gemini to draw pictures for the app (TY, 2026-12-27: 「我是要你可以指揮他」, 「畫圖」).
 //
 // It runs in GitHub Actions only (.github/workflows/gemini-art.yml, started by hand), because the key is
-// a secret there. It never touches img/: what comes back is kept with the run, someone looks at it, and
-// a picture goes into the app in a pull request of its own.
+// a secret there. It never touches img/: what comes back is put on the branch gemini-drawings, someone
+// looks at it, and a picture goes into the app in a pull request of its own.
 //
+//   DO        check (what happens unless draw is chosen): asks whether the key works and the model is
+//             there, draws nothing and costs nothing; it cannot tell whether money has been paid in
+//             draw: draws
 //   LIST      a file beside this one, without .json: the style, the pictures to copy it from, and one row
 //             per picture (name = the file in img/zhuyin, looks = what the old picture is taken for)
 //   ONLY      names from the list, with commas; empty = all of it
-//   FIX       what to change, for one picture of an earlier run, which is sent along (PREVIOUS)
+//   FIX       what to change, for one picture of an earlier run (FROM_RUN), which is sent along; DRAWINGS
+//             is where that branch is, runs/<number of the run>/<name>.png
 //
 // Every picture costs money: at most MOST in a run, one request each, and no second try once a picture
 // may have been made.
@@ -16,7 +20,7 @@ const path = require("path");
 
 const ROOT = path.join(__dirname, "..", "..");
 const MODEL = "gemini-nano-banana-3";
-const URL_ = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
+const URL_ = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}`;
 const MOST = 12;
 const PRICE = 0.0336; // US$ for one 1K picture, 2026-12-27; the words and pictures sent add about 0.002
 const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -69,7 +73,7 @@ function drawingIn(answer) {
 
 async function draw(body, key, ask, wait) {
   for (let turn = 1; ; turn += 1) {
-    const res = await ask(URL_, {
+    const res = await ask(`${URL_}:generateContent`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify(body),
@@ -84,14 +88,35 @@ async function draw(body, key, ask, wait) {
   }
 }
 
+// Is the key right, and does it reach the model? Reads the model's name card, which is free.
+async function check(key, env, ask, log) {
+  const line = { model: MODEL };
+  try {
+    const res = await ask(URL_, { headers: { "x-goog-api-key": key }, signal: AbortSignal.timeout(60000) });
+    const said = await res.json().catch(() => ({}));
+    line.ok = res.ok && said.name === `models/${MODEL}`;
+    if (!line.ok) line.why = `Gemini answered ${res.status}: ${String((said.error && said.error.message) || said.name || "").slice(0, 300)}`;
+  } catch (err) {
+    line.ok = false;
+    line.why = String((err && err.message) || err);
+  }
+  if (line.why) line.why = line.why.split(key).join("[key]");
+  fs.mkdirSync(env.OUT, { recursive: true });
+  fs.writeFileSync(path.join(env.OUT, "run.json"), `${JSON.stringify({ check: line }, null, 2)}\n`);
+  log(line.ok ? "The key works. Nothing was drawn." : line.why);
+  return line.ok;
+}
+
 async function run(env, ask = fetch, wait = (ms) => new Promise((done) => setTimeout(done, ms)), log = console.log) {
   const key = String(env.GEMINI_API_KEY || "").trim();
   if (!key) throw new Error("GEMINI_API_KEY is empty: add it in the repository's Settings > Secrets and variables > Actions");
+  if (env.DO !== "draw") return check(key, env, ask, log);
   const fix = String(env.FIX || "").trim();
   const list = readList(env.LIST);
   const rows = choose(list, env.ONLY, fix);
-  const before = fix ? path.join(env.PREVIOUS || "", `${rows[0].name}.png`) : "";
-  if (fix && !fs.existsSync(before)) throw new Error(`the earlier run has no ${rows[0].name}.png`);
+  if (fix && !/^\d+$/.test(env.FROM_RUN || "")) throw new Error("FROM_RUN: the number of the run that drew the picture");
+  const before = fix ? path.join(env.DRAWINGS, "runs", env.FROM_RUN, `${rows[0].name}.png`) : "";
+  if (fix && !fs.existsSync(before)) throw new Error(`run ${env.FROM_RUN} has no ${rows[0].name}.png`);
   fs.mkdirSync(env.OUT, { recursive: true });
 
   const report = [];
