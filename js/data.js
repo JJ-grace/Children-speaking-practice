@@ -310,50 +310,6 @@
     },
   ];
 
-  // 貼紙本 (TY, 2026-12-22): ten pictures, six stickers each. A sticker is earned for a small task
-  // and the child taps it to stick it on its place in the picture (x, y: % of the picture).
-  // A full page gives coins and opens the next one. The first 20 ids are the old 貼紙 and keep their ids.
-  const stickerPages = [
-    { id: "fruit", name: "果園", spots: [
-      ["apple", "🍎", "蘋果", 24, 31], ["grape", "🍇", "葡萄", 75, 33], ["pineapple", "🍍", "鳳梨", 15, 80],
-      ["melon", "🍉", "西瓜", 50, 84], ["banana", "🍌", "香蕉", 84, 80], ["berry", "🍓", "草莓", 50, 60]] },
-    { id: "animals", name: "池塘邊", spots: [
-      ["cat", "🐱", "小貓", 13, 64], ["fish", "🐟", "小魚", 44, 76], ["tiger", "🐯", "老虎", 86, 47],
-      ["bird", "🐦", "小鳥", 24, 19], ["frog", "🐸", "青蛙", 69, 69], ["turtle", "🐢", "烏龜", 84, 88]] },
-    { id: "sky", name: "天空", spots: [
-      ["star", "⭐", "星星", 57, 14], ["moon", "🌙", "月亮", 84, 19], ["sun", "☀️", "太陽", 16, 20],
-      ["rainbow", "🌈", "彩虹", 33, 50], ["cloud", "☁️", "雲朵", 73, 50], ["rocket", "🚀", "火箭", 52, 78]] },
-    { id: "trip", name: "出門去", spots: [
-      ["balloon", "🎈", "氣球", 14, 17], ["bike", "🚲", "腳踏車", 76, 60], ["taxi", "🚕", "計程車", 17, 86],
-      ["bus", "🚌", "公車", 83, 86], ["train", "🚂", "火車", 50, 33], ["firetruck", "🚒", "消防車", 50, 86]] },
-    { id: "garden", name: "小花園", spots: [
-      ["flower", "🌸", "花朵", 14, 70], ["leaf", "🍀", "葉子", 34, 86], ["cookie", "🍪", "餅乾", 62, 82],
-      ["music", "🎵", "音符", 82, 24], ["butterfly", "🦋", "蝴蝶", 38, 24], ["ladybug", "🐞", "瓢蟲", 86, 74]] },
-    { id: "beach", name: "海邊", spots: [
-      ["whale", "🐳", "鯨魚", 21, 44], ["sailboat", "⛵", "帆船", 78, 36], ["tropical", "🐠", "熱帶魚", 50, 56],
-      ["crab", "🦀", "螃蟹", 18, 84], ["shell", "🐚", "貝殼", 50, 88], ["octopus", "🐙", "章魚", 82, 82]] },
-    { id: "forest", name: "森林", spots: [
-      ["owl", "🦉", "貓頭鷹", 17, 30], ["squirrel", "🐿️", "松鼠", 84, 36], ["bear", "🐻", "小熊", 50, 54],
-      ["rabbit", "🐰", "兔子", 22, 82], ["fox", "🦊", "狐狸", 78, 82], ["mushroom", "🍄", "香菇", 50, 88]] },
-    { id: "farm", name: "農場", spots: [
-      ["horse", "🐴", "小馬", 16, 55], ["cow", "🐮", "乳牛", 42, 55], ["corn", "🌽", "玉米", 80, 52],
-      ["pig", "🐷", "小豬", 20, 85], ["chicken", "🐔", "小雞", 50, 86], ["sheep", "🐑", "綿羊", 80, 85]] },
-    { id: "party", name: "點心派對", spots: [
-      ["cake", "🎂", "蛋糕", 50, 50], ["cupcake", "🧁", "杯子蛋糕", 22, 60], ["donut", "🍩", "甜甜圈", 78, 60],
-      ["icecream", "🍦", "冰淇淋", 33, 86], ["lollipop", "🍭", "棒棒糖", 67, 86], ["gift", "🎁", "禮物", 12, 30]] },
-    { id: "zoo", name: "動物園", spots: [
-      ["giraffe", "🦒", "長頸鹿", 17, 40], ["elephant", "🐘", "大象", 48, 50], ["lion", "🦁", "獅子", 80, 52],
-      ["monkey", "🐵", "猴子", 84, 17], ["panda", "🐼", "熊貓", 24, 84], ["zebra", "🦓", "斑馬", 68, 84]] },
-  ].map((page) => ({
-    id: page.id,
-    name: page.name,
-    ids: page.spots.map((spot) => spot[0]),
-    spots: page.spots.map(([id, emoji, name, x, y]) => ({ id, emoji, name, x, y, page: page.id })),
-  }));
-  const stickers = stickerPages.reduce((all, page) => all.concat(page.spots), []);
-  // Old name: each page is an album.
-  const albums = stickerPages;
-
   function contentBatches() {
     if (typeof require === "function") {
       try {
@@ -584,7 +540,6 @@
   const listenStories = listenStoryList();
   const listenStoriesById = Object.fromEntries(listenStories.map((item) => [item.id, item]));
   const storiesById = Object.fromEntries(stories.map((item) => [item.id, item]));
-  const stickersById = Object.fromEntries(stickers.map((item) => [item.id, item]));
 
   return {
     disclaimer: "這是家裡的練習小幫手，不能代替語言治療師的評估或治療。",
@@ -607,10 +562,6 @@
     storiesById,
     pictureStories: pictureList,
     pictureStoriesById,
-    stickers,
-    stickersById,
-    stickerPages,
-    albums,
     lexicon: words.map((item) => item.text),
   };
 });

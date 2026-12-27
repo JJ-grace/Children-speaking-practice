@@ -92,27 +92,23 @@
       && capsule.roomOpen(rewards, capsule.spotById(item.spot).room));
   }
 
-  // Opens the day's gift: a thing for the home on one day, a sticker on the next, coins when there is
-  // nothing left to give. Save the rewards that come back at once.
-  //   opts: { day, seed (the child), sticker (rewards) => { rewards, sticker, shiny } }
-  //   did: "none" | "thing" | "sticker" | "coins". shown: the thing went up in an empty spot of room.
+  // Opens the day's gift: a thing for the home on one day, coins on the next, and coins when there is no
+  // thing left to give. Save the rewards that come back at once.
+  //   opts: { day, seed (the child) }
+  //   did: "none" | "thing" | "coins". shown: the thing went up in an empty spot of room.
   function open(rewards, opts) {
-    const { day, seed, sticker } = opts;
+    const { day, seed } = opts;
     if (card(rewards, day).gift !== "ready") return { did: "none", rewards };
     const next = Object.assign({}, rewards, { granted: Object.assign({}, marks(rewards), { [giftKey(day)]: true }) });
     const list = things(next);
-    const giveThing = () => {
+    if (list.length && dayNumber(day) % 2 === 0) {
       const item = list[Math.floor(roll(`${seed}|${day}`) * list.length)];
       const spot = capsule.spotById(item.spot);
       next.furniture = (next.furniture || []).concat(item.id);
       const shown = !capsule.roomSetup(next)[item.spot];
       if (shown) next.placed = Object.assign({}, next.placed || {}, { [item.spot]: item.id });
       return { did: "thing", rewards: next, item, shown, room: spot.room };
-    };
-    if (list.length && dayNumber(day) % 2 === 0) return giveThing();
-    const got = sticker(next);
-    if (got.sticker) return { did: "sticker", rewards: got.rewards, sticker: got.sticker, shiny: got.shiny };
-    if (list.length) return giveThing();
+    }
     return { did: "coins", rewards: capsule.credit(next, COINS).rewards, coins: COINS };
   }
 

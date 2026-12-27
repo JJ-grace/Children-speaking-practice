@@ -8,15 +8,10 @@
   const SPIN_COST = 20;
   const REFUND = 8;
 
-  // The clothes (kind "wear") are in js/wear.js.
-  const items = wear.items.filter((item) => item.from === "capsule").map((item) => Object.assign({ kind: "wear" }, item)).concat([
-    { id: "st-bao", kind: "sticker", name: "水餃貼紙", emoji: "🥟", tier: "common", weight: 8 },
-    { id: "st-bike", kind: "sticker", name: "腳踏車貼紙", emoji: "🚲", tier: "common", weight: 8 },
-    { id: "st-mango", kind: "sticker", name: "芒果貼紙", emoji: "🥭", tier: "common", weight: 8 },
-    { id: "st-moon", kind: "sticker", name: "月亮貼紙", emoji: "🌕", tier: "rare", weight: 4 },
-    { id: "st-tiger", kind: "sticker", name: "石虎貼紙", emoji: "🐆", tier: "rare", weight: 4 },
-    { id: "st-capsule", kind: "sticker", name: "扭蛋貼紙", emoji: "🥚", tier: "special", weight: 1 },
-  ]);
+  // Only clothes (js/wear.js) since 2026-12-28. Every id is remembered on the phones that have it: do not use
+  // the ids of before again. The six stickers (st-bao, st-bike, st-mango, st-moon, st-tiger, st-capsule) stay
+  // in the saved lists for nothing; the old hats and wall colours are in OLD of js/wear.js.
+  const items = wear.items.filter((item) => item.from === "capsule").map((item) => Object.assign({ kind: "wear" }, item));
 
   // Places to decorate. 房間 is there from the start; each other place opens once for its price.
   // Each place has its own spots and pieces, so it looks different at once. One pet lives in each

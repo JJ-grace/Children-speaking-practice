@@ -86,10 +86,8 @@
     return items.filter((item) => item.from === "treasure" && !have.has(item.id));
   }
 
-  const lines = { dress: "這裡有帽子和衣服。按一下，就穿上去。" };
-
   // The pet's clothes say their name when they go on. 「你拿到…了！」 of the 扭蛋機 comes with js/capsule.js.
-  function allLines() { return Object.values(lines).concat(items.map((item) => item.name)); }
+  function allLines() { return items.map((item) => item.name); }
 
-  return { SLOTS, items, lines, OLD, byId, owned, on, tap, treasures, allLines };
+  return { SLOTS, items, OLD, byId, owned, on, tap, treasures, allLines };
 });

@@ -9,7 +9,6 @@ const dayAt = (n) => new Date(DAY0 + n * 86400000).toISOString().slice(0, 10);
 const TODAY = dayAt(0);
 const base = () => ({ coins: 0, furniture: [], placed: {}, rooms: [], granted: {} });
 const markAll = (rewards, day, units) => units.reduce((r, unit) => stamps.mark(r, day, unit), rewards);
-const sticker = (rewards) => ({ rewards: Object.assign({}, rewards, { got: true }), sticker: { id: "s", name: "s" }, shiny: false });
 
 test("three different units a day, 說話練習 always one", () => {
   for (let n = 0; n < 60; n += 1) {
@@ -56,21 +55,21 @@ test("the gift is ready with the third stamp, opens once, and a new day begins e
   const three = stamps.wanted(rewards, TODAY);
   rewards = markAll(rewards, TODAY, three.slice(0, 2));
   assert.equal(stamps.card(rewards, TODAY).gift, "");
-  assert.equal(stamps.open(rewards, { day: TODAY, seed: "k", sticker }).did, "none");
+  assert.equal(stamps.open(rewards, { day: TODAY, seed: "k" }).did, "none");
   rewards = stamps.mark(rewards, TODAY, three[2]);
   assert.equal(stamps.card(rewards, TODAY).gift, "ready");
-  const got = stamps.open(rewards, { day: TODAY, seed: "k", sticker });
+  const got = stamps.open(rewards, { day: TODAY, seed: "k" });
   assert.notEqual(got.did, "none");
   assert.equal(stamps.card(got.rewards, TODAY).gift, "open");
-  assert.equal(stamps.open(got.rewards, { day: TODAY, seed: "k", sticker }).did, "none");
+  assert.equal(stamps.open(got.rewards, { day: TODAY, seed: "k" }).did, "none");
   assert.deepEqual(stamps.card(got.rewards, dayAt(1)).units.map((row) => row.on), [false, false, false]);
 });
 
-test("the gift: a small thing in an open place, or a sticker, or coins when all is owned", () => {
+test("the gift: a small thing in an open place, coins the next day, and coins when all is owned", () => {
   const full = (n, more) => markAll(Object.assign(base(), more), dayAt(n), stamps.UNITS);
   const seen = new Set();
   for (let n = 0; n < 2; n += 1) {
-    const got = stamps.open(full(n), { day: dayAt(n), seed: "k", sticker });
+    const got = stamps.open(full(n), { day: dayAt(n), seed: "k" });
     seen.add(got.did);
     if (got.did === "thing") {
       assert.ok(got.item.price <= stamps.PRICE);
@@ -79,16 +78,17 @@ test("the gift: a small thing in an open place, or a sticker, or coins when all 
       assert.equal(got.rewards.placed[got.item.spot], got.item.id);
       assert.deepEqual(got.rewards.furniture, [got.item.id]);
       // Two phones that open it before they meet get the same one.
-      assert.equal(stamps.open(full(n), { day: dayAt(n), seed: "k", sticker }).item.id, got.item.id);
+      assert.equal(stamps.open(full(n), { day: dayAt(n), seed: "k" }).item.id, got.item.id);
     }
   }
-  assert.deepEqual([...seen].sort(), ["sticker", "thing"]);
+  assert.deepEqual([...seen].sort(), ["coins", "thing"]);
   const owned = stamps.things(base()).map((item) => item.id);
-  const none = () => ({ rewards: null, sticker: null });
-  const last = (rewards) => stamps.open(rewards, { day: TODAY, seed: "k", sticker: (r) => ({ rewards: r, sticker: none().sticker }) });
-  const got = last(full(0, { furniture: owned }));
-  assert.equal(got.did, "coins");
-  assert.equal(got.rewards.coins, stamps.COINS);
+  // Never empty: with nothing left to give, both kinds of day give coins.
+  for (let n = 0; n < 2; n += 1) {
+    const got = stamps.open(full(n, { furniture: owned }), { day: dayAt(n), seed: "k" });
+    assert.equal(got.did, "coins");
+    assert.equal(got.rewards.coins, stamps.COINS);
+  }
 });
 
 test("換一個玩 comes after three rounds in a row, with units not played today", () => {
