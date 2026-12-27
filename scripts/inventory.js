@@ -41,7 +41,6 @@ Object.values(patterns.cues).forEach((cue) => add(cue.child));
   "今天的練習做完了，想再玩就按說話練習！",
   "你又練完一輪了，好認真喔！",
   "扭蛋轉一轉。",
-  "這個你已經有了，換成金幣給你！",
   "金幣還不夠，再練習一下就夠囉。",
   "來我家玩！",
   "買到了，好開心。",
@@ -118,6 +117,7 @@ eggs.allLines().forEach((text) => add(text));
 require("../js/gifts.js").allLines().forEach((text) => add(text));
 require("../js/day-stamps.js").allLines().forEach((text) => add(text));
 capsule.items.forEach((item) => add(`你拿到${item.name}了！`));
+require("../js/toys.js").items.forEach((item) => add(item.name));
 require("../js/wear.js").allLines().forEach((text) => add(text));
 pets.foods.forEach((food) => add(food.text));
 data.gameWords.forEach((word) => add(word.text));

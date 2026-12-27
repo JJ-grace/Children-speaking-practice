@@ -198,9 +198,16 @@ async function gacha() {
   check(!p.$(".tile.asleep") && !p.$(".tile-moon"), "扭蛋 is not asleep");
   p.tap('[data-act="gacha"]');
   check(p.where() === "gacha", "it opens");
-  for (let i = 0; i < 6; i += 1) { p.tap('[data-act="spin"]'); await sleep(1000); }
+  p.tap('[data-act="spin"]');
+  for (let i = 0; i < 6; i += 1) {
+    await p.until(() => p.$(".cm-front") && p.$('.cap-stage[data-phase="shut"]'), 6000);
+    p.tap(".cm-front");
+    await sleep(500);
+    p.tap(".cm-front");
+    if (i < 5) p.tap('[data-act="spin-again"]');
+  }
   const now = JSON.parse(p.w.localStorage.getItem(`bobo.rewards.v1.${kid}`));
-  check(now.coins <= 150 - 6 * 20 + 6 * 8 && now.coins >= 30 && now.capsules.length >= 1, `six turns in a day, 20 coins each (${now.coins} coins, ${now.capsules.length} capsules)`);
+  check(now.coins === 150 - 6 * 20 && now.capsules.length === 6, `six turns in a day, 20 coins each (${now.coins} coins, ${now.capsules.length} capsules)`);
   p.close();
 }
 

@@ -19,17 +19,11 @@ test("no screen and no spoken line of the app gives a sticker", () => {
   assert.ok(!/sticker/.test(read("index.html")));
 });
 
-test("扭蛋 holds clothes only, and a phone that has old stickers can still open one", () => {
-  assert.equal(cap.items.length, 10);
-  assert.ok(cap.items.every((item) => item.kind === "wear"));
-  const owned = ["st-bao", "st-tiger"];
-  const got = cap.openCapsule(owned, () => 0);
-  assert.equal(got.duplicate, false);
-  assert.deepEqual(got.owned, owned.concat(got.item.id));
-  // Everything owned: never nothing, some coins come back.
-  const all = cap.openCapsule(cap.items.map((item) => item.id), Math.random);
-  assert.equal(all.duplicate, true);
-  assert.equal(all.refund, cap.REFUND);
+test("扭蛋 holds clothes and toys, no stickers, and a phone that has old stickers can still open one", () => {
+  assert.ok(cap.items.every((item) => ["wear", "toy"].includes(item.kind)));
+  const got = cap.turn({ coins: 20, capsules: ["st-bao", "st-tiger"] }, () => 0);
+  assert.equal(got.did, "got");
+  assert.deepEqual(got.rewards.capsules, ["st-bao", "st-tiger", got.item.id]);
 });
 
 test("saved stickers are kept as they were", () => {

@@ -47,17 +47,20 @@ async function open(rewards) {
   p.click('.dress-thing.shut[data-id="capsule"]');
   check(p.screen() === "gacha" && p.get("rewards").coins === 60, "a thing of the 扭蛋機 opens the machine and costs nothing");
 
-  // The machine: the first thing in it, then the same again.
+  // The machine: the first thing in it goes on the pet with the green button (tests/capsule-walk.cjs has the rest).
   p.w.Math.random = () => 0;
   p.spoken.length = 0;
   p.click('[data-act="spin"]');
-  check(await until(() => p.q(".capsule .wear-thumb")) && p.get("rewards").capsules.includes("w-fire") && p.get("rewards").coins === 40, "20 coins, the fire hat, drawn");
-  check(await until(() => p.spoken.includes("你拿到消防帽了！")), "and said");
-  await sleep(30);
-  p.click('[data-act="spin"]');
-  check(await until(() => p.get("rewards").coins === 28), "the same again gives 8 back");
-  p.click('[data-act="collection"]');
-  check(p.q('.dress-thing[data-act="wear"][data-id="w-fire"]'), "收藏 opens on the clothes, with the hat in it");
+  check(p.get("rewards").capsules.includes("w-fire") && p.get("rewards").coins === 40, "20 coins, the fire hat");
+  check(await until(() => p.q('.cap-stage[data-phase="shut"]'), 8000) && p.q(".cm-shape .wear-thumb"), "its shadow is in the capsule");
+  p.click(".cm-front");
+  await sleep(450);
+  p.click(".cm-front");
+  check(await until(() => p.q('.cm-show [data-pet="rabbit"] .wear-front')), "the pet wears it at once");
+  check(await until(() => p.spoken.includes("你拿到消防帽了！")), "and it is said");
+  p.click('[data-act="capsule-use"]');
+  check(p.on() === "w-fire,w-cape", `the green button: 收藏 opens on the clothes, with the hat on (${p.on()})`);
+  p.wear("w-crown");
 
   // Opened again: everything as it was left.
   const again = p.keep();

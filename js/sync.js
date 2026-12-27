@@ -39,7 +39,8 @@
     grow: ["score"],
     // 每一格各自以最後改的為準（每隻寶寶的愛心）：兩台各餵一隻，兩隻的愛心都留著。
     // wear: 每隻寵物每個位置穿什麼（"me.head"），兩台換不同的地方都留著。
-    rmap: ["babyFull", "wear"],
+    // toyAt: 每個地方放出來的是哪個玩具。
+    rmap: ["babyFull", "wear", "toyAt"],
     // 每一格各自取比較大的（每隻寵物的禮物打開了幾個、送過多少金幣）。
     mmap: ["giftOpen", "giftCoins"],
     max: ["levelCelebrated"],

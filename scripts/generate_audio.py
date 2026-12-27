@@ -109,6 +109,7 @@ READ_AS = {
     "乳酪": "乳洛",
     "歌仔戲": "歌紫戲",  # voice said ㄗㄞˇ; ㄍㄜ ㄗˇ ㄒㄧˋ
     "彈珠": "蛋珠",  # voice said ㄊㄢˊ; ㄉㄢˋ ㄓㄨ
+    "彈跳床": "談跳床",  # voice said ㄉㄢˋ (compared with 談 and 蛋 in the same line); ㄊㄢˊ ㄊㄧㄠˋ ㄔㄨㄤˊ
     "音樂盒": "音月盒",  # voice said ㄌㄜˋ; ㄧㄣ ㄩㄝˋ ㄏㄜˊ
     "耳塞": "耳腮",  # voice said ㄙㄞˋ; ㄦˇ ㄙㄞ
     "水獺": "水榻",  # voice said ㄊㄚˇ; ㄕㄨㄟˇ ㄊㄚˋ

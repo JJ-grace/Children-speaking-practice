@@ -101,6 +101,9 @@
   const reportApi = window.BOBO.report;
   const scoreApi = window.BOBO.score;
   const capsuleApi = window.BOBO.capsule;
+  const toysApi = window.BOBO.toys;
+  const toyPlay = window.BOBO.toyPlay;
+  const capsuleMachine = window.BOBO.capsuleMachine;
   const eggsApi = window.BOBO.eggs;
   const giftsApi = window.BOBO.gifts;
   const stampApi = window.BOBO.dayStamps;
@@ -589,6 +592,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       speech.waitFor(chimesApi.voiceAfter(kind));
       return;
     }
+    if (chimesApi.PLAYS[kind]) { chimesApi.play(audioCtx, kind); return; }
     const notes = {
       got: [523.25, 659.25, 783.99],
       try: [392, 523.25],
@@ -819,6 +823,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       app.innerHTML = `${bare ? "" : topbar()}${banner()}${view()}${S.gate ? renderGate() : ""}`;
       slideBack(app, slid);
       hsMount();
+      capMount();
+      toyMount();
     } catch (err) {
       app.textContent = "畫面沒有順利打開。請重新整理一次。";
       console.error(err);
@@ -1059,17 +1065,23 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
 
   // The whole screen is the place: the friend who lives there, everything the child put up, and three round
   // buttons on top (home, 全部的家, feed). A tap on the friend makes it hop and say its name.
+  // With a toy of the 扭蛋機 out, the friend plays on it in the middle and a tap starts it again; the capsule
+  // button on top brings the next toy, or puts it away (js/toys.js).
   function renderPlace() {
     const place = here();
     const who = eaterAt(place);
+    const toy = toysApi.out(S.rewards, place);
+    const next = toysApi.next(S.rewards, place);
     return `
-      <div data-screen="place" class="place-screen">
+      <div data-screen="place" class="place-screen${toy ? " playing" : ""}">
         <div class="place-room ${roomClass(place)}"><div class="place-world">
           ${roomInner(place, "tall")}
           ${placesApi.motion(place)}
-          <button type="button" class="place-friend" data-act="${who.egg ? "baby-tap" : "pet-tap"}" data-id="${esc(who.egg)}" aria-label="${esc(who.name)}">${standing(who)}</button>
+          ${toy ? `<button type="button" class="toy-play" data-act="toy-again" aria-label="${esc(who.name)}在玩${esc(toy.name)}，再玩一次"></button>` : `
+          <button type="button" class="place-friend" data-act="${who.egg ? "baby-tap" : "pet-tap"}" data-id="${esc(who.egg)}" aria-label="${esc(who.name)}">${standing(who)}</button>`}
         </div></div>
         <button type="button" class="place-btn go-home" data-act="home" aria-label="回首頁">${icons.svg("home")}</button>
+        ${toy || next ? `<button type="button" class="place-btn go-toy" data-act="toy-next" aria-label="${next ? `拿出${esc(next.name)}` : `收起${esc(toy.name)}`}"><img src="img/capsule/cap-pink.webp" alt="" draggable="false">${next ? toyPlay.thumb(next.art) : ""}</button>` : ""}
         <button type="button" class="place-btn go-map home-map" data-act="room-map" aria-label="全部的家">${mapIcons()}</button>
         <button type="button" class="place-btn go-feed" data-act="nest" aria-label="餵${esc(who.name)}">${icons.svg("apple")}${giftsApi.pending(S.rewards, who.egg) ? `<span class="feed-gift">${icons.svg("gift")}</span>` : ""}</button>
       </div>
@@ -1077,8 +1089,17 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     `;
   }
 
+  // The machine's pictures, once and after the home page has settled.
+  let capWarm = false;
+  function warmCapsule() {
+    if (capWarm) return;
+    capWarm = true;
+    setTimeout(() => capsuleMachine.pictures().forEach((src) => { new Image().src = src; }), 3000);
+  }
+
   function renderHome() {
     speech.warm(petsApi.homeNames);
+    warmCapsule();
     const action = homeAction();
     const done = S.plan.tasks.filter((task) => task.done).length;
     const fruit = fruitCount();
@@ -6353,8 +6374,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     }
     if (act === "feed") { feedFriend(el.dataset.id); return; }
     if (act === "gacha") {
-      S.route = "gacha";
-      render();
+      openGacha();
       speech.speak(petsApi.lines.spin);
       return;
     }
@@ -6429,6 +6449,13 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       return;
     }
     if (act === "spin") { spinCapsule(); return; }
+    if (act === "spin-again") { spinAgain(); return; }
+    if (act === "capsule-tap") { tapCapsule(); return; }
+    if (act === "capsule-use") { useCapsule(); return; }
+    if (act === "toy-pick") { pickToy(el.dataset.id); return; }
+    if (act === "toy-from") { toyFrom(el); return; }
+    if (act === "toy-next") { nextToy(); return; }
+    if (act === "toy-again") { toyAgain(); return; }
     if (act === "wear") { wearThing(el.dataset.id); return; }
     if (act === "wear-from") { wearFrom(el); return; }
     if (act === "dress-pet") { dressNext(Number(el.dataset.id) || 1); return; }
@@ -7022,6 +7049,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
 
   function loadActiveChild() {
     S.seat = S.lastSeat = S.freshEgg = null;
+    S.capsule = null;
     S.rewards = store.loadRewards();
     S.meta = store.loadMeta();
     S.plan = daily.loadToday(data, store, null, focusOptions());
@@ -7843,26 +7871,139 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     }, 900);
   }
 
+  // ---- 扭蛋 (TY, 2026-12-28: 「重新設計扭蛋的圖片 動畫 和 出來的東西」, then 「好，照圖做」). The page is drawn and moved
+  // by js/capsule-machine.js; here is what a tap does. Never locked, and as often a day as the coins allow
+  // (TY, 2026-12-24: 「扭蛋機不用鎖起來」, 2026-12-26: 「扭蛋次數不限」). The number a parent picked before stays
+  // in meta.gameLimit and is not used.
+  // S.capsule: { phase, prize } while a capsule is on its way or open. S.capSaid: what was said on this visit.
+  let capShow = null;
+
   function renderGacha() {
-    const phase = S.capsule && S.capsule.phase;
-    const item = S.capsule && S.capsule.item;
-    // Never locked, and as often a day as the coins allow (TY, 2026-12-24: 「扭蛋機不用鎖起來」, 2026-12-26:
-    // 「扭蛋次數不限」). The number a parent picked before stays in meta.gameLimit and is not used.
-    const line = phase === "open" && item
-      ? (S.capsule.duplicate ? petsApi.lines.dup : `你拿到${item.name}了！`)
-      : `轉一次，${capsuleApi.SPIN_COST} 枚金幣`;
     return `
       <div data-screen="gacha" class="view">
-        <h1>扭蛋機</h1>
-        <button type="button" class="machine ${phase || "idle"}" data-act="spin" aria-label="轉一次扭蛋">
-          ${icons.svg("gacha")}
-          ${phase ? `<span class="capsule" aria-hidden="true">${phase === "open" && item ? prizeArt(item) : icons.svg("capsule")}</span>` : ""}
-        </button>
-        <p class="lead">${esc(line)}</p>
-        <p class="whisper">一定會開出一個收藏。現在有 ${S.rewards.coins || 0} 枚金幣。</p>
-        <button type="button" class="btn btn-ghost" data-act="collection">看收藏冊</button>
+        <h1 class="sr-only">扭蛋機</h1>
+        <div class="cap-stage"></div>
       </div>
     `;
+  }
+
+  // Every pet of the child with what it wears; the child's first pet comes first.
+  function playFriends() {
+    return dressPets().map((pet) => ({ egg: pet.egg, id: pet.id, name: pet.name, wear: wearApi.on(S.rewards, pet.egg) }));
+  }
+
+  function capMount() {
+    if (capShow) { capShow.stop(); capShow = null; }
+    const stage = document.querySelector('[data-screen="gacha"] .cap-stage');
+    if (!stage) return;
+    const pets = playFriends();
+    const now = S.capsule || {};
+    capShow = capsuleMachine.mount(stage, {
+      phase: now.phase || "",
+      prize: now.prize,
+      count: capsuleApi.pool(S.rewards).length,
+      coins: S.rewards.coins || 0,
+      cost: capsuleApi.SPIN_COST,
+      friends: pets,
+      pets,
+      still: hsStill(),
+    }, { landed: capLanded, sound: capSound });
+  }
+
+  function capSay(key) {
+    S.capSaid = S.capSaid || {};
+    if (S.capSaid[key]) return;
+    S.capSaid[key] = true;
+    speech.speak(petsApi.lines[key]);
+  }
+
+  function capSound(name) {
+    chime({ turn: "crank", pop: "pop", lit1: "lit1", lit2: "lit2", lit3: "lit3" }[name] || "try");
+  }
+
+  function openGacha() {
+    // One that is not open yet waits in front of the machine, also when the child went home in between.
+    if (S.capsule && S.capsule.phase === "open") S.capsule = null;
+    S.capSaid = {};
+    S.route = "gacha";
+    render();
+  }
+
+  function spinCapsule() {
+    if (!capShow || capShow.phase()) return;
+    const got = capsuleApi.turn(S.rewards, Math.random);
+    if (got.did === "short") {
+      capShow.no();
+      speech.speak(petsApi.lines.needCoins);
+      return;
+    }
+    let prize = { item: got.item };
+    if (got.did === "empty") {
+      const pets = playFriends();
+      prize = { pet: pets[Math.floor(Math.random() * pets.length)] };
+      capSay(capsuleApi.waiting(S.rewards).length ? "capMore" : "capDone");
+    } else {
+      // A new toy stands out in its place at once, also where the child had put the other one away.
+      S.rewards = got.item.kind === "toy" ? toysApi.putOut(got.rewards, got.item.room, got.item) : got.rewards;
+      store.saveRewards(S.rewards);
+      const chip = document.querySelector(".coin-chip");
+      if (chip) {
+        chip.setAttribute("aria-label", `金幣 ${S.rewards.coins}`);
+        chip.querySelector("strong").textContent = S.rewards.coins;
+      }
+    }
+    S.capsule = { phase: "turn", prize };
+    capShow.turn(prize, { coins: S.rewards.coins || 0, count: capsuleApi.pool(S.rewards).length });
+  }
+
+  // Straight from what came out to the next turn. With too few coins the thing stays where it is.
+  function spinAgain() {
+    if (capsuleApi.turn(S.rewards, Math.random).did === "short") {
+      nudge(document.querySelector(".cm-more"), "no", 500);
+      speech.speak(petsApi.lines.needCoins);
+      return;
+    }
+    S.capsule = null;
+    render();
+    spinCapsule();
+  }
+
+  function capLanded() {
+    if (!S.capsule || S.capsule.phase !== "turn") return;
+    S.capsule.phase = "shut";
+    if (S.capsule.prize.item) capSay("capGuess");
+  }
+
+  // The first tap lets light out, the second opens it.
+  function tapCapsule() {
+    if (!capShow || !S.capsule) return;
+    const before = S.capsule.phase;
+    S.capsule.phase = capShow.tap();
+    if (S.capsule.phase !== "open" || before === "open") return;
+    const { item, pet } = S.capsule.prize;
+    chime(item && item.stars === 3 ? "rare" : item && item.stars === 2 ? "hatch" : "got");
+    speech.speak(item ? `你拿到${item.name}了！` : pet.name);
+  }
+
+  // The green button: the toy is played with in its place, the clothes go on the child's first pet.
+  function useCapsule() {
+    const item = S.capsule && S.capsule.prize.item;
+    if (!item) return;
+    S.capsule = null;
+    if (item.kind === "toy") {
+      enterPlace(item.room);
+      speech.speak(item.name);
+      return;
+    }
+    S.dressPet = "";
+    S.route = "collection";
+    S.collTab = "dress";
+    if (wearApi.on(S.rewards, "")[item.slot] !== item.id) {
+      S.rewards = wearApi.tap(S.rewards, "", item.id).rewards;
+      store.saveRewards(S.rewards);
+    }
+    render();
+    speech.speak(item.name);
   }
 
   // 寵物圖鑑: every friend an egg can give. The ones this child has are in colour with their name;
@@ -7888,9 +8029,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
 
   // 收藏 (TY, 2026-12-22: 區塊分區設計不太直覺): two big tabs on top that a child tells apart without
   // reading, each with its own picture and colour: the friend's face (寵物圖鑑) and a hat (打扮).
-  // The open tab is bigger and the panel under it takes its colour. There was a third tab, a
-  // sticker book, until TY took it out (2026-12-28: 「貼紙拿掉」).
-  const COLL_TABS = ["pets", "dress"];
+  // The open tab is bigger and the panel under it takes its colour. The third tab, 玩具, has the toys of
+  // the 扭蛋機. (It was a sticker book until TY took that out, 2026-12-28: 「貼紙拿掉」.)
+  const COLL_TABS = ["pets", "dress", "toys"];
 
   function collTab() {
     return COLL_TABS.includes(S.collTab) ? S.collTab : "pets";
@@ -7904,13 +8045,14 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         ${art}<b>${label}</b>
       </button>
     `;
-    const body = tab === "dress" ? collDress() : petAlbum();
+    const body = tab === "dress" ? collDress() : tab === "toys" ? collToys() : petAlbum();
     return `
       <div data-screen="collection" class="view coll-view coll-view-${tab}">
         <h1 class="sr-only">收藏</h1>
         <div class="coll-tabs" role="tablist">
           ${tabBtn("pets", `<img class="coll-face" src="${mascot.petSrc(pet.id, "happy")}" alt="" draggable="false">`, "寵物")}
           ${tabBtn("dress", icons.svg("hat"), "打扮")}
+          ${tabBtn("toys", `<img class="coll-toy" src="img/toys/bubble.webp" alt="" draggable="false">`, "玩具")}
         </div>
         <div class="coll-panel coll-panel-${tab}" role="tabpanel">${body}</div>
       </div>
@@ -7945,6 +8087,95 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       </div>
       <div class="dress-rows">${wearApi.items.map(cell).join("")}</div>
     `;
+  }
+
+  // 玩具: the toy that is out with a pet playing on it, and all toys under it. A tap on a toy brings it out. One
+  // that the child does not have is a grey shape: from the 扭蛋機, or, while its place is shut, with that place.
+  function toyOut() {
+    const have = toysApi.owned(S.rewards);
+    return have.find((item) => item.id === S.toyOn) || have[0] || null;
+  }
+
+  function collToys() {
+    const pet = dressPet();
+    const out = toyOut();
+    const have = new Set(toysApi.owned(S.rewards).map((item) => item.id));
+    const many = dressPets().length > 1;
+    const arrow = (step, side, sign) => (many ? `<button type="button" class="room-arrow ${side}" data-act="dress-pet" data-id="${step}" aria-label="換一隻寵物"><i aria-hidden="true">${sign}</i></button>` : "");
+    const cell = (item) => {
+      if (have.has(item.id)) return `
+        <button type="button" class="toy-cell${out === item ? " on" : ""}" data-act="toy-pick" data-id="${item.id}" aria-pressed="${out === item}" aria-label="${esc(item.name)}">${toyPlay.thumb(item.art)}</button>`;
+      const open = capsuleApi.roomOpen(S.rewards, item.room);
+      return `
+        <button type="button" class="toy-cell shut" data-act="toy-from" data-id="${item.id}" aria-label="還沒有，${open ? "在扭蛋機裡" : `先打開${esc(capsuleApi.roomById(item.room).name)}`}">${toyPlay.thumb(item.art)}<i class="toy-from" aria-hidden="true">${open ? icons.svg("gacha") : placeIcon(item.room)}</i></button>`;
+    };
+    return `
+      <div class="toy-stage">
+        ${out ? `<button type="button" class="toy-play" data-act="toy-again" aria-label="再玩一次${esc(out.name)}"></button>` : `
+        <div class="toy-none" aria-hidden="true"><img class="toy-plate" src="img/toys/base.webp" alt=""><img class="toy-pet" src="${mascot.petSrc(pet.id, "happy")}" alt=""></div>`}
+        ${arrow(-1, "prev", "‹")}${arrow(1, "next", "›")}
+      </div>
+      <div class="toy-rows">${toysApi.items.map(cell).join("")}</div>
+    `;
+  }
+
+  let toyShow = null;
+
+  function toyMount() {
+    if (toyShow) { toyShow.stop(); toyShow = null; }
+    const el = document.querySelector(".toy-stage .toy-play, .place-screen .toy-play");
+    if (!el) return;
+    const place = S.route === "place";
+    const out = place ? toysApi.out(S.rewards, here()) : toyOut();
+    if (!out) return;
+    const stage = el.parentElement;
+    const wide = stage.clientWidth || 340;
+    const size = place ? wide * 0.74 : Math.min((stage.clientHeight || 300) * 0.97, wide * 0.86);
+    el.style.width = el.style.height = `${size}px`;
+    // The pet that lives here, or in 收藏 the one the arrows picked, plays first; the next one is the other pet of
+    // the 魔術帽.
+    const pets = playFriends();
+    const first = place ? eaterAt(here()).egg : dressPet().egg;
+    const at = Math.max(0, pets.findIndex((pet) => pet.egg === first));
+    toyShow = toyPlay.mount(el, out.art, pets.slice(at).concat(pets.slice(0, at)), { size, still: hsStill() });
+  }
+
+  function pickToy(id) {
+    const item = toysApi.byId(id);
+    if (!item) return;
+    S.toyOn = id;
+    document.querySelectorAll(".toy-cell[data-act='toy-pick']").forEach((el) => {
+      el.classList.toggle("on", el.dataset.id === id);
+      el.setAttribute("aria-pressed", String(el.dataset.id === id));
+    });
+    toyMount();
+    chime("got");
+    speech.speak(item.name);
+  }
+
+  function toyFrom(el) {
+    const item = toysApi.byId(el.dataset.id);
+    if (!item) return;
+    if (capsuleApi.roomOpen(S.rewards, item.room)) { openGacha(); return; }
+    nudge(el, "told", 600);
+    speech.speak(petsApi.roomLine(item.room, "shut"));
+  }
+
+  // The capsule button of a place: the next toy of this place comes out, or the last one goes away.
+  function nextToy() {
+    const place = here();
+    const next = toysApi.next(S.rewards, place);
+    if (!next && !toysApi.out(S.rewards, place)) return;
+    S.rewards = toysApi.putOut(S.rewards, place, next);
+    store.saveRewards(S.rewards);
+    render();
+    chime("pop");
+    if (next) speech.speak(next.name);
+  }
+
+  function toyAgain() {
+    const show = capShow || toyShow;
+    if (show) show.again();
   }
 
   // Only the pet and the marks change; the page is not drawn again, so quick taps all count.
@@ -7982,13 +8213,14 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // A thing the child does not have: the 扭蛋機 opens (nothing is paid there without a tap on it); the
   // treasure box comes after 說話練習, so its small picture only shakes.
   function wearFrom(el) {
-    if (el.dataset.id === "capsule") { S.capsule = null; S.route = "gacha"; render(); return; }
+    if (el.dataset.id === "capsule") { openGacha(); return; }
     nudge(el, "told", 600);
     chime("try");
   }
 
   function collLine(tab) {
     if (tab === "dress") return petsApi.lines.collDress;
+    if (tab === "toys") return petsApi.lines.collToys;
     return eggsApi.hatchOpen(S.rewards) ? eggsApi.lines.album : petsApi.lines.collPets;
   }
 
@@ -7997,36 +8229,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (COLL_TABS.includes(tab)) S.collTab = tab;
     render();
     speech.speak(collLine(collTab()));
-  }
-
-  function spinCapsule() {
-    if (S.capsule && S.capsule.phase === "spin") return;
-    const paid = capsuleApi.spend(S.rewards, capsuleApi.SPIN_COST);
-    if (!paid.ok) {
-      speech.speak(petsApi.lines.needCoins);
-      return;
-    }
-    S.rewards = paid.rewards;
-    // A thing the child has for an old one (js/wear.js) counts as had.
-    const had = new Set((S.rewards.capsules || []).concat(...wearApi.owned(S.rewards)));
-    const result = capsuleApi.openCapsule(Array.from(had), Math.random);
-    S.rewards.capsules = result.owned;
-    if (result.refund) {
-      const back = capsuleApi.credit(S.rewards, result.refund);
-      S.rewards = back.rewards;
-    }
-    store.saveRewards(S.rewards);
-    S.capsule = { phase: "spin", item: result.item, duplicate: result.duplicate };
-    S.collTab = "dress";
-    render();
-    speech.speak(petsApi.lines.spin);
-    setTimeout(() => {
-      if (!S.capsule || S.capsule.item !== result.item) return;
-      S.capsule.phase = "open";
-      render();
-      speech.speak(result.duplicate ? petsApi.lines.dup : `你拿到${result.item.name}了！`);
-      chime("got");
-    }, 900);
   }
 
   // ---- 餵寵物 (TY, 2026-12-24: 「餵食的地方操作有點卡卡 要往下拉」, picked 做法 1 野餐墊): the friend
