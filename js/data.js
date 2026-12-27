@@ -290,7 +290,6 @@
       id: "fruit",
       title: "波波的水果園",
       emoji: "🍍",
-      unlockXp: 30,
       pages: [
         { emoji: "🍍", text: "波波走進水果園。" },
         { emoji: "🍓", text: "紅紅的草莓，甜甜的。" },
@@ -302,7 +301,6 @@
       id: "kite",
       title: "風箏飛起來",
       emoji: "🪁",
-      unlockXp: 90,
       pages: [
         { emoji: "🌬️", text: "公園裡有風。" },
         { emoji: "🪁", text: "波波的風箏飛高高。" },
@@ -361,14 +359,6 @@
     { id: "hat", name: "小帽子", emoji: "🎩" },
     { id: "bow", name: "蝴蝶結", emoji: "🎀" },
     { id: "cape", name: "星星披風", emoji: "✨" },
-  ];
-
-  const levels = [
-    { level: 1, xp: 0, name: "小不點" },
-    { level: 2, xp: 15, name: "會打招呼", storyId: "apple" },
-    { level: 3, xp: 60, name: "愛說話", storyId: "rain" },
-    { level: 4, xp: 130, name: "會講故事", storyId: "moon" },
-    { level: 5, xp: 210, name: "閃亮亮", storyId: "park" },
   ];
 
   function contentBatches() {
@@ -629,7 +619,6 @@
     stickerPages,
     albums,
     outfits,
-    levels,
     lexicon: words.map((item) => item.text),
   };
 });
