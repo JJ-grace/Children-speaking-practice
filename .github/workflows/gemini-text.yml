@@ -48,11 +48,9 @@ on:
           - gemini-4-hydrogen
         default: gemini-3.8-flash
 
+# No concurrency group: GitHub keeps only one run waiting in a group and cancels the others, so
+# questions asked at the same time were lost (2026-12-28).
 permissions: {}
-
-concurrency:
-  group: gemini-text
-  cancel-in-progress: false
 
 jobs:
   ask:
@@ -118,12 +116,17 @@ jobs:
           cd branch
           git remote add origin "https://github.com/${REPO}.git"
           git config "http.https://github.com/.extraheader" "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
-          if [ -n "$(git ls-remote --heads origin refs/heads/gemini-answers)" ]; then
-            git fetch -q --depth 1 origin refs/heads/gemini-answers
-            git reset -q --hard FETCH_HEAD
-          fi
-          mkdir -p "runs/${RUN}"
-          cp ../answer/answer.md ../answer/talk.json "runs/${RUN}/"
-          git add "runs/${RUN}"
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Answer of run ${RUN}"
-          git push origin HEAD:refs/heads/gemini-answers
+          # Another run may save at the same moment: then take its answer in and try again.
+          for try in 1 2 3 4 5; do
+            if [ -n "$(git ls-remote --heads origin refs/heads/gemini-answers)" ]; then
+              git fetch -q --depth 1 origin refs/heads/gemini-answers
+              git reset -q --hard FETCH_HEAD
+            fi
+            mkdir -p "runs/${RUN}"
+            cp ../answer/answer.md ../answer/talk.json "runs/${RUN}/"
+            git add "runs/${RUN}"
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Answer of run ${RUN}"
+            if git push origin HEAD:refs/heads/gemini-answers; then exit 0; fi
+            sleep $((try * 3))
+          done
+          exit 1
