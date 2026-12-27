@@ -1,0 +1,120 @@
+# Asks Gemini to draw the pictures of a list in scripts/gemini-art/ (what it does: draw.cjs there).
+# It only starts by hand, by someone who can write to this repository. Pull requests and forks never
+# start it, and a fork has no key. Started as it is, it only tests the key, which is free; drawing costs
+# money and has to be chosen.
+#
+# Two jobs, so that the key and the right to write are never together: ask has the key and can change
+# nothing; save has no key, runs nothing of this repository, and pushes only to the branch
+# gemini-drawings (runs/<number of the run>/). A picture goes into the app in a pull request of its own.
+#
+# The key: Settings > Secrets and variables > Actions > New repository secret, named GEMINI_API_KEY.
+name: Draw pictures with Gemini
+
+on:
+  workflow_dispatch:
+    inputs:
+      do:
+        description: check 只測金鑰（不花錢）；draw 畫圖（要花錢）
+        type: choice
+        options:
+          - check
+          - draw
+        default: check
+      list:
+        description: 清單的檔名（scripts/gemini-art/，不用寫 .json）
+        required: false
+        default: trial-1
+      only:
+        description: 只畫哪幾張，用逗號分開（空白就是整份清單）
+        required: false
+      fix:
+        description: 重畫一張時，要改哪裡
+        required: false
+      from_run:
+        description: 重畫時，上次那張在哪一次執行（網址最後的數字）
+        required: false
+
+permissions: {}
+
+concurrency:
+  group: gemini-art
+  cancel-in-progress: false
+
+jobs:
+  ask:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Get the earlier drawings
+        if: inputs.do == 'draw' && inputs.fix != ''
+        uses: actions/checkout@v7
+        with:
+          ref: gemini-drawings
+          path: earlier-drawings
+          persist-credentials: false
+
+      - name: Ask Gemini
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DO: ${{ inputs.do }}
+          LIST: ${{ inputs.list }}
+          ONLY: ${{ inputs.only }}
+          FIX: ${{ inputs.fix }}
+          FROM_RUN: ${{ inputs.from_run }}
+          DRAWINGS: ${{ github.workspace }}/earlier-drawings
+          OUT: ${{ runner.temp }}/gemini-art
+        run: node scripts/gemini-art/draw.cjs
+
+      - name: Hand over the drawings
+        if: always() && inputs.do == 'draw'
+        uses: actions/upload-artifact@v7
+        with:
+          name: gemini-art
+          path: ${{ runner.temp }}/gemini-art
+          if-no-files-found: error
+          retention-days: 30
+
+  # Also when some pictures failed: the others are paid for.
+  save:
+    needs: ask
+    if: ${{ !cancelled() && needs.ask.result != 'skipped' && inputs.do == 'draw' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Get the drawings
+        uses: actions/download-artifact@v8
+        with:
+          name: gemini-art
+          path: drawings
+
+      # A push made with this token starts no other workflow, and the site is only made from main.
+      - name: Put them on the branch gemini-drawings
+        env:
+          TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git init -q -b drawings branch
+          cd branch
+          git remote add origin "https://github.com/${REPO}.git"
+          git config "http.https://github.com/.extraheader" "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          if [ -n "$(git ls-remote --heads origin refs/heads/gemini-drawings)" ]; then
+            git fetch -q --depth 1 origin refs/heads/gemini-drawings
+            git reset -q --hard FETCH_HEAD
+          fi
+          mkdir -p "runs/${RUN}"
+          cp ../drawings/*.png ../drawings/run.json "runs/${RUN}/" 2>/dev/null || cp ../drawings/run.json "runs/${RUN}/"
+          git add "runs/${RUN}"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Drawings of run ${RUN}"
+          git push origin HEAD:refs/heads/gemini-drawings
