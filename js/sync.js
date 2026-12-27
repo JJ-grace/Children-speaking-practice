@@ -142,6 +142,8 @@
     return dateIn(key) >= new Date(nowMs - PLAY_DAYS * 86400000).toISOString().slice(0, 10);
   }
 
+  const taipeiDay = (nowMs) => new Date(nowMs + 8 * 3600000).toISOString().slice(0, 10);
+
   function flagKeep(key, nowMs) {
     const date = dateIn(key);
     return !date || date >= cutoffDate(nowMs);
@@ -174,13 +176,34 @@
       Object.keys(doc.f).forEach((name) => {
         Object.keys(doc.f[name]).forEach((key) => { if (!flagKeep(key, nowMs)) delete doc.f[name][key]; });
       });
-      const today = new Date(nowMs + 8 * 3600000).toISOString().slice(0, 10); // Taipei
+      const today = taipeiDay(nowMs);
       Object.keys(doc.c).forEach((key) => {
         if (key.indexOf("playTime:") === 0 && !playKeep(key, nowMs)) delete doc.c[key];
-        if (key.indexOf("score:") === 0 && !scoreApi.keep(key.slice(6), today)) delete doc.c[key];
       });
+      putScore(doc.c, scoreApi.roll(scoreOf(doc.c), today, DEVICES));
     }
     return doc;
+  }
+
+  // 答題正確率 (js/score.js): the days before last week become one count for each device.
+  const BY_DEVICE = (pick) => (list) => {
+    const out = {};
+    list.forEach((buckets) => Object.keys(buckets || {}).forEach((dev) => {
+      const pair = buckets[dev] || [0, 0];
+      const was = out[dev] || [0, 0];
+      out[dev] = [pick(was[0], Number(pair[0]) || 0), pick(was[1], Number(pair[1]) || 0)];
+    }));
+    return out;
+  };
+  const DEVICES = {
+    sum: BY_DEVICE((a, b) => a + b),
+    most: BY_DEVICE(Math.max),
+    less: (from, what) => Object.fromEntries(Object.keys(from).map((dev) => [dev, [0, 1].map((k) => Math.max(0, (Number(from[dev][k]) || 0) - (Number((what[dev] || [])[k]) || 0)))])),
+  };
+  const scoreOf = (counts) => Object.fromEntries(Object.keys(counts).filter((key) => key.indexOf("score:") === 0).map((key) => [key.slice(6), counts[key]]));
+  function putScore(counts, next) {
+    Object.keys(scoreOf(counts)).forEach((key) => { delete counts[`score:${key}`]; });
+    Object.keys(next).forEach((key) => { counts[`score:${key}`] = next[key]; });
   }
 
   function merge(kind, a, b, nowMs) {
@@ -231,11 +254,13 @@
     if (kind === "rewards") {
       const out = {};
       REWARDS.cnt.forEach((name) => { out[name] = Math.max(0, sumCounter(d.c[name])); });
+      const counts = Object.assign({}, d.c);
+      putScore(counts, scoreApi.settle(scoreOf(counts), DEVICES));
       REWARDS.cmap.forEach((name) => {
         const box = {};
-        Object.keys(d.c).forEach((key) => {
+        Object.keys(counts).forEach((key) => {
           if (key.indexOf(`${name}:`) !== 0) return;
-          const total = sumCounter(d.c[key]);
+          const total = sumCounter(counts[key]);
           if (total > 0) box[key.slice(name.length + 1)] = total;
         });
         out[name] = box;
@@ -355,6 +380,8 @@
         });
       });
     }
+    const end = kind === "rewards" ? scoreApi.edge(taipeiDay(nowMs), scoreOf(d.c), plain.score) : "";
+    if (end) putScore(d.c, scoreApi.roll(scoreOf(d.c), taipeiDay(nowMs), DEVICES, end)); // both sides below have the same days in all
     const current = value(kind, d);
     if (kind === "rewards") {
       REWARDS.cnt.forEach((name) => {
@@ -362,7 +389,8 @@
         if (diff) { d.c[name] = d.c[name] || {}; bump(d.c[name], dev, diff); }
       });
       REWARDS.cmap.forEach((name) => {
-        const mine = plain[name] && typeof plain[name] === "object" ? plain[name] : {};
+        const has = plain[name] && typeof plain[name] === "object" ? plain[name] : {};
+        const mine = name === "score" ? scoreApi.rolled(has, taipeiDay(nowMs), end) : has;
         const theirs = current[name] || {};
         new Set(Object.keys(mine).concat(Object.keys(theirs))).forEach((item) => {
           const diff = Math.max(0, Number(mine[item]) || 0) - (theirs[item] || 0);

@@ -152,6 +152,7 @@ async function allRight() {
   p.click('[data-act="zy-open"]');
   await toHouseFrom(p);
   check(p.floors() === 0, "the next house starts at the ground again");
+  check(p.q(".hs").classList.contains("hk"), `and it is another kind of building (${p.q(".hs").className})`);
   check(!words.includes(p.word()), "with a word that was not just asked");
 }
 
@@ -241,6 +242,15 @@ async function leaveAndComeBack() {
   await sleep(20);
   check(p.floors() === 4 && p.word() !== word, `after a refresh: four floors, the next question (${p.floors()})`);
   check(p.all(".bar-dots i.on").length === 4, "and the windows are right");
+  // Saved by the version before there were kinds: it opens, and it is the house.
+  const old = JSON.parse(saved[`bobo.meta.v1.${kid}`]);
+  delete old.zhuyinHouse.round.kind;
+  p = boot(Object.assign({}, saved, { [`bobo.meta.v1.${kid}`]: JSON.stringify(old) }));
+  await p.until(() => p.q('.home-zy[data-act="zhuyin"]'));
+  await sleep(60);
+  p.click('.home-zy[data-act="zhuyin"]');
+  await sleep(20);
+  check(p.floors() === 4 && !p.q(".hk") && !!p.q(".hs-roof-art"), "a round saved by the older version opens as a house");
   // Another day: a new house.
   const key = `bobo.meta.v1.${kid}`;
   const meta = JSON.parse(saved[key]);
@@ -285,7 +295,44 @@ async function hard() {
   check((p.meta().gamesKnown || []).includes("house") && p.meta().gamesKnown.includes("house-tone"), "the rules are not said again");
 }
 
+// Each new kind, from the ground to its ending: how many are right of the ten.
+async function kindWalk(kind, right) {
+  const others = ["house", "tree", "cake", "sea", "rocket"].filter((one) => one !== kind);
+  const p = boot(start(1, { gamesKnown: ["house"], zhuyinHouse: { kinds: others } }));
+  await toHouse(p);
+  check(p.q(".hs").classList.contains(kind), `${kind}: its turn has come`);
+  for (let i = 0; i < 10; i += 1) {
+    if (i < right) { spell(p, p.row()); await sleep(4); }
+    next(p);
+    await sleep(6);
+    if (i === 3 && right > 3) {
+      p.click('[data-act="home"]');
+      await sleep(40);
+      p.click('.home-zy[data-act="zhuyin"]');
+      await sleep(20);
+      check(p.q(".hs").classList.contains(kind) && p.floors() === 4, `${kind}: left and come back, the same building`);
+    }
+  }
+  const line = p.w.BOBO.zyHouse.endLine(right, kind);
+  check(p.stage() === "end" && p.floors() === right, `${kind}: ${right} floors`);
+  check(await p.until(() => p.spoken.includes(line)), `${kind}: ${line}`);
+  check(!!p.q('[data-act="hs-fire"]') === right > 0 && !!p.q(".hs-plot") === !right, `${kind} ${right}: ${right ? "it can be seen again" : "things to build with wait"}`);
+  if (kind === "rocket" && right) {
+    check(p.spoken.includes("三、二、一，發射！") && await p.until(() => p.q(".hk-count b")), "the rocket counts down");
+    check(await p.until(() => p.page().dataset.fly === "up"), "and flies");
+    if (right < 10) check(await p.until(() => p.page().dataset.fly === "land", 14000), "not full: it comes back down");
+    p.click('[data-act="hs-fire"]');
+    check(["", "count"].includes(p.page().dataset.fly), "once more from the ground");
+  }
+  next(p); await sleep(20);
+  check(p.page().dataset.step === "say", `${kind}: the round goes on`);
+  next(p); await sleep(10); next(p); await sleep(30);
+  const box = p.meta().zhuyinHouse;
+  check(box.kinds.join() === kind && box.seenBy[kind].length === right, `${kind}: all five were built, the count starts over; its rooms are remembered`);
+}
+
 (async () => {
+  await Promise.all([["tree", 10], ["cake", 5], ["sea", 10], ["rocket", 6], ["rocket", 10], ["tree", 0], ["rocket", 0]].map(([kind, right]) => kindWalk(kind, right)));
   await Promise.all([allRight(), someRight(), noneRight(), leaveAndComeBack(), hard()]);
   console.log(bad ? `${bad} FAILED` : "all good");
   process.exit();

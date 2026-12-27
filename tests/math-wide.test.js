@@ -41,6 +41,7 @@ test("nothing of js/math-start.js is taken away by a name that is there twice", 
   const more = ["IDEAS", "KEYS", "make", "ask", "askText", "prompt", "answer", "miss", "show", "lines", "pics"];
   assert.deepEqual(Object.keys(base).filter((name) => base[name] !== wide[name]).sort(), more.slice().sort());
   assert.equal(new Set(math.KEYS).size, math.KEYS.length);
+  assert.equal(new Set(art.KINDS).size, art.KINDS.length);
 });
 
 test("球滾下來: slow or quick, the ball ends in one cup for sure", () => {

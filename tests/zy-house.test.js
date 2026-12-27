@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const house = require("../js/zy-house.js");
 const art = require("../js/house-art.js");
+const kinds = require("../js/house-kinds.js");
 const fire = require("../js/fireworks.js");
 const zhuyin = require("../js/zhuyin.js");
 const played = require("../js/played.js");
@@ -120,6 +121,54 @@ test("rooms: fourteen, all pictures exist, ten different ones a house, the unsee
   }
 });
 
+test("every kind of building: ten rooms or more with pictures the app has, and its own parts", () => {
+  assert.deepEqual(Object.keys(kinds.KINDS), house.KINDS);
+  assert.equal(kinds.get(undefined).id, "house", "a round saved before there were kinds is a house");
+  house.KINDS.forEach((id) => {
+    const drawing = kinds.get(id);
+    assert.equal(drawing.id, id);
+    assert.ok(new Set(drawing.ROOM_IDS).size >= 10, id);
+    const html = drawing.ROOM_IDS.map((room, i) => drawing.room(room, i % 10)).join("") + drawing.roof(0, 300) + drawing.crown() + drawing.around() + drawing.ground() + drawing.plot()
+      + (id === "house" ? "" : [1, 4, 7, 10].map((n) => drawing.extra(n) + drawing.pad(n)).join("") + drawing.foot());
+    assert.ok(!/undefined|NaN/.test(html), id);
+    const pics = Array.from(html.matchAll(/src="([^"]+)"/g)).map((m) => m[1]);
+    assert.ok(pics.length > 20, id);
+    pics.forEach((pic) => assert.ok(fs.existsSync(path.join(repo, pic)), `${id}: ${pic}`));
+    drawing.ROOM_IDS.forEach((room, i) => assert.match(drawing.room(room, i % 10), new RegExp(`data-act="hs-room" data-room="${room}"`)));
+    assert.match(drawing.room("no-such-room", 0), /data-act="hs-room"/, "a room it does not know does not break the page");
+    assert.equal(new Set(house.pickRooms(drawing.ROOM_IDS, [], seeded(3))).size, 10, id);
+  });
+});
+
+test("the buildings take turns: all five before one comes again, never twice in a row", () => {
+  for (let seed = 1; seed <= 30; seed += 1) {
+    const rng = seeded(seed);
+    let seen = [];
+    const order = [];
+    for (let i = 0; i < 25; i += 1) {
+      const kind = house.pickKind(seen, rng);
+      seen = house.kindsAfter(seen, kind);
+      order.push(kind);
+    }
+    order.forEach((kind, i) => assert.ok(house.KINDS.includes(kind) && kind !== order[i - 1]));
+    assert.equal(new Set(order.slice(0, 5)).size, 5);
+  }
+  assert.ok(house.KINDS.includes(house.pickKind(undefined)) && house.KINDS.includes(house.pickKind(["old", "names"])));
+  assert.equal(house.kindOf("castle"), "house");
+});
+
+test("each building says its own ending, a happy one at every height", () => {
+  assert.equal(house.endLine(3, "rocket"), "你蓋了三節火箭，飛過大樹了！");
+  assert.equal(house.endLine(10, "rocket"), "你蓋了十節火箭，飛上太空了！");
+  assert.equal(house.endLine(10, "sea"), "你蓋了十層海底大樓，衝出海面了！");
+  assert.equal(house.endLine(2, "house"), house.endLine(2));
+  house.KINDS.forEach((kind) => {
+    assert.equal(house.endLine(0, kind), house.LINES.none);
+    const ends = Array.from({ length: 10 }, (_, i) => house.endLine(i + 1, kind));
+    assert.equal(new Set(ends).size, 10, kind);
+  });
+});
+
 test("every line, symbol, word and tone of the house has a recording", () => {
   house.lines().forEach(({ text }) => {
     assert.ok(manifest[text], text);
@@ -161,4 +210,6 @@ test("the house's own css touches nothing else", () => {
     if (sel.trim() && !sel.includes("(")) assert.match(sel.trim(), /^\.hs/, sel);
   }));
   assert.match(css, /prefers-reduced-motion/);
+  const more = fs.readFileSync(path.join(repo, "css", "zy-kinds.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/@keyframes[^{]+\{(?:[^{}]*\{[^}]*\})*[^}]*\}/g, "");
+  Array.from(more.matchAll(/(?:^|[{}])\s*([^{}@]+)\{/g)).forEach((m) => assert.match(m[1].trim(), /^\.h[sk]/, m[1]));
 });
