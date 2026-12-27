@@ -153,3 +153,29 @@ test("old capsule rewards stay owned", () => {
   assert.equal(loaded.coins, 0);
   assert.deepEqual(loaded.capsules, []);
 });
+
+test("the toys of a place: one out at a time, the button goes through them and puts them away", () => {
+  const room = "home";
+  assert.equal(toys.out({ capsules: ["w-knit"] }, room), null);
+  assert.equal(toys.next({ capsules: ["w-knit"] }, room), null);
+  let rewards = { capsules: ["t-whale", "t-tramp"] };
+  assert.equal(toys.out(rewards, room).id, "t-tramp");
+  assert.equal(toys.next(rewards, room), null);
+  rewards = toys.putOut(rewards, room, null);
+  assert.equal(toys.out(rewards, room), null);
+  assert.equal(toys.next(rewards, room).id, "t-tramp");
+  assert.equal(toys.out(rewards, "beach").id, "t-whale");
+  // An id this version does not know (a phone with a newer version put it out): the first toy.
+  assert.equal(toys.out({ capsules: ["t-tramp"], toyAt: { home: "t-new" } }, room).id, "t-tramp");
+});
+
+test("family sync: two phones put away different toys, and an older version keeps what was put away", () => {
+  let doc = syncApi.absorb("rewards", null, { capsules: ["t-tramp", "t-whale"], toyAt: { home: "none" } }, "A", 1000);
+  const other = syncApi.absorb("rewards", null, { capsules: ["t-tramp", "t-whale"], toyAt: { beach: "none" } }, "B", 1000);
+  doc = syncApi.merge("rewards", doc, other, 2000);
+  assert.deepEqual(syncApi.value("rewards", doc).toyAt, { home: "none", beach: "none" });
+  // The older version does not know the box and sends none.
+  const old = Object.assign({}, syncApi.value("rewards", doc), { coins: 5 });
+  delete old.toyAt;
+  assert.deepEqual(syncApi.value("rewards", syncApi.absorb("rewards", doc, old, "C", 3000)).toyAt, { home: "none", beach: "none" });
+});

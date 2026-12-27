@@ -177,6 +177,7 @@
         levelCelebrated: Number(raw.levelCelebrated) || 1,
         outfit: typeof raw.outfit === "string" ? raw.outfit : base.outfit,
         wear: plainMap(raw.wear), // what each pet has on, by pet and place (js/wear.js)
+        toyAt: plainMap(raw.toyAt), // which toy of the 扭蛋機 stands out in each place (js/toys.js)
         ownedOutfits: Array.isArray(raw.ownedOutfits) ? raw.ownedOutfits : [],
         stamps: Array.isArray(raw.stamps) ? raw.stamps : [],
         streak: Number(raw.streak) || 0,

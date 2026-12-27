@@ -31,5 +31,29 @@
     return items.filter((item) => have.has(item.id));
   }
 
-  return { items, byId, owned };
+  // Which toy stands out in a place: rewards.toyAt, by place, the id of the toy or "none" when the child put
+  // it away. A place that is not in it has its first toy out. One at a time, in the middle.
+  function inRoom(rewards, room) {
+    return owned(rewards).filter((item) => item.room === room);
+  }
+
+  function out(rewards, room) {
+    const list = inRoom(rewards, room);
+    const at = ((rewards && rewards.toyAt) || {})[room];
+    if (at === "none") return null;
+    return list.find((item) => item.id === at) || list[0] || null;
+  }
+
+  // What the capsule button of a place does next: the other toys one by one, then nothing out, then the first.
+  function next(rewards, room) {
+    const list = inRoom(rewards, room);
+    const now = out(rewards, room);
+    return now ? list[list.indexOf(now) + 1] || null : list[0] || null;
+  }
+
+  function putOut(rewards, room, item) {
+    return Object.assign({}, rewards, { toyAt: Object.assign({}, rewards.toyAt, { [room]: item ? item.id : "none" }) });
+  }
+
+  return { items, byId, owned, inRoom, out, next, putOut };
 });

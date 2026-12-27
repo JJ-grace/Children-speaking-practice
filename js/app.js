@@ -1065,17 +1065,23 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
 
   // The whole screen is the place: the friend who lives there, everything the child put up, and three round
   // buttons on top (home, 全部的家, feed). A tap on the friend makes it hop and say its name.
+  // With a toy of the 扭蛋機 out, the friend plays on it in the middle and a tap starts it again; the capsule
+  // button on top brings the next toy, or puts it away (js/toys.js).
   function renderPlace() {
     const place = here();
     const who = eaterAt(place);
+    const toy = toysApi.out(S.rewards, place);
+    const next = toysApi.next(S.rewards, place);
     return `
-      <div data-screen="place" class="place-screen">
+      <div data-screen="place" class="place-screen${toy ? " playing" : ""}">
         <div class="place-room ${roomClass(place)}"><div class="place-world">
           ${roomInner(place, "tall")}
           ${placesApi.motion(place)}
-          <button type="button" class="place-friend" data-act="${who.egg ? "baby-tap" : "pet-tap"}" data-id="${esc(who.egg)}" aria-label="${esc(who.name)}">${standing(who)}</button>
+          ${toy ? `<button type="button" class="toy-play" data-act="toy-again" aria-label="${esc(who.name)}在玩${esc(toy.name)}，再玩一次"></button>` : `
+          <button type="button" class="place-friend" data-act="${who.egg ? "baby-tap" : "pet-tap"}" data-id="${esc(who.egg)}" aria-label="${esc(who.name)}">${standing(who)}</button>`}
         </div></div>
         <button type="button" class="place-btn go-home" data-act="home" aria-label="回首頁">${icons.svg("home")}</button>
+        ${toy || next ? `<button type="button" class="place-btn go-toy" data-act="toy-next" aria-label="${next ? `拿出${esc(next.name)}` : `收起${esc(toy.name)}`}"><img src="img/capsule/cap-pink.webp" alt="" draggable="false">${next ? toyPlay.thumb(next.art) : ""}</button>` : ""}
         <button type="button" class="place-btn go-map home-map" data-act="room-map" aria-label="全部的家">${mapIcons()}</button>
         <button type="button" class="place-btn go-feed" data-act="nest" aria-label="餵${esc(who.name)}">${icons.svg("apple")}${giftsApi.pending(S.rewards, who.egg) ? `<span class="feed-gift">${icons.svg("gift")}</span>` : ""}</button>
       </div>
@@ -6439,6 +6445,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (act === "capsule-use") { useCapsule(); return; }
     if (act === "toy-pick") { pickToy(el.dataset.id); return; }
     if (act === "toy-from") { toyFrom(el); return; }
+    if (act === "toy-next") { nextToy(); return; }
     if (act === "toy-again") { toyAgain(); return; }
     if (act === "wear") { wearThing(el.dataset.id); return; }
     if (act === "wear-from") { wearFrom(el); return; }
@@ -7925,7 +7932,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       prize = { pet: pets[Math.floor(Math.random() * pets.length)] };
       capSay(capsuleApi.waiting(S.rewards).length ? "capMore" : "capDone");
     } else {
-      S.rewards = got.rewards;
+      // A new toy stands out in its place at once, also where the child had put the other one away.
+      S.rewards = got.item.kind === "toy" ? toysApi.putOut(got.rewards, got.item.room, got.item) : got.rewards;
       store.saveRewards(S.rewards);
       const chip = document.querySelector(".coin-chip");
       if (chip) {
@@ -7954,22 +7962,22 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     speech.speak(item ? `你拿到${item.name}了！` : pet.name);
   }
 
-  // The green button: the toy is played with in 收藏, the clothes go on the child's first pet.
+  // The green button: the toy is played with in its place, the clothes go on the child's first pet.
   function useCapsule() {
     const item = S.capsule && S.capsule.prize.item;
     if (!item) return;
-    S.dressPet = "";
     S.capsule = null;
-    S.route = "collection";
     if (item.kind === "toy") {
-      S.collTab = "toys";
-      S.toyOn = item.id;
-    } else {
-      S.collTab = "dress";
-      if (wearApi.on(S.rewards, "")[item.slot] !== item.id) {
-        S.rewards = wearApi.tap(S.rewards, "", item.id).rewards;
-        store.saveRewards(S.rewards);
-      }
+      enterPlace(item.room);
+      speech.speak(item.name);
+      return;
+    }
+    S.dressPet = "";
+    S.route = "collection";
+    S.collTab = "dress";
+    if (wearApi.on(S.rewards, "")[item.slot] !== item.id) {
+      S.rewards = wearApi.tap(S.rewards, "", item.id).rewards;
+      store.saveRewards(S.rewards);
     }
     render();
     speech.speak(item.name);
@@ -8092,15 +8100,20 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
 
   function toyMount() {
     if (toyShow) { toyShow.stop(); toyShow = null; }
-    const el = document.querySelector(".toy-stage .toy-play");
-    const out = el && toyOut();
+    const el = document.querySelector(".toy-stage .toy-play, .place-screen .toy-play");
+    if (!el) return;
+    const place = S.route === "place";
+    const out = place ? toysApi.out(S.rewards, here()) : toyOut();
     if (!out) return;
     const stage = el.parentElement;
-    const size = Math.min((stage.clientHeight || 300) * 0.97, (stage.clientWidth || 340) * 0.86);
+    const wide = stage.clientWidth || 340;
+    const size = place ? wide * 0.74 : Math.min((stage.clientHeight || 300) * 0.97, wide * 0.86);
     el.style.width = el.style.height = `${size}px`;
-    // The pet the arrows picked plays first; the next one is the other pet of the 魔術帽.
+    // The pet that lives here, or in 收藏 the one the arrows picked, plays first; the next one is the other pet of
+    // the 魔術帽.
     const pets = playFriends();
-    const at = Math.max(0, pets.findIndex((pet) => pet.egg === dressPet().egg));
+    const first = place ? eaterAt(here()).egg : dressPet().egg;
+    const at = Math.max(0, pets.findIndex((pet) => pet.egg === first));
     toyShow = toyPlay.mount(el, out.art, pets.slice(at).concat(pets.slice(0, at)), { size, still: hsStill() });
   }
 
@@ -8123,6 +8136,18 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (capsuleApi.roomOpen(S.rewards, item.room)) { openGacha(); return; }
     nudge(el, "told", 600);
     speech.speak(petsApi.roomLine(item.room, "shut"));
+  }
+
+  // The capsule button of a place: the next toy of this place comes out, or the last one goes away.
+  function nextToy() {
+    const place = here();
+    const next = toysApi.next(S.rewards, place);
+    if (!next && !toysApi.out(S.rewards, place)) return;
+    S.rewards = toysApi.putOut(S.rewards, place, next);
+    store.saveRewards(S.rewards);
+    render();
+    chime("pop");
+    if (next) speech.speak(next.name);
   }
 
   function toyAgain() {

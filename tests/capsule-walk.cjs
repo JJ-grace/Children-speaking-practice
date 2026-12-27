@@ -1,5 +1,5 @@
 // 扭蛋 (TY, 2026-12-28: 「好，照圖做」) in a simulated phone: a turn costs 20 coins, two taps open the capsule, the
-// toy is played with and stays in 收藏; too few coins take nothing; what was drawn is kept when the app is
+// toy stands in its place with the pet on it, can be put away there, and is in 收藏; too few coins take nothing; what was drawn is kept when the app is
 // closed in the middle; with everything collected a turn is free and one of the child's own pets says hello.
 // Needs jsdom: npm install --prefix /tmp/jsd jsdom@24 (or set JSDOM_PATH). Run: node tests/capsule-walk.cjs
 const { phone, ready, check, until, sleep } = require("./phone.cjs");
@@ -45,7 +45,11 @@ async function toy() {
   check(await until(() => p.spoken.includes("你拿到彈跳床了！")), "「你拿到彈跳床了！」");
   check(p.all(".cm-stars svg").length === 1 && p.q(".cm-use") && !/20/.test(p.q(".cm-more").textContent), "one star; with nothing left the next turn shows no price");
   p.click('[data-act="capsule-use"]');
-  check(p.screen() === "collection" && p.q(".coll-tab-toys.on") && p.q('.toy-cell.on[data-id="t-tramp"]') && p.q(".toy-play .tp-pet"), "the green button: played with in 收藏");
+  check(p.screen() === "place" && p.q(".room-home .toy-play .tp-pet") && !p.q(".place-friend"), "the green button: the pet plays on it in the 房間");
+  p.click('[data-act="home"]');
+  p.click('[data-act="collection"]');
+  p.click('[data-act="coll-tab"][data-id="toys"]');
+  check(p.q(".coll-tab-toys.on") && p.q('.toy-cell.on[data-id="t-tramp"]') && p.q(".toy-play .tp-pet"), "and in 收藏");
   check(p.all(".toy-cell").length === 10 && p.all(".toy-cell.shut .place-ico").length === 9, "the others wait for their places");
   p.spoken.length = 0;
   p.click('.toy-cell.shut[data-id="t-whale"]');
@@ -100,7 +104,33 @@ async function pick() {
   check(p.screen() === "collection", "a toy of a shut place stays on the page");
 }
 
+// In the places: a toy stands out in its own place only, with the pet that lives there; the capsule button puts it
+// away and brings it back, and it stays that way when the app is opened again.
+async function places() {
+  let p = await open({ coins: 0, capsules: ["t-tramp", "t-whale", "w-knit"], rooms: ["yard", "beach"], placed: { rug: "f-rainbow" }, furniture: ["f-rainbow"], eggs: ["egg-1"], hatched: ["egg-1:dog"], petHome: { "egg-1": "beach" } });
+  const go = (id) => { if (p.screen() !== "place") p.click('[data-act="see-place"]'); p.click('[data-act="room-map"]'); p.click(`[data-act="map-go"][data-id="${id}"]`); };
+  go("yard");
+  check(p.screen() === "place" && p.q(".place-friend") && !p.q(".go-toy"), "a place without a toy: no capsule button, the pet as always");
+  go("beach");
+  check(p.q(".place-screen.playing .toy-play .tp-pet") && /dog/.test(p.q(".toy-play").innerHTML) && !p.q(".place-friend"), "the dog of the 海邊 plays with the whale");
+  p.click(".toy-play");
+  check(p.q(".toy-play .tp-pet"), "a tap on the toy starts it again");
+  p.click(".go-toy");
+  check(!p.q(".toy-play") && p.q(".place-friend") && p.q(".go-toy .toy-thumb-whale") && p.get("rewards").toyAt.beach === "none", "the capsule button puts it away, and shows what it brings back");
+  const saved = p.keep();
+  p = phone({ saved });
+  await ready(p);
+  go("beach");
+  check(!p.q(".toy-play") && p.q(".go-toy"), "still away when the app is opened again");
+  p.spoken.length = 0;
+  p.click(".go-toy");
+  check(p.q(".toy-play .tp-pet") && await until(() => p.spoken.includes("噴水鯨魚")), "one tap brings it back and says its name");
+  go("home");
+  check(p.q(".toy-play") && /rabbit/.test(p.q(".toy-play").innerHTML), "the 房間 has its own toy, with the first pet");
+  check(p.all(".place-screen button").every((el) => el.getAttribute("aria-label")), "every button has a name for the screen reader");
+}
+
 (async () => {
-  await Promise.all([toy(), short(), closed(), pick()]);
+  await Promise.all([toy(), short(), closed(), pick(), places()]);
   process.exit(process.exitCode || 0);
 })().catch((err) => { console.log("FAIL", err); process.exit(1); });
