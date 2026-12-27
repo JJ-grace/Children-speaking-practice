@@ -1,6 +1,6 @@
 (function (root, factory) {
   const inNode = typeof require === "function";
-  const api = factory(inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-wide.js") : root.BOBO.mathWide);
+  const api = factory(inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-hands.js") : root.BOBO.mathHands);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.mathShow = api;
@@ -405,6 +405,40 @@
       : { set: { row: i }, ms: 800, say: slow ? says.show.slice(2 * i) : null })), { set: { ok: true }, ms: 200, say: says.answer }),
     // From the nearest number that is there, square by square.
     grid: (step, says, slow) => [{ set: { lit: false, walked: 0, ok: false }, ms: 250 }, { set: { lit: true }, ms: 500 }].concat(says.show.map((line, i) => ({ set: { walked: i + 1 }, ms: 850, say: slow ? [line] : null })), { set: { ok: true }, ms: 200, say: says.answer }),
+
+    // ---------- js/math-hands.js ----------
+    // From dot to dot; counted when it is slow, and at last back to 1.
+    link: (step, says, slow) => {
+      const n = step.points.length;
+      return [{ set: { go: 0, ok: false }, ms: 250 }, { set: {}, ms: 100, say: slow ? [number(1)] : null }].concat(
+        Array.from({ length: n - 1 }, (_, i) => ({ ms: slow ? 420 : 300, at: (p) => ({ go: i + p }), say: slow ? [number(i + 2)] : null })),
+        { ms: 500, rest: 150, at: (p) => ({ go: n - 1 + p }) }, { set: { go: n, ok: true }, ms: 200, say: says.answer },
+      );
+    },
+    // It drives to one cave after the other and tries each.
+    cave: (step, says) => [{ set: { go: 0, ok: false }, ms: 300 }].concat(
+      step.options.flatMap((_, i) => [{ ms: i ? 550 : 200, rest: 250, at: (p) => ({ go: i ? i + smooth(p) * 0.98 : 0.98 }) }, { set: { go: i + 1 }, ms: 450 }]),
+      { set: { ok: true }, ms: 200, say: says.answer },
+    ),
+    // Two by two on every plate at once; then what is left.
+    twos: (step, says) => {
+      const most = Math.floor(Math.max(...step.options.map((one) => one.many)) / 2);
+      return [{ set: { pairs: 0, left: false, ok: false }, ms: 350 }, { ms: most * 420, rest: 250, at: (p) => ({ pairs: part(p, most) }) }, { set: { pairs: most, left: true }, ms: 700 }, { set: { ok: true }, ms: 200, say: says.answer }];
+    },
+    // How many of that colour are in each jar; then one comes out.
+    grab: (step, says) => [{ set: { seen: 0, out: 0, ok: false }, ms: 300 }].concat(
+      step.options.map((_, i) => ({ set: { seen: i + 1 }, ms: 600 })),
+      { set: { ok: true }, ms: 200, say: says.answer.slice(0, 1) }, { ms: 700, at: (p) => ({ out: smooth(p) }), say: says.answer.slice(1) },
+    ),
+    // From one end to the other: only the blocks between them count.
+    measure: (step, says, slow) => [{ set: { marks: false, count: 0 }, ms: 300 }, { set: { marks: true }, ms: 600 }].concat(counted("count", 0, step.n, slow, number, 220), { set: {}, ms: 200, say: says.answer }),
+    // Piece by piece into its place.
+    build: (step, says) => {
+      const n = step.options[Number(step.right)].pieces.length;
+      return [{ ms: 0, rest: 500, at: () => ({ go: 0, ok: false }) }].concat(Array.from({ length: n }, (_, i) => ({ ms: 750, rest: 120, at: (p) => ({ go: i + smooth(p) }) })), { set: { go: n, ok: true }, ms: 200, say: says.answer });
+    },
+    // The scissors go along the line, then the pieces are counted.
+    snip: (step, says, slow) => [{ set: { cut: 0, count: 0, ok: false }, ms: 300 }, { ms: 1100, rest: 250, at: (p) => ({ cut: p }) }, { set: { cut: 1 }, ms: 200 }].concat(counted("count", 0, step.n, slow, number, 260), { set: { ok: true }, ms: 200, say: says.answer }),
   };
   const has = (step) => Boolean(step && MOVIES[step.type]);
   const movie = (step, says, slow) => MOVIES[step.type](step, says, slow);

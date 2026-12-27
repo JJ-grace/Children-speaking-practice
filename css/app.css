@@ -2854,6 +2854,24 @@ body {
 .mt-options-hoops .mt-option .mt-art { max-width: 150px; }
 .mt-options-roll, .mt-options-photo, .mt-options-meet, .mt-options-hoops { gap: 16px 10px; margin-top: 16px; }
 .mt-life-clue + .mt-life-cards, .mt-life-mill + .mt-life-cards, .mt-life-worth + .mt-life-cards, .mt-life-grid + .mt-life-cards { margin-top: 10px; }
+/* js/math-hands.js. The cards of 過山洞 and 哪一組拼得成 are drawn to the scale of the picture above them (js/math-hands-art.js HILL, PIECES). */
+.mt-life-board.mt-life-link { height: min(270px, 38svh); }
+.mt-life-board.mt-life-snip { height: min(230px, 32svh); }
+.mt-life-board.mt-life-measure { height: min(130px, 19svh); }
+.mt-life-board.mt-life-cave, .mt-life-board.mt-life-build { height: auto; }
+.mt-life-board.mt-life-cave .mt-art { width: min(320px, 47.36svh); height: auto; }
+.mt-options.mt-options-cave .mt-option { height: auto; padding: 8px 4px; }
+.mt-options-cave .mt-option .mt-art { width: min(90px, 13.32svh); height: auto; max-width: none; }
+.mt-life-board.mt-life-build .mt-art { width: min(264px, 41.25svh); height: auto; }
+.mt-options.mt-options-build .mt-option { height: auto; padding: 14px 4px 8px; }
+.mt-options-build .mt-option .mt-art { width: min(154px, 24.0625svh); height: auto; max-width: none; }
+.mt-options.mt-options-twos .mt-option { height: min(136px, 20svh); padding: 5px; }
+.mt-options.mt-options-grab .mt-option { height: min(136px, 21svh); padding: 6px; }
+.mt-options-twos .mt-option .mt-art, .mt-options-grab .mt-option .mt-art { max-width: 150px; }
+.mt-options.mt-options-link .mt-option { height: min(112px, 17svh); padding: 5px; }
+.mt-options.n4.mt-options-link { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.mt-options-link, .mt-options-cave, .mt-options-twos, .mt-options-grab, .mt-options-build { gap: 16px 10px; margin-top: 16px; }
+.mt-life-measure + .mt-life-cards, .mt-life-snip + .mt-life-cards { margin-top: 10px; }
 /* The gap and the pieces to one scale. */
 .mt-life-board.mt-life-patch { height: calc(min(122px, 16.4svh) + 20px); }
 .mt-options.mt-options-patch .mt-option { height: calc(min(122px, 16.4svh) + 6px); padding: 3px; }
