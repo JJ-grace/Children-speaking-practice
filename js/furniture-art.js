@@ -199,16 +199,6 @@
       "h": 44,
       "svg": "<path d=\"M15 24 h14 l2 17 h-18 z\" fill=\"#fff6e6\" stroke=\"#7b5a45\" stroke-width=\"2.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M3 25 Q4 3 22 3 Q40 3 41 25 Z\" fill=\"#ef7b7b\" stroke=\"#7b5a45\" stroke-width=\"2.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"14\" cy=\"14\" r=\"3.4\" fill=\"#ffffff\"/><circle cx=\"27\" cy=\"10\" r=\"2.8\" fill=\"#ffffff\"/><circle cx=\"32\" cy=\"19\" r=\"3\" fill=\"#ffffff\"/>"
     },
-    "cloud": {
-      "w": 70,
-      "h": 36,
-      "svg": "<path d=\"M10 32 q-10 0 -8 -10 q2 -8 12 -6 q4 -12 18 -10 q10 -8 22 2 q14 0 14 12 q0 12 -12 12 z\" fill=\"#ffffff\" stroke=\"#7b5a45\" stroke-width=\"2.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>"
-    },
-    "bush": {
-      "w": 66,
-      "h": 42,
-      "svg": "<path d=\"M4 38 q-4 -14 10 -16 q2 -14 16 -12 q8 -10 18 0 q14 -2 14 14 q6 4 2 14 z\" fill=\"#a8d59a\" stroke=\"#7b5a45\" stroke-width=\"2.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"20\" cy=\"24\" r=\"2.4\" fill=\"#f48f9b\"/><circle cx=\"40\" cy=\"20\" r=\"2.4\" fill=\"#ffffff\"/>"
-    },
     // 海邊、森林、雪地 (TY 2026-12-22: 房間要更多間 可以養更多寵物；家具還是賣一下)
     "gull": {
           "w": 60,
@@ -564,11 +554,6 @@
       "w": 100,
       "h": 100,
       "svg": "<rect x=\"24\" y=\"44\" width=\"52\" height=\"52\" fill=\"#d9c8f0\" stroke=\"#7b5a45\" stroke-width=\"2.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M24 44 V34 H34 V40 H45 V34 H55 V40 H66 V34 H76 V44Z\" fill=\"#d9c8f0\" stroke=\"#7b5a45\" stroke-width=\"2.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><rect x=\"6\" y=\"38\" width=\"22\" height=\"58\" fill=\"#c5aee6\" stroke=\"#7b5a45\" stroke-width=\"2.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><rect x=\"72\" y=\"38\" width=\"22\" height=\"58\" fill=\"#c5aee6\" stroke=\"#7b5a45\" stroke-width=\"2.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M2 38 L17 10 L32 38Z\" fill=\"#f48f9b\" stroke=\"#7b5a45\" stroke-width=\"2.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M68 38 L83 10 L98 38Z\" fill=\"#f48f9b\" stroke=\"#7b5a45\" stroke-width=\"2.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M50 34 V10\" stroke=\"#7b5a45\" stroke-width=\"2.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M50 10 L66 16 L50 22Z\" fill=\"#f6c453\" stroke=\"#7b5a45\" stroke-width=\"2.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M38 96 V74 A12 12 0 0 1 62 74 V96Z\" fill=\"#a9785a\" stroke=\"#7b5a45\" stroke-width=\"2.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><rect x=\"12\" y=\"52\" width=\"10\" height=\"13\" rx=\"5\" fill=\"#fff0b8\" stroke=\"#7b5a45\" stroke-width=\"1.8\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><rect x=\"78\" y=\"52\" width=\"10\" height=\"13\" rx=\"5\" fill=\"#fff0b8\" stroke=\"#7b5a45\" stroke-width=\"1.8\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>"
-    },
-    "archwindow": {
-      "w": 60,
-      "h": 76,
-      "svg": "<path d=\"M5 72 V30 A25 25 0 0 1 55 30 V72Z\" fill=\"#bfe3f7\" stroke=\"#7b5a45\" stroke-width=\"2.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M12 60 q8 -9 16 0 M30 62 q9 -10 20 0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"4\" stroke-linecap=\"round\"/><path d=\"M30 5 V72 M5 40 H55\" stroke=\"#7b5a45\" stroke-width=\"2.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><rect x=\"1\" y=\"68\" width=\"58\" height=\"7\" rx=\"3\" fill=\"#cbb9e6\" stroke=\"#7b5a45\" stroke-width=\"2.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>"
     },
     "castleflags": {
       "w": 150,

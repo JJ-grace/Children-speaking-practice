@@ -215,10 +215,12 @@ test("buying an egg or a thing for it goes through the shop's confirm card; butt
   assert.match(show, /class="buy-yes hatch-ok"[^>]*>\$\{BUY_YES\}/);
 });
 
-test("the 孵蛋房間 is a place on the home picture after the first egg", () => {
+test("the 孵蛋房間 is in 全部的家 after the first egg, and opens its own page", () => {
   const src = read("js/app.js");
-  const order = src.slice(src.indexOf("function places("), src.indexOf("function placeOpen("));
-  assert.match(order, /eggsApi\.hatchOpen\(S\.rewards\)\) list\.push\("hatch"\)/);
+  const map = src.slice(src.indexOf("function renderRoomMap("), src.indexOf("function renderHatch("));
+  assert.match(map, /eggsApi\.hatchOpen\(S\.rewards\) \? \["hatch"\]/);
+  const go = src.slice(src.indexOf("function goPlace("), src.indexOf("function enterPlace("));
+  assert.match(go, /if \(id === "hatch"\) \{\s*if \(eggsApi\.hatchOpen\(S\.rewards\)\) openHatch\(\);/);
   assert.match(read("index.html"), /js\/eggs\.js[\s\S]*js\/egg-art\.js[\s\S]*js\/app\.js/);
 });
 

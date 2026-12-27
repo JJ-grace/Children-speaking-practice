@@ -11,7 +11,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function check(ok, msg) { console.log(`${ok ? "PASS" : "FAIL"} ${msg}`); if (!ok) process.exitCode = 1; }
 
 const kid = "k1abc-xyz123";
-function phone(rewards) {
+// who: the place of the pet that is to stand on the home page (js/places.js picks one by chance).
+function phone(rewards, who) {
   const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ""), { url: "https://example.test/", runScripts: "outside-only", pretendToBeVisual: true });
   const w = dom.window;
   Object.defineProperty(w, "crypto", { value: globalThis.crypto });
@@ -25,6 +26,7 @@ function phone(rewards) {
   const spoken = [];
   for (const src of scripts) {
     w.eval(fs.readFileSync(path.join(repo, src), "utf8"));
+    if (src === "js/places.js" && who) w.BOBO.places.pickSeat = (seats) => (who === "last" ? seats[seats.length - 1] : seats.find((seat) => seat.where === who) || seats[0]);
     if (src === "js/speech.js") w.BOBO.speech.speak = (text) => { spoken.push(text); return Promise.resolve(true); };
   }
   const doc = w.document;
@@ -102,8 +104,9 @@ async function leaveMidway() {
   const p = phone({ basket: { apple: 3 }, fullness: 0 });
   await sleep(150);
   p.tap(".pet-stage");
-  await sleep(600);
-  check(p.screen() === "nest", "tapping the friend opens the page too");
+  check(p.screen() === "place" && p.spoken.includes("來我家玩！"), "tapping the picture opens the friend's place");
+  p.tap(".go-feed");
+  check(p.screen() === "nest", "the apple there opens the page too");
   p.tap('.plate[data-id="apple"]');
   p.tap('.plate[data-id="apple"]');
   await sleep(420);
@@ -131,12 +134,13 @@ function family(room, more) {
 }
 
 async function eachRoom(room) {
-  const p = phone(family(room));
+  const p = phone(family(room), room);
   await sleep(150);
   const at = ROOMS.indexOf(room);
   const [id, name] = LIVES[room] || ["rabbit", "兔子"];
-  const shown = p.doc.querySelector(".pet-stage .bobo-wrap img").getAttribute("src");
-  p.tap(".feed-badge");
+  if (room === "fair") { p.tap(".home-map"); p.tap('[data-act="map-go"][data-id="fair"]'); } // nobody lives there: the first friend visits
+  const shown = p.doc.querySelector(".stand .pet-body > img").getAttribute("src");
+  p.tap(room === "fair" ? ".go-feed" : ".feed-badge");
   check(p.pic().includes(`/${id}-`) && p.pic() === shown && p.name() === name && p.room() === `room-${room}`, `${room}: the one in the home picture eats, in its own place (${p.name()}, ${p.room()})`);
   check(p.doc.querySelectorAll(".pet-stage .pet-art").length === 1, `${room}: nobody else is there`);
   p.tap('.plate[data-id="apple"]');
@@ -149,14 +153,14 @@ async function eachRoom(room) {
   else check(p.hearts() === 3 && saved.fullness === 3 && !Object.keys(saved.babyFull).length, `${room}: the first friend's old hearts go on (${saved.fullness})`);
   check(saved.basket.apple === 2, `${room}: the food comes from the shared basket`);
   p.tap('[data-act="home"]');
-  check(p.screen() === "home" && p.room() === `room-${room}` && p.saved().room === room, `${room}: 回家 goes back to the same place`);
+  check(p.screen() === "home", `${room}: 回家 goes home`);
 }
 
 async function hatchRoom() {
   const egg = phone(family("hatch", { rooms: [], petHome: {}, eggs: ["egg-1"], hatched: [] }));
   await sleep(150);
-  check(egg.room() === "room-hatch" && !egg.doc.querySelector(".feed-badge"), "孵蛋房間 with only an egg has no apple button");
-  const p = phone(family("hatch", { rooms: [], petHome: {} }));
+  check(egg.room() === "room-home" && !!egg.doc.querySelector(".feed-badge") && egg.doc.querySelectorAll(".home-map svg").length === 4, "with only an egg the first friend is on the home page");
+  const p = phone(family("hatch", { rooms: [], petHome: {} }), "last");
   await sleep(150);
   p.tap(".feed-badge");
   check(p.name() === "小狗" && p.room() === "room-hatch", `孵蛋房間: the newest baby eats there (${p.name()})`);
@@ -174,7 +178,7 @@ async function gift(room, n) {
   const at = ROOMS.indexOf(room);
   const key = at >= 0 ? `egg-${at + 1}` : "me";
   const made = { [key]: n };
-  const p = phone(family(room, { fullness: 2, babyFull: at >= 0 ? { [key]: 2 } : {}, giftMade: made, giftOpen: made }));
+  const p = phone(family(room, { fullness: 2, babyFull: at >= 0 ? { [key]: 2 } : {}, giftMade: made, giftOpen: made }), room);
   await sleep(150);
   check(!p.doc.querySelector(".feed-gift"), `${room} ${n}: no gift on the apple button yet`);
   p.tap(".feed-badge");

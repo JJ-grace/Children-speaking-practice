@@ -26,9 +26,13 @@ const parts = {
     p.click(".home-map");
     check(p.all(".place-card").length > 5 && !named(p).length, "it opens 全部的家");
     p.click('[data-act="map-close"]');
-    p.click(".room-arrow.next");
+    p.click(".home-map");
+    p.click('[data-act="map-go"][data-id="yard"]');
     p.shot("home-baby");
-    check(!named(p).length && !p.q(".pet-stage-wrap").textContent.includes("小兔子"), "a baby's room has no name either");
+    check(!named(p).length && p.screen() === "place" && !p.q(".place-screen").textContent.includes("小兔子"), "a baby's place has no name either");
+    p.click(".home-map");
+    p.click('[data-act="map-go"][data-id="home"]'); // the shop opens on the place visited last; 院子 sells 小花圍籬
+    p.click('[data-act="home"]');
     // The friend is chosen once, the first time a child plays.
     const first = await ready(phone(saved({ petChosen: false, helloSeen: false, petId: "" })));
     if (first.screen() !== "pick-pet") first.click('[data-act="use-profile"]');
