@@ -112,7 +112,7 @@ const rewards = () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`
   check(await until(() => spoken.includes(eggs.lines.toYard), 5000), "院子 was open and empty: 「寶寶搬到院子了。」");
   click('[data-act="hatch-ok"]');
   check(!q(".hatch-overlay") && !!q(".baby-card.in-room"), "the green ✓ closes the card; the baby is listed, living in 院子");
-  check(!!q(".egg-buy.big") && /100/.test(q(".egg-buy").textContent), "the next egg is for sale at 100");
+  check(!!q(".egg-buy.big.need-room .room-beach"), "院子 is taken, so 海邊 comes before the next egg (tests/egg-room-walk.cjs)");
 
   click('[data-act="home"], .home-back');
   await until(() => q('[data-screen="home"]'));

@@ -94,8 +94,10 @@ test("the egg shows how far along it is: cracks at 25, 50, 75 %, eyes peeking at
 test("no friend comes twice until all ten are collected; the first friend counts", () => {
   let r = rich();
   const seen = ["dog"];
+  // Nine eggs: more than there are rooms now, as a child may have from before 2026-12-27.
+  const egg = (from) => Object.assign({}, from, { eggs: from.eggs.concat(`egg-${from.eggs.length + 1}`) });
   for (let i = 0; i < 9; i += 1) {
-    r = careToFull(eggs.buyEgg(r).rewards);
+    r = careToFull(egg(r));
     const out = eggs.hatch(r, { firstPet: "dog", rng: Math.random });
     assert.equal(out.did, "hatched");
     assert.ok(!seen.includes(out.baby.id), `${out.baby.id} came twice`);
@@ -104,7 +106,7 @@ test("no friend comes twice until all ten are collected; the first friend counts
   }
   assert.equal(new Set(seen).size, 10);
   assert.equal(eggs.collected(r, "dog").size, 10);
-  r = careToFull(eggs.buyEgg(r).rewards);
+  r = careToFull(egg(r));
   assert.equal(eggs.hatch(r, { firstPet: "dog" }).did, "hatched", "after all ten, any friend can come again");
 });
 
@@ -270,4 +272,75 @@ test("babies live in 院子、海邊、森林、雪地, one in each; moving into
   assert.equal(eggs.moveBaby(m.rewards, "egg-2", "snow", open).did, "shut", "雪地 is not open");
   assert.equal(eggs.babyIn(m.rewards, "yard", open).egg, "egg-3");
   assert.equal(eggs.moveLine("snow"), "寶寶搬到雪地了。");
+});
+
+// Children with n babies, all in the 孵蛋房間 unless homes says otherwise.
+const withBabies = (n, extra) => rich(Object.assign({
+  eggs: Array.from({ length: n }, (_, i) => `egg-${i + 1}`),
+  hatched: Array.from({ length: n }, (_, i) => `egg-${i + 1}:${eggs.BABIES[i % eggs.BABIES.length].id}`),
+}, extra || {}));
+
+test("an egg needs a room for its baby (TY, 2026-12-27: 改成要有空房間)", () => {
+  // No place open yet: not even the first egg. The first friend's 房間 is not for a baby.
+  assert.equal(eggs.buyEgg(rich(), []).did, "no-room");
+  assert.equal(eggs.buyEgg(rich(), ["home", "hatch"]).did, "no-room");
+  assert.equal(eggs.buyEgg(rich(), ["yard"]).did, "bought");
+  // No coins and no room: the room comes first.
+  assert.equal(eggs.buyEgg(rich({ coins: 0 }), []).did, "no-room");
+  assert.equal(eggs.buyEgg(rich({ coins: 0 }), ["yard"]).did, "short");
+  // One baby in 院子: a second egg needs a second place, also when the baby goes back to the 孵蛋房間.
+  const one = withBabies(1, { petHome: { "egg-1": "yard" } });
+  assert.equal(eggs.buyEgg(one, ["yard"]).did, "no-room");
+  const back = eggs.moveBaby(one, "egg-1", "hatch", ["yard"]).rewards;
+  assert.equal(eggs.babyIn(back, "yard", ["yard"]), null, "院子 stands empty");
+  assert.equal(eggs.buyEgg(back, ["yard"]).did, "no-room", "but there are still as many babies as places");
+  assert.equal(eggs.buyEgg(back, ["yard", "beach"]).did, "bought");
+});
+
+test("nothing a child has is lost: more babies than places stay, and so does an egg on the way", () => {
+  const many = withBabies(4, { petHome: { "egg-1": "yard" } });
+  assert.equal(eggs.buyEgg(many, ["yard"]).did, "no-room");
+  assert.equal(eggs.buyEgg(many, ["yard"]).rewards, many, "a refusal changes nothing");
+  assert.equal(eggs.babies(many, ["yard"]).length, 4);
+  // An egg bought before the change, with no room: it can be looked after and hatches.
+  let r = withBabies(1, { petHome: { "egg-1": "yard" } });
+  r = Object.assign(r, { eggs: ["egg-1", "egg-2"], eggCare: { "egg-2.nest": 1 } });
+  assert.equal(eggs.progress(r), 30);
+  assert.equal(eggs.buyEgg(r, ["yard"]).did, "busy");
+  const out = eggs.hatch(careToFull(r), { openRooms: ["yard"], rng: () => 0.5 });
+  assert.equal(out.did, "hatched");
+  assert.equal(out.where, "hatch");
+  assert.equal(eggs.babies(out.rewards, ["yard"]).length, 2);
+});
+
+test("all eight places open and full: no more eggs", () => {
+  const all = eggs.BABY_ROOMS.slice();
+  assert.equal(eggs.roomFor(withBabies(7), all), "yes");
+  assert.equal(eggs.roomFor(withBabies(8), all), "full");
+  assert.equal(eggs.buyEgg(withBabies(8), all).did, "full");
+  assert.equal(eggs.roomFor(withBabies(11), all.slice(0, 7)), "no", "a place can still be opened");
+  // Every place in the shop but the first friend's is one for a baby.
+  assert.deepEqual(require("../js/capsule.js").ROOMS.map((r) => r.id).filter((id) => id !== "home"), all);
+});
+
+test("a place that opens is for the baby that has waited longest", () => {
+  const r = withBabies(3, { petHome: { "egg-1": "yard" } });
+  const out = eggs.settle(r, "beach", ["yard", "beach"]);
+  assert.equal(out.did, "moved");
+  assert.deepEqual(eggs.babies(out.rewards, ["yard", "beach"]).map((b) => b.where), ["yard", "beach", "hatch"]);
+  assert.equal(eggs.settle(out.rewards, "yard", ["yard", "beach"]).did, "none", "somebody lives there");
+  assert.equal(eggs.settle(withBabies(1, { petHome: { "egg-1": "yard" } }), "beach", ["yard", "beach"]).did, "none", "nobody waits");
+});
+
+test("two phones of a family: rooms and eggs add up, and the rule holds after they meet", () => {
+  const base = Object.assign(sync.emptyRewards ? sync.emptyRewards() : {}, withBabies(1, { petHome: { "egg-1": "yard" }, rooms: ["yard"] }));
+  const doc = sync.absorb("rewards", null, base, "dev-a", 1000);
+  const now = sync.value("rewards", doc);
+  // One phone opens 海邊 and buys an egg; the other, not yet in step, still says no.
+  const a = sync.absorb("rewards", doc, Object.assign({}, now, { rooms: ["yard", "beach"], eggs: ["egg-1", "egg-2"] }), "dev-a", 2000);
+  assert.equal(eggs.buyEgg(rich(now), ["yard"]).did, "no-room");
+  const met = sync.value("rewards", sync.merge("rewards", a, doc));
+  assert.deepEqual(met.rooms.slice().sort(), ["beach", "yard"]);
+  assert.deepEqual(met.eggs.slice().sort(), ["egg-1", "egg-2"]);
+  assert.equal(eggs.currentEgg(met), "egg-2", "the egg on the way stays");
 });

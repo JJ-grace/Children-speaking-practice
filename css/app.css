@@ -1398,6 +1398,8 @@ body {
 .room-open-card { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .room-open-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 64px; }
 .room-open-btn .ico { width: 28px; height: 28px; }
+/* The child wanted an egg and needs this room first. */
+.room-open-btn.told { box-shadow: 0 0 0 5px rgba(246, 196, 83, 0.7); animation: soft-bounce 1.1s ease infinite; }
 
 /* ---------- Shop: 布置家 ---------- */
 .decor-spot h2 { margin: 6px 0 6px; }
@@ -1938,6 +1940,19 @@ body {
 .egg-buy.big { min-height: 120px; }
 .egg-buy.big .egg-buy-art { width: 76px; height: 98px; animation: soft-bounce 2.4s ease-in-out infinite; }
 .egg-now .egg-bar.mini { width: 120px; height: 16px; }
+/* No room for a baby: the next room with its lock and price, then the egg, still pale. */
+.egg-buy .thumb-stage { position: relative; flex: none; width: 132px; min-height: 0; height: 78px; padding: 0; border-radius: 16px; overflow: hidden; pointer-events: none; }
+.egg-buy .thumb-stage > :not(.thumb-lock) { filter: grayscale(0.4) opacity(0.75); }
+.egg-buy .thumb-lock { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.egg-buy .thumb-lock > .ico { width: 34px; height: 34px; }
+.egg-buy .lock-price { font-size: 1.1rem; }
+.egg-buy .lock-price .ico { width: 22px; height: 22px; }
+.egg-buy .then { flex: none; width: 34px; height: 28px; }
+.egg-buy.need-room .egg-buy-art { width: 52px; height: 68px; opacity: 0.45; animation: none; }
+/* Every room open and full: the house and the babies. */
+.egg-buy.all-home { gap: 6px; }
+.egg-buy.all-home > .ico { width: 72px; height: 72px; }
+.egg-buy .home-face, .egg-buy .home-face .pet-art img { width: 62px; }
 .shop-eggs { display: grid; gap: 12px; }
 .go-hatch-btn .btn-ico { width: 34px; height: 34px; }
 
@@ -2044,7 +2059,7 @@ body {
   .baby-pic, .baby-pic .pet-art img { width: 56px; height: 56px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hatch-egg.wobble, .hatch-big-egg, .hatch-overlay.rare .hatch-glow, .egg-buy.big .egg-buy-art { animation: none; }
+  .hatch-egg.wobble, .hatch-big-egg, .hatch-overlay.rare .hatch-glow, .egg-buy.big .egg-buy-art, .room-open-btn.told { animation: none; }
 }
 
 /* 收藏 (2026-12-22): three big picture tabs, each with its own colour; the open one is bigger
