@@ -61,8 +61,8 @@
 
   // ---------- short records ----------
   // The question, what the phone heard and the result are written down. What the friend said, the
-  // note for the parent and the prompt follow from those, so they are worked out again when
-  // 家長 shows the record. A sentence that would not come out the same is written down as before.
+  // note for the parent and the prompt follow from those. 家長角落 has not shown them since 2026-12-28;
+  // a phone of the family with an older version works them out again (whole). A sentence that would not come out the same is written down as before.
   const SKIPPED = { childFeedback: "", parentHint: "這次沒有留下口語紀錄。" };
   // 找出來 was answered by tapping a picture until 2026-12-26: those records have no recognitionPath.
   const FOUND = { childFeedback: "你答對了，就是這個。", parentHint: "孩子找出了對的圖片。" };
