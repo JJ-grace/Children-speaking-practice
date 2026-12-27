@@ -49,6 +49,8 @@ node --test tests/*.test.js
 圖由 `scripts/*_art*.py` 畫，放在 `img/`。
 也可以叫 Gemini 畫：`scripts/gemini-art/` 放清單，在 GitHub 的 Actions 手動執行，先測金鑰（不花錢），選 draw 才畫，每張要付費；畫好的在 `gemini-drawings` 分支，先看過才放進 `img/`。
 
+想題目可以問免費的 Gemini：`scripts/gemini-text/` 放題目，在 Actions 手動執行，回答在執行紀錄裡。不放小朋友的聲音、紀錄和名字。
+
 ## 加題目和錄音
 
 1. 改題目。說話練習改完要執行那支 `scripts/make_batch*.js`；故事改完要執行 `scripts/bundle_listen_stories.js` 或 `scripts/bundle_picture_stories.js`。
