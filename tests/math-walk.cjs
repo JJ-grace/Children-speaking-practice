@@ -231,7 +231,7 @@ function rightAnswer(p, kind) {
     }
     if (kind === "cave") {
       const [, wide, high] = Object.values(life.CAVE_RIDES).find(([name]) => ask.includes(name));
-      const fits = options().map((el) => { const d = corners(el.querySelectorAll("path")[1]); const n = el.querySelectorAll("path")[1].getAttribute("d").match(/-?[\d.]+/g).map(Number); return -2 * n[0] > wide && Math.max(...n.map((one) => -one)) > high && d.length > 0; });
+      const fits = options().map((el) => { const [, left, top] = el.querySelectorAll("path")[1].getAttribute("d").match(/^M(-[\d.]+) 0 V(-[\d.]+)/).map(Number); return -2 * left > wide && 9 - top > high; });
       check(fits.filter((one) => one !== ask.includes("不去")).length === 1, `cave: just one (${fits})`);
       return String(fits.indexOf(!ask.includes("不去")));
     }

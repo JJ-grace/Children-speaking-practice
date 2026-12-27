@@ -30,7 +30,7 @@
   const { lookAgain, countAgain } = base.LINES;
   const LINES = {
     doneHands: "你好棒，連連看和過山洞的題目做完了！",
-    linkIs: "連起來就是這個樣子。",
+    linkIs: "照著數字的順序連，才會一樣。",
     fits: "這個山洞夠高，也夠寬。",
     low: "這個山洞太矮了。",
     narrow: "這個山洞太窄了。",
@@ -66,6 +66,8 @@
   const LINK_OF = { 1: ["triangle", "square", "diamond", "house"], 2: ["house", "boat", "fish", "arrow", "crown", "square", "triangle", "diamond"] };
   const FAR = ["star", "crown", "arrow", "fish"];
   const wayOf = (name, order) => Array.from(order).map((i) => DOTS[name][0][Number(i)]);
+  const OUTLINE_NAMES = { triangle: "三角形", square: "正方形", diamond: "菱形", house: "房子", boat: "小船", fish: "魚", arrow: "箭頭", crown: "皇冠", star: "星星" };
+  const linkLine = (name) => `連起來是${OUTLINE_NAMES[name]}。`;
   const linkAsk = (n) => `從一連到${zh(n)}，再連回一，會變成哪一個？`;
   function makeLink(m, level, teach) {
     const hard = level.id === 3 && !teach;
@@ -83,7 +85,7 @@
       return choose(m, { type: "link", key: "link", points: from(it), note: name }, card(it), others.slice(0, level.cards - 1).map(card));
     }
     const others = m.shuffle((hard ? FAR : LINK_OF[teach ? 1 : level.id]).filter((one) => one !== row)).slice(0, (teach ? 2 : level.cards) - 1);
-    return choose(m, { type: "link", key: "link", points: from(OUTLINES[row]), note: name }, card(OUTLINES[row]), others.map((one) => card(OUTLINES[one])));
+    return choose(m, { type: "link", key: "link", points: from(OUTLINES[row]), form: row, note: name }, card(OUTLINES[row]), others.map((one) => card(OUTLINES[one])));
   }
 
   // ---------- 過山洞 ----------
@@ -127,7 +129,7 @@
     const all = m.shuffle(Array.from({ length: high - low + 1 }, (_, i) => low + i));
     const odd = all.filter((n) => n % 2);
     const even = all.filter((n) => !(n % 2));
-    const plate = (n) => ({ k: "twos", food, n, seed: teach ? 1 : m.int(1, 99) });
+    const plate = (many) => ({ k: "twos", food, many, seed: teach ? 1 : m.int(1, 99) });
     const [it, others] = none ? [even[0], odd] : [odd[0], even];
     return choose(m, { type: "twos", key: "twos", food, none, note: name }, plate(it), others.slice(0, (teach ? 2 : level.cards) - 1).map(plate));
   }
@@ -286,7 +288,7 @@
   function answer(step) {
     const right = step.options && step.options[Number(step.right)];
     switch (step.key) {
-      case "link": return [LINES.linkIs];
+      case "link": return [step.form ? linkLine(step.form) : LINES.linkIs];
       case "cave": return [step.not ? (right.h < CAVE_RIDES[step.ride][2] ? LINES.low : LINES.narrow) : LINES.fits];
       case "twos": return [step.none ? LINES.noneLeft : LINES.oneLeft];
       case "grab": return step.want === "most" ? [LINES.alike, mostLine(step.color)] : [(step.want === "sure" ? allLine : noLine)(step.color)];
@@ -302,6 +304,7 @@
   function lines() {
     const out = base.lines().concat(Object.values(LINES));
     [3, 4, 5, 6, 7, 8, 10].forEach((n) => out.push(linkAsk(n)));
+    Object.keys(OUTLINES).forEach((name) => out.push(linkLine(name)));
     RIDE_NAMES.forEach((ride) => out.push(caveAsk(ride, false), caveAsk(ride, true)));
     FOOD_NAMES.forEach((food) => out.push(twosAsk(food, false), twosAsk(food, true)));
     TINTS.forEach((color) => [sureAsk, neverAsk, mostAsk, allLine, noLine, mostLine].forEach((line) => out.push(line(color))));

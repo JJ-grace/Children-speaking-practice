@@ -107,7 +107,7 @@ test("兩個一組: just one plate has one left (or none)", () => {
   many("twos", (step, level, teach) => {
     const odd = step.options.map((one) => (art.spec(one).match(/<image/g) || []).length % 2 === 1);
     assert.deepEqual(odd.map((one, i) => (one !== step.none ? i : -1)).filter((i) => i >= 0), [Number(step.right)], id(step));
-    assert.ok(step.options.every((one) => one.n >= 3 && one.n <= (level === 3 && !teach ? 13 : 8)));
+    assert.ok(step.options.every((one) => one.many >= 3 && one.many <= (level === 3 && !teach ? 13 : 8)));
     // Nothing lies on another one.
     step.options.forEach((one) => {
       const at = [...art.spec(one).matchAll(/<image[^>]*x="([\d.-]+)" y="([\d.-]+)" width="(\d+)"/g)].map((m) => m.slice(1).map(Number));

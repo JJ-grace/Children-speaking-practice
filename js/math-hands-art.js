@@ -102,12 +102,12 @@
     return Array.from({ length: n }, (_, i) => {
       const row = Math.floor(i / cols);
       const col = row % 2 ? cols - 1 - (i % cols) : i % cols;
-      const some = (k) => ((Math.sin((seed + i * 7 + k) * 12.9) * 43758.5) % 1) * 3;
+      const some = (k) => ((Math.sin((seed + i * 7 + k) * 12.9) * 43758.5) % 1) * 2;
       return [(col - (cols - 1) / 2) * gx + some(1), (row - (rows - 1) / 2) * gy + some(2)];
     });
   }
   // pairs: how many twos have a ring; left: the one that is left has one of its own.
-  function plate({ food, n, seed }, now) {
+  function plate({ food, many: n, seed }, now) {
     const spots = lying(n, seed);
     const size = n > 9 ? 21 : n > 4 ? 25 : 30;
     const pairs = Math.min(now.pairs || 0, Math.floor(n / 2));
@@ -286,7 +286,7 @@
   function idea(key) {
     if (key === "link") return svg(100, 100, `<path d="M20 80 L50 18 L80 80" fill="none" stroke="${BLUE}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>${[[20, 80], [50, 18], [80, 80]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="${INK}"/>`).join("")}`);
     if (key === "cave") return svg(92, 92, at(46, 90, cave({ w: 46, h: 62 }) + RIDE.bus()));
-    if (key === "twos") return svg(122, 106, at(61, 53, plate({ food: "strawberry", n: 5, seed: 3 }, { pairs: 2, left: true })));
+    if (key === "twos") return svg(122, 106, at(61, 53, plate({ food: "strawberry", many: 5, seed: 3 }, { pairs: 2, left: true })));
     if (key === "grab") return svg(92, 98, at(46, 95, jar({ balls: ["red", "blue", "red", "red", "blue", "red"] })));
     if (key === "measure") return svg(120, 76, Array.from({ length: 3 }, (_, i) => `<rect x="${6 + i * 36}" y="38" width="36" height="32" rx="4" fill="${i % 2 ? FILL.green : FILL.blue}" ${pen(2.4)}/>`).join("") + at(6, 20, LONG.pencil(108)));
     if (key === "build") return svg(PIECES[0], PIECES[1], at(70, 59, CARDS.pieces[3]({ pieces: [["box", 48, 46, "blue"], ["tri", 48, 30, "red"]] })));

@@ -422,7 +422,7 @@
     ),
     // Two by two on every plate at once; then what is left.
     twos: (step, says) => {
-      const most = Math.floor(Math.max(...step.options.map((one) => one.n)) / 2);
+      const most = Math.floor(Math.max(...step.options.map((one) => one.many)) / 2);
       return [{ set: { pairs: 0, left: false, ok: false }, ms: 350 }, { ms: most * 420, rest: 250, at: (p) => ({ pairs: part(p, most) }) }, { set: { pairs: most, left: true }, ms: 700 }, { set: { ok: true }, ms: 200, say: says.answer }];
     },
     // How many of that colour are in each jar; then one comes out.
