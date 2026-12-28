@@ -24,7 +24,7 @@ const parts = {
     check(p.all(".home-map .place-ico").length === 4, "four small places on the button of 全部的家");
     p.shot("home");
     p.click(".home-map");
-    check(p.all(".place-card").length > 5 && !named(p).length, "it opens 全部的家");
+    check(p.all(".map-spot").length > 5 && !named(p).length, "it opens 全部的家");
     p.click('[data-act="map-close"]');
     p.click(".home-map");
     p.click('[data-act="map-go"][data-id="yard"]');

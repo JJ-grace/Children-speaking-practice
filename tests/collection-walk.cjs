@@ -65,7 +65,7 @@ const shot = (name) => { if (process.env.SHOTS) { fs.mkdirSync(process.env.SHOTS
   shot("home");
 
   click('[data-act="collection"]');
-  check(await until(() => q(".coll-panel-pets .pet-album")), "收藏 opens on the pets");
+  check(await until(() => q(".coll-panel-pets .guide")), "收藏 opens on the pets");
   check(doc.querySelectorAll(".coll-tab").length === 3 && !!q(".coll-tab-pets .coll-face") && !!q(".coll-tab-dress .ico-hat") && !!q(".coll-tab-toys .coll-toy"), "three tabs: the friend's face, a hat and a toy");
   check(await until(() => spoken.includes(lines.collPets)), "「這是寵物圖鑑。」");
   shot("coll-pets");
