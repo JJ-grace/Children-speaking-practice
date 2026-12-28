@@ -1066,6 +1066,7 @@
     got: "對！",
     gotMeet: "你說得好棒！",
     again: "我們再聽一次。",
+    look: "再看一看。",
     effort: "你很努力喔，我們看下一個！",
     done: "你好棒，這一組注音練完了！",
     tap: "按下麥克風，說給我聽。",
@@ -1418,7 +1419,9 @@
     if (step.type === "sym2pic") {
       if (tapped === sym) return { ok: true, lines: [LINES.right, word], coin: wrongs === 0, then: "next" };
       if (wrongs + 1 >= showAt) return { ok: false, lines: [word], hint: true, then: "wait" };
-      return { ok: false, lines: [LINES.again, word], hint: false, then: "wait" };
+      // The word is what a quiet question asks the child to read, so it waits for the right picture
+      // to light up (TY, 2026-12-29).
+      return { ok: false, lines: step.quiet ? [LINES.look] : [LINES.again, word], hint: false, then: "wait" };
     }
     if (tapped === sym) return { ok: true, lines: [LINES.right, word], coin: wrongs === 0, then: "next" };
     if (wrongs + 1 >= showAt) return { ok: false, lines: [LINES.spellHere], hint: true, then: "wait" };
