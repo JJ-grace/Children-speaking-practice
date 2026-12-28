@@ -96,3 +96,14 @@ test("the day-done page's button and line say 說話練習, recorded in HsiaoChe
   assert.ok(manifest.byText[line] && fs.existsSync(path.join(__dirname, "..", manifest.byText[line])));
   assert.ok(!manifest.byText["今天的練習做完了。想再玩，就按再練一輪。"]);
 });
+
+// TY (2026-12-28), 猜猜是誰: 「跑掉了」. The pet had no height, so it was gone and its hat and cape stood
+// beside the page. A picture that is placed absolutely needs a .pet-body with a size of its own.
+test("wherever a pet's picture is placed absolutely, the body with its clothes fills the same box", () => {
+  for (const [, selectors, body] of css.matchAll(/(?:^|\n)([^{}\n@]+)\{([^}]*)\}/g)) {
+    if (!/position:\s*absolute/.test(body) || !/\.pet-art/.test(selectors)) continue;
+    const list = selectors.split(",").map((part) => part.trim());
+    if (!list.some((part) => / img$/.test(part))) continue;
+    assert.ok(list.some((part) => /\.pet-body$/.test(part)), selectors.trim());
+  }
+});
