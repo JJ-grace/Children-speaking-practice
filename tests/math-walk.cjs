@@ -869,7 +869,7 @@ else (async () => {
   check(again.kinds.includes("count") && p.meta().mathNext === "look", `數一數 once more: ${again.kinds.join(", ")}`);
   p.click('[data-act="mt-open"]');
   const looked = await playRound(p);
-  check([...new Set(looked.kinds)].sort().join() === "same,shadow,top" && p.spoken.includes("你好棒，看一看的題目做完了！"), `看一看: ${looked.kinds.join(", ")}`);
+  check([...new Set(looked.kinds)].sort().join() === "same,shadow,top,track" && p.spoken.includes("你好棒，看一看的題目做完了！"), `看一看: ${looked.kinds.join(", ")}`);
   await trio("圍牆、幾樓、還少幾個", ["fence", "floor", "lack"]);
   for (const [name, kinds] of [["積木和拼圖", ["stack", "blocks", "gap", "turn"]], ["動動腦", ["pattern", "odd", "who"]], ["加法", ["join", "sum"]]]) {
     p.click('[data-act="mt-open"]');
@@ -877,7 +877,7 @@ else (async () => {
     check(kinds.every((kind) => f.kinds.includes(kind)), `${name}: ${f.kinds.join(", ")}`);
     check(p.spoken.includes(`你好棒，${name}的題目做完了！`), `${name} has its own last line`);
     if (name === "積木和拼圖") await trio("大小、一開始、水", ["sizes", "stage", "water"]);
-    if (name === "積木和拼圖") await trio("連連看和過山洞", ["link", "cave"]);
+    if (name === "積木和拼圖") await trio("連連看、過山洞、點數字", ["link", "cave", "uncover"]);
     if (name === "動動腦") await trio("放一起、青蛙跳、球", ["basket", "hop", "boxes"]);
   }
   check(p.meta().mathNext === "count", "after all the kinds it starts again");

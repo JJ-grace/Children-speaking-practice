@@ -132,7 +132,7 @@ test("a miss shows the same turns again, slower and see-through, and ends with w
     assert.deepEqual(scenes.flatMap((scene) => scene.say || []), [games.watchLine(step), ...games.answer(step)]);
     [show.last(step, says), Object.assign({}, scenes[scenes.length - 1].set)].forEach((now) => assert.ok(now.ok && now.go === step.moves.length));
     // After a right answer there is nothing to watch again.
-    assert.equal(show.movie(step, says, false).length, 1);
+    assert.ok(show.movie(step, says, false).every((scene) => !scene.at && scene.set.go !== 0));
   }, 10);
 });
 

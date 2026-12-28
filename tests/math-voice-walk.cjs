@@ -6,6 +6,7 @@
 // node tests/math-voice-walk.cjs ask: instead, the question of every kind, also the first time it is met
 // (TY, 2026-12-26: 「這題沒有念題目 不知道在說蘋果」): it is said to its end as soon as it opens and
 // after 再聽一次, before anything else, and no card glows.
+// After it, or after all: only these kinds, by the beginning of their names (node tests/math-voice-walk.cjs all uncover,track).
 const fs = require("fs");
 const path = require("path");
 const { JSDOM } = require(process.env.JSDOM_PATH || "/tmp/jsd/node_modules/jsdom");
@@ -14,6 +15,7 @@ const html = fs.readFileSync(path.join(repo, "index.html"), "utf8");
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
 const manifest = JSON.parse(fs.readFileSync(path.join(repo, "audio/manifest.json"), "utf8"));
 const math = require(path.join(repo, "js/math.js"));
+const games = require(path.join(repo, "js/math-games.js"));
 const movies = require(path.join(repo, "js/math-show.js"));
 const chimes = require(path.join(repo, "js/chimes.js"));
 const textOf = Object.fromEntries(Object.keys(manifest.byText).map((text) => [manifest.byText[text], text]));
@@ -61,7 +63,8 @@ function pickSteps() {
 
 (async () => {
   const asks = process.argv[2] === "ask";
-  const picked = pickSteps();
+  const only = (process.argv[3] || "").split(",");
+  const picked = pickSteps().filter(([name]) => only.some((one) => name.startsWith(one)));
   const times = {};
   const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ""), { url: "https://example.test/", runScripts: "outside-only", pretendToBeVisual: true });
   const w = dom.window;
@@ -146,7 +149,7 @@ function pickSteps() {
       said = [];
       tap(q('[data-act="mt-again"]'));
       const second = await until(done, 6000) && good();
-      check(first && second && /[？?]$/.test(want[want.length - 1]), `${name}: ${want.join("")}${first ? "" : ` / not on entry: ${early}`}${second ? "" : ` / not on 再聽一次: ${said.map((one) => one.text).join("")}`}`);
+      check(first && second && (/[？?]$/.test(want[want.length - 1]) || step.type === "uncover"), `${name}: ${want.join("")}${first ? "" : ` / not on entry: ${early}`}${second ? "" : ` / not on 再聽一次: ${said.map((one) => one.text).join("")}`}`);
       await sleep(700 / FASTER);
       said = [];
       tap(q('[data-act="mt-next"]'));
@@ -155,19 +158,28 @@ function pickSteps() {
     console.log(`${picked.length} questions, ${failed} not said whole`);
     process.exit(process.exitCode || 0);
   }
-  for (const [name, step, right] of picked) {
+  for (const [name, step, how] of picked) {
+    const right = how || step.type === "uncover"; // a board always ends with the whole pet
     await sleep(1100 / FASTER);
     said = [];
     const tapped = w.Date.now();
     const value = right ? step.right : [...w.document.querySelectorAll('[data-act="mt-pick"]')].map((el) => el.dataset.value).find((one) => one !== step.right);
-    tap(q(`[data-act="mt-pick"][data-value="${value}"]`));
+    if (step.type === "uncover") {
+      step.cells.forEach(({ n }) => tap(q(`.un-cell[data-value="${n}"]`)));
+      await until(() => q(".mt-explain"), 4000);
+    } else if (step.type === "track") {
+      // The eggs move by the frames of the real clock.
+      await until(() => q(".mt-ask").textContent === games.whereLine(step), 30000);
+      if (right) step.homes.forEach((egg) => tap(q(`.tk-egg[data-value="${egg}"]`)));
+      else tap([...w.document.querySelectorAll(".tk-egg")].find((el) => !step.homes.includes(Number(el.dataset.value))));
+    } else tap(q(`[data-act="mt-pick"][data-value="${value}"]`));
     said = said.filter((one) => one === now);
     // 下一題 waits all that time after a wrong answer, and never after a right one.
     let held = true;
     const over = await until(() => { if (q(".mt-explain.told")) return true; if (Boolean(q(".zy-skip.waits")) === right) held = false; return false; }, 4000);
     check(held && !q(".zy-skip.waits"), `${name} ${right ? "right" : "wrong"}: 下一題 ${right ? "can be tapped at once" : "opens when all was said"}`);
     const says = { answer: math.answerLines(step), show: math.showLines(step), why: math.whyLines(step), clash: math.clash(step, value) };
-    const lines = [right ? math.LINES.right : chimes.MISSED].concat(movies.movie(step, says, !right || Boolean(step.teach)).slice(right ? 1 : 0).flatMap((scene) => scene.say || []));
+    const lines = (step.type === "uncover" ? [] : [right ? math.LINES.right : chimes.MISSED]).concat(movies.movie(step, says, !right || Boolean(step.teach)).slice(right && step.type !== "uncover" ? 1 : 0).flatMap((scene) => scene.say || []));
     const missing = lines.filter((line) => !manifest.byText[line]);
     const stopped = said.filter((one) => !whole(one));
     const took = (w.Date.now() - tapped) / 1000;

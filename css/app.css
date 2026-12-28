@@ -3426,6 +3426,7 @@ body {
 .tk-ring { position: absolute; inset: -9% -13%; border-radius: 46%; opacity: 0; }
 .tk-egg.ok .tk-ring { opacity: 1; border: 3px solid #2f9478; background: #bfe8d8; }
 .tk-egg.missed .tk-ring { opacity: 1; background: #eadfd2; }
+@media (min-height: 640px) { .mt-game { margin-bottom: 14px; } }
 /* The page that explains it: the board stays where it is, and all fits on an iPhone SE. */
 .mt-explain:is([data-step="uncover"], [data-step="track"]) .ex-now { font-size: 1.35rem; line-height: inherit; }
 .mt-explain:is([data-step="uncover"], [data-step="track"]) .ex-row-go { margin-top: 0; }

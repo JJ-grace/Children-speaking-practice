@@ -454,7 +454,7 @@
     track: (step, says, slow) => {
       const n = step.moves.length;
       const last = { set: { go: n, ok: true }, ms: 200, say: says.answer };
-      if (!slow) return [Object.assign(last, { set: { go: n, see: false, ok: true } })];
+      if (!slow) return [{ set: { go: n, see: false, ok: true }, ms: 200 }, { set: {}, ms: 100, say: says.answer }];
       return [{ set: { go: 0, see: true, ok: false }, ms: 700, say: says.show }].concat(
         step.moves.map((_, i) => ({ ms: Math.round(step.ms * life.SLOWER), rest: 80, at: (p) => ({ go: i + p }) })), last,
       );
