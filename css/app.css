@@ -1581,6 +1581,24 @@ body {
 .dock .btn-primary, .dock .mic-slot .btn { min-height: min(84px, 12svh); flex-direction: row; gap: 8px; }
 .dock .btn-row .btn { min-height: min(64px, 9svh); flex-direction: row; gap: 6px; padding: 6px 8px; }
 .dock .btn-row .btn-ico { font-size: 1.3rem; }
+/* 再聽一次 with 慢慢說 and 下一個 beside it: every button stays above Safari's bar. Alone it has the whole
+   row; three are as wide as each other, with the picture over the words. */
+.dock .btn-row.n1 { grid-template-columns: 1fr; }
+.dock .btn-row.n3 { grid-template-columns: repeat(3, 1fr); }
+.dock .btn-row.n3 .btn { flex-direction: column; gap: 2px; padding: 4px 2px; font-size: 1.05rem; }
+.dock-pair { flex-direction: row; }
+.dock-pair .btn { flex: 1 1 0; width: auto; padding: 8px; }
+.dock-pair .btn-primary { flex-grow: 1.5; }
+.dock-pair .btn-ghost { min-height: min(84px, 12svh); }
+@media (max-height: 620px) {
+  [data-screen="item"][data-phase="feedback"] { gap: 5px; }
+  [data-screen="item"][data-phase="feedback"] .stage { width: 15svh; }
+  [data-screen="item"][data-phase="feedback"] .stage span { font-size: 8svh; }
+  [data-screen="item"] .feedback { padding: 6px 12px; }
+  [data-screen="item"] .feedback-say { font-size: 1.35rem; line-height: 1.3; }
+  [data-screen="item"] .replay-hint { font-size: 0.9rem; }
+  [data-screen="item"] .mic-why { font-size: 0.85rem; line-height: 1.35; margin: 0; }
+}
 .choice-grid .choice { min-height: min(148px, 22svh); }
 .choice-grid .choice b { font-size: min(64px, 9svh); }
 /* The drawn pictures of 聽聽看找圖 and 翻牌配對 fit inside the buttons' old height, words under them. */
@@ -3394,6 +3412,21 @@ body {
 .find-dot { position: absolute; left: 64%; top: 63%; width: 17px; height: 17px; border: 2.2px solid #cdbba6; border-radius: 50%; background: #fffefb; }
 .find-dot.small { left: 60.5%; top: 69%; width: 11px; height: 11px; }
 .find .feedback { padding: 8px 12px; }
+.find .caption { font-size: 1.15rem; line-height: 1.25; }
+.find .dock { gap: 6px; }
+.find .dock .mic-slot .btn { min-height: min(84px, 11svh); }
+/* With the box 「麥克風好像停住了」 under the buttons, the picture makes room for it. */
+.view:has(.mic-stuck) { gap: 5px; }
+.view:has(.mic-stuck) .stage { width: 12svh; }
+.view:has(.mic-stuck) .stage span { font-size: 6.5svh; }
+.view:has(.mic-stuck) .caption-slot { min-height: 0; line-height: 1; }
+.view:has(.mic-stuck) .find-scene { height: 21svh; }
+.view:has(.mic-stuck) .find-thought { --t: 20svh; left: 0; margin: 0 auto; }
+.view:has(.mic-stuck) :is(.find-pet, .find-dot) { display: none; }
+.view:has(.mic-stuck) .dock .btn { min-height: 48px; }
+.mic-stuck { margin: 4px 0; padding: 8px 12px; font-size: 0.85rem; line-height: 1.35; }
+.mic-stuck p { margin: 0 0 6px; }
+.mic-stuck .btn { min-height: 44px; flex-direction: row; gap: 6px; padding: 4px 10px; font-size: 1rem; margin-bottom: 4px; }
 @keyframes find-jump { 0%, 100% { transform: none; } 20% { transform: translateY(-12px) scale(1.1); } 45% { transform: translateY(0) rotate(-7deg); } 70% { transform: rotate(7deg); } }
 .find-jump { animation: find-jump 0.6s ease !important; }
 /* iPhone SE: the friend sits beside the thought. */
