@@ -19,8 +19,8 @@
   //   friends   set   "egg-1:crab" the same, for friends that came with the guide. An app version from before
   //                   it would take an egg with an animal it does not know for one that has not hatched, and
   //                   hatch it again. So such an egg also has a stand-in in hatched (see hatch).
-  //   petHome   lww   { "egg-1": "yard" } the place of a pet in versions from before the guide. Now only for a
-  //                   pet whose own place is still shut: it stays where the child knows it.
+  //   petHome   lww   { "egg-1": "yard" } the place of a pet in versions from before the guide. It stays there
+  //                   until somebody who belongs there comes, or its own place opens (babies, moveIn).
 
   // Each egg costs 50 more than the one before, up to 300 (TY, 2026-12-28: 「蛋價最貴就300元」).
   const EGG_FIRST = 50;
@@ -298,17 +298,33 @@
     return { did: "hatched", rewards: next, egg, baby, where: babies(next, o.openRooms).find((b) => b.egg === egg).where };
   }
 
-  // Every baby, oldest first: { egg, id, name, stars, where }. Each lives in its own place. While that is
-  // still shut, it is where it was before the guide, or else in the 房間 with the first friend.
+  // Every baby, oldest first: { egg, id, name, stars, where }. Each lives in its own place, or in the 房間
+  // with the first friend while that is shut. One that had another room before the guide (petHome) stays there
+  // until somebody who belongs in that room lives in it, so a place the child paid for does not empty itself.
   function babies(rewards, open) {
     const map = hatchedMap(rewards);
     const homes = (rewards && rewards.petHome) || {};
-    const known = (place) => friendsApi.placeName(place) && isOpen(place, open);
-    return eggList(rewards).filter((egg) => map[egg]).map((egg) => {
+    const list = eggList(rewards).filter((egg) => map[egg]).map((egg) => {
       const { id, name, stars, place } = babyById(map[egg]);
-      const where = isOpen(place, open) ? place : known(homes[egg]) ? homes[egg] : "home";
-      return { egg, id, name, stars, where };
+      const was = homes[egg];
+      const stays = was !== "home" && friendsApi.placeName(was) && isOpen(was, open);
+      return { egg, id, name, stars, place, where: stays ? was : isOpen(place, open) ? place : "home" };
     });
+    // One that goes home may be the one its place was waiting for, so look again until nobody moves.
+    const lived = (room) => list.some((baby) => baby.where === room && baby.place === room);
+    let next;
+    while ((next = list.find((baby) => baby.where !== baby.place && isOpen(baby.place, open) && lived(baby.where)))) next.where = next.place;
+    return list.map(({ egg, id, name, stars, where }) => ({ egg, id, name, stars, where }));
+  }
+
+  // The child opened a place: whoever belongs there comes over at once, from wherever it was.
+  function moveIn(rewards, place) {
+    const map = hatchedMap(rewards);
+    const own = Object.keys(map).filter((egg) => babyById(map[egg]).place === place);
+    if (!own.length) return rewards;
+    const petHome = Object.assign({}, rewards.petHome || {});
+    own.forEach((egg) => { petHome[egg] = place; });
+    return Object.assign({}, rewards, { petHome });
   }
 
   return {
@@ -343,6 +359,7 @@
     pickBaby,
     hatch,
     moveLine,
+    moveIn,
     babies,
   };
 });

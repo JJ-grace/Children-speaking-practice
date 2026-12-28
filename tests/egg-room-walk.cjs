@@ -90,9 +90,9 @@ const toHatch = async (p) => { p.click('[data-act="room-map"]'); p.fresh(); p.cl
   p = await open(old);
   p.click('[data-act="room-map"]');
   const met = JSON.stringify(Object.fromEntries(p.all(".place-card").map((el) => [el.dataset.id, el.querySelectorAll(".place-pet").length])));
-  check(met === JSON.stringify({ home: 2, hatch: 0, yard: 2, beach: 0, forest: 3, snow: 1, sea: 1, space: 0, candy: 0, fair: 0, castle: 1 }), `all ten are in 全部的家, each in its own place (${met})`);
-  p.click('[data-act="map-go"][data-id="forest"]');
-  check(p.all(".place-friend").length === 3 && ["panda", "owl", "leopard"].every((id) => p.q(`.place-friend img[src*="${id}"]`)), "森林: all three stand there");
+  check(met === JSON.stringify({ home: 1, hatch: 0, yard: 1, beach: 1, forest: 1, snow: 1, sea: 1, space: 1, candy: 1, fair: 1, castle: 1 }), `all ten are in 全部的家, each in the room it had (${met})`);
+  p.click('[data-act="map-go"][data-id="candy"]');
+  check(p.all(".place-friend").length === 1 && !!p.q('.place-friend img[src*="dino"]'), "糖果屋 has no friends of its own yet: 小恐龍 still stands there");
   p.click('[data-act="room-map"]');
   p.fresh();
   p.click('[data-act="map-go"][data-id="hatch"]');
@@ -104,6 +104,9 @@ const toHatch = async (p) => { p.click('[data-act="room-map"]'); p.fresh(); p.cl
   p.click('[data-act="hatch-ok"]');
   await home(p);
   check(!!p.q(`.home-pic.room-beach .stand img[src*="${got}"]`), "and it is the one on the home page, in 海邊");
+  p.click(".home-map");
+  const now = Object.fromEntries(p.all(".place-card").map((el) => [el.dataset.id, Array.from(el.querySelectorAll(".place-pet img")).map((img) => /pets\/([a-z]+)-/.exec(img.getAttribute("src"))[1]).sort().join("+")]));
+  check(now.beach === got && now.yard === "bobo+dog" && now.candy === "dino" && now.fair === "seal", `海邊 has its own friend now: 小鳥 and then 小狗 went home to 院子, and the rooms with no friends of their own keep theirs (${JSON.stringify(now)})`);
 
   // Some places shut: nobody is lost, and a place that opens brings its pet over.
   p = await open(family(["penguin"], ["yard"], 300, { petHome: { "egg-1": "yard" } }));
