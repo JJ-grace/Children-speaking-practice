@@ -198,8 +198,8 @@
   // (1 簡單, 2 中等, 3 困難) and the stories at the speaking level are used: 11 or 12 picture
   // stories and 10 to 13 listen stories each, taking turns. They are taken one each day
   // (STORY_STEP apart, so a further round the same day gets the next one), so a child sees
-  // every story of the level before any comes back: 21 to 25 stories, seven days of
-  // three rounds. The turn starts at a place set by the profile.
+  // every story of the level before any comes back: with 21 to 25 stories and
+  // three rounds a day the first repeat comes on day 6 to 9. The turn starts at a place set by the profile.
   function storyLevel(story) {
     return Number(story.difficulty || story.level) || 1;
   }
