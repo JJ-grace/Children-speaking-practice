@@ -7867,7 +7867,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       friends: pets,
       pets,
       still: hsStill(),
-    }, { landed: capLanded, sound: capSound });
+    }, { landed: capLanded, opened: capOpened, sound: capSound });
   }
 
   function capSay(key) {
@@ -7934,12 +7934,15 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (S.capsule.prize.item) capSay("capGuess");
   }
 
-  // The first tap lets light out, the second opens it.
+  // One tap: light comes out, and then it opens by itself (capOpened).
   function tapCapsule() {
     if (!capShow || !S.capsule) return;
-    const before = S.capsule.phase;
     S.capsule.phase = capShow.tap();
-    if (S.capsule.phase !== "open" || before === "open") return;
+  }
+
+  function capOpened() {
+    if (!S.capsule || S.capsule.phase === "open") return;
+    S.capsule.phase = "open";
     const { item, pet } = S.capsule.prize;
     chime(item && item.stars === 3 ? "rare" : item && item.stars === 2 ? "hatch" : "got");
     speech.speak(item ? `你拿到${item.name}了！` : pet.name);
@@ -8086,8 +8089,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function friendDoes(what) {
     const got = guideFriend();
     if (!got) return;
-    if (what === "lives") { goPlace(got.seat.where, livesLine(got.friend, got.seat.where)); return; }
     clearTimeout(S.guideTimer);
+    S.guideAct = "";
+    if (what === "lives") { goPlace(got.seat.where, livesLine(got.friend, got.seat.where)); return; }
     S.guideAct = what;
     render();
     speech.speak(what === "call" ? got.friend.call : friendsApi.foodLine(got.friend, petsApi.foodById(got.friend.food).text));
