@@ -4320,8 +4320,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // question only lose their card (css .mt-plain).
   const MT_NUMBERED = ["weigh", "line", "sudo", "gap", "pattern", "grow", "turn", "view", "over", "fold", "odd", "who", "figure", "clock", "half", "route", "where", "solid", "both", "chart", "land", "patch", "same", "shadow", "top", "mirror", "string", "maze", "front", "cup", "change", "pair", "net", "gear", "hole", "rest", "hide", "fence", "sizes", "stage", "basket", "water", "boxes", "topple", "spin", "roll", "photo", "meet", "hoops", "link", "cave", "twos", "grab", "build"];
   const mtAmounts = (step) => step.options.some((spec) => spec.k === "bars" || spec.n > 1);
-  // Nor where the question itself says 第二 or 第三: a 2 on another card would mislead.
-  const mtNumbered = (step) => MT_NUMBERED.includes(step.type) && !mtAmounts(step) && !step.second && !["second", "third"].includes(step.ask);
+  const mtNumbered = (step) => MT_NUMBERED.includes(step.type) && !mtAmounts(step);
   const mtNo = (index) => `<b class="ex-no">${index + 1}</b>`;
   const mtLit = (step, light, index) => Boolean(light && ((light.row && mathShow.rowOf(step, index)) || (light.col && mathShow.colOf(step, index))));
 
@@ -4964,10 +4963,10 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         (index) => (out.includes(index) ? "out" : out.length && !show.clue ? "ok" : ""))}</span>`;
     }
     if (step.type === "weigh") {
-      if (!show.rank) return `<span class="mt-scales n${step.scales.length}">${step.scales.map((scale, index) => `<span class="mt-scale${show.scale === index + 1 ? " lit" : ""}">${mathArt.seesaw(scale.heavy, scale.light, scale.flip)}</span>`).join("")}</span>`;
+      if (!show.rank) return `<span class="mt-scales n${step.scales.length}">${step.scales.map((scale, index) => `<span class="mt-scale${show.scale === index + 1 ? " lit" : ""}">${mathArt.seesaw(scale.heavy, scale.light, scale.flip, show.pick && (step.heavy ? "heavy" : "light"))}</span>`).join("")}</span>`;
       const order = mathShow.weights(step);
-      const place = step.second ? 1 : step.heavy ? 0 : order.length - 1;
-      return `<span class="mt-rank">${order.map((spec, index) => `<span class="${show.pick && index === place ? "it" : show.first && index === 0 ? "first" : ""}" style="--up:${index}">${mtSpec(spec, box)}</span>`).join("")}</span>`;
+      const place = step.heavy ? 0 : order.length - 1;
+      return `<span class="mt-rank">${order.map((spec, index) => `<span class="${show.pick && index === place ? "it" : ""}" style="--up:${index}">${mtSpec(spec, box)}</span>`).join("")}</span>`;
     }
     if (step.type === "line") {
       if (show.order) return mtSceneQueue(step.order, show.count, mathShow.placeOf(step));
