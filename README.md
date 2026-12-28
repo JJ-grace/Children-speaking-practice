@@ -2,7 +2,7 @@
 
 給 4 到 6 歲孩子在家練習說話的網頁，用手機打開就能玩：<https://jj-grace.github.io/Children-speaking-practice/>
 
-這是家裡的練習小幫手，不能代替語言治療師的評估或治療。
+這是在家玩的練習，不能代替專業評估。
 
 ## 預覽
 

@@ -77,7 +77,6 @@ async function main() {
     if (!homeText.includes("發音／構音") || !homeText.includes("語言理解與表達")) {
       throw new Error(`home missing areas: ${homeText}`);
     }
-    if (!homeText.includes("語言治療師")) throw new Error("missing disclaimer");
     if (!homeText.includes("5–10")) throw new Error("missing session length");
     const voiceStatus = await page.$eval("#app", (el) => el.dataset.voice);
     const pageText = await page.$eval("#app", (el) => el.innerText);

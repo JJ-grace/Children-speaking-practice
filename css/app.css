@@ -79,7 +79,7 @@ h2 { margin: 0 0 8px; font-size: 1.15rem; }
   line-height: 1.55;
 }
 
-.disclaimer { padding: 4px 2px 12px; }
+.disclaimer { padding: 4px 2px 12px; text-align: center; text-wrap: balance; }
 
 .hero, .card, .area-card, .mini-card, .story-card, .group-card {
   background: var(--card);
@@ -2936,10 +2936,10 @@ body {
   position: relative; z-index: 0; overflow: hidden; align-items: center; justify-content: flex-end; gap: 12px; text-align: center;
   width: 100vw; min-height: 100dvh; background: linear-gradient(#bfe3fa 45%, #a9d58a 60%);
   margin: calc(-10px - env(safe-area-inset-top)) calc(50% - 50vw) calc(-18px - env(safe-area-inset-bottom));
-  padding: calc(14px + env(safe-area-inset-top)) max(16px, calc(50vw - 224px)) calc(14px + env(safe-area-inset-bottom));
+  padding: calc(14px + env(safe-area-inset-top)) max(16px, calc(50vw - 224px)) calc(22px + env(safe-area-inset-bottom));
 }
 .wel-say { margin: 2.5dvh 0 auto; padding: 10px 22px; border-radius: 999px; background: rgba(255, 253, 248, 0.92); font-size: min(1.6rem, 7vw); letter-spacing: 0; }
-.wel-friends { position: relative; display: flex; justify-content: center; align-items: flex-end; width: min(400px, 100%, 62dvh); margin-bottom: 4px; }
+.wel-friends { position: relative; display: flex; justify-content: center; align-items: flex-end; width: min(400px, 100%, 66dvh); margin-bottom: 4px; }
 .wel-yard {
   --tall: max(219vw, 1000px, calc((100dvh - 330px) / 0.6));
   position: absolute; z-index: -1; left: 50%; width: calc(var(--tall) * 0.4568); height: var(--tall);
@@ -2953,7 +2953,6 @@ body {
 .wel-dino .pet-body { animation-delay: -0.9s; }
 .wel-rabbit .pet-body { animation-delay: -1.8s; }
 .wel-friend i { position: absolute; left: 14%; right: 14%; bottom: 3%; height: 9%; border-radius: 50%; background: rgba(74, 110, 50, 0.22); }
-.welcome .disclaimer { width: 100%; padding: 6px 10px; border-radius: 16px; background: rgba(255, 253, 248, 0.88); color: #5f4c3e; font-size: min(0.82rem, 3.6vw); line-height: 1.4; text-wrap: balance; }
 .btn-start, .btn-ok, .btn-family { flex-direction: row; gap: 12px; }
 .btn-start { min-height: 96px; font-size: 1.8rem; border-radius: 26px; }
 .btn-start .btn-ico .ico { width: 1.6em; height: 1.6em; }
@@ -3022,7 +3021,8 @@ body {
 .su-steps .ico { flex: none; width: min(78px, 11.5dvh); height: auto; }
 .su-steps b { font-size: 1.25rem; }
 .su-steps p { margin: 3px 0 0; font-size: 1rem; line-height: 1.45; color: #6b594b; }
-.su-mic { display: grid; place-items: center; width: min(170px, 24dvh); height: min(170px, 24dvh); margin: 8px 0; border-radius: 50%; background: #ffe2b0; }
+.su-whole { display: inline-block; }
+.su-mic { display: grid; place-items: center; --mic: clamp(56px, 100dvh - 478px, 150px); width: var(--mic); height: var(--mic); margin: 2px 0; border-radius: 50%; background: #ffe2b0; }
 .su-mic .ico { width: 62%; height: 62%; }
 .su-mic.on { animation: pulse 1.2s ease-in-out infinite; }
 
