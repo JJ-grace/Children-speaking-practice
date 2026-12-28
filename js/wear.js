@@ -5,7 +5,7 @@
   root.BOBO.wear = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   // 打扮: what a pet can wear (TY, 2026-12-28: 「這區我覺得很弱 穿戴效果也不好」, picked the drawings with
-  // 「照這樣做」). 16 things, four for each place: head, face, neck, back. One thing in a place, so a hat, a
+  // 「照這樣做」). 26 things for four places: head, face, neck, back. One thing in a place, so a hat, a
   // scarf and a cape go together. The drawings and where they sit on each pet are in js/wear-art.js.
   //
   // from: "treasure" comes out of the day's treasure box, "capsule" out of the 扭蛋機 (js/capsule.js puts
@@ -28,6 +28,17 @@
     { id: "w-wings", slot: "back", name: "蝴蝶翅膀", from: "capsule", stars: 1 },
     { id: "w-rocket", slot: "back", name: "火箭背包", from: "capsule", stars: 3 },
     { id: "w-bag", slot: "back", name: "小書包", from: "capsule", stars: 1 },
+    // The second ten of the 扭蛋機 (TY, 2026-12-28: 「接著做20」).
+    { id: "w-dino", slot: "head", name: "恐龍帽", from: "capsule", stars: 1 },
+    { id: "w-chef", slot: "head", name: "廚師帽", from: "capsule", stars: 1 },
+    { id: "w-pirate", slot: "head", name: "海盜帽", from: "capsule", stars: 2 },
+    { id: "w-nose", slot: "face", name: "紅鼻子", from: "capsule", stars: 1 },
+    { id: "w-stache", slot: "face", name: "翹鬍子", from: "capsule", stars: 1 },
+    { id: "w-lei", slot: "neck", name: "大花環", from: "capsule", stars: 1 },
+    { id: "w-camera", slot: "neck", name: "小相機", from: "capsule", stars: 2 },
+    { id: "w-turtle", slot: "back", name: "烏龜殼", from: "capsule", stars: 1 },
+    { id: "w-tail", slot: "back", name: "彩虹尾巴", from: "capsule", stars: 2 },
+    { id: "w-chute", slot: "back", name: "降落傘", from: "capsule", stars: 3 },
   ];
 
   // The ten emoji clothes and the four 扭蛋 background colours are gone (TY, 2026-12-28: 「已經拿到的砍掉

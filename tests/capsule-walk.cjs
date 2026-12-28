@@ -23,8 +23,8 @@ const usable = (p) => until(() => !p.q(".cm-more").disabled, 3000);
 const landed = (p) => until(() => p.phase() === "shut", 8000);
 
 async function toy() {
-  // All clothes are there, so the toy of the 房間 is the only thing left.
-  const clothes = cap.items.filter((item) => item.kind === "wear").map((item) => item.id);
+  // All clothes and the other toy are there, so the trampoline of the 房間 is the only thing left.
+  const clothes = cap.items.filter((item) => item.kind === "wear").map((item) => item.id).concat("t-pool");
   const p = await open({ coins: 45, coinsEarned: 45, capsules: clothes, rooms: [] });
   p.click('[data-act="gacha"]');
   check(p.screen() === "gacha" && p.phase() === "idle" && p.all(".cm-ball").length === 1, "one capsule in the glass for the one thing left");
@@ -52,7 +52,7 @@ async function toy() {
   p.click('[data-act="collection"]');
   p.click('[data-act="coll-tab"][data-id="toys"]');
   check(p.q(".coll-tab-toys.on") && p.q('.toy-cell.on[data-id="t-tramp"]') && p.q(".toy-play .tp-pet"), "and in 收藏");
-  check(p.all(".toy-cell").length === 10 && p.all(".toy-cell.shut .place-ico").length === 9, "the others wait for their places");
+  check(p.all(".toy-cell").length === 20 && p.all(".toy-cell.shut .place-ico").length === 18, "the others wait for their places");
   p.spoken.length = 0;
   p.click('.toy-cell.shut[data-id="t-whale"]');
   check(p.screen() === "collection" && await until(() => p.spoken.some((t) => t.startsWith("海邊還沒打開"))), "a tap on one says that 海邊 is not open yet");
@@ -81,7 +81,7 @@ async function short() {
 async function closed() {
   let p = await open({ coins: 20, coinsEarned: 20, rooms: ROOMS });
   p.click('[data-act="gacha"]');
-  check(p.all(".cm-ball").length === 20, "twenty capsules for twenty things");
+  check(p.all(".cm-ball").length === 40, "forty capsules for forty things");
   p.click(".cm");
   const saved = p.keep();
   // Home and back before it is open: the capsule still waits, and nothing is paid again.
@@ -140,6 +140,14 @@ async function places() {
   p.spoken.length = 0;
   p.click(".go-toy");
   check(p.q(".toy-play .tp-pet") && await until(() => p.spoken.includes("噴水鯨魚")), "one tap brings it back and says its name");
+  // Two toys in one place: one after the other, then none.
+  p = await open({ coins: 0, capsules: ["t-whale", "t-surf"], rooms: ["beach"] });
+  go("beach");
+  const now = () => p.q(".toy-play") && /img\/toys\/surf/.test(p.q(".toy-play").innerHTML) ? "surf" : p.q(".toy-play") ? "whale" : "none";
+  const seen = [now()];
+  for (let i = 0; i < 3; i += 1) { p.click(".go-toy"); seen.push(now()); }
+  check(seen.join() === "whale,surf,none,whale", `the button goes through both toys, then puts them away (${seen.join()})`);
+  p = await open({ coins: 0, capsules: ["t-tramp"], rooms: [] });
   go("home");
   check(p.q(".toy-play") && /rabbit/.test(p.q(".toy-play").innerHTML), "the 房間 has its own toy, with the first pet");
   check(p.all(".place-screen button").every((el) => el.getAttribute("aria-label")), "every button has a name for the screen reader");

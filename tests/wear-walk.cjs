@@ -12,8 +12,11 @@ async function open(rewards) {
   } });
   await ready(p);
   p.dress = () => { p.click('[data-act="collection"]'); p.click('[data-act="coll-tab"][data-id="dress"]'); };
-  p.wear = (id) => p.click(`[data-act="wear"][data-id="${id}"]`);
-  p.on = () => p.all(".dress-thing.on").map((el) => el.dataset.id).join();
+  p.tab = (slot) => p.click(`.dress-tab[data-id="${slot}"]`);
+  p.wear = (id) => { p.tab(wear.byId(id).slot); p.click(`[data-act="wear"][data-id="${id}"]`); };
+  // What is marked on the four tabs, one after the other.
+  p.on = () => wear.SLOTS.flatMap((slot) => { p.tab(slot); return p.all(".dress-thing.on").map((el) => el.dataset.id); }).join();
+  p.things = (sel) => wear.SLOTS.flatMap((slot) => { p.tab(slot); return p.all(sel); });
   p.pet = () => p.q(".dress-pet .pet-art");
   return p;
 }
@@ -28,11 +31,11 @@ async function open(rewards) {
   p.click('[data-act="home"]');
   check(p.all(".home-pic .stand .pet-art").length === 2, "at home one pet stands, in its happy and its waving picture");
   p.dress();
-  check(p.all(".dress-thing").length === 16 && p.all('.dress-thing[data-act="wear"]').length === 6 && p.on() === "w-knit", `six new things for six old ones, one of them on (${p.on()})`);
-  check(p.all(".dress-thing").every((el) => el.getAttribute("aria-label") && el.querySelector("svg")), "every thing is a drawing with a name for the screen reader");
+  check(p.things(".dress-thing").length === 26 && p.things('.dress-thing[data-act="wear"]').length === 6 && p.on() === "w-knit", `six new things for six old ones, one of them on (${p.on()})`);
+  check(p.things(".dress-thing, .dress-tab").every((el) => el.getAttribute("aria-label") && el.querySelector("svg")), "every thing is a drawing with a name for the screen reader");
   p.spoken.length = 0;
   p.wear("w-crown"); p.wear("w-scarf"); p.wear("w-cape");
-  check(p.on() === "w-crown,w-scarf,w-cape" && p.pet().dataset.mood === "jump" && p.pet().querySelector(".wear-behind"), "crown instead of the hat, with scarf and cape; the pet jumps");
+  check(p.pet().dataset.mood === "jump" && p.pet().querySelector(".wear-behind") && p.on() === "w-crown,w-scarf,w-cape", "crown instead of the hat, with scarf and cape; the pet jumps");
   check(await until(() => p.spoken.includes("星星披風")), "it says what went on");
   p.wear("w-scarf");
   check(p.on() === "w-crown,w-cape", "a second tap takes the scarf off");
@@ -42,6 +45,7 @@ async function open(rewards) {
   p.wear("w-bow");
   p.click('[data-act="dress-pet"][data-id="-1"]');
   check(p.pet().dataset.pet === "rabbit" && p.on() === "w-crown,w-cape", "and back: each pet keeps its own");
+  p.tab("head");
   p.click('.dress-thing.shut[data-id="treasure"]');
   check(p.screen() === "collection", "a thing of the treasure box stays on the page");
   p.click('.dress-thing.shut[data-id="capsule"]');
@@ -73,6 +77,6 @@ async function open(rewards) {
   // A new child has nothing, and one pet: no arrows.
   p = await open({});
   p.dress();
-  check(p.all(".dress-thing.shut").length === 16 && !p.q('[data-act="dress-pet"]') && !p.q(".dress-pet svg"), "a new child: sixteen grey shapes, no arrows");
+  check(p.things(".dress-thing.shut").length === 26 && !p.q('[data-act="dress-pet"]') && !p.q(".dress-pet svg"), "a new child: grey shapes only, no arrows");
   process.exit(process.exitCode || 0);
 })();

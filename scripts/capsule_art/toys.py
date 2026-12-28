@@ -139,5 +139,146 @@ def candy():
         A=Art(); k=mix(d,'#5d3c28',.35)
         for s in (1,-1): A.shape(tf('M60 128 L14 86 Q30 128 14 170Z',sx=s),c,d,ink=k,rim=10,w=6)
         m=A.shape(ell(128,128,74),c,d,ink=k,rim=20,w=7); A.line('M84 90 Q120 130 96 184 M140 60 Q176 120 150 196','#ffffff',11,op=.75,clip=m); A.im(84).save(f'{OUT}/candy{i}.webp',quality=90)
-ALL=['base','tramp','bubble','whale','fly','snow','horse','floaty','candy','balloon','hat']
+# ---- the second toy of each place ----
+def wall(top,bot,h,rx,ry,cy,cx=128):   # the front half of a round tub: from the rim down
+    return f'M{cx-rx} {cy} C{cx-rx} {cy+ry*1.3} {cx+rx} {cy+ry*1.3} {cx+rx} {cy} L{cx+rx-bot} {cy+h} C{cx+rx-bot} {cy+h+ry*1.3} {cx-rx+bot} {cy+h+ry*1.3} {cx-rx+bot} {cy+h}Z'
+def ball(A,x,y,r,i,clip=None): A.shape(ell(x,y,r),RAIN[i],RD[i],'#ffffff',ink=mix(RD[i],'#5d3c28',.3),w=1.3,rim=6,**({} if clip is None else {'clip':clip})); A.put(A.mask(ell(x-r*.34,y-r*.4,r*.24,r*.16,-30))*(1 if clip is None else clip)*.9,'#ffffff')
+def pool():
+    I='#4f7f9c'; A=Art(); A.shape(ell(128,128,112,34),'#9ad2ee','#5fa5cf','#d9f1fb',ink=I,rim=8,w=2); m=A.fill(ell(128,130,94,25),'#5b86ab','#3f668a',rim=9)
+    r=np.random.default_rng(3)
+    for k in range(26): t=r.random()*6.28; q=r.random()**.5; ball(A,128+86*q*math.cos(t),126+18*q*math.sin(t),13,k%6)
+    out(A,'pool-back')
+    A=Art(); b=wall(0,10,62,114,26,128); m=A.shape(b,'#8fcdee','#4f97c4','#d9f1fb',ink=I,rim=14,w=2)
+    for k,c in enumerate((0,2,3)): A.line(f'M{16+k*3} {150+k*17} C{24+k*3} {186+k*17} {232-k*3} {186+k*17} {240-k*3} {150+k*17}',RAIN[c],9,clip=m,op=.95)
+    A.line(b,I,2)
+    for x,k in ((54,1),(92,4),(134,0),(176,2),(212,5)): ball(A,x,142+15*math.sin(math.pi*(x-14)/228)+2,15,k)
+    A.shape(f'M10 126 C10 178 246 178 246 126 L234 124 C232 162 24 162 22 124Z','#ffe08a','#eeb155','#fff6da',ink='#ab7b3a',rim=5,w=1.9)
+    out(A,'pool')
+    for i in range(6): A=Art(); ball(A,128,128,104,i); A.im(56).save(f'{OUT}/ball{i}.webp',quality=90)
+def chick():
+    A=Art(); I='#a87a2c'
+    A.shape('M84 206 L70 232 Q92 242 116 232 L112 206Z M150 206 L148 232 Q172 242 196 230 L180 204Z','#f7a558','#d97f36',ink='#a45c22',rim=5,w=2)
+    A.shape('M196 128 C224 112 244 112 250 122 C246 150 226 172 200 176Z','#ffd65e','#e9a93a',ink=I,rim=6,w=2)
+    b='M112 34 C158 34 176 66 178 94 C210 104 222 132 220 160 C216 200 176 216 130 216 C82 216 48 196 44 158 C42 136 50 120 56 108 C46 70 68 34 112 34Z'
+    A.shape(b,'#ffe07a','#efb23e','#fff7cf',ink=I,rim=17,w=2.2)
+    A.shape('M104 38 Q96 14 112 10 Q116 22 118 34 Q124 14 138 18 Q134 32 126 40Z','#ffd65e','#e9a93a',ink=I,rim=4,w=1.9)
+    A.shape('M118 142 C148 126 184 138 190 162 C176 190 136 192 120 172Z','#ffd04f','#e39c2e','#fff0b0',ink=I,rim=7,w=2)
+    A.shape('M58 88 L20 98 Q30 112 60 110Z','#f7a558','#d97f36',ink='#a45c22',rim=5,w=2)
+    A.eye(84,80,9.6); A.cheek(104,102,12,9); out(A,'chick',300)
+    A=Art(); I='#7787a5'; A.shape('M118 128 L138 128 L136 244 L120 244Z','#b8c4da','#8492b2',ink=I,rim=5,w=3)
+    A.shape('M128 132 C96 150 36 142 34 92 C36 46 96 40 128 74 C160 40 220 46 222 92 C220 142 160 150 128 132Z','#d5deee','#94a3c2','#ffffff',ink=I,rim=10,w=4)
+    for x in (80,176): A.a*=1-A.mask(ell(x,94,20,18)); A.line(ell(x,94,20,18),I,4)
+    A.im(130).save(OUT+'/chick-key.webp',quality=90)
+def surf():
+    I='#3f7f9f'; A=Art()
+    A.shape('M14 200 L20 232 C40 246 216 246 236 232 L242 200Z','#ffd884','#eeb155','#fff6da',ink='#ab7b3a',rim=9,w=2)
+    w='M12 204 C10 126 38 44 118 30 C160 24 190 44 194 72 C178 62 158 66 152 84 C146 112 188 150 244 158 L244 204 C190 226 62 226 12 204Z'
+    m=A.shape(w,'#7fcbe8','#3f95bf','#dff6fd',ink=I,rim=16,w=2.2)
+    for k,(o,c) in enumerate(((0,'#b5e6f6'),(1,'#5fb3d8'),(2,'#b5e6f6'))): A.line(f'M{30+k*20} 206 C{26+k*22} {138+k*8} {58+k*18} {72+k*14} {128+k*4} {58+k*12}',c,6-k,op=.85,clip=m,taper=True)
+    foam='M110 34 C120 14 144 12 154 24 C170 16 190 26 190 40 C206 42 212 62 200 74 C194 86 178 82 176 72 C164 78 152 70 154 58 C140 62 128 56 128 46 C118 48 108 44 110 34Z'
+    A.shape(foam,'#ffffff','#cfe6f2','#ffffff',ink=I,rim=8,w=2)
+    out(A,'surf')
+    A=Art(); f='M6 206 C10 188 30 186 40 194 C50 180 76 180 86 194 C98 180 124 180 134 194 C146 180 172 182 182 194 C194 182 218 184 226 196 C238 190 250 196 250 208 L244 222 C200 240 60 240 14 222Z'
+    A.shape(f,'#f4fcff','#a9d6ea','#ffffff',ink=I,rim=9,w=2); A.line('M40 214 Q60 206 80 214 T120 214 T160 214 T204 214','#7fc4e0',3.4,op=.8)
+    for x,k in ((62,0),(128,2),(194,3)): A.shape(ell(x,236-abs(x-128)*.06,8,7),RAIN[k],RD[k],ink='#ab7b3a',w=1.3,rim=3)
+    out(A,'surf-front')
+    A=Art(); A.shape('M8 128 C40 92 200 88 250 118 C214 156 60 164 8 128Z','#ffb0b8','#e2788a','#ffe4e6',ink='#a85868',rim=12,w=3.4); A.line('M18 128 C80 122 170 116 242 119','#fff6e0',9); A.shape(star(196,122,1.05,8),'#ffe08a','#eeb155',ink='#ab7b3a',w=2.4,rim=4); out(A,'surf-board',300)
+def log():
+    I='#7a5432'; A=Art()
+    for x in (34,222): A.shape(f'M{x-20} 236 L{x-8} 150 L{x+8} 150 L{x+20} 236 Q{x} 246 {x-20} 236Z','#e6b98a','#bd8655',ink='#8f6238',rim=6,w=2)
+    b='M34 112 L222 112 C238 112 246 138 246 160 C246 184 238 208 222 208 L34 208 C18 208 10 184 10 160 C10 138 18 112 34 112Z'
+    m=A.shape(b,'#c08a58','#83552f','#e6bd8c',ink=I,rim=20,w=2.2)
+    for y in (128,146,166,186): A.line(f'M20 {y} Q80 {y-5} 128 {y} T236 {y}','#9a6b40',2.4,op=.55,clip=m)
+    for x in (12,244): A.shape(ell(x,160,11,48),'#f3d3a4','#d0a068','#fff0d4',ink=I,rim=6,w=2); A.line(ell(x,160,6,30),'#c08a58',2); A.line(ell(x,160,2.5,13),'#c08a58',2)
+    out(A,'log')
+    A=Art(); A.shape(ell(128,128,96,62),'#a06f43','#744a28','#c79a68',ink='#6a4526',rim=12,w=8); A.line(ell(128,128,58,34),'#6a4526',8); A.line(ell(128,128,22,12),'#6a4526',8); A.im(90).save(OUT+'/log-knot.webp',quality=90)
+def moto():
+    I='#5c648a'; A=Art()
+    A.shape('M96 206 C96 190 240 184 246 200 C252 224 240 234 222 234 L118 234 C102 234 96 222 96 206Z','#6b7596','#454d6e','#98a2c4',ink='#3e4562',rim=8,w=2)
+    for x in (122,152,182,212): A.shape(ell(x,214,11),'#dfe5f4','#a3aece',ink='#3e4562',rim=4,w=1.6)
+    A.shape('M6 214 C2 222 6 236 20 236 L88 236 C94 236 94 226 88 226 L26 226 C18 226 16 220 18 212Z','#ffe08a','#eeb155',ink='#ab7b3a',rim=4,w=2)
+    A.line('M52 228 L70 196',I,8); A.line('M52 228 L70 196','#a9b6d6',5)
+    b='M22 178 C24 148 52 132 92 130 C104 130 112 138 122 146 C160 150 210 148 240 158 C250 172 248 194 236 202 L62 206 C36 206 22 196 22 178Z'
+    m=A.shape(b,'#f58f86','#d2584f','#ffd3cc',ink='#9b4540',rim=14,w=2.2); A.fill('M20 184 C90 190 170 176 246 176 L246 196 C170 194 90 206 24 200Z','#fff3df','#e0cfae',clip=m,rim=5); A.line(b,'#9b4540',2.2)
+    A.shape('M124 146 C160 132 214 134 240 150 C236 162 150 164 124 146Z','#6b7596','#454d6e','#98a2c4',ink='#3e4562',rim=6,w=2)
+    A.shape('M54 136 C58 104 78 92 96 90 C94 108 96 124 104 134Z','#d6f0fa','#9ccbe2','#ffffff',ink=I,rim=5,w=1.9)
+    A.line('M104 132 L120 104',I,8); A.line('M104 132 L120 104','#98a2c4',4.6); A.shape(ell(122,102,9),'#454d6e',ink='#3e4562',w=1.5,rim=3)
+    A.eye(48,164,7.6); A.cheek(66,178,9,7); A.smile(38,180,.7); A.shape(star(184,190,.62),'#ffe08a','#eeb155',ink='#ab7b3a',w=1.3,rim=3)
+    out(A,'moto')
+def fan(c,d,l,ink,up):   # a scallop: ribs from the hinge
+    A=Art(); s=-1 if up else 1; y=lambda v: 128+s*v
+    b=f'M18 {y(-8)} C14 {y(30)} 30 {y(44)} 34 {y(52)} C40 {y(74)} 62 {y(72)} 68 {y(84)} C82 {y(100)} 100 {y(90)} 110 {y(100)} C122 {y(108)} 134 {y(108)} 146 {y(100)} C156 {y(90)} 174 {y(100)} 188 {y(84)} C194 {y(72)} 216 {y(74)} 222 {y(52)} C226 {y(44)} 242 {y(30)} 238 {y(-8)} C190 {y(8)} 66 {y(8)} 18 {y(-8)}Z'
+    m=A.shape(b,c,d,l,ink=ink,rim=14,w=2.2)
+    for x0,x1,v in ((52,34,50),(80,68,80),(108,108,96),(148,148,96),(176,188,80),(204,222,50)): A.line(f'M{x0} {y(4)} L{x1} {y(v)}',d,3.4,op=.75,clip=m,taper=True)
+    A.line(b,ink,2.2); return A
+def shell():
+    A=fan('#f9b3c4','#dc7f9a','#ffe6ec','#a85870',True); out(A,'shell-top')
+    A=Art(); A.shape(ell(128,120,112,27),'#ffe9ee','#eeb3c2','#ffffff',ink='#a85870',rim=9,w=2.2); A.fill(ell(128,122,96,19),'#f3bccb','#cf839b',rim=8); out(A,'shell-in')
+    A=fan('#f9b3c4','#dc7f9a','#ffe6ec','#a85870',False); A.eye(94,162,8.4); A.eye(162,162,8.4); A.cheek(72,174,11,8); A.cheek(184,174,11,8); A.openm(128,168,1.3); out(A,'shell')
+    A=Art(); A.shape(ell(128,128,100),'#fbf7ff','#c7bbe0','#ffffff',ink='#8f83b0',rim=30,w=6); A.put(A.blur(A.mask(ell(94,88,24,15,-35)),3)*.95,'#ffffff'); A.im(120).save(OUT+'/pearl.webp',quality=90)
+    for i,(c,d) in enumerate(((RAIN[4],RD[4]),(RAIN[2],RD[2]),(RAIN[5],RD[5]))):
+        A=Art(); k=mix(d,'#5d3c28',.35); n='M96 196 L96 62 L196 40 L196 172 M96 86 L196 64'
+        A.line(n,k,34); A.line(n,c,20)
+        for x,y in ((72,200),(172,178)): A.shape(ell(x,y,34,27,-18),c,d,ink=k,rim=8,w=7)
+        A.im(70).save(f'{OUT}/note{i}.webp',quality=90)
+def disco():
+    A=Art(); I='#6f6aa0'; c=ell(128,128,112); m=A.fill(c,'#c9cdf2','#7d79b8','#ffffff',rim=30)
+    r=np.random.default_rng(5); n=8
+    for j in range(n):
+        y0=-1+2*j/n; y1=-1+2*(j+1)/n; w=math.sqrt(max(0,1-((y0+y1)/2)**2)); k=max(3,int(round(11*w)))
+        for i in range(k):
+            a0=-math.pi/2+math.pi*i/k; a1=-math.pi/2+math.pi*(i+1)/k; g=2.4
+            x0=128+112*w*math.sin(a0)+g; x1=128+112*w*math.sin(a1)-g
+            if x1-x0<4: continue
+            q=int(r.integers(0,6)); t=r.random(); col=mix(RAIN[q],'#ffffff',.15+.5*t); f=.72+.28*math.cos((a0+a1)/2)*(1-.35*abs((y0+y1)/2))
+            A.fill(f'M{x0:.1f} {128+112*y0+g:.1f} H{x1:.1f} V{128+112*y1-g:.1f} H{x0:.1f}Z',np.clip(col*f,0,1),np.clip(col*f*.82,0,1),clip=m,rim=4)
+    A.line(c,I,4); A.put(A.blur(A.mask(ell(84,74,26,15,-35)),4)*.8,'#ffffff'); A.im(300).save(OUT+'/disco-ball.webp',quality=90)
+    A=Art(); I='#ab7b3a'; p='M22 238 L22 96 C22 24 74 8 128 8 C182 8 234 24 234 96 L234 238'
+    A.line(p,I,15); A.line(p,'#ffd884',11); A.line(p,'#fff3cd',3,op=.9)
+    for k,(x,y) in enumerate(((22,206),(22,160),(24,112),(42,58),(80,20),(176,20),(214,58),(232,112),(234,160),(234,206))): A.shape(ell(x,y,7.4),RAIN[k%6],RD[k%6],ink=I,w=1.3,rim=3)
+    A.line('M128 12 V52','#8b86b8',4); out(A,'disco')
+def jelly():
+    A=Art(); I='#a85868'; A.shape(ell(128,222,112,22),'#ffffff','#cfd8e6','#ffffff',ink='#8d9ab2',rim=8,w=2)
+    b='M54 74 C60 50 196 50 202 74 C206 116 218 176 222 204 C222 230 34 230 34 204 C38 176 50 116 54 74Z'
+    m=A.shape(b,'#ff9fae','#dd6480','#ffe0e4',ink=I,rim=26,w=2.2); A.a=np.where(A.a>.98,.93+.07*(1-m),A.a)
+    A.fill('M54 74 C60 50 196 50 202 74 C206 92 200 104 190 96 C182 90 176 112 164 110 C152 108 152 92 140 96 C130 100 130 122 116 120 C102 118 106 94 94 94 C82 94 80 112 68 108 C56 104 52 88 54 74Z','#fff1cf','#e8c98e','#ffffff',clip=m,rim=8); A.line('M54 88 C54 104 66 112 74 104 C82 94 88 90 96 94 C106 98 102 118 116 120 C130 122 130 100 140 96 C152 92 152 108 164 110 C176 112 182 90 190 96 C198 102 204 96 202 82','#c79a5c',1.8)
+    A.line(b,I,2.2); A.eye(96,158,9); A.eye(160,158,9); A.cheek(72,174,12,9); A.cheek(184,174,12,9); A.smile(128,172,1.2)
+    A.put(A.blur(A.mask('M62 128 C60 150 56 176 54 192 C62 196 66 190 68 178 C70 160 72 146 72 130 C70 122 64 122 62 128Z'),1.6)*.7,'#ffffff')
+    A.shape(ell(128,66,62,13),'#fff6e0','#ecd3a4','#ffffff',ink='#c79a5c',rim=5,w=1.6)
+    out(A,'jelly')
+def car(n,c,d,l,ink):
+    A=Art(); A.shape('M58 120 C58 60 198 60 198 120 L198 150 L58 150Z',mix(d,'#5d3c28',.12),mix(d,'#3a2a3a',.4),ink=ink,rim=9,w=2.4); out(A,n+'-back',300)
+    A=Art(); A.shape('M14 188 C14 170 242 170 242 188 L238 222 C236 244 20 244 18 222Z','#6b7596','#454d6e','#98a2c4',ink='#3e4562',rim=9,w=2.4)
+    b='M34 142 C44 120 212 120 222 142 C234 166 236 188 230 200 C222 216 34 216 26 200 C20 188 22 166 34 142Z'
+    m=A.shape(b,c,d,l,ink=ink,rim=17,w=2.4); A.fill('M112 116 H144 V220 H112Z','#fff6e6','#e6d3b4',clip=m,rim=4); A.line(b,ink,2.4)
+    for x in (70,186): A.shape(ell(x,168,22,21),'#fffdf2','#e2d8c0',ink=ink,rim=6,w=2.2); A.eye(x,169,10)
+    A.cheek(46,190,11,8); A.cheek(210,190,11,8); A.smile(128,186,1.3); A.shape(star(128,150,.7),'#ffe08a','#eeb155',ink='#ab7b3a',w=1.5,rim=3)
+    out(A,n,300)
+def bump(): car('bump','#8fc4f0','#4f8fc8','#e0f1fc','#3f6d98'); car('bump2','#ffb26b','#dd7f35','#ffe8cc','#a05a24')
+def boom():
+    A=Art(); I='#4a4488'
+    b='M28 170 C10 150 14 118 36 100 L160 20 C176 12 214 58 206 78 L98 180 C76 196 46 190 28 170Z'
+    m=A.shape(b,'#8f88d8','#5a53a2','#c4c0f4',ink=I,rim=18,w=2.2)
+    for k,(x,y) in enumerate(((66,96),(112,66))): A.fill(f'M{x-14} {y-10} L{x+6} {y-22} L{x+66} {y+52} L{x+50} {y+70}Z',('#ffe08a','#f9a3ae')[k],('#eeb155','#e2788a')[k],clip=m,rim=5)
+    A.line(b,I,2.2); A.shape(ell(184,48,18,42,-42),'#3f396f','#2a2550','#5d5698',ink=I,rim=8,w=2); A.line(ell(184,48,24,48,-42),'#ffd884',7); A.line(ell(184,48,28,52,-42),'#ab7b3a',1.8); A.line(ell(184,48,20,44,-42),'#ab7b3a',1.6)
+    A.eye(62,138,8.6); A.eye(98,120,8.6); A.cheek(50,158,10,8); A.cheek(112,136,10,8); A.smile(84,146,.9)
+    out(A,'cannon')
+    A=Art(); I='#ab7b3a'; A.shape(ell(128,128,104),'#ffd884','#eeb155','#fff6da',ink=I,rim=16,w=6); A.a*=1-A.mask(ell(128,128,72))*0
+    A.shape(ell(128,128,74),'#f7a0a8','#dd7884','#ffd8dc',ink='#a85868',rim=14,w=5)
+    for r in range(4): A.line(tf('M128 58 V198',rot=r*45,at=(128,128)),'#fff3df',11)
+    A.shape(ell(128,128,24),'#ffe08a','#eeb155',ink=I,rim=7,w=5); A.im(150).save(OUT+'/cannon-wheel.webp',quality=90)
+def pow():
+    A=Art(); q=[]
+    for i in range(20): a=i*math.pi/10; r=118 if i%2==0 else 66; q.append((128+r*math.cos(a),128+r*math.sin(a)))
+    A.shape([(np.array(q),True)],'#fff0a8','#ffc24a','#ffffff',ink='#d98a2c',rim=16,w=6); A.im(120).save(OUT+'/pow.webp',quality=90)
+def all_():   # the toys of several parts in one picture, for their button and as the shape in the capsule
+    from PIL import Image
+    def join(n,parts,size=220):
+        S=Image.new('RGBA',(512,512))
+        for f,x,y,w in parts: m=Image.open(f'{OUT}/{f}.webp').convert('RGBA'); m=m.resize((w*2,w*2),Image.LANCZOS); T=Image.new('RGBA',(512,512)); T.paste(m,(x*2,y*2)); S=Image.alpha_composite(S,T)
+        S.resize((size,size),Image.LANCZOS).save(f'{OUT}/{n}-all.webp',quality=90)
+    join('pool',[('pool-back',0,0,256),('pool',0,0,256)]); join('shell',[('shell-top',0,-16,256),('shell-in',0,0,256),('pearl',92,54,72),('shell',0,0,256)])
+    join('disco',[('disco',0,0,256),('disco-ball',82,50,92)]); join('cannon',[('cannon',0,0,256),('cannon-wheel',48,132,108)]); join('chick',[('chick-key',160,34,84),('chick',0,0,256)]); join('surf',[('surf',0,0,256),('surf-front',0,0,256)]); join('bump',[('bump-back',0,-10,256),('bump',0,-10,256)])
+SECOND=['pool','chick','surf','log','moto','shell','disco','jelly','bump','boom','pow','all_']
+ALL=['base','tramp','bubble','whale','fly','snow','horse','floaty','candy','balloon','hat']+SECOND
 for f in sys.argv[1:] or ALL: globals()[f]()

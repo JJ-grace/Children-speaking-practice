@@ -14,6 +14,11 @@
 .tp-night { position: absolute; left: -30px; top: -30px; width: 360px; height: 350px; border-radius: 50%; -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent); mask-image: radial-gradient(closest-side, #000 72%, transparent); background: radial-gradient(circle at 40% 60%, rgba(62, 80, 130, 0.55), rgba(38, 50, 98, 0.78)); }
 .tp-beam { position: absolute; left: 82px; top: 8px; width: 136px; height: 216px; background: linear-gradient(rgba(160, 240, 228, 0), rgba(160, 240, 228, 0.62)); -webkit-clip-path: polygon(0 0, 100% 0, 88% 100%, 12% 100%); clip-path: polygon(0 0, 100% 0, 88% 100%, 12% 100%); }
 .tp-ropes { position: absolute; left: 123px; top: 104px; width: 50px; height: 56px; border: solid #b98a5c; border-width: 0 2px; }
+.tp-bark { position: absolute; left: 60px; top: 159px; width: 182px; height: 84px; overflow: hidden; border-radius: 12px; }
+.tp-ray { position: absolute; left: 105px; top: 116px; width: 90px; height: 170px; transform-origin: 50% 0; -webkit-clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); }
+.tp-spot { position: absolute; width: 44px; height: 14px; }
+.tp-paper { position: absolute; left: 0; top: 0; width: 9px; height: 12px; border-radius: 2px; }
+.tp-paper.long { width: 6px; height: 24px; border-radius: 3px; }
 .tp-hat { position: absolute; left: 0; top: -60px; width: 300px; height: 250px; overflow: hidden; }
 
 /* ---- a toy on its button, and as the shape in the capsule ---- */
@@ -118,20 +123,21 @@
 .toy-stage .room-arrow { top: 12px; margin-top: 0; }
 .toy-stage .room-arrow.prev { left: 8px; }
 .toy-stage .room-arrow.next { right: 8px; }
-.toy-rows { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-.toy-cell { position: relative; height: 72px; padding: 0; border: 0; border-radius: 16px; background: #fff; box-shadow: 0 2px 0 rgba(120, 80, 60, 0.12); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.toy-rows { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.toy-cell { position: relative; height: 58px; padding: 0; border: 0; border-radius: 16px; background: #fff; box-shadow: 0 2px 0 rgba(120, 80, 60, 0.12); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .toy-cell:active { transform: scale(0.95); }
-.toy-cell .toy-thumb { position: absolute; left: 50%; top: 50%; width: 60px; transform: translate(-50%, -50%); }
+.toy-cell .toy-thumb { position: absolute; left: 50%; top: 50%; width: 50px; transform: translate(-50%, -50%); }
 .toy-cell.on { outline: 3px solid #e2673f; background: #fff4ea; }
 .toy-cell.shut { background: #efe6da; box-shadow: none; }
 .toy-cell.shut .toy-thumb { -webkit-filter: brightness(0); filter: brightness(0); opacity: 0.17; }
-.toy-from { position: absolute; right: 3px; bottom: 3px; width: 24px; height: 24px; }
-.toy-from .ico, .toy-from svg, .toy-from .place-ico { display: block; width: 24px; height: 24px; }
+.toy-from { position: absolute; right: 2px; bottom: 2px; width: 22px; height: 22px; }
+.toy-from .ico, .toy-from svg, .toy-from .place-ico { display: block; width: 22px; height: 22px; }
 .toy-cell.told .toy-from { animation: gift-rock 0.6s ease; }
 @media (max-height: 620px) {
-  .toy-stage { min-height: 170px; }
-  .toy-cell { height: 58px; }
-  .toy-cell .toy-thumb { width: 50px; }
+  .toy-stage { min-height: 144px; }
+  .toy-rows { gap: 5px; }
+  .toy-cell { height: 44px; }
+  .toy-cell .toy-thumb { width: 41px; }
   .cm-price, .cm-book { bottom: calc(14px + env(safe-area-inset-bottom)); }
   .cm-use, .cm-more { height: 68px; bottom: calc(9px + env(safe-area-inset-bottom)); }
   .coll-tab .coll-toy, .coll-tab.on .coll-toy { width: 38px; height: 38px; }
@@ -146,3 +152,10 @@
 .go-toy img { display: block; width: 44px; height: 44px; object-fit: contain; }
 .go-toy .toy-thumb { position: absolute; right: -7px; bottom: -8px; width: 34px; padding: 2px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(120, 80, 60, 0.35); }
 .go-toy .toy-thumb img { width: 100%; height: 100%; }
+
+/* ---- clothes that do something when the pet jumps (js/wear-art.js) ---- */
+.wear-tail { transform-box: fill-box; transform-origin: 90% 90%; animation: wear-wag 0.7s ease-in-out infinite alternate; }
+@keyframes wear-wag { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+.wear-flash { animation: wear-blink 1.1s linear infinite; }
+@keyframes wear-blink { 0%, 18% { opacity: 1; } 26%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .wear-tail, .wear-flash { animation: none; } }

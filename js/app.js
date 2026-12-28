@@ -6458,6 +6458,13 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (act === "toy-again") { toyAgain(); return; }
     if (act === "wear") { wearThing(el.dataset.id); return; }
     if (act === "wear-from") { wearFrom(el); return; }
+    if (act === "dress-slot") {
+      if (el.dataset.id === dressSlot()) return;
+      S.dressSlot = el.dataset.id;
+      render();
+      chime("try");
+      return;
+    }
     if (act === "dress-pet") { dressNext(Number(el.dataset.id) || 1); return; }
     if (act === "pet-tap") { tapPet(""); return; }
     if (act === "fold") {
@@ -7999,6 +8006,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       return;
     }
     S.dressPet = "";
+    S.dressSlot = item.slot;
     S.route = "collection";
     S.collTab = "dress";
     if (wearApi.on(S.rewards, "")[item.slot] !== item.id) {
@@ -8062,8 +8070,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     `;
   }
 
-  // 打扮 (TY, 2026-12-28): the pet on top, its clothes under it in four rows (head, face, neck, back), all on
-  // one screen. A tap puts a thing on at once, a second tap takes it off. A thing the child does not have
+  // 打扮 (TY, 2026-12-28): the pet on top, under it four tabs with a picture (head, face, neck, back) and the
+  // clothes for that place, all on one screen. A tap puts a thing on at once, a second tap takes it off. A thing the child does not have
   // is a grey shape with a small picture of where it comes from: the 扭蛋機 or the treasure box.
   function dressPets() {
     return [{ egg: "", id: currentPet().id, name: currentPet().name }].concat(eggsApi.babies(S.rewards, openRooms()));
@@ -8072,6 +8080,12 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function dressPet() {
     const pets = dressPets();
     return pets.find((pet) => pet.egg === S.dressPet) || pets[0];
+  }
+
+  const DRESS_TABS = { head: ["頭上戴的", "w-crown"], face: ["臉上戴的", "w-round"], neck: ["脖子上戴的", "w-scarf"], back: ["背上背的", "w-cape"] };
+
+  function dressSlot() {
+    return wearApi.SLOTS.includes(S.dressSlot) ? S.dressSlot : "head";
   }
 
   function collDress() {
@@ -8088,7 +8102,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         <div class="dress-pet">${mascot.petHtml(pet.id, "happy", on)}</div>
         ${arrow(-1, "prev", "‹")}${arrow(1, "next", "›")}
       </div>
-      <div class="dress-rows">${wearApi.items.map(cell).join("")}</div>
+      <div class="dress-tabs" role="tablist">${wearApi.SLOTS.map((slot) => `
+        <button type="button" class="dress-tab${slot === dressSlot() ? " on" : ""}" data-act="dress-slot" data-id="${slot}" role="tab" aria-selected="${slot === dressSlot()}" aria-label="${DRESS_TABS[slot][0]}">${wearArt.thumb(wearApi.byId(DRESS_TABS[slot][1]))}</button>`).join("")}</div>
+      <div class="dress-rows">${wearApi.items.filter((item) => item.slot === dressSlot()).map(cell).join("")}</div>
     `;
   }
 
@@ -8118,7 +8134,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         <div class="toy-none" aria-hidden="true"><img class="toy-plate" src="img/toys/base.webp" alt=""><img class="toy-pet" src="${mascot.petSrc(pet.id, "happy")}" alt=""></div>`}
         ${arrow(-1, "prev", "‹")}${arrow(1, "next", "›")}
       </div>
-      <div class="toy-rows">${toysApi.items.map(cell).join("")}</div>
+      <div class="toy-rows">${capsuleApi.ROOMS.map((room) => toysApi.items.filter((item) => item.room === room.id).map(cell).join("")).join("")}</div>
     `;
   }
 
@@ -8176,9 +8192,19 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (next) speech.speak(next.name);
   }
 
+  // From the start again, with its sound if it has one (the notes of the shell, the bang of the cannon).
+  let toyRings = 0;
   function toyAgain() {
     const show = capShow || toyShow;
-    if (show) show.again();
+    if (!show) return;
+    const item = capShow ? S.capsule && S.capsule.prize.item : S.route === "place" ? toysApi.out(S.rewards, here()) : toyOut();
+    const sound = item && item.sound;
+    if (sound) {
+      if (Date.now() < toyRings) return; // its notes are still sounding: quick taps do not start them on top of each other
+      toyRings = Date.now() + chimesApi.lengthOf(chimesApi.PLAYS[sound]) * 1000;
+      chime(sound);
+    }
+    show.again();
   }
 
   // Only the pet and the marks change; the page is not drawn again, so quick taps all count.

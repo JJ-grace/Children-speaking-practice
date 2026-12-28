@@ -77,6 +77,10 @@
     return Array.from({ length: count }, (_, i) => Object.assign({ lag: i / count }, make(i, roll)));
   }
 
+  const LIGHTS = ["#f7a0a8", "#fbc37f", "#ffe08a", "#a9dcb4", "#9fd0f2", "#cbb8f0"];
+  const SING = 0.5; // seconds for each note of the shell
+  const BANG = 0.35; // seconds until the cannon goes off
+
   const PLAY = {
     // Jumps higher and higher; the third jump is a somersault.
     tramp(box, [me]) {
@@ -247,13 +251,274 @@
         });
       };
     },
+    // ---- the second toy of each place ----
+    // Out of the balls with a jump and in again, and balls fly up each time.
+    pool(box, [me]) {
+      plate(box);
+      toy(box, "pool-back", 34, 80, 232);
+      const a = pet(box, me, 90, 116, 120);
+      const balls = many(11, 6, (i, roll) => ({ el: toy(box, `ball${i % 6}`, 0, 0, 28), side: -118 + ((i * 7) % 11) * 23 + roll() * 12, high: 34 + roll() * 62 }));
+      toy(box, "pool", 34, 80, 232);
+      return (t) => {
+        const k = (t / 1.7) % 1;
+        const high = 4 * 84 * k * (1 - k);
+        put(a, 0, -high, 1, 6 * Math.sin(t * 3.7));
+        a.mood(high > 26 ? "jump" : "happy");
+        balls.forEach((b) => {
+          const m = clamp(k / 0.62);
+          put(b.el, 136 + b.side * m, 178 - 4 * b.high * m * (1 - m), 1, b.side * m * 3);
+          b.el.style.opacity = m > 0.06 && m < 1 ? 1 : 0;
+        });
+      };
+    },
+    // Three wind-up chicks walk in a row round the pet.
+    chick(box, [me]) {
+      plate(box);
+      const a = pet(box, me, 94, 108, 112);
+      a.style.zIndex = 5;
+      const row = [0, 1, 2].map((i) => {
+        const el = add(box, "span", "tp-group", { width: "84px", height: "84px" });
+        const key = toy(el, "chick-key", 50, 10, 30);
+        toy(el, "chick", 0, 0, 84);
+        return { el, key, at: i * 0.95 };
+      });
+      return (t) => {
+        row.forEach((c, i) => {
+          const way = t * 0.95 - c.at + 1.6;
+          const deep = Math.sin(way);
+          const flip = Math.max(-1, Math.min(1, deep * 5));
+          const step = t * 11 + i;
+          c.el.style.transform = `translate(${(108 + 98 * Math.cos(way)).toFixed(1)}px,${(166 + 20 * deep - 3 * Math.abs(Math.sin(step))).toFixed(1)}px) scale(${(flip * (0.92 + 0.08 * deep)).toFixed(3)},${(0.92 + 0.08 * deep).toFixed(3)}) rotate(${(5 * Math.sin(step)).toFixed(1)}deg)`;
+          c.el.style.zIndex = deep > 0 ? 6 : 4;
+          c.key.style.transform = `rotate(32deg) scaleX(${Math.cos(t * 7).toFixed(3)})`;
+        });
+        const high = hop(t, 0.9, 12);
+        put(a, 0, -high, 1, 4 * Math.sin(t * 3.5));
+        a.mood(t % 3.6 < 2.2 ? "happy" : "jump");
+      };
+    },
+    // On the board up and down the wave.
+    surf(box, [me]) {
+      plate(box);
+      toy(box, "surf", 32, 58, 236);
+      const ride = add(box, "span", "tp-group", { transformOrigin: "175px 190px" });
+      toy(ride, "surf-board", 104, 118, 142);
+      const a = pet(ride, me, 120, 86, 110);
+      const drops = many(18, 8, (i, roll) => ({ el: add(box, "i", "tp-drop"), side: 26 + roll() * 60, high: 20 + roll() * 40 }));
+      toy(box, "surf-front", 32, 58, 236);
+      return (t) => {
+        const p = Math.sin(t * 1.7);
+        put(ride, -14 + 30 * p, 4 - 20 * (0.5 - 0.5 * p) + 4 * Math.sin(t * 5), 1, 10 * Math.cos(t * 1.7) - 4);
+        put(a, 0, -Math.max(0, Math.sin(t * 1.7 + 1.2)) * 12, 1, -7 * Math.cos(t * 1.7));
+        a.mood(p > 0.1 ? "jump" : "happy");
+        drops.forEach((d) => {
+          const k = (t / 1.3 + d.lag) % 1;
+          put(d.el, 190 + d.side * k, 96 - 4 * d.high * k * (1 - k) + 96 * k * k, 0.9, d.side * k);
+          d.el.style.opacity = k > 0.9 ? 0 : 1;
+        });
+      };
+    },
+    // Runs on the log, which turns under its feet, and jumps now and then.
+    log(box, [me]) {
+      plate(box);
+      const wood = toy(box, "log", 38, 60, 226);
+      const bark = add(box, "span", "tp-bark");
+      const knots = [[14, 0], [62, 2.1], [104, 4.3], [146, 1.1], [34, 3.4], [84, 5.4], [132, 3]].map(([x, turn]) => ({ el: toy(bark, "log-knot", x, 26, 34), turn }));
+      const a = pet(box, me, 92, 52, 118);
+      return (t) => {
+        knots.forEach((n) => {
+          const way = (n.turn + t * 4.4) % (2 * Math.PI);
+          put(n.el, 0, 42 * Math.sin(way - Math.PI / 2) , 1, 0, Math.max(0.05, Math.sin(way)));
+          n.el.style.opacity = way < Math.PI ? 1 : 0;
+        });
+        const k = t % 3.4;
+        const leap = k > 2.6 ? 4 * 46 * ((k - 2.6) / 0.8) * (1 - (k - 2.6) / 0.8) : 0;
+        put(a, 5 * Math.sin(t * 1.9), -leap - (leap ? 0 : 7 * Math.abs(Math.sin(t * 9))), 1, leap ? 0 : 7 * Math.sin(t * 9));
+        a.mood(leap > 8 ? "jump" : "happy");
+        put(wood, 0, 0.8 * Math.sin(t * 18));
+      };
+    },
+    // Round and round, with snow behind.
+    moto(box, [me]) {
+      plate(box);
+      const flakes = many(16, 12, (i, roll) => ({ el: toy(box, "flake", 0, 0, 24), up: 24 + roll() * 46, out: 10 + roll() * 34, size: 0.5 + roll() * 0.6 }));
+      const ride = add(box, "span", "tp-group", { width: "186px", height: "186px", zIndex: 5 });
+      const a = pet(ride, me, 78, 4, 104);
+      toy(ride, "moto", 0, 0, 186);
+      const at = (t) => {
+        const way = t * 1.7 + 0.9;
+        const deep = Math.sin(way);
+        return { x: 57 + 46 * Math.cos(way), y: 84 + 15 * deep, deep, flip: Math.max(-1, Math.min(1, deep * 7)), scale: 0.93 + 0.07 * deep };
+      };
+      return (t) => {
+        const now = at(t);
+        const bump = Math.abs(Math.sin(t * 9)) * 2.5;
+        ride.style.transform = `translate(${now.x.toFixed(1)}px,${(now.y - bump).toFixed(1)}px) scale(${(now.flip * now.scale).toFixed(3)},${now.scale.toFixed(3)}) rotate(${(2 * Math.sin(t * 9)).toFixed(1)}deg)`;
+        put(a, 0, -bump);
+        a.mood(t % 2.4 < 1.2 ? "jump" : "happy");
+        flakes.forEach((f) => {
+          const k = (t / 0.9 + f.lag) % 1;
+          const from = at(t - k * 0.9);
+          put(f.el, from.x + 81 + from.flip * (76 + f.out * k), from.y + 146 - 4 * f.up * k * (1 - k) + 14 * k, f.size, k * 160);
+          f.el.style.opacity = t < k * 0.9 ? 0 : 1 - k;
+          f.el.style.zIndex = from.deep > 0 ? 6 : 4;
+        });
+      };
+    },
+    // Opens for every note. A tap plays the same notes (js/chimes.js, sing).
+    shell(box, [me]) {
+      plate(box);
+      const lid = toy(box, "shell-top", 4, 100, 176);
+      lid.style.transformOrigin = "50% 53%";
+      const inside = toy(box, "shell-in", 4, 112, 176);
+      const pearl = toy(box, "pearl", 66, 152, 52);
+      const shell = toy(box, "shell", 4, 112, 176);
+      const a = pet(box, me, 176, 130, 116);
+      const notes = many(6, 2, (i, roll) => ({ el: toy(box, `note${i % 3}`, 0, 0, 38), side: -50 + roll() * 100 }));
+      const TALL = [0, 1, 2, 3, 2, 1, 0]; // how high each note is; the eighth beat is a rest
+      return (t) => {
+        const beat = Math.floor(t / SING);
+        const k = (t / SING) % 1;
+        const note = TALL[beat % 8];
+        const open = note === undefined ? 0 : Math.sin(Math.PI * clamp(k * 1.15)) ** 0.6 * (0.62 + 0.13 * note);
+        put(lid, 0, 0, 1, 0, 0.16 + 0.84 * open);
+        put(inside, 0, 0, 1, 0, 0.3 + 0.7 * open);
+        put(pearl, 0, 26 - 30 * open, 0.7 + 0.3 * open);
+        put(shell, 0, 0, 1 + 0.02 * open, 0, 1 - 0.03 * open);
+        notes.forEach((n, i) => {
+          const born = beat - ((((beat - i) % 6) + 6) % 6);
+          const age = (t - born * SING) / (SING * 4);
+          const on = born >= 0 && TALL[born % 8] !== undefined && age < 1;
+          put(n.el, 74 + n.side * age + 6 * Math.sin(age * 9), 138 - (70 + 16 * (TALL[born % 8] || 0)) * Math.sqrt(clamp(age)), 0.6 + 0.4 * clamp(age * 5));
+          n.el.style.opacity = on ? clamp((1 - age) * 3) : 0;
+        });
+        put(a, 0, -4 * Math.abs(Math.sin((t / SING) * Math.PI)), 1, 7 * Math.sin((t / SING) * Math.PI));
+        a.mood(note !== undefined && note >= 2 ? "jump" : "happy");
+      };
+    },
+    // Up to three pets of the child dance under the lamp.
+    disco(box, friends) {
+      plate(box);
+      const spots = many(6, 5, (i) => ({ el: add(box, "i", "tp-spot", { left: `${34 + 40 * i}px`, top: `${[238, 222, 252, 218, 256, 234][i]}px`, background: `radial-gradient(closest-side, ${LIGHTS[i]} 40%, transparent)` }) }));
+      const rays = [0, 1, 2, 3, 4].map((i) => ({ el: add(box, "span", "tp-ray", { background: `linear-gradient(${LIGHTS[i]}, transparent)` }), way: -58 + 29 * i }));
+      toy(box, "disco", 30, 34, 240);
+      const lamp = toy(box, "disco-ball", 113, 78, 74);
+      lamp.style.transformOrigin = "50% 0";
+      const lights = many(9, 14, (i, roll) => ({ el: add(box, "i", "tp-light small"), x: 118 + roll() * 46, y: 84 + roll() * 46 }));
+      const [me, two, three] = friends;
+      const crew = [];
+      if (two) crew.push({ el: pet(box, two, 12, 148, 96), late: 0.5 });
+      if (three) crew.push({ el: pet(box, three, 192, 148, 96), late: 0.5 });
+      crew.push({ el: pet(box, me, 92, 144, 116), late: 0 });
+      return (t) => {
+        const beat = t / 0.52;
+        crew.forEach((d) => {
+          const b = beat + d.late * 2;
+          const high = 16 * Math.abs(Math.sin(b * Math.PI));
+          put(d.el, 5 * Math.sin((b * Math.PI) / 2), -high, 1, 11 * Math.sin((b * Math.PI) / 2));
+          d.el.mood(Math.floor(b / 4) % 2 ? "jump" : "happy");
+        });
+        rays.forEach((r, i) => {
+          r.el.style.transform = `rotate(${(r.way + 16 * Math.sin(t * 1.3 + i)).toFixed(1)}deg)`;
+          r.el.style.opacity = 0.35 + 0.35 * Math.sin(t * 3 + i * 1.7);
+        });
+        spots.forEach((s, i) => { s.el.style.opacity = 0.3 + 0.7 * Math.max(0, Math.sin(beat * Math.PI * 0.5 + i * 1.4)); });
+        lights.forEach((l) => { put(l.el, l.x - 12, l.y - 8, Math.max(0, Math.sin(t * 2.6 + l.lag * 19)) * 0.9); });
+        put(lamp, 0, 0, 1, 4 * Math.sin(t * 1.6));
+      };
+    },
+    // Wobbles, and throws the pet up.
+    jelly(box, [me]) {
+      plate(box);
+      const body = toy(box, "jelly", 58, 96, 184);
+      body.style.transformOrigin = "50% 88%";
+      const a = pet(box, me, 92, 42, 116);
+      return (t) => {
+        const k = t % 3.2;
+        const up = clamp((k - 1.9) / 1);
+        const high = 4 * 74 * up * (1 - up);
+        const wild = k < 1.9 ? 0.35 + 0.65 * Math.exp(-k * 1.6) : 0.4;
+        const lean = 8 * wild * Math.sin(t * 9);
+        const press = k > 1.55 && k < 1.9 ? 0.16 * Math.sin(((k - 1.55) / 0.35) * 1.57) : 0.07 * wild * Math.sin(t * 12);
+        body.style.transform = `skewX(${(-lean).toFixed(1)}deg) scale(${(1 + press * 0.6).toFixed(3)},${(1 - press).toFixed(3)})`;
+        put(a, up > 0 && up < 1 ? 0 : 1.7 * lean, press * 110 - high, 1, up > 0 && up < 1 ? 360 * ease(up) : lean * 0.6);
+        a.style.transformOrigin = up > 0 && up < 1 ? "50% 55%" : "50% 92%";
+        a.mood(high > 10 || k < 0.5 ? "jump" : "happy");
+      };
+    },
+    // Two cars drive at each other and bounce back. The other car has the child's second pet, if there is one.
+    bump(box, [me, other]) {
+      plate(box);
+      const make = (name, friend) => {
+        const el = add(box, "span", "tp-group", { width: "134px", height: "134px" });
+        toy(el, `${name}-back`, 0, 0, 134);
+        const a = friend ? pet(el, friend, 21, -18, 92) : null;
+        toy(el, name, 0, 0, 134);
+        return { el, a };
+      };
+      const cars = [make("bump", me), make("bump2", other)];
+      const pow = toy(box, "pow", 115, 132, 70);
+      return (t) => {
+        const k = (t / 2.2) % 1;
+        const hit = 0.45;
+        const far = k < hit ? 1 - ease(k / hit) ** 1.4 : spring(clamp((k - hit) / 0.4)) * 0.9 + 0.1 * clamp((k - 0.8) / 0.2);
+        const shake = k > hit ? Math.exp(-(k - hit) * 9) : 0;
+        cars.forEach((c, i) => {
+          const s = i ? 1 : -1;
+          put(c.el, 83 + s * (62 + 24 * far), 132 + 6 * i + Math.sin(t * 22 + i), 1, s * 9 * shake * Math.cos((k - hit) * 40));
+          if (!c.a) return;
+          put(c.a, 0, -16 * shake, 1, s * -14 * shake + 3 * Math.sin(t * 6 + i));
+          c.a.mood(k > hit && k < 0.85 ? "jump" : "happy");
+        });
+        const m = clamp((k - hit) / 0.16);
+        put(pow, 0, 0, 0.4 + 0.8 * m, 30 * m);
+        pow.style.opacity = m > 0 && m < 1 ? 1 - m * m : 0;
+      };
+    },
+    // Bang, and the paper comes down everywhere. A tap makes the sound with it (js/chimes.js, bang).
+    cannon(box, [me]) {
+      plate(box);
+      const papers = many(40, 21, (i, roll) => ({
+        el: add(box, "i", `tp-paper${i % 4 ? "" : " long"}`, { background: LIGHTS[i % 6] }),
+        x: 20 + roll() * 270, y: -40 - roll() * 50, spin: 200 + roll() * 500, wave: roll() * 6, slow: roll() * 0.22,
+      }));
+      const barrel = toy(box, "cannon", 6, 104, 164);
+      barrel.style.transformOrigin = "38% 62%";
+      const wheel = toy(box, "cannon-wheel", 36, 196, 74);
+      const pow = toy(box, "pow", 88, 100, 74);
+      const a = pet(box, me, 176, 130, 116);
+      return (t) => {
+        const k = t % 3.6;
+        const after = k - BANG;
+        const back = after > 0 ? Math.exp(-after * 6) : -0.35 * ease(clamp(k / BANG));
+        put(barrel, -13 * back, 9 * back, after > 0 ? 1 : 1 + 0.05 * clamp(k / BANG), -5 * back);
+        put(wheel, -8 * back, 0, 1, -30 * back);
+        const m = clamp(after / 0.22);
+        put(pow, 6 * m, -6 * m, 0.4 + m, 24 * m);
+        pow.style.opacity = m > 0 && m < 1 ? 1 - m * m : 0;
+        papers.forEach((p) => {
+          const up = clamp(after / (0.42 + p.slow));
+          const down = clamp((after - 0.42 - p.slow) / (2.1 + p.slow * 2));
+          const q = 1 - (1 - up) ** 2;
+          put(p.el, lerp(122, p.x, q) + 9 * Math.sin(down * 9 + p.wave), lerp(136, p.y, q) + (p.y < -60 ? 340 : 320) * down, 1, p.spin * after, Math.cos(after * 7 + p.wave));
+          p.el.style.opacity = after <= 0 || down >= 1 ? 0 : clamp((1 - down) * 6);
+        });
+        const high = after > 0 && after < 1.6 ? hop(after, 0.8, 34) : 0;
+        put(a, 0, -high, 1, after > 0 && after < 0.2 ? 6 : 0);
+        a.mood(after > 0 && after < 2 ? "jump" : "happy");
+      };
+    },
   };
 
   // A picture for the time a phone asks for less motion: the pet in the middle of its play.
   const STILL = 1.4;
 
   // Every picture a toy needs, to load them before it is seen.
-  const PARTS = { bubble: ["bub"], snow: ["flake"], candy: ["candy0", "candy1", "candy2", "candy3"], balloon: ["basket"], hat: ["hat-back"] };
+  const PARTS = { bubble: ["bub"], snow: ["flake"], candy: ["candy0", "candy1", "candy2", "candy3"], balloon: ["basket"], hat: ["hat-back"],
+    pool: ["pool-back", "ball0", "ball1", "ball2", "ball3", "ball4", "ball5"], chick: ["chick-key"], surf: ["surf-front", "surf-board"], log: ["log-knot"], moto: ["flake"],
+    shell: ["shell-top", "shell-in", "pearl", "note0", "note1", "note2"], disco: ["disco-ball"], bump: ["bump-back", "bump2", "bump2-back", "pow"], cannon: ["cannon-wheel", "pow"] };
+  // Toys of several parts have one picture of the whole for their button.
+  const WHOLE = ["pool", "shell", "disco", "cannon", "chick", "surf", "bump"];
   function pictures(art, friends) {
     return ["base", art].concat(PARTS[art] || []).map((name) => `${IMG}${name}.webp`)
       .concat(...(friends || []).map((friend) => MOODS.map((mood) => mascot.petSrc(friend.id, mood))));
@@ -262,7 +527,7 @@
   // The toy alone, for its button.
   function thumb(art) {
     const img = (name, cls) => `<img class="${cls || ""}" src="${IMG}${name}.webp" alt="" draggable="false">`;
-    const body = art === "hat" ? img("hat-back") + img("hat") : art === "balloon" ? img("balloon", "tp-b1") + img("basket", "tp-b2") : img(art);
+    const body = art === "hat" ? img("hat-back") + img("hat") : art === "balloon" ? img("balloon", "tp-b1") + img("basket", "tp-b2") : img(WHOLE.includes(art) ? `${art}-all` : art);
     return `<span class="toy-thumb toy-thumb-${art}" aria-hidden="true">${body}</span>`;
   }
 
@@ -293,5 +558,5 @@
     };
   }
 
-  return { SIZE, PLAY, STILL, pictures, thumb, mount, clamp, lerp, ease, spring, dice, add, image, put };
+  return { SIZE, SING, BANG, PLAY, STILL, pictures, thumb, mount, clamp, lerp, ease, spring, dice, add, image, put };
 });
