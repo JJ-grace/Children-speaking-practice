@@ -45,7 +45,7 @@ node --test tests/*.test.js
 | 扭蛋、玩具 | `js/capsule.js`、`js/toys.js`、`js/capsule-machine.js`、`js/toy-play.js` |
 | 眼睛休息、每天玩多久 | `js/play-time.js`、`js/play-time-art.js` |
 | 每日集章、換一個玩 | `js/day-stamps.js` |
-| 聲音和麥克風 | `js/speech.js`、`js/chimes.js` |
+| 聲音和麥克風 | `js/speech.js`、`js/chimes.js`；家長可以換的聲音 `js/voices.js`，加一個聲音見 [docs/voices.md](docs/voices.md) |
 
 圖由 `scripts/*_art*.py` 畫，放在 `img/`。佈置由 `scripts/furniture_art/` 畫，怎麼重畫一樣寫在 `kit.py` 最上面。
 也可以叫 Gemini 畫：`scripts/gemini-art/` 放清單，在 GitHub 的 Actions 手動執行，先測金鑰（不花錢），選 draw 才畫，每張要付費；畫好的在 `gemini-drawings` 分支，先看過才放進 `img/`。

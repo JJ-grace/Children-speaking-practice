@@ -18,6 +18,8 @@
   let audioUnlocked = false;
   let audioCtx = null;
   let currentSource = null;
+  // The voice a parent picked in 家長角落 (js/voices.js); null is 曉臻, whose recordings are the manifest.
+  let voicePick = null; // { id, dir, state: "loading" | "ready" | "failed", until, load, clips }
   const bufferCache = new Map();
   const BUFFER_CACHE_MAX = 200;
   let localSupport = null;
@@ -294,9 +296,98 @@
   // The home buttons start a round at once, so the first line may be asked for before the list
   // of recordings is in. Without the list a 台語 or English word would be skipped in silence
   // and a Chinese line read by the phone's own voice, so the line waits, at most 5 seconds.
-  const waitsForList = () => manifestState === "loading" && !!manifestLoad;
+  // The list of the picked voice is waited for only a moment: 曉臻 can say everything meanwhile.
+  const voiceWait = () => (voicePick && voicePick.state === "loading" ? voicePick.until - Date.now() : 0);
+  const waitsForList = () => (manifestState === "loading" && !!manifestLoad) || voiceWait() > 0;
   function listReady() {
-    return Promise.race([manifestLoad, new Promise((resolve) => { setTimeout(resolve, 5000); })]);
+    const most = (load, ms) => (load && ms > 0 ? Promise.race([load, new Promise((resolve) => { setTimeout(resolve, ms); })]) : null);
+    return Promise.all([most(manifestLoad, manifestState === "loading" ? 5000 : 0), most(voicePick && voicePick.load, voiceWait())]);
+  }
+
+  // ---------- 換聲音 ----------
+  // TY, 2026-12-28: 「app保留不同版本的語音供家長切換」. A further voice has a folder audio/voices/<id>/ made by
+  // scripts/pack_voice.js: list.json says for each line in which file it is and where, because several
+  // lines share one file (docs/voices.md). Its list is loaded only when the voice is picked, a file
+  // only when one of its lines is said.
+  const VOICE_WAIT = 1500;
+
+  // dir: "audio/voices/<id>/", or "" for 曉臻. tag: "?v=<build>". Resolves true once it can be heard.
+  function setVoice(id, dir, tag) {
+    if (!dir) {
+      voicePick = null;
+      return Promise.resolve(true);
+    }
+    if (voicePick && voicePick.id === id && voicePick.state !== "failed") return voicePick.load;
+    const pick = { id, dir, state: "loading", until: Date.now() + VOICE_WAIT, clips: null };
+    voicePick = pick;
+    pick.load = Promise.resolve().then(() => fetch(`${dir}list.json${tag || ""}`))
+      .then((response) => (response.ok ? response.json() : null))
+      .then((json) => {
+        pick.clips = json && json.files && json.byText ? json : null;
+        pick.state = pick.clips ? "ready" : "failed";
+      }, () => { pick.state = "failed"; })
+      .then(() => pick.state === "ready");
+    return pick.load;
+  }
+
+  const pickedVoice = () => (voicePick ? { id: voicePick.id, state: voicePick.state } : { id: "", state: "ready" });
+
+  // Where the picked voice has this line: "<file>#<start>+<length>" in bytes, or "".
+  function voiceSrc(text) {
+    const table = voicePick && voicePick.clips;
+    const at = table && Object.prototype.hasOwnProperty.call(table.byText, text) ? table.byText[text] : null;
+    return at ? `${voicePick.dir}${table.files[at[0]]}#${at[1]}+${at[2]}` : "";
+  }
+
+  // English, 台語 and the real sounds of 小小探險家 are the same beside every voice.
+  const OTHERS = /^(en|tw|sound):/;
+
+  // What is said in one go is said by one person: the picked voice if it has every Chinese part,
+  // else 曉臻 for all of it. That is also how 注音, which no other voice has, stays as TY chose
+  // it. base keeps 曉臻's recording, in case the other cannot be loaded.
+  function inVoice(clips) {
+    if (!voicePick || voicePick.state !== "ready") return clips;
+    const own = clips.filter((clip) => !OTHERS.test(clip.text));
+    if (!own.length || !own.every((clip) => clip.src && voiceSrc(clip.text))) return clips;
+    return clips.map((clip) => (OTHERS.test(clip.text) ? clip : { text: clip.text, src: voiceSrc(clip.text), base: clip.src }));
+  }
+
+  // The recordings that will play for these lines when each is said by itself.
+  const clipsOf = (lines) => [].concat(lines).flatMap((line) => inVoice(planUtterance(line).clips)).filter((clip) => clip.src);
+
+  const partOf = (src) => /^(.+)#(\d+)\+(\d+)$/.exec(src);
+  const packs = new Map();
+  const PACKS_MAX = 12;
+  function loadPack(url) {
+    if (packs.has(url)) return packs.get(url);
+    const job = fetch(url).then((response) => {
+      if (!response.ok) throw new Error("http");
+      return response.arrayBuffer();
+    });
+    job.catch(() => { packs.delete(url); });
+    packs.set(url, job);
+    if (packs.size > PACKS_MAX) packs.delete(packs.keys().next().value);
+    return job;
+  }
+
+  // The bytes of one recording: a file of its own, or a part of a shared one.
+  function loadBytes(src) {
+    const part = partOf(src);
+    if (part) return loadPack(part[1]).then((bytes) => bytes.slice(Number(part[2]), Number(part[2]) + Number(part[3])));
+    return fetch(src).then((response) => {
+      if (!response.ok) throw new Error("http");
+      return response.arrayBuffer();
+    });
+  }
+
+  // Into the browser's cache (a shared file: into packs), before there is an audio context to decode it.
+  const fetchClip = (src) => { (partOf(src) ? loadPack(partOf(src)[1]) : fetch(src)).catch(() => {}); };
+  const fetchAhead = (lines) => clipsOf(lines).forEach((clip) => fetchClip(clip.src));
+
+  // One recording by its address, for 聽聽看 in 家長角落.
+  function playSample(src) {
+    cancel();
+    return playClip(src, playToken, null);
   }
 
   function planUtterance(input, table) {
@@ -393,11 +484,7 @@
     if (bufferCache.has(src)) return bufferCache.get(src);
     const ctx = audioContext();
     if (!ctx) return Promise.reject(new Error("no-context"));
-    const job = fetch(src)
-      .then((response) => {
-        if (!response.ok) throw new Error("http");
-        return response.arrayBuffer();
-      })
+    const job = loadBytes(src)
       .then((bytes) => new Promise((resolve, reject) => {
         try {
           // Older Safari only has the callback form.
@@ -488,7 +575,8 @@
 
   // join: which ends of this clip meet another clip of the same line (head, tail).
   // flow: how these lines meet the ones around them. after: another line was just said; more: one
-  // follows; tight: said in one breath, like counting; listen: the microphone opens right after.
+  // follows; tight: said in one breath, like counting; listen: the microphone opens right after;
+  // first: said by 曉臻 whatever voice is picked.
   function joinAt(clips, index, flow) {
     const { after, more, tight, listen } = flow || {};
     const cut = (clip) => Boolean(clip && clip.src && !wholeClip(clip.src));
@@ -547,6 +635,17 @@
   }
 
   function playClipElement(src, token, onStart) {
+    if (partOf(src)) {
+      return loadBytes(src).then((bytes) => {
+        if (token !== playToken) return false;
+        const url = URL.createObjectURL(new Blob([bytes], { type: "audio/mpeg" }));
+        return playUrl(url, 1, token, onStart).then((ok) => { URL.revokeObjectURL(url); return ok; });
+      }).catch(() => false);
+    }
+    return playUrl(src, clipGain(src), token, onStart);
+  }
+
+  function playUrl(src, volume, token, onStart) {
     const el = player();
     if (!el) return Promise.resolve(false);
     return new Promise((resolve) => {
@@ -562,7 +661,7 @@
       const ended = () => finish(true);
       el.onended = ended;
       el.onerror = () => finish(false);
-      try { el.volume = clipGain(src); } catch (err) { /* ignore */ }
+      try { el.volume = volume; } catch (err) { /* ignore */ }
       el.src = src;
       try {
         const pending = el.play();
@@ -663,7 +762,7 @@
   // Loads what is about to be said, so that no line waits for its recording.
   function ready(lines) {
     if (waitsForList() || !useWebAudio() || !audioContext()) return;
-    planUtterance(lines).clips.forEach((clip) => { if (clip.src) loadBuffer(clip.src).catch(() => {}); });
+    clipsOf(lines).forEach((clip) => { loadBuffer(clip.src).catch(() => {}); });
   }
 
   // The same for a few short lines that must sound the moment they are asked for. Before the first
@@ -672,12 +771,12 @@
   function warm(lines) {
     if (!hasBundled()) return;
     lines.forEach((line) => {
-      const src = manifest.byText[line];
+      const src = manifest.byText[line] && (voiceSrc(line) || manifest.byText[line]);
       if (!src) return;
       if (useWebAudio() && audioCtx && !ctxStale) loadBuffer(src).catch(() => {});
       else if (!warmed.has(src)) {
         warmed.add(src);
-        fetch(src).catch(() => {});
+        fetchClip(src);
       }
     });
   }
@@ -686,6 +785,7 @@
     const plan = planUtterance(text);
     if (!plan.clips.length) return Promise.resolve(false);
     noteMissing(plan.missing);
+    if (!(flow && flow.first)) plan.clips = inVoice(plan.clips);
     if (useWebAudio() && audioContext()) {
       plan.clips.forEach((clip) => {
         if (clip.src) loadBuffer(clip.src).catch(() => {});
@@ -710,7 +810,10 @@
       const clip = plan.clips[index];
       const rest = () => playFrom(index + 1);
       const begin = () => { if (onPart && starts.has(index)) onPart(starts.get(index)); };
-      if (clip.src) return playClip(clip.src, token, joinAt(plan.clips, index, flow), begin).then((ok) => {
+      const join = joinAt(plan.clips, index, flow);
+      // A recording of the picked voice that could not be played is said by 曉臻.
+      const again = (ok) => (ok || !clip.base || token !== playToken ? ok : playClip(clip.base, token, join, begin));
+      if (clip.src) return playClip(clip.src, token, join, begin).then(again).then((ok) => {
         // A button's name that could not be played must not take the question with it.
         const skip = index === 0 && flow && flow.name && token === playToken;
         return ok || skip ? rest() : false;
@@ -988,6 +1091,11 @@
     pickVoice: pickTaiwanVoice,
     recognitionAttempts,
     loadManifest,
+    setVoice,
+    pickedVoice,
+    clipsOf,
+    fetchAhead,
+    playSample,
     hasBundled,
     planUtterance,
     waitFor,

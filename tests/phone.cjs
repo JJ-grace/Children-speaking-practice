@@ -19,11 +19,13 @@ async function until(fn, ms = 5000) {
 }
 
 // kids: [[id, name, meta]]. saved: the localStorage of a phone that is opened again. at: its clock.
-function phone({ kids = [["k1", "安安", {}]], saved, at = START } = {}) {
+// voices: further rows of js/voices.js. files: { address: Buffer }, what the site has beside the manifest; a
+// shared recording's bytes are the words that p.spoken then shows.
+function phone({ kids = [["k1", "安安", {}]], saved, at = START, voices = [], files = {} } = {}) {
   const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ""), { url: "https://example.test/", runScripts: "outside-only", pretendToBeVisual: true });
   const w = dom.window;
   const spoken = [];
-  const p = { w, spoken, now: at, mono: 1000, hidden: false };
+  const p = { w, spoken, now: at, mono: 1000, hidden: false, asked: [], files };
   const Real = w.Date;
   w.Date = class extends Real {
     constructor(...args) { super(...(args.length ? args : [p.now])); }
@@ -35,10 +37,18 @@ function phone({ kids = [["k1", "安安", {}]], saved, at = START } = {}) {
   const every = w.setInterval.bind(w);
   // 2000 ms: the counting, driven by pass(). 250 ms: the notice, which ends sooner here.
   w.setInterval = (fn, ms) => { if (ms === 2000) { p.tick = fn; return 0; } return ms === 250 ? every(() => { p.now += ms; fn(); }, 5) : every(fn, ms); };
-  w.fetch = async (url) => (String(url).includes("manifest.json") ? { ok: true, status: 200, json: async () => manifest } : { ok: false, status: 404, json: async () => ({}), text: async () => "" });
+  w.fetch = async (url) => {
+    p.asked.push(String(url));
+    const own = p.files[String(url).split("?")[0]];
+    if (own) return { ok: true, status: 200, json: async () => JSON.parse(own), arrayBuffer: async () => new Uint8Array(own).buffer };
+    return String(url).includes("audio/manifest.json") ? { ok: true, status: 200, json: async () => manifest } : { ok: false, status: 404, json: async () => ({}), text: async () => "" };
+  };
+  w.Blob = class { constructor(parts) { this.said = Buffer.from(parts[0]).toString("utf8"); } };
+  w.URL.createObjectURL = (blob) => `blob:${encodeURIComponent(blob.said)}`;
+  w.URL.revokeObjectURL = () => {};
   w.HTMLMediaElement.prototype.play = function play() {
     const src = this.src || "";
-    const text = textOf[src.slice(src.indexOf("audio/"))];
+    const text = src.startsWith("blob:") ? decodeURIComponent(src.slice(5)) : textOf[src.slice(src.indexOf("audio/"))] || (p.files[src.slice(src.indexOf("audio/")).split("?")[0]] || "").toString();
     if (text) spoken.push(text);
     const one = {};
     this.now = one;
@@ -54,7 +64,7 @@ function phone({ kids = [["k1", "安安", {}]], saved, at = START } = {}) {
   const store = saved || Object.assign({ "bobo.profiles.v1": JSON.stringify({ activeId: kids[0][0], profiles: kids.map(([id, name]) => ({ id, name, avatar: "🍊", color: "#F4A261" })) }) },
     ...kids.map(([id, , meta]) => ({ [`bobo.meta.v1.${id}`]: JSON.stringify(Object.assign({ helloSeen: true, petChosen: true, petId: "rabbit", gamesKnown: [] }, meta)) })));
   Object.keys(store).forEach((key) => w.localStorage.setItem(key, store[key]));
-  scripts.forEach(([, code]) => w.eval(code));
+  scripts.forEach(([src, code]) => { w.eval(code); if (src === "js/voices.js") w.BOBO.voices.LIST.push(...voices); });
   const doc = w.document;
   Object.assign(p, {
     doc,

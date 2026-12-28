@@ -1281,6 +1281,18 @@ body {
 .fold.open .fold-head i { margin-top: 6px; transform: rotate(225deg); }
 .fold-body { padding: 0 14px 14px; }
 .fold-body .filters { gap: 6px; }
+/* 中文的聲音: one line for each voice, the pick on the left and 聽聽看 on the right. */
+.voice-row { display: flex; align-items: center; gap: 8px; min-height: 56px; border-top: 1.5px solid #f1e6d6; }
+.voice-pick {
+  flex: 1; min-width: 0; min-height: 56px; padding: 6px 0; display: flex; align-items: center; gap: 12px;
+  border: 0; background: transparent; font: inherit; color: var(--ink); text-align: left; touch-action: manipulation;
+}
+.voice-pick i { flex: none; width: 24px; height: 24px; border: 2.5px solid #cdbfa8; border-radius: 50%; background: #fff; }
+.voice-row.on .voice-pick i { border: 8px solid var(--teal); }
+.voice-pick b, .voice-pick small { display: block; }
+.voice-pick small { color: var(--soft); font-size: 0.9rem; font-weight: 700; }
+.voice-row .btn { flex: none; width: auto; margin: 0; padding: 8px 12px; background: #f7efe3; }
+.voice-row .btn .ico { width: 1.5em; height: 1.5em; }
 .fold-body .chip { padding-left: 10px; padding-right: 10px; }
 .fold-body .filters + .whisper, .fold-body .filters + .btn { margin-top: 10px; }
 /* From a rest the page opens at 使用時間, under the bar that stays on top. */
