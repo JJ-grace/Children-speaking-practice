@@ -1525,6 +1525,18 @@ body {
 .zy .caption { font-size: 1.15rem; }
 .zy[data-phase="feedback"] .lead:not(.ls-say) { display: none; }
 .zy[data-phase="listening"] .zy-skip { min-height: 52px; flex-direction: row; gap: 6px; }
+/* 描注音: the board is as large as the page allows. A finger on it never scrolls or zooms the page. */
+.tr-spot { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; padding: 4px 0 8px; }
+.tr-board { display: block; width: min(100%, 100svh - 190px); aspect-ratio: 1; margin: 0 auto; box-sizing: border-box; background: #fffdf8; border: 3px solid #7b5a45; border-radius: 34px; }
+.tr-spot .tr-board * { pointer-events: none; }
+.tr-start > g { transform-box: fill-box; transform-origin: center; animation: tr-beat 1.1s ease-in-out infinite; }
+.tr-start.call > g { animation: tr-call 0.32s ease-in-out 3; }
+@keyframes tr-beat { 50% { transform: scale(1.1); } }
+@keyframes tr-call { 50% { transform: scale(1.45); } }
+.tr-done { display: grid; grid-template-columns: 1.35fr 1fr; align-items: center; gap: 12px; margin: 4px 0 8px; }
+.tr-done .tr-board { width: min(100%, 34svh); border-color: var(--teal); }
+.tr-done .zy-pic { flex-direction: column; gap: 2px; padding: 6px 12px; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .tr-start > g, .tr-start.call > g { animation: none; } }
 .zy-hero { display: flex; align-items: center; justify-content: center; gap: 12px; }
 .zy-hero .zy-big { margin: 4px 0 8px; width: min(140px, 22svh); height: min(140px, 22svh); font-size: min(92px, 14.5svh); flex: none; }
 .zy-hero .zy-pic { margin: 4px 0 8px; flex-direction: column; gap: 2px; padding: 6px 12px; }

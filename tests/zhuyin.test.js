@@ -306,7 +306,10 @@ test("a round mixes every kind of question at random (TY: 注音的玩法，也�
       const round = zy.pickRound(level, undefined, []);
       const steps = zy.randomSteps(round, undefined, level, []);
       const types = steps.map((s) => s.type);
-      const middle = steps.filter((s) => !["meet", "say"].includes(s.type));
+      const middle = steps.filter((s) => !["meet", "say", "trace"].includes(s.type));
+      const traced = steps.filter((s) => s.type === "trace").map((s) => s.sym);
+      assert.equal(new Set(traced).size, 2, "two symbols to trace (TY, 2026-12-29: 「開始做描注音」)");
+      assert.ok(traced.every((sym) => round.syms.includes(sym)));
       assert.equal(types.filter((t) => t === "meet").length, level === 1 ? 4 : 0);
       assert.equal(types.filter((t) => t === "say").length, 4);
       assert.deepEqual(types.slice(-4), ["say", "say", "say", "say"]);
@@ -353,7 +356,7 @@ test("自動: two good rounds move the level up, a hard round moves it down (TY:
   assert.equal(zy.nextAutoLevel(3, [good(3), good(3)]), 3);
   assert.equal(zy.nextAutoLevel(2, [good(2), bad(2)]), 1);
   assert.equal(zy.nextAutoLevel(1, [bad(1)]), 1);
-  assert.deepEqual(zy.roundScore([{ type: "meet", own: true }, { type: "find", own: true }, { type: "say", own: false }], 2), { level: 2, right: 1, total: 2 });
+  assert.deepEqual(zy.roundScore([{ type: "meet", own: true }, { type: "trace", own: true }, { type: "find", own: true }, { type: "say", own: false }], 2), { level: 2, right: 1, total: 2 });
   assert.equal(zy.addRound(Array(10).fill(good(1)), bad(1)).length, 10);
 });
 
