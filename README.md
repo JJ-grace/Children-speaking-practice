@@ -37,8 +37,8 @@ node --test tests/*.test.js
 | 說話練習 | `js/daily.js`、`js/data.js`、`js/judge.js`，題目 `scripts/make_batch*.js`，找出來 `js/find.js` |
 | 故事 | `content/*-stories.json`、`js/story-talk.js` |
 | 小遊戲 | `js/word-games.js`、`js/moles.js` |
-| 認識注音、描注音、蓋房子 | `js/zhuyin.js`、`js/trace.js`（37 個注音的筆順和手指的規則）、`js/zy-house.js`（五種大樓的圖：`js/house-art.js`、`js/house-kinds.js`） |
-| 學英文 | `js/english.js` |
+| 認識注音、描注音、蓋房子 | `js/zhuyin.js`、`js/trace.js`（注音和英文字母的筆順、手指的規則）、`js/zy-house.js`（五種大樓的圖：`js/house-art.js`、`js/house-kinds.js`） |
+| 學英文、描字母 | `js/english.js`、`js/trace.js` |
 | 學台語 | `js/taigi.js` |
 | 學數學 | `js/math*.js`、`js/logic*.js` |
 | 小小探險家 | `js/explore*.js` |

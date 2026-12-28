@@ -4,6 +4,7 @@
   root.BOBO = root.BOBO || {};
   root.BOBO.trace = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  // Tracing with a finger, for 認識注音 (描注音) and 學英文 (描字母).
   // 描注音, one kind of question of 認識注音: the child traces a big symbol with a finger, stroke by
   // stroke. A small hand shows the way along the dots until a finger comes. Leaving the path or going
   // the wrong way slides the line back to where the stroke began; nothing is ever marked as wrong.
@@ -52,7 +53,87 @@
     ㄨ: [44, "M274 52Q212 212 58 312", "M84 102Q184 190 302 308"],
     ㄩ: [44, "M82 70L86 292L276 278", "M276 60L276 294"],
   };
+
+  // 描英文字母, one kind of question of 學英文 (TY, 2026-12-29: 「用描注音的方式 新增英文字母版的」): upright print
+  // letters. The Ministry of Education has no stroke order for them that could be found, so order and direction
+  // are what three charts agree on: Learning Without Tears (Capital and Lowercase Formation Chart, 2018),
+  // Zaner-Bloser (Manuscript Stroke Descriptions) and a Taiwanese worksheet that follows the school books
+  // (zeroegg.tw 英文字母描寫, read 2026-12-29). They differ only in where the finger is lifted. Here a line that
+  // goes on is one stroke (L M N V W Z, the arm and leg of K; the finger may be lifted on the way and go on), and a
+  // new one begins where the finger would have to go back over its own line (a b d g h m n p q r u, the leg of R).
+  // The shapes are those of the letters on the cards of 學英文: I and J without bars, a t with a foot, a q with a
+  // straight tail. A path of M alone is a dot (i, j), done with one touch.
+  const LETTERS = {
+    A: [42, "M180 48L76 312", "M180 48L284 312", "M114 222L246 222"],
+    B: [42, "M96 48L96 312", "M96 48L172 48Q240 48 240 111Q240 174 172 174L96 174L178 174Q264 174 264 243Q264 312 178 312L96 312"],
+    C: [44, "M276 106Q242 48 178 48Q76 48 76 180Q76 312 178 312Q242 312 276 254"],
+    D: [42, "M92 48L92 312", "M92 48L152 48Q282 48 282 180Q282 312 152 312L92 312"],
+    E: [42, "M100 48L100 312", "M100 48L262 48", "M100 176L240 176", "M100 312L268 312"],
+    F: [42, "M106 48L106 312", "M106 48L268 48", "M106 178L244 178"],
+    G: [42, "M270 102Q236 48 176 48Q72 48 72 180Q72 312 180 312Q282 312 282 192", "M186 192L282 192"],
+    H: [42, "M86 48L86 312", "M274 48L274 312", "M86 178L274 178"],
+    I: [44, "M180 48L180 312"],
+    J: [44, "M234 48L234 232Q234 312 162 312Q94 312 88 242"],
+    K: [40, "M96 48L96 312", "M264 48L104 186L272 312"],
+    L: [44, "M104 48L104 312L266 312"],
+    M: [38, "M72 48L72 312", "M72 48L180 296L288 48L288 312"],
+    N: [40, "M86 48L86 312", "M86 48L274 312L274 48"],
+    O: [44, "M180 48Q70 48 70 180Q70 312 180 312Q290 312 290 180Q290 48 180 48"],
+    P: [42, "M102 48L102 312", "M102 48L184 48Q264 48 264 122Q264 196 184 196L102 196"],
+    Q: [40, "M176 48Q68 48 68 178Q68 308 176 308Q284 308 284 178Q284 48 176 48", "M200 232L294 316"],
+    R: [40, "M98 48L98 312", "M98 48L180 48Q256 48 256 117Q256 186 180 186L98 186", "M172 190L270 312"],
+    S: [42, "M262 98Q236 48 178 48Q98 48 98 112Q98 164 180 180Q268 196 268 250Q268 312 180 312Q112 312 90 258"],
+    T: [44, "M180 48L180 312", "M74 48L286 48"],
+    U: [44, "M82 48L82 212Q82 312 180 312Q278 312 278 212L278 48"],
+    V: [44, "M76 48L180 312L284 48"],
+    W: [34, "M56 48L118 312L180 72L242 312L304 48"],
+    X: [42, "M80 48L280 312", "M280 48L80 312"],
+    Y: [42, "M76 48L180 184", "M284 48L180 184L180 312"],
+    Z: [42, "M84 48L276 48L84 312L282 312"],
+    a: [30, "M236 210Q214 172 172 172Q98 172 98 239Q98 306 172 306Q214 306 236 268", "M240 172L240 306"],
+    b: [30, "M108 44L108 306", "M112 210Q134 172 178 172Q252 172 252 239Q252 306 178 306Q134 306 112 268"],
+    c: [30, "M244 210Q220 172 180 172Q106 172 106 239Q106 306 180 306Q220 306 244 268"],
+    d: [30, "M236 210Q214 172 172 172Q98 172 98 239Q98 306 172 306Q214 306 236 268", "M240 44L240 306"],
+    e: [30, "M106 236L252 236Q250 172 180 172Q106 172 106 239Q106 306 182 306Q224 306 246 278"],
+    f: [30, "M244 62Q228 44 206 44Q164 44 164 98L164 306", "M106 172L228 172"],
+    g: [30, "M236 90Q214 52 172 52Q98 52 98 119Q98 186 172 186Q214 186 236 148", "M240 52L240 246Q240 318 172 318Q126 318 104 288"],
+    h: [30, "M112 44L112 306", "M112 226Q136 172 184 172Q248 172 248 238L248 306"],
+    i: [30, "M180 172L180 306", "M180 104"],
+    j: [30, "M206 112L206 260Q206 322 152 322Q122 322 104 300", "M206 50"],
+    k: [30, "M116 44L116 306", "M230 172L120 246L244 306"],
+    l: [30, "M180 44L180 306"],
+    m: [28, "M76 172L76 306", "M76 222Q94 172 130 172Q180 172 180 232L180 306", "M180 222Q198 172 234 172Q284 172 284 232L284 306"],
+    n: [30, "M112 172L112 306", "M112 226Q136 172 184 172Q248 172 248 238L248 306"],
+    o: [30, "M180 172Q104 172 104 239Q104 306 180 306Q256 306 256 239Q256 172 180 172"],
+    p: [30, "M108 52L108 318", "M112 90Q134 52 178 52Q252 52 252 119Q252 186 178 186Q134 186 112 148"],
+    q: [30, "M236 90Q214 52 172 52Q98 52 98 119Q98 186 172 186Q214 186 236 148", "M240 52L240 318"],
+    r: [30, "M136 172L136 306", "M136 234Q158 172 214 172Q228 172 238 178"],
+    s: [30, "M236 200Q214 172 178 172Q118 172 118 206Q118 232 178 240Q242 248 242 274Q242 306 178 306Q132 306 106 280"],
+    t: [30, "M168 84L168 256Q168 306 212 306Q230 306 244 298", "M106 172L236 172"],
+    u: [30, "M110 172L110 242Q110 306 172 306Q220 306 242 256", "M246 172L246 306"],
+    v: [30, "M104 172L180 306L256 172"],
+    w: [28, "M56 172L118 306L180 184L242 306L304 172"],
+    x: [30, "M110 172L250 306", "M250 172L110 306"],
+    y: [30, "M108 52L182 184", "M258 52L108 318"],
+    z: [30, "M112 172L250 172L108 306L254 306"],
+  };
   const SIZE = 360;
+  const shapeOf = (sym) => SHAPES[sym] || LETTERS[sym];
+
+  // A small letter stands on writing lines, so a child sees how tall it is and what hangs under the line (a, d, g):
+  // the top line, the dashed middle line, the line it stands on and the line under it. All small letters are the
+  // same size; the ones with a tail stand higher on the board and leave out the top line.
+  function rows(sym) {
+    if (!/^[a-z]$/.test(sym)) return null;
+    if (sym === "j") return { mid: 112, base: 246, under: 322 };
+    return "gpqy".includes(sym) ? { mid: 52, base: 186, under: 318 } : { top: 44, mid: 172, base: 306 };
+  }
+  function ruled(sym) {
+    const at = rows(sym);
+    if (!at) return "";
+    const row = (y, colour, more) => (y ? `<path d="M16 ${y}H344" stroke="${colour}" stroke-width="3" fill="none"${more || ""}/>` : "");
+    return `<g class="tr-rows">${row(at.top, "#dbe6ef")}${row(at.mid, "#b9d2e6", ' stroke-dasharray="11 9"')}${row(at.base, "#8fb4d3")}${row(at.under, "#dbe6ef")}</g>`;
+  }
 
   // A path as points one unit apart. The browser could measure it too, but the tests have no browser.
   function points(d) {
@@ -88,8 +169,8 @@
 
   const made = {};
   function strokesOf(sym) {
-    if (!SHAPES[sym]) return [];
-    if (!made[sym]) made[sym] = SHAPES[sym].slice(1).map((d) => { const pts = points(d); return { d, pts, long: pts.length - 1 }; });
+    if (!shapeOf(sym)) return [];
+    if (!made[sym]) made[sym] = shapeOf(sym).slice(1).map((d) => { const pts = points(d); return { d, pts, long: pts.length - 1 }; });
     return made[sym];
   }
 
@@ -97,6 +178,10 @@
   // as on a large one. path: how far from the line. start: how near the start point a stroke may begin.
   // end: how near the end is enough. A finger that is lifted on the way may go on from there.
   const FEEL = { path: 48, start: 58, end: 26 };
+  // The parts of a small letter are half as big, so the way is a little narrower; else an o could be filled
+  // from its middle.
+  const FEEL_SMALL = { path: 38, start: 50, end: 26 };
+  const feelOf = (sym) => (rows(sym) ? FEEL_SMALL : FEEL);
 
   // The rules without the picture. unit: pixels of the screen per unit of the board.
   //   begin(p)  a finger comes down at p: true when a stroke starts or goes on
@@ -108,17 +193,18 @@
   // little, but no part of a stroke can be left out, and a finger that goes back runs out of places.
   function rules(sym) {
     const strokes = strokesOf(sym);
+    const feel = feelOf(sym);
     const one = { strokes, now: 0, done: 0 };
     let maybe = [];
     let last = null;
-    let wide = FEEL.path;
+    let wide = feel.path;
     const at = (i) => { const { pts } = strokes[one.now]; return pts[Math.max(0, Math.min(pts.length - 1, Math.round(i)))]; };
     const far = (a, b, unit) => Math.hypot(a[0] - b[0], a[1] - b[1]) * unit;
     one.at = at;
     one.begin = (p, unit) => {
       if (one.now >= strokes.length) return false;
-      if (far(p, at(one.done), unit) > FEEL.start) {
-        if (far(p, at(0), unit) > FEEL.start) return false;
+      if (far(p, at(one.done), unit) > feel.start) {
+        if (far(p, at(0), unit) > feel.start) return false;
         one.done = 0;
       }
       one.done = Math.round(one.done);
@@ -126,7 +212,7 @@
       maybe = [];
       maybe[one.done] = true;
       // A stroke may begin a little farther off than the line allows; then the finger has to come nearer.
-      wide = Math.max(FEEL.path, far(p, at(one.done), unit) + 4);
+      wide = Math.max(feel.path, far(p, at(one.done), unit) + 4);
       return true;
     };
     function step(p, unit) {
@@ -146,9 +232,9 @@
       }
       if (best < 0) return "off";
       maybe = now;
-      wide = Math.max(FEEL.path, Math.min(wide, nearest + 4));
+      wide = Math.max(feel.path, Math.min(wide, nearest + 4));
       one.done = best;
-      return now[long] && far(pts[long], p, unit) <= Math.min(FEEL.end, long * unit * 0.4) ? "stroke" : "on";
+      return now[long] && far(pts[long], p, unit) <= Math.min(feel.end, long * unit * 0.4) ? "stroke" : "on";
     }
     // A fast finger sends few points, so the way between two of them is walked in small steps.
     one.move = (p, unit) => {
@@ -167,21 +253,23 @@
 
   const COLOURS = ["#ec7650", "#2f9478", "#4a86c5", "#b0609a"];
   const r1 = (n) => Math.round(n * 10) / 10;
-  const line = (sym, i, colour, more) => `<path d="${strokesOf(sym)[i].d}" fill="none" stroke="${colour}" stroke-width="${more}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  // A dot is a line of no length with round ends; Safari draws one only when it has a little.
+  const line = (sym, i, colour, more) => `<path d="${strokesOf(sym)[i].d}${strokesOf(sym)[i].long ? "" : "h.01"}" fill="none" stroke="${colour}" stroke-width="${more}" stroke-linecap="round" stroke-linejoin="round"/>`;
 
   // The symbol with every stroke coloured, for the page after it.
   function finished(sym) {
-    const [wide] = SHAPES[sym];
-    return `<svg class="tr-board" viewBox="0 0 ${SIZE} ${SIZE}" role="img" aria-label="描好的${sym}">${strokesOf(sym).map((s, i) => line(sym, i, COLOURS[i], wide - 4)).join("")}</svg>`;
+    const [wide] = shapeOf(sym);
+    return `<svg class="tr-board" viewBox="0 0 ${SIZE} ${SIZE}" role="img" aria-label="描好的${sym}">${ruled(sym)}${strokesOf(sym).map((s, i) => line(sym, i, COLOURS[i], wide - 4)).join("")}</svg>`;
   }
 
   const STAR = "M0 -15L4.4 -5.4 15 -4.6 7 2.6 9.4 13 0 7.6 -9.4 13 -7 2.6 -15 -4.6 -4.4 -5.4Z";
   const HAND = `<g transform="rotate(-24)"><path d="M-9 8a9 9 0 0 1 18 0v28q5-5 10-1 5-4 10 1 6-3 9 3v18q0 20-18 22H6Q-6 79-14 66l-12-18q-4-8 4-9 5 0 13 8z" fill="#ffe3cb" stroke="#7b5a45" stroke-width="4" stroke-linejoin="round"/><path d="M19 36v10M29 38v9" stroke="#7b5a45" stroke-width="3.5" stroke-linecap="round"/></g>`;
 
   function board(sym) {
-    const [wide] = SHAPES[sym];
+    const [wide] = shapeOf(sym);
     const all = strokesOf(sym);
     return `<svg class="tr-board" viewBox="0 0 ${SIZE} ${SIZE}" role="img" aria-label="照著圓點描${sym}">
+      ${ruled(sym)}
       <g>${all.map((s, i) => line(sym, i, "#efe3d2", wide + 6)).join("")}</g>
       <g class="tr-ink">${all.map((s, i) => line(sym, i, COLOURS[i], wide).replace("<path", '<path visibility="hidden"')).join("")}</g>
       <g class="tr-marks"></g>
@@ -195,6 +283,8 @@
   function marks(sym, i) {
     const { pts, long } = strokesOf(sym)[i];
     const colour = COLOURS[i];
+    const star = (p) => ({ d: long + 7, html: `<g transform="translate(${r1(p[0])} ${r1(p[1])})"><path d="${STAR}" fill="#f0b429" stroke="#7b5a45" stroke-width="3" stroke-linejoin="round"/></g>` });
+    if (!long) return [star(pts[0])];
     const n = Math.max(2, Math.round((long - 36) / 29));
     const step = (long - 36) / n;
     const out = [];
@@ -207,8 +297,7 @@
         ? `<g transform="translate(${r1(pts[d][0])} ${r1(pts[d][1])})"><path d="M-5 -8L4 0L-5 8" fill="none" stroke="${colour}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" transform="rotate(${r1(turn)})"/></g>`
         : `<g transform="translate(${r1(pts[d][0])} ${r1(pts[d][1])})"><circle r="6" fill="${colour}"/></g>` });
     }
-    const end = pts[long];
-    out.push({ d: long + 7, html: `<g transform="translate(${r1(end[0])} ${r1(end[1])})"><path d="${STAR}" fill="#f0b429" stroke="#7b5a45" stroke-width="3" stroke-linejoin="round"/></g>` });
+    out.push(star(pts[long]));
     return out;
   }
 
@@ -340,6 +429,7 @@
       if (e.button > 0 || finger !== null || mode !== "wait") return;
       measure();
       if (run.begin(place(e), unit())) {
+        if (!run.strokes[run.now].long) { strokeDone(); return; } // the dot of an i
         draw(e.pointerId);
         try { box.setPointerCapture(e.pointerId); } catch (err) { /* the finger is gone already */ }
         return;
@@ -356,7 +446,7 @@
       if (e.pointerId === lost && mode === "wait") {
         const p = place(e);
         const s = run.at(0);
-        if (Math.hypot(p[0] - s[0], p[1] - s[1]) * unit() <= FEEL.start * 0.7 && run.begin(p, unit())) draw(e.pointerId);
+        if (Math.hypot(p[0] - s[0], p[1] - s[1]) * unit() <= feelOf(sym).start * 0.7 && run.begin(p, unit())) draw(e.pointerId);
         return;
       }
       if (e.pointerId !== finger || mode !== "draw") return;
@@ -400,5 +490,17 @@
     };
   }
 
-  return { SHAPES, SIZE, FEEL, points, strokesOf, rules, marks, finished, play };
+  // A letter as small as the text around it, drawn with its own strokes: iPhone's fonts have the a of books, with
+  // a roof, and children learn to write the round one (the a that is traced here).
+  function glyph(sym) {
+    const { mid, base } = rows(sym);
+    const [wide] = shapeOf(sym);
+    const heavy = wide * 1.5;
+    const edge = heavy / 2;
+    const xs = strokesOf(sym).flatMap((s) => s.pts.map((p) => p[0]));
+    const [x0, x1] = [Math.min(...xs) - edge, Math.max(...xs) + edge];
+    return `<svg class="tr-glyph" viewBox="${r1(x0)} ${mid - edge} ${r1(x1 - x0)} ${base - mid + heavy}" aria-hidden="true">${strokesOf(sym).map((_, i) => line(sym, i, "currentColor", heavy)).join("")}</svg>`;
+  }
+
+  return { SHAPES, LETTERS, SIZE, FEEL, feelOf, rows, glyph, points, strokesOf, rules, marks, finished, play };
 });
