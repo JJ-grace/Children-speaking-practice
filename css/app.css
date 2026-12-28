@@ -3003,6 +3003,33 @@ body {
 .pick-go { width: 100%; margin-top: auto; padding-top: 2px; }
 .pick-go .btn-ghost { min-height: 46px; padding: 6px; margin-top: 3px; font-size: 1.1rem; }
 
+/* 聲音和麥克風, for a parent. */
+.setup { align-items: center; gap: 10px; text-align: center; min-height: calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+.setup h1 { font-size: min(1.75rem, 7.4vw); letter-spacing: 0; }
+.setup > p { margin: 0; max-width: 340px; line-height: 1.5; text-wrap: balance; }
+.setup > .su-for { margin-top: 4px; padding: 3px 14px; border-radius: 99px; background: #eadcc6; font-size: 0.92rem; font-weight: 800; }
+.su-pet { width: min(150px, 17dvh); }
+.su-hear {
+  width: min(168px, 24dvh); height: min(168px, 24dvh); border: 0; border-radius: 50%; background: #f6c453; box-shadow: 0 6px 0 #dba535; color: var(--ink);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font: inherit; font-size: 1.2rem; touch-action: manipulation;
+}
+.su-hear:active { transform: translateY(4px); box-shadow: 0 2px 0 #dba535; }
+.su-hear .ico { width: 46%; height: auto; }
+.su-go { width: 100%; margin-top: auto; padding-top: 4px; display: flex; flex-direction: column; gap: 6px; }
+.su-go .btn-ghost { flex-direction: row; gap: 14px; min-height: 58px; font-size: 1.1rem; color: var(--ink); }
+.su-go small { display: block; margin-top: 2px; font-size: 0.85rem; font-weight: 600; color: var(--soft); }
+.su-no .btn-label { text-align: left; }
+.su-again { flex-direction: row; gap: 14px; background: #f6c453; box-shadow: 0 5px 0 #dba535; margin-bottom: 5px; font-size: 1.35rem; }
+.su-again .ico { width: 1.6em; height: 1.6em; }
+.su-steps { list-style: none; width: 100%; margin: 4px 0; padding: 0; display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.su-steps li { display: flex; align-items: center; gap: 16px; padding: 10px 14px; border: 1.5px solid var(--line); border-radius: 24px; background: var(--card); box-shadow: var(--shadow); }
+.su-steps .ico { flex: none; width: min(78px, 11.5dvh); height: auto; }
+.su-steps b { font-size: 1.25rem; }
+.su-steps p { margin: 3px 0 0; font-size: 1rem; line-height: 1.45; color: #6b594b; }
+.su-mic { display: grid; place-items: center; width: min(170px, 24dvh); height: min(170px, 24dvh); margin: 8px 0; border-radius: 50%; background: #ffe2b0; }
+.su-mic .ico { width: 62%; height: 62%; }
+.su-mic.on { animation: pulse 1.2s ease-in-out infinite; }
+
 /* 是誰要玩呢: big round faces side by side, two in a row. A name is one line, whatever its length: the
    letters shrink to the card's width (--letters: how many there are). */
 .who { min-height: calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); gap: 14px; }

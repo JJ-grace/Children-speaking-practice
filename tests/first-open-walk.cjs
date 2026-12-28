@@ -75,7 +75,9 @@ const screenName = (d) => (d.doc.querySelector("[data-screen]") || { dataset: {}
   check(big(A) === "dog" && A.doc.querySelector(".pick-pet.on").dataset.id === "dog" && nick(A).value === "小安", "the picked friend is shown large, and the typed name stays");
   click(A, '[data-act="save-pet"]');
   await sleep(50);
-  check(screenName(A) === "home", `好了 goes straight home (${screenName(A)})`);
+  check(screenName(A) === "set-sound", `好了 goes to the page on sound, only this first time (${screenName(A)})`);
+  click(A, '[data-act="su-heard"]'); // this phone cannot listen: no page on the microphone
+  check(screenName(A) === "home", `then home (${screenName(A)})`);
   check(kidsOf(A).map((k) => `${k.name} ${k.avatar}`).join() === "小安 🐶" && A.w.BOBO.store.loadMeta().petId === "dog", "one child with that name and friend, and an emoji for a phone with an older version");
   check(A.spoken.includes("我是你的好朋友。我們來玩！"), "the chosen friend says hello on the home page, without a name");
 
@@ -132,6 +134,7 @@ const screenName = (d) => (d.doc.querySelector("[data-screen]") || { dataset: {}
   await sleep(300);
   click(D, '[data-act="guest-start"]');
   click(D, '[data-act="save-pet"]');
+  click(D, '[data-act="su-heard"]');
   check(screenName(D) === "home" && kidsOf(D)[0].name === "小朋友" && D.doc.querySelector(".who-mini").textContent.includes("小朋友"), "好了 without a nickname goes home");
   const one = kidsOf(D)[0].id;
   click(D, '[data-act="who"]');

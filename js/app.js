@@ -93,6 +93,7 @@
   const petsApi = window.BOBO.pets;
   const wearApi = window.BOBO.wear;
   const facesApi = window.BOBO.faces;
+  const setupArt = window.BOBO.setupArt;
   const placesApi = window.BOBO.places;
   const wearArt = window.BOBO.wearArt;
   const historyApi = window.BOBO.history;
@@ -338,7 +339,7 @@
           <button type="button" class="btn btn-ghost" data-act="sync-check">加入</button>
         </div>
         ${error}
-        <p class="whisper">${joining ? "那裡還沒有碼，就先按那裡的「產生家庭碼」。" : "資料先加密才送出。綽號不要用本名。"}</p>
+        <p class="whisper">${joining ? "沒有碼？先在那裡按「產生家庭碼」。" : "資料先加密才送出。綽號不要用本名。"}</p>
       </section>
     `;
   }
@@ -849,6 +850,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       "add-profile": renderPickPet,
       "confirm-delete": renderConfirmDelete,
       "pick-pet": renderPickPet,
+      "set-sound": renderSetSound,
+      "sound-help": renderSoundHelp,
+      "set-mic": renderSetMic,
       hello: renderHello,
       home: renderHome,
       session: renderSession,
@@ -886,7 +890,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (S.route !== "collection") S.guideWho = "";
     try {
       app.dataset.voice = S.voiceStatus || "pending";
-      const bare = S.route === "who" || S.route === "welcome" || S.route === "add-profile" || S.route === "pick-pet" || S.route === "family" || S.route === "break" || S.route === "place";
+      const bare = SETUP.has(S.route) || S.route === "who" || S.route === "welcome" || S.route === "add-profile" || S.route === "pick-pet" || S.route === "family" || S.route === "break" || S.route === "place";
       const slid = slidRows(app);
       app.innerHTML = `${bare ? "" : topbar()}${banner()}${view()}${S.gate ? renderGate() : ""}`;
       slideBack(app, slid);
@@ -1403,6 +1407,34 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   const NOT_WHILE_OPENING = new Set(["replay", "slow", "next", "game-again", "jump-help"]);
 
   const recording = () => mic === "live" || mic === "heard";
+
+  // A parent can leave the microphone off (TY, 2026-12-28: 「如果願意練習說話就按同意麥克風」): on the set-up
+  // page (renderSetMic), by not allowing it when the phone asks, or in 家長角落 → 設定. Kept on this phone only,
+  // as each phone asks for itself. Every question to be said then plays its example, the child says it, and
+  // goes on with 下一個 (sayAlone, sessionAlone), as in a browser that cannot listen; nothing is counted.
+  const MIC_KEY = "bobo.mic.v1";
+  const micOff = () => store.readRaw(MIC_KEY) === "off";
+  const canHear = () => speech.recognitionSupported() && !micOff();
+  const ALONE_NOTE = "自己說說看，再按下一個。";
+  const ALONE_NOTE_UNIT = "自己說說看，再按下一題。"; // the button's words in the units
+  const ALONE_WAIT = 3000; // time for the child's own try before the example
+
+  // run: S.zy, S.en, S.tw or S.ls after its question was said. model: shows and says the example; left out
+  // where the question was the example.
+  function sayAlone(run, alive, model) {
+    run.phase = "wait";
+    run.level = "";
+    run.micNote = run === S.ls ? ALONE_NOTE : ALONE_NOTE_UNIT;
+    render();
+    if (!model) return;
+    setTimeout(() => {
+      if (!alive() || run.phase !== "wait") return;
+      const lines = model();
+      render();
+      speech.speakSeq(lines);
+    }, ALONE_WAIT);
+  }
+
   // The page of a question stays as it was until the recording has begun.
   const shownPhase = (phase) => (phase === "listening" && !recording() ? "prompt" : phase);
 
@@ -1417,6 +1449,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const size = unit === "session" || unit === "jump" ? "" : " ls-big";
     const said = target ? ` data-listen-target="${esc(target)}"` : "";
     const drawn = (icon, words) => `<span class="btn-ico" aria-hidden="true">${icons.svg(icon)}</span><span class="btn-label">${esc(words)}</span>`;
+    if (!canHear()) return mic === "ask" ? `<span class="btn mic-ear${size}">${drawn("ear", "先聽")}</span>` : "";
     if (mic === "heard") return `<button type="button" class="btn btn-gold${size}" data-act="${stop}"${said}>${drawn("check", "我說完了")}</button>`;
     // The same room, empty: there is nothing to press before the child has been heard.
     if (mic === "live") return `<span class="btn btn-gold mic-room${size}" aria-hidden="true"${said}>${drawn("check", "我說完了")}</span>`;
@@ -1509,10 +1542,10 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const listenTools = S.session.kind === "articulation"
       ? `<div class="btn-row"><button type="button" class="btn btn-ghost" data-act="replay">${ico("🔊", "再聽一次")}</button><button type="button" class="btn btn-ghost" data-act="slow">${ico("🐢", "慢慢說")}</button></div>`
       : `<button type="button" class="btn btn-ghost" data-act="replay">${ico("🔊", "再聽一次")}</button>`;
-    if (!speech.recognitionSupported()) {
+    if (!canHear()) {
       const hint = S.session.kind === "comprehension" && !item.look && !(S.session.attempts > 0);
       return `
-        <p class="caption">說給旁邊的人聽，然後按下一個。</p>
+        <p class="caption">${ALONE_NOTE}</p>
         <div class="dock">
           ${listenTools}
           ${hint ? `<button type="button" class="btn btn-ghost" data-act="find-hint">${ico("👀", "看圖")}</button>` : ""}
@@ -1544,7 +1577,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (!sess) return true;
     return flowApi.canSkip({
       attempts: sess.attempts,
-      supported: speech.recognitionSupported(),
+      supported: canHear(),
       stuck: Boolean(S.micStuck),
     });
   }
@@ -1748,7 +1781,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   }
 
   function lsCanAutoListen() {
-    return speech.recognitionSupported()
+    return canHear()
       && !S.autoBlocked;
   }
 
@@ -1908,6 +1941,15 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
 
   function lsSpeakThenListen(lines, ls, ticket) {
     askThenListen(lines, () => lsAlive(ls, ticket), lsListen, () => {
+      if (!canHear()) {
+        const { story, step } = currentLs();
+        ls.stepLogged = true;
+        sayAlone(ls, () => lsAlive(ls, ticket), () => {
+          ls.say = storyTalk.respond(story, step, { level: "none" }, 1, { then: "wait" }).line;
+          return [ls.say];
+        });
+        return;
+      }
       ls.phase = "prompt";
       render();
     });
@@ -1976,7 +2018,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     // tries again with 我來說; when it cannot be used, the pet says the sentence and goes on.
     const self = flowApi.selfPacedStep(judged.level, ls.attempts, {
       reason: reason || undefined,
-      canListen: lsCanAutoListen() || speech.recognitionSupported(),
+      canListen: lsCanAutoListen() || canHear(),
       retryAfter: flowApi.STORY_RETRY_AFTER,
     });
     const reply = storyTalk.respond(story, step, judged, ls.attempts, self);
@@ -2372,6 +2414,14 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
 
   function zySpeakThenListen(lines, zy, ticket) {
     askThenListen(lines, () => zyAlive(zy, ticket), zyListen, () => {
+      if (!canHear()) {
+        const { step } = currentZy();
+        sayAlone(zy, () => zyAlive(zy, ticket), step.type === "meet" ? null : () => {
+          zy.pic = true;
+          return zhuyinApi.respond(step, { level: "none" }, 1, { then: "wait" }, zy.grade).lines;
+        });
+        return;
+      }
       zy.phase = "prompt";
       render();
     });
@@ -3452,6 +3502,14 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
 
   function enSpeakThenListen(lines, en, ticket) {
     askThenListen(lines, () => enAlive(en, ticket), enListen, () => {
+      if (!canHear()) {
+        const { step } = currentEn();
+        sayAlone(en, () => enAlive(en, ticket), step.type === "meet" ? null : () => {
+          en.pic = true;
+          return englishApi.respond(step, { level: "none" }, 1, { then: "wait" }).lines;
+        });
+        return;
+      }
       en.phase = "prompt";
       render();
     });
@@ -3922,6 +3980,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
 
   function twSpeakThenListen(lines, tw, ticket) {
     askThenListen(lines, () => twAlive(tw, ticket), twListen, () => {
+      if (!canHear()) { sayAlone(tw, () => twAlive(tw, ticket)); return; }
       tw.phase = "prompt";
       render();
     });
@@ -5712,10 +5771,16 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       </div>
       <h2 class="fold-group">其他</h2>
       <div class="folds">
+        ${speech.recognitionSupported() ? fold("mic", "麥克風", micOff() ? "沒有打開" : "打開", () => (micOff() ? `
+        <p>要開口的題目現在是聽示範、自己說，再按「下一個」。打開後，說話練習會聽孩子說。</p>
+        <button type="button" class="btn btn-ghost" data-act="mic-on">打開麥克風</button>
+        <p class="whisper">${PHONE()}沒有再問的話，請到 ${PHONE()}的「設定」，把瀏覽器的麥克風改成允許。</p>` : `
+        <p>說話練習會聽孩子說。關掉後，要開口的題目改成聽示範、自己說，再按「下一個」。只換這支手機。</p>
+        <button type="button" class="btn btn-ghost" data-act="mic-off">先不用麥克風</button>`)) : ""}
         ${voicesApi.many() ? fold("voice", "中文的聲音", voicesApi.find(voiceNow()).name, renderVoices) : ""}
         ${fold("consent", "匿名使用摘要", analyticsApi.consented() ? "已打開" : "已關掉", renderConsent)}
         ${fold("about", "關於", "聽不到聲音、隱私", () => `
-        <p><strong>聽不到聲音：</strong>關掉 iPhone 側邊的靜音開關，再按「再聽一次」。</p>
+        <p><strong>聽不到聲音：</strong>關掉 iPhone 側邊的靜音開關；沒有開關的，從右上角往下滑，按鈴鐺。</p>
         <p><strong>怎麼聽孩子說：</strong>題目念完就自動聽，看到大麥克風就可以說。手機把那一句轉成文字，在這支手機比對聲母、韻母、聲調。沒說到會再示範，試三次就換下一題。</p>
         <p><strong>隱私：</strong>沒有帳號，不會保存錄音。手機不能自己辨識時，那一句可能送到 Apple 或 Google 轉文字。用家庭碼共用的紀錄加密後才上傳。</p>
         <p class="disclaimer">${esc(data.disclaimer)}</p>
@@ -5912,7 +5977,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // The child can be listened to again without anyone tapping.
   function canListenAgain() {
     return Boolean(S.session)
-      && speech.recognitionSupported()
+      && canHear()
       && !S.autoBlocked;
   }
 
@@ -6003,7 +6068,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function autoListenReady(sess, index) {
     return flowApi.autoListenOk({
       blocked: S.autoBlocked,
-      supported: speech.recognitionSupported(),
+      supported: canHear(),
       route: S.route,
       phase: S.session && S.session.phase,
       sameItem: S.session === sess && sess.index === index,
@@ -6027,8 +6092,26 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     played.then(() => {
       if (ticket !== promptTicket) return;
       if (autoListenReady(sess, index)) onListen(null, { auto: true });
-      else if (mic === "ask") setMic("idle");
+      else {
+        if (mic === "ask") setMic("idle");
+        if (!canHear()) sessionAlone(sess, index);
+      }
     });
+  }
+
+  // Without the microphone: a question that was only asked gets its answer said after a while, the same
+  // line as after a miss (flow.promptPlan), or its word. 「跟我說」 already was the example.
+  function sessionAlone(sess, index) {
+    const tries = sess.kind === "comprehension" ? findApi.FOLLOW : 1;
+    const item = currentItem();
+    if (sess.phase !== "prompt" || sess.attempts || !item || sess.kind === "articulation") return;
+    autoTimer = setTimeout(() => {
+      autoTimer = null;
+      if (S.route !== "session" || S.session !== sess || sess.index !== index || sess.phase !== "prompt" || S.restAsk) return;
+      sess.attempts = tries;
+      if (flowApi.promptPlan(sess.kind, item, tries).model) enterPrompt(true, true);
+      else if (item.keyword) speech.speakSeq([flowApi.MODEL_LEAD, item.keyword]);
+    }, ALONE_WAIT);
   }
 
   function enterPrompt(speakNow, keepAttempts) {
@@ -6400,6 +6483,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       onSyncAct(act);
       return;
     }
+    if (threeTimes(act, el)) return;
     if (act === "family") { S.syncUi = null; S.route = "family"; render(); return; }
     if (act === "listen") {
       onListen(el);
@@ -6430,6 +6514,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       render();
       return;
     }
+    if (onSetupAct(act)) return;
     if (act === "add-profile" || act === "guest-start") {
       S.profileReturn = act === "add-profile" ? el.dataset.back || "who" : "";
       // A friend no other child here has, to start with.
@@ -6498,9 +6583,16 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         render();
         return;
       }
-      // Straight home, where the friend says hello.
+      // Straight home, where the friend says hello. On the very first time a parent hears first whether there
+      // is any sound, and says whether the microphone may be used.
       store.setActive(profile.id);
       loadActiveChild();
+      if (!there && !S.profileReturn) {
+        S.setup = { back: "home" };
+        S.route = "set-sound";
+        render();
+        return;
+      }
       render();
       speech.speak("我是波波。我們來玩！");
       return;
@@ -7275,6 +7367,159 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         <p class="disclaimer">${esc(data.disclaimer)}</p>
       </div>
     `;
+  }
+
+  // ---------- 聲音和麥克風 ----------
+  // TY, 2026-12-28: 「要有地方提醒家長開聲音 和如果願意練習說話就按同意麥克風 不然開靜音無法玩」. Three pages for a parent.
+  //   set-sound   only the first time: 按我聽, then 有聽到 or 沒聽到
+  //   sound-help  how to turn the sound on. After 沒聽到, or when a child pressed 再聽一次 three times on one
+  //               question: a page cannot know that the phone is on silent, so this is its only sign.
+  //   set-mic     only the first time, and from 家長角落 → 設定: 同意 or 先不用
+  // S.setup: { back: where it ends, again: the act of the question to say again }
+  const SETUP = new Set(["set-sound", "sound-help", "set-mic"]);
+  const TEST_LINE = "來我家玩！";
+  const forParents = `<p class="su-for">給爸爸媽媽</p>`;
+  const okBtn = (act, label) => `<button type="button" class="btn btn-ok" data-act="${act}">${icoBtn(CHECK_ICON, label)}</button>`;
+  const PHONE = () => (speech.isAppleTouch() ? "iPhone " : "手機");
+
+  function renderSetSound() {
+    return `
+      <div data-screen="set-sound" class="view setup">
+        ${forParents}
+        <h1>先聽聽看有沒有聲音</h1>
+        <p>題目都是用聽的，要開聲音才能玩</p>
+        <div class="su-pet">${petArt("cheer", 1)}</div>
+        <button type="button" class="su-hear" data-act="su-hear">${setupArt.speaker}<b>按我聽</b></button>
+        <div class="su-go">
+          ${okBtn("su-heard", "有聽到")}
+          <button type="button" class="btn btn-ghost" data-act="su-silent">${icoBtn(setupArt.silent, "沒聽到")}</button>
+        </div>
+      </div>
+    `;
+  }
+
+  // The steps are Apple's (iPhone 使用手冊, 「將 iPhone 設為靜音」, read 2026-12-28).
+  function renderSoundHelp() {
+    const step = (on, title, text) => `<li>${setupArt.phone(on)}<div><b>${title}</b><p>${text}</p></div></li>`;
+    return `
+      <div data-screen="sound-help" class="view setup">
+        ${forParents}
+        <h1>這樣打開聲音</h1>
+        <ol class="su-steps">
+          ${step(0, "1 關掉靜音", speech.isAppleTouch() ? "撥側邊的開關。沒有開關的 iPhone，從右上角往下滑，按鈴鐺" : "把手機的靜音關掉")}
+          ${step(1, "2 調大音量", "按側邊的音量鍵")}
+        </ol>
+        <div class="su-go">
+          <button type="button" class="btn su-again" data-act="su-hear">${icoBtn(setupArt.speaker, "再聽一次")}</button>
+          ${okBtn("su-heard", "有聽到")}
+        </div>
+      </div>
+    `;
+  }
+
+  // 同意 starts a real listening at once, inside the tap, because that is what the phone asks about. It is left to
+  // end by itself, with a word to say: on newer iPhones a listening that was cut short is reported to leave
+  // the later ones deaf (WebKit bug 321436).
+  function renderSetMic() {
+    const trying = S.setup && S.setup.trying;
+    return `
+      <div data-screen="set-mic" class="view setup" data-phase="${trying || ""}">
+        ${forParents}
+        <h1>${trying ? "說「你好」試試看" : "要練習說話嗎？"}</h1>
+        <div class="su-mic${trying ? " on" : ""}">${icons.svg("mic")}</div>
+        ${trying ? `<p class="caption" role="status">${trying === "heard" ? "聽到了！" : trying === "open" ? "正在聽…" : `${PHONE()}問的時候，請按「允許」`}</p>` : `
+        <p><b>說話練習會用麥克風聽孩子說</b></p>
+        <p>按「同意」後，${PHONE()}會再問一次，請按「允許」。我們不會保存錄音，有時那一句會送到 Apple 或 Google 轉成文字。</p>
+        <div class="su-go">
+          ${okBtn("su-mic-yes", "同意")}
+          <button type="button" class="btn btn-ghost su-no" data-act="su-mic-no"><span class="btn-ico" aria-hidden="true">${icons.svg("mic")}</span><span class="btn-label">先不用<small>其他單元都能玩，之後可以在設定打開</small></span></button>
+        </div>`}
+      </div>
+    `;
+  }
+
+  function onSetupAct(act) {
+    if (act === "su-hear") { speech.speak(TEST_LINE); return true; }
+    if (act === "su-silent") { openSoundHelp(S.setup || { back: "home" }); return true; }
+    if (act === "su-heard") {
+      const { back, again } = S.setup || {};
+      if (again) {
+        // Back on the same question, which is said again.
+        S.route = back;
+        S.setup = null;
+        render();
+        const btn = [...document.querySelectorAll(`#app [data-act="${again}"]`)].find((el) => !el.disabled);
+        if (btn) btn.click();
+      } else if (speech.recognitionSupported()) {
+        S.route = "set-mic";
+        render();
+      } else endSetup();
+      return true;
+    }
+    if (act === "su-mic-no") {
+      store.writeRaw(MIC_KEY, "off");
+      endSetup();
+      return true;
+    }
+    if (act === "su-mic-yes") { tryMic(); return true; }
+    if (act === "mic-off") { store.writeRaw(MIC_KEY, "off"); render(); return true; }
+    if (act === "mic-on") {
+      S.setup = { back: "parent" };
+      S.route = "set-mic";
+      render();
+      return true;
+    }
+    return false;
+  }
+
+  // What the phone says when it may not listen.
+  const NOT_ALLOWED = new Set(["not-allowed", "service-not-allowed", "audio-capture", "unsupported"]);
+
+  function tryMic() {
+    const setup = S.setup || (S.setup = { back: "home" });
+    const alive = () => S.route === "set-mic" && S.setup === setup;
+    const show = (state) => { if (alive()) { setup.trying = state; render(); } };
+    speech.cancel();
+    show("ask");
+    speech.listen({ onOpen: () => show("open") }).then((result) => {
+      store.writeRaw(MIC_KEY, !result.ok && NOT_ALLOWED.has(result.reason) ? "off" : "on");
+      if (!alive()) return;
+      if (!result.ok) { endSetup(); return; }
+      show("heard");
+      setTimeout(() => { if (alive()) endSetup(); }, 1000);
+    });
+  }
+
+  function endSetup() {
+    const back = (S.setup && S.setup.back) || "home";
+    S.setup = null;
+    S.route = back;
+    render();
+    if (back === "home") speech.speak("我是波波。我們來玩！");
+  }
+
+  function openSoundHelp(setup) {
+    S.soundHelped = true;
+    S.setup = setup;
+    speech.stopListen();
+    speech.cancel();
+    S.route = "sound-help";
+    render();
+  }
+
+  // 再聽一次 pressed three times in a row on one question opens the page on sound, once while the app is open.
+  // Not in 打地鼠, where the moles do not wait.
+  function threeTimes(act, el) {
+    const words = `${el.textContent} ${el.getAttribute("aria-label") || ""}`;
+    const run = { session: S.session, "listen-story": S.ls, "zhuyin-play": S.zy, "english-play": S.en, "taigi-play": S.tw, "math-play": S.mt, "explore-play": S.ex, game: S.game }[S.route];
+    if (!run || !words.includes("再聽一次") || run.kind === "mole") { S.presses = null; return false; }
+    const at = [run.index, run.at, run.step].find((n) => n !== undefined);
+    const same = S.presses && S.presses.run === run && S.presses.at === at;
+    S.presses = { run, at, n: same ? S.presses.n + 1 : 1 };
+    if (S.presses.n < 3 || S.soundHelped) return false;
+    S.presses = null;
+    openSoundHelp({ back: S.route, again: act });
+    return true;
   }
 
   // 是誰要玩呢: the children first, each with the face of the own friend; what a parent needs is small, at the bottom.
@@ -8960,7 +9205,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
             ${micSlot("jump", { target: game.word, label: game.retry ? "再試一次" : "我來說" })}
             <div class="btn-row">
               <button type="button" class="btn btn-ghost" data-act="game-again">${ico("🔊", "再聽一次")}</button>
-              <button type="button" class="btn btn-ghost" data-act="jump-help">${ico("➡️", "幫牠跳過去")}</button>
+              <button type="button" class="btn ${canHear() ? "btn-ghost" : "btn-primary"}" data-act="jump-help">${ico("➡️", "幫牠跳過去")}</button>
             </div>
           `}
           <p class="whisper">不用說也可以跳。說對了，牠會念這個詞。</p>
@@ -9068,7 +9313,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // questions (IDLE) stops once the child has been still for a moment.
   const IDLE = new Set(["home", "shop", "nest", "hatch", "gacha", "collection", "stories", "groups", "language", "day-done", "swap"]);
   // The parents' pages, and the ones before a child is chosen: they are not play.
-  const NOT_PLAY = new Set(["parent", "confirm-clear", "confirm-delete", "add-profile", "family", "who", "welcome", "pick-pet", "hello", "zhuyin", "english", "taigi", "math", "explore"]);
+  const NOT_PLAY = new Set(["parent", "confirm-clear", "confirm-delete", "add-profile", "family", "who", "welcome", "pick-pet", "set-sound", "sound-help", "set-mic", "hello", "zhuyin", "english", "taigi", "math", "explore"]);
   const TICK_MS = 2000;
   const TICK_MOST = 6000; // a longer gap means the phone slept
   const SAVE_SEC = 10;
@@ -9358,7 +9603,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // always (TY, 2026-12-26: 「要，先答乘法」), or a child could switch the rest off beforehand. Every way in
   // comes through here. It is asked once: not again on the pages a parent opens from there, until the
   // child's side of the app is shown, the page is opened again, or the phone was away for AWAY_MS.
-  const PARENT_SIDE = new Set(["parent", "confirm-clear", "confirm-delete", "add-profile", "pick-pet", "groups", "language", "zhuyin", "english", "taigi", "math", "explore"]);
+  const PARENT_SIDE = new Set(["set-sound", "sound-help", "set-mic", "parent", "confirm-clear", "confirm-delete", "add-profile", "pick-pet", "groups", "language", "zhuyin", "english", "taigi", "math", "explore"]);
   const AWAY_MS = 5 * 60000;
 
   function askParent() {
