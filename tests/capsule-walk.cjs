@@ -105,7 +105,7 @@ async function closed() {
 }
 
 async function pick() {
-  const p = await open({ coins: 0, capsules: ["t-tramp", "t-hat", "t-whale"], rooms: ["beach", "castle"], eggs: ["egg-1"], hatched: ["egg-1:dog"], petHome: { "egg-1": "beach" } });
+  const p = await open({ coins: 0, capsules: ["t-tramp", "t-hat", "t-whale"], rooms: ["beach", "castle"], eggs: ["egg-1"], hatched: ["egg-1:dog"] });
   p.click('[data-act="collection"]');
   p.click('[data-act="coll-tab"][data-id="toys"]');
   check(p.all('.toy-cell[data-act="toy-pick"]').length === 3 && p.q('.toy-cell.on[data-id="t-tramp"]'), "three toys, the first one is out");
@@ -122,12 +122,15 @@ async function pick() {
 // In the places: a toy stands out in its own place only, with the pet that lives there; the capsule button puts it
 // away and brings it back, and it stays that way when the app is opened again.
 async function places() {
-  let p = await open({ coins: 0, capsules: ["t-tramp", "t-whale", "w-knit"], rooms: ["yard", "beach"], placed: { rug: "f-rainbow" }, furniture: ["f-rainbow"], eggs: ["egg-1"], hatched: ["egg-1:dog"], petHome: { "egg-1": "beach" } });
+  let p = await open({ coins: 0, capsules: ["t-tramp", "t-whale", "w-knit"], rooms: ["yard", "beach"], placed: { rug: "f-rainbow" }, furniture: ["f-rainbow"], eggs: ["egg-1", "egg-2"], hatched: ["egg-1:cat", "egg-2:cat"], friends: ["egg-1:crab", "egg-2:duck"] });
   const go = (id) => { if (p.screen() !== "place") p.click('[data-act="see-place"]'); p.click('[data-act="room-map"]'); p.click(`[data-act="map-go"][data-id="${id}"]`); };
   go("yard");
   check(p.screen() === "place" && p.q(".place-friend") && !p.q(".go-toy"), "a place without a toy: no capsule button, the pet as always");
   go("beach");
-  check(p.q(".place-screen.playing .toy-play .tp-pet") && /dog/.test(p.q(".toy-play").innerHTML) && !p.q(".place-friend"), "the dog of the 海邊 plays with the whale");
+  check(p.q(".place-screen.playing .toy-play .tp-pet") && /crab/.test(p.q(".toy-play").innerHTML) && !p.q(".place-friend"), "水桶蟹 of the 海邊 plays with the whale");
+  p.click(".toy-play");
+  check(/duck/.test(p.q(".toy-play").innerHTML), "a tap: now it is the turn of 游泳鴨");
+  p.click(".toy-play");
   p.click(".toy-play");
   check(p.q(".toy-play .tp-pet"), "a tap on the toy starts it again");
   p.click(".go-toy");

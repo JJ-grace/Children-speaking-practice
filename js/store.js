@@ -129,6 +129,7 @@
         eggs: [],
         eggCare: {},
         hatched: [],
+        friends: [],
         petHome: {},
         playTime: {},
         score: {},
@@ -204,6 +205,7 @@
         eggs: Array.isArray(raw.eggs) ? raw.eggs.filter((id) => typeof id === "string") : [],
         eggCare: plainCounts(raw.eggCare),
         hatched: Array.isArray(raw.hatched) ? raw.hatched.filter((id) => typeof id === "string") : [],
+        friends: Array.isArray(raw.friends) ? raw.friends.filter((id) => typeof id === "string") : [], // js/eggs.js
         petHome: plainMap(raw.petHome),
         playTime: plainCounts(raw.playTime), // seconds played, by day (js/play-time.js)
         score: plainCounts(raw.score), // questions answered, by day, subject and level (js/score.js)

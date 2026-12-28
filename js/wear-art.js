@@ -10,7 +10,8 @@
   // A new pet needs a line in FIT, one in MOOD, and one in FOOD; without them it simply wears nothing.
   // FIT says, for the happy picture, where things sit:
   // head [x, y, width, tilt] rim of a hat; eyes [x1, y1, x2, y2]; neck [x, y, half width, sag];
-  // back [half width at the bottom, y of the bottom].
+  // back [half width at the bottom, y of the bottom]. A friend with no shoulders also has [… x, y, half width] of
+  // the thing on its back, which is then only behind it, with no straps in front.
   const FIT = {
     bobo:    { head: [128, 40, 108, -3], eyes: [85, 108, 151, 110], neck: [127, 141, 100, 20], back: [124, 226] },
     rabbit:  { head: [115, 86, 84, -3],  eyes: [84, 136, 133, 139], neck: [119, 170, 60, 12],  back: [98, 232] },
@@ -22,6 +23,11 @@
     owl:     { head: [128, 50, 94, 0],   eyes: [102, 97, 154, 97],  neck: [128, 134, 78, 15],  back: [104, 212] },
     penguin: { head: [128, 47, 100, 0],  eyes: [106, 89, 150, 89],  neck: [128, 128, 79, 16],  back: [104, 216] },
     seal:    { head: [129, 63, 92, 0],   eyes: [106, 97, 150, 97],  neck: [126, 140, 71, 14],  back: [100, 214] },
+    crab:    { head: [150, 46, 86, 9],   eyes: [104, 180, 152, 180], neck: [128, 214, 60, 8],  back: [86, 236, 128, 156, 72] },
+    turtle:  { head: [77, 106, 88, -3],  eyes: [52, 146, 96, 146],  neck: [78, 190, 46, 10],   back: [80, 230, 160, 122, 84] },
+    duck:    { head: [128, 50, 108, 0],  eyes: [98, 94, 158, 94],   neck: [128, 136, 60, 14],  back: [96, 220] },
+    monkey:  { head: [128, 64, 110, 0],  eyes: [104, 108, 152, 108], neck: [128, 156, 62, 10], back: [90, 228] },
+    star:    { head: [118, 36, 46, -5],  eyes: [102, 138, 150, 138], neck: [126, 186, 62, 8],  back: [84, 244, 124, 140, 66] },
   };
   // How each other picture differs from the happy one: [scale, turn, dx, dy].
   const MOOD = {
@@ -35,13 +41,20 @@
     owl: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [0.85, 0, 20, 6] },
     penguin: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [0.85, 0, 20, 6] },
     seal: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [0.85, 0, 20, 6] },
+    crab: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    turtle: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    duck: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    monkey: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    star: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
   };
-  // The strawberry and paw of the eating picture stay in front: [x, y, rx, ry].
+  // The strawberry and paw of the eating picture stay in front: [x, y, rx, ry]. The friends of the guide open
+  // their mouth without one.
   const FOOD = {
     bobo: [[92, 150, 23, 27], [64, 162, 20, 22]], rabbit: [[98, 164, 18, 21], [74, 178, 15, 15], [124, 176, 16, 15]],
     cat: [[88, 152, 23, 26], [62, 170, 21, 18]], dog: [[96, 151, 22, 26], [66, 168, 20, 19]],
     dino: [[85, 154, 21, 25], [58, 166, 17, 18]], panda: [[93, 146, 21, 25], [70, 163, 21, 21]],
     leopard: [[88, 152, 21, 26], [64, 168, 18, 21], [112, 166, 19, 17]], owl: [[128, 146, 16, 21]], penguin: [[128, 126, 16, 22]], seal: [[128, 146, 16, 22]],
+    crab: [], turtle: [], duck: [], monkey: [], star: [],
   };
 
   const L = "#7a5643";
@@ -186,9 +199,10 @@
       const k = Math.min(1.1, f.h / 66);
       const e = f.h * 0.84;
       const y = f.g * 0.35 - 4;
+      const drop = f.g + Math.min(34 * k, Math.max(4, f.d - 20 * k)); // higher on a pet with a low neck
       const flash = f.mood === "jump" ? `<g class="wear-flash" transform="translate(21 -14)"><path d="${star(0, 0, 24, 9)}" fill="#fff6c4" opacity=".95"/><path d="${star(0, 0, 12)}" fill="#fff"/></g>` : "";
-      return `<path d="M${-e} ${y} L${-22 * k} ${f.g + 20 * k} M${e} ${y} L${22 * k} ${f.g + 20 * k}" fill="none" ${S(8)}/><path d="M${-e} ${y} L${-22 * k} ${f.g + 20 * k} M${e} ${y} L${22 * k} ${f.g + 20 * k}" fill="none" stroke="#ff9f5a" stroke-width="4" stroke-linecap="round"/>
-      <g transform="translate(0 ${f.g + 34 * k}) scale(${k})">
+      return `<path d="M${-e} ${y} L${-22 * k} ${drop - 14 * k} M${e} ${y} L${22 * k} ${drop - 14 * k}" fill="none" ${S(8)}/><path d="M${-e} ${y} L${-22 * k} ${drop - 14 * k} M${e} ${y} L${22 * k} ${drop - 14 * k}" fill="none" stroke="#ff9f5a" stroke-width="4" stroke-linecap="round"/>
+      <g transform="translate(0 ${drop}) scale(${k})">
         <path d="M-15 -17 L-11 -26 H7 L11 -17Z" fill="#6fa8dc" ${S(2.2)}/>
         <path d="M-32 -12 Q-32 -19 -25 -19 H25 Q32 -19 32 -12 V13 Q32 20 25 20 H-25 Q-32 20 -32 13Z" fill="#8cc9ef" ${S()}/><path d="M-32 7 H32 V13 Q32 20 25 20 H-25 Q-32 20 -32 13Z" fill="#6fa8dc"/>
         <circle cy="1" r="14.5" fill="#fff8ea" ${S(2.2)}/><circle cy="1" r="9.5" fill="#4f5f9e" ${S(1.8)}/><circle cx="-3" cy="-2.5" r="3" fill="#fff"/>
@@ -282,9 +296,8 @@
       front: (f) => straps(f, "#ef6a6a"),
     },
     tail: {
-      behind: (f) => (f.mood === "jump"
-        ? `<g class="wear-tail">${swish(-f.b * 0.35, f.d - 34, -f.b * 0.98, -86, 40)}</g>`
-        : `<g class="wear-tail">${swish(-f.b * 0.35, f.d - 30, -f.b * 0.86, -44, 40)}</g>`),
+      // On the left, where the pets' own tails are not; on the right for one that looks to the left.
+      behind: (f) => `<g${f.right ? ` transform="scale(-1 1)"` : ""}><g class="wear-tail">${f.mood === "jump" ? swish(-f.b * 0.35, f.d - 34, -f.b * 0.98, -86, 40) : swish(-f.b * 0.35, f.d - 30, -f.b * 0.86, -44, 40)}</g></g>`,
       front: () => "",
     },
   });
@@ -312,7 +325,9 @@
     const wrap = (cls, body) => (body ? `<svg class="${cls}" viewBox="0 0 256 256" aria-hidden="true"><g transform="${at}">${body}</g></svg>` : "");
     const back = wear.back ? BACK[wear.back] : null;
     let mid = "";
-    if (back) mid += back.front(nf, Boolean(wear.neck));
+    const [backHalf, backEnd, bx, by, bh] = fit.back;
+    const own = by != null; // no shoulders
+    if (back && !own) mid += back.front(nf, Boolean(wear.neck));
     if (wear.neck) mid += NECK[wear.neck](nf);
     if (mid) mid = `<g transform="${neckAt}">${mid}</g>`;
     const underFood = (body) => {
@@ -333,7 +348,7 @@
       const [x, y, w, r] = fit.head;
       top += `<g transform="translate(${x} ${y}) rotate(${r}) scale(${w / 100})">${HEAD[wear.head]()}</g>`;
     }
-    return { behind: back ? wrap("wear-behind", `<g transform="${neckAt}">${back.behind(nf)}</g>`) : "", front: wrap("wear-front", mid + top) };
+    return { behind: back ? wrap("wear-behind", own ? `<g transform="translate(${bx} ${by})">${back.behind({ h: bh, g: 0, b: backHalf, d: backEnd - by, top: by - Math.min(fit.head[1], 60), mood, right: bx > 140 })}</g>` : `<g transform="${neckAt}">${back.behind(nf)}</g>`) : "", front: wrap("wear-front", mid + top) };
   }
 
   // The thing by itself, for its button.
