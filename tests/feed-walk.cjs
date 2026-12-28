@@ -207,7 +207,7 @@ async function gift(room, n) {
   } else {
     await sleep(800);
     const sheet = p.doc.querySelector(".gift-sheet");
-    check(!!sheet && !!sheet.querySelector("svg.buy-art") && after.coins === 5, `${room} ${n}: a thing, shown big (${thing})`);
+    check(!!sheet && !!sheet.querySelector("img.buy-art") && after.coins === 5, `${room} ${n}: a thing, shown big (${thing})`);
     check(/^你拿到.+了！$/.test(p.spoken[p.spoken.length - 1]), `${room} ${n}: its name is said (${p.spoken[p.spoken.length - 1]})`);
     p.tap('[data-act="gift-ok"]');
     check(!p.doc.querySelector(".gift-sheet") && Object.values(after.placed).includes(thing) && !!p.doc.querySelector(".piece"), `${room} ${n}: it stands in the room`);

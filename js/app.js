@@ -1001,7 +1001,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (room === "hatch") return hatchScene();
     const pieces = capsuleApi.spotsIn(room)
       .filter((spot) => spot.id !== "wall" && setup[spot.id])
-      .map((spot) => furnitureArt.svg(setup[spot.id].art, `piece spot-${spot.id}`))
+      .map((spot) => furnitureArt.pic(setup[spot.id].art, `piece spot-${spot.id}`))
       .join("");
     const own = room === "home" ? `${ROOM_WINDOW}${setup.left ? "" : ROOM_BASKET}${setup.right ? "" : ROOM_PLANT}` : "";
     return `${placesApi.painting(room, shape)}${own}${pieces}`;
@@ -1024,7 +1024,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (id === "home") return `<span class="${c}">${icons.svg("home")}</span>`;
     if (id === "hatch") return `<span class="${c}">${eggArt.svg("go-hatch", "")}</span>`;
     const art = { yard: "tree", beach: "parasol", forest: "pine", snow: "snowman", sea: "fish", space: "rocket", candy: "lolli", fair: "balloon", castle: "castle", valley: "volcano" }[id];
-    return `<span class="${c}">${furnitureArt.svg(art, "")}</span>`;
+    return `<span class="${c}">${furnitureArt.icon(art)}</span>`;
   }
 
   // On the button of 「全部的家」: four of the places, so a child sees that it leads to other places. Four
@@ -7245,7 +7245,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (kind === "decor") {
       const item = capsuleApi.furnitureById(id);
       if (!item) return null;
-      const art = item.spot === "wall" ? `<i class="swatch ${esc(item.art)}"></i>` : furnitureArt.svg(item.art, "buy-art");
+      const art = item.spot === "wall" ? `<i class="swatch ${esc(item.art)}"></i>` : furnitureArt.pic(item.art, "buy-art");
       return { name: item.name, price: item.price, art };
     }
     if (kind === "egg") {
@@ -7383,7 +7383,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
               const state = on ? (room.id === "home" ? "擺在家裡" : `擺在${esc(room.name)}`) : have ? "收起來了" : "";
               return `
                 <button type="button" class="decor-card${on ? " on" : ""}${have ? " owned" : ""}" data-act="decor" data-id="${esc(item.id)}" aria-pressed="${on ? "true" : "false"}" aria-label="${esc(item.name)}，${state || `${item.price} 枚金幣`}">
-                  <span class="decor-art">${spot.id === "wall" ? `<i class="swatch ${esc(item.art)}"></i>` : furnitureArt.svg(item.art, "thumb")}</span>
+                  <span class="decor-art">${spot.id === "wall" ? `<i class="swatch ${esc(item.art)}"></i>` : furnitureArt.pic(item.art, "thumb")}</span>
                   <b>${esc(item.name)}</b>
                   ${state ? `<small class="decor-state">${state}</small>` : `<small>${icons.svg("coin")}${item.price}</small>`}
                 </button>
@@ -8544,7 +8544,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     return `
       <div class="overlay buy-overlay">
         <div class="sheet buy-sheet gift-sheet" role="dialog" aria-label="${esc(giftsApi.thingLine(item))}">
-          <div class="buy-pic gift-pic">${furnitureArt.svg(item.art, "buy-art")}</div>
+          <div class="buy-pic gift-pic">${furnitureArt.pic(item.art, "buy-art")}</div>
           <b class="buy-name">${esc(item.name)}</b>
           <div class="buy-btns"><button type="button" class="buy-yes" data-act="gift-ok" aria-label="好">${BUY_YES}</button></div>
         </div>
@@ -9497,7 +9497,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function renderDayGift() {
     const got = S.dayGift;
     const inside = got.did === "thing"
-      ? `<div class="buy-pic gift-pic">${furnitureArt.svg(got.item.art, "buy-art")}</div><b class="buy-name">${esc(got.item.name)}</b>`
+      ? `<div class="buy-pic gift-pic">${furnitureArt.pic(got.item.art, "buy-art")}</div><b class="buy-name">${esc(got.item.name)}</b>`
       : `<div class="buy-pic gift-pic ds-coins">${icons.svg("coin")}<b>${got.coins}</b></div>`;
     return `
       <div class="overlay buy-overlay ds-night">
