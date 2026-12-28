@@ -127,8 +127,8 @@ const rewards = () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`
   click(".place-friend");
   check(await until(() => spoken.includes(baby.name)), "a tap on the baby says what it is");
   click('[data-act="room-map"]');
-  check(await until(() => q(".place-sheet")) && doc.querySelectorAll(".place-card").length === 11, "the map button opens 全部的家 with all eleven places");
-  check(!!q('.place-card.here[data-id="yard"] .place-pet img[src*="dog"]') && doc.querySelectorAll(".place-card.shut").length === 8, "小狗 stands at 院子; the eight other places are locked");
+  check(await until(() => q(".place-sheet")) && doc.querySelectorAll(".place-card").length === 12, "the map button opens 全部的家 with all twelve places");
+  check(!!q('.place-card.here[data-id="yard"] .place-pet img[src*="dog"]') && doc.querySelectorAll(".place-card.shut").length === 9, "小狗 stands at 院子; the nine other places are locked");
   check(!!q('.place-card.shut[data-id="fair"] .thumb-lock') && q('.place-card.shut[data-id="fair"] .lock-price').textContent.includes("80"), "a locked place shows its lock and price (遊樂園 80)");
   check(await until(() => spoken.includes(w.BOBO.pets.lines.roomMap)), "「這是全部的家。點一個地方，就去那裡。」");
   click('[data-act="map-go"][data-id="beach"]');
@@ -178,7 +178,7 @@ const rewards = () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`
   click(".shop-room .room-arrow.next");
   check(!!q(".shop-room.shut .room-space") && spoken.includes(w.BOBO.pets.roomLine("space", "shopShut")), "› in the shop goes on to 太空, still locked");
   click('.shop-room [data-act="room-map"]');
-  check(doc.querySelectorAll(".place-card").length === 10 && !!q('.place-card.here[data-id="space"]') && !q('.place-card[data-id="hatch"]'), "全部的家 in the shop: the ten places to decorate");
+  check(doc.querySelectorAll(".place-card").length === 11 && !!q('.place-card.here[data-id="space"]') && !q('.place-card[data-id="hatch"]'), "全部的家 in the shop: the eleven places to decorate");
   click('[data-act="map-go"][data-id="yard"]');
   check(!q(".place-sheet") && !!q(".shop-room:not(.shut) .room-yard") && !!q('[data-screen="shop"]'), "a tap there stays in the shop and shows 院子");
   click('[data-act="home"], .home-back');

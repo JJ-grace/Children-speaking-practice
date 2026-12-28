@@ -2078,6 +2078,18 @@ body {
 .room-stage .spot-castle-toy { bottom: 5%; left: 70%; width: 13%; max-width: 52px; z-index: 3; }
 .room-stage .spot-castle-toy.piece-wand { width: 9%; max-width: 36px; }
 
+/* ---------- 恐龍谷 (TY 2026-12-28: 房間再加一個, 恐龍谷好) ----------
+   Red rock and a quiet volcano, with round palms and big ferns. */
+.room-stage .spot-valley-sky { top: 6%; right: 6%; width: 20%; max-width: 78px; }
+.room-stage .spot-valley-sky.piece-ptero { width: 26%; max-width: 100px; }
+.room-stage .spot-valley-sky.piece-dinoballoon { top: 4%; }
+.room-stage .spot-valley-left { bottom: 16%; left: 3%; width: 27%; max-width: 108px; }
+.room-stage .spot-valley-left.piece-dinofossil { width: 23%; max-width: 90px; }
+.room-stage .spot-valley-right { bottom: 14%; right: 3%; width: 28%; max-width: 110px; }
+.room-stage .spot-valley-right.piece-treefern { width: 24%; max-width: 94px; }
+.room-stage .spot-valley-toy { bottom: 5%; left: 70%; width: 13%; max-width: 50px; z-index: 3; }
+.room-stage .spot-valley-toy.piece-dinoegg { width: 10%; max-width: 38px; }
+
 /* A small picture for each place: in 「全部的家」 and to move a baby (not on the ‹ › arrows). */
 .place-ico { display: inline-grid; place-items: center; flex: none; }
 .place-ico svg { width: 100%; height: 100%; }

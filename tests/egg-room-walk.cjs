@@ -16,7 +16,7 @@ function family(ids, rooms, coins, extra) {
     hatched: ids.map((id, i) => row(old(id) ? id : "rabbit", i)), friends: ids.map(row).filter((_, i) => !old(ids[i])), petHome: {},
   }, extra || {});
 }
-const ROOMS = ["yard", "beach", "forest", "snow", "sea", "space", "candy", "fair", "castle"];
+const ROOMS = ["yard", "beach", "forest", "snow", "sea", "space", "candy", "fair", "castle", "valley"];
 const ALL = eggs.BABIES.map((b) => b.id).filter((id) => id !== "rabbit"); // 小兔子 is the first friend
 
 async function open(rewards) {
@@ -72,25 +72,25 @@ const toHatch = async (p) => { p.click('[data-act="room-map"]'); p.fresh(); p.cl
   p.click('[data-act="shop-tab"][data-id="egg"]');
   check(!p.q(".need-room") && !!p.q(".egg-buy"), "now the egg is for sale");
 
-  // The same in the 孵蛋房間. 太空, 糖果屋 and 遊樂園 have nobody yet, so they are not asked for.
+  // The same in the 孵蛋房間. 太空, 糖果屋, 遊樂園 and 城堡 have nobody yet, so they are not asked for.
   p = await open(family(ALL.filter((id) => id !== "dino"), ROOMS.slice(0, 5), 20));
   await toHatch(p);
   check(await p.said(needRoom) && !p.spoken.some((line) => /按金幣/.test(line)), "孵蛋房間 with no egg: not 「按金幣，買一顆蛋」");
-  check(!!p.q(".egg-buy.big.need-room .room-castle"), "only 小恐龍 is left: the button shows 城堡");
+  check(!!p.q(".egg-buy.big.need-room .room-valley"), "only 小恐龍 is left: the button shows 恐龍谷");
   p.click('[data-act="buy-egg"]');
-  check(!!p.q(".shop-room.shut .room-castle") && /還差 60/.test(p.q(".room-open-card").textContent), "coins short: 城堡 with how many are missing");
+  check(!!p.q(".shop-room.shut .room-valley") && /還差 60/.test(p.q(".room-open-card").textContent), "coins short: 恐龍谷 with how many are missing");
   p.fresh();
   p.click('[data-act="open-room"]');
-  check(await p.said(lines.needCoins) && !p.saved().rooms.includes("castle"), "its button says the coins are short");
+  check(await p.said(lines.needCoins) && !p.saved().rooms.includes("valley"), "its button says the coins are short");
 
   // A phone from before the guide: ten pets, one to a room, by the order they hatched, and an egg on the way.
   const nine = ["panda", "bobo", "penguin", "dog", "owl", "cat", "dino", "seal", "leopard"];
-  const old = family(nine, ROOMS, 900, { petHome: Object.fromEntries(ROOMS.map((room, i) => [`egg-${i + 1}`, room])) });
+  const old = family(nine, ROOMS.slice(0, 9), 900, { petHome: Object.fromEntries(ROOMS.slice(0, 9).map((room, i) => [`egg-${i + 1}`, room])) });
   old.eggs.push("egg-10");
   p = await open(old);
   p.click('[data-act="room-map"]');
   const met = JSON.stringify(Object.fromEntries(p.all(".place-card").map((el) => [el.dataset.id, el.querySelectorAll(".place-pet").length])));
-  check(met === JSON.stringify({ home: 1, hatch: 0, yard: 1, beach: 1, forest: 1, snow: 1, sea: 1, space: 1, candy: 1, fair: 1, castle: 1 }), `all ten are in 全部的家, each in the room it had (${met})`);
+  check(met === JSON.stringify({ home: 1, hatch: 0, yard: 1, beach: 1, forest: 1, snow: 1, sea: 1, space: 1, candy: 1, fair: 1, castle: 1, valley: 0 }), `all ten are in 全部的家, each in the room it had (${met})`);
   p.click('[data-act="map-go"][data-id="candy"]');
   check(p.all(".place-friend").length === 1 && !!p.q('.place-friend img[src*="dino"]'), "糖果屋 has no friends of its own yet: 小恐龍 still stands there");
   p.click('[data-act="room-map"]');
@@ -120,16 +120,16 @@ const toHatch = async (p) => { p.click('[data-act="room-map"]'); p.fresh(); p.cl
   p.click('[data-act="buy-yes"]');
   check(await p.said(eggs.lines.toSnow) && !!p.q('.shop-stage.room-snow .bobo-wrap img[src*="penguin"]'), "雪地 opens: 「寶寶搬到雪地了。」, and it stands there in the shop's picture");
 
-  // 城堡 in the shop.
+  // 恐龍谷 in the shop.
   p = await open(family(["cat"], [], 2000));
   p.click('[data-act="room-map"]');
-  p.click('[data-act="map-go"][data-id="castle"]');
+  p.click('[data-act="map-go"][data-id="valley"]');
   p.click('[data-act="open-room"]');
   p.click('[data-act="buy-yes"]');
-  check(p.saved().rooms.includes("castle") && await p.said(lines.castleOpen) && !p.spoken.includes(eggs.lines.toCastle), `「${lines.castleOpen}」; nobody moves`);
+  check(p.saved().rooms.includes("valley") && await p.said(lines.valleyOpen) && !p.spoken.includes(eggs.lines.toValley), `「${lines.valleyOpen}」; nobody moves`);
   check(p.all(".decor-card").length === 12, "with 12 things to buy");
-  ["ca-glass", "ca-fireplace", "ca-throne", "ca-crown"].forEach((id) => { p.click(`[data-act="decor"][data-id="${id}"]`); p.click('[data-act="buy-yes"]'); });
-  check(p.all(".shop-stage.room-castle .piece").length === 4, "each stands in the castle");
+  ["v-ptero", "v-slide", "v-rocker", "v-egg"].forEach((id) => { p.click(`[data-act="decor"][data-id="${id}"]`); p.click('[data-act="buy-yes"]'); });
+  check(p.all(".shop-stage.room-valley .piece").length === 4, "each stands in 恐龍谷");
 
   // Everybody met.
   p = await open(family(ALL, ROOMS, 2000));

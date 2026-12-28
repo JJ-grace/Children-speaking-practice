@@ -363,6 +363,42 @@ def castle():
     for s in (-1,1): A.line(f'M{W/2+s*g(fy,W*.265)} {fy} L{W/2+s*g(H+5,W*.265)} {H+5}','#fbe2a6',2.6 if WIDE else 4)
     A.line(f'M-5 {fy} H{W+5}','#c9b0a4',3); A.line(f'M-5 {fy-5*K} H{W+5}','#fffaf5',4*K); A.line(f'M-5 {fy-9*K} H{W+5}','#d9c6d8',1.6)
     A.put(np.clip((40-XX)/70,0,1)*.12+np.clip((XX-W+40)/70,0,1)*.12,hx('#a07fb0')); save(A,'castle')
+def valley():
+    """恐龍谷: a green valley with a small sleepy volcano, big old leaves and a nest of straw."""
+    A=Art(); sky(A,'#c6e6f2','#ddf0ee','#fbf4dd')
+    for a in ((74,44,.85),(196,30,.6)) if WIDE else ((92,300,1.15),(200,120,.9)): cloud(A,*a)
+    hills(A,[(-26,10,1.2,.9,'#cfe5d6','#b9d8bd')])
+    # the volcano far off, right of the middle, with a soft puff over it
+    x,b,k=W*(.72 if WIDE else .7),HZ+10*K,K
+    A.fill(tf('M-74 0 Q-34 -22 -17 -62 Q0 -69 17 -62 Q34 -22 74 0Z',x,b,k,at=(0,0)),'#c9a690','#a98270','#e6cdb6',rim=13)
+    m=A.mask(tf('M-74 0 Q-34 -22 -17 -62 Q0 -69 17 -62 Q34 -22 74 0Z',x,b,k,at=(0,0)))
+    A.fill(tf('M-19 -66 H19 L24 -48 Q17 -38 12 -50 Q8 -30 2 -46 Q-4 -36 -8 -50 Q-14 -40 -24 -48Z',x,b,k,at=(0,0)),'#f8b183','#e98d6c','#fcd9a0',rim=5,clip=m)
+    A.fill(tf(ell(0,-62.5,16.5,4.6),x,b,k,at=(0,0)),'#f39a72','#dd7a5e','#fbd08c',rim=3)
+    for px,py,r,o in ((2,-76,9,.95),(11,-88,12,.9),(-3,-97,10,.8),(9,-108,8,.6)): blob(A,[(x+px*k,b+py*k,r*k,r*.85*k)],'#fffaf2','#e7dcd8',r=4*k,op=o)
+    hills(A,[(-4,8,1.6,2.4,'#bfdfae','#a5cf92')])
+    # tall palms of long ago at both sides
+    def palm(x,y,s,sx=1):
+        A.line(tf('M0 0 Q5 -22 1 -46',x,y,s,at=(0,0),sx=sx),'#b9987a',5.5*s**.8); 
+        for z in (-9,-18,-27,-36): A.line(tf(f'M-1 {z} q3 2.5 6 0',x,y,s,at=(0,0),sx=sx),'#9d7f63',1.2,op=.7)
+        for a,l in ((-104,30),(-66,34),(-30,30),(8,28),(42,33),(82,33),(112,27)):
+            q=tf(f'M0 0 Q{l*.12} {-l*.62} 0 {-l}',x+1*s*sx,y-46*s,s,a,at=(0,0)); A.line(q,'#8dbf83',7.5*s**.8,taper=True); A.line(q,'#b4d99c',3.2*s**.8,taper=True,op=.8)
+    for x,s,sx in ((.055,1.12,1),(.165,.78,1),(.95,1.02,-1)): palm(x*W,HZ+13*K,s*K,sx)
+    land(A,HZ+10*K,4*K,1.3,.4,'#c6e0a0','#a2cb86','#eaf4d0')
+    q=1 if WIDE else 1.7
+    # three footprints lead into the valley
+    for x,y,s,r in ((.33,.3,.62,18),(.4,.52,.86,4),(.3,.8,1.1,14)):
+        x*=W; y=HZ+GD*y
+        for e in ((0,0,7,5.4,0),(-6.5,-6.4,2.5,3.6,-24),(0,-8.6,2.6,3.9,0),(6.5,-6.4,2.5,3.6,24)): A.put(A.blur(A.mask(tf(ell(e[0],e[1],e[2],e[3],e[4]),x,y,s*q,r,at=(0,0))),.5)*.5,hx('#86b06d'))
+    for i in range(24 if WIDE else 46): 
+        x=u(0,W*.3) if i%2 else u(W*.7,W); tuft(A,x,HZ+GD*(.2+.75*R.random()),u(5,8)*(1 if WIDE else 1.5),3,'#8dbd76','#cfe8b0')
+    # big leaves in the corners
+    def leaf(x,y,s,a,c,d):
+        p=tf('M0 0 C-15 -13 -15 -35 0 -52 C15 -35 15 -13 0 0Z',x,y,s,a,at=(0,0)); A.shape(p,c,d,mix(c,'#ffffff',.4),ink=mix(d,'#4c6b45',.35),w=1.2,rim=5*s)
+        A.line(tf('M0 -2 V-46',x,y,s,a,at=(0,0)),mix(d,'#ffffff',.15),1.3*s**.5,op=.8)
+        for z in (-14,-24,-34): A.line(tf(f'M0 {z} l-8 -7 M0 {z} l8 -7',x,y,s,a,at=(0,0)),mix(d,'#ffffff',.15),.9*s**.5,op=.7)
+    for bx,z in ((W*.02,1),(W*.98,-1)):
+        for a,l,c,d in ((68,.8,'#9fcf8d','#77ad6c'),(38,1,'#b2da98','#86bb78'),(8,.92,'#a5d391','#7cb271')): leaf(bx,H+3,l*q*(1 if WIDE else .95),a*z,c,d)
+    pebbles(A,8,HZ+GD*.4,'#d8cdbd','#b3a48f','#f2ebdf'); save(A,'valley')
 def hatch():
     A=Art(); grad(A,full,[(0,'#fbe6c8'),(TOP,'#fdebd0'),(HZ+20,'#fbe0bb')],.06); pw=36*K
     for i in range(int(W/pw)+2):
@@ -397,7 +433,7 @@ def room():
     for i in range(34 if WIDE else 90): x=u(0,W-20); y=u(y1+4,H-4); w=u(12,42)*K; A.line(f'M{x} {y} q{w/2} {u(-1.5,1.5)} {w} 0','#e0b688',1.1*K,taper=True,op=.45)
     d=(H-y1)*(1 if WIDE else .55); A.soft(f'M{W*.57} {y1+4} L{W*.755} {y1+4} L{W*.68} {y1+d*.86} L{W*.43} {y1+d*.86}Z','#fff6d8',.6,3,clip=full)
     im=A.im(SZ); im.save(f'{OUT}/room-{MODE}.webp',quality=82 if WIDE else 78,method=6); print('room',MODE,os.path.getsize(f'{OUT}/room-{MODE}.webp')//1024,'KB')
-F=dict(room=room,yard=yard,beach=beach,forest=forest,snow=snow,sea=sea,space=space,candy=candy,fair=fair,castle=castle,hatch=hatch)
+F=dict(room=room,yard=yard,beach=beach,forest=forest,snow=snow,sea=sea,space=space,candy=candy,fair=fair,castle=castle,valley=valley,hatch=hatch)
 def prop(A,k):
     if k=='basket':
         # basket of wool, left; plant right

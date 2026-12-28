@@ -23,22 +23,22 @@ const rich = () => loadAs({ coins: 100 });
 
 test("the room has 24 pieces across 8 spots, 院子 16 across 6, and each other place 12 across 4", () => {
   const count = (room) => cap.furniture.filter((f) => cap.spotById(f.spot).room === room).length;
-  assert.equal(cap.furniture.length, 136);
+  assert.equal(cap.furniture.length, 148);
   assert.equal(count("home"), 24);
   assert.equal(count("yard"), 16);
-  for (const room of ["beach", "forest", "snow", "sea", "space", "candy", "fair", "castle"]) {
+  for (const room of ["beach", "forest", "snow", "sea", "space", "candy", "fair", "castle", "valley"]) {
     assert.equal(count(room), 12, room);
     assert.equal(cap.spotsIn(room).length, 4, room);
   }
   assert.equal(cap.spotsIn("home").length, 8);
   assert.equal(cap.spotsIn("yard").length, 6);
   const spots = cap.SPOTS.map((spot) => spot.id);
-  assert.equal(new Set(spots).size, 46);
+  assert.equal(new Set(spots).size, 50);
   for (const spot of spots) {
     assert.ok(cap.furniture.filter((f) => f.spot === spot).length >= 2, spot);
   }
   const ids = new Set(cap.furniture.map((f) => f.id));
-  assert.equal(ids.size, 136);
+  assert.equal(ids.size, 148);
   for (const f of cap.furniture) {
     assert.ok(f.price > 0 && f.price <= 40 && f.name, f.id);
     assert.ok(cap.spotById(f.spot), f.id);
@@ -48,9 +48,9 @@ test("the room has 24 pieces across 8 spots, 院子 16 across 6, and each other 
 });
 
 test("院子 60 and every other place 80 open like 院子, and each new spot has a place in the stylesheet (TY: 房間要更多間, 再多幾個房間, 院子以外都 80 枚)", () => {
-  assert.deepEqual(cap.ROOMS.map((r) => [r.id, r.price]), [["home", 0], ["yard", 60], ["beach", 80], ["forest", 80], ["snow", 80], ["sea", 80], ["space", 80], ["candy", 80], ["fair", 80], ["castle", 80]]);
+  assert.deepEqual(cap.ROOMS.map((r) => [r.id, r.price]), [["home", 0], ["yard", 60], ["beach", 80], ["forest", 80], ["snow", 80], ["sea", 80], ["space", 80], ["candy", 80], ["fair", 80], ["castle", 80], ["valley", 80]]);
   const css = fs.readFileSync(path.join(__dirname, "..", "css", "app.css"), "utf8");
-  for (const room of ["beach", "forest", "snow", "sea", "space", "candy", "fair", "castle"]) {
+  for (const room of ["beach", "forest", "snow", "sea", "space", "candy", "fair", "castle", "valley"]) {
     for (const shape of ["wide", "tall"]) assert.ok(fs.statSync(path.join(__dirname, "..", places.src(room, shape))).size > 5000, `${room} ${shape}`);
     for (const spot of cap.spotsIn(room)) assert.match(css, new RegExp(`\\.room-stage \\.spot-${spot.id}[ ,]`), spot.id);
     let r = loadAs({ coins: 500 });
@@ -67,7 +67,7 @@ test("院子 60 and every other place 80 open like 院子, and each new spot has
   }
   const pets = require("../js/pets.js");
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "audio", "manifest.json"), "utf8")).byText;
-  for (const room of ["yard", "beach", "forest", "snow", "sea", "space", "candy", "fair", "castle"]) {
+  for (const room of ["yard", "beach", "forest", "snow", "sea", "space", "candy", "fair", "castle", "valley"]) {
     for (const kind of ["go", "open", "shut", "shop", "shopShut", "ask"]) {
       const line = pets.roomLine(room, kind);
       assert.ok(line && manifest[line], `${room} ${kind}`);
