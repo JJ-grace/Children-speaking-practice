@@ -11,7 +11,7 @@
   //   over    疊起來: two clear sheets laid on each other
   //   fold    剪紙: folded paper with holes, opened
   //   grow    會變的: a row that grows or shrinks; at 困難 also shape and colour that take turns apart
-  //   weigh   翹翹板: who is the heaviest (or lightest)
+  //   weigh   翹翹板: which one is heavier (or lighter); at 困難 two seesaws, who is the heaviest
   //   line    排隊: clues about who stands before whom
   //   sudo    都不一樣: no two alike in a row or a column
   // At 困難 轉一轉 can also have the piece turned over among its cards, and 缺一塊 a table where
@@ -52,8 +52,11 @@
     twoTurns: "形狀和顏色，都在輪流。",
     heavyAsk: "誰最重？",
     lightAsk: "誰最輕？",
-    secondAsk: "誰第二重？",
-    secondRight: "再來是它，它第二重。",
+    // One seesaw: there are only two.
+    heavierAsk: "誰比較重？",
+    lighterAsk: "誰比較輕？",
+    heavierRight: "重的會往下，它比較重。",
+    lighterRight: "輕的會往上，它比較輕。",
     heavyRight: "重的會往下，它最重。",
     lightRight: "輕的會往上，它最輕。",
     isLight: "它翹起來了，比較輕喔。",
@@ -70,6 +73,8 @@
     rowTwo: "橫的都不一樣。",
     colTwo: "直的也都不一樣。",
   };
+  // 比較重 of two, 最重 of three.
+  const weighLine = (step, what) => LINES[(step.scales.length > 1 ? (step.heavy ? "heavy" : "light") : (step.heavy ? "heavier" : "lighter")) + what];
   const missingLine = (n) => `還缺${zhOf(n)}塊。`;
 
   // 都不一樣 is explained with the names of the pictures, one step at a time (TY, 2026-12-25: 「圖案數獨的說明
@@ -245,22 +250,22 @@
 
   // ---------- 翹翹板 ----------
   // Shapes, so nobody knows the answer from real animals. scales: [heavy, light].
+  // TY, 2026-12-28: 「蹺蹺板我覺得太難了 成人都很容易答錯 排隊推理也是」. 中等: one seesaw, seen at a glance.
+  // 困難: two of them, and never who is the second heaviest.
   function makeWeigh(m, level, teach) {
-    const count = teach ? 2 : level.cards;
+    const count = teach || level.id < 3 ? 2 : 3;
     const colors = m.shuffle(COLORS);
     const things = m.shuffle(SHAPES).slice(0, count).map((name, i) => shape(name, colors[i]));
     const scales = things.slice(1).map((thing, i) => ({ heavy: things[i], light: thing, flip: m.rand() < 0.5 }));
-    // 困難: mostly the second heaviest, which takes the whole order.
-    if (level.id === 3 && !teach && m.rand() < 0.7) return choose(m, { type: "weigh", key: "weigh", scales: m.shuffle(scales), heavy: true, second: true }, things[1], things.filter((_, i) => i !== 1));
-    const heavy = teach || level.id === 2 || m.rand() < 0.5;
+    const heavy = teach || m.rand() < 0.5;
     return choose(m, { type: "weigh", key: "weigh", scales: m.shuffle(scales), heavy }, things[heavy ? 0 : count - 1], heavy ? things.slice(1) : things.slice(0, -1));
   }
 
   // ---------- 排隊推理 ----------
   const FRIENDS = { rabbit: "兔子", dog: "小狗", cat: "小貓", bear: "小熊", pig: "小豬" };
   const NAMES = Object.keys(FRIENDS);
-  const LINE_ASK = { first: "誰排第一個？", middle: "誰排在中間？", second: "誰排第二個？", third: "誰排第三個？", last: "誰排最後一個？" };
-  const LINE_PLACE = { first: "排第一個", middle: "排在中間", second: "排第二個", third: "排第三個", last: "排最後一個" };
+  const LINE_ASK = { first: "誰排第一個？", middle: "誰排在中間？", last: "誰排最後一個？" };
+  const LINE_PLACE = { first: "排第一個", middle: "排在中間", last: "排最後一個" };
   const placeLine = (ask, name) => `${LINE_PLACE[ask]}的是${FRIENDS[name]}。`;
   function clueLine(clue) {
     if (clue.is === "before") return `${FRIENDS[clue.a]}在${FRIENDS[clue.b]}前面。`;
@@ -274,33 +279,24 @@
     if (clue.is === "before") return order.indexOf(clue.a) < order.indexOf(clue.b);
     return order[clue.is === "first" ? 0 : order.length - 1] === clue.a;
   }
+  // Easier since 2026-12-28 (TY, as for 翹翹板). 中等: two friends and one clue. 困難: three friends and
+  // two clues, said in the order in which the queue is put together: who stands at one end and then the
+  // other two, or one behind the other from the front. Everyone who waits is named in the clues, and no
+  // clue says the answer itself.
   function makeLine(m, level, teach) {
-    const count = teach ? 2 : level.cards;
-    const order = m.shuffle(NAMES).slice(0, count);
-    const every = orders(order);
-    const left = (set) => every.filter((one) => set.every((clue) => holds(one, clue)));
-    const clues = [];
-    order.forEach((a, i) => order.slice(i + 1).forEach((b) => clues.push({ is: "before", a, b })));
-    // 困難: only who stands before whom, so the clues have to be put together.
-    if (!teach && level.id !== 3) clues.push({ is: "first", a: order[0] }, { is: "last", a: order[count - 1] });
-    // As few clues as there are friends less one, every one needed, and only this order fits.
-    const sets = [];
-    const grow = (set, from) => {
-      if (set.length === count - 1) {
-        if (left(set).length === 1 && set.every((clue) => count === 2 || left(set.filter((other) => other !== clue)).length > 1)) sets.push(set);
-        return;
-      }
-      for (let i = from; i < clues.length; i += 1) grow(set.concat(clues[i]), i + 1);
-    };
-    grow([], 0);
-    let set = m.shuffle(m.shuffle(sets)[0]);
-    // 困難: the clues never come in the order of the queue itself.
-    while (level.id === 3 && !teach && set.every((clue, i) => clue.a === order[i])) set = m.shuffle(set);
-    // The question is never answered by one clue alone.
-    const places = count === 2 ? ["first"] : count === 3 ? ["first", "middle", "last"] : level.id === 3 && m.rand() < 0.7 ? ["", "second", "third", ""] : ["first", "second", "third", "last"];
-    const ask = m.shuffle(places.filter((place) => place && !set.some((clue) => clue.is === place)))[0];
-    const at = places.indexOf(ask);
-    return choose(m, { type: "line", key: "line", clues: set, ask, order }, pic(order[at]), order.filter((_, i) => i !== at).map((name) => pic(name)));
+    const [a, b, c] = m.shuffle(NAMES);
+    const before = (one, other) => ({ is: "before", a: one, b: other });
+    const first = { is: "first", a };
+    const two = teach || level.id < 3;
+    const order = two ? [a, b] : [a, b, c];
+    const last = { is: "last", a: order[order.length - 1] };
+    const rows = teach ? [[[before(a, b)], ["first"]]]
+      : two ? [[[before(a, b)], ["first", "last"]], [[first], ["last"]], [[last], ["first"]]]
+        : [[[before(a, b), before(b, c)], ["first", "middle", "last"]], [[first, before(b, c)], ["middle", "last"]], [[last, before(a, b)], ["first", "middle"]]];
+    const [clues, asks] = m.shuffle(rows)[0];
+    const ask = m.shuffle(asks)[0];
+    const at = { first: 0, middle: 1, last: order.length - 1 }[ask];
+    return choose(m, { type: "line", key: "line", clues, ask, order }, pic(order[at]), order.filter((_, i) => i !== at).map((name) => pic(name)));
   }
 
   // ---------- 橫的直的都不一樣 ----------
@@ -384,7 +380,7 @@
       case "over": return [step.sheets.length > 2 ? LINES.overAsk3 : LINES.overAsk];
       case "fold": return [step.twice ? LINES.foldTwice : LINES.foldAsk];
       case "grow": return [step.at === step.row.length - 1 ? base.LINES.patternNext : base.LINES.patternGap];
-      case "weigh": return [step.second ? LINES.secondAsk : step.heavy ? LINES.heavyAsk : LINES.lightAsk];
+      case "weigh": return [weighLine(step, "Ask")];
       case "line": return step.clues.map(clueLine).concat(LINE_ASK[step.ask]);
       case "sudo": return [LINES.sudoAsk];
       default: return base.ask(step);
@@ -400,7 +396,7 @@
       case "over": return [LINES.overRight];
       case "fold": return [step.twice ? LINES.foldFour : LINES.foldRight];
       case "grow": return [step.why];
-      case "weigh": return step.second ? [LINES.heavyRight, LINES.secondRight] : [step.heavy ? LINES.heavyRight : LINES.lightRight];
+      case "weigh": return [weighLine(step, "Right")];
       case "line": return [placeLine(step.ask, step.options[Number(step.right)].pic)];
       case "sudo": return [leftLine(step.options[Number(step.right)].pic)];
       default: return base.answer(step);
@@ -410,7 +406,7 @@
     const at = Number(value);
     if (step.over && step.over.includes(at)) return [LINES.turnedOver].concat(ask(step));
     if (!isMine(step)) return base.miss(step, value);
-    if (step.key === "weigh" && !step.second) return [step.heavy ? LINES.isLight : LINES.isHeavy].concat(ask(step));
+    if (step.key === "weigh") return [step.heavy ? LINES.isLight : LINES.isHeavy].concat(ask(step));
     if (step.key === "sudo") return [clash(step, at).line, LINES.sudoShort];
     if (step.key === "fill") return [base.LINES.countAgain].concat(ask(step));
     return (step.key === "line" ? [] : [lookAgain]).concat(ask(step));

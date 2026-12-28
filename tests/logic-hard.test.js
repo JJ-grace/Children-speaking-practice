@@ -63,7 +63,8 @@ test("困難 has at least four harder questions a round once they were met", () 
 test("the choices are all different, also to the eye, and as many as the level says", () => {
   const draw = (spec) => ({ top: () => art.topView(spec.tops), sheet: () => art.sheet(spec.cells), paper: () => art.paper(spec.holes), bars: () => art.bars(spec.n, spec.color, spec.max), shape: () => art.shape(spec.shape, spec.color), pic: () => spec.pic }[spec.k]());
   HARD.filter((key) => key !== "fill").forEach((key) => many(key, (step, level, teach) => {
-    const want = teach ? 2 : math.levelOf(level).cards;
+    // 翹翹板 and 排隊 have one card fewer (TY, 2026-12-28: too hard).
+    const want = teach ? 2 : math.levelOf(level).cards - (["weigh", "line"].includes(key) ? 1 : 0);
     assert.equal(step.options.length, want, id(step));
     assert.equal(new Set(step.options.map(draw)).size, want, id(step));
     assert.ok(right(step), id(step));
@@ -161,38 +162,52 @@ test("會變的: one step all along the row, or shape and colour each repeating 
   assert.deepEqual([...kinds].map(String).sort(), ["-1", "-2", "1", "2", "two"]);
 });
 
-test("翹翹板: the scales together leave one heaviest and one lightest, and a wrong tap is told why", () => {
-  many("weigh", (step) => {
+// TY, 2026-12-28: 「蹺蹺板我覺得太難了 成人都很容易答錯 排隊推理也是」.
+test("翹翹板: one seesaw at 中等, two at 困難, one heaviest and one lightest, and a wrong tap is told why", () => {
+  const asks = new Set();
+  many("weigh", (step, level, teach) => {
     const all = step.options.map(id);
+    assert.deepEqual([step.scales.length, all.length], level === 3 && !teach ? [2, 3] : [1, 2]);
     const orders = logic.orders(all).filter((order) => step.scales.every(({ heavy, light }) => order.indexOf(id(heavy)) < order.indexOf(id(light))));
     assert.equal(orders.length, 1, "one order fits");
-    assert.equal(id(right(step)), orders[0][step.second ? 1 : step.heavy ? 0 : all.length - 1]);
-    if (step.second) return assert.deepEqual(logic.answer(step), ["重的會往下，它最重。", "再來是它，它第二重。"], "the heaviest first, then the second");
+    assert.equal(id(right(step)), orders[0][step.heavy ? 0 : all.length - 1]);
+    // 比較重 of two, 最重 of three.
+    const word = `${all.length > 2 ? "最" : "比較"}${step.heavy ? "重" : "輕"}`;
+    assert.deepEqual([logic.ask(step), logic.answer(step)], [[`誰${word}？`], [`${step.heavy ? "重的會往下" : "輕的會往上"}，它${word}。`]]);
+    asks.add(`${level} ${word}`);
     // 「它翹起來了」 is only said of one that is up (or down) on some scale.
     step.options.forEach((spec, i) => {
       if (String(i) === step.right) return;
       assert.ok(step.scales.some((scale) => id(step.heavy ? scale.light : scale.heavy) === id(spec)));
+      assert.equal(logic.miss(step, String(i))[0], step.heavy ? "它翹起來了，比較輕喔。" : "它往下了，比較重喔。");
     });
   });
+  assert.deepEqual([...asks].sort(), ["2 比較輕", "2 比較重", "3 最輕", "3 最重", "3 比較重"].sort());
 });
 
-test("排隊: the clues leave one queue, every clue is needed, and none says the answer alone", () => {
+test("排隊: two friends and one clue at 中等, three and two at 困難, one queue, and no clue says the answer", () => {
   const asks = new Set();
   many("line", (step, level, teach) => {
     const names = step.options.map((spec) => spec.pic);
+    assert.equal(names.length, level === 3 && !teach ? 3 : 2);
     const left = (set) => logic.orders(names).filter((order) => set.every((clue) => logic.holds(order, clue)));
     assert.deepEqual(left(step.clues), [step.order]);
     assert.equal(step.clues.length, names.length - 1);
-    if (names.length > 2) step.clues.forEach((clue) => assert.ok(left(step.clues.filter((other) => other !== clue)).length > 1));
-    const place = { first: 0, second: 1, middle: 1, third: 2, last: names.length - 1 }[step.ask];
+    const place = { first: 0, middle: 1, last: names.length - 1 }[step.ask];
     assert.equal(right(step).pic, step.order[place]);
-    if (!teach) {
-      const at = (order) => order[place];
-      step.clues.forEach((clue) => assert.ok(new Set(left([clue]).map(at)).size > 1, id(step)));
-      asks.add(`${level} ${step.ask}`);
+    // 「小狗排最前面。」 is never asked back as 「誰排第一個？」.
+    assert.ok(!step.clues.some((clue) => clue.is === step.ask));
+    if (names.length > 2) {
+      step.clues.forEach((clue) => assert.ok(new Set(left([clue]).map((order) => order[place])).size > 1, id(step)));
+      // Everyone is named, and the clues never go back to the front.
+      const said = step.clues.flatMap((clue) => [clue.a, clue.b]).filter(Boolean);
+      assert.deepEqual([...new Set(said)].sort(), names.slice().sort());
+      if (step.clues.every((clue) => clue.is === "before")) assert.deepEqual([...new Set(said)], step.order);
+      else assert.notEqual(step.clues[0].is, "before", "who stands at one end comes first");
     }
+    if (!teach) asks.add(`${level} ${step.ask}`);
   });
-  assert.deepEqual([...asks].sort(), ["2 first", "2 last", "2 middle", "3 first", "3 last", "3 second", "3 third"]);
+  assert.deepEqual([...asks].sort(), ["2 first", "2 last", "3 first", "3 last", "3 middle"]);
 });
 
 test("都不一樣: one picture is missing from both its row and its column; at 困難 neither is enough alone", () => {

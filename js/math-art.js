@@ -456,12 +456,14 @@
     return `<svg class="mt-art mt-bars" viewBox="0 0 80 100" aria-hidden="true" focusable="false">${Array.from({ length: n }, (_, i) => `<rect x="12" y="${95 - (i + 1) * h}" width="56" height="${h}" rx="2.4" fill="${FILL[fill]}" ${i >= n - (more || 0) ? `stroke="#e0662f" stroke-width="4"` : pen(1.8)}/>`).join("")}${Array.from({ length: less || 0 }, (_, i) => `<rect x="12" y="${95 - (n + i + 1) * h}" width="56" height="${h}" rx="2.4" fill="none" stroke="#e0662f" stroke-width="3" stroke-dasharray="6 4"/>`).join("")}</svg>`;
   }
 
-  // A seesaw with a thing on each end; the heavy one is down.
-  function seesaw(heavy, light, flip) {
+  // A seesaw with a thing on each end; the heavy one is down. it: "heavy" or "light" is the answer.
+  function seesaw(heavy, light, flip, it) {
     const put = (spec, x, y) => `<svg x="${x - 26}" y="${y - 52}" width="52" height="52" viewBox="0 0 100 100">${shape(spec.shape, spec.color).replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "")}</svg>`;
     const [a, b] = flip ? [light, heavy] : [heavy, light];
     const [ya, yb] = flip ? [56, 88] : [88, 56];
-    return `<svg class="mt-seesaw" viewBox="0 0 200 116" aria-hidden="true" focusable="false"><path d="M84 112 L100 76 L116 112 Z" fill="#c98a5e" ${pen(3)}/>`
+    const [x, y] = (it === "heavy") === Boolean(flip) ? [166, yb] : [34, ya];
+    const mark = it ? `<rect x="${x - 31}" y="${y - 54}" width="62" height="60" rx="14" fill="#eef8f0" stroke="#5fb584" stroke-width="3.5"/>` : "";
+    return `<svg class="mt-seesaw" viewBox="0 0 200 116" aria-hidden="true" focusable="false">${mark}<path d="M84 112 L100 76 L116 112 Z" fill="#c98a5e" ${pen(3)}/>`
       + `<path d="M16 ${ya} L184 ${yb}" stroke="${LINE}" stroke-width="13" stroke-linecap="round"/><path d="M16 ${ya} L184 ${yb}" stroke="#f6c453" stroke-width="7.5" stroke-linecap="round"/>${put(a, 34, ya - 1)}${put(b, 166, yb - 1)}</svg>`;
   }
 
