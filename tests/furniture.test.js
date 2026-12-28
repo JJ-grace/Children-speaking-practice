@@ -43,8 +43,31 @@ test("the room has 24 pieces across 8 spots, 院子 16 across 6, and each other 
     assert.ok(f.price > 0 && f.price <= 40 && f.name, f.id);
     assert.ok(cap.spotById(f.spot), f.id);
     if (f.spot === "wall") continue;
-    assert.match(art.svg(f.art), /<svg[^>]*viewBox/, `${f.art} has a drawing`);
+    assert.match(art.pic(f.art), new RegExp(`<img class="piece piece-${f.art}" src="img/furniture/${f.art}\\.webp" width="\\d+" height="\\d+"`), f.art);
   }
+});
+
+test("every piece has a painted picture in its own shape, and none is left over", () => {
+  const dir = path.join(__dirname, "..", "img", "furniture");
+  const sold = new Set(cap.furniture.filter((f) => f.spot !== "wall").map((f) => f.art));
+  assert.deepEqual([...sold].sort(), art.names.slice().sort());
+  assert.deepEqual(fs.readdirSync(dir).sort(), art.names.map((name) => `${name}.webp`).sort());
+  for (const name of art.names) {
+    // The canvas size stands in the VP8X header of a see-through webp.
+    const file = fs.readFileSync(path.join(dir, `${name}.webp`));
+    assert.equal(file.toString("latin1", 12, 16), "VP8X", name);
+    const [w, h] = [file.readUIntLE(24, 3) + 1, file.readUIntLE(27, 3) + 1];
+    assert.equal(Math.max(w, h), 400, name);
+    assert.ok(Math.abs(w / h - art.SIZE[name][0] / art.SIZE[name][1]) < 0.03, `${name} ${w}x${h}`);
+    assert.ok(file.length < 40000, `${name} ${file.length}`);
+  }
+});
+
+test("the buttons that lead to the places keep their small line drawings", () => {
+  const app = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
+  const used = [...app.match(/const art = \{ yard: [^}]*\}/)[0].matchAll(/: "(\w+)"/g)].map((m) => m[1]);
+  assert.deepEqual(used.slice().sort(), art.icons.slice().sort());
+  for (const name of used) assert.match(art.icon(name), /<svg[^>]*viewBox/, name);
 });
 
 test("院子 60 and every other place 80 open like 院子, and each new spot has a place in the stylesheet (TY: 房間要更多間, 再多幾個房間, 院子以外都 80 枚)", () => {

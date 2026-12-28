@@ -41,13 +41,13 @@ node --test tests/*.test.js
 | 學台語 | `js/taigi.js` |
 | 學數學 | `js/math*.js`、`js/logic*.js` |
 | 小小探險家 | `js/explore*.js` |
-| 寵物、商店、收藏 | `js/pets.js`、`js/friends.js`（寵物圖鑑，名單和加新夥伴的步驟在 [docs/pet-guide.md](docs/pet-guide.md)）、`js/eggs.js`、`js/gifts.js`、`js/wear.js`、`js/wear-art.js`、`js/places.js` |
+| 寵物、商店、收藏 | `js/pets.js`、`js/friends.js`（寵物圖鑑，名單和加新夥伴的步驟在 [docs/pet-guide.md](docs/pet-guide.md)）、`js/eggs.js`、`js/gifts.js`、`js/wear.js`、`js/wear-art.js`、`js/places.js`、`js/furniture-art.js`（買的佈置，圖在 `img/furniture/`） |
 | 扭蛋、玩具 | `js/capsule.js`、`js/toys.js`、`js/capsule-machine.js`、`js/toy-play.js` |
 | 眼睛休息、每天玩多久 | `js/play-time.js`、`js/play-time-art.js` |
 | 每日集章、換一個玩 | `js/day-stamps.js` |
 | 聲音和麥克風 | `js/speech.js`、`js/chimes.js` |
 
-圖由 `scripts/*_art*.py` 畫，放在 `img/`。
+圖由 `scripts/*_art*.py` 畫，放在 `img/`。佈置由 `scripts/furniture_art/` 畫，怎麼重畫一樣寫在 `kit.py` 最上面。
 也可以叫 Gemini 畫：`scripts/gemini-art/` 放清單，在 GitHub 的 Actions 手動執行，先測金鑰（不花錢），選 draw 才畫，每張要付費；畫好的在 `gemini-drawings` 分支，先看過才放進 `img/`。
 
 想題目、找漏洞可以問免費的 Gemini：在 Actions 手動執行 Ask Gemini in words，回答在 `gemini-answers` 分支。問題和回答都是公開的，不放小朋友的聲音、紀錄和名字。

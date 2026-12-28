@@ -1059,7 +1059,7 @@ body {
     radial-gradient(circle, #fff4c7 1.4px, transparent 1.8px) 13px 13px / 26px 26px, #e6ebf8;
 }
 /* Every piece stands in its own spot; sizes follow the room width. */
-.room-stage .piece { position: absolute; height: auto; z-index: 1; }
+.room-stage .piece { position: absolute; height: auto; z-index: 1; pointer-events: none; }
 .room-stage .spot-window { top: 6%; right: 3.5%; width: 31%; max-width: 116px; }
 .room-stage .spot-hang { top: 17%; left: 12%; width: 15%; max-width: 60px; }
 .room-stage .spot-hang.piece-bunting { top: 15%; left: 4%; width: 44%; max-width: 168px; }
@@ -1229,7 +1229,7 @@ body {
 }
 .decor-card.on { border: 2.5px solid var(--teal); }
 .decor-art { flex: 1; display: grid; place-items: center; width: 100%; }
-.decor-art .thumb { width: 74px; height: 64px; }
+.decor-art .thumb { width: 74px; height: 64px; object-fit: contain; pointer-events: none; }
 .decor-art .thumb.piece-rainbow, .decor-art .thumb.piece-cloudrug, .decor-art .thumb.piece-grassrug,
 .decor-art .thumb.piece-fence-wood, .decor-art .thumb.piece-fence-flower, .decor-art .thumb.piece-skybow,
 .decor-art .thumb.piece-flowerbed, .decor-art .thumb.piece-pond, .decor-art .thumb.piece-sandbox { width: 92px; }
@@ -1598,7 +1598,7 @@ body {
 .buy-overlay { place-items: center; }
 .buy-sheet { align-items: center; gap: 8px; padding: 20px 18px 18px; max-height: calc(100dvh - 32px); overflow: auto; }
 .buy-pic { display: grid; place-items: center; width: 150px; height: 120px; }
-.buy-pic .buy-art { width: 140px; height: 110px; }
+.buy-pic .buy-art { width: 140px; height: 110px; object-fit: contain; }
 .buy-pic .swatch { display: block; width: 120px; height: 100px; border-radius: 18px; border: 1.5px solid var(--line); }
 .buy-pic .buy-room { width: 150px; min-height: 0; height: 110px; padding: 0; border-radius: 18px; pointer-events: none; }
 .buy-name { font-size: 1.5rem; }
@@ -2111,11 +2111,10 @@ body {
 .tag-map i { width: 7px; height: 7px; border-radius: 2px; background: var(--teal); opacity: 0.75; }
 /* ---------- The pets' places ----------
    The painted background (img/places, js/places.js) lies under everything; the things from the shop stand on
-   it with a thinner, lighter line, so the pet stands out. */
+   it, painted the same soft way (img/furniture). */
 .room-stage .place-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; z-index: 0; }
 /* The 房間 is see-through above its wall panel: a pale veil over the wallpaper behind it. */
 .room-home .place-bg { background: rgba(255, 250, 246, 0.5); }
-.room-stage .piece [stroke="#7b5a45"] { stroke: #a88a72; stroke-width: 1.8px; }
 .room-stage .room-window { position: absolute; top: 7%; right: 5%; width: 27%; height: auto; z-index: 0; }
 .room-stage .room-basket { position: absolute; left: 3%; bottom: 8%; width: 17%; height: auto; z-index: 1; }
 .room-stage .room-plant { position: absolute; right: 3%; bottom: 7%; width: 12%; height: auto; z-index: 1; }
@@ -2194,6 +2193,12 @@ body {
 .place-screen .room-stage .piece { max-width: none; }
 .place-screen .room-stage .piece[class*="-left"] { transform: scale(1.2); transform-origin: 0 100%; bottom: 41%; }
 .place-screen .room-stage .piece[class*="-right"] { transform: scale(1.2); transform-origin: 100% 100%; bottom: 40%; }
+/* With several friends the big things stand a little farther back, so the back row does not hide them. */
+.place-screen.many .room-stage .piece[class*="-left"] { bottom: 47%; }
+.place-screen.many .room-stage .piece[class*="-right"] { bottom: 46%; }
+/* On the floor of the 房間 and on the sand of 海邊, which begin lower. */
+.place-screen.many .room-home .piece[class*="-left"], .place-screen.many .room-home .piece[class*="-right"] { bottom: 42%; }
+.place-screen.many .room-beach .piece[class*="-left"], .place-screen.many .room-beach .piece[class*="-right"] { bottom: 40%; }
 .place-screen .room-stage .piece[class*="-toy"]:not(.spot-left) { bottom: 7%; left: 70%; transform: scale(1.5); transform-origin: 0 100%; }
 /* With more than one pet the small toy lies in front, where nobody stands. */
 .place-screen.many .room-stage .piece[class*="-toy"]:not(.spot-left) { left: 43%; bottom: 0.5%; transform: scale(1.1); z-index: 70; }
@@ -2201,6 +2206,7 @@ body {
 .place-screen .room-stage .piece[class*="-sky"], .place-screen .room-stage .piece.spot-sky { top: 27%; right: auto; left: 47%; transform: translateX(-50%); }
 .place-screen .room-beach .piece[class*="-left"], .place-screen .room-beach .piece[class*="-right"] { bottom: 35%; }
 .place-screen .room-stage .piece.spot-beach-right.piece-boat { bottom: 42%; }
+.place-screen.many .room-stage .piece.spot-beach-right.piece-boat { bottom: 45%; }
 .place-screen .room-stage .spot-fence { bottom: 49%; }
 .place-screen .room-stage .piece.spot-lawn, .place-screen .room-stage .piece.spot-rug { bottom: 9%; width: 82%; }
 .place-screen .room-stage .room-window { top: 27%; right: 5%; width: 29%; }
