@@ -16,15 +16,14 @@ const root = path.join(__dirname, "..");
 const ROOMS = cap.ROOMS.map((room) => room.id).filter((id) => id !== "home");
 const dice = (seed) => { let x = seed; return () => { x = (x * 16807) % 2147483647; return x / 2147483647; }; };
 
-test("forty things: twenty clothes and two toys for each place, with one to three stars", () => {
-  assert.equal(cap.items.length, 40);
+test("42 things: twenty clothes and two toys for each place, with one to three stars", () => {
+  assert.equal(cap.items.length, 42);
   assert.equal(cap.items.filter((item) => item.kind === "wear").length, 20);
-  // A new place may come first and its toys later, but a place never has just one.
   toys.items.forEach((item) => assert.ok(cap.roomById(item.room), item.name));
-  cap.ROOMS.forEach((room) => assert.ok([0, 2].includes(toys.items.filter((item) => item.room === room.id).length), room.id));
-  assert.equal(new Set(cap.items.map((item) => item.id)).size, 40);
-  assert.equal(new Set(cap.items.map((item) => item.name)).size, 40);
-  assert.deepEqual([1, 2, 3].map((stars) => cap.items.filter((item) => item.stars === stars).length), [22, 14, 4]);
+  cap.ROOMS.forEach((room) => assert.equal(toys.items.filter((item) => item.room === room.id).length, 2, room.id));
+  assert.equal(new Set(cap.items.map((item) => item.id)).size, 42);
+  assert.equal(new Set(cap.items.map((item) => item.name)).size, 42);
+  assert.deepEqual([1, 2, 3].map((stars) => cap.items.filter((item) => item.stars === stars).length), [23, 15, 4]);
   // Nothing the shop sells comes out of the machine (TY asked, 2026-12-28).
   const sold = new Set(cap.furniture.map((item) => item.name));
   toys.items.forEach((item) => assert.ok(!sold.has(item.name), item.name));
@@ -34,8 +33,8 @@ test("every turn costs 20 coins and gives something new, until nothing is left",
   let r = { coins: 1000, coinsSpent: 0, rooms: ROOMS, capsules: ["st-bao"], ownedOutfits: ["scarf"] };
   const got = [];
   const rng = dice(5);
-  for (let i = 0; i < 40; i += 1) {
-    assert.equal(cap.pool(r).length, 40 - i);
+  for (let i = 0; i < 42; i += 1) {
+    assert.equal(cap.pool(r).length, 42 - i);
     const before = r;
     const result = cap.turn(r, rng);
     assert.equal(result.did, "got");
@@ -44,9 +43,9 @@ test("every turn costs 20 coins and gives something new, until nothing is left",
     assert.ok(!before.capsules.includes(result.item.id));
     got.push(result.item.id);
   }
-  assert.equal(new Set(got).size, 40);
-  assert.equal(r.coins, 200);
-  assert.equal(r.coinsSpent, 800);
+  assert.equal(new Set(got).size, 42);
+  assert.equal(r.coins, 160);
+  assert.equal(r.coinsSpent, 840);
   assert.ok(r.capsules.includes("st-bao"));
   const empty = cap.turn(r, rng);
   assert.equal(empty.did, "empty");
@@ -64,7 +63,7 @@ test("too few coins: nothing is taken and nothing given", () => {
 test("a toy only comes once its place is open", () => {
   const names = (r) => cap.pool(r).filter((item) => item.kind === "toy").map((item) => item.room);
   assert.deepEqual(names({}), ["home", "home"]);
-  assert.equal(cap.waiting({}).length, 18);
+  assert.equal(cap.waiting({}).length, 20);
   assert.deepEqual(names({ rooms: ["beach"] }).sort(), ["beach", "beach", "home", "home"]);
   assert.equal(cap.waiting({ rooms: ROOMS }).length, 0);
 });
@@ -108,7 +107,7 @@ test("every toy has its drawing, a play of its own and its recordings", () => {
 });
 
 test("the glass shows as many capsules as things are left, all inside it", () => {
-  [1, 5, 11, 20, 40].forEach((n) => {
+  [1, 5, 11, 20, 42].forEach((n) => {
     const { r, list } = machine.balls(n);
     assert.equal(list.length, n);
     list.forEach((b) => {
