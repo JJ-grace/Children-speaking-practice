@@ -33,6 +33,7 @@ node --test tests/*.test.js
 
 | 單元 | 檔案 |
 | --- | --- |
+| 小朋友的圖示、第一次設定的圖 | `js/faces.js`、`js/setup-art.js` |
 | 說話練習 | `js/daily.js`、`js/data.js`、`js/judge.js`，題目 `scripts/make_batch*.js`，找出來 `js/find.js` |
 | 故事 | `content/*-stories.json`、`js/story-talk.js` |
 | 小遊戲 | `js/word-games.js`、`js/moles.js` |

@@ -95,12 +95,12 @@ const parts = {
     check(p.q('[data-act="sync-create"]') && p.q("[data-family-input]") && !p.q("[data-family-code]"), "家庭碼 is open; no code is made by itself");
     const rows = p.all(".fold").map((el) => el.dataset.fold);
     check(rows.join() === "every,rest,limit,levels,focus,consent,about,clear" && !p.q(".fold.open"), `the others are one row each (${rows})`);
-    check(p.all(".kid-row").length === 3 && p.all(".kid-row").every((el, i) => el.querySelector("b").textContent === kids[i][1] && el.querySelector('[data-act="name-kid"]').textContent === "改名字"), "each child has a line with 改名字 beside the name");
+    check(p.all(".kid-row").length === 3 && p.all(".kid-row").every((el, i) => el.querySelector("b").textContent === kids[i][1] && el.querySelector('[data-act="name-kid"]').textContent === "改綽號"), "each child has a line with 改綽號 beside the name");
     check(p.all(".kid-row small").length === 1 && p.q('[data-kid="k1"] small'), "the child who plays now is marked");
-    check(!p.q('[data-act="ask-delete"]') && !p.q("[data-rename]"), "nothing to delete or type before 改名字");
+    check(!p.q('[data-act="ask-delete"]') && !p.q("[data-rename]"), "nothing to delete or type before 改綽號");
     p.shot("settings");
     p.click('[data-act="name-kid"][data-id="k2"]');
-    check(p.all("[data-rename]").length === 1 && p.q("[data-rename]").value === "樂樂🍉" && p.doc.activeElement === p.q("[data-rename]") && p.all(".kid-row").length === 2, "改名字: the name can be typed there");
+    check(p.all("[data-rename]").length === 1 && p.q("[data-rename]").value === "樂樂🍉" && p.doc.activeElement === p.q("[data-rename]") && p.all(".kid-row").length === 2, "改綽號: the name can be typed there");
     p.shot("settings-name");
     p.click('[data-act="name-cancel"]');
     check(p.all(".kid-row").length === 3, "不改了");
@@ -108,6 +108,8 @@ const parts = {
     p.q("[data-rename]").value = "小樂";
     p.click('[data-act="rename-profile"]');
     check(p.all(".kid-row b")[1].textContent === "小樂" && !p.q("[data-rename]"), "a new name for the child");
+    const look = p.all(".kids-card .face").map((el) => el.style.background);
+    check(look.length === 3 && new Set(look).size === 3, `the three children look different (${look})`);
     p.click('[data-act="name-kid"][data-id="k3"]');
     p.click('[data-act="ask-delete"]');
     check(p.screen() === "confirm-delete" && p.q("#app").textContent.includes("小花小草妹妹"), "刪除 asks first");

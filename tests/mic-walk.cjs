@@ -9,7 +9,7 @@ const fs = require("fs");
 const path = require("path");
 const { execFile } = require("child_process");
 const { JSDOM } = require(process.env.JSDOM_PATH || "/tmp/jsd/node_modules/jsdom");
-const repo = process.argv[2] || path.join(__dirname, "..");
+const repo = (require.main === module && process.argv[2]) || path.join(__dirname, "..");
 const html = fs.readFileSync(path.join(repo, "index.html"), "utf8");
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => fs.readFileSync(path.join(repo, m[1]), "utf8"));
 const manifest = JSON.parse(fs.readFileSync(path.join(repo, "audio/manifest.json"), "utf8"));
@@ -53,7 +53,7 @@ function boot(meta, more) {
     createGain() { return node(); }
     createBiquadFilter() { return node(); }
     createDynamicsCompressor() { return node(); }
-    decodeAudioData(file) { return wave(file).then((all) => ({ duration: all.length / RATE, sampleRate: RATE, getChannelData: () => all })); }
+    decodeAudioData(file) { return wave(file).then((all) => ({ duration: all.length / RATE, sampleRate: RATE, file, getChannelData: () => all })); }
     createBufferSource() {
       let timer = null;
       const src = Object.assign(node(), {
@@ -63,6 +63,7 @@ function boot(meta, more) {
           while (last > 0 && Math.abs(all[last]) < 0.004) last -= 1;
           if (last > 0) p.lastSound = performance.now() + (last / RATE - from) * 1000;
           p.playing = true;
+          p.played = (p.played || []).concat(src.buffer.file || "");
           timer = setTimeout(() => { p.playing = false; if (src.onended) src.onended(); }, length * 1000);
         },
         stop() { clearTimeout(timer); p.playing = false; p.lastSound = performance.now(); if (src.onended) setTimeout(src.onended, 0); },
@@ -98,7 +99,7 @@ function boot(meta, more) {
     "bobo.profiles.v1": { activeId: kid, profiles: [{ id: kid, name: "小明", avatar: "🍊", color: "#F4A261" }] },
     [`bobo.meta.v1.${kid}`]: Object.assign({ helloSeen: true, petChosen: true, petId: "bobo", zhuyinHouse: { last: "house" } }, meta),
   }, more);
-  Object.keys(seed).forEach((key) => w.localStorage.setItem(key, JSON.stringify(seed[key])));
+  Object.keys(seed).filter((key) => seed[key] !== undefined).forEach((key) => w.localStorage.setItem(key, JSON.stringify(seed[key])));
   scripts.forEach((code) => w.eval(code));
   w.BOBO.zyHouse.turn = () => false;
   p.q = (sel) => w.document.querySelector(sel);
@@ -194,7 +195,9 @@ async function unit(name) {
   check(true, `${name}: a quiet child is not stuck`);
 }
 
-(async () => {
+module.exports = { boot, plan, UNITS, check, sleep, kid };
+
+if (require.main === module) (async () => {
   const only = process.env.ONLY;
   await Promise.all(Object.keys(UNITS).filter((name) => !only || only === name).map((name) => unit(name).catch((err) => check(false, `${name}: ${err.message}`))));
   process.exit(process.exitCode || 0);

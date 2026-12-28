@@ -290,15 +290,21 @@
       return profile;
     }
 
-    function setAvatar(id, avatar) {
+    // The first friend of a child, also of one who is not playing now ("" before one is picked).
+    function petOf(id) {
+      const meta = read(slot("meta", id), null);
+      return meta && typeof meta.petId === "string" ? meta.petId : "";
+    }
+
+    // The friend this child picked; the child then starts at home. avatar: an emoji of the friend. The app
+    // shows its face instead (js/faces.js); the emoji is for a phone of the family with an older version.
+    function givePet(id, petId, avatar) {
       const current = book();
       const profile = current.profiles.find((item) => item.id === id);
-      if (!profile || !avatar) return null;
+      if (!profile) return;
       profile.avatar = avatar;
-      const index = AVATARS.indexOf(avatar);
-      if (index >= 0) profile.color = COLORS[index];
       saveBook(current);
-      return profile;
+      write(slot("meta", id), Object.assign({}, read(slot("meta", id), null), { petId, petChosen: true, helloSeen: true }));
     }
 
     function deleteProfile(id) {
@@ -519,7 +525,8 @@
       listProfiles,
       addProfile,
       renameProfile,
-      setAvatar,
+      petOf,
+      givePet,
       deleteProfile,
       setActive,
       activeProfile,

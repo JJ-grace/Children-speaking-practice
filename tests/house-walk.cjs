@@ -141,7 +141,8 @@ async function allRight() {
   const meta = p.meta();
   check(meta.zhuyinHouse.last === "house" && !meta.zhuyinHouse.round && meta.zhuyinHouse.seen.length === 10, "the house is put away; its rooms are remembered");
   const score = meta.zhuyinRounds[meta.zhuyinRounds.length - 1];
-  check(score.total === 12 && score.right === 10, `the round's score for 自動 counts the ten words (${JSON.stringify(score)})`);
+  // This phone cannot listen, so the two speaking questions passed over are not counted.
+  check(score.total === 10 && score.right === 10, `the round's score for 自動 counts the ten words (${JSON.stringify(score)})`);
   check(Object.keys(meta.played.house).length === 10, "the ten words are noted as just asked");
   const box = JSON.parse(p.w.localStorage.getItem("bobo.analytics.v1") || "{}");
   check(Object.values(box.days || {})[0].counts.zhuyin === 10, "the parents' numbers count them as 認識注音");
