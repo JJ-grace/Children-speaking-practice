@@ -114,6 +114,7 @@
   const storyTalk = window.BOBO.storyTalk;
   const zhuyinApi = window.BOBO.zhuyin;
   const houseApi = window.BOBO.zyHouse;
+  const traceApi = window.BOBO.trace;
   const houseArt = window.BOBO.houseArt;
   const houseKinds = window.BOBO.houseKinds;
   const fireworksApi = window.BOBO.fireworks;
@@ -858,6 +859,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       app.innerHTML = `${bare ? "" : topbar()}${banner()}${view()}${S.gate ? renderGate() : ""}`;
       slideBack(app, slid);
       hsMount();
+      trMount();
       capMount();
       toyMount();
       unnamed();
@@ -2228,7 +2230,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   }
 
   // Questions answered by a tap (no microphone).
-  const ZY_TAP = ["find", "spell", "sym2pic", "pic2sym"];
+  const ZY_TAP = ["find", "spell", "sym2pic", "pic2sym", "trace"];
   const zyTap = (step) => !!step && ZY_TAP.includes(step.type);
 
   function currentZy() {
@@ -2448,7 +2450,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // Also a tap on a spelling in 聽詞語，選注音 (sym is then the spelling).
   function zyPick(sym) {
     const cur = currentZy();
-    if (!cur || !zyTap(cur.step) || zy0Done(cur.zy)) return;
+    if (!cur || !zyTap(cur.step) || cur.step.type === "trace" || zy0Done(cur.zy)) return;
     const { zy, group, step } = cur;
     clearTimeout(zyTimer);
     speech.cancel();
@@ -2487,6 +2489,74 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     render();
     chime("right");
     Promise.resolve(speech.speakSeq(res.lines)).then(() => {
+      if (!zyAlive(zy, ticket)) return;
+      zyTimer = setTimeout(() => {
+        if (!zyAlive(zy, ticket)) return;
+        zy.at += 1;
+        runZyStep();
+      }, ZY_ADVANCE_DELAY);
+    });
+  }
+
+  // ---------- 描注音 ----------
+  // The board of js/trace.js in a 認識注音 round. The page may be drawn again while the child traces, so
+  // the board itself is kept (zyTrace.box) and put back into the new page.
+  const TRACE_HELP_AT = 3; // so many times back to the start before the pet says to watch the hand
+  let zyTrace = null;
+
+  function trMount() {
+    const cur = currentZy();
+    const spot = document.querySelector('[data-screen="zhuyin-play"] .tr-spot');
+    const step = spot && cur && cur.step;
+    if (zyTrace && zyTrace.step !== step) {
+      zyTrace.game.stop();
+      zyTrace = null;
+    }
+    if (!step) return;
+    if (zyTrace) {
+      spot.replaceWith(zyTrace.box);
+      zyTrace.game.release();
+      return;
+    }
+    const { zy } = cur;
+    zyTrace = { step, box: spot, game: null };
+    zyTrace.game = traceApi.play(spot, step.sym, {
+      dot: () => chime("dot"),
+      stroke: () => chime("stroke"),
+      back: () => {
+        chime("back");
+        zy.wrongs += 1;
+        if (zy.wrongs === TRACE_HELP_AT) speech.speak(zhuyinApi.LINES.traceHelp);
+      },
+      end: () => trDone(zy, step),
+    });
+  }
+
+  // Not a right or wrong answer: it does not count for 答題正確率 or the level.
+  function trDone(zy, step) {
+    if (S.route !== "zhuyin-play" || S.zy !== zy || zy.steps[zy.at] !== step || zy0Done(zy)) return;
+    clearTimeout(zyTimer);
+    speech.cancel();
+    speech.unlock();
+    zy.phase = "feedback";
+    zy.level = "got-it";
+    zy.say = zhuyinApi.LINES.traced;
+    zy.log.push({ type: "trace", own: true, sym: step.sym });
+    zy.ticket += 1;
+    const ticket = zy.ticket;
+    eventsApi.record({
+      itemId: `${zy.group.id}-trace-${step.sym}`,
+      category: "zhuyin",
+      focus: step.sym,
+      attempt: zy.wrongs + 1,
+      level: "got-it",
+      date: S.plan ? S.plan.date : "",
+      round: S.plan && S.plan.round ? S.plan.round : 0,
+    });
+    giveCoins(1);
+    render();
+    chime("right");
+    Promise.resolve(speech.speakSeq([zhuyinApi.LINES.traced, zhuyinApi.keyLine(step.sym)])).then(() => {
       if (!zyAlive(zy, ticket)) return;
       zyTimer = setTimeout(() => {
         if (!zyAlive(zy, ticket)) return;
@@ -2539,7 +2609,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (zyTap(step)) {
       speech.cancel();
       speech.unlock();
-      speech.speakSeq(zhuyinApi.againLines(step));
+      // Traced already: the symbol with its picture word, not the question.
+      speech.speakSeq(step.type === "trace" && zy0Done(zy) ? [zhuyinApi.keyLine(step.sym)] : zhuyinApi.againLines(step));
       return;
     }
     // Once the pet has said the symbol for the child, 再聽一次 plays it again.
@@ -2670,6 +2741,10 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
           }).join("")}
         </div>
       `;
+    } else if (step.type === "trace") {
+      body = gotIt
+        ? `<div class="tr-done">${traceApi.finished(step.sym)}${zyPicture(step.sym, false)}</div>`
+        : `<div class="tr-spot"></div>`;
     } else if (step.type === "spell") {
       // The picture tells what the word is; the word itself stays unwritten.
       const right = zy.phase === "feedback" || zy.hint;

@@ -232,6 +232,7 @@ async function zhuyin() {
   for (let i = 0; i < steps.length; i += 1) {
     const step = steps[i];
     await p.until(() => now() === i);
+    if (step.type === "trace") { p.click('[data-act="zy-next"]'); continue; } // 描注音 is not counted
     if (step.type === "say") {
       const right = speaks % 2 === 0;
       speaks += 1;

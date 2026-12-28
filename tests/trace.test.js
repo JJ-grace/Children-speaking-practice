@@ -1,0 +1,112 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("fs");
+const path = require("path");
+const trace = require("../js/trace.js");
+const zhuyin = require("../js/zhuyin.js");
+const syms = zhuyin.SYMBOLS.map((row) => row.sym);
+const units = [0.75, 0.95, 1.2]; // iPhone SE, a large iPhone, a tablet
+
+// 教育部《國語注音符號手冊》, 聲符說明表 and 韻符說明表 (read 2026-12-29).
+const COUNT = { 1: "ㄅㄋㄑㄟㄣㄥㄧ", 2: "ㄆㄇㄈㄉㄌㄍㄎㄏㄐㄒㄗㄘㄙㄛㄜㄡㄢㄦㄨㄩ", 3: "ㄊㄔㄕㄚㄝㄞㄠㄤ", 4: "ㄓㄖ" };
+
+test("all 37 symbols, each with the strokes of the Ministry's handbook", () => {
+  assert.deepEqual(Object.keys(trace.SHAPES).sort(), syms.slice().sort());
+  assert.equal(Object.values(COUNT).join("").length, 37);
+  Object.keys(COUNT).forEach((n) => Array.from(COUNT[n]).forEach((sym) => assert.equal(trace.strokesOf(sym).length, Number(n), sym)));
+});
+
+test("every stroke stays on the board, away from the screen's edge, and starts at the top or the left", () => {
+  syms.forEach((sym) => trace.strokesOf(sym).forEach(({ pts, long }, i) => {
+    assert.ok(long > 70, `${sym} ${i + 1}`);
+    pts.forEach(([x, y]) => assert.ok(x >= 48 && x <= 312 && y >= 36 && y <= 322, `${sym} ${i + 1}: ${x}, ${y}`));
+    for (let k = 1; k < pts.length; k += 1) assert.ok(Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]) < 1.01);
+    const [a, b] = [pts[0], pts[long]];
+    assert.ok(b[1] > a[1] + 20 || b[0] > a[0] + 60, `${sym} ${i + 1} goes down or to the right`);
+  }));
+});
+
+const walk = (run, pts, unit, step = 7, shift = [0, 0]) => {
+  let got = "on";
+  for (let i = 0; i < pts.length + step && got === "on"; i += step) {
+    const p = pts[Math.min(i, pts.length - 1)];
+    got = run.move([p[0] + shift[0], p[1] + shift[1]], unit);
+  }
+  return got;
+};
+
+test("a finger along the dots finishes every stroke, also 25 pixels beside them on any side and also when it is quick", () => {
+  const ways = [[7, 0, 0], [30, 0, 0]].concat([0, 1, 2, 3, 4, 5, 6, 7].map((turn) => [7, Math.cos(turn * Math.PI / 4) * 25, Math.sin(turn * Math.PI / 4) * 25]));
+  units.forEach((unit) => syms.forEach((sym) => ways.forEach(([step, dx, dy]) => {
+    const run = trace.rules(sym);
+    run.strokes.forEach(({ pts }, i) => {
+      const shift = [dx / unit, dy / unit];
+      assert.ok(run.begin([pts[0][0] + shift[0], pts[0][1] + shift[1]], unit), `${sym} ${i + 1}`);
+      assert.equal(walk(run, pts, unit, step, shift), "stroke", `${sym} ${i + 1}, step ${step}, beside ${dx}, ${dy}, unit ${unit}`);
+      assert.equal(run.next(), i + 1 < run.strokes.length);
+    });
+  })));
+});
+
+test("a stroke cannot be cut short: straight from its start to its end leaves the path, unless it is nearly straight", () => {
+  ["ㄅ1", "ㄇ2", "ㄈ2", "ㄋ1", "ㄑ1", "ㄛ2", "ㄥ1", "ㄩ1"].forEach((key) => units.forEach((unit) => {
+    const run = trace.rules(key[0]);
+    for (let i = 1; i < Number(key[1]); i += 1) run.next();
+    const { pts, long } = run.strokes[run.now];
+    assert.ok(run.begin(pts[0], unit));
+    assert.equal(run.move(pts[long], unit), "off", `${key} at ${unit}`);
+  }));
+});
+
+test("the wrong end does not start a stroke, and going the wrong way leaves the path", () => {
+  units.forEach((unit) => syms.forEach((sym) => {
+    const run = trace.rules(sym);
+    run.strokes.forEach(({ pts, long }, i) => {
+      if (Math.hypot(pts[long][0] - pts[0][0], pts[long][1] - pts[0][1]) * unit > trace.FEEL.start) assert.equal(run.begin(pts[long], unit), false, `${sym} ${i + 1} from its end`);
+      // Away from the stroke: against its first direction.
+      const go = [pts[0][0] - pts[20][0], pts[0][1] - pts[20][1]].map((d) => d / 20);
+      assert.ok(run.begin(pts[0], unit));
+      const away = Array.from({ length: 120 }, (_, k) => [pts[0][0] + go[0] * k, pts[0][1] + go[1] * k]);
+      assert.equal(walk(run, away, unit, 5), "off", `${sym} ${i + 1} the wrong way`);
+      run.next();
+    });
+  }));
+});
+
+test("turning round on the way leaves the path; lifting the finger keeps the place", () => {
+  const run = trace.rules("ㄧ");
+  const { pts } = run.strokes[0];
+  assert.ok(run.begin(pts[0], 1));
+  assert.equal(walk(run, pts.slice(0, 150), 1), "on");
+  const at = run.done;
+  assert.ok(at > 130);
+  assert.ok(run.begin(pts[at], 1), "goes on from where it was lifted");
+  assert.equal(run.done, at);
+  assert.equal(walk(run, pts.slice(0, at).reverse(), 1), "off");
+  run.done = 100;
+  assert.ok(run.begin(pts[0], 1), "or from the start again");
+  assert.equal(run.done, 0);
+});
+
+test("the dots go along the stroke, and the page keeps the finger for itself", () => {
+  syms.forEach((sym) => trace.strokesOf(sym).forEach((_, i) => {
+    const list = trace.marks(sym, i);
+    assert.ok(list.length >= 2, `${sym} ${i + 1}`);
+    assert.ok(list.some((mark) => mark.html.includes("rotate(")), `${sym} ${i + 1}: an arrow`);
+  }));
+  const css = fs.readFileSync(path.join(__dirname, "../css/app.css"), "utf8");
+  assert.match(css, /\.tr-spot \{[^}]*touch-action: none/);
+  const src = fs.readFileSync(path.join(__dirname, "../js/trace.js"), "utf8");
+  assert.match(src, /\["touchmove", hold\]/);
+  assert.match(src, /passive: false/);
+});
+
+test("tracing says the whole question first and does not count as right or wrong", () => {
+  const step = { type: "trace", sym: "ㄇ" };
+  assert.deepEqual(zhuyin.stepPrompt(step), ["這是ㄇ。", "用手指描描看。"]);
+  assert.deepEqual(zhuyin.againLines(step), ["這是ㄇ。", "用手指描描看。"]);
+  assert.deepEqual(zhuyin.roundScore([{ type: "trace", own: false }], 1), { level: 1, right: 0, total: 0 });
+  const app = fs.readFileSync(path.join(__dirname, "../js/app.js"), "utf8");
+  const done = app.slice(app.indexOf("function trDone("), app.indexOf("function zy0Done("));
+  assert.doesNotMatch(done, /countAnswer|countSpoken/);
+});
