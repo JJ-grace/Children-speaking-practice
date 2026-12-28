@@ -230,6 +230,25 @@ READ_AS = {
     "啦啦啦": "拉拉拉",
     "喀啦喀啦": "喀拉喀拉",
 
+    # --- ride
+    # every place with a character that has more than one reading (90 of them) compared with stand-ins in the same line
+    "的泥巴地，": "的泥巴第，",  # voice said ㄉㄜ˙; ㄉㄧˋ
+    "身體往後倒": "身體往後島",  # voice said ㄉㄠˋ; ㄉㄠˇ
+    "身體往前倒": "身體往前島",
+    "上又彈回": "上又談回",  # voice said ㄉㄢˋ in these; ㄊㄢˊ
+    "籃球彈起": "籃球談起",
+    "彈不太": "談不太",
+    "又會彈了": "又會談了",
+    "會夾住輪": "會頰住輪",  # voice said ㄐㄧㄚ; ㄐㄧㄚˊ (簡編本)
+    "當作自己的家": "蕩作自己的家",  # ㄉㄤˋ ㄗㄨㄛˋ (簡編本)
+    "蛋當椅": "蛋蕩椅",  # voice said ㄉㄤ; ㄉㄤˋ
+    "靠上面轉的": "靠上面賺的",  # going round: ㄓㄨㄢˋ, the voice did not follow 賺 here
+    "後面的輪子轉": "後面的輪子賺",
+    "讓馬達轉": "讓馬達賺",
+    "靠會轉的": "靠會賺的",
+    "越轉越慢": "越賺越慢",
+    "羽毛會被": "羽毛惠被",  # voice was nearer 塊 and 回 than 惠; ㄏㄨㄟˋ
+
     # --- end
 }
 

@@ -444,8 +444,8 @@
         exploreAuto: [1, 2, 3].includes(saved.exploreAuto) ? saved.exploreAuto : 0,
         exploreRounds: Array.isArray(saved.exploreRounds) ? saved.exploreRounds.filter((row) => row && [1, 2, 3].includes(row.level)
           && Number.isFinite(row.right) && Number.isFinite(row.total)).slice(-10) : [],
-        exploreMet: Array.isArray(saved.exploreMet) ? saved.exploreMet.filter((key) => typeof key === "string").slice(0, 2000) : [],
-        exploreKnown: Array.isArray(saved.exploreKnown) ? saved.exploreKnown.filter((key) => typeof key === "string").slice(0, 2000) : [],
+        exploreMet: Array.isArray(saved.exploreMet) ? saved.exploreMet.filter((key) => typeof key === "string").slice(0, 4000) : [],
+        exploreKnown: Array.isArray(saved.exploreKnown) ? saved.exploreKnown.filter((key) => typeof key === "string").slice(0, 4000) : [],
       });
     }
 
