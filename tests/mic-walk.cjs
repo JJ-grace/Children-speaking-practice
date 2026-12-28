@@ -22,11 +22,13 @@ const SHOTS = process.env.SHOTS;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function check(ok, msg) { console.log(`${ok ? "PASS" : "FAIL"} ${msg}`); if (!ok) process.exitCode = 1; }
 
+const LONG = {}; // for other walks: a recording that lasts this many seconds, by its file
 function wave(file) {
   if (!process.env.REAL) {
+    const long = LONG[file] || 0;
     const taigi = file.includes("audio/taigi/");
-    const out = new Float32Array(Math.round(RATE * (taigi ? 0.65 : 1.4)));
-    out.fill(0.3, Math.round(RATE * 0.2), Math.round(RATE * 0.6));
+    const out = new Float32Array(Math.round(RATE * (long || (taigi ? 0.65 : 1.4))));
+    out.fill(0.3, Math.round(RATE * 0.2), Math.round(RATE * (long ? long - 0.8 : 0.6)));
     return Promise.resolve(out);
   }
   return new Promise((resolve, reject) => execFile("ffmpeg", ["-v", "error", "-i", path.join(repo, file), "-f", "f32le", "-ac", "1", "-ar", String(RATE), "-"], { encoding: "buffer", maxBuffer: 1 << 26 }, (err, out) => (err ? reject(err) : resolve(new Float32Array(out.buffer.slice(out.byteOffset, out.byteOffset + out.length))))));
@@ -35,7 +37,7 @@ function wave(file) {
 function boot(meta, more) {
   const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ""), { url: "https://example.test/", runScripts: "outside-only", pretendToBeVisual: true });
   const w = dom.window;
-  const p = { w, lastSound: 0, recs: [] };
+  const p = { w, lastSound: 0, recs: [], cut: [] };
   Object.defineProperty(w.navigator, "userAgent", { value: "Mozilla/5.0 (iPhone; CPU iPhone OS 26_6 like Mac OS X)" });
   w.fetch = async (url) => {
     if (String(url).includes("manifest.json")) return { ok: true, status: 200, json: async () => manifest };
@@ -66,7 +68,7 @@ function boot(meta, more) {
           p.played = (p.played || []).concat(src.buffer.file || "");
           timer = setTimeout(() => { p.playing = false; if (src.onended) src.onended(); }, length * 1000);
         },
-        stop() { clearTimeout(timer); p.playing = false; p.lastSound = performance.now(); if (src.onended) setTimeout(src.onended, 0); },
+        stop() { clearTimeout(timer); if (p.playing && performance.now() < p.lastSound) p.cut.push(src.buffer.file); p.playing = false; p.lastSound = performance.now(); if (src.onended) setTimeout(src.onended, 0); },
       });
       return src;
     }
@@ -212,7 +214,7 @@ async function unit(name) {
   check(true, `${name}: a quiet child is not stuck`);
 }
 
-module.exports = { boot, plan, UNITS, check, sleep, kid };
+module.exports = { boot, plan, UNITS, LONG, manifest, check, sleep, kid };
 
 if (require.main === module) (async () => {
   const only = process.env.ONLY;

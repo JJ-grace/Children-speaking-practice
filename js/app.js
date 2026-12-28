@@ -1450,6 +1450,12 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       },
     })).then((result) => {
       if (turn === micTurn) mic = "idle";
+      // One listening that failed by itself took the opening by itself away until the app was loaded again. Once a
+      // tap has been heard it is tried again, one time: a browser that always wants a tap says no to it again.
+      if (!auto && result && result.ok && S.autoBlocked && !S.autoAgain) {
+        S.autoAgain = true;
+        S.autoBlocked = false;
+      }
       return result;
     });
   }
@@ -1472,16 +1478,21 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
 
   function renderPromptDock(item) {
     const target = S.session.kind === "articulation" ? item.text : (item.keyword || item.answer || "");
-    const listenTools = S.session.kind === "articulation"
-      ? `<div class="btn-row"><button type="button" class="btn btn-ghost" data-act="replay">${ico("🔊", "再聽一次")}</button><button type="button" class="btn btn-ghost" data-act="slow">${ico("🐢", "慢慢說")}</button></div>`
-      : `<button type="button" class="btn btn-ghost" data-act="replay">${ico("🔊", "再聽一次")}</button>`;
+    const small = (act, icon, label) => `<button type="button" class="btn btn-ghost" data-act="${act}">${ico(icon, label)}</button>`;
+    // Beside 再聽一次, not under it: a third row lay under Safari's bar at the bottom of the screen.
+    const listenTools = (skip, hint) => {
+      const tools = [small("replay", "🔊", "再聽一次")];
+      if (hint) tools.push(small("find-hint", "👀", "看圖"));
+      if (S.session.kind === "articulation") tools.push(small("slow", "🐢", "慢慢說"));
+      if (skip) tools.push(small("next", "➡️", "下一個"));
+      return `<div class="btn-row n${tools.length}">${tools.join("")}</div>`;
+    };
     if (!canHear()) {
       const hint = S.session.kind === "comprehension" && !item.look && !(S.session.attempts > 0);
       return `
         <p class="caption">${ALONE_NOTE}</p>
         <div class="dock">
-          ${listenTools}
-          ${hint ? `<button type="button" class="btn btn-ghost" data-act="find-hint">${ico("👀", "看圖")}</button>` : ""}
+          ${listenTools(false, hint)}
           <button type="button" class="btn btn-primary" data-act="next">${ico("➡️", "下一個")}</button>
         </div>
       `;
@@ -1499,8 +1510,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       <p class="caption caption-slot">${note ? esc(note) : "&nbsp;"}</p>
       <div class="dock">
         ${micSlot("session", { target })}
-        ${listenTools}
-        ${skipAllowed() ? `<button type="button" class="btn btn-tiny" data-act="next">${ico("➡️", "下一個")}</button>` : ""}
+        ${listenTools(skipAllowed())}
       </div>
     `;
   }
@@ -1537,9 +1547,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (S.session.kind === "comprehension") {
       return `<div class="dock"><button type="button" class="btn btn-primary" data-act="next">${ico("➡️", "下一個")}</button></div>`;
     }
-    const retry = `<button type="button" class="btn ${plan.primary === "retry" ? "btn-primary" : "btn-tiny"}" data-act="retry">${ico("🎤", "再試一次")}</button>`;
-    const next = `<button type="button" class="btn ${plan.primary === "next" ? "btn-primary" : "btn-tiny"}" data-act="next">${ico("➡️", "下一個")}</button>`;
-    return `<div class="dock">${plan.primary === "retry" ? retry + next : next + retry}</div>`;
+    const retry = `<button type="button" class="btn ${plan.primary === "retry" ? "btn-primary" : "btn-ghost"}" data-act="retry">${ico("🎤", "再試一次")}</button>`;
+    const next = `<button type="button" class="btn ${plan.primary === "next" ? "btn-primary" : "btn-ghost"}" data-act="next">${ico("➡️", "下一個")}</button>`;
+    return `<div class="dock dock-pair">${plan.primary === "retry" ? retry + next : next + retry}</div>`;
   }
 
   function choiceSeed() {
@@ -6000,11 +6010,15 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (step.then === "wait") {
       const model = spokenPrompt();
       if (sess.judge && sess.judge.level !== "got-it" && model && model !== line) {
+        // Only once the line is over: it can be five seconds long (「現在聽不到麥克風。…」).
         clearTimeout(modelTimer);
-        modelTimer = setTimeout(() => {
-          modelTimer = null;
-          if (still()) speech.speak(model);
-        }, 1100);
+        Promise.resolve(played).then(() => {
+          if (!still()) return;
+          modelTimer = setTimeout(() => {
+            modelTimer = null;
+            if (still()) speech.speak(model);
+          }, SELF_RETRY_DELAY);
+        });
       }
       return;
     }
@@ -6200,24 +6214,24 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     else startTask(index, true);
   }
 
-  // The round is over.
-  function endSay() {
+  // The round is over. first: a line of the last task that is still to be heard; the cheer follows it.
+  function endSay(first) {
     S.session = null;
     S.restAsk = false;
     S.route = "say-done";
     render();
-    speech.speak(withStamp(petsApi.lines.sayDone));
+    speech.speak([].concat(first || [], withStamp(petsApi.lines.sayDone)));
     chime("task");
   }
 
   // A small task is over (it is marked done): the cheer, and then the next one starts by itself. The
   // last one of the round goes to the round's own page instead.
-  function taskOver(sess) {
-    if (S.plan.tasks.every((task) => task.done)) { endSay(); return; }
+  function taskOver(sess, first) {
+    if (S.plan.tasks.every((task) => task.done)) { endSay(first); return; }
     sess.phase = "reward";
     S.restAsk = false;
     render();
-    const cheer = speech.speak(withStamp("你好棒，完成一個小任務了。"));
+    const cheer = speech.speak([].concat(first || [], withStamp("你好棒，完成一個小任務了。")));
     chime("task");
     carryOn(sess, "reward", cheer, REWARD_DELAY, continueAfterReward);
   }
@@ -6643,6 +6657,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     }
     if (act === "hatch-ok") {
       clearTimeout(S.hatchTimer);
+      S.hatchTimer = null;
       S.hatching = null;
       render();
       return;
@@ -6965,7 +6980,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
 
   // A game finished in 說話練習 counts as a small task, with the same rewards and the same
   // 「你好棒」 screen as the others, and the next small task starts by itself.
-  function finishGame() {
+  // first: the game's own last line (「找到了！」, the word).
+  function finishGame(first) {
     const game = S.game;
     S.game = null;
     if (game && S.meta && !gameKnown(game.kind)) {
@@ -6976,6 +6992,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (!task) {
       S.route = "home";
       render();
+      if (first) speech.speak(first);
       return;
     }
     eventsApi.record({
@@ -7002,7 +7019,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       grantFood(`task-${task.id}`);
     }
     sayTaskDone();
-    taskOver(sess);
+    taskOver(sess, first);
   }
 
   // The rules of a game are said until the child has finished it once; later games start with
@@ -7089,29 +7106,28 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       return;
     }
     chime("right");
-    speech.speak(petsApi.lines.found);
     S.game.step += 1;
-    if (S.game.step >= S.game.rounds.length) { finishGame(); return; }
+    if (S.game.step >= S.game.rounds.length) { finishGame(petsApi.lines.found); return; }
     S.game.note = "";
     notePlayed("game", [S.game.rounds[S.game.step].say]);
     render();
-    speech.speak(S.game.rounds[S.game.step].say);
+    speech.speak([petsApi.lines.found, S.game.rounds[S.game.step].say]);
   }
 
-  function jumpStep(said) {
+  function jumpStep(said, first) {
     S.game.step += 1;
-    speech.speak(said ? S.game.word : petsApi.lines.jump);
-    if (S.game.step >= 3) { finishGame(); return; }
+    const lines = [].concat(first || [], said ? S.game.word : petsApi.lines.jump);
+    if (S.game.step >= 3) { finishGame(lines); return; }
+    speech.speak(lines);
     render();
   }
 
   function jumpMiss() {
     S.game.misses = (S.game.misses || 0) + 1;
     if (S.game.misses >= flowApi.RETRY_AFTER) {
-      speech.speak(flowApi.EFFORT);
       S.game.misses = 0;
       S.game.retry = false;
-      jumpStep(false);
+      jumpStep(false, flowApi.EFFORT);
       return;
     }
     S.game.retry = true;
@@ -7259,19 +7275,19 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const card = game.cards[index];
     if (!card || card.up || card.done) return;
     card.up = true;
-    speech.speak(card.text);
     const open = game.cards.filter((item) => item.up && !item.done);
-    if (open.length < 2) { render(); return; }
-    game.lock = true;
-    render();
-    if (open[0].text === open[1].text) {
+    if (open.length === 2 && open[0].text === open[1].text) {
       open.forEach((item) => { item.done = true; item.up = false; });
-      speech.speak(petsApi.lines.match);
-      game.lock = false;
-      if (game.cards.every((item) => item.done)) { finishGame(); return; }
+      const lines = [card.text, petsApi.lines.match];
+      if (game.cards.every((item) => item.done)) { finishGame(lines); return; }
+      speech.speak(lines);
       render();
       return;
     }
+    speech.speak(card.text);
+    if (open.length < 2) { render(); return; }
+    game.lock = true;
+    render();
     setTimeout(() => {
       open.forEach((item) => { item.up = false; });
       game.lock = false;
@@ -8169,12 +8185,24 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     render();
     S.eggPop = "";
     S.eggGain = 0;
-    speech.speak(result.stage ? [eggsApi.careLines[id], eggsApi.stageLines[result.stage]] : eggsApi.careLines[id]);
+    const played = speech.speak(result.stage ? [eggsApi.careLines[id], eggsApi.stageLines[result.stage]] : eggsApi.careLines[id]);
     chime("got");
     if (result.did === "ready") {
-      clearTimeout(S.hatchTimer);
-      S.hatchTimer = setTimeout(() => { if (S.route === "hatch") startHatch(); }, 1800);
+      hatchAfter(played, 1800, 400, () => { if (S.route === "hatch") startHatch(); });
     }
+  }
+
+  // run comes when the line is over and a little later, and at least `least` ms from now: what it says must
+  // not cut the line. Whatever else sets or clears S.hatchTimer meanwhile calls it off.
+  function hatchAfter(played, least, later, run) {
+    clearTimeout(S.hatchTimer);
+    const from = Date.now();
+    const turn = S.hatchTimer = setTimeout(() => {}, 60000);
+    Promise.resolve(played).then(() => {
+      if (S.hatchTimer !== turn) return;
+      clearTimeout(turn);
+      S.hatchTimer = setTimeout(run, Math.max(later, least - (Date.now() - from)));
+    });
   }
 
   function startHatch() {
@@ -8202,8 +8230,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         show.phase = "out";
         render();
         chime(show.baby.stars > 1 ? "rare" : "hatch");
-        speech.speak(eggsApi.hatchLine(show.baby));
-        S.hatchTimer = setTimeout(() => { if (S.hatching === show) speech.speak(livesLine(show.baby, show.where)); }, 2600);
+        hatchAfter(speech.speak(eggsApi.hatchLine(show.baby)), 2600, 0, () => { if (S.hatching === show) speech.speak(livesLine(show.baby, show.where)); });
       }, 1500);
     }, 1700);
   }
