@@ -181,9 +181,17 @@ const openCards = (unit) => {
         };
         againHeard = true;
         await asks("at first");
-        click(`${sel[t]}[data-sym="${buttons().map((el) => el.dataset.sym).find((x) => x !== right)}"]`);
-        await sleep(400);
-        await asks("after a miss");
+        const word = zyApi.WORDS_BY_KEY[right].word;
+        const wrong = buttons().map((el) => el.dataset.sym).filter((x) => x !== right);
+        for (const [n, key] of wrong.entries()) {
+          const from = spoken.length;
+          click(`${sel[t]}[data-sym="${key}"]`);
+          await until(() => spoken.length > from + (n ? 0 : 1));
+          await sleep(400);
+          if (n < 2) check(!spoken.slice(from).includes(word) && spoken.slice(from).pop() === "再看一看。", `看注音選圖片, miss ${n + 1}: 再看一看, without the word (${spoken.slice(from)})`);
+          else check(spoken.slice(from).pop() === word && !!q(".hinted"), `看注音選圖片, miss 3: the word with the right picture lit (${spoken.slice(from)})`);
+          if (!n) await asks("after a miss");
+        }
       }
       click(`${sel[t]}[data-sym="${right}"]`);
       await sleep(30);
