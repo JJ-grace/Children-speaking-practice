@@ -148,6 +148,9 @@ READ_AS = {
     "塔倒了": "塔島了",
     "塔為什麼倒了": "塔為什麼島了",
     "倒掉的積木塔": "島掉的積木塔",
+    # TY heard it on an iPhone (2026-12-29): 「語音 卡 唸成 洽」. In all five lines about the kite the voice said ㄑㄧㄚˇ
+    # (a bright ㄑ hiss, the same as 洽 in the same line); ㄎㄚˇ, as in 卡車. 佧 is only ㄎㄚˇ.
+    "卡在": "佧在",
     # TY heard it (2026-12-25): after 沒有 the voice said 風 as ㄈㄥˋ (260 falling to 173 Hz, the same as 諷 in the
     # same line); ㄈㄥ. With 封 it stays high and level. The other lines with 風 match 封 already (all 90 compared).
     "沒有風": "沒有封",
@@ -255,8 +258,65 @@ READ_AS = {
     "綠綠的花椰菜": "綠綠的花爺菜",  # voice said ㄧㄝ; ㄧㄝˊ (簡編本)
     "遊隼": "遊準",  # voice said ㄙㄨㄣˇ; ㄓㄨㄣˇ (教育部國語辭典)
 
+    # --- 卡 was missing from the characters looked at (2026-12-29)
+    # Then about 4,300 places in the whole app were compared the same way: 115 more characters with two readings, and the
+    # earlier ones in the units that had not been looked at. These were wrong; readings as the screen shows them or 簡編本.
+    "都會": "兜會",  # voice said ㄉㄨ, as in 大都會; ㄉㄡ
+    "長在": "掌在",  # voice said ㄔㄤˊ; ㄓㄤˇ
+    "長了兩": "掌了兩",
+    "蝌蚪長大": "蝌蚪掌大",
+    "牽著手": "牽著 手",  # voice said the word 著手, ㄓㄨㄛˊ; ㄓㄜ˙. The space keeps the two apart, it makes no pause
+    "拉著手": "拉著 手",
+    "看著火": "看著 火",  # voice said the word 著火, ㄓㄠˊ; ㄓㄜ˙
+    "好著急": "好 著急",  # voice said ㄓㄜ˙; ㄓㄠˊ ㄐㄧˊ
+    "雪地還沒": "雪地孩沒",  # voice said ㄏㄨㄢˊ; ㄏㄞˊ
+    "陽台種": "陽台眾",  # voice said ㄓㄨㄥˇ, as in 種子; ㄓㄨㄥˋ
+    "在種什麼": "在眾什麼",
+    "在種小番茄": "在眾小番茄",
+    "種一朵花": "眾一朵花",
+    "小兔教小恐龍": "小兔交小恐龍",  # voice said ㄐㄧㄠˋ, as in 教室; ㄐㄧㄠ
+    "熊貓教小狗": "熊貓交小狗",
+    "怎麼教小狗": "怎麼交小狗",
+    "量體溫": "良體溫",  # voice said ㄌㄧㄤˋ; ㄌㄧㄤˊ
+    "刨冰": "抱冰",  # voice said ㄆㄠˊ; ㄅㄠˋ
+    "桑葚": "桑慎",  # voice said ㄖㄣˋ; ㄕㄣˋ
+    "炸雞": "閘雞",  # voice said ㄓㄚˋ, as in 炸彈; ㄓㄚˊ
+    "繃帶": "崩帶",  # voice said ㄅㄥˋ; ㄅㄥ
+    "簸箕": "擘箕",  # voice said ㄅㄛˇ; ㄅㄛˋ
+    "夾子": "頰子",  # voice said ㄐㄧㄚ in these; ㄐㄧㄚˊ
+    "什麼夾麵": "什麼頰麵",
+    "筷子夾不": "筷子頰不",
+    "就夾起來": "就頰起來",
+    "帆布袋": "凡布袋",  # voice said ㄈㄢ; ㄈㄢˊ
+    "在帆上": "在凡上",
+    "相框": "相筐",  # voice said ㄎㄨㄤˋ; ㄎㄨㄤ, as in 籃框
+    "假髮": "假法",  # voice said ㄈㄚˋ; ㄈㄚˇ
+    "請理髮": "請理法",
+    "吐司": "土司",  # voice said ㄊㄨˋ in one of them; ㄊㄨˇ
+    "滴答": "滴搭",  # voice said ㄉㄚˊ; ㄉㄧ ㄉㄚ
+    "悄悄話": "巧巧話",  # voice said ㄑㄧㄠ ㄑㄧㄠ; ㄑㄧㄠˇ ㄑㄧㄠˇ
+    "變更大": "變 更大",  # voice said the word 變更, ㄍㄥ; ㄍㄥˋ
+    "變更熱": "變 更熱",
+    "輕輕彈一下。": "輕輕談一下。",  # voice said ㄉㄢˋ; ㄊㄢˊ
+    # going round: the voice said ㄓㄨㄢˇ, as in 轉彎; ㄓㄨㄢˋ
+    "電風扇在轉": "電風扇在賺",
+    "轉呀轉": "賺呀賺",
+    "轉圈": "賺圈",
+    "邊轉，": "邊賺，",
+    "邊轉？": "邊賺？",
+    "怎麼轉？": "怎麼賺？",
+    "轉的方向": "賺的方向",
+    "地球在轉": "地球在賺",
+    "繞著土星轉": "繞著土星賺",
+    "繞著誰轉": "繞著誰賺",
+    "螺旋槳轉。": "螺旋槳賺。",
+    "轉得好快": "賺得好快",
+
     # --- end
 }
+
+# A line that was in READ_AS already and got one more stand-in: its clip needs a third name.
+READ_AS_AGAIN = {"滴答響": 2}
 
 
 def read_as(spoken: str) -> str:
@@ -277,7 +337,8 @@ def clip_name(text: str, spoken: str = "") -> str:
     if reread:
         key = f"reread-{reread}:{key}"
     if any(word in text for word in READ_AS):
-        key = f"read-as-v1:{key}"
+        again = max((rev for word, rev in READ_AS_AGAIN.items() if word in text), default=1)
+        key = f"read-as-v{again}:{key}"
     if MADE_TONE.match(spoken or ""):
         key = f"made-tone-v1:{key}"
     if TOKEN.search(spoken or ""):
