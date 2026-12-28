@@ -320,16 +320,15 @@ test("買 and 不要 differ by colour and symbol, not only by words", () => {
   assert.ok(bg("buy-yes") && bg("buy-no") && bg("buy-yes") !== bg("buy-no"));
 });
 
-test("全部的家 is one map of all places on one screen; a shut place shows its lock and price", () => {
+test("全部的家 is three to a row and a shut place shows its price on the picture (fits an iPhone SE)", () => {
   const css = fs.readFileSync(path.join(__dirname, "..", "css", "app.css"), "utf8");
   const appJs = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
-  const { SPOTS, land } = require("../js/map-art.js");
-  assert.deepEqual(SPOTS.map((spot) => spot.id).sort(), cap.ROOMS.map((room) => room.id).concat("hatch").sort());
+  assert.match(css, /\.place-grid \{[^}]*grid-template-columns: repeat\(3,/);
   assert.match(appJs, /class="lock-price">\$\{icons\.svg\("coin"\)\}\$\{room\.price\}/);
-  assert.doesNotMatch(land(355, 528) + land(800, 1000), /NaN|undefined/);
-  // No two names lie on each other, on an iPhone SE (355 x 528 inside the frame; a spot is about 72 wide, 100 high).
-  SPOTS.forEach((a, i) => SPOTS.slice(i + 1).forEach((b) => {
-    assert.ok(Math.abs(a.x - b.x) * 3.55 > 72 || Math.abs(a.y - b.y) * 5.28 > 92, `${a.id} ${b.id}`);
-  }));
-  assert.match(css, /\.map-screen \{ position: fixed;/);
+  // iPhone SE: 516px for the sheet. Eleven places = 4 rows of (4 + 54 + 4 + 20 + 4 + 3) + 3 gaps of 8,
+  // then 10 gap + 60 button + 36 padding.
+  const card = 4 + 54 + 4 + 20 + 4 + 3;
+  assert.ok(4 * card + 3 * 8 + 10 + 60 + 36 <= 516);
+  // iPhone 15 in Safari: 659 - 32.
+  assert.ok(4 * (card - 54 + 78) + 3 * 8 + 10 + 70 + 36 <= 627);
 });

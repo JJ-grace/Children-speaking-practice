@@ -93,7 +93,6 @@
   const petsApi = window.BOBO.pets;
   const wearApi = window.BOBO.wear;
   const placesApi = window.BOBO.places;
-  const mapArt = window.BOBO.mapArt;
   const wearArt = window.BOBO.wearArt;
   const historyApi = window.BOBO.history;
   const flowApi = window.BOBO.flow;
@@ -7611,36 +7610,31 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     `;
   }
 
-  // 全部的家: one picture of the whole country with every place on it (TY, 2026-12-28: 「房間好多 有點亂」).
-  // A tap goes there; a shut place shows its lock and price and goes to the shop, to open it. Under each
-  // place one dot for every friend who lives there, green once the child has met it. A pet stands where the
-  // child is now. The shop opens the map too, to choose which place to decorate.
+  // 全部的家: every place, in order, with who lives there (up to three). A tap goes there; a shut place goes to
+  // the shop to open it. The place the child is in has a green frame. The shop opens it too, to
+  // choose which place to decorate; there is nothing to buy for the 孵蛋房間 there.
   function renderRoomMap() {
     const shop = S.route === "shop";
     const now = shop ? shopRoomPicked() : here();
-    const have = metFriends();
-    const size = Math.min(window.innerWidth, window.innerHeight * 0.75);
-    const spot = ({ id, x, y, art }) => {
-      const hatch = id === "hatch";
-      if (hatch && (shop || !eggsApi.hatchOpen(S.rewards))) return "";
-      const room = capsuleApi.roomById(id);
-      const open = placeOpen(id);
-      const list = friendsApi.inPlace(id);
-      return `
-          <button type="button" class="map-spot${now === id ? " here" : ""}${open ? "" : " shut"}" style="left:${x}%;top:${y}%" data-act="map-go" data-id="${id}" aria-label="${esc(placeName(id))}${open ? "" : `，還沒打開，${room.price} 枚金幣`}">
-            <span class="map-art" aria-hidden="true">${hatch ? eggArt.svg("go-hatch", "") : id === "home" ? icons.svg("home") : art.map((name) => furnitureArt.svg(name, "")).join("")}</span>
-            ${open ? "" : `<span class="map-lock" aria-hidden="true">${icons.svg("lock")}</span>`}
-            ${now === id && !hatch ? `<span class="map-me" aria-hidden="true">${seatArt(dwellers(id)[0], "happy")}</span>` : ""}
-            <b>${esc(hatch ? "孵蛋" : placeName(id))}</b>
-            ${open ? (list.length ? guideDots(list, have) : "") : `<span class="lock-price">${icons.svg("coin")}${room.price}</span>`}
-          </button>`;
-    };
+    const ids = ["home"].concat(!shop && eggsApi.hatchOpen(S.rewards) ? ["hatch"] : []).concat(capsuleApi.ROOMS.filter((r) => r.id !== "home").map((r) => r.id));
     return `
-      <div class="map-screen" role="dialog" aria-label="全部的家">
-        <div class="map-land">
-          ${mapArt.land(size - 20, window.innerHeight - 20)}
-          ${mapArt.SPOTS.map(spot).join("")}
-          <button type="button" class="map-close" data-act="map-close" aria-label="關起來">${BUY_NO}</button>
+      <div class="overlay place-overlay">
+        <div class="sheet place-sheet" role="dialog" aria-label="全部的家">
+          <div class="place-grid">
+            ${ids.map((id) => {
+              const open = placeOpen(id);
+              const room = capsuleApi.roomById(id);
+              const list = seats().filter((seat) => seat.where === id).slice(0, 3);
+              const art = list.map((seat) => `<span class="place-pet">${seatArt(seat, "happy")}</span>`).join("");
+              return `
+                <button type="button" class="place-card${now === id ? " here" : ""}${open ? "" : " shut"}" data-act="map-go" data-id="${esc(id)}" aria-label="${esc(placeName(id))}${open ? "" : `，還沒打開，${room ? room.price : ""} 枚金幣`}">
+                  <span class="pet-stage ${roomClass(id)} thumb-stage" aria-hidden="true">${roomInner(id)}${list.length > 1 ? `<span class="place-pets">${art}</span>` : art}${open ? "" : `<span class="thumb-lock">${icons.svg("lock")}${room ? `<span class="lock-price">${icons.svg("coin")}${room.price}</span>` : ""}</span>`}</span>
+                  <b>${placeIcon(id, "card-ico")}${esc(placeName(id))}</b>
+                </button>
+              `;
+            }).join("")}
+          </div>
+          <div class="buy-btns"><button type="button" class="buy-no" data-act="map-close" aria-label="關起來">${BUY_NO}<span>關起來</span></button></div>
         </div>
       </div>
     `;

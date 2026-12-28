@@ -89,8 +89,8 @@ const toHatch = async (p) => { p.click('[data-act="room-map"]'); p.fresh(); p.cl
   old.eggs.push("egg-10");
   p = await open(old);
   p.click('[data-act="room-map"]');
-  const met = JSON.stringify(Object.fromEntries(p.all(".map-spot").map((el) => [el.dataset.id, el.querySelectorAll(".guide-dots .on").length])));
-  check(met === JSON.stringify({ space: 0, snow: 1, castle: 1, forest: 3, candy: 0, fair: 0, yard: 3, home: 1, hatch: 0, beach: 0, sea: 1 }), `all ten are on the map, each in its own place (${met})`);
+  const met = JSON.stringify(Object.fromEntries(p.all(".place-card").map((el) => [el.dataset.id, el.querySelectorAll(".place-pet").length])));
+  check(met === JSON.stringify({ home: 2, hatch: 0, yard: 2, beach: 0, forest: 3, snow: 1, sea: 1, space: 0, candy: 0, fair: 0, castle: 1 }), `all ten are in 全部的家, each in its own place (${met})`);
   p.click('[data-act="map-go"][data-id="forest"]');
   check(p.all(".place-friend").length === 3 && ["panda", "owl", "leopard"].every((id) => p.q(`.place-friend img[src*="${id}"]`)), "森林: all three stand there");
   p.click('[data-act="room-map"]');
@@ -135,7 +135,7 @@ const toHatch = async (p) => { p.click('[data-act="room-map"]'); p.fresh(); p.cl
   check(!p.q(".care-row"), "the things for an egg are gone: there will be no egg");
   p.fresh();
   p.click('[data-act="buy-egg"]');
-  check(p.screen() === "home" && p.all(".map-spot .guide-dots i").length === eggs.BABIES.length && !p.q(".map-spot .guide-dots i:not(.on)"), "a tap shows the map, every dot green");
+  check(p.screen() === "home" && p.all(".place-card .place-pet").length === 2 + 2 + 3 + 3 + 1 + 1 + 1 && !p.q(".place-card.shut"), "a tap shows 全部的家, up to three in each place");
   check(await p.said(allHome) && p.saved().coins === 2000, "and spends nothing");
   p.click('[data-act="map-close"]');
   await toHatch(p);
