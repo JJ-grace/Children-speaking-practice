@@ -1,7 +1,7 @@
 // 打扮 (TY, 2026-12-28) in a simulated phone: the clothes go on the pet at once, one thing in a place, each
 // pet its own; what came before turns into new things; the 扭蛋機 and the treasure box give the new clothes.
 // Needs jsdom: npm install --prefix /tmp/jsd jsdom@24 (or set JSDOM_PATH). Run: node tests/wear-walk.cjs
-const { phone, ready, check, until, sleep } = require("./phone.cjs");
+const { phone, ready, check, until } = require("./phone.cjs");
 const wear = require("../js/wear.js");
 
 async function open(rewards) {
@@ -54,10 +54,9 @@ async function open(rewards) {
   check(p.get("rewards").capsules.includes("w-fire") && p.get("rewards").coins === 40, "20 coins, the fire hat");
   check(await until(() => p.q('.cap-stage[data-phase="shut"]'), 8000) && p.q(".cm-shape .wear-thumb"), "its shadow is in the capsule");
   p.click(".cm-front");
-  await sleep(450);
-  p.click(".cm-front");
   check(await until(() => p.q('.cm-show [data-pet="rabbit"] .wear-front')), "the pet wears it at once");
   check(await until(() => p.spoken.includes("你拿到消防帽了！")), "and it is said");
+  check(await until(() => !p.q(".cm-use").disabled), "the green button is ready");
   p.click('[data-act="capsule-use"]');
   check(p.on() === "w-fire,w-cape", `the green button: 收藏 opens on the clothes, with the hat on (${p.on()})`);
   p.wear("w-crown");

@@ -1,8 +1,8 @@
-// 扭蛋 (TY, 2026-12-28: 「好，照圖做」) in a simulated phone: a turn costs 20 coins, two taps open the capsule, the
+// 扭蛋 (TY, 2026-12-28: 「好，照圖做」) in a simulated phone: a turn costs 20 coins, one tap opens the capsule, the
 // toy stands in its place with the pet on it, can be put away there, and is in 收藏; too few coins take nothing; what was drawn is kept when the app is
 // closed in the middle; with everything collected a turn is free and one of the child's own pets says hello.
 // Needs jsdom: npm install --prefix /tmp/jsd jsdom@24 (or set JSDOM_PATH). Run: node tests/capsule-walk.cjs
-const { phone, ready, check, until, sleep } = require("./phone.cjs");
+const { phone, ready, check, until } = require("./phone.cjs");
 const cap = require("../js/capsule.js");
 const lines = require("../js/pets.js").lines;
 
@@ -18,6 +18,8 @@ async function open(rewards) {
   p.coins = () => p.q(".coin-chip strong").textContent;
   return p;
 }
+const opened = (p) => until(() => p.phase() === "open", 3000);
+const usable = (p) => until(() => !p.q(".cm-more").disabled, 3000);
 const landed = (p) => until(() => p.phase() === "shut", 8000);
 
 async function toy() {
@@ -36,12 +38,12 @@ async function toy() {
   check(p.q(".cm-front").dataset.stars === "1" && p.q(".cm-shape .toy-thumb-tramp"), "with the shadow of the trampoline in it");
   check(await until(() => p.spoken.includes(lines.capGuess)), "「猜猜看，裡面是什麼？」");
   p.click(".cm-front");
-  check(p.phase() === "lit", "the first tap lets the light out");
+  check(p.phase() === "lit", "one tap lets the light out");
   p.click(".cm-front");
-  check(p.phase() === "lit", "a second tap too soon does not skip it");
-  await sleep(450);
-  p.click(".cm-front");
-  check(p.phase() === "open" && p.all(".cm-show .tp-pet").length === 1, "the next one opens it: a pet is on the toy");
+  check(p.phase() === "lit", "a quick second tap changes nothing");
+  check(await opened(p) && p.all(".cm-show .tp-pet").length === 1, "then it opens by itself: a pet is on the toy");
+  check(p.q(".cm-use").disabled && p.q(".cm-more").disabled, "the buttons wait a moment, so a quick tap does not skip the toy or pay again");
+  check(await usable(p), "and then they can be pressed");
   check(await until(() => p.spoken.includes("你拿到彈跳床了！")), "「你拿到彈跳床了！」");
   check(p.all(".cm-stars svg").length === 1 && p.q(".cm-use") && !/20/.test(p.q(".cm-more").textContent), "one star; with nothing left the next turn shows no price");
   p.click('[data-act="capsule-use"]');
@@ -63,9 +65,7 @@ async function toy() {
   check(p.get("rewards").coins === 25 && await until(() => p.spoken.includes(lines.capMore)), "free, and it says that new places bring new toys");
   await landed(p);
   p.click(".cm-front");
-  await sleep(450);
-  p.click(".cm-front");
-  check(p.phase() === "open" && p.q('.cm-show [data-pet="rabbit"]') && !p.q(".cm-use") && !p.q(".cm-stars"), "its own pet says hello");
+  check(await opened(p) && p.q('.cm-show [data-pet="rabbit"]') && !p.q(".cm-use") && !p.q(".cm-stars"), "its own pet says hello");
 }
 
 async function short() {
@@ -91,9 +91,8 @@ async function closed() {
   p.click('[data-act="gacha"]');
   check(p.phase() === "shut" && p.q(".cm-front"), "home and back: the capsule waits, still shut");
   p.click(".cm-front");
-  await sleep(450);
-  p.click(".cm-front");
-  check(p.phase() === "open" && p.get("rewards").capsules.join() === kept, "and opens, with the same thing");
+  check(await opened(p) && p.get("rewards").capsules.join() === kept, "and opens, with the same thing");
+  await usable(p);
   p.spoken.length = 0;
   p.click(".cm-more");
   check(p.phase() === "open" && p.q(".cm-use") && await until(() => p.spoken.includes(lines.needCoins)), "too few coins for another turn: it says so, and what came out stays");

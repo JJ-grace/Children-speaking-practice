@@ -12,9 +12,10 @@
   // Nothing on the page needs reading: a hand shows where to tap.
   //
   // Steps (phase): "" the machine waits; "turn" the coin goes in, the nose turns, the capsule comes to the
-  // front; "shut" it lies there with the shadow of the thing in it; "lit" the first tap: light through the gap,
-  // one colour for each number of stars, the same as for the eggs; "open" the second tap: the pet plays with the
-  // toy or wears the new thing at once. It says "tap", never "shake": a child would shake the phone.
+  // front; "shut" it lies there with the shadow of the thing in it; "lit" after the tap: light through the gap,
+  // one colour for each number of stars, the same as for the eggs; "open" by itself a moment later (TY, 2026-12-28:
+  // 「扭蛋按1下就打開」): the pet plays with the toy or wears the new thing at once.
+  // It says "tap", never "shake": a child would shake the phone.
   //
   // What was drawn is already kept (js/capsule.js turn), so the page may be drawn again in any phase.
   // The machine's own units are 320 x 450. Pictures: scripts/capsule_art/machine.py.
@@ -23,7 +24,9 @@
   const COLOURS = ["pink", "yellow", "mint", "blue", "lilac", "orange"];
   const FACES = ["eyes", "squeeze", "smile", "sleep"];
   const TURN = 3; // seconds
-  const LIT = 0.35;
+  const LIT = 0.35; // the light grows
+  const GLOW = 0.75; // then it opens
+  const READY = 1; // the buttons can be pressed: not by a quick second tap on the capsule
   const part = (t, a, b) => clamp((t - a) / (b - a));
 
   const STAR = `<svg viewBox="0 0 40 40"><path d="M20 3l5.300 11 12 1.600-8.800 8.400 2.200 12L20 30.200 9.300 36l2.200-12L2.700 15.600l12-1.600z" fill="#f8c74f" stroke="#b8823a" stroke-width="2" stroke-linejoin="round"/></svg>`;
@@ -288,10 +291,11 @@
         front.seam.style.opacity = k;
         front.lid.style.transform = `translateY(${-S * 0.04 * k}px) rotate(${2.5 * k}deg)`;
         front.shape.style.opacity = 0.4 - 0.1 * k;
-        if (t > 0.8) pointTo(midX + S * 0.2, midY + S * 0.18, t);
+        if (t > GLOW) go("open");
         return;
       }
       // open
+      if (t > READY && !state.still) once("ready", ready);
       rays.style.opacity = clamp(t / 0.2) * (1 - 0.35 * part(t, 1, 1.6));
       rays.style.transform = `rotate(${t * 14}deg) scale(${0.5 + 0.5 * ease(clamp(t / 0.4))})`;
       flash.style.opacity = t < 0.05 ? t / 0.05 : Math.max(0, 1 - (t - 0.05) / 0.3) * 0.9;
@@ -308,6 +312,7 @@
 
     let coin = null;
     let flash = null;
+    const ready = () => more.forEach((el) => { el.disabled = false; });
 
     function go(next) {
       phase = next;
@@ -335,6 +340,10 @@
         rays.style.top = `${midY * 0.9 - S * 1.9}px`;
         putShow();
         front.el.disabled = true;
+        made.ready = false;
+        more.forEach((el) => { if (el.tagName === "BUTTON") el.disabled = true; });
+        if (state.still) view.setTimeout(ready, READY * 1000);
+        if (on && on.opened && !quiet) on.opened();
       }
       if (state.still) draw(next === "" ? 1 : 9, 0);
     }
@@ -358,9 +367,9 @@
     if (["turn", "shut", "lit", "open"].includes(state.phase) && state.prize) {
       quiet = true;
       go("shut");
-      if (state.phase === "lit" || state.phase === "open") go("lit");
-      if (state.phase === "open") go("open");
+      if (state.phase === "lit" || state.phase === "open") go(state.phase);
       quiet = false;
+      if (phase !== state.phase && phase === "open" && on && on.opened) on.opened(); // left while the light came out
     } else go("");
     if (!state.still) frame = view.requestAnimationFrame(tick);
 
@@ -369,8 +378,8 @@
       // now: { coins, count } after this turn was paid.
       turn(prize, now) { Object.assign(state, now, { prize }); go("turn"); },
       tap() {
-        if (phase === "shut") go("lit");
-        else if (phase === "lit" && (state.still || since >= LIT)) go("open");
+        if (phase !== "shut") return phase;
+        go("lit");
         return phase;
       },
       // Not enough coins: the machine shakes its head.
@@ -385,5 +394,5 @@
     return ["m-back", "m-front", "m-shut", "m-open", "nose", "big-up"].concat(FACES.map((face) => `m-${face}`), COLOURS.map((c) => `cap-${c}`)).map((name) => `${IMG}${name}.webp`);
   }
 
-  return { TURN, LIT, radius, balls, pictures, mount };
+  return { TURN, LIT, GLOW, READY, radius, balls, pictures, mount };
 });
