@@ -65,8 +65,8 @@ test("how rare is chance alone, the same for every egg: 70, 24 and 6 in a hundre
   [[1, 0.7], [2, 0.24], [3, 0.06]].forEach(([stars, share]) => assert.ok(Math.abs(count[stars] / 20000 - share) < 0.012, `${stars} stars: ${count[stars] / 200} %`));
   // Within one kind everybody has the same chance.
   const who = {};
-  for (let i = 0; i < 20000; i += 1) { const b = eggs.pickBaby(new Set(), ALL, next); if (b.stars === 1) who[b.id] = (who[b.id] || 0) + 1; }
-  const per = 14000 / friends.FRIENDS.filter((f) => f.stars === 1).length;
+  for (let i = 0; i < 100000; i += 1) { const b = eggs.pickBaby(new Set(), ALL, next); if (b.stars === 1) who[b.id] = (who[b.id] || 0) + 1; }
+  const per = 70000 / friends.FRIENDS.filter((f) => f.stars === 1).length;
   Object.entries(who).forEach(([id, n]) => assert.ok(Math.abs(n - per) < per * 0.12, `${id} ${n}`));
   // A kind with nobody left passes its share on.
   const twos = friends.FRIENDS.filter((f) => f.stars === 2).map((f) => f.id);
@@ -78,20 +78,21 @@ test("how rare is chance alone, the same for every egg: 70, 24 and 6 in a hundre
 test("only from places that are open; the 房間 always is", () => {
   const next = rng(11);
   for (let i = 0; i < 500; i += 1) assert.ok(["home", "beach"].includes(eggs.pickBaby(new Set(["dog"]), ["beach"], next).place));
-  assert.equal(eggs.pickBaby(new Set(["dog"]), [], next).id, "cat");
+  assert.equal(eggs.pickBaby(new Set(["dog"]), [], next).place, "home");
   // Nobody left there: an egg that is on the way hatches all the same.
-  assert.ok(eggs.pickBaby(new Set(["dog", "cat"]), [], next));
+  assert.ok(eggs.pickBaby(new Set(["dog", ...friends.inPlace("home").map((f) => f.id)]), [], next));
   assert.ok(eggs.pickBaby(new Set(friends.FRIENDS.map((f) => f.id)), ALL, next));
 });
 
 test("an egg is for sale while there is somebody left in the open places; no empty room is needed", () => {
   assert.equal(eggs.buyEgg(child([]), [], "dog").did, "bought", "the very first egg: 小貓 lives in the 房間");
   const beach = ["crab", "turtle", "duck", "monkey", "star"];
+  const home = friends.inPlace("home").map((f) => f.id);
   const has = (ids) => Object.assign(child([]), { eggs: ids.map((_, i) => `egg-${i + 1}`), friends: ids.map((id, i) => `egg-${i + 1}:${id}`) });
-  assert.equal(eggs.buyEgg(has(["crab", "cat"]), ["beach"], "dog").did, "bought", "four more on the beach");
-  assert.equal(eggs.buyEgg(has([...beach, "cat"]), ["beach"], "dog").did, "no-room", "a new place first");
-  assert.deepEqual(eggs.placesLeft(has([...beach, "cat"]), "dog"), ["yard", "forest", "snow", "sea", "space", "candy", "fair", "castle", "valley"], "places with somebody new");
-  assert.equal(eggs.buyEgg(has([...beach, "cat"]), ["beach", "yard"], "dog").did, "bought");
+  assert.equal(eggs.buyEgg(has(["crab", ...home]), ["beach"], "dog").did, "bought", "four more on the beach");
+  assert.equal(eggs.buyEgg(has([...beach, ...home]), ["beach"], "dog").did, "no-room", "a new place first");
+  assert.deepEqual(eggs.placesLeft(has([...beach, ...home]), "dog"), ["yard", "forest", "snow", "sea", "space", "candy", "fair", "castle", "valley"], "places with somebody new");
+  assert.equal(eggs.buyEgg(has([...beach, ...home]), ["beach", "yard"], "dog").did, "bought");
   assert.equal(eggs.buyEgg(has(friends.FRIENDS.map((f) => f.id)), ALL).did, "full");
   assert.equal(eggs.buyEgg(has(friends.FRIENDS.map((f) => f.id).filter((id) => id !== "dog")), ["beach"], "dog").did, "full", "nobody is left, open or not");
 });
@@ -165,7 +166,7 @@ test("a new friend never looks like an egg that has not hatched to an older vers
   assert.equal(eggs.currentEgg(later), "");
   assert.equal(eggs.babies(later, ALL).length, 2);
   // An old friend is written as before, with the room older versions put it in.
-  const plain = eggs.hatch(child([], true), { firstPet: "dog", openRooms: ["yard"], rng: () => 0.3 });
+  const plain = eggs.hatch(child([], true), { firstPet: "dog", openRooms: ["yard"], rng: () => 0.65 });
   assert.ok(plain.baby.old);
   assert.deepEqual(plain.rewards.hatched, [`egg-1:${plain.baby.id}`]);
   assert.equal(plain.rewards.friends, undefined);
