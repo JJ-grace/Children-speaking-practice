@@ -20,6 +20,8 @@
   let currentSource = null;
   // The voice a parent picked in 家長角落 (js/voices.js); null is 曉臻, whose recordings are the manifest.
   let voicePick = null; // { id, dir, state: "loading" | "ready" | "failed", until, load, clips }
+  const standIns = new Map(); // the same of the voices that say what 曉臻 has no recording of, by dir
+  let manifestTag = ""; // "?v=<build>"
   const bufferCache = new Map();
   const BUFFER_CACHE_MAX = 200;
   let localSupport = null;
@@ -276,6 +278,7 @@
       return Promise.resolve(false);
     }
     manifestState = "loading";
+    manifestTag = (/\?.*$/.exec(url) || [""])[0];
     manifestLoad = fetch(url).then((response) => (response.ok ? response.json() : null)).then((json) => {
       if (json && json.byText) {
         manifest = json;
@@ -296,11 +299,11 @@
   // The home buttons start a round at once, so the first line may be asked for before the list
   // of recordings is in. Without the list a 台語 or English word would be skipped in silence
   // and a Chinese line read by the phone's own voice, so the line waits, at most 5 seconds.
-  // The list of the picked voice is waited for only a moment: 曉臻 can say everything meanwhile.
+  // The list of the picked voice is waited for only a moment: the manifest has a recording of every line.
   const voiceWait = () => (voicePick && voicePick.state === "loading" ? voicePick.until - Date.now() : 0);
   const waitsForList = () => (manifestState === "loading" && !!manifestLoad) || voiceWait() > 0;
+  const most = (load, ms) => (load && ms > 0 ? Promise.race([load, new Promise((resolve) => { setTimeout(resolve, ms); })]) : null);
   function listReady() {
-    const most = (load, ms) => (load && ms > 0 ? Promise.race([load, new Promise((resolve) => { setTimeout(resolve, ms); })]) : null);
     return Promise.all([most(manifestLoad, manifestState === "loading" ? 5000 : 0), most(voicePick && voicePick.load, voiceWait())]);
   }
 
@@ -318,8 +321,12 @@
       return Promise.resolve(true);
     }
     if (voicePick && voicePick.id === id && voicePick.state !== "failed") return voicePick.load;
+    voicePick = loadVoice(id, dir, tag);
+    return voicePick.load;
+  }
+
+  function loadVoice(id, dir, tag) {
     const pick = { id, dir, state: "loading", until: Date.now() + VOICE_WAIT, clips: null };
-    voicePick = pick;
     pick.load = Promise.resolve().then(() => fetch(`${dir}list.json${tag || ""}`))
       .then((response) => (response.ok ? response.json() : null))
       .then((json) => {
@@ -327,29 +334,58 @@
         pick.state = pick.clips ? "ready" : "failed";
       }, () => { pick.state = "failed"; })
       .then(() => pick.state === "ready");
-    return pick.load;
+    return pick;
   }
 
   const pickedVoice = () => (voicePick ? { id: voicePick.id, state: voicePick.state } : { id: "", state: "ready" });
 
-  // Where the picked voice has this line: "<file>#<start>+<length>" in bytes, or "".
-  function voiceSrc(text) {
-    const table = voicePick && voicePick.clips;
+  // Where a voice (the picked one) has this line: "<file>#<start>+<length>" in bytes, or "".
+  function voiceSrc(text, voice = voicePick) {
+    const table = voice && voice.clips;
     const at = table && Object.prototype.hasOwnProperty.call(table.byText, text) ? table.byText[text] : null;
-    return at ? `${voicePick.dir}${table.files[at[0]]}#${at[1]}+${at[2]}` : "";
+    return at ? `${voice.dir}${table.files[at[0]]}#${at[1]}+${at[2]}` : "";
+  }
+
+  // A line 曉臻 has no recording of (TY, 2026-12-28: 「曉臻的先不錄，太不自然」) is in the manifest with
+  // another voice's (pack_voice.js puts it there), so it is said whatever voice is picked.
+  const dirOfSrc = (src) => (/^audio\/voices\/[^/]+\//.exec(src || "") || [""])[0];
+
+  // The voice to say all of it when only a part of it is hers alone: 「你答對了！」 by 曉臻 and the
+  // sentence after it by somebody else would be two people. Its list is loaded the first time.
+  function standIn(own) {
+    const dirs = own.map((clip) => dirOfSrc(clip.src));
+    const dir = dirs.find(Boolean);
+    if (!dir || dirs.every((one) => one === dir)) return null;
+    if (voicePick && voicePick.dir === dir) return null;
+    const known = standIns.get(dir);
+    if (known && !(known.state === "failed" && Date.now() > known.until + 30000)) return known;
+    standIns.set(dir, loadVoice("", dir, manifestTag));
+    return standIns.get(dir);
   }
 
   // English, 台語 and the real sounds of 小小探險家 are the same beside every voice.
   const OTHERS = /^(en|tw|sound):/;
 
+  const inChinese = (clips) => clips.filter((clip) => !OTHERS.test(clip.text));
+  const saysAll = (voice, own) => Boolean(voice && voice.state === "ready" && own.length && own.every((clip) => clip.src && voiceSrc(clip.text, voice)));
+
   // What is said in one go is said by one person: the picked voice if it has every Chinese part,
-  // else 曉臻 for all of it. That is also how 注音, which no other voice has, stays as TY chose
-  // it. base keeps 曉臻's recording, in case the other cannot be loaded.
+  // else 曉臻 for all of it, else (a part she has no recording of) the voice that has it. That is also
+  // how 注音, which no other voice has, stays as TY chose it. When nobody has every part, each is said
+  // by whoever has it: two people are better than silence. base keeps the manifest's recording, in
+  // case the other cannot be loaded.
   function inVoice(clips) {
-    if (!voicePick || voicePick.state !== "ready") return clips;
-    const own = clips.filter((clip) => !OTHERS.test(clip.text));
-    if (!own.length || !own.every((clip) => clip.src && voiceSrc(clip.text))) return clips;
-    return clips.map((clip) => (OTHERS.test(clip.text) ? clip : { text: clip.text, src: voiceSrc(clip.text), base: clip.src }));
+    const own = inChinese(clips);
+    const voice = saysAll(voicePick, own) ? voicePick : standIn(own);
+    if (!saysAll(voice, own)) return clips;
+    return clips.map((clip) => (OTHERS.test(clip.text) ? clip : { text: clip.text, src: voiceSrc(clip.text, voice), base: clip.src }));
+  }
+
+  // The list of a stand-in that is still on its way, for the first line that needs it.
+  function lateList(clips) {
+    const own = inChinese(clips);
+    const voice = saysAll(voicePick, own) ? null : standIn(own);
+    return voice && voice.state === "loading" ? most(voice.load, voice.until - Date.now()) : null;
   }
 
   // The recordings that will play for these lines when each is said by itself.
@@ -784,8 +820,11 @@
   function playLines(text, token, onPart, flow) {
     const plan = planUtterance(text);
     if (!plan.clips.length) return Promise.resolve(false);
+    const any = !(flow && flow.first);
+    const wait = any && lateList(plan.clips);
+    if (wait) return wait.then(() => (token === playToken ? playLines(text, token, onPart, flow) : false));
     noteMissing(plan.missing);
-    if (!(flow && flow.first)) plan.clips = inVoice(plan.clips);
+    if (any) plan.clips = inVoice(plan.clips);
     if (useWebAudio() && audioContext()) {
       plan.clips.forEach((clip) => {
         if (clip.src) loadBuffer(clip.src).catch(() => {});
@@ -811,7 +850,7 @@
       const rest = () => playFrom(index + 1);
       const begin = () => { if (onPart && starts.has(index)) onPart(starts.get(index)); };
       const join = joinAt(plan.clips, index, flow);
-      // A recording of the picked voice that could not be played is said by 曉臻.
+      // A recording of another voice that could not be played: the manifest's, mostly 曉臻.
       const again = (ok) => (ok || !clip.base || token !== playToken ? ok : playClip(clip.base, token, join, begin));
       if (clip.src) return playClip(clip.src, token, join, begin).then(again).then((ok) => {
         // A button's name that could not be played must not take the question with it.

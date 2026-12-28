@@ -7,16 +7,22 @@
 // files one after the other, unchanged. list.json gives [file, start, length] for each line. The page loads
 // the file and plays the part (js/speech.js). So a voice needs about 1,200 files instead of 12,000.
 //
+// A line 曉臻 has no recording of gets this one in audio/manifest.json too, so that it is said whatever voice is
+// picked (js/speech.js).
+//
 // Run again with a few more or a few newer recordings, it leaves every other line as it is. A file is named
 // after what is in it, so a phone never plays an old one.
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
-const { SAMPLE } = require("../js/voices.js");
+const { LIST, SAMPLE } = require("../js/voices.js");
+const { list } = require("./inventory.js");
 const { lines, fileOf } = require("./voice_lines.js");
 
 const PER = 10;
 const VOICES = path.join(__dirname, "..", "audio", "voices");
+const MANIFEST = path.join(__dirname, "..", "audio", "manifest.json");
+const OTHER = "audio/voices/";
 
 function readList(dir) {
   const file = path.join(dir, "list.json");
@@ -60,6 +66,24 @@ function pack(dir, from, wanted = lines) {
   return count;
 }
 
+// The manifest's recordings with what 曉臻 lacks taken from the first voice that has it. What is there keeps its
+// place, so that two branches do not touch the same lines. voices: [{ id, list }], list as readList gives it.
+function fillIn(byText, voices, texts = list.map((row) => row.text)) {
+  const out = {};
+  Object.keys(byText).concat(texts).forEach((text) => {
+    if (out[text]) return;
+    const has = byText[text];
+    if (has && !has.startsWith(OTHER)) { out[text] = has; return; }
+    const voice = voices.find((one) => one.list.byText[text]);
+    if (!voice) return;
+    const [file, start, length] = voice.list.byText[text];
+    out[text] = `${OTHER}${voice.id}/${voice.list.files[file]}#${start}+${length}`;
+  });
+  return out;
+}
+
+const packed = () => LIST.slice(1).map(({ id }) => ({ id, list: readList(path.join(VOICES, id)) }));
+
 // What is wrong with a voice's folder; [] when nothing is. A line that is not recorded is not wrong.
 function problems(dir, wanted = lines) {
   const found = [];
@@ -85,10 +109,16 @@ if (require.main === module) {
     process.exit(1);
   }
   const dir = path.join(VOICES, id);
-  if (from) console.log(pack(dir, from));
+  if (from) {
+    console.log(pack(dir, from));
+    const manifest = JSON.parse(fs.readFileSync(MANIFEST, "utf8"));
+    manifest.byText = fillIn(manifest.byText, packed());
+    fs.writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2));
+    if (!LIST.some((voice) => voice.id === id)) console.log(`${id} has no row in js/voices.js yet: add it and run this again, for the lines 曉臻 does not have`);
+  }
   const found = problems(dir);
   console.log(found.length ? found.slice(0, 20).join("\n") : `${Object.keys(readList(dir).byText).length} of ${lines.length} lines, nothing wrong`);
   process.exitCode = found.length ? 1 : 0;
 }
 
-module.exports = { pack, problems, readList, VOICES, PER };
+module.exports = { pack, problems, readList, fillIn, packed, VOICES, PER };

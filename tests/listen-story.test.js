@@ -14,22 +14,27 @@ const opts = { phones: judge.PHONES, normalize: judge.normalizeHeard };
 const root = path.join(__dirname, "..");
 const kite = data.listenStoriesById.kite;
 
-test("twenty stories, each with four drawn pictures, three questions and a difficulty", () => {
-  assert.equal(data.listenStories.length, 20);
+// The first twenty also have the older steps (接下去, three questions, 說說你自己), which are no longer used.
+const older = data.listenStories.filter((story) => story.questions || story.fills || story.share);
+
+test("34 stories, each with four drawn pictures and a difficulty", () => {
+  const count = (level) => data.listenStories.filter((story) => story.difficulty === level).length;
+  assert.deepEqual([count(1), count(2), count(3)], [13, 11, 10]);
+  assert.equal(older.length, 20);
   data.listenStories.forEach((story) => {
     assert.equal(story.panels.length, 4, story.id);
-    assert.equal(story.questions.length, 3, story.id);
     story.panels.forEach((panel) => {
       assert.ok(fs.existsSync(path.join(root, panel.img)), panel.img);
       assert.ok(panel.need <= panel.keys.length, `${story.id}: ${panel.text}`);
-    });
-    story.questions.forEach((q) => {
-      assert.ok(q.panel >= 0 && q.panel < story.panels.length, q.ask);
     });
     assert.ok([1, 2, 3].includes(story.difficulty), `${story.id}: difficulty`);
   });
   const ids = data.listenStories.map((story) => story.id);
   assert.equal(new Set(ids).size, ids.length, "story ids are unique");
+  older.forEach((story) => {
+    assert.equal(story.questions.length, 3, story.id);
+    story.questions.forEach((q) => assert.ok(q.panel >= 0 && q.panel < story.panels.length, q.ask));
+  });
 });
 
 test("the bundled script for the phone matches content/listen-stories.json", () => {
@@ -42,7 +47,7 @@ test("Bobo's own model sentences pass, so repeating after Bobo always counts", (
     story.panels.forEach((panel) => {
       assert.equal(talk.judgeTell(panel, panel.text, opts).level, "got-it", panel.text);
     });
-    story.questions.forEach((q) => {
+    (story.questions || []).forEach((q) => {
       assert.equal(talk.judgeAnswer(q, q.answer, opts).level, "got-it", q.answer);
     });
   });
@@ -102,8 +107,8 @@ test("every picture's question can be answered by its own sentence", () => {
   }));
 });
 
-test("every story has two sentences to finish and one question about the child", () => {
-  data.listenStories.forEach((story) => {
+test("the older stories have two sentences to finish and one question about the child", () => {
+  older.forEach((story) => {
     assert.equal(story.fills.length, 2, story.id);
     story.fills.forEach((fill) => {
       const panel = story.panels[fill.panel];
@@ -114,6 +119,8 @@ test("every story has two sentences to finish and one question about the child",
       assert.equal(talk.judgeAnswer(fill, fill.full, opts).level, "got-it", fill.full);
     });
     assert.ok(story.share && story.share.ask && story.share.reply, story.id);
+  });
+  data.listenStories.forEach((story) => {
     story.panels.forEach((panel) => {
       assert.equal(panel.kinds.length, panel.keys.length, panel.text);
       panel.kinds.forEach((kind) => assert.ok(talk.KINDS.some((item) => item.id === kind), kind));

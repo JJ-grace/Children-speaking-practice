@@ -826,6 +826,8 @@ async def main() -> None:
         raise SystemExit("pass the inventory json from scripts/inventory.js")
     rows = json.loads(source.read_text(encoding="utf-8"))
     CLIP_DIR.mkdir(parents=True, exist_ok=True)
+    # A line said by another voice only (scripts/pack_voice.js; TY, 2026-12-28: 「曉臻的先不錄，太不自然」) stays so.
+    known = json.loads(MANIFEST.read_text(encoding="utf-8"))["byText"] if MANIFEST.exists() else {}
     by_text = {}
     gains = {}
     pending = []
@@ -835,6 +837,9 @@ async def main() -> None:
             if not (ROOT / row["src"]).exists():
                 raise SystemExit(f"missing sound for {text}: {row['src']}")
             by_text[text] = row["src"]
+            continue
+        if known.get(text, "").startswith("audio/voices/"):
+            by_text[text] = known[text]
             continue
         if text.startswith(TAIGI_PREFIX):
             if not row.get("src") or not (ROOT / row["src"]).exists():

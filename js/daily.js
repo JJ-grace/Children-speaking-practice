@@ -195,11 +195,11 @@
   }
 
   // 看圖說故事 and 聽故事再說: one story a round, after 說一說. Every story has a difficulty
-  // (1 簡單, 2 中等, 3 困難) and the stories at the speaking level are used: about 7 picture
-  // stories and 6 to 8 listen stories each, taking turns. They are taken one each day
+  // (1 簡單, 2 中等, 3 困難) and the stories at the speaking level are used: 11 or 12 picture
+  // stories and 10 to 13 listen stories each, taking turns. They are taken one each day
   // (STORY_STEP apart, so a further round the same day gets the next one), so a child sees
-  // every story of the level before any comes back: 12 to 15 stories means none repeats
-  // within a week. The turn starts at a place set by the profile.
+  // every story of the level before any comes back: 21 to 25 stories, seven days of
+  // three rounds. The turn starts at a place set by the profile.
   function storyLevel(story) {
     return Number(story.difficulty || story.level) || 1;
   }

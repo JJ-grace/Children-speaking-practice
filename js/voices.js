@@ -5,7 +5,8 @@
   root.BOBO.voices = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   // The voices a parent can pick in 家長角落 → 設定 (TY, 2026-12-28: 「app保留不同版本的語音供家長切換」).
-  // The first is 曉臻: she has every line and says whatever another voice has no recording of. A further
+  // The first is 曉臻: she says whatever another voice has no recording of, and the few new lines she has
+  // no recording of are said by the voice that has one (audio/manifest.json). A further
   // voice is one row here, { id, name, note }, beside its folder audio/voices/<id>/ (docs/voices.md).
   // With one row there is nothing to pick, so 設定 does not show it.
   const LIST = [

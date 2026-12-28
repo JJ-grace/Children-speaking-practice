@@ -6,7 +6,7 @@ const path = require("node:path");
 const voices = require("../js/voices.js");
 const { list } = require("../scripts/inventory.js");
 const { lines, kindOf, fileOf } = require("../scripts/voice_lines.js");
-const { pack, problems, readList, VOICES, PER } = require("../scripts/pack_voice.js");
+const { pack, problems, readList, fillIn, packed, VOICES, PER } = require("../scripts/pack_voice.js");
 const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "audio", "manifest.json"), "utf8"));
 
 const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), "voice-"));
@@ -40,7 +40,7 @@ test("注音, 慢慢說, 英文, 台語 and the real sounds are not recorded for
   assert.ok(lines.length > 11000);
   assert.equal(new Set(lines.map((line) => line.file)).size, lines.length, "two lines with one file name");
   lines.forEach(({ text }) => {
-    assert.ok(manifest.byText[text], text);
+    assert.ok(manifest.byText[text], `not recorded yet: ${text}`);
     assert.doesNotMatch(text, /[ㄅ-ㄩˊˇˋ˙]|^(en|tw|sound):/);
   });
   ["ㄅ", "˙ㄅㄚ", "en:apple"].forEach((text) => { assert.ok(manifest.byText[text], text); assert.ok(!texts.has(text), text); });
@@ -87,7 +87,7 @@ test("a voice is packed into shared files and filled in bit by bit", () => {
 });
 
 // The page on an iPhone (Web Audio): what is loaded, and what is said by whom.
-function iphone(files, { fail = [] } = {}) {
+function iphone(files, { fail = [], byText = manifest.byText } = {}) {
   const asked = [];
   const played = [];
   class FakeContext {
@@ -109,7 +109,7 @@ function iphone(files, { fail = [] } = {}) {
     asked.push(url);
     const name = url.split("?")[0];
     if (fail.includes(name)) throw new Error("offline");
-    if (name === "audio/manifest.json") return { ok: true, json: async () => manifest };
+    if (name === "audio/manifest.json") return { ok: true, json: async () => ({ ...manifest, byText }) };
     if (files[name]) return { ok: true, json: async () => JSON.parse(files[name]), arrayBuffer: async () => new Uint8Array(files[name]).buffer };
     if (name.startsWith("audio/clips/") || name.startsWith("audio/taigi/")) return { ok: true, arrayBuffer: async () => new TextEncoder().encode(`first:${name}`).buffer };
     return { ok: false };
@@ -117,16 +117,16 @@ function iphone(files, { fail = [] } = {}) {
   delete require.cache[require.resolve("../js/speech.js")];
   const speech = require("../js/speech.js");
   const restore = () => { global.window = keep.window; global.fetch = keep.fetch; delete require.cache[require.resolve("../js/speech.js")]; };
-  const first = (text) => `first:${manifest.byText[text]}`;
+  const first = (text) => `first:${byText[text]}`;
   return { speech, asked, played, restore, first, take: () => played.splice(0) };
 }
 
-function standIn(texts, mark = "B:") {
+function standIn(texts, mark = "B:", id = "b") {
   const dir = temp();
   const from = temp();
   put(from, texts, mark);
   pack(dir, from);
-  return Object.fromEntries(fs.readdirSync(dir).map((name) => [`audio/voices/b/${name}`, fs.readFileSync(path.join(dir, name))]));
+  return Object.fromEntries(fs.readdirSync(dir).map((name) => [`audio/voices/${id}/${name}`, fs.readFileSync(path.join(dir, name))]));
 }
 
 test("the picked voice says what it has; a line it lacks, 注音 and 慢慢說 stay with 曉臻", async () => {
@@ -206,4 +206,92 @@ test("the first line of the day waits a moment for the picked voice, not longer"
     assert.ok(Date.now() - from < 2500);
     assert.match(take()[0], /^first:/);
   } finally { restore(); }
+});
+
+// TY, 2026-12-28: 「曉臻的先不錄，太不自然」: a new line may be recorded in another voice only.
+const NEW = ["新的一句。", "新的問題？"];
+function only(files, id = "b") {
+  const { files: names, byText } = JSON.parse(files[`audio/voices/${id}/list.json`]);
+  return { ...manifest.byText, ...Object.fromEntries(NEW.filter((text) => byText[text]).map((text) => {
+    const [file, start, length] = byText[text];
+    return [text, `audio/voices/${id}/${names[file]}#${start}+${length}`];
+  })) };
+}
+function packAll(texts, mark, id) {
+  const dir = temp();
+  const from = temp();
+  put(from, texts, mark);
+  pack(dir, from, texts.map((text) => ({ text })));
+  return Object.fromEntries(fs.readdirSync(dir).map((name) => [`audio/voices/${id}/${name}`, fs.readFileSync(path.join(dir, name))]));
+}
+
+test("a line only another voice has is said by her, also when the phone is set to 曉臻", async () => {
+  const files = packAll([...NEW, "你答對了！", "換你說！"], "B:", "b");
+  const { speech, asked, restore, first, take } = iphone(files, { byText: only(files) });
+  try {
+    await speech.loadManifest("audio/manifest.json?v=9");
+    assert.equal(await speech.speak(NEW[0]), true);
+    assert.deepEqual(take(), [`B:${NEW[0]}`]);
+    assert.equal(await speech.speakSeq(NEW), true);
+    assert.deepEqual(take(), NEW.map((text) => `B:${text}`));
+    assert.ok(!asked.some((url) => url.includes("list.json")), "her list is not needed for lines that are hers alone");
+
+    // With a line 曉臻 has too, all of it is one person, from the first time on.
+    const parts = [];
+    assert.equal(await speech.speakSeq(["你答對了！", NEW[0]], (i) => parts.push(i)), true);
+    assert.deepEqual(take(), ["B:你答對了！", `B:${NEW[0]}`]);
+    assert.deepEqual(parts, [0, 1]);
+    await speech.speak(`你答對了！${NEW[0]}`);
+    assert.deepEqual(take(), ["B:你答對了！", `B:${NEW[0]}`]);
+    assert.deepEqual(asked.filter((url) => url.includes("list.json")), ["audio/voices/b/list.json?v=9"], "loaded once");
+
+    // A line she lacks: two people, but nothing is left out. What 曉臻 has whole stays with 曉臻.
+    assert.equal(await speech.speakSeq(["蘋果", NEW[0]]), true);
+    assert.deepEqual(take(), [first("蘋果"), `B:${NEW[0]}`]);
+    await speech.speakSeq(["你答對了！", "蘋果"]);
+    assert.deepEqual(take(), [first("你答對了！"), first("蘋果")]);
+  } finally { restore(); }
+});
+
+test("a picked voice says a new line herself; one she lacks is said by the voice that has it", async () => {
+  const b = packAll([...NEW, "你答對了！"], "B:", "b");
+  const files = { ...b, ...packAll([NEW[0], "你答對了！"], "C:", "c") };
+  const { speech, restore, take } = iphone(files, { byText: only(b) });
+  try {
+    await speech.loadManifest("audio/manifest.json");
+    await speech.setVoice("c", "audio/voices/c/", "");
+    await speech.speakSeq(["你答對了！", NEW[0]]);
+    assert.deepEqual(take(), ["C:你答對了！", `C:${NEW[0]}`]);
+    await speech.speakSeq(["你答對了！", NEW[1]]);
+    assert.deepEqual(take(), ["B:你答對了！", `B:${NEW[1]}`]);
+    await speech.setVoice("b", "audio/voices/b/", "");
+    await speech.speakSeq(["你答對了！", NEW[1]]);
+    assert.deepEqual(take(), ["B:你答對了！", `B:${NEW[1]}`]);
+  } finally { restore(); }
+});
+
+test("without the other voice's list the line is still said, after a moment at most", async () => {
+  const files = packAll([...NEW, "你答對了！"], "B:", "b");
+  const { speech, restore, first, take } = iphone(files, { byText: only(files) });
+  const real = global.fetch;
+  try {
+    await speech.loadManifest("audio/manifest.json");
+    global.fetch = (url) => (url.includes("list.json") ? new Promise(() => {}) : real(url));
+    const from = Date.now();
+    assert.equal(await speech.speakSeq(["你答對了！", NEW[0]]), true);
+    assert.ok(Date.now() - from < 2500);
+    assert.deepEqual(take(), [first("你答對了！"), `B:${NEW[0]}`]);
+    const again = Date.now();
+    await speech.speakSeq(["你答對了！", NEW[1]]);
+    assert.ok(Date.now() - again < 1000, "waited for once");
+  } finally { restore(); }
+});
+
+test("the manifest takes what 曉臻 lacks from the first voice that has it, and never hers", () => {
+  const list = (texts, name) => ({ files: [name], byText: Object.fromEntries(texts.map((text, i) => [text, [0, i * 10, 10]])) });
+  const voicesWith = [{ id: "b", list: list(["甲", "乙"], "b.mp3") }, { id: "c", list: list(["乙", "丙", "丁"], "c.mp3") }];
+  const out = fillIn({ 甲: "audio/clips/a.mp3", 丁: "audio/voices/c/old.mp3#0+5", 戊: "audio/voices/c/old.mp3#5+5" }, voicesWith, ["甲", "乙", "丙", "丁", "己"]);
+  assert.deepEqual(out, { 甲: "audio/clips/a.mp3", 丁: "audio/voices/c/c.mp3#20+10", 乙: "audio/voices/b/b.mp3#10+10", 丙: "audio/voices/c/c.mp3#10+10" });
+  // The real one is up to date: node scripts/pack_voice.js <id> <folder> writes it.
+  assert.deepEqual(fillIn(manifest.byText, packed()), manifest.byText);
 });

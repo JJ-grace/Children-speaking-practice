@@ -12,10 +12,9 @@ judge.absorbWords(data.words);
 const opts = { phones: judge.PHONES, normalize: judge.normalizeHeard };
 const root = path.join(__dirname, "..");
 
-test("twenty picture stories: 7 簡單, 7 中等, 6 困難, four pictures each", () => {
-  assert.equal(data.pictureStories.length, 20);
+test("34 picture stories: 12 簡單, 11 中等, 11 困難, four pictures each", () => {
   const count = (level) => data.pictureStories.filter((story) => story.difficulty === level).length;
-  assert.deepEqual([count(1), count(2), count(3)], [7, 7, 6]);
+  assert.deepEqual([count(1), count(2), count(3)], [12, 11, 11]);
   const ids = new Set();
   data.pictureStories.forEach((story) => {
     assert.ok(!ids.has(story.id), story.id);
@@ -75,8 +74,8 @@ test("telling a picture: who and what is enough, a miss gets a question, the sec
 test("every picture-story line is recorded", () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(root, "audio", "manifest.json"), "utf8")).byText;
   talk.lines(data.pictureStories).forEach((line) => {
-    assert.ok(manifest[line], line);
-    assert.ok(fs.existsSync(path.join(root, "audio", manifest[line])) || fs.existsSync(path.join(root, manifest[line])), line);
+    assert.ok(manifest[line], `not recorded yet: ${line}`);
+    assert.ok(fs.existsSync(path.join(root, manifest[line].split("#")[0])), line);
   });
 });
 
@@ -107,10 +106,18 @@ test("a story guides twice when the phone did not catch it, then goes on (TY: �
 
 test("every picture of every story has a hint question", () => {
   const all = data.pictureStories.concat(data.listenStories);
-  assert.equal(all.length, 40);
+  assert.equal(all.length, 68);
+  assert.equal(new Set(all.map((story) => story.id)).size, 68);
+  assert.equal(new Set(all.map((story) => story.title)).size, 68);
   all.forEach((story) => story.panels.forEach((panel, i) => {
     assert.match(panel.hint || "", /？$/, `${story.id} ${i + 1}`);
   }));
+  // The question does not say the answer, and is not the same as another one.
+  const hints = all.flatMap((story) => story.panels.map((panel) => panel.hint));
+  assert.equal(new Set(hints).size, hints.length);
+});
+
+test("every line of 聽故事再說 is recorded", () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(root, "audio", "manifest.json"), "utf8")).byText;
-  talk.lines(data.listenStories).forEach((line) => assert.ok(manifest[line], line));
+  talk.lines(data.listenStories).forEach((line) => assert.ok(manifest[line], `not recorded yet: ${line}`));
 });

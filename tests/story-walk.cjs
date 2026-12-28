@@ -10,6 +10,12 @@ const repo = process.argv[2] || path.join(__dirname, "..");
 const html = fs.readFileSync(path.join(repo, "index.html"), "utf8");
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
 const manifest = JSON.parse(fs.readFileSync(path.join(repo, "audio/manifest.json"), "utf8"));
+// This walk is about the story, not about who says it (that is tests/voices.test.js): a line said by
+// another voice, or not recorded yet, has a file of its own here.
+const dataAll = require(path.join(repo, "js", "data.js"));
+require(path.join(repo, "js", "story-talk.js")).lines(dataAll.listenStories.concat(dataAll.pictureStories)).forEach((line, i) => {
+  if (!/^audio\/clips\//.test(manifest.byText[line] || "")) manifest.byText[line] = `audio/clips/line-${i}.mp3`;
+});
 
 const kid = "k1abc-xyz123";
 const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ""), { url: "https://example.test/", runScripts: "outside-only", pretendToBeVisual: true });
