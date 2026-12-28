@@ -160,8 +160,8 @@ const WALKS = {
     check(/下雨/.test(p.q(".prompt").textContent), "the next question comes by itself");
     answer(next, "散");
     await p.until(() => p.q('[data-level="got-it"]'));
-    await p.until(() => p.q('[data-screen="reward"]'));
-    check(true, "散 is 傘, and the task is done");
+    await p.until(() => p.q('[data-screen="say-done"]'));
+    check(true, "散 is 傘, and the round is done");
     const totals = saved(p, "rewards");
     check(totals.coins >= 6, `coins for both (${totals.coins})`);
   },
