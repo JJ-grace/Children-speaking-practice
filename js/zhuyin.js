@@ -1363,7 +1363,9 @@
     return level;
   }
 
+  // A round of speaking questions with the mic off has nothing scored: it says nothing about the level.
   function addRound(rounds, score) {
+    if (score && !score.total) return Array.isArray(rounds) ? rounds : [];
     return (Array.isArray(rounds) ? rounds : []).concat([score]).slice(-AUTO_KEEP);
   }
 

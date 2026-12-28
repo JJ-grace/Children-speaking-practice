@@ -70,6 +70,8 @@ async function main() {
     await page.waitForSelector("[data-act=save-pet]");
     await click(page, "[data-act=choose-pet][data-id=bobo]");
     await click(page, "[data-act=save-pet]");
+    await click(page, "[data-act=su-heard]");
+    await click(page, "[data-act=su-mic-yes]");
     await page.waitForSelector("[data-screen=home]");
     const homeText = await page.$eval("[data-screen=home]", (el) => el.innerText);
     if (!homeText.includes("發音／構音") || !homeText.includes("語言理解與表達")) {

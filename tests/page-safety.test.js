@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const syncApi = require("../js/sync.js");
 const mascot = require("../js/mascot.js");
+const facesApi = require("../js/faces.js");
 const { createStore } = require("../js/store.js");
 
 const root = path.join(__dirname, "..");
@@ -23,16 +24,20 @@ const esc = piece("esc", {});
 const kid = { id: "k1", name: "安安", avatar: MARKUP, color: "#F4A261" };
 const blank = () => "";
 
-test("a child's picture is shown as text on every page that shows it", () => {
-  const store = { listProfiles: () => [kid], MAX_PROFILES: 4, AVATARS: ["🍊"] };
+test("what is saved for a child's picture never reaches a page, which shows the friend's face", () => {
+  const store = { listProfiles: () => [kid], MAX_PROFILES: 4, petOf: () => MARKUP };
   const syncEngine = { status: () => ({ on: false }) };
-  const who = piece("renderWho", { store, esc, syncEngine, icoBtn: blank, PLUS_ICON: "", KEY_ICON: "", renderWelcome: blank })();
-  const gone = piece("renderConfirmDelete", { store, esc, S: { deleteId: "k1" } })();
-  const pick = (kids) => piece("renderFamilySync", { store, esc, syncEngine, SYNC_ERR: {}, syncLine: blank, syncUi: () => ({ step: "pick", kids }) })();
+  const kidRows = piece("kidRows", { store });
+  const kidFace = piece("kidFace", { facesApi, store, kidRows });
+  const kidLabel = piece("kidLabel", { facesApi, kidRows });
+  const who = piece("renderWho", { store, esc, kidFace, kidLabel, icoBtn: blank, PLUS_ICON: "", familyBtn: blank, renderWelcome: blank })();
+  const gone = piece("renderConfirmDelete", { store, esc, kidFace, kidLabel, S: { deleteId: "k1" } })();
+  const pick = (kids) => piece("renderFamilySync", { store, esc, kidFace, kidLabel, syncEngine, S: {}, SYNC_ERR: {}, syncLine: blank, syncUi: () => ({ step: "pick", kids }) })();
   [who, gone, pick([Object.assign({}, kid, { id: "k2" })]), pick([])].forEach((page) => {
-    assert.ok(page.includes("&lt;b data-x&gt;"));
-    assert.ok(!page.includes(MARKUP));
+    assert.ok(page.includes('<img src="img/pets/bobo-happy.webp"'));
+    assert.ok(!page.includes("data-x"));
   });
+  assert.ok(!/\.avatar\b/.test(app.replace("profile ? profile.avatar", "")), "no page prints it");
   assert.ok(!/\$\{(?:profile|kid|fam)\.(?:avatar|name|color|id)\}/.test(app), "always through esc()");
   assert.ok(!/\$\{(?:task\.title|row\.(?:target|recognized|childFeedback|parentHint))\}/.test(app));
 });
@@ -46,8 +51,8 @@ test("a colour that is not a plain colour is replaced", () => {
   });
   store.ensureProfiles();
   assert.deepEqual(store.listProfiles().map((item) => item.color), ["#F4A261", "#3E8F78"]);
-  store.AVATARS.forEach((avatar) => store.setAvatar("k1", avatar));
-  assert.equal(store.listProfiles()[0].color, store.COLORS[store.COLORS.length - 1], "every colour of the app is kept");
+  bag["bobo.profiles.v1"] = JSON.stringify({ activeId: "", profiles: store.COLORS.map((color, i) => Object.assign({}, kid, { id: `c${i}`, color })) });
+  assert.deepEqual(store.listProfiles().map((item) => item.color), store.COLORS, "every colour of the app is kept");
 });
 
 test("synced data only ever fills its own box", () => {
