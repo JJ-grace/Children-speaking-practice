@@ -339,7 +339,7 @@
           <button type="button" class="btn btn-ghost" data-act="sync-check">加入</button>
         </div>
         ${error}
-        <p class="whisper">${joining ? "沒有碼？先在那裡按「產生家庭碼」。" : "資料先加密才送出。綽號不要用本名。"}</p>
+        ${joining ? `<p class="whisper">沒有碼？先在那裡按「產生家庭碼」。</p>` : ""}
       </section>
     `;
   }
