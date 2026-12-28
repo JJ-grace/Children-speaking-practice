@@ -202,8 +202,7 @@ async function gacha() {
   for (let i = 0; i < 6; i += 1) {
     await p.until(() => p.$(".cm-front") && p.$('.cap-stage[data-phase="shut"]'), 6000);
     p.tap(".cm-front");
-    await sleep(500);
-    p.tap(".cm-front");
+    await p.until(() => p.$(".cm-more") && !p.$(".cm-more").disabled, 4000);
     if (i < 5) p.tap('[data-act="spin-again"]');
   }
   const now = JSON.parse(p.w.localStorage.getItem(`bobo.rewards.v1.${kid}`));
