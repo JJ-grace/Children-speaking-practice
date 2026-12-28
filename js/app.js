@@ -339,7 +339,7 @@
           <button type="button" class="btn btn-ghost" data-act="sync-check">加入</button>
         </div>
         ${error}
-        <p class="whisper">${joining ? "沒有碼？先在那裡按「產生家庭碼」。" : "資料先加密才送出。綽號不要用本名。"}</p>
+        ${joining ? `<p class="whisper">沒有碼？先在那裡按「產生家庭碼」。</p>` : ""}
       </section>
     `;
   }
@@ -979,7 +979,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         <h1>嗨，我是你的好朋友</h1>
         <p class="lead">一起來玩吧！</p>
         <button type="button" class="btn btn-primary" data-act="hello">${ico("👋", "一起玩")}</button>
-        <p class="disclaimer">${esc(data.disclaimer)}</p>
       </div>
     `;
   }
@@ -1620,7 +1619,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
             </span>
           </button>
         `).join("")}
-        <p class="disclaimer">${esc(data.disclaimer)}</p>
       </div>
     `;
   }
@@ -5480,6 +5478,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     window.scrollTo(0, from);
   }
 
+  // The note at the bottom stands only here, for the parent, and names no one profession (TY, 2026-12-29:
+  // 「為什麼只針對語言治療師 看起來很針對」).
   function renderParent() {
     const tab = flowApi.parentTab(S.meta.parentTab);
     return `
@@ -5490,6 +5490,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
           <button type="button" class="seg-btn ${tab === "settings" ? "on" : ""}" data-act="parent-tab" data-id="settings" role="tab" aria-selected="${tab === "settings" ? "true" : "false"}">${icons.svg("gear")}設定</button>
         </div>
         ${tab === "settings" ? renderParentSettings() : renderParentReport()}
+        <p class="disclaimer">${esc(data.disclaimer)}</p>
       </div>
     `;
   }
@@ -5706,7 +5707,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         <p><strong>聽不到聲音：</strong>關掉 iPhone 側邊的靜音開關；沒有開關的，從右上角往下滑，按鈴鐺。</p>
         <p><strong>怎麼聽孩子說：</strong>題目念完就自動聽，看到大麥克風就可以說。手機把那一句轉成文字，在這支手機比對聲母、韻母、聲調。沒說到會再示範，試三次就換下一題。</p>
         <p><strong>隱私：</strong>沒有帳號，不會保存錄音。手機不能自己辨識時，那一句可能送到 Apple 或 Google 轉文字。用家庭碼共用的紀錄加密後才上傳。</p>
-        <p class="disclaimer">${esc(data.disclaimer)}</p>
         ${data.tips.map((tip) => `<p>${esc(tip)}</p>`).join("")}
         <p>每天 6 個小任務（含 1 個小遊戲），約 10 分鐘。做完可以再練，再練的食物少一點。扭蛋每次 ${capsuleApi.SPIN_COST} 枚金幣，一天幾次都可以。</p>
         `)}
@@ -7274,32 +7274,34 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         <div class="wel-friends" aria-hidden="true"><span class="wel-yard"></span>${friend("rabbit")}${friend("dino")}${friend("bobo")}</div>
         <button type="button" class="btn btn-primary btn-start" data-act="guest-start" aria-label="開始玩">${icoBtn(PLAY_ICON, "開始玩")}</button>
         ${familyBtn()}
-        <p class="disclaimer">${esc(data.disclaimer)}</p>
       </div>
     `;
   }
 
   // ---------- 聲音和麥克風 ----------
   // TY, 2026-12-28: 「要有地方提醒家長開聲音 和如果願意練習說話就按同意麥克風 不然開靜音無法玩」. Three pages for a parent.
-  //   set-sound   only the first time: 按我聽, then 有聽到 or 沒聽到
+  //   set-sound   only the first time: 播放測試, then 有聽到 or 沒聽到
   //   sound-help  how to turn the sound on. After 沒聽到, or when a child pressed 再聽一次 three times on one
   //               question: a page cannot know that the phone is on silent, so this is its only sign.
   //   set-mic     only the first time, and from 家長角落 → 設定: 同意 or 先不用
   // S.setup: { back: where it ends, again: the act of the question to say again }
   const SETUP = new Set(["set-sound", "sound-help", "set-mic"]);
-  const TEST_LINE = "來我家玩！";
+  const TEST_LINE = "有聽到聲音，就請按綠色的按鈕。"; // 有聽到 (okBtn) is the green one on both pages
   const forParents = `<p class="su-for">給爸爸媽媽</p>`;
   const okBtn = (act, label) => `<button type="button" class="btn btn-ok" data-act="${act}">${icoBtn(CHECK_ICON, label)}</button>`;
   const PHONE = () => (speech.isAppleTouch() ? "iPhone " : "手機");
+
+  // Lines break only between the parts.
+  const whole = (...parts) => parts.map((part) => `<span class="su-whole">${part}</span>`).join("");
 
   function renderSetSound() {
     return `
       <div data-screen="set-sound" class="view setup">
         ${forParents}
-        <h1>先聽聽看有沒有聲音</h1>
-        <p>題目都是用聽的，要開聲音才能玩</p>
+        <h1>請先確認聲音已開啟</h1>
+        <p>${whole("題目以語音播放，", "沒有聲音就無法進行")}</p>
         <div class="su-pet">${petArt("cheer", 1)}</div>
-        <button type="button" class="su-hear" data-act="su-hear">${setupArt.speaker}<b>按我聽</b></button>
+        <button type="button" class="su-hear" data-act="su-hear">${setupArt.speaker}<b>播放測試</b></button>
         <div class="su-go">
           ${okBtn("su-heard", "有聽到")}
           <button type="button" class="btn btn-ghost" data-act="su-silent">${icoBtn(setupArt.silent, "沒聽到")}</button>
@@ -7314,10 +7316,10 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     return `
       <div data-screen="sound-help" class="view setup">
         ${forParents}
-        <h1>這樣打開聲音</h1>
+        <h1>如何開啟聲音</h1>
         <ol class="su-steps">
-          ${step(0, "1 關掉靜音", speech.isAppleTouch() ? "撥側邊的開關。沒有開關的 iPhone，從右上角往下滑，按鈴鐺" : "把手機的靜音關掉")}
-          ${step(1, "2 調大音量", "按側邊的音量鍵")}
+          ${step(0, "1 關閉靜音", speech.isAppleTouch() ? "撥動 iPhone 側邊的開關。沒有開關的機型，請從右上角往下滑，點選鈴鐺圖示" : "請關閉手機的靜音模式")}
+          ${step(1, "2 調高音量", "請按側邊的音量鍵")}
         </ol>
         <div class="su-go">
           <button type="button" class="btn su-again" data-act="su-hear">${icoBtn(setupArt.speaker, "再聽一次")}</button>
@@ -7330,19 +7332,23 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // 同意 starts a real listening at once, inside the tap, because that is what the phone asks about. It is left to
   // end by itself, with a word to say: on newer iPhones a listening that was cut short is reported to leave
   // the later ones deaf (WebKit bug 321436).
+  // The words are TY's (2026-12-29: 「你應該要寫目的」, 「給家長看的 所以不要用對小朋友的語氣說」, 「寫太長了」) and have to
+  // stay true: js/speech.js only uses the browser's speech recognition, so no sound reaches this app, and every unit
+  // stops it when the child leaves (tests/mic-walk.cjs). 關於 → 隱私 in 設定 is the one place that names Apple and
+  // Google, so it stays.
   function renderSetMic() {
     const trying = S.setup && S.setup.trying;
     return `
       <div data-screen="set-mic" class="view setup" data-phase="${trying || ""}">
         ${forParents}
-        <h1>${trying ? "說「你好」試試看" : "要練習說話嗎？"}</h1>
+        <h1>${trying ? "說「你好」試試看" : "說話練習需允許<br>麥克風權限"}</h1>
         <div class="su-mic${trying ? " on" : ""}">${icons.svg("mic")}</div>
-        ${trying ? `<p class="caption" role="status">${trying === "heard" ? "聽到了！" : trying === "open" ? "正在聽…" : `${PHONE()}問的時候，請按「允許」`}</p>` : `
-        <p><b>說話練習會用麥克風聽孩子說</b></p>
-        <p>按「同意」後，${PHONE()}會再問一次，請按「允許」。我們不會保存錄音，有時那一句會送到 Apple 或 Google 轉成文字。</p>
+        ${trying ? `<p class="caption" role="status">${trying === "heard" ? "聽到了！" : trying === "open" ? "正在聽…" : `${PHONE()}詢問時，請選擇「允許」`}</p>` : `
+        <p>${whole("遊戲中有練習說話的單元，", "會用手機的語音辨識，", "將聲音轉成文字後比對。")}</p>
+        <p>${whole("麥克風只在孩子回答時開啟，", "我們不會收到或保存錄音。")}</p>
         <div class="su-go">
           ${okBtn("su-mic-yes", "同意")}
-          <button type="button" class="btn btn-ghost su-no" data-act="su-mic-no"><span class="btn-ico" aria-hidden="true">${icons.svg("mic")}</span><span class="btn-label">先不用<small>其他單元都能玩，之後可以在設定打開</small></span></button>
+          <button type="button" class="btn btn-ghost su-no" data-act="su-mic-no"><span class="btn-ico" aria-hidden="true">${setupArt.notNow}</span><span class="btn-label">先不用<small>其他單元都能玩，之後可以在設定打開</small></span></button>
         </div>`}
       </div>
     `;

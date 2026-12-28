@@ -46,7 +46,7 @@ const screenName = (d) => (d.doc.querySelector("[data-screen]") || { dataset: {}
   check(!!fam && !!fam.querySelector("svg"), "the button for a second phone has a picture");
   check(!fam.textContent.includes("家庭碼") && fam.getAttribute("aria-label") === "和別支手機同步進度，每支手機都能繼續玩", `it says what it does (${fam.textContent})`);
   const page = A.doc.querySelector('[data-screen="welcome"]');
-  check(page.textContent.includes("嗨！一起來玩吧！") && page.textContent.includes("不能代替語言治療師的評估或治療"), "the greeting and the disclaimer are there");
+  check(page.textContent.includes("嗨！一起來玩吧！") && !/不能代替|評估/.test(page.textContent), "the greeting is there; the note for parents is not (it stands in 家長角落)");
   check(["rabbit", "bobo", "dino"].every((id) => page.querySelector(`[data-pet="${id}"] img`)), "three friends are there");
   click(A, '[data-act="family"]');
   const where = A.doc.getElementById("app").textContent;

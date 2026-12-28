@@ -24,18 +24,18 @@ const PARTS = {
   async setup() {
     const p = boot({}, NEW);
     await firstTime(p);
-    check(screen(p) === "set-sound" && !p.recs.length, "after the friend: 先聽聽看有沒有聲音, and no question of the phone yet");
+    check(screen(p) === "set-sound" && !p.recs.length, "after the friend: 請先確認聲音已開啟, and no question of the phone yet");
     await quiet(p);
     p.played = [];
     p.click('[data-act="su-hear"]');
     await p.until(() => p.playing);
-    check(said(p).join() === "來我家玩！", `按我聽 says a line (${said(p)})`);
+    check(said(p).join() === "有聽到聲音，就請按綠色的按鈕。", `播放測試 says a line (${said(p)})`);
     p.click('[data-act="su-silent"]');
-    check(screen(p) === "sound-help" && p.text().includes("關掉靜音") && p.text().includes("按鈴鐺") && p.text().includes("音量鍵"), "沒聽到 shows how to turn the sound on");
+    check(screen(p) === "sound-help" && p.text().includes("關閉靜音") && p.text().includes("鈴鐺") && p.text().includes("音量鍵"), "沒聽到 shows how to turn the sound on");
     p.click('[data-act="su-hear"]');
     await p.until(() => p.playing);
     p.click('[data-act="su-heard"]');
-    check(screen(p) === "set-mic" && p.text().includes("Apple 或 Google"), "有聽到: the page on the microphone, with where a voice may go");
+    check(screen(p) === "set-mic" && ["說話練習需允許麥克風權限", "遊戲中有練習說話的單元，會用手機的語音辨識，將聲音轉成文字後比對。", "麥克風只在孩子回答時開啟，我們不會收到或保存錄音。"].every((t) => p.text().includes(t)), "有聽到: the page on the microphone, with what it is for");
     p.click('[data-act="su-mic-yes"]');
     check(p.recs.length === 1 && !p.playing, "同意 opens the microphone in the same tap, with nothing playing");
     const rec = p.recs[0];

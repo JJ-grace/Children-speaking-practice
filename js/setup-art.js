@@ -12,6 +12,9 @@
   const speaker = `${open("0 0 64 64", "speaker")}${horn}<path d="M39 25 Q45 32 39 39 M47 18 Q58 32 47 46" fill="none" stroke="${LINE}" stroke-width="4" stroke-linecap="round"/></svg>`;
   const silent = `${open("0 0 64 64", "silent")}${horn}<path d="M42 25 L56 39 M56 25 L42 39" fill="none" stroke="#ec7650" stroke-width="5" stroke-linecap="round"/></svg>`;
 
+  // 先不用 on the 麥克風 page: TY picked the grey round cross (2026-12-29), a pair with the round tick of 同意.
+  const notNow = `${open("0 0 64 64", "notnow")}<circle cx="32" cy="32" r="26" fill="#d9cbb8"/><path d="M23 23 L41 41 M41 23 L23 41" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>`;
+
   // A phone seen from the front, with the three buttons on its left side: the switch, louder, softer.
   // on: the one to use. The bell is what the switch does, the speaker what the volume does.
   function phone(on) {
@@ -24,5 +27,5 @@
     return `${open("0 0 90 120", "phone")}<g stroke="${LINE}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${key(0, 22, 13)}${key(1, 40, 18)}${key(2, 62, 18)}<rect x="25" y="5" width="62" height="110" rx="12" fill="#bfe0f5"/>${sign}</g></svg>`;
   }
 
-  return { speaker, silent, phone };
+  return { speaker, silent, notNow, phone };
 });

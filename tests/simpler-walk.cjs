@@ -148,6 +148,12 @@ const parts = {
     ["rest-every", "rest-for", "day-limit", "speak-level", "mt-pick-level", "focus-toggle", "analytics-toggle", "confirm-clear"].forEach((act) => check(p.q(`[data-act="${act}"]`), `still there: ${act}`));
     check(!p.q('[data-act="rechoose-pet"], [data-act="play-limit"], [data-act="auto-listen"]'), "好朋友, 扭蛋次數 and 聲音 are gone");
     check(/靜音開關/.test(p.q('[data-fold="about"]').textContent) && /Apple 或 Google/.test(p.q('[data-fold="about"]').textContent), "關於: no sound, and where a voice may go");
+    const NOTE = "這是在家玩的練習，不能代替專業評估。";
+    const noted = () => p.q('[data-screen="parent"]').textContent.split("不能代替").length - 1 === 1 && p.q('[data-screen="parent"]').lastElementChild.textContent === NOTE;
+    check(noted(), "the note for parents stands once, at the very bottom");
+    p.click('[data-act="parent-tab"][data-id="report"]');
+    check(noted(), "and under 孩子的表現 too");
+    p.click('[data-act="parent-tab"][data-id="settings"]');
     p.shot("settings-open");
     p.click('[data-act="mt-pick-level"][data-id="3"]');
     p.click('[data-act="day-limit"][data-id="30"]');
