@@ -76,3 +76,14 @@ test("what children are called: the nickname, else the friend, and never two the
   assert.deepEqual(called(["安安", "cat"], ["安安", "dog"]), ["安安 1", "安安 2"]);
   assert.equal(new Set(called(["兔子 1", ""], ["兔子 1", ""], ["小朋友", "rabbit"], ["小朋友", "rabbit"])).size, 4);
 });
+
+test("a round with nothing scored (the mic off) leaves the automatic level alone", () => {
+  for (const unit of ["zhuyin", "english", "taigi"]) {
+    const api = require(`../js/${unit}.js`);
+    const before = api.addRound([], { level: 2, right: 6, total: 10 });
+    const after = api.addRound(before, api.roundScore([], 2));
+    assert.deepEqual(after, before, unit);
+    assert.equal(api.nextAutoLevel(2, after), 2, unit);
+    assert.equal(api.nextAutoLevel(2, api.addRound([], api.roundScore([], 2))), 2, unit);
+  }
+});

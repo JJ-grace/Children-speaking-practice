@@ -27,7 +27,10 @@ test("every page that scrolls has 回家 in that bar", () => {
 // (js/app.js), so all of them show the ear, the yellow microphone and 「我說完了」 the same way.
 test("every screen that listens shows the same yellow microphone and 「我說完了」", () => {
   const src = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
-  assert.equal((src.match(/speech\.listen\(/g) || []).length, 1, "only openMic opens the microphone");
+  // The one more is 同意 on the first set-up's 麥克風 page (tryMic), for a parent: a phone asks only when the mic opens.
+  const trial = src.slice(src.indexOf("function tryMic"), src.indexOf("function endSetup"));
+  assert.equal((trial.match(/speech\.listen\(/g) || []).length, 1);
+  assert.equal((src.replace(trial, "").match(/speech\.listen\(/g) || []).length, 1, "only openMic opens the microphone for the child");
   assert.equal((src.match(/class="listen-cue"/g) || []).length, 1, "only micCue draws it");
   const units = [...src.slice(src.indexOf("const MIC_ACTS"), src.indexOf("const MIC_STOPS")).matchAll(/^ {4}(\w+): \["([\w-]+)", "([\w-]+)"\]/gm)];
   assert.deepEqual(units.map((row) => row[1]), ["session", "ls", "zy", "en", "tw", "jump"]);
