@@ -34,7 +34,7 @@
       <linearGradient id="map-sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd0ea"/><stop offset="1" stop-color="#4d9fce"/></linearGradient></defs>
       <rect width="${w}" height="${h}" fill="url(#map-sky)"/>
       ${STARS.map(([x, y, r]) => `<circle cx="${X(x)}" cy="${Y(y)}" r="${r}" fill="#fff4c4"/>`).join("")}
-      <g fill="#fff" opacity=".9"><ellipse cx="${X(50)}" cy="${Y(25)}" rx="30" ry="9"/><circle cx="${X(47)}" cy="${Y(24)}" r="11"/><circle cx="${X(53)}" cy="${Y(23.5)}" r="13"/></g>
+      <g fill="#fff" opacity=".9" transform="translate(${X(50)} ${Y(25)}) scale(${w / 380})"><ellipse rx="30" ry="9"/><circle cx="-11" cy="-5" r="11"/><circle cx="10" cy="-8" r="13"/></g>
       <path d="M${X(-8)} ${Y(56)}L${X(18)} ${Y(20)}Q${X(22)} ${Y(17)} ${X(26)} ${Y(20)}L${X(56)} ${Y(56)}Z" fill="#c4d6ea" stroke="#9db4cd" stroke-width="2"/>
       <path d="M${X(4)} ${Y(39.5)}L${X(18)} ${Y(20)}Q${X(22)} ${Y(17)} ${X(26)} ${Y(20)}L${X(43)} ${Y(40)}L${X(36)} ${Y(37)}L${X(30)} ${Y(41)}L${X(22)} ${Y(37)}L${X(14)} ${Y(41)}Z" fill="#fff"/>
       <path d="M${X(48)} ${Y(56)}Q${X(56)} ${Y(33)} ${X(78)} ${Y(34)}Q${X(98)} ${Y(33)} ${X(110)} ${Y(56)}Z" fill="#cbbbe8" stroke="#a694cc" stroke-width="2"/>

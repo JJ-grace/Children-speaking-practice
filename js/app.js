@@ -8322,7 +8322,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // are then eaten one after another.
   const feeding = { queue: [], flying: 0, eating: false, run: 0, shown: 0, tapAt: 0, timers: [], place: "home", who: null, gifts: 0, opening: false };
   // Where each friend's mouth is in its picture, in % of the picture's width and height.
-  const MOUTHS = { bobo: [45.5, 47.5], dog: [43.5, 50], cat: [39.5, 49.5], rabbit: [41.5, 58.5], panda: [45, 49.5], dino: [36.5, 50], leopard: [39.5, 49], penguin: [50, 41], owl: [50, 47], seal: [50, 48.5], crab: [50, 76], turtle: [28.5, 64.5], duck: [50, 43], monkey: [50, 50.5], star: [49, 63] };
+  const MOUTHS = { bobo: [45.5, 47.5], dog: [43.5, 50], cat: [39.5, 49.5], rabbit: [41.5, 58.5], panda: [45, 49.5], dino: [36.5, 50], leopard: [39.5, 49], penguin: [50, 41], owl: [50, 47], seal: [50, 48.5], crab: [50, 76], turtle: [28.5, 64.5], duck: [50, 47.5], monkey: [50, 50.5], star: [49, 63] };
   const HEART = `<svg viewBox="0 0 32 30" aria-hidden="true" focusable="false"><path d="M16 27 C4 18 2 12 3.5 8 C5.5 2.5 13 2 16 8 C19 2 26.5 2.5 28.5 8 C30 12 28 18 16 27Z"/></svg>`;
 
   function nestEl(sel) {
