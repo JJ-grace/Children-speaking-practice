@@ -198,7 +198,7 @@ test("no kind of card is drawn by two modules (a sheet of 剪紙 once came out a
 
 test("看一看 has its turn at 簡單, and 數一數 comes three times before all begins again", () => {
   const round = math.makeRound(1, { deck: "look" }, seeded(3));
-  assert.deepEqual(round.keys, ["same", "shadow", "top"]);
+  assert.deepEqual(round.keys.slice().sort(), ["same", "shadow", "top", "track"]);
   assert.equal(round.steps.length, 9);
   assert.equal(math.doneLine(round), "你好棒，看一看的題目做完了！");
   assert.ok(round.steps.slice(0, 6).every((step, i) => Boolean(step.teach) === (i % 2 === 0)));

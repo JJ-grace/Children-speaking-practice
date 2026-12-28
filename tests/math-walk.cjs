@@ -15,8 +15,8 @@ const manifest = JSON.parse(fs.readFileSync(path.join(repo, "audio/manifest.json
 const math = require("../js/math.js");
 const logic = require(path.join(repo, "js/logic-hard.js"));
 const art = require(path.join(repo, "js/math-art.js"));
-const life = require(path.join(repo, "js/math-hands.js"));
-const lifeArt = require(path.join(repo, "js/math-hands-art.js"));
+const life = require(path.join(repo, "js/math-games.js"));
+const lifeArt = require(path.join(repo, "js/math-games-art.js"));
 const movies = require(path.join(repo, "js/math-show.js"));
 const textOf = Object.fromEntries(Object.keys(manifest.byText).map((text) => [manifest.byText[text], text]));
 const kid = "k1abc-mat001";
@@ -652,6 +652,63 @@ async function playRound(p, stopAt, sumsRight) {
       // From the last one, and one of them twice.
       for (let i = 0; i < b; i += 1) { p.tap(p.all('[data-act="mt-touch"]')[a - 1 - i]); if (!i && b > 1) p.tap(p.all('[data-act="mt-touch"]')[a - 1]); await sleep(4); }
       check(p.q('[data-screen="math-play"]').dataset.phase === "feedback" && p.all(".mt-thing.eaten").length === b && p.q(".mt-eq .got").textContent === String(a - b), `eat: ${b} eaten, ${a - b} left, then it goes on by itself`);
+    } else if (kind === "uncover") {
+      const cell = (n) => p.q(`.un-cell[data-value="${n}"]`);
+      const n = p.all(".un-cell").length;
+      const before = p.coins();
+      const slips = missed ? 1 : n > 10 ? 3 : 2; // the first board has more than count as a good one
+      missed = true;
+      for (let i = 1; i <= n; i += 1) {
+        if (i <= slips) {
+          p.tap(cell(i + 1).querySelector("path"));
+          check(cell(i + 1).classList.contains("shake") && !cell(i + 1).classList.contains("open"), `uncover: ${i + 1} before ${i} shakes and stays`);
+          check(!cell(i).classList.contains("hint"), "uncover: no glow after one slip");
+        }
+        if (i === 1) {
+          await until(() => p.spoken.includes("現在找一。"), 3000);
+          check(p.spoken.includes("現在找一。"), "uncover: it says which number to find");
+          for (let k = 0; k < 2; k += 1) p.tap(cell(2));
+          check(cell(1).classList.contains("hint"), "uncover: the right one glows after some wrong taps");
+        }
+        p.tap(cell(i));
+        check(cell(i).classList.contains("open"), `uncover: ${i} opens`);
+        if (i === 2) { p.click('[data-act="mt-again"]'); check(p.all(".un-cell.open").length === 2, "uncover: 再聽一次 leaves the open ones open"); }
+      }
+      check(await until(() => p.q(".mt-explain"), 4000) && p.all(".un-cell.open").length === n, "uncover: after the last one the whole pet shows");
+      check(p.coins() === before + 1, "uncover: a board that is finished gives its coin");
+    } else if (kind === "track") {
+      const open = () => p.all(".tk-egg.open").map((el) => el.dataset.value);
+      const spots = () => p.all(".tk-egg").map((el) => el.style.transform);
+      const ready = () => /哪裡/.test(p.q(".mt-ask") ? p.q(".mt-ask").textContent : "");
+      const homes = open();
+      check(homes.length === (p.all(".tk-egg").length > 4 ? 2 : 1), `track: ${homes.length} pets show at first`);
+      p.tap(p.all(".tk-egg")[0]);
+      check(!p.q(".mt-explain") && open().join() === homes.join(), "track: a tap before they stand still does nothing");
+      const from = spots();
+      await until(() => !open().length && spots().some((one, i) => one !== from[i]), 12000);
+      check(!open().length, "track: closed while they move");
+      if (!acted.has("track-again")) {
+        acted.add("track-again");
+        p.click('[data-act="mt-again"]');
+        check(open().join() === homes.join() && spots().join() === from.join(), "track: 再看一次 begins again from the start");
+      }
+      check(await until(ready, 25000) && spots().join() !== from.join() && !open().length, "track: they stand still somewhere else, still closed");
+      const before = p.coins();
+      const wrong = !acted.has("track-miss");
+      acted.add("track-miss");
+      homes.forEach((egg, i) => {
+        if (wrong && i === homes.length - 1) p.tap(p.all(".tk-egg").find((el) => !homes.includes(el.dataset.value)));
+        else p.tap(p.q(`.tk-egg[data-value="${egg}"]`));
+        if (i < homes.length - 1) check(open().join() === egg && !p.q(".mt-explain"), "track: the first one found stays open, one more to find");
+      });
+      check(p.coins() === before + (wrong ? 0 : 1), "track: a coin only when all were right");
+      if (wrong) {
+        check(!!p.q(".mt-track.see") && !!p.q(".zy-skip.waits"), "track: after a miss the eggs are see-through and 下一題 waits");
+        const start = spots();
+        await until(() => spots().join() !== start.join(), 8000);
+        check(p.all(".tk-egg.open").length === homes.length, "track: the pets can be seen while the same turns come again");
+      }
+      check(await until(() => p.q(".mt-explain.told"), 40000) && p.all(".tk-egg.ok").length === homes.length && p.all(".tk-egg.missed").length === (wrong ? 1 : 0), "track: at the end their eggs are marked");
     } else {
       right = rightAnswer(p, kind);
       const cards = p.all('[data-act="mt-pick"]');
@@ -704,7 +761,13 @@ async function playRound(p, stopAt, sumsRight) {
       check(p.coins() === before + (wrong ? 0 : 1), `${kind}: a coin for the right answer only`);
       checkPictures(p, `${kind} answered`);
     }
-    if (movies.has({ type: kind })) {
+    if (life.isGame({ type: kind })) {
+      checkPictures(p, `${kind} answered`);
+      check(p.all(".btn-row button").map((el) => el.textContent.trim()).join() === "再看一次,下一題", `${kind}: 再看一次 and 下一題`);
+      await until(() => !p.q(".zy-skip.waits") && p.q(".mt-explain.told"), 20000);
+      await sleep(1000);
+      p.click('[data-act="mt-next"]');
+    } else if (movies.has({ type: kind })) {
       // Like 小小探險家: straight to the page that explains it, which stays until ➡️.
       const explain = p.q(".mt-explain");
       check(!!explain && explain.dataset.phase === "reveal" && !p.q('[data-act="mt-pick"]'), `${kind}: any tap goes straight to the page that explains it`);
@@ -752,7 +815,7 @@ async function eachKind(keys) {
   const p = phone(first);
   await sleep(300);
   const api = p.w.BOBO.math;
-  const home = (key) => (logic.KEYS.includes(key) ? p.w.BOBO.logicHard : p.w.BOBO.mathHands);
+  const home = (key) => (logic.KEYS.includes(key) ? p.w.BOBO.logicHard : p.w.BOBO.mathGames);
   const steps = keys.flatMap((key) => math.LEVELS.filter((level) => level.id >= (life.IDEAS.concat(logic.IDEAS).find((idea) => idea.key === key).from || 1)).flatMap((level) => [true, false, false, false].map((teach) => [key, level.id, teach])));
   const seen = new Set();
   for (let i = 0; i < steps.length; i += 8) {
@@ -806,7 +869,7 @@ else (async () => {
   check(again.kinds.includes("count") && p.meta().mathNext === "look", `數一數 once more: ${again.kinds.join(", ")}`);
   p.click('[data-act="mt-open"]');
   const looked = await playRound(p);
-  check([...new Set(looked.kinds)].sort().join() === "same,shadow,top" && p.spoken.includes("你好棒，看一看的題目做完了！"), `看一看: ${looked.kinds.join(", ")}`);
+  check([...new Set(looked.kinds)].sort().join() === "same,shadow,top,track" && p.spoken.includes("你好棒，看一看的題目做完了！"), `看一看: ${looked.kinds.join(", ")}`);
   await trio("圍牆、幾樓、還少幾個", ["fence", "floor", "lack"]);
   for (const [name, kinds] of [["積木和拼圖", ["stack", "blocks", "gap", "turn"]], ["動動腦", ["pattern", "odd", "who"]], ["加法", ["join", "sum"]]]) {
     p.click('[data-act="mt-open"]');
@@ -814,7 +877,7 @@ else (async () => {
     check(kinds.every((kind) => f.kinds.includes(kind)), `${name}: ${f.kinds.join(", ")}`);
     check(p.spoken.includes(`你好棒，${name}的題目做完了！`), `${name} has its own last line`);
     if (name === "積木和拼圖") await trio("大小、一開始、水", ["sizes", "stage", "water"]);
-    if (name === "積木和拼圖") await trio("連連看和過山洞", ["link", "cave"]);
+    if (name === "積木和拼圖") await trio("連連看、過山洞、點數字", ["link", "cave", "uncover"]);
     if (name === "動動腦") await trio("放一起、青蛙跳、球", ["basket", "hop", "boxes"]);
   }
   check(p.meta().mathNext === "count", "after all the kinds it starts again");
@@ -861,7 +924,7 @@ else (async () => {
   answerGate(p.doc);
   p.click('[data-act="fold"][data-id="cards"]');
   p.click('[data-act="unit-cards"][data-id="math"]');
-  check(p.all(".mt-mini").length === 93 && !p.q('[data-screen="math"] [data-act="mt-open"]'), "家長: 10 number cards and 83 idea cards, no 開始");
+  check(p.all(".mt-mini").length === 95 && !p.q('[data-screen="math"] [data-act="mt-open"]'), "家長: 10 number cards and 85 idea cards, no 開始");
   for (const key of ["7", "long", "tall", "more", "nth", "next", "blocks", "gap", "turn", "pattern", "odd", "who", "view", "fill", "over", "fold", "grow", "weigh", "line", "sudo", "add", "addten", "sub", "subten"].concat(life.KEYS)) {
     p.click(`[data-act="mt-look"][data-key="${key}"]`);
     check(!!p.q(".mt-look") && !!p.q(key === "7" ? ".mt-look .en-num-pic" : ".mt-look .mt-still"), `card ${key} opens big`);
@@ -871,6 +934,6 @@ else (async () => {
   check(!!p.q('[data-screen="parent"]'), "回家長 goes back to 家長");
   p.click('[data-act="fold"][data-id="score-math"]');
   const card = p.q('[data-fold="score-math"]').textContent.replace(/\s+/g, " ");
-  check(/\d+% ?\d+ \/ \d+.*答對過 \d+ \/ 93 種題目/.test(card), `家長 shows 學數學 (${card.slice(0, 120)})`);
+  check(/\d+% ?\d+ \/ \d+.*答對過 \d+ \/ 95 種題目/.test(card), `家長 shows 學數學 (${card.slice(0, 120)})`);
   process.exit(process.exitCode || 0);
 })().catch((err) => { console.log("FAIL", err.stack); process.exit(1); });

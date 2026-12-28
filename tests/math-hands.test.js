@@ -200,12 +200,12 @@ test("剪繩子: as many pieces as are drawn after the cut", () => {
   assert.equal(seen.size, hands.CUTS.length);
 });
 
-test("連連看和過山洞 are a round of 簡單, each shown, then asked three times", () => {
+test("連連看和過山洞 are a round of 簡單, with 點數字 once in place of one of them", () => {
   const round = math.makeRound(1, { deck: "hands" }, seeded(3));
-  assert.deepEqual(round.keys, ["link", "cave"]);
+  assert.deepEqual(round.keys.slice().sort(), ["cave", "link", "uncover"]);
   assert.equal(round.steps.length, 8);
   assert.deepEqual(round.steps.map((step) => Boolean(step.teach)), [true, false, true, false, false, false, false, false]);
-  assert.equal(math.doneLine(round), "你好棒，連連看和過山洞的題目做完了！");
+  assert.equal(math.doneLine(round), "你好棒，動動手的題目做完了！");
 });
 
 test("the explanation ends with the answer, and the card of every kind opens in 家長角落", () => {

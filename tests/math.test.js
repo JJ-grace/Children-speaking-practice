@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const math = require("../js/math.js");
-const life = require("../js/math-hands.js");
+const life = require("../js/math-games.js");
 const art = require("../js/math-art.js");
 const played = require("../js/played.js");
 const { createStore } = require("../js/store.js");
@@ -103,10 +103,10 @@ test("a new number or idea is always shown before it is asked, and only a few ar
   everyRound((round, level, state) => {
     const seen = new Set(state.met);
     round.steps.forEach((step) => {
-      if (step.teach) seen.add(step.key);
+      if (step.teach || life.ONCE.includes(step.key)) seen.add(step.key); // a game asks all of it by itself (js/math-games.js)
       assert.ok(seen.has(step.key), `${step.key} asked before it was shown (level ${level.id})`);
     });
-    const fresh = round.keys.filter((key) => !state.met.includes(key)).length;
+    const fresh = round.keys.filter((key) => !state.met.includes(key) && !life.ONCE.includes(key)).length;
     assert.ok(fresh <= 3, `${fresh} new at level ${level.id}`);
     assert.ok(round.steps.length <= 11, `${round.steps.length} steps at level ${level.id}`);
   });
@@ -210,7 +210,8 @@ test("every kind asks its whole question, also the first time, and no line only 
     math.makeRound(1 + (i % 3), { met: i % 2 ? math.KEYS : [], known: ["add-ok1", "add-ok2", "sub-ok1", "sub-ok2"], deck: math.DECKS[i % math.DECKS.length] }).steps.filter((step) => !math.isTouch(step)).forEach((step) => {
       seen.add(`${step.key}${step.teach ? " first" : ""}`);
       const said = math.stepPrompt(step);
-      assert.match(said[said.length - 1], /？$/, `${step.key}: ${said}`);
+      // 點數字 has nothing to ask, only to do.
+      assert.match(said[said.length - 1], step.key === "uncover" ? /先點一，再點二。$/ : /？$/, `${step.key}: ${said}`);
       assert.deepEqual(math.stepPrompt(Object.assign({}, step, { teach: !step.teach })), said, "the first time as any other time");
       assert.ok(said.concat(math.answerLines(step)).every((line) => !/你看|這樣|樣子|亮亮/.test(line)), said.concat(math.answerLines(step)).join(""));
       if (step.key === "chart") assert.match(math.answerLines(step)[0], /喜歡(蘋果|香蕉|葡萄|甜甜圈)/);
@@ -229,6 +230,7 @@ test("every line said in any round is recorded in HsiaoChen, and every picture i
     said.add(math.doneLine(round));
     round.steps.forEach((step) => {
       math.stepPrompt(step).forEach((line) => said.add(line));
+      if (life.isGame(step)) { math.answerLines(step).forEach((line) => said.add(line)); return; }
       if (math.isTouch(step)) { for (let i = 1; i <= step.n; i += 1) math.touchSay(step, i).forEach((line) => said.add(line)); return; }
       const values = step.cards || step.options && step.options.map((_, i) => String(i)) || (step.items || step.friends).map((_, i) => String(step.items ? i : i + 1));
       values.forEach((value) => [0, 5].forEach((wrongs) => math.pick(step, value, wrongs, round.level).lines.forEach((line) => said.add(line))));
