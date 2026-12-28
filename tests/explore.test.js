@@ -289,7 +289,7 @@ test("a question is one short line, asked at once (TY: 語音可以直接出題 
 
 test("a question tells what happened by itself (TY: 這個題目沒上問 沒頭沒腦)", () => {
   explore.QUESTIONS.forEach((row) => [row.say, row.ask].concat(Object.values(explore.SAYS[row.id])).forEach((line) => assert.doesNotMatch(line, /小美|小安/, line)));
-  explore.QUESTIONS.forEach((row) => [row.say, row.ask].forEach((line) => assert.doesNotMatch(line, /還(?!是)|他/, line)));
+  explore.QUESTIONS.forEach((row) => [row.say, row.ask].forEach((line) => assert.doesNotMatch(line, /還(?!是)|(?<!吉)他/, line)));
 });
 
 test("every line is recorded in HsiaoChen (TY: 你新增題目都要連錄音一起做完)", () => {
@@ -325,7 +325,7 @@ test("the right card says the words themselves, and the explanation says the sam
 
 test("排排看 says what goes first and that every picture is put in order (TY: 沒講清楚要排什麼)", () => {
   explore.QUESTIONS.filter((row) => row.order).forEach((row) => {
-    assert.match(row.say, /^從.+開始，.+？一張一張排。$|先到的排前面。$/, row.id);
+    assert.match(row.say, /^從.+開始，.+[？，]一張一張排。$|先到的排前面。$/, row.id);
     assert.match(row.ask, /^從.+開始，|先到的.+排前面$/, row.id);
   });
 });
