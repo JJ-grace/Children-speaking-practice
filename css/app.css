@@ -54,10 +54,10 @@ button { cursor: pointer; }
 .bobo-mini { width: 46px; height: 42px; display: block; flex: 0 0 auto; }
 .bobo-mini .bobo-svg { width: 46px; height: 42px; }
 
-/* Which question of the round this is, between 回家 and the coins. The dots shrink when a long
-   round meets a small phone and many coins. */
-.bar-dots { flex: 1; min-width: 0; justify-content: center; align-items: center; gap: 5px; }
-.bar-dots i { flex: 0 1 10px; width: 10px; height: auto; aspect-ratio: 1; }
+/* Which question of the round this is, between 回家 and the coins. The dots and the gaps shrink
+   when a long round (14 questions in 認識注音) meets a small phone and many coins. */
+.dots.bar-dots { flex: 1; min-width: 0; justify-content: center; align-items: center; gap: min(6px, 2.4%); }
+.dots.bar-dots i { flex: 0 1 12px; min-width: 0; width: 12px; height: auto; aspect-ratio: 1; }
 
 .view { display: flex; flex-direction: column; gap: 8px; }
 
