@@ -470,8 +470,6 @@
     if (Array.isArray(text)) return text.map(petLine);
     const generic = {
       "我是波波。我們來玩！": petsApi.lines.helloGeneric,
-      "今天的練習做完了，想再玩就按說話練習！": petsApi.lines.dayDone,
-      "你又練完一輪了，好認真喔！": petsApi.lines.extraDone,
       "波波告訴你，是這個。": petsApi.lines.tell,
       "波波還沒聽到，再按一次說給我聽！": petsApi.lines.noHear,
       "波波現在聽不到麥克風。請爸爸媽媽幫忙聽一聽。": petsApi.lines.noMic,
@@ -562,41 +560,6 @@
 ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         ${taskStarted() || (S.plan && S.plan.round > 0) ? `<p>今天已開始，新難度從下一輪或明天起。</p>` : ""}
     `;
-  }
-
-  function yesterdayOf(dateStr) {
-    const bits = dateStr.split("-").map(Number);
-    const dt = new Date(Date.UTC(bits[0], bits[1] - 1, bits[2]));
-    dt.setUTCDate(dt.getUTCDate() - 1);
-    return dt.toISOString().slice(0, 10);
-  }
-
-  function weekDates(dateStr) {
-    const bits = dateStr.split("-").map(Number);
-    const dt = new Date(Date.UTC(bits[0], bits[1] - 1, bits[2]));
-    const day = dt.getUTCDay() || 7;
-    dt.setUTCDate(dt.getUTCDate() - (day - 1));
-    const out = [];
-    for (let i = 0; i < 7; i += 1) {
-      const next = new Date(dt);
-      next.setUTCDate(dt.getUTCDate() + i);
-      out.push(next.toISOString().slice(0, 10));
-    }
-    return out;
-  }
-
-  function ownOutfit(id) {
-    if (!id || S.rewards.ownedOutfits.includes(id)) return;
-    S.rewards.ownedOutfits.push(id);
-  }
-
-  function stampToday() {
-    const date = S.plan.date;
-    if (S.rewards.stamps.includes(date)) return;
-    S.rewards.stamps.push(date);
-    S.rewards.streak = S.rewards.lastStamp === yesterdayOf(date) ? S.rewards.streak + 1 : 1;
-    S.rewards.lastStamp = date;
-    store.saveRewards(S.rewards);
   }
 
   function ensureAudio() {
@@ -839,7 +802,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function render() {
     // 匿名使用摘要: today's row goes out on the home screen and after each small task. flush()
     // sends nothing when the row has not changed.
-    if (S.route === "home" || (S.route === "session" && S.session && S.session.phase === "reward")) analyticsApi.flush();
+    if (S.route === "home" || S.route === "say-done" || (S.route === "session" && S.session && S.session.phase === "reward")) analyticsApi.flush();
     if (S.route !== "home") { S.peek = false; S.seat = null; }
     stayStopped();
     if (!PARENT_SIDE.has(S.route)) { S.unlocked = S.fromStop = false; S.folds = {}; S.naming = ""; S.lookFrom = null; }
@@ -856,7 +819,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       hello: renderHello,
       home: renderHome,
       session: renderSession,
-      "day-done": renderDayDone,
+      "say-done": renderSayDone,
       groups: renderGroups,
       language: renderLanguage,
       parent: renderParent,
@@ -1009,23 +972,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     return `<div class="stage${extraClass || ""}" style="--tint:${esc(tint || "#F8D3C4")}"><span aria-hidden="true">${art}</span></div>`;
   }
 
-  function renderStamps() {
-    const labels = ["一", "二", "三", "四", "五", "六", "日"];
-    const days = weekDates(S.plan.date);
-    const stamped = new Set(S.rewards.stamps || []);
-    return `
-      <div class="stamp-row" aria-label="這週的練習印章">
-        ${days.map((date, index) => `
-          <div class="stamp ${stamped.has(date) ? "on" : ""} ${date === S.plan.date ? "today" : ""}">
-            <b>${stamped.has(date) ? "★" : ""}</b>
-            <span>${labels[index]}</span>
-          </div>
-        `).join("")}
-      </div>
-      <p class="whisper">${S.rewards.streak > 1 ? `連續 ${S.rewards.streak} 天都有玩，好棒。` : "玩過的日子會蓋一枚星星。沒玩的日子不會扣掉。"}</p>
-    `;
-  }
-
   function renderHello() {
     return `
       <div data-screen="hello" class="view hello">
@@ -1041,21 +987,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function fruitCount() {
     const basket = (S.rewards && S.rewards.basket) || {};
     return Object.keys(basket).reduce((sum, id) => sum + (Number(basket[id]) || 0), 0);
-  }
-
-  function homeAction() {
-    const done = S.plan.tasks.filter((task) => task.done).length;
-    const allDone = done === S.plan.tasks.length;
-    // TY, 2026-12-23: 「第一個按鈕 繼續練習 改成 說話練習」, then 「第一個鈕字還是沒有固定」: the
-    // first home button always says 說話練習. Its picture still shows what a tap does (a star, the
-    // treasure box once the day is done, a round arrow for another round).
-    if (!allDone) {
-      return { act: "start-day", icon: "⭐", label: "說話練習" };
-    }
-    if (S.rewards.openedTreasure !== S.plan.date) {
-      return { act: "open-treasure", icon: "🎁", label: "說話練習" };
-    }
-    return { act: "extra-round", icon: "🔁", label: "說話練習" };
   }
 
   // The painted 房間 has a window; the curtains a child bought hang over it. A basket and a plant stand
@@ -1188,12 +1119,10 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function renderHome() {
     speech.warm(petsApi.homeNames);
     warmCapsule();
-    const action = homeAction();
-    const done = S.plan.tasks.filter((task) => task.done).length;
     const fruit = fruitCount();
     const tiles = [
       // No 故事 or 小遊戲 tile: 看圖說故事, 聽故事再說 and the small games come in 說話練習; the
-      // 聽故事 reward stories open from the day-done screen.
+      // 聽故事 reward stories open from the last page of 說話練習.
       ["shop", "shop", "商店"],
       ["gacha", "gacha", "扭蛋"],
       ["collection", "album", "收藏"],
@@ -1208,10 +1137,12 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     // 小小探險家 (TY, 2026-12-24, 「可以開發」 on the mockup): two rows of three, all the same size.
     // The order is scoreApi.SUBJECTS: 孩子的表現 and 題目難度 in 家長角落 go by the same one.
     const learn = {
-      say: `<button type="button" class="home-cta" data-act="${action.act}" aria-label="${esc(action.label)}，今天做完 ${done} / ${S.plan.tasks.length} 個小任務">
-        ${icons.svg(icons.forEmoji(action.icon) || "star")}
+      // Always the same picture, and a tap always plays: no treasure box or round arrow once a round is
+      // done (TY, 2026-12-28: 「當天練習的是不是可以拿掉了」, 「可以，拿掉」, 「選1」 for the picture).
+      say: `<button type="button" class="home-cta" data-act="start-day" aria-label="說話練習">
+        ${icons.svg("say")}
         <span class="cta-text">
-          <b>${esc(action.label)}</b>
+          <b>說話練習</b>
         </span>
       </button>`,
       math: `<button type="button" class="home-math" data-act="math" aria-label="學數學">
@@ -1616,7 +1547,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   }
 
   function renderReward() {
-    const more = S.plan.tasks.some((task) => !task.done);
     return `
       <div data-screen="reward" class="view">
         <section class="hero">
@@ -1625,7 +1555,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
           <p class="prompt">完成一個小任務了。</p>
           <p class="lead">我好開心。</p>
           ${stampRow()}
-          <button type="button" class="btn btn-primary" data-act="continue-reward">${more ? "繼續下一個" : "今天先到這裡"}</button>
+          <button type="button" class="btn btn-primary" data-act="continue-reward">繼續下一個</button>
         </section>
       </div>
     `;
@@ -1646,19 +1576,20 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     `;
   }
 
-  // TY, 2026-12-23: 「要固定為說話練習」「那頁也改」: this page's button and lines say 說話練習 too,
-  // like the first home button; the round arrow still shows that it starts another round.
-  function renderDayDone() {
+  // A round of 說話練習 is over: the same page as in the other units, and 聽故事, which has no button of
+  // its own on the home page.
+  function renderSayDone() {
     return `
-      <div data-screen="day-done" class="view">
-        <section class="hero">
-          <div class="bobo-wrap">${petArt(S.rewards.openedTreasure === S.plan.date ? "jump" : "happy")}</div>
-          <h1>${(S.plan.round || 0) > 0 ? "這一輪也做完了" : "今天的練習做完了"}</h1>
-          <p class="lead">${(S.plan.round || 0) > 0 ? "好認真喔！想再玩，就按說話練習。" : "想再玩，就按說話練習。"}</p>
-          ${renderTreasure()}
-          <button type="button" class="btn btn-primary" data-act="extra-round">${ico("🔁", "說話練習")}</button>
+      <div data-screen="say-done" class="view zy">
+        ${confetti()}
+        <div class="mt-done" aria-hidden="true">${icons.svg("say")}</div>
+        <p class="lead">${esc(petsApi.lines.sayDone)}</p>
+        ${stampRow()}
+        <button type="button" class="btn btn-primary" data-act="start-day">${ico("🔁", "再玩一次")}</button>
+        <div class="btn-row">
           <button type="button" class="btn btn-ghost" data-act="stories">${ico("📖", "聽故事")}</button>
-        </section>
+          <button type="button" class="btn btn-ghost" data-act="home">${ico("🏠", "回首頁")}</button>
+        </div>
       </div>
     `;
   }
@@ -1713,20 +1644,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         </section>
       </div>
     `;
-  }
-
-  // A prize is a drawing of js/wear-art.js.
-  const prizeArt = (item) => wearArt.thumb(item);
-
-  function renderTreasure() {
-    if (S.rewards.openedTreasure === S.plan.date) {
-      const prize = S.treasurePrize;
-      if (!prize) return `<p class="whisper">今天的寶盒已經打開了。</p>`;
-      if (prize.kind === "coins") return `<div class="treasure open"><b>${icons.svg("coin")}</b><span>${prize.coins} 枚金幣</span></div>`;
-      const item = prize.item;
-      return `<div class="treasure open"><b>${item ? prizeArt(item) : "✨"}</b><span>${item ? esc(item.name) : "今天的禮物"}</span></div>`;
-    }
-    return `<button type="button" class="treasure" data-act="open-treasure" aria-label="打開今天的寶盒"><b>${icons.svg("capsule")}</b><span>打開今天的寶盒</span></button>`;
   }
 
   // Every story is open from the start: a lock would need explaining.
@@ -6143,23 +6060,14 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
 
   function startTask(index, speakNow) {
     const task = S.plan.tasks[index];
-    if (!task) {
-      S.route = "day-done";
-      render();
-      return;
-    }
+    if (!task) { endSay(); return; }
     const items = task.itemIds.map((id) => resolveItem(task.kind, id)).filter(Boolean);
     const cursor = Math.min(task.cursor || 0, items.length);
     if (cursor >= items.length) {
       task.done = true;
       store.saveDaily(S.plan);
       const next = S.plan.tasks.findIndex((item) => !item.done);
-      if (next === -1) {
-        S.route = "day-done";
-        S.session = null;
-        render();
-        return;
-      }
+      if (next === -1) { sayTaskDone(); endSay(); return; }
       startTask(next, speakNow);
       return;
     }
@@ -6209,15 +6117,35 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     });
   }
 
+  // 說話練習 goes on where it stopped, or starts another round. There is no end of the day.
   function onStartDay() {
+    // The page was left open over midnight: today's own practice.
+    if (S.plan.date !== daily.taipeiToday()) S.plan = daily.loadToday(data, store, null, focusOptions());
     const index = S.plan.tasks.findIndex((task) => !task.done);
-    if (index === -1) {
-      S.route = "day-done";
-      S.session = null;
-      render();
-      return;
-    }
-    startTask(index, true);
+    if (index === -1) startExtra();
+    else startTask(index, true);
+  }
+
+  // The round is over.
+  function endSay() {
+    S.session = null;
+    S.restAsk = false;
+    S.route = "say-done";
+    render();
+    speech.speak(withStamp(petsApi.lines.sayDone));
+    chime("task");
+  }
+
+  // A small task is over (it is marked done): the cheer, and then the next one starts by itself. The
+  // last one of the round goes to the round's own page instead.
+  function taskOver(sess) {
+    if (S.plan.tasks.every((task) => task.done)) { endSay(); return; }
+    sess.phase = "reward";
+    S.restAsk = false;
+    render();
+    const cheer = speech.speak(withStamp("你好棒，完成一個小任務了。"));
+    chime("task");
+    carryOn(sess, "reward", cheer, REWARD_DELAY, continueAfterReward);
   }
 
   function startFree(kind, items, title, intro, offset) {
@@ -6288,14 +6216,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
           grant(`task|${S.plan.date}|r0|${task.id}`, XP_TASK);
           grantFood(`task-${task.id}`);
         }
-        sayTaskDone();
-        sess.phase = "reward";
-        S.restAsk = false;
-        render();
         if (round > 0 && round <= 2 && task.id === "say2") grantFood(`extra-${round}`);
-        const cheer = speech.speak(withStamp("你好棒，完成一個小任務了。"));
-        chime("task");
-        carryOn(sess, "reward", cheer, REWARD_DELAY, continueAfterReward);
+        sayTaskDone();
+        taskOver(sess);
         return;
       }
       sess.phase = "round-end";
@@ -6410,22 +6333,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     S.session = null;
     const index = S.plan.tasks.findIndex((task) => !task.done);
     if (index === -1) {
-      S.route = "day-done";
-      if ((S.plan.round || 0) > 0) {
-        render();
-        speech.speak("你又練完一輪了，好認真喔！");
-        return;
-      }
-      if (!S.plan.celebrated) {
-        S.plan.celebrated = true;
-        store.saveDaily(S.plan);
-        stampToday();
-        giveCoins(capsuleApi.DAY_BONUS);
-        render();
-        speech.speak("今天的練習做完了，想再玩就按說話練習！");
-        return;
-      }
-      render();
+      S.stampNew = ""; // a story comes last: its own page has shown the stamp
+      endSay();
       return;
     }
     startTask(index, true);
@@ -6783,7 +6692,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       return;
     }
     if (act === "continue-reward") { continueAfterReward(); return; }
-    if (act === "open-treasure") { openTreasure(); return; }
     if (act === "en-pick-level") {
       S.meta.englishLevelPick = Math.max(0, Math.min(3, Number(el.dataset.id) || 0));
       store.saveMeta(S.meta);
@@ -6855,7 +6763,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       startFree("expression", data.expression.slice(0, 4), "說一說", "看圖片，說給波波聽。一共四題。", 0);
       return;
     }
-    if (act === "extra-round") { startExtra(); return; }
     if (act === "focus-miss") {
       const id = el.dataset.id;
       S.meta.focusMode = "pick";
@@ -7021,10 +6928,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       grantFood(`task-${task.id}`);
     }
     sayTaskDone();
-    render();
-    const cheer = speech.speak(withStamp("你好棒，完成一個小任務了。"));
-    chime("task");
-    carryOn(sess, "reward", cheer, REWARD_DELAY, continueAfterReward);
+    taskOver(sess);
   }
 
   // The rules of a game are said until the child has finished it once; later games start with
@@ -8556,7 +8460,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
 
   // 打扮 (TY, 2026-12-28): the pet on top, under it four tabs with a picture (head, face, neck, back) and the
   // clothes for that place, all on one screen. A tap puts a thing on at once, a second tap takes it off. A thing the child does not have
-  // is a grey shape with a small picture of where it comes from: the 扭蛋機 or the treasure box.
+  // is a grey shape with a small picture of where it comes from: the 扭蛋機 or the gift for three stamps.
   function dressPets() {
     return seats();
   }
@@ -8580,7 +8484,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const arrow = (step, side, sign) => (many ? `<button type="button" class="room-arrow ${side}" data-act="dress-pet" data-id="${step}" aria-label="換一隻寵物"><i aria-hidden="true">${sign}</i></button>` : "");
     const cell = (item) => (have.has(item.id) ? `
       <button type="button" class="dress-thing${on[item.slot] === item.id ? " on" : ""}" data-act="wear" data-id="${item.id}" aria-pressed="${on[item.slot] === item.id}" aria-label="${esc(item.name)}">${wearArt.thumb(item)}</button>` : `
-      <button type="button" class="dress-thing shut" data-act="wear-from" data-id="${item.from}" aria-label="還沒有，${item.from === "capsule" ? "在扭蛋機裡" : "在寶盒裡"}">${wearArt.thumb(item)}<i class="dress-from" aria-hidden="true">${item.from === "capsule" ? icons.svg("gacha") : wearArt.GIFT}</i></button>`);
+      <button type="button" class="dress-thing shut" data-act="wear-from" data-id="${item.from}" aria-label="還沒有，${item.from === "capsule" ? "在扭蛋機裡" : "在三個章的禮物裡"}">${wearArt.thumb(item)}<i class="dress-from" aria-hidden="true">${item.from === "capsule" ? icons.svg("gacha") : wearArt.GIFT}</i></button>`);
     return `
       <div class="dress-stage">
         <div class="dress-pet">${mascot.petHtml(pet.id, "happy", on)}</div>
@@ -8729,7 +8633,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   }
 
   // A thing the child does not have: the 扭蛋機 opens (nothing is paid there without a tap on it); the
-  // treasure box comes after 說話練習, so its small picture only shakes.
+  // gift comes with three stamps, so its small picture only shakes.
   function wearFrom(el) {
     if (el.dataset.id === "capsule") { openGacha(); return; }
     nudge(el, "told", 600);
@@ -8821,8 +8725,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const done = S.plan.tasks.every((task) => task.done);
     if ((S.plan.round || 0) + (done ? 1 : 0) > 2) return "";
     return `
-      <button type="button" class="food-earn" data-act="${done ? "extra-round" : "start-day"}" aria-label="去做小任務，拿水果">
-        ${icons.svg("star")}<i aria-hidden="true">➜</i><img src="img/zhuyin/apple.webp" alt="" draggable="false">
+      <button type="button" class="food-earn" data-act="start-day" aria-label="去說話練習，拿水果">
+        ${icons.svg("say")}<i aria-hidden="true">➜</i><img src="img/zhuyin/apple.webp" alt="" draggable="false">
       </button>`;
   }
 
@@ -9317,7 +9221,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // TY, 2026-12-25. The rules, the lines and what is saved where: js/play-time.js. Play is never cut in
   // the middle of a question: each unit asks pauseHere() before its next one, and a page without
   // questions (IDLE) stops once the child has been still for a moment.
-  const IDLE = new Set(["home", "shop", "nest", "hatch", "gacha", "collection", "stories", "groups", "language", "day-done", "swap"]);
+  const IDLE = new Set(["home", "shop", "nest", "hatch", "gacha", "collection", "stories", "groups", "language", "say-done", "swap"]);
   // The parents' pages, and the ones before a child is chosen: they are not play.
   const NOT_PLAY = new Set(["parent", "confirm-clear", "confirm-delete", "add-profile", "family", "who", "welcome", "pick-pet", "set-sound", "sound-help", "set-mic", "hello", "zhuyin", "english", "taigi", "math", "explore"]);
   const TICK_MS = 2000;
@@ -9760,14 +9664,14 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // when to offer something else: js/day-stamps.js. Everything here shows the units by the pictures and
   // colours of the home buttons, so a child who cannot read knows them.
   const UNIT_LOOK = {
-    say: { act: "start-day", icon: "star", name: "說話練習" },
+    say: { act: "start-day", icon: "say", name: "說話練習" },
     math: { act: "math", icon: "math", name: "學數學" },
     explore: { act: "explore", icon: "explore", name: "小小探險家" },
     zhuyin: { act: "zhuyin", icon: "zhuyin", name: "認識注音" },
     english: { act: "english", icon: "abc", name: "學英文" },
     taigi: { act: "taigi", icon: "taigi", name: "學台語" },
   };
-  const UNIT_OF_ACT = { "start-day": "say", "extra-round": "say", math: "math", "mt-open": "math", explore: "explore", "ex-open": "explore", zhuyin: "zhuyin", "zy-open": "zhuyin", english: "english", "en-open": "english", taigi: "taigi", "tw-open": "taigi" };
+  const UNIT_OF_ACT = { "start-day": "say", math: "math", "mt-open": "math", explore: "explore", "ex-open": "explore", zhuyin: "zhuyin", "zy-open": "zhuyin", english: "english", "en-open": "english", taigi: "taigi", "tw-open": "taigi" };
   const SWAP_GUARD = 700; // a second quick tap on 再玩一次 must not choose for the child
   const GIFT_OPENS = 600; // the lid moves before the page with what is inside
   const PAW = `<svg class="ds-paw" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="18.5" fill="#e2574c" stroke="#fff" stroke-width="2.5"/><g fill="#fff"><ellipse cx="20" cy="25.5" rx="7" ry="5.6"/><ellipse cx="11" cy="18.5" rx="2.7" ry="3.5"/><ellipse cx="17" cy="13.5" rx="2.7" ry="3.6"/><ellipse cx="23.5" cy="13.5" rx="2.7" ry="3.6"/><ellipse cx="29" cy="18.5" rx="2.7" ry="3.5"/></g></svg>`;
@@ -9890,7 +9794,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   }
 
   function dayGiftLine(got) {
-    return got.did === "thing" ? stampApi.thingLine(got.item) : stampApi.lines.coins;
+    return got.did === "coins" ? stampApi.lines.coins : stampApi.thingLine(got.item);
   }
 
   let giftShow = null;
@@ -9903,8 +9807,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
 
   function renderDayGift() {
     const got = S.dayGift;
-    const inside = got.did === "thing"
-      ? `<div class="buy-pic gift-pic">${furnitureArt.pic(got.item.art, "buy-art")}</div><b class="buy-name">${esc(got.item.name)}</b>`
+    const inside = got.item
+      ? `<div class="buy-pic gift-pic">${got.did === "wear" ? wearArt.thumb(got.item) : furnitureArt.pic(got.item.art, "buy-art")}</div><b class="buy-name">${esc(got.item.name)}</b>`
       : `<div class="buy-pic gift-pic ds-coins">${icons.svg("coin")}<b>${got.coins}</b></div>`;
     return `
       <div class="overlay buy-overlay ds-night">
@@ -9917,15 +9821,17 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     `;
   }
 
-  // The place the thing stands in fills the screen, and shows it.
+  // The place the thing stands in fills the screen, and shows it. With new clothes the first friend stands
+  // on the home page, and has them on.
   function closeDayGift() {
     const got = S.dayGift;
     S.dayGift = null;
     if (giftShow) giftShow.stop();
     giftShow = null;
-    if (got && got.shown && placeOpen(got.room)) enterPlace(got.room);
+    if (got && got.did === "wear") S.seat = "";
+    if (got && got.room && got.shown && placeOpen(got.room)) enterPlace(got.room);
     else render();
-    const piece = got && got.shown && document.querySelector(`.place-screen .piece.spot-${got.item.spot}`);
+    const piece = got && got.room && got.shown && document.querySelector(`.place-screen .piece.spot-${got.item.spot}`);
     if (piece) nudge(piece, "gift-new", 900);
   }
 
@@ -9968,7 +9874,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   }
 
   function goOnSame(unit) {
-    ({ say: startExtra, math: openMath, explore: openExplore, zhuyin: openZhuyin, english: openEnglish, taigi: openTaigi })[unit]();
+    ({ say: onStartDay, math: openMath, explore: openExplore, zhuyin: openZhuyin, english: openEnglish, taigi: openTaigi })[unit]();
   }
 
   // True when the tap was one of these.
@@ -10014,27 +9920,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     }
     S.route = "parent";
     render();
-  }
-
-  function openTreasure() {
-    if (!S.plan || S.rewards.openedTreasure === S.plan.date) return;
-    const locked = wearApi.treasures(S.rewards);
-    if (locked.length) {
-      let index = 0;
-      for (let i = 0; i < S.plan.date.length; i += 1) index = (index + S.plan.date.charCodeAt(i)) % locked.length;
-      const prize = locked[index];
-      ownOutfit(prize.id);
-      if (!wearApi.on(S.rewards, "")[prize.slot]) S.rewards = wearApi.tap(S.rewards, "", prize.id).rewards;
-      S.treasurePrize = { kind: "outfit", item: prize };
-    } else {
-      S.treasurePrize = { kind: "coins", coins: stampApi.COINS }; // the line says how many
-    }
-    S.rewards.openedTreasure = S.plan.date;
-    store.saveRewards(S.rewards);
-    giveCoins(S.treasurePrize.kind === "coins" ? S.treasurePrize.coins : 6);
-    render();
-    speech.speak(S.treasurePrize.kind === "coins" ? stampApi.lines.coins : "哇，有新衣服，我好開心！");
-    chime("task");
   }
 
   boot();

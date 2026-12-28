@@ -1,5 +1,5 @@
 // 打扮 (TY, 2026-12-28) in a simulated phone: the clothes go on the pet at once, one thing in a place, each
-// pet its own; what came before turns into new things; the 扭蛋機 and the treasure box give the new clothes.
+// pet its own; what came before turns into new things; the 扭蛋機 and the gift for three stamps give the new clothes.
 // Needs jsdom: npm install --prefix /tmp/jsd jsdom@24 (or set JSDOM_PATH). Run: node tests/wear-walk.cjs
 const { phone, ready, check, until } = require("./phone.cjs");
 const wear = require("../js/wear.js");
@@ -46,8 +46,8 @@ async function open(rewards) {
   p.click('[data-act="dress-pet"][data-id="-1"]');
   check(p.pet().dataset.pet === "rabbit" && p.on() === "w-crown,w-cape", "and back: each pet keeps its own");
   p.tab("head");
-  p.click('.dress-thing.shut[data-id="treasure"]');
-  check(p.screen() === "collection", "a thing of the treasure box stays on the page");
+  p.click('.dress-thing.shut[data-id="gift"]');
+  check(p.screen() === "collection", "a thing of the gift stays on the page");
   p.click('.dress-thing.shut[data-id="capsule"]');
   check(p.screen() === "gacha" && p.get("rewards").coins === 60, "a thing of the 扭蛋機 opens the machine and costs nothing");
 

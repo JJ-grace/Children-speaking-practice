@@ -8,23 +8,23 @@
   // 「照這樣做」). 26 things for four places: head, face, neck, back. One thing in a place, so a hat, a
   // scarf and a cape go together. The drawings and where they sit on each pet are in js/wear-art.js.
   //
-  // from: "treasure" comes out of the day's treasure box, "capsule" out of the 扭蛋機 (js/capsule.js puts
+  // from: "gift" comes out of the gift for three stamps (js/day-stamps.js), "capsule" out of the 扭蛋機 (js/capsule.js puts
   // them in; stars: how rare, 1 to 3).
   const SLOTS = ["head", "face", "neck", "back"];
   const items = [
-    { id: "w-crown", slot: "head", name: "皇冠", from: "treasure" },
+    { id: "w-crown", slot: "head", name: "皇冠", from: "gift" },
     { id: "w-fire", slot: "head", name: "消防帽", from: "capsule", stars: 1 },
     { id: "w-knit", slot: "head", name: "毛球帽", from: "capsule", stars: 1 },
-    { id: "w-straw", slot: "head", name: "小花草帽", from: "treasure" },
-    { id: "w-round", slot: "face", name: "紅眼鏡", from: "treasure" },
+    { id: "w-straw", slot: "head", name: "小花草帽", from: "gift" },
+    { id: "w-round", slot: "face", name: "紅眼鏡", from: "gift" },
     { id: "w-star", slot: "face", name: "星星眼鏡", from: "capsule", stars: 1 },
     { id: "w-dive", slot: "face", name: "潛水鏡", from: "capsule", stars: 2 },
     { id: "w-hero", slot: "face", name: "英雄眼罩", from: "capsule", stars: 2 },
-    { id: "w-scarf", slot: "neck", name: "紅圍巾", from: "treasure" },
+    { id: "w-scarf", slot: "neck", name: "紅圍巾", from: "gift" },
     { id: "w-bow", slot: "neck", name: "大蝴蝶結", from: "capsule", stars: 1 },
-    { id: "w-bell", slot: "neck", name: "小鈴鐺", from: "treasure" },
+    { id: "w-bell", slot: "neck", name: "小鈴鐺", from: "gift" },
     { id: "w-medal", slot: "neck", name: "金牌", from: "capsule", stars: 2 },
-    { id: "w-cape", slot: "back", name: "星星披風", from: "treasure" },
+    { id: "w-cape", slot: "back", name: "星星披風", from: "gift" },
     { id: "w-wings", slot: "back", name: "蝴蝶翅膀", from: "capsule", stars: 1 },
     { id: "w-rocket", slot: "back", name: "火箭背包", from: "capsule", stars: 3 },
     { id: "w-bag", slot: "back", name: "小書包", from: "capsule", stars: 1 },
@@ -91,14 +91,14 @@
     return { did: off ? "off" : "on", rewards: Object.assign({}, rewards, { wear }), item };
   }
 
-  // The things of the treasure box this child does not have yet.
-  function treasures(rewards) {
+  // The things of the gift for three stamps this child does not have yet.
+  function gifts(rewards) {
     const have = owned(rewards);
-    return items.filter((item) => item.from === "treasure" && !have.has(item.id));
+    return items.filter((item) => item.from === "gift" && !have.has(item.id));
   }
 
   // The pet's clothes say their name when they go on. 「你拿到…了！」 of the 扭蛋機 comes with js/capsule.js.
   function allLines() { return items.map((item) => item.name); }
 
-  return { SLOTS, items, OLD, byId, owned, on, tap, treasures, allLines };
+  return { SLOTS, items, OLD, byId, owned, on, tap, gifts, allLines };
 });

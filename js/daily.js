@@ -405,7 +405,7 @@
     const story = pickStory(data, dateStr, Math.min(3, sayLevel), round, profileId, avoid);
     return {
       date: dateStr,
-      celebrated: false,
+      celebrated: false, // only for a phone of the family with an older version
       focus: focus.slice(),
       focusKey: focusKey(opts),
       profileId,

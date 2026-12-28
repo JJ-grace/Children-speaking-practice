@@ -65,7 +65,7 @@ const parts = {
     p.click('[data-act="brk-go"]');
     const met = new Set();
     let rests = 0;
-    for (let i = 0; i < 400 && p.screen() !== "day-done"; i += 1) {
+    for (let i = 0; i < 400 && p.screen() !== "say-done"; i += 1) {
       const s = p.screen();
       const inside = s === "game" || s === "listen-story" ? s : "";
       if (inside && !met.has(inside)) {
@@ -90,7 +90,7 @@ const parts = {
       else if (act) { const list = p.all(act); p.tap(list[i % list.length]); }
       await sleep(game ? 60 : 12);
     }
-    if (p.screen() !== "day-done") console.log(`stopped at ${p.screen()} ${p.q("[data-game]") ? p.q("[data-game]").dataset.game : ""}: ${p.doc.getElementById("app").textContent.replace(/\s+/g, " ").slice(0, 160)}`);
+    if (p.screen() !== "say-done") console.log(`stopped at ${p.screen()} ${p.q("[data-game]") ? p.q("[data-game]").dataset.game : ""}: ${p.doc.getElementById("app").textContent.replace(/\s+/g, " ").slice(0, 160)}`);
     check(met.size === 2, `說話練習: met ${[...met].join(" and ")}`);
     check(rests >= 1, `說話練習: after them the rest came (${rests})`);
     },

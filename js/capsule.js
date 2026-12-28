@@ -402,7 +402,6 @@
   return {
     SPIN_COST,
     ODDS,
-    DAY_BONUS: 8,
     items,
     ROOMS,
     SPOTS,
