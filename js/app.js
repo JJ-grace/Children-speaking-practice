@@ -8086,8 +8086,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function friendDoes(what) {
     const got = guideFriend();
     if (!got) return;
-    if (what === "lives") { goPlace(got.seat.where, livesLine(got.friend, got.seat.where)); return; }
     clearTimeout(S.guideTimer);
+    S.guideAct = "";
+    if (what === "lives") { goPlace(got.seat.where, livesLine(got.friend, got.seat.where)); return; }
     S.guideAct = what;
     render();
     speech.speak(what === "call" ? got.friend.call : friendsApi.foodLine(got.friend, petsApi.foodById(got.friend.food).text));
