@@ -1,10 +1,10 @@
 (function (root, factory) {
   const inNode = typeof require === "function";
-  const api = factory(inNode ? require("./math-start-art.js") : root.BOBO.mathStartArt, inNode ? require("./math-wide.js") : root.BOBO.mathWide);
+  const api = factory(inNode ? require("./math-start-art.js") : root.BOBO.mathStartArt, inNode ? require("./math-wide.js") : root.BOBO.mathWide, inNode ? require("./math-turn-art.js") : root.BOBO.mathTurnArt);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.mathWideArt = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (base, wide) {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (base, wide, turning) {
   // The pictures of js/math-wide.js, made like those of js/math-start-art.js: spec, board, scene and idea.
   // A part with data-say lights up while that part of the question is said (js/app.js mtSaid, sayParts in js/math-wide.js).
   const { LINE, INK, pen, r1, svg, pic, text, cross, at } = base.kit;
@@ -48,70 +48,47 @@
   }
 
   // ---------- 誰拍的照片 ----------
-  // Each thing round (0, 0): from above (its front to the right), from the front, from the back and from the side
-  // (its front to the right), about 80 across.
-  const eye = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r || 3}" fill="${INK}"/>`;
-  const wheel = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#55504b" ${pen(2)}/><circle cx="${x}" cy="${y}" r="${r * 0.4}" fill="#e9e3da"/>`;
-  const PANE = "#e3f2fc";
-  const body = (d, fill, w) => `<path d="${d}" fill="${fill}" ${pen(w || 2.6)}/>`;
-  const oval = (x, y, rx, ry, fill, w) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${fill}" ${pen(w || 2.6)}/>`;
+  // js/math-turn-art.js draws the thing from every side, so the photo is what the turn in the explanation ends with.
   const bar = (x, y, w, h, r, fill, line) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" ${pen(line || 2.6)}/>`;
-  const LAMP = "#ffd23f";
-  const STOP = "#c4262e";
-  const LOOKS = {
-    car: {
-      top: () => [[-24, -21], [12, -21], [-24, 14], [12, 14]].map(([x, y]) => bar(x, y, 13, 7, 3, "#55504b", 1.6)).join("") + bar(-37, -17, 74, 34, 13, FILL.red) + body("M10 -13 L19 -10 V10 L10 13 Z", PANE, 2) + body("M-19 -12 L-25 -9 V9 L-19 12 Z", PANE, 2) + bar(-16, -12, 24, 24, 5, shade(FILL.red, 1.12), 2) + bar(31, -15, 8, 9, 4, LAMP, 1.8) + bar(31, 6, 8, 9, 4, LAMP, 1.8) + bar(-39, -14, 5, 8, 2, STOP, 1.6) + bar(-39, 6, 5, 8, 2, STOP, 1.6),
-      front: () => bar(-31, 20, 13, 14, 4, "#55504b") + bar(18, 20, 13, 14, 4, "#55504b") + body("M-24 -2 L-16 -28 H16 L24 -2 Z", PANE) + bar(-37, -4, 74, 30, 11, FILL.red) + `<circle cx="-24" cy="10" r="7.5" fill="${LAMP}" ${pen(2.2)}/><circle cx="24" cy="10" r="7.5" fill="${LAMP}" ${pen(2.2)}/><path d="M-9 8 H9 M-9 14 H9" ${pen(2.4)}/>`,
-      back: () => bar(-31, 20, 13, 14, 4, "#55504b") + bar(18, 20, 13, 14, 4, "#55504b") + body("M-23 -4 L-17 -28 H17 L23 -4 Z", FILL.red) + bar(-14, -23, 28, 15, 4, PANE, 2.2) + bar(-37, -6, 74, 32, 11, FILL.red) + bar(-33, 3, 11, 9, 2, STOP, 2) + bar(22, 3, 11, 9, 2, STOP, 2) + bar(-12, 9, 24, 11, 2, "#fffdf8", 2),
-      side: () => body("M-22 -4 L-13 -26 H9 L22 -4 Z", FILL.red) + body("M-15 -6 L-9 -20 H-3 V-6 Z", PANE, 2) + body("M2 -6 V-20 H7 L14 -6 Z", PANE, 2) + body("M-42 -4 H30 Q43 -2 43 12 V20 H-42 Z", FILL.red) + wheel(-23, 20, 10) + wheel(24, 20, 10) + bar(37, 2, 6, 8, 3, LAMP, 1.8) + bar(-43, 0, 5, 9, 2, STOP, 1.8),
-    },
-    duck: {
-      top: () => body("M-22 -9 L-38 0 L-22 9 Z", FILL.yellow) + oval(-6, 0, 24, 18, FILL.yellow) + body("M-16 -10 Q-2 -16 6 -8 Q-4 -4 -16 -10 Z", shade(FILL.yellow, 0.9), 1.8) + body("M-16 10 Q-2 16 6 8 Q-4 4 -16 10 Z", shade(FILL.yellow, 0.9), 1.8) + body("M24 -6 L39 0 L24 6 Z", "#f08a3c", 2.2) + `<circle cx="17" cy="0" r="12" fill="${FILL.yellow}" ${pen(2.6)}/>` + eye(21, -6, 2.4) + eye(21, 6, 2.4),
-      front: () => oval(0, 15, 31, 19, FILL.yellow) + `<circle cx="0" cy="-12" r="20" fill="${FILL.yellow}" ${pen(2.6)}/>` + eye(-8, -16, 3) + eye(8, -16, 3) + body("M-10 -7 Q0 -13 10 -7 Q0 3 -10 -7 Z", "#f08a3c", 2.2),
-      back: () => `<circle cx="0" cy="-12" r="20" fill="${FILL.yellow}" ${pen(2.6)}/>` + oval(0, 15, 31, 19, FILL.yellow) + body("M-12 14 Q0 -14 12 14 Q0 22 -12 14 Z", shade(FILL.yellow, 0.9), 2.4),
-      side: () => body("M-24 4 L-42 -8 L-36 18 Z", FILL.yellow) + oval(-6, 15, 32, 18, FILL.yellow) + `<circle cx="17" cy="-13" r="17" fill="${FILL.yellow}" ${pen(2.6)}/>` + body("M32 -16 L46 -10 L32 -5 Z", "#f08a3c", 2.2) + eye(22, -17, 3) + body("M-20 10 Q-6 2 8 12 Q-6 26 -20 10 Z", shade(FILL.yellow, 0.9), 2.2),
-    },
-    plane: {
-      top: () => body("M-4 -8 L-12 -36 H2 L12 -8 Z", FILL.red) + body("M-4 8 L-12 36 H2 L12 8 Z", FILL.red) + body("M-28 -4 L-36 -17 H-26 L-18 -4 Z", FILL.red, 2.2) + body("M-28 4 L-36 17 H-26 L-18 4 Z", FILL.red, 2.2) + oval(0, 0, 34, 10, FILL.blue) + body("M12 -7 Q20 0 12 7 Q6 0 12 -7 Z", PANE, 2) + `<path d="M37 -15 V15" ${pen(5)}/><circle cx="35" cy="0" r="4" fill="${LAMP}" ${pen(1.8)}/>`,
-      front: () => body("M-44 0 H44 V8 H-44 Z", FILL.red) + wheel(-13, 27, 6) + wheel(13, 27, 6) + `<path d="M-13 21 L-8 12 M13 21 L8 12" ${pen(3)}/><circle cx="0" cy="2" r="19" fill="${FILL.blue}" ${pen(2.6)}/>` + body("M-10 -8 Q0 -18 10 -8 Q0 -4 -10 -8 Z", PANE, 2) + `<path d="M0 -20 V26" stroke="${LINE}" stroke-width="7" stroke-linecap="round"/><circle cx="0" cy="3" r="6" fill="${LAMP}" ${pen(2.2)}/>`,
-      back: () => body("M-44 0 H44 V8 H-44 Z", FILL.red) + wheel(-13, 27, 6) + wheel(13, 27, 6) + `<path d="M-13 21 L-8 12 M13 21 L8 12" ${pen(3)}/><circle cx="0" cy="2" r="19" fill="${FILL.blue}" ${pen(2.6)}/>` + body("M-22 -2 H22 V4 H-22 Z", shade(FILL.red, 0.9), 2.2) + body("M-4 2 L-3 -31 H3 L4 2 Z", FILL.red, 2.4),
-      side: () => body("M-38 -2 L-44 -26 H-32 L-20 -4 Z", FILL.red) + body("M-42 -4 Q-20 -12 12 -12 Q38 -12 38 2 Q38 14 12 14 Q-20 14 -42 -4 Z", FILL.blue) + body("M14 -11 Q28 -10 30 -2 H14 Z", PANE, 2) + body("M-10 4 H12 L2 14 H-20 Z", FILL.red, 2.2) + `<path d="M8 14 L12 22" ${pen(3)}/>` + wheel(13, 26, 6) + `<path d="M41 -15 V19" ${pen(5)}/><circle cx="40" cy="2" r="4" fill="${LAMP}" ${pen(1.8)}/>`,
-    },
-    turtle: {
-      top: () => [[13, -19, 40], [13, 19, -40], [-17, -18, -40], [-17, 18, 40]].map(([x, y, turn]) => `<ellipse cx="${x}" cy="${y}" rx="6" ry="10" transform="rotate(${turn} ${x} ${y})" fill="#cfe59a" ${pen(2.2)}/>`).join("") + body("M-24 -4 L-38 0 L-24 4 Z", "#cfe59a", 2) + oval(31, 0, 10, 8.5, "#cfe59a", 2.2) + eye(34, -4, 2) + eye(34, 4, 2) + oval(-1, 0, 26, 21, "#7fb85e") + `<path d="M-9 -9 H7 L13 0 L7 9 H-9 L-15 0 Z M-9 -9 L-14 -17 M7 -9 L11 -18 M13 0 H25 M7 9 L11 18 M-9 9 L-14 17 M-15 0 H-27" fill="none" ${pen(2)}/>`,
-      front: () => body("M-37 14 Q-34 -26 0 -26 Q34 -26 37 14 Z", "#7fb85e") + oval(-22, 20, 9, 11, "#cfe59a") + oval(22, 20, 9, 11, "#cfe59a") + `<circle cx="0" cy="7" r="18" fill="#cfe59a" ${pen(2.6)}/>` + eye(-7, 3, 3) + eye(7, 3, 3) + `<path d="M-6 12 Q0 17 6 12" fill="none" ${pen(2.4)}/>`,
-      back: () => oval(-22, 20, 9, 11, "#cfe59a") + oval(22, 20, 9, 11, "#cfe59a") + body("M-37 14 Q-34 -26 0 -26 Q34 -26 37 14 Z", "#7fb85e") + `<path d="M-11 -14 H11 L17 0 H-17 Z M-17 0 L-24 13 M17 0 L24 13 M-11 -14 L-16 -21 M11 -14 L16 -21" fill="none" ${pen(2)}/>` + body("M-6 13 L0 29 L6 13 Z", "#cfe59a", 2.2),
-      side: () => oval(-19, 21, 8, 11, "#cfe59a") + oval(14, 21, 8, 11, "#cfe59a") + body("M-32 13 L-45 18 L-32 20 Z", "#cfe59a", 2) + body("M22 14 Q28 -6 36 -9 Q48 -8 45 3 Q42 10 34 11 L30 19 Z", "#cfe59a") + eye(38, -2, 2.8) + body("M-35 16 Q-33 -24 -4 -24 Q25 -24 27 16 Z", "#7fb85e") + `<path d="M-14 -11 H6 L12 3 H-20 Z M-20 3 L-26 15 M12 3 L17 15 M-14 -11 L-19 -18 M6 -11 L11 -18" fill="none" ${pen(2)}/>`,
-    },
-  };
-  const seenFrom = (thing, view) => (view === "sideL" ? `<g transform="scale(-1 1)">${LOOKS[thing].side()}</g>` : LOOKS[thing][view === "sideR" ? "side" : view]());
+  const { seenFrom, stood, SIZES, VIEW_SPIN } = turning;
+  const [SKY, GRASS] = ["#dcecf8", "#cbe0b4"];
   // A photo with its white frame, round (0, 0), 96 by 104.
-  const photo = (thing, view) => `<g transform="rotate(3)">${bar(-48, -50, 96, 104, 5, "#fff", 2.4)}<rect x="-41" y="-43" width="82" height="74" rx="3" fill="#dcecf8"/><path d="M-41 24 H41 V28 Q41 31 38 31 H-38 Q-41 31 -41 28 Z" fill="#cbe0b4"/>${at(0, -5, seenFrom(thing, view), "scale(.82)")}</g>`;
+  const photo = (thing, view, ok) => `<g transform="rotate(3)">${bar(-48, -50, 96, 104, 5, "#fff", 2.4)}${ok ? `<rect x="-52" y="-54" width="104" height="112" rx="9" fill="none" stroke="${OK}" stroke-width="4"/>` : ""}<rect x="-41" y="-43" width="82" height="74" rx="3" fill="${SKY}"/><path d="M-41 18 H41 V28 Q41 31 38 31 H-38 Q-41 31 -41 28 Z" fill="${GRASS}"/>${at(0, 24, stood(thing, VIEW_SPIN[view], 90, SIZES[thing][view]))}</g>`;
   // The camera of one who stands at a place, its lens towards the middle (drawn for the place on the right).
-  const camera = `<rect x="-6" y="-11" width="15" height="22" rx="3.6" fill="#6f7782" ${pen(2.2)}/><rect x="-14" y="-7" width="9" height="14" rx="2.4" fill="#aeb8c4" ${pen(2)}/>`;
+  const camera = `<g transform="scale(.8)"><rect x="-6" y="-11" width="15" height="22" rx="3.6" fill="#6f7782" ${pen(2.2)}/><rect x="-14" y="-7" width="9" height="14" rx="2.4" fill="#aeb8c4" ${pen(2)}/></g>`;
   const PLACE = [[1, 0], [0, 1], [-1, 0], [0, -1]];
   const FIELD = 206;
-  // on: 0 to 1, how bright the view of the one who took it is; ok: that one is framed.
+  // Where they stand, from the middle of the field, and their cameras; how much larger than in the photo it is at the end.
+  const FAR = { who: 81, camera: 52, end: 1.5 };
+  // How far the field turns until the one who took the photo is at the lower edge, nearest to the child.
+  const quarters = (step) => { const by = 1 - step.spots.find((one) => one.who === step.it).place; return by < -1 ? by + 4 : by; };
+  // on: 0 to 1, how bright the view of the one who took it is; turn: 0 to 1, the field turns until that one is in front;
+  // down: 0 to 1, the eye comes down to where that one stands and sees what it saw; ok: that one is framed.
   function photoField(step, now) {
+    const { on = 0, turn = 0, down = 0, ok } = now || {};
     const mid = FIELD / 2;
+    const by = quarters(step) * 90 * turn;
     const it = step.spots.find((one) => one.who === step.it);
-    const cone = (place, fill, strength) => `<path transform="rotate(${place * 90})" d="M50 0 L24 -25 V25 Z" fill="${fill}" fill-opacity="${strength}"/>`;
+    const size = SIZES[step.thing];
+    const ground = `rgb(${[232, 242, 220].map((v, i) => Math.round(mix(v, [203, 224, 180][i], down))).join(" ")})`;
+    const floor = mix(mid, 124, down);
+    const fade = (inner, strength) => (strength >= 1 ? inner : strength > 0.01 ? `<g opacity="${Math.round(strength * 100) / 100}">${inner}</g>` : "");
+    const cone = (place, fill, strength) => `<path transform="rotate(${r1(place * 90 + by)})" d="M50 0 L24 -25 V25 Z" fill="${fill}" fill-opacity="${r1(strength * 10) / 10}"/>`;
     const spots = step.spots.map((one) => {
-      const [dx, dy] = PLACE[one.place];
       const mine = now && one === it;
-      const [x, y] = [mid + dx * 79, mid + dy * 79];
-      return (mine && now.ok ? `<circle cx="${r1(x)}" cy="${r1(y)}" r="25" fill="#eef8f0" stroke="${OK}" stroke-width="4"/>` : "") + pic(one.who, x - 23, y - 23, 46) + `<g transform="translate(${mid + dx * 54} ${mid + dy * 54}) rotate(${one.place * 90})">${camera}</g>`;
+      const a = ((one.place * 90 + by) * Math.PI) / 180;
+      const [dx, dy] = turn ? [Math.cos(a), Math.sin(a)] : PLACE[one.place];
+      const [x, y] = [mid + dx * FAR.who, mid + dy * FAR.who];
+      return fade((mine && ok ? `<circle cx="${r1(x)}" cy="${r1(y)}" r="21" fill="#eef8f0" stroke="${OK}" stroke-width="3.6"/>` : "") + pic(one.who, x - 21, y - 21, 42) + `<g transform="translate(${r1(mid + dx * FAR.camera)} ${r1(mid + dy * FAR.camera)}) rotate(${r1(one.place * 90 + by)})">${camera}</g>`, mine ? 1 : 1 - down * 2);
     }).join("");
-    return `<rect x="1" y="1" width="${FIELD - 2}" height="${FIELD - 2}" rx="16" fill="#e8f2dc" stroke="#d3e2c0" stroke-width="2"/><g transform="translate(${mid} ${mid})">${step.spots.map((one) => cone(one.place, now && one === it ? "#ffcf4d" : "#fff", now ? (one === it ? 0.35 + 0.65 * (now.on || 0) : 0.4) : 0.75)).join("")}<g transform="rotate(${step.turn * 90}) scale(.94)">${LOOKS[step.thing].top()}</g></g>${spots}`;
+    const edge = mix(1, floor - 6 * FAR.end, down);
+    const corner = Math.max(0, 17 - edge);
+    return `<rect x="1" y="1" width="${FIELD - 2}" height="${FIELD - 2}" rx="16" fill="${down ? SKY : "#e8f2dc"}"/>${down ? `<path d="M1 ${r1(edge + corner)} Q1 ${r1(edge)} ${r1(1 + corner)} ${r1(edge)} H${r1(FIELD - 1 - corner)} Q${FIELD - 1} ${r1(edge)} ${FIELD - 1} ${r1(edge + corner)} V${FIELD - 17} Q${FIELD - 1} ${FIELD - 1} ${FIELD - 17} ${FIELD - 1} H17 Q1 ${FIELD - 1} 1 ${FIELD - 17} Z" fill="${ground}"/>` : ""}<rect x="1" y="1" width="${FIELD - 2}" height="${FIELD - 2}" rx="16" fill="none" stroke="#d3e2c0" stroke-width="2"/>`
+      + fade(`<g transform="translate(${mid} ${mid})">${step.spots.map((one) => cone(one.place, now && one === it ? "#ffcf4d" : "#fff", now ? (one === it ? 0.35 + 0.65 * on : 0.4) : 0.75)).join("")}</g>`, 1 - down * 1.6)
+      + at(mid, floor, stood(step.thing, step.turn * 90 + by, 90 * down, mix(size.above, size[step.view] * FAR.end, down))) + spots;
   }
-  // go: 0 to 1, the photo comes out of the camera to its place.
-  function photoBoard(step, now) {
-    const it = step.spots.find((one) => one.who === step.it);
-    const [dx, dy] = PLACE[it.place];
-    const go = now ? now.go || 0 : 1;
-    const [x, y, s] = [mix(FIELD / 2 + dx * 54, 264, go), mix(FIELD / 2 + dy * 54, 103, go), mix(0.15, 1, go)];
-    return svg(320, 206, photoField(step, now) + (go > 0 ? `<g transform="translate(${r1(x)} ${r1(y)}) scale(${Math.round(s * 100) / 100})">${photo(step.thing, step.view)}</g>` : ""));
-  }
+  // The photo stays beside the field, to be compared.
+  const photoBoard = (step, now) => svg(320, 206, photoField(step, now) + at(264, 103, photo(step.thing, step.view, now && now.ok)));
 
   // ---------- 都會走到 ----------
   const mark = ({ shape: name, color }, s) => `<g transform="scale(${s})">${shape(name, FILL[color])}</g>`;
@@ -303,5 +280,5 @@
     if (key === "grid") return svg(110, 90, [0, 1, 2, 3].map((i) => box(5 + (i % 2) * 50, 5 + Math.floor(i / 2) * 40, 50, 40, i === 3 ? "#fff0cf" : "#fffdf8", LINE, 2.6, 2) + text(["12", "13", "22", "？"][i], 30 + (i % 2) * 50, 25 + Math.floor(i / 2) * 40, 22, i === 3 ? "#d9921a" : PINK)).join(""));
     return base.idea(key);
   }
-  return Object.assign({}, base, { KINDS, spec, board, scene, idea, PHOTO_LOOKS: LOOKS, seenFrom });
+  return Object.assign({}, base, { KINDS, spec, board, scene, idea, seenFrom, turning });
 });

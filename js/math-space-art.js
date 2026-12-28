@@ -138,25 +138,37 @@
 
   // ---------- 從前面看 ----------
   const TOPS = ["#f6c453", "#f7a8a8", "#8fc3ea"];
-  // The pile as in 數積木; the side the bear looks at is lit. Round the front corner of its floor.
-  function blocks(step, size, lit) {
-    const X = (x, y) => (x - y) * size;
-    const Y = (x, y, z) => ((x + y) * size) / 2 - z * size;
-    const { heights, side } = step;
-    const [nx, ny] = [heights.length, heights[0].length];
-    const p = (x, y, z) => [X(x - nx, y - ny), Y(x - nx, y - ny, z)];
-    return logic.blocksOf(heights).map(({ x, y, z }) => {
+  const DEG = Math.PI / 180;
+  // The sides of the blocks that can be seen, the farthest first, round the middle of the floor of the pile. go: 0, as in
+  // 數積木, to 1, turned until the side the bear looks at is seen straight on, each square of it `end` wide (js/math-show.js
+  // front; TY, 2026-12-28: 「這種立體題的說明要有動畫」). The side it looks at is lit until it is alone; the others get
+  // thinner lines, or these would be a thick edge at the end.
+  function turnedFaces({ heights, side }, size, lit, go, end) {
+    const t = go || 0;
+    const left = side === "left";
+    const [round, down] = [mix(45, left ? 0 : 90, t) * DEG, mix(30, 0, t) * DEG];
+    const [wide, high] = [mix(size * Math.SQRT2, end || size, t), mix(size, end || size, t)];
+    const [c, s, flat] = [Math.cos(round), Math.sin(round), Math.sin(down)];
+    const [mx, my] = [heights.length / 2, heights[0].length / 2];
+    const p = (x, y, z) => [((x - mx) * c - (y - my) * s) * wide, ((x - mx) * s + (y - my) * c) * flat * wide - z * high];
+    const tall = (x, y) => (heights[x] && heights[x][y]) || 0;
+    const seen = (mine, by) => shade(by, mine && lit ? mix(1.12, 1, t) : mix(mine ? (left ? 0.9 : 0.78) : left ? 0.78 : 0.9, mine ? 1 : 0.7, t));
+    return logic.blocksOf(heights).flatMap(({ x, y, z }) => {
       const fill = TOPS[z % TOPS.length];
-      const [left, right] = [side === "left" && lit, side === "right" && lit];
-      return area([p(x, y, z + 1), p(x + 1, y, z + 1), p(x + 1, y + 1, z + 1), p(x, y + 1, z + 1)], fill, pen(2))
-        + area([p(x, y + 1, z + 1), p(x + 1, y + 1, z + 1), p(x + 1, y + 1, z), p(x, y + 1, z)], left ? shade(fill, 1.12) : shade(fill, 0.9), pen(left ? 3 : 2))
-        + area([p(x + 1, y, z + 1), p(x + 1, y + 1, z + 1), p(x + 1, y + 1, z), p(x + 1, y, z)], right ? shade(fill, 1.12) : shade(fill, 0.78), pen(right ? 3 : 2));
-    }).join("");
+      const add = (hidden, name, corners, color, mine) => (hidden ? [] : [{ name, corners, points: corners.map((one) => p(...one)), fill: color, pen: mine && lit ? mix(3, 2.4, t) : mine ? mix(2, 2.4, t) : 2 * (1 - t ** 5) }]);
+      return add(tall(x, y) > z + 1, "top", [[x, y, z + 1], [x + 1, y, z + 1], [x + 1, y + 1, z + 1], [x, y + 1, z + 1]], fill)
+        .concat(add(tall(x, y + 1) > z, "left", [[x, y + 1, z + 1], [x + 1, y + 1, z + 1], [x + 1, y + 1, z], [x, y + 1, z]], seen(left, fill), left),
+          add(tall(x + 1, y) > z, "right", [[x + 1, y, z + 1], [x + 1, y + 1, z + 1], [x + 1, y + 1, z], [x + 1, y, z]], seen(!left, fill), !left));
+    });
   }
-  // cols: how high each column is; upto: how many of them are drawn.
-  function flat(cols, size, upto) {
+  // The pile as in 數積木, round the front corner of its floor.
+  const blocks = (step, size, lit, go, end) => turnedFaces(step, size, lit, go, end).map((face) => area(face.points, face.fill, pen(face.pen))).join("");
+  const cornerOf = ({ heights }, size) => [((heights[0].length - heights.length) / 2) * size, (-(heights.length + heights[0].length) / 4) * size];
+  const pileAt = (step, size, lit) => at(...cornerOf(step, size), blocks(step, size, lit));
+  // cols: how high each column is.
+  function flat(cols, size) {
     const high = Math.max(...cols);
-    return cols.map((h, i) => (upto !== undefined && i >= upto ? "" : Array.from({ length: h }, (_, z) => `<rect x="${r1((i - cols.length / 2) * size)}" y="${r1((high / 2 - z - 1) * size)}" width="${size}" height="${size}" fill="${TOPS[z % TOPS.length]}" ${pen(2.4)}/>`).join(""))).join("");
+    return cols.map((h, i) => Array.from({ length: h }, (_, z) => `<rect x="${r1((i - cols.length / 2) * size)}" y="${r1((high / 2 - z - 1) * size)}" width="${size}" height="${size}" fill="${TOPS[z % TOPS.length]}" ${pen(2.4)}/>`).join("")).join("");
   }
   // The bear before its side, an arrow from it to the pile.
   function bearAt(side, far) {
@@ -167,15 +179,24 @@
     const across = step.heights.length + step.heights[0].length;
     const high = Math.max(...step.heights.map((row) => Math.max(...row)));
     const size = Math.min(34, 146 / (across / 2 + high));
-    return svg(320, 192, at(step.side === "left" ? 186 : 134, 154, blocks(step, size) + bearAt(step.side, 108)));
+    return svg(320, 192, at(step.side === "left" ? 186 : 134, 154, pileAt(step, size) + bearAt(step.side, 108)));
   }
-  // lit: the side it sees; upto: how many columns of what it sees are there already.
+  // A square of what the bear sees, and where the lowest ones stand.
+  const SEEN = { size: 31, floor: 130, pile: 88, card: 246 };
+  // lit: the side it sees; go: 0 to 1, the pile turns that side to the child, and the bear goes along with it; ok: beside it
+  // the card, which is the same.
   function frontScene(step, now) {
     const [nx, ny] = [step.heights.length, step.heights[0].length];
     const size = Math.min(27, 170 / (nx + ny));
-    const x = Math.max(4 + ny * size, Math.min(step.side === "left" ? 118 : 88, 184 - nx * size));
-    return svg(320, 205, at(x, 150, at(0, 0, blocks(step, size, now.lit)) + at(0, 10, bearAt(step.side, 78), "scale(.8)"))
-    + (now.upto ? at(250, 102, flat(rightOf(step).cols, 32, now.upto)) : "") + (now.ok ? `<rect x="190" y="38" width="122" height="128" rx="14" fill="none" stroke="#5fb584" stroke-width="4"/>` : ""));
+    const left = step.side === "left";
+    const x = Math.max(4 + ny * size, Math.min(left ? 118 : 88, 184 - nx * size));
+    const go = now.go || 0;
+    const [cx, cy] = cornerOf(step, size);
+    const way = left ? -1 : 1;
+    const cols = rightOf(step).cols;
+    return svg(320, 205, at(mix(x + cx, SEEN.pile, go), mix(150 + cy, SEEN.floor, go), blocks(step, size, now.lit, go, SEEN.size))
+      + at(mix(x + way * 62, SEEN.pile, go), mix(165, 180, go), pic("bear", -23, -23, 46)) + at(mix(x + way * 30, SEEN.pile, go), mix(150, 145, go), ARROW(24), `rotate(${r1(mix(left ? -28 : -152, -90, go))}) scale(.8)`)
+      + (now.ok ? `<rect x="${SEEN.card - 62}" y="22" width="124" height="122" rx="14" fill="#eef8f0" stroke="#5fb584" stroke-width="4"/>${at(SEEN.card, SEEN.floor - (Math.max(...cols) * SEEN.size) / 2, flat(cols, SEEN.size))}` : ""));
   }
 
   // ---------- 杯子歪了 ----------
@@ -405,7 +426,7 @@
     if (key === "mirror") return mirror({ who: "duck" }, { go: 1 }, 280, 130);
     if (key === "string") return svg(110, 100, `<path d="M26 34 C26 72 84 40 84 74 M84 34 C84 72 26 40 26 74" fill="none" ${pen(3)}/>${[["red", 26], ["blue", 84]].map(([color, x]) => `<ellipse cx="${x}" cy="20" rx="14" ry="16" fill="${FILL[color]}" ${pen()}/>`).join("")}${pic("cat", 10, 68, 32)}${pic("dog", 68, 68, 32)}`);
     if (key === "maze") return svg(90, 90, `<path d="M8 8 H36 M54 8 H82 V82 H54 M36 82 H8 V8 M26 26 V64 H46 M64 82 V46 H44 M44 26 H64" fill="none" ${pen(5)}/>`);
-    if (key === "front") return svg(150, 110, at(92, 92, blocks({ heights: [[2, 1], [1, 1]], side: "left" }, 26)) + pic("bear", 2, 56, 46));
+    if (key === "front") return svg(150, 110, at(92, 92, pileAt({ heights: [[2, 1], [1, 1]], side: "left" }, 26)) + pic("bear", 2, 56, 46));
     if (key === "cup") return svg(100, 88, at(50, 44, glass({ glass: "cup", lean: 28, slope: 0 })));
     if (key === "change") return svg(108, 66, at(54, 33, machine));
     if (key === "pair") return svg(170, 80, pic("hand", 0, 4, 70) + at(86, 40, ARROW(24)) + pic("gloves", 100, 4, 70));
@@ -416,5 +437,5 @@
   }
   // For js/math-start-art.js.
   const tools = { FILL, isRight, rightOf, mix, shade, path, area, ARROW, HEART, STAR };
-  return Object.assign({}, base, { KINDS, spec, board, scene, idea, folded, tools });
+  return Object.assign({}, base, { KINDS, spec, board, scene, idea, folded, turnedFaces, SEEN, tools });
 });

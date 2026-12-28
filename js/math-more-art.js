@@ -1,10 +1,10 @@
 (function (root, factory) {
   const inNode = typeof require === "function";
-  const api = factory(inNode ? require("./math-life-art.js") : root.BOBO.mathLifeArt);
+  const api = factory(inNode ? require("./math-life-art.js") : root.BOBO.mathLifeArt, inNode ? require("./math-turn-art.js") : root.BOBO.mathTurnArt);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.mathMoreArt = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (base) {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (base, turning) {
   // The pictures of js/math-more.js, made like those of js/math-life-art.js: spec, board, scene and idea.
   const { LINE, INK, FILL, GOLD, pen, r1, svg, pic, text, badge, cross, at } = base.kit;
   const isRight = (step, i) => String(i) === step.right;
@@ -50,11 +50,13 @@
     if (form === "cone") return `<path d="M0 -38 L30 24 A30 10 0 0 1 -30 24 Z" fill="${fill}" ${pen(3)}/><path d="M0 -38 L30 24 A30 10 0 0 1 8 33 Z" fill="${dark}"/><path d="M0 -38 L30 24 A30 10 0 0 1 -30 24 Z" fill="none" ${pen(3)}/>`;
     return `<path d="M0 -36 L32 -19 L0 -2 L-32 -19 Z" fill="${shade(fill, 1.1)}" ${pen(3)}/><path d="M-32 -19 L0 -2 V36 L-32 18 Z" fill="${fill}" ${pen(3)}/><path d="M32 -19 L0 -2 V36 L32 18 Z" fill="${dark}" ${pen(3)}/>`;
   }
-  // The two things side by side; each turns into the plain form they share.
+  // The two things side by side; each turns into the plain form they share. over: 0 to 1, both go head over heels
+  // once (js/math-turn-art.js), so that every side of them is seen and is the same in both.
   function solidScene(step, show) {
     const p = show.morph || 0;
+    const form = (color) => at(0, 2, turning.form(step.form, color, show.over || 0), "scale(1.5)");
     const mate = rightOf(step);
-    const one = (x, name) => at(x, 100, `${name ? `<g opacity="${r1((1 - p * 0.86) * 100) / 100}">${pic(name, -64, -64, 128)}</g>` : ""}${name ? `<g opacity="${r1(p * 100) / 100}">${at(0, 2, solid(step.form, "blue"), "scale(1.5)")}</g>` : at(0, 2, solid(step.form, mate.color), "scale(1.5)")}`);
+    const one = (x, name) => at(x, 100, `${name ? `<g opacity="${Math.round((1 - p * 0.86) * Math.max(0, 1 - (show.over || 0) * 8) * 100) / 100}">${pic(name, -64, -64, 128)}</g>` : ""}${name ? `<g opacity="${r1(p * 100) / 100}">${form("blue")}</g>` : form(mate.color)}`);
     return svg(320, 205, one(86, step.thing) + one(234, mate.k === "pic" ? mate.pic : "") + (p >= 1 ? text("=", 160, 100, 46, "#d9921a") : ""));
   }
 

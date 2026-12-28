@@ -278,9 +278,9 @@ function rightAnswer(p, kind) {
       return String(life.rollWay(boards, cups.length, Number(ball.getAttribute("cx")), 15).cup);
     }
     if (kind === "photo") {
-      const inPhoto = (thing, view) => board().includes(clean(lifeArt.kit.at(0, -5, lifeArt.seenFrom(thing, view), "scale(.82)")));
+      const inPhoto = (thing, view) => board().includes(clean(lifeArt.seenFrom(thing, view)));
       const thing = life.PHOTO_THINGS.find((one) => ["front", "back", "sideL", "sideR"].some((view) => inPhoto(one, view)));
-      const turn = Number(board().match(/rotate\((\d+)\) scale\(\.94\)/)[1]) / 90;
+      const turn = [0, 1, 2, 3].find((one) => board().includes(clean(lifeArt.turning.thing(thing, one * 90, 0))));
       const seen = pictured().filter(({ x, y }) => inPhoto(thing, life.viewFrom(turn, Math.abs(x - 103) > 20 ? (x > 103 ? 0 : 2) : y > 103 ? 1 : 3)));
       check(seen.length === 1, `photo: just one sees the ${thing} like that`);
       return String(drawn().indexOf(seen[0].name));
