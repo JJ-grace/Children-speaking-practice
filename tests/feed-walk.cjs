@@ -91,13 +91,13 @@ async function quickTaps() {
   check(!p.doc.querySelector(".food-earn"), "no button under a finger that is still tapping");
   await sleep(2700);
   const earn = p.doc.querySelector(".food-earn");
-  check(!!earn && !!earn.querySelector("svg") && !!earn.querySelector("img"), "an empty basket shows star → apple");
+  check(!!earn && !!earn.querySelector("svg.ico-say") && !!earn.querySelector("img"), "an empty basket shows 說話練習 → apple");
   p.tap('[data-act="home"]');
   p.tap(".feed-badge");
   check(p.hearts() === 0 && p.spoken[p.spoken.length - 1] === "我有禮物要送你！" && !!p.doc.querySelector(".gift-box"), "the next visit starts the hearts again, and the gift still waits");
   p.tap(".food-earn");
   await sleep(50);
-  check(p.screen() !== "nest" && p.screen() !== "home", `star → apple starts the small tasks (${p.screen()})`);
+  check(p.screen() !== "nest" && p.screen() !== "home", `it starts the small tasks (${p.screen()})`);
 }
 
 async function leaveMidway() {

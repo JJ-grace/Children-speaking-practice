@@ -1,10 +1,10 @@
 (function (root, factory) {
   const node = typeof module === "object" && module.exports;
-  const api = factory(node ? require("./capsule.js") : root.BOBO.capsule);
+  const api = node ? factory(require("./capsule.js"), require("./wear.js")) : factory(root.BOBO.capsule, root.BOBO.wear);
   if (node) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.dayStamps = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (capsule) {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (capsule, wear) {
   // 每日集章 and 換一個玩 (TY, 2026-12-26: 「如果不希望小朋友一直只玩少數單元」, then 「兩個都做」).
   // This file only decides; the screens are in app.js. Nothing is ever locked and no coin is lost.
   //
@@ -92,22 +92,34 @@
       && capsule.roomOpen(rewards, capsule.spotById(item.spot).room));
   }
 
-  // Opens the day's gift: a thing for the home on one day, coins on the next, and coins when there is no
-  // thing left to give. Save the rewards that come back at once.
+  // Opens the day's gift. A thing for the home, clothes and coins take turns by day; when one of the first
+  // two has run out, the other comes for it, and coins when both have. The clothes are the six that came out
+  // of the daily box of 說話練習 before (TY, 2026-12-28: 「可以，拿掉」). Save the rewards that come back at once.
   //   opts: { day, seed (the child) }
-  //   did: "none" | "thing" | "coins". shown: the thing went up in an empty spot of room.
+  //   did: "none" | "thing" | "wear" | "coins". shown: the thing went up in an empty spot of room, or the
+  //   first friend, who had nothing on there, wears it.
+  const TURNS = ["coins", "wear", "thing"];
   function open(rewards, opts) {
     const { day, seed } = opts;
     if (card(rewards, day).gift !== "ready") return { did: "none", rewards };
     const next = Object.assign({}, rewards, { granted: Object.assign({}, marks(rewards), { [giftKey(day)]: true }) });
-    const list = things(next);
-    if (list.length && dayNumber(day) % 2 === 0) {
-      const item = list[Math.floor(roll(`${seed}|${day}`) * list.length)];
+    const left = { thing: things(next), wear: wear.gifts(next) };
+    const pick = (list) => list[Math.floor(roll(`${seed}|${day}`) * list.length)];
+    const turn = TURNS[dayNumber(day) % TURNS.length];
+    const did = turn === "coins" || left[turn].length ? turn : ["wear", "thing"].find((kind) => left[kind].length) || "coins";
+    if (did === "wear") {
+      const item = pick(left.wear);
+      next.ownedOutfits = (next.ownedOutfits || []).concat(item.id);
+      const shown = !wear.on(next, "")[item.slot];
+      return { did, rewards: shown ? wear.tap(next, "", item.id).rewards : next, item, shown };
+    }
+    if (did === "thing") {
+      const item = pick(left.thing);
       const spot = capsule.spotById(item.spot);
       next.furniture = (next.furniture || []).concat(item.id);
       const shown = !capsule.roomSetup(next)[item.spot];
       if (shown) next.placed = Object.assign({}, next.placed || {}, { [item.spot]: item.id });
-      return { did: "thing", rewards: next, item, shown, room: spot.room };
+      return { did, rewards: next, item, shown, room: spot.room };
     }
     return { did: "coins", rewards: capsule.credit(next, COINS).rewards, coins: COINS };
   }
@@ -130,7 +142,7 @@
   const thingLine = (item) => `你拿到${item.name}了！`;
 
   function allLines() {
-    return Object.values(lines).concat(capsule.furniture.filter((item) => item.price <= PRICE).map(thingLine));
+    return Object.values(lines).concat(capsule.furniture.filter((item) => item.price <= PRICE).concat(wear.gifts({})).map(thingLine));
   }
 
   return { UNITS, RUN, SAY_TASKS, PRICE, COINS, lines, played, mark, wanted, card, things, open, addRound, offer, thingLine, allLines };

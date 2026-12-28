@@ -113,6 +113,7 @@ const parts = {
     await until(() => p.spoken.some((line) => /你拿到|送你十個金幣/.test(line)));
     check(p.spoken.some((line) => /你拿到|送你十個金幣/.test(line)), "and is named");
     p.click('[data-act="stamp-gift-ok"]');
+    if (p.screen() === "place") { p.shot("gift-place"); p.click('[data-act="home"]'); }
     check(!p.q(".ds-night") && p.q(".ds-pill") && !p.q('[data-act="stamp-gift"]'), "✓: the card again, no second gift");
     p.shot("home-3");
     const thing = p.get("rewards").furniture || [];
@@ -126,19 +127,29 @@ const parts = {
   },
 
   async gift() {
-    // Not opened yet: it waits at home. Coins on one day, a thing for the home on the next.
-    const day1 = new Date(START + 32 * 3600000).toISOString().slice(0, 10);
-    for (const [day, at, kind] of [[DAY, START, "coins"], [day1, START + 86400000, "thing"]]) {
+    // Not opened yet: it waits at home. A thing for the home, coins and clothes take turns by day.
+    for (const [n, kind] of [[0, "thing"], [1, "coins"], [2, "wear"]]) {
+      const at = START + n * 86400000;
+      const day = new Date(at + 8 * 3600000).toISOString().slice(0, 10);
       const p = await ready(phone(Object.assign(withRewards(flags(stamps.wanted({}, day), day)), { at })));
       check(Boolean(p.q(".ds-home-gift")) && !p.q(".ds-pill"), `${day}: the gift waits at home`);
       p.shot(`home-gift-${kind}`);
       p.click('[data-act="stamp-gift"]');
       await until(() => p.q(".ds-night"));
       const got = p.get("rewards");
-      check(kind === "thing" ? got.furniture.length === 1 : got.coins === 10 && !!p.q(".ds-coins"), `${day}: a ${kind}`);
+      check({ thing: () => got.furniture.length === 1, coins: () => got.coins === 10 && !!p.q(".ds-coins"), wear: () => got.ownedOutfits.length === 1 && !!p.q(".gift-pic .wear-thumb") }[kind](), `${day}: ${kind}`);
       p.shot(`gift-${kind}`);
       p.pass(40);
       check(Boolean(p.q(".ds-night")), "it stays until ✓");
+      if (kind !== "wear") continue;
+      check(await until(() => p.spoken.some((line) => /^你拿到.+了！$/.test(line))), "the clothes are named");
+      p.click('[data-act="stamp-gift-ok"]');
+      check(p.screen() === "home" && Boolean(p.q('.pet-stage .pet-art[data-pet="rabbit"] .pet-body svg')), "✓: the first friend stands on the home page with them on");
+      p.shot("home-dressed");
+      const p2 = await ready(phone({ saved: p.keep(), at }));
+      p2.click('[data-act="collection"]');
+      p2.click('[data-act="coll-tab"][data-id="dress"]');
+      check(p2.get("rewards").ownedOutfits.length === 1 && Object.values(p2.get("rewards").wear)[0] === got.ownedOutfits[0], "kept after a refresh");
     }
   },
 

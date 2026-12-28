@@ -150,11 +150,10 @@ async function main() {
     await click(page, "[data-act=next]");
     await click(page, "[data-act=continue-reward]");
 
-    await page.waitForSelector("[data-screen=day-done]");
-    const doneText = await page.$eval("[data-screen=day-done]", (el) => el.innerText);
-    if (!doneText.includes("今天的練習做完了")) throw new Error(doneText);
-    if (await page.$("[data-act=start-day]")) throw new Error("day-done still offers another round");
-    await shot(page, "day-done.png");
+    await page.waitForSelector("[data-screen=say-done]");
+    const doneText = await page.$eval("[data-screen=say-done]", (el) => el.innerText);
+    if (!doneText.includes("說話練習做完了")) throw new Error(doneText);
+    await shot(page, "say-done.png");
 
     await click(page, "[data-act=home]");
     await page.waitForSelector("[data-screen=home]");

@@ -1,6 +1,5 @@
 // 收藏 without the sticker book (TY, 2026-12-28: 「貼紙拿掉」) in a simulated phone (jsdom): a phone that
-// has stickers waiting shows none of it and keeps its saved lists; the treasure box of a child who has
-// all clothes gives coins. Every line has a recording.
+// has stickers waiting shows none of it and keeps its saved lists. Every line has a recording.
 // Needs jsdom: npm install --prefix /tmp/jsd jsdom@24 (or set JSDOM_PATH).
 // Run: node tests/collection-walk.cjs
 const fs = require("fs");
@@ -75,33 +74,7 @@ const shot = (name) => { if (process.env.SHOTS) { fs.mkdirSync(process.env.SHOTS
   check(!/貼紙/.test(doc.body.innerHTML), "no sticker anywhere, though this phone has one from the 扭蛋");
   shot("coll-dress");
 
-  // The day is done and every piece of clothing is owned: the treasure box still has something in it.
-  click('[data-act="home"]');
-  await until(() => q('[data-screen="home"]'));
-  const key = `bobo.daily.v1.${kid}`;
-  const plan = JSON.parse(w.localStorage.getItem(key));
-  if (plan && plan.tasks) {
-    const w2 = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ""), { url: "https://example.test/", runScripts: "outside-only", pretendToBeVisual: true }).window;
-    w2.fetch = w.fetch;
-    w2.HTMLMediaElement.prototype.play = w.HTMLMediaElement.prototype.play;
-    w2.HTMLMediaElement.prototype.pause = () => {};
-    Object.defineProperty(w2, "crypto", { value: globalThis.crypto });
-    w2.TextEncoder = TextEncoder; w2.TextDecoder = TextDecoder;
-    for (let i = 0; i < w.localStorage.length; i += 1) w2.localStorage.setItem(w.localStorage.key(i), w.localStorage.getItem(w.localStorage.key(i)));
-    plan.tasks.forEach((task) => { task.done = true; task.cursor = task.itemIds.length; });
-    plan.celebrated = true;
-    w2.localStorage.setItem(key, JSON.stringify(plan));
-    for (const src of scripts) w2.eval(fs.readFileSync(path.join(repo, src), "utf8"));
-    const d2 = w2.document;
-    const tap = (sel) => d2.querySelector(sel).dispatchEvent(new w2.MouseEvent("click", { bubbles: true }));
-    await until(() => d2.querySelector('[data-act="open-treasure"]'));
-    const before = JSON.parse(w2.localStorage.getItem(`bobo.rewards.v1.${kid}`)).coins;
-    tap('[data-act="open-treasure"]');
-    const after = JSON.parse(w2.localStorage.getItem(`bobo.rewards.v1.${kid}`));
-    check(after.coins - before === 10, `the treasure box gives 10 coins (${after.coins - before})`);
-    check(await until(() => spoken.includes("送你十個金幣！")), "and says so");
-    check(JSON.stringify(after.stickers) === '["apple","cat"]' && JSON.stringify(after.stuck) === '["apple"]' && after.capsules.includes("st-bao"), "the saved stickers of before are untouched");
-  } else check(false, "no plan of the day saved");
+  check(JSON.stringify(rewards().stickers) === '["apple","cat"]' && JSON.stringify(rewards().stuck) === '["apple"]' && rewards().capsules.includes("st-bao"), "the saved stickers of before are untouched");
 
   check(missing.length === 0, `every line has a recording${missing.length ? `: ${missing.join(" / ")}` : ""}`);
   process.exit(process.exitCode || 0);

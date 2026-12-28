@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const stamps = require("../js/day-stamps.js");
+const wear = require("../js/wear.js");
 const sync = require("../js/sync.js");
 const { createStore } = require("../js/store.js");
 
@@ -65,30 +66,49 @@ test("the gift is ready with the third stamp, opens once, and a new day begins e
   assert.deepEqual(stamps.card(got.rewards, dayAt(1)).units.map((row) => row.on), [false, false, false]);
 });
 
-test("the gift: a small thing in an open place, coins the next day, and coins when all is owned", () => {
+test("the gift: coins, clothes and a small thing for the home take turns by day", () => {
   const full = (n, more) => markAll(Object.assign(base(), more), dayAt(n), stamps.UNITS);
-  const seen = new Set();
-  for (let n = 0; n < 2; n += 1) {
-    const got = stamps.open(full(n), { day: dayAt(n), seed: "k" });
-    seen.add(got.did);
-    if (got.did === "thing") {
-      assert.ok(got.item.price <= stamps.PRICE);
-      assert.equal(got.room, "home");
-      assert.ok(got.shown);
-      assert.equal(got.rewards.placed[got.item.spot], got.item.id);
-      assert.deepEqual(got.rewards.furniture, [got.item.id]);
-      // Two phones that open it before they meet get the same one.
-      assert.equal(stamps.open(full(n), { day: dayAt(n), seed: "k" }).item.id, got.item.id);
+  const open = (n, more) => stamps.open(full(n, more), { day: dayAt(n), seed: "k" });
+  const turns = [0, 1, 2, 3, 4, 5].map((n) => open(n));
+  assert.equal(new Set(turns.slice(0, 3).map((got) => got.did)).size, 3);
+  assert.deepEqual(turns.slice(3).map((got) => got.did), turns.slice(0, 3).map((got) => got.did));
+  const at = (did) => turns.findIndex((got) => got.did === did);
+  const thing = turns[at("thing")];
+  assert.ok(thing.item.price <= stamps.PRICE && thing.room === "home" && thing.shown);
+  assert.equal(thing.rewards.placed[thing.item.spot], thing.item.id);
+  assert.deepEqual(thing.rewards.furniture, [thing.item.id]);
+  // Two phones that open it before they meet get the same one.
+  assert.equal(open(at("thing")).item.id, thing.item.id);
+  assert.equal(open(at("wear")).item.id, turns[at("wear")].item.id);
+  assert.equal(turns[at("coins")].rewards.coins, stamps.COINS);
+});
+
+test("the gift brings all six clothes of the box of before, each once; the first friend wears one when it has nothing on there", () => {
+  let rewards = Object.assign(base(), { ownedOutfits: [] });
+  const got = [];
+  for (let n = 0; n < 40; n += 1) {
+    const one = stamps.open(markAll(rewards, dayAt(n), stamps.UNITS), { day: dayAt(n), seed: "k" });
+    if (one.did === "wear") {
+      const before = wear.on(rewards, "")[one.item.slot];
+      assert.equal(one.shown, !before);
+      assert.equal(wear.on(one.rewards, "")[one.item.slot], before || one.item.id, "what it has on stays on");
+      got.push(one.item.id);
     }
+    rewards = one.rewards;
   }
-  assert.deepEqual([...seen].sort(), ["coins", "thing"]);
-  const owned = stamps.things(base()).map((item) => item.id);
-  // Never empty: with nothing left to give, both kinds of day give coins.
-  for (let n = 0; n < 2; n += 1) {
-    const got = stamps.open(full(n, { furniture: owned }), { day: dayAt(n), seed: "k" });
-    assert.equal(got.did, "coins");
-    assert.equal(got.rewards.coins, stamps.COINS);
-  }
+  assert.equal(got.length, 6);
+  assert.deepEqual([...got].sort(), wear.items.filter((item) => item.from === "gift").map((item) => item.id).sort());
+  assert.deepEqual([...rewards.ownedOutfits].sort(), [...got].sort());
+});
+
+test("the gift is never empty: what has run out gives way to the other, then to coins; nothing owned is given again", () => {
+  const things = stamps.things(base()).map((item) => item.id);
+  const clothes = wear.gifts({}).map((item) => item.id);
+  const kinds = (more) => [0, 1, 2].map((n) => stamps.open(markAll(Object.assign(base(), more), dayAt(n), stamps.UNITS), { day: dayAt(n), seed: "k" }).did).sort().join();
+  assert.equal(kinds({ ownedOutfits: clothes }), "coins,thing,thing");
+  assert.equal(kinds({ furniture: things }), "coins,wear,wear");
+  assert.equal(kinds({ furniture: things, ownedOutfits: clothes }), "coins,coins,coins");
+  assert.equal(kinds({ ownedOutfits: ["hat", "scarf"], capsules: ["cap-ribbon", "cap-sprout", "room-sunny"] }), "coins,thing,wear", "the old clothes count");
 });
 
 test("換一個玩 comes after three rounds in a row, with units not played today", () => {

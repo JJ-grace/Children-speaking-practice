@@ -65,31 +65,26 @@ test("a question fits on one iPhone screen: 再聽一次 sits beside 下一題 a
   });
 });
 
-// TY, 2026-12-23: 「第一個按鈕 繼續練習 改成 說話練習」.
-test("the first home button is always called 說話練習: before, during and after the day's practice", () => {
+// TY, 2026-12-23: 「第一個按鈕 繼續練習 改成 說話練習」, 「第一個鈕字還是沒有固定」; 2026-12-28 on the box and the
+// picture that changed once the day was done: 「可以，拿掉」.
+test("the first home button is always 說話練習, with one picture, and always plays", () => {
   const fs = require("fs");
   const path = require("path");
   const src = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
-  assert.ok(!src.includes("\"繼續練習\""));
-  assert.match(src, /act: "start-day", icon: "⭐", label: "說話練習"/);
-  // TY: 「第一個鈕字還是沒有固定」: also once the day is done (寶盒, another round).
-  const home = src.slice(src.indexOf("function homeAction()"), src.indexOf("function homeAction()") + 1200);
-  const labels = [...home.matchAll(/label: "([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(labels, ["說話練習", "說話練習", "說話練習"]);
+  const icons = require("../js/icons.js");
+  assert.match(src, /say: `<button type="button" class="home-cta" data-act="start-day" aria-label="說話練習">\s*\$\{icons\.svg\("say"\)\}/);
+  assert.match(src, /say: \{ act: "start-day", icon: "say", name: "說話練習" \}/, "集章 and 換一個玩 show the same picture");
+  assert.match(icons.svg("say"), /^<svg class="ico ico-say"/);
+  ["openTreasure", "day-done", "extra-round", "今天的練習做完了"].forEach((gone) => assert.ok(!src.includes(`${gone}"`) && !src.includes(`${gone}(`), gone));
 });
 
-// TY, 2026-12-23: 「那頁也改」: the page after the day's practice says 說話練習 too, in its
-// button and in what the pet says, and the new line is recorded.
-test("the day-done page's button and line say 說話練習, recorded in HsiaoChen", () => {
+test("the last page of a round of 說話練習 is like the other units', with 聽故事, and its line is recorded", () => {
   const fs = require("fs");
   const path = require("path");
   const src = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
-  const page = src.slice(src.indexOf("function renderDayDone()"), src.indexOf("function renderDayDone()") + 1600);
-  assert.match(page, /data-act="extra-round">\$\{ico\("🔁", "說話練習"\)\}/);
-  assert.ok(!page.includes("再練一輪"));
-  const line = "今天的練習做完了，想再玩就按說話練習！";
-  assert.equal(require("../js/pets.js").lines.dayDone, line);
+  const page = src.slice(src.indexOf("function renderSayDone()"), src.indexOf("function renderRest()"));
+  assert.deepEqual([...page.matchAll(/data-act="([^"]+)">\$\{ico\("[^"]+", "([^"]+)"\)\}/g)].map((m) => [m[1], m[2]]), [["start-day", "再玩一次"], ["stories", "聽故事"], ["home", "回首頁"]]);
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "audio", "manifest.json"), "utf8"));
-  assert.ok(manifest.byText[line] && fs.existsSync(path.join(__dirname, "..", manifest.byText[line])));
-  assert.ok(!manifest.byText["今天的練習做完了。想再玩，就按再練一輪。"]);
+  const clip = manifest.byText[require("../js/pets.js").lines.sayDone];
+  assert.ok(clip && fs.existsSync(path.join(__dirname, "..", clip)));
 });

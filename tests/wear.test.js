@@ -19,18 +19,18 @@ test("26 things, six or seven for each place, each with a drawing of its own and
   const clips = JSON.parse(fs.readFileSync(path.join(__dirname, "../audio/manifest.json"), "utf8")).byText;
   wear.items.forEach((item) => {
     assert.ok(clips[item.name], item.name);
-    if (item.from === "capsule") assert.ok(clips[`你拿到${item.name}了！`], item.name);
+    assert.ok(clips[`你拿到${item.name}了！`], item.name);
   });
 });
 
-test("twenty come out of the 扭蛋機 and six out of the treasure box, at the same prices as before", () => {
+test("twenty come out of the 扭蛋機 and six out of the gift for three stamps, at the same prices as before", () => {
   const inside = capsule.items.filter((item) => item.kind === "wear");
   assert.equal(inside.length, 20);
   assert.ok(inside.every((item) => [1, 2, 3].includes(item.stars)));
   assert.ok(!capsule.items.some((item) => item.kind === "hat" || item.kind === "decor"));
   assert.equal(capsule.SPIN_COST, 20);
-  assert.equal(wear.treasures({}).length, 6);
-  assert.equal(wear.treasures({ ownedOutfits: wear.items.map((item) => item.id) }).length, 0);
+  assert.equal(wear.gifts({}).length, 6);
+  assert.equal(wear.gifts({ ownedOutfits: wear.items.map((item) => item.id) }).length, 0);
 });
 
 test("every pet has its own measures, in all four pictures", () => {

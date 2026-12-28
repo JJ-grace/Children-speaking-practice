@@ -388,7 +388,7 @@
     },
   });
 
-  // Where a thing comes from, on a thing the child does not have yet: the treasure box.
+  // Where a thing comes from, on a thing the child does not have yet: the gift for three stamps.
   const GIFT = `<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="${L}" stroke-width="3.5" stroke-linejoin="round"><rect x="10" y="28" width="44" height="28" rx="4" fill="#f48f9b"/><rect x="6" y="18" width="52" height="13" rx="4" fill="#f7aab5"/><path d="M27 18h10v38H27z" fill="#ffd257"/><path d="M32 18C20 20 14 6 22 6c6 0 10 8 10 12 0-4 4-12 10-12 8 0 2 14-10 12z" fill="#ffd257"/></g></svg>`;
 
   const DRAW = { head: HEAD, face: FACE, neck: NECK, back: BACK };

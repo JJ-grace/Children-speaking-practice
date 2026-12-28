@@ -19,7 +19,7 @@ test("only the home screen switches children; every activity can go home", () =>
   assert.deepEqual(barFor("home"), { left: "who", label: "換人" });
   assert.equal(barFor("who").left, "");
   assert.equal(barFor("add-profile").left, "");
-  ["session", "nest", "games", "game", "stories", "story", "day-done", "pick-pet", "hello", "groups", "language", "parent"].forEach((route) => {
+  ["session", "nest", "games", "game", "stories", "story", "say-done", "pick-pet", "hello", "groups", "language", "parent"].forEach((route) => {
     assert.equal(barFor(route).left, "home", route);
     assert.equal(barFor(route).label, "回家", route);
   });

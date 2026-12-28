@@ -74,14 +74,42 @@ const parts = {
     plan.tasks.forEach((task, i) => { task.done = i < plan.tasks.length - 1; task.cursor = 99; });
     const q = await ready(phone(saved({}, {}, { "bobo.daily.v1.k1": JSON.stringify(plan) })));
     q.click(".home-cta");
-    await until(() => q.screen() === "day-done");
-    for (const box of ["shut", "open"]) {
-      const acts = q.all('[data-screen="day-done"] .btn').map((el) => el.dataset.act);
-      check(acts.join() === "extra-round,stories" && q.all('[data-screen="day-done"] .btn svg').length === 2, `做完了, the box ${box}: 說話練習 and 聽故事, each with a picture (${acts})`);
-      check(!named(q).length, "no name there");
-      q.shot(`done-${box}`);
-      if (box === "shut") q.click('[data-screen="day-done"] .treasure');
+    await until(() => q.screen() === "say-done");
+    const acts = q.all('[data-screen="say-done"] .btn').map((el) => el.dataset.act);
+    check(acts.join() === "start-day,stories,home" && q.all('[data-screen="say-done"] .btn svg').length === 3, `a round is over: 再玩一次, 聽故事 and 回首頁, each with a picture (${acts})`);
+    check(!named(q).length, "no name there");
+    const line = "你好棒，這一輪說話練習做完了！";
+    check(await until(() => q.spoken.includes(line)), "and it is said");
+    q.shot("say-done");
+    q.click('[data-screen="say-done"] [data-act="stories"]');
+    check(q.screen() === "stories", "聽故事 from there");
+    q.click('.top [data-act="home"]');
+    const cta = (one) => [one.q(".home-cta").dataset.act, Boolean(one.q(".home-cta .ico-say"))].join();
+    check(cta(q) === "start-day,true", "home: the same button as before the round");
+    q.click(".home-cta");
+    check(["item", "game", "listen-story"].includes(q.screen()) && q.get("daily").round === 1, `and it starts another round (${q.screen()})`);
+
+    // A phone that got the new version in the middle of the day, with the box of before still shut or open.
+    for (const [box, celebrated] of [["", false], ["", true], [plan.date, true]]) {
+      const done = JSON.parse(JSON.stringify(plan));
+      done.tasks.forEach((task) => { task.done = true; });
+      done.celebrated = celebrated;
+      const own = { coins: 33, openedTreasure: box, stamps: ["2026-12-24", "2026-12-25"], streak: 2, lastStamp: "2026-12-25", ownedOutfits: ["w-crown"], wear: { "me.head": "w-crown" } };
+      const old = await ready(phone(saved({}, own, { "bobo.daily.v1.k1": JSON.stringify(done) })));
+      check(cta(old) === "start-day,true" && !/寶盒/.test(old.doc.body.innerHTML), `the day was done, the box ${box ? "open" : "shut"}: the same button, no box`);
+      old.click(".home-cta");
+      await sleep(30);
+      const now = old.get("rewards");
+      check(old.get("daily").round === 1 && old.screen() !== "home", "a tap plays on");
+      check(now.coins >= 33 && now.streak === 2 && now.stamps.length === 2 && now.ownedOutfits.includes("w-crown") && now.wear["me.head"] === "w-crown", "nothing is lost");
     }
+    // Open over midnight: the button starts the new day's own practice.
+    const late = JSON.parse(JSON.stringify(plan));
+    late.tasks.forEach((task) => { task.done = true; });
+    const night = await ready(phone(saved({}, {}, { "bobo.daily.v1.k1": JSON.stringify(late) })));
+    night.now += 86400000;
+    night.click(".home-cta");
+    check(night.get("daily").date !== plan.date && (night.get("daily").round || 0) === 0, `the next day begins (${night.get("daily").date})`);
   },
 
   // 「孩子的那個看不出能改名字，家長頁再思考一下排版，好朋友 也可以拿掉了」, 「扭蛋次數不限」, 「聲音好像也可以拿掉」.

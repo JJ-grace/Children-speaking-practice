@@ -211,17 +211,14 @@ async function gacha() {
 }
 
 async function dayDone() {
-  const p = await phone({ done: true });
-  p.tap(".home-cta");
-  await sleep(1700);
-  check(p.texts()[0] === "說話練習，" && /^哇/.test(p.texts()[1] || "") && !p.stacked(), `treasure box: ${p.texts().join(" / ")}`);
-  p.close();
-  const q = await phone({ done: true, rewards: { openedTreasure: daily.taipeiToday() } });
-  check(q.$(".home-cta").dataset.act === "extra-round", "the day is done and the box open: another round");
-  q.tap(".home-cta");
-  await sleep(1700);
-  check(q.texts()[0] === "說話練習，" && q.played.length > 1 && !q.stacked(), `another round: ${q.texts().join(" / ")}`);
-  q.close();
+  for (const opened of ["", daily.taipeiToday()]) {
+    const q = await phone({ done: true, rewards: { openedTreasure: opened } });
+    check(q.$(".home-cta").dataset.act === "start-day", "the round is done: the button is the same");
+    q.tap(".home-cta");
+    await sleep(1700);
+    check(q.texts()[0] === "說話練習，" && q.played.length > 1 && !q.stacked(), `another round: ${q.texts().join(" / ")}`);
+    q.close();
+  }
 }
 
 async function others() {
