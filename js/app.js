@@ -244,12 +244,12 @@
   }
 
   const SYNC_ERR = {
-    offline: "要有網路才行，連上網再試一次。",
-    nocrypto: "這個瀏覽器不能加密。請用加到主畫面的那個（https）打開。",
-    badcode: "家庭碼是 12 個英文字母和數字，橫線可以不打。",
-    notfound: "找不到這組家庭碼。請對照第一台的「家長 → 設定」再輸入。",
-    same: "兩個小朋友不能選同一個人。",
-    full: "同步的空間滿了。資料都還在這台，過一陣子再試。",
+    offline: "需要網路連線，請連線後再試一次。",
+    nocrypto: "此瀏覽器不支援加密，請改用 https 網址開啟。",
+    badcode: "家庭碼為 12 個英文字母和數字，可省略橫線。",
+    notfound: "找不到這組家庭碼，請對照原本裝置的「家長角落 → 設定」後重新輸入。",
+    same: "不能將兩位孩子對應到同一人。",
+    full: "同步空間已滿。資料仍保留在這台裝置，請稍後再試。",
   };
 
   function syncUi() {
@@ -260,11 +260,11 @@
   function syncLine(st) {
     const when = st.lastOk ? formatWhen(new Date(st.lastOk).toISOString()) : "";
     if (st.syncing) return "同步中…";
-    if (st.lastError === "offline") return "沒有網路。改變先存著，連上網自動補傳。";
-    if (st.lastError === "decrypt") return "有資料打不開，請按「現在同步」。";
+    if (st.lastError === "offline") return "目前沒有網路，連線後會自動同步。";
+    if (st.lastError === "decrypt") return "部分資料無法讀取，請按「立即同步」。";
     if (st.lastError === "nocrypto") return SYNC_ERR.nocrypto;
-    if (st.lastError === "full") return "同步的空間滿了，有些新資料還沒傳上去。都還在這台，會自動再試。";
-    return when ? `上次同步：${when}` : "還沒同步過。";
+    if (st.lastError === "full") return "同步空間已滿，部分新資料尚未上傳。資料仍保留在這台裝置，稍後會自動重試。";
+    return when ? `上次同步：${when}` : "尚未同步。";
   }
 
   function renderFamilySync() {
@@ -281,15 +281,15 @@
         <section class="card" style="padding:14px" data-sync="on">
           <div class="card-head"><h2>家庭碼</h2><span role="status" data-sync-line>${esc(line)}</span></div>
           <p class="family-code" data-family-code>${esc(st.code)}</p>
-          <p class="whisper">在別台輸入，資料就會共用。只給家人。</p>
+          <p class="whisper">在其他手機或平板輸入這組碼，即可共用紀錄。請勿提供給家人以外的人。</p>
           ${ui.step === "leave" ? `
-            <p>停止後資料留在這台，不再和其他台互通。其他台不受影響。</p>
+            <p>停止後，資料仍保留在這台裝置，但不再與其他裝置同步。其他裝置不受影響。</p>
             <button type="button" class="btn btn-primary" data-act="sync-leave-yes">停止同步</button>
-            <button type="button" class="btn btn-ghost" data-act="sync-cancel">先不要</button>
+            <button type="button" class="btn btn-ghost" data-act="sync-cancel">取消</button>
           ` : `
             <div class="fam-links">
-              <button type="button" class="btn btn-tiny" data-act="sync-now">現在同步</button>
-              <button type="button" class="btn btn-tiny" data-act="sync-leave">這台停止同步</button>
+              <button type="button" class="btn btn-tiny" data-act="sync-now">立即同步</button>
+              <button type="button" class="btn btn-tiny" data-act="sync-leave">停止同步這台裝置</button>
             </div>
           `}
         </section>
@@ -302,20 +302,20 @@
       return `
         <section class="card" style="padding:14px" data-sync="pick">
           <h2>加入家庭</h2>
-          <p>家庭裡有：${ui.kids.length ? ui.kids.map((kid) => esc(kid.name)).join("、") : "還沒有小朋友"}。</p>
-          <p>這台的小朋友，是家庭裡的誰？選同一人：金幣、收藏、紀錄會合併，綽號和設定用家庭的。</p>
+          <p>家庭中的孩子：${ui.kids.length ? ui.kids.map((kid) => esc(kid.name)).join("、") : "尚無"}。</p>
+          <p>請選擇這台裝置的孩子對應到家庭中的哪一位。選擇同一人時，金幣、收藏和紀錄會合併，綽號和設定以家庭的資料為準。</p>
           ${locals.map((kid) => `
             <label class="name-field sync-pick"><span>${kidFace(kid)} ${esc(kidLabel(kid))}</span>
               <select data-same-as="${esc(kid.id)}">
-                <option value="">另外加一個新的小朋友</option>
-                ${ui.kids.map((fam) => `<option value="${esc(fam.id)}">就是家庭裡的 ${esc(fam.name)}</option>`).join("")}
+                <option value="">新增為另一位孩子</option>
+                ${ui.kids.map((fam) => `<option value="${esc(fam.id)}">與家庭中的 ${esc(fam.name)} 為同一人</option>`).join("")}
               </select>
             </label>
           `).join("")}
-          ${back.length ? `<p class="whisper">${back.map((kid) => esc(kid.name)).join("、")}本來就在家庭裡，改用家庭的資料。</p>` : ""}
+          ${back.length ? `<p class="whisper">${back.map((kid) => esc(kid.name)).join("、")}原本就在家庭中，將改用家庭的資料。</p>` : ""}
           ${error}
           <button type="button" class="btn btn-primary" data-act="sync-join">加入</button>
-          <button type="button" class="btn btn-ghost" data-act="sync-cancel">先不要</button>
+          <button type="button" class="btn btn-ghost" data-act="sync-cancel">取消</button>
         </section>
       `;
     }
@@ -330,12 +330,12 @@
         <p>家庭碼在別支手機裡：<br><strong>首頁右上的齒輪 → 設定 → 最上面</strong></p>
         ` : `
         <h2>家庭碼</h2>
-        <p>多台手機、平板用同一組碼，資料就會共用。</p>
+        <p>在多台手機或平板輸入同一組家庭碼，即可共用紀錄。</p>
         <button type="button" class="btn btn-primary" data-act="sync-create">產生家庭碼</button>
-        <p><strong>已經有碼</strong></p>
+        <p><strong>已有家庭碼</strong></p>
         `}
         <div class="fam-row fam-join">
-          <input data-family-input maxlength="20" value="${esc(ui.code || "")}" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="輸入 12 個字" aria-label="家庭碼">
+          <input data-family-input maxlength="20" value="${esc(ui.code || "")}" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="輸入 12 碼" aria-label="家庭碼">
           <button type="button" class="btn btn-ghost" data-act="sync-check">加入</button>
         </div>
         ${error}
@@ -528,37 +528,37 @@
     `).join("");
     const rows = {
       say: `
-        <p><strong>聽懂題</strong>（找出來，用說的回答）</p>
+        <p><strong>聽懂題</strong>（找出來）</p>
         <div class="filters">${chips("listen-level", listen, daily.MAX_LISTEN)}</div>
-        <p class="whisper">簡單：動物、水果、常用的東西。中等：用途、地點、相反。困難：為什麼、哪一個不是。</p>
+        <p class="whisper">簡單：動物、水果、日常用品<br>中等：用途、地點、相反詞<br>困難：原因、找出不符合的項目</p>
         <p><strong>說話題</strong>（跟我說、說一說）</p>
         <div class="filters">${chips("speak-level", speak, daily.MAX_SPEAK)}</div>
-        <p class="whisper">簡單：一個詞。中等：短句。困難：一兩句完整的話、說為什麼。發音還在練，建議用自動。</p>`,
+        <p class="whisper">簡單：單詞<br>中等：短句<br>困難：完整句子、說明原因</p>`,
       math: `
         <p><strong>學數學</strong></p>
         <div class="filters">${chips("mt-pick-level", Number(S.meta.mathLevelPick) || 0, 3)}</div>
-        <p class="whisper">${(Number(S.meta.mathLevelPick) || 0) ? "" : `現在：${esc(mathApi.levelOf(mtLevel()).name)}。`}簡單：1 到 5，看圖加。中等：1 到 10，題目混著出，開始有 3 + 2。困難：更難的推理。加法連兩輪全對，才會有減法和超過 10 的。</p>`,
+        <p class="whisper">${(Number(S.meta.mathLevelPick) || 0) ? "" : `目前：${esc(mathApi.levelOf(mtLevel()).name)}<br>`}簡單：1 到 5、看圖加法<br>中等：1 到 10、算式加法<br>困難：進階推理；加法熟練後加入減法和超過 10 的加法</p>`,
       explore: `
         <p><strong>小小探險家</strong></p>
         <div class="filters">${chips("ex-pick-level", Number(S.meta.exploreLevelPick) || 0, 3)}</div>
-        <p class="whisper">${(Number(S.meta.exploreLevelPick) || 0) ? "" : `現在：${esc(exploreApi.levelOf(exLevel()).name)}。`}簡單：2 個選。中等：3 個選。困難：3 個選，難的題目比較多。答錯也會看到答案。</p>`,
+        <p class="whisper">${(Number(S.meta.exploreLevelPick) || 0) ? "" : `目前：${esc(exploreApi.levelOf(exLevel()).name)}<br>`}簡單：2 個選項<br>中等：3 個選項<br>困難：3 個選項，題目較難</p>`,
       zhuyin: `
         <p><strong>認識注音</strong></p>
         <div class="filters">${chips("zy-pick-level", Number(S.meta.zhuyinLevelPick) || 0, 3)}</div>
-        <p class="whisper">${(Number(S.meta.zhuyinLevelPick) || 0) ? "" : `現在：${esc(zhuyinApi.levelOf(zyLevel()).name)}。`}簡單：跟著念。中等：找注音卡、看注音找圖。困難：選項很像。</p>`,
+        <p class="whisper">${(Number(S.meta.zhuyinLevelPick) || 0) ? "" : `目前：${esc(zhuyinApi.levelOf(zyLevel()).name)}<br>`}簡單：跟讀<br>中等：找注音、看注音選圖<br>困難：選項相似</p>`,
       english: `
         <p><strong>學英文</strong></p>
         <div class="filters">${chips("en-pick-level", Number(S.meta.englishLevelPick) || 0, 3)}</div>
-        <p class="whisper">${(Number(S.meta.englishLevelPick) || 0) ? "" : `現在：${esc(englishApi.levelOf(enLevel()).name)}。`}簡單：跟著說、2 張卡找。中等：3 張卡、數一數。困難：4 張很像的卡、找小寫。中等起單字、字母、數字混著出。</p>`,
+        <p class="whisper">${(Number(S.meta.englishLevelPick) || 0) ? "" : `目前：${esc(englishApi.levelOf(enLevel()).name)}<br>`}簡單：跟讀、2 個選項<br>中等：3 個選項、數數<br>困難：4 個相似選項、小寫字母</p>`,
       taigi: `
         <p><strong>學台語</strong></p>
         <div class="filters">${chips("tw-pick-level", Number(S.meta.taigiLevelPick) || 0, 3)}</div>
-        <p class="whisper">${(Number(S.meta.taigiLevelPick) || 0) ? "" : `現在：${esc(taigiApi.levelOf(twLevel()).name)}。`}簡單：一組一組學。中等：各組混著出。困難：混著出、4 張圖，學過的直接考。</p>`,
+        <p class="whisper">${(Number(S.meta.taigiLevelPick) || 0) ? "" : `目前：${esc(taigiApi.levelOf(twLevel()).name)}<br>`}簡單：分組學習<br>中等：各組混合出題<br>困難：混合出題、4 個選項</p>`,
     };
     return `
-        <p>自動：答對多了才慢慢變難。說話練習以外的五科，連兩輪大多答對就升一級，錯很多就降一級。</p>
+        <p>選擇「自動」時，會依答題狀況調整難度。</p>
 ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
-        ${taskStarted() || (S.plan && S.plan.round > 0) ? `<p>今天已開始，新難度從下一輪或明天起。</p>` : ""}
+        ${taskStarted() || (S.plan && S.plan.round > 0) ? `<p>今日已開始練習，新難度將從下一輪或明天起套用。</p>` : ""}
     `;
   }
 
@@ -1664,10 +1664,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function renderConsent() {
     const on = analyticsApi.consented();
     return `
-        <p>預設打開，可在這裡關掉。用來知道有多少小朋友在用、哪些題目不夠或太難。</p>
-        <p><strong>會送：</strong>每天各單元做了幾題，每一題做過幾次、答對幾次，日期、版本，和看不出是誰的編號（同一組家庭碼算一家）。</p>
-        <p><strong>不送：</strong>名字、孩子說的話、錄音、幾點練。</p>
-        <button type="button" class="chip ${on ? "on" : ""}" data-act="analytics-toggle">${on ? "已打開，點一下關掉" : "已關掉，點一下打開"}</button>
+        <p>以匿名方式傳送每日作答題數與答對次數，用於了解使用人數、答題正確率與題目數量是否足夠。</p>
+        <p>不會傳送孩子的綽號、說話內容或錄音。</p>
+        <button type="button" class="chip ${on ? "on" : ""}" data-act="analytics-toggle">${on ? "已開啟，點按關閉" : "已關閉，點按開啟"}</button>
     `;
   }
 
@@ -5454,7 +5453,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         ${(all ? rows : rows.slice(0, MISS_ROWS)).map((row) => `
           <div class="score-miss"><p><b>${esc(row.name)}</b>${row.count > 1 ? ` <i>${row.count} 次</i>` : ""}${row.note ? `<small>${row.note}</small>` : ""}</p>${row.button}</div>`).join("")}
         ${rows.length > MISS_ROWS ? tiny(all ? "收起來" : `還有 ${rows.length - MISS_ROWS} ${subject === "math" ? "種" : "題"}`, `data-act="fold" data-id="miss-${subject}"`) : ""}`;
-    }).join("") || `<p class="whisper">最近 7 天沒有。</p>`;
+    }).join("") || `<p class="whisper">最近 7 天沒有紀錄。</p>`;
   }
 
   // 看: the card of that question, over its page. Closed, it is 孩子的表現 again, where it was.
@@ -5554,8 +5553,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
 
   // A rate with how many questions it is of. From a few questions there is no percentage.
   function rateCell(row) {
-    if (!row.n) return `<span class="score-rate none">沒答題</span>`;
-    if (row.n < scoreApi.ENOUGH) return `<span class="score-rate"><b class="few">${row.r} / ${row.n}</b><small>題數少</small></span>`;
+    if (!row.n) return `<span class="score-rate none">未作答</span>`;
+    if (row.n < scoreApi.ENOUGH) return `<span class="score-rate"><b class="few">${row.r} / ${row.n}</b><small>題數不足</small></span>`;
     return `<span class="score-rate"><b>${scoreApi.percent(row)}%</b><small>${row.r} / ${row.n}</small></span>`;
   }
 
@@ -5581,12 +5580,12 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function scoreBody(subject, now, all, up) {
     const say = subject === "say";
     const fresh = say ? reportApi.firstTime(store.loadHistory(), scoreApi.monday(daily.taipeiToday())) : now.fresh.map((id) => scoreName(subject, id)).filter(Boolean);
-    const title = say ? "這週第一次就說對" : subject === "math" || subject === "explore" ? "這週新答對" : "這週新會說的";
+    const title = say ? "本週第一次就說對" : subject === "math" || subject === "explore" ? "本週新答對" : "本週新學會";
     const total = soFar(subject);
     return `
       ${[1, 2, 3].map((lv) => `<div class="score-lv"><b>${LEVEL_NAMES[lv]}</b>${rateCell(now.levels[lv])}${rateCell(all.levels[lv])}</div>`).join("")}
-      ${up ? `<p class="whisper">剛升難度，正確率會先掉一點。</p>` : ""}
-      ${subject === "taigi" ? `<p class="whisper">只算聽台語、點圖片。</p>` : ""}
+      ${up ? `<p class="whisper">難度剛提升，正確率暫時下降屬正常現象。</p>` : ""}
+      ${subject === "taigi" ? `<p class="whisper">僅計算聽台語選圖的題目。</p>` : ""}
       ${fresh.length ? `<h3>${title}</h3><div class="score-chips">${fresh.slice(0, 3).map((name) => `<span>${esc(name)}</span>`).join("")}${fresh.length > 3 ? `<span>還有 ${fresh.length - 3} 個</span>` : ""}</div>` : ""}
       ${total ? `<p class="whisper">${total}</p>` : ""}
     `;
@@ -5603,22 +5602,22 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const played = last.days > 0;
     return `
       <section class="card score-top">
-        <h2>${esc(kidLabel(me))}這週</h2>
+        <h2>${esc(kidLabel(me))}本週</h2>
         <div>
           <p><b>${now.spoke}</b> 次開口<small>累積 ${all.spoke} 次</small></p>
           <p><b>${now.days}</b> 天，${now.minutes} 分鐘${played ? `<small>上週 ${last.days} 天，${last.minutes} 分鐘</small>` : ""}</p>
         </div>
       </section>
-      <h2 class="fold-group">每一科的正確率<small>第一次就答對${since}</small></h2>
+      <h2 class="fold-group">各科正確率<small>以第一次作答計算${since}</small></h2>
       <div class="folds" data-scores>
-        <div class="score-cols" aria-hidden="true"><span>這週</span><span>累積</span></div>
+        <div class="score-cols" aria-hidden="true"><span>本週</span><span>累積</span></div>
         ${scoreApi.SUBJECTS.map((id) => scoreRow(id, report)).join("")}
       </div>
       <h2 class="fold-group">其他<small>最近 7 天</small></h2>
       <div class="folds">
-        ${fold("missed", "沒答對的題目", `${missed.reduce((sum, one) => sum + one.rows.length, 0)} 題`, () => renderMisses(missed))}
-        ${fold("records", "說話練習的紀錄", `${sayRecords().length} 題`, renderRecords)}
-        ${fold("cards", "看全部字卡", "", () => `
+        ${fold("missed", "答錯的題目", `${missed.reduce((sum, one) => sum + one.rows.length, 0)} 題`, () => renderMisses(missed))}
+        ${fold("records", "說話練習紀錄", `${sayRecords().length} 題`, renderRecords)}
+        ${fold("cards", "全部字卡", "", () => `
         <div class="filters unit-cards">${CARD_PAGES.map((id) => `<button type="button" class="chip" data-act="unit-cards" data-id="${id}">${UNIT_LOOK[id].name}</button>`).join("")}</div>`)}
       </div>
     `;
@@ -5649,20 +5648,20 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
             <div class="profile-row">
               ${kidFace(kid)}
               <input data-rename="${esc(kid.id)}" maxlength="6" value="${hasName(kid) ? esc(kid.name) : ""}" placeholder="綽號" aria-label="小朋友的綽號">
-              <button type="button" class="btn btn-tiny kid-save" data-act="rename-profile" data-id="${esc(kid.id)}">存好</button>
+              <button type="button" class="btn btn-tiny kid-save" data-act="rename-profile" data-id="${esc(kid.id)}">儲存</button>
             </div>
             <div class="fam-links">
-              <button type="button" class="btn btn-tiny" data-act="name-cancel">不改了</button>
-              <button type="button" class="btn btn-tiny" data-act="ask-delete" data-id="${esc(kid.id)}">刪除這個小朋友</button>
+              <button type="button" class="btn btn-tiny" data-act="name-cancel">取消</button>
+              <button type="button" class="btn btn-tiny" data-act="ask-delete" data-id="${esc(kid.id)}">刪除這位孩子</button>
             </div>
           </div>` : `
           <div class="kid-row" data-kid="${esc(kid.id)}">
             ${kidFace(kid)}
             <b>${esc(kidLabel(kid))}</b>
-            ${kids.length > 1 && now && now.id === kid.id ? "<small>正在玩</small>" : ""}
-            <button type="button" class="btn btn-tiny" data-act="name-kid" data-id="${esc(kid.id)}">${PENCIL}改綽號</button>
+            ${kids.length > 1 && now && now.id === kid.id ? "<small>使用中</small>" : ""}
+            <button type="button" class="btn btn-tiny" data-act="name-kid" data-id="${esc(kid.id)}">${PENCIL}修改綽號</button>
           </div>`).join("")}
-        ${kids.length < store.MAX_PROFILES ? `<button type="button" class="btn btn-tiny kid-add" data-act="add-profile" data-back="parent">＋ 加一個小朋友</button>` : `<p class="whisper">最多四個小朋友。</p>`}
+        ${kids.length < store.MAX_PROFILES ? `<button type="button" class="btn btn-tiny kid-add" data-act="add-profile" data-back="parent">＋ 新增孩子</button>` : `<p class="whisper">最多可新增 4 位孩子。</p>`}
       </section>
     `;
   }
@@ -5672,17 +5671,17 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const me = store.activeProfile();
     const picked = ["listenLevel", "speakLevel", "zhuyinLevelPick", "englishLevelPick", "taigiLevelPick", "mathLevelPick", "exploreLevelPick"].filter((key) => Number(S.meta[key]) > 0).length;
     return `
-      ${S.memory ? `<p class="banner">這個瀏覽器存不了資料，關掉頁面紀錄會不見。</p>` : ""}
+      ${S.memory ? `<p class="banner">此瀏覽器無法儲存資料，關閉頁面後紀錄會消失。</p>` : ""}
       ${renderFamilySync()}
       ${renderKids(kids)}
-      <h2 class="fold-group">${esc(kidLabel(me))}的設定${kids.length > 1 ? "<small>其他小朋友：先回首頁換人</small>" : ""}</h2>
+      <h2 class="fold-group">${esc(kidLabel(me))}的設定${kids.length > 1 ? "<small>設定其他孩子，請先在首頁切換</small>" : ""}</h2>
       ${renderTimeSettings()}
       <div class="folds">
-        ${fold("levels", "題目難度", picked ? `${picked} 個自己選` : "自動", renderLevelSettings)}
-        ${fold("focus", "想加強的發音", S.meta.focusMode === "pick" && S.meta.focusSounds.length ? `選了 ${S.meta.focusSounds.length} 個` : "自動", () => `
-        <p>選了的音，「跟我說」會從這裡出詞。沒選就練孩子常沒說到的音。</p>
-        ${S.plan.tasks.some((task) => task.done || task.cursor) ? `<p>今天已開始，明天起換。</p>` : ""}
-        <button type="button" class="chip ${S.meta.focusMode !== "pick" ? "on" : ""}" data-act="focus-auto">跟著孩子需要的音</button>
+        ${fold("levels", "題目難度", picked ? `${picked} 項自訂` : "自動", renderLevelSettings)}
+        ${fold("focus", "加強發音", S.meta.focusMode === "pick" && S.meta.focusSounds.length ? `已選 ${S.meta.focusSounds.length} 個` : "自動", () => `
+        <p>「跟我說」會以選取的音出題。未選取時，依孩子較常說錯的音出題。</p>
+        ${S.plan.tasks.some((task) => task.done || task.cursor) ? `<p>今日已開始練習，變更將從明天起套用。</p>` : ""}
+        <button type="button" class="chip ${S.meta.focusMode !== "pick" ? "on" : ""}" data-act="focus-auto">自動</button>
         <div class="focus-grid">
           ${((window.BOBO.patterns && window.BOBO.patterns.focuses) || []).map((item) => `
             <button type="button" class="chip ${S.meta.focusMode === "pick" && S.meta.focusSounds.includes(item.id) ? "on" : ""}" data-act="focus-toggle" data-id="${esc(item.id)}">
@@ -5695,24 +5694,22 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       </div>
       <h2 class="fold-group">其他</h2>
       <div class="folds">
-        ${speech.recognitionSupported() ? fold("mic", "麥克風", micOff() ? "沒有打開" : "打開", () => (micOff() ? `
-        <p>要開口的題目現在是聽示範、自己說，再按「下一個」。打開後，說話練習會聽孩子說。</p>
-        <button type="button" class="btn btn-ghost" data-act="mic-on">打開麥克風</button>
-        <p class="whisper">${PHONE()}沒有再問的話，請到 ${PHONE()}的「設定」，把瀏覽器的麥克風改成允許。</p>` : `
-        <p>說話練習會聽孩子說。關掉後，要開口的題目改成聽示範、自己說，再按「下一個」。只換這支手機。</p>
-        <button type="button" class="btn btn-ghost" data-act="mic-off">先不用麥克風</button>`)) : ""}
+        ${speech.recognitionSupported() ? fold("mic", "麥克風", micOff() ? "已關閉" : "已開啟", () => (micOff() ? `
+        <p>目前說話題為聽示範後自行跟讀。開啟後，會以語音辨識判斷回答。</p>
+        <button type="button" class="btn btn-ghost" data-act="mic-on">開啟麥克風</button>
+        <p class="whisper">如未出現權限詢問，請到 ${PHONE()}的「設定」允許瀏覽器使用麥克風。</p>` : `
+        <p>關閉後，說話題改為聽示範後自行跟讀。</p>
+        <button type="button" class="btn btn-ghost" data-act="mic-off">關閉麥克風</button>`)) : ""}
         ${voicesApi.many() ? fold("voice", "中文的聲音", voicesApi.find(voiceNow()).name, renderVoices) : ""}
-        ${fold("consent", "匿名使用摘要", analyticsApi.consented() ? "已打開" : "已關掉", renderConsent)}
-        ${fold("about", "關於", "聽不到聲音、隱私", () => `
-        <p><strong>聽不到聲音：</strong>關掉 iPhone 側邊的靜音開關；沒有開關的，從右上角往下滑，按鈴鐺。</p>
-        <p><strong>怎麼聽孩子說：</strong>題目念完就自動聽，看到大麥克風就可以說。手機把那一句轉成文字，在這支手機比對聲母、韻母、聲調。沒說到會再示範，試三次就換下一題。</p>
-        <p><strong>隱私：</strong>沒有帳號，不會保存錄音。手機不能自己辨識時，那一句可能送到 Apple 或 Google 轉文字。用家庭碼共用的紀錄加密後才上傳。</p>
-        ${data.tips.map((tip) => `<p>${esc(tip)}</p>`).join("")}
-        <p>每天 6 個小任務（含 1 個小遊戲），約 10 分鐘。做完可以再練，再練的食物少一點。扭蛋每次 ${capsuleApi.SPIN_COST} 枚金幣，一天幾次都可以。</p>
+        ${fold("consent", "匿名使用統計", analyticsApi.consented() ? "已開啟" : "已關閉", renderConsent)}
+        ${fold("privacy", "隱私", "", () => `
+        <p>不需註冊帳號。</p>
+        <p>說話練習使用手機內建的語音辨識（由 Apple 或 Google 提供），我們不會收到或保存錄音。</p>
+        <p>以家庭碼共用的紀錄，會加密後上傳。</p>
         `)}
         ${fold("clear", "清除資料", "", () => `
-        <p>清掉${me ? esc(kidLabel(me)) : "這個小朋友"}的紀錄、金幣和好朋友，從頭開始。</p>
-        <button type="button" class="btn btn-ghost" data-act="confirm-clear">清除${me ? esc(kidLabel(me)) : "這個小朋友"}的資料</button>
+        <p>清除目前這位孩子的紀錄、金幣和寵物，且無法復原。</p>
+        <button type="button" class="btn btn-ghost" data-act="confirm-clear">清除資料</button>
         `)}
       </div>
     `;
@@ -5790,7 +5787,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
           const head = date === day ? "" : `<h3 class="say-day">${dayName(date)}</h3>`;
           day = date;
           return head + renderRecord(row);
-        }).join("") || `<p class="whisper">最近 7 天沒有。</p>`}
+        }).join("") || `<p class="whisper">最近 7 天沒有紀錄。</p>`}
         ${rows.length > RECORD_ROWS ? tiny(all ? "收起來" : `還有 ${rows.length - RECORD_ROWS} 題`, `data-act="fold" data-id="records-all"`) : ""}`;
   }
 
@@ -5799,12 +5796,12 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function renderRecord(row) {
     const right = row.level === "got-it";
     const tries = Number(row.attempts) || 0;
-    const said = row.skipped ? "跳過" : right ? (tries ? `第 ${tries + 1} 次對` : "對了") : row.level === "none" || !row.level ? "沒聽到" : "還沒對";
-    const help = right || said === "沒聽到" || row.skipped ? "" : helpLine(row);
+    const said = row.skipped ? "跳過" : right ? (tries ? `第 ${tries + 1} 次答對` : "答對") : row.level === "none" || !row.level ? "未聽到" : "未答對";
+    const help = right || said === "未聽到" || row.skipped ? "" : helpLine(row);
     const open = Boolean(help && S.folds && S.folds[`rec-${row.id}`]);
     return `
       <div class="say-row${right ? " ok" : ""}">
-        <p><b>${esc(askedOf(row.area, row.itemId, row.target || row.prompt || ""))}</b>${row.recognized ? `<small>${heardOf(row.recognized)}</small>` : ""}</p><span>${said}</span>${help ? tiny("怎麼幫", `data-act="fold" data-id="rec-${esc(row.id)}" aria-expanded="${open}"`) : ""}
+        <p><b>${esc(askedOf(row.area, row.itemId, row.target || row.prompt || ""))}</b>${row.recognized ? `<small>${heardOf(row.recognized)}</small>` : ""}</p><span>${said}</span>${help ? tiny("練習方式", `data-act="fold" data-id="rec-${esc(row.id)}" aria-expanded="${open}"`) : ""}
       </div>${open ? help : ""}`;
   }
 
@@ -5838,8 +5835,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     return `
       <div data-screen="confirm-clear" class="view">
         <h1>清除資料？</h1>
-        <p class="lead">清掉這個小朋友的紀錄、金幣和好朋友，不能復原。其他小朋友不受影響。</p>
-        <button type="button" class="btn btn-ghost" data-act="parent">先保留</button>
+        <p class="lead">將清除目前這位孩子的紀錄、金幣和寵物，且無法復原。其他孩子的資料不受影響。</p>
+        <button type="button" class="btn btn-ghost" data-act="parent">取消</button>
         <button type="button" class="btn btn-primary" data-act="clear-yes">清除</button>
       </div>
     `;
@@ -7334,7 +7331,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // the later ones deaf (WebKit bug 321436).
   // The words are TY's (2026-12-29: 「你應該要寫目的」, 「給家長看的 所以不要用對小朋友的語氣說」, 「寫太長了」) and have to
   // stay true: js/speech.js only uses the browser's speech recognition, so no sound reaches this app, and every unit
-  // stops it when the child leaves (tests/mic-walk.cjs). 關於 → 隱私 in 設定 is the one place that names Apple and
+  // stops it when the child leaves (tests/mic-walk.cjs). 隱私 in 設定 is the one place that names Apple and
   // Google, so it stays.
   function renderSetMic() {
     const trying = S.setup && S.setup.trying;
@@ -7465,10 +7462,10 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const profile = store.listProfiles().find((item) => item.id === S.deleteId);
     return `
       <div data-screen="confirm-delete" class="view">
-        <h1>清掉這個小朋友？</h1>
-        <p class="lead">${profile ? `${kidFace(profile)} ${esc(kidLabel(profile))}` : ""}的練習、金幣和好朋友會不見。其他小朋友還在。</p>
-        <button type="button" class="btn btn-ghost" data-act="parent">先保留</button>
-        <button type="button" class="btn btn-primary" data-act="delete-yes">清掉</button>
+        <h1>刪除這位孩子？</h1>
+        <p class="lead">將刪除${profile ? ` ${kidFace(profile)} ${esc(kidLabel(profile))} ` : "這位孩子"}的紀錄、金幣和寵物，且無法復原。其他孩子的資料不受影響。</p>
+        <button type="button" class="btn btn-ghost" data-act="parent">取消</button>
+        <button type="button" class="btn btn-primary" data-act="delete-yes">刪除</button>
       </div>
     `;
   }
@@ -9639,16 +9636,16 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     return `
       <div class="folds time-card">
         <div class="folds-top">
-          <div class="card-head"><h2>使用時間</h2><span>今天玩了 ${played} 分鐘${t.set.limit ? `，可以玩 ${t.set.limit + t.extra} 分鐘` : ""}</span></div>
-          ${stop || S.fromStop ? `<p><strong>${stop === "rest" ? `休息中，還有 ${playTime.restLeft(t.state, Date.now()).minutes} 分鐘。` : stop === "bye" ? "今天的時間用完了。" : "可以繼續玩了。"}</strong></p>
-          <button type="button" class="btn btn-primary" data-act="play-on">${stop === "bye" ? `讓小朋友再玩 ${playTime.MORE} 分鐘` : "讓小朋友繼續玩"}</button>` : ""}
+          <div class="card-head"><h2>使用時間</h2><span>今日已使用 ${played} 分鐘${t.set.limit ? `，上限 ${t.set.limit + t.extra} 分鐘` : ""}</span></div>
+          ${stop || S.fromStop ? `<p><strong>${stop === "rest" ? `休息中，剩餘 ${playTime.restLeft(t.state, Date.now()).minutes} 分鐘。` : stop === "bye" ? "今日使用時間已達上限。" : "休息時間已結束。"}</strong></p>
+          <button type="button" class="btn btn-primary" data-act="play-on">${stop === "bye" ? `延長 ${playTime.MORE} 分鐘` : "繼續使用"}</button>` : ""}
         </div>
-        ${fold("every", "玩多久，眼睛休息一次", said(t.set.every, "不休息"), () => chips("rest-every", playTime.EVERY, t.set.every, "不休息"))}
-        ${t.set.every ? fold("rest", "每次休息多久", said(t.set.rest, ""), () => chips("rest-for", playTime.REST, t.set.rest, "")) : ""}
-        ${fold("limit", "每天最多玩多久", said(t.set.limit, "不限制"), () => `
+        ${fold("every", "連續使用多久後休息", said(t.set.every, "不休息"), () => chips("rest-every", playTime.EVERY, t.set.every, "不休息"))}
+        ${t.set.every ? fold("rest", "每次休息時間", said(t.set.rest, ""), () => chips("rest-for", playTime.REST, t.set.rest, "")) : ""}
+        ${fold("limit", "每日使用上限", said(t.set.limit, "不限制"), () => `
         ${chips("day-limit", playTime.LIMIT, t.set.limit, "不限制")}
-        ${t.set.limit && !stop && !S.fromStop ? `<button type="button" class="btn btn-ghost" data-act="time-more">今天多玩 ${playTime.MORE} 分鐘</button>` : ""}
-        <p class="whisper">做完那一題才會停。衛福部建議：看螢幕 30 分鐘休息 10 分鐘，一天不超過 1 小時。</p>`)}
+        ${t.set.limit && !stop && !S.fromStop ? `<button type="button" class="btn btn-ghost" data-act="time-more">今日延長 ${playTime.MORE} 分鐘</button>` : ""}
+        <p class="whisper">時間到時，會在完成當前題目後停止。衛福部建議：每使用螢幕 30 分鐘休息 10 分鐘，每日不超過 1 小時。</p>`)}
       </div>
     `;
   }

@@ -428,7 +428,7 @@ h2 { margin: 0 0 8px; font-size: 1.15rem; }
   .stage span { font-size: 5.4rem; }
 }
 
-.focus-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.focus-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .focus-grid .chip { min-height: 64px; }
 .focus-grid small { display: block; font-weight: 700; color: var(--ink-soft); }
 .chip.on { background: var(--teal); color: white; }
