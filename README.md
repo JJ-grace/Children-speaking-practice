@@ -45,7 +45,7 @@ node --test tests/*.test.js
 | 扭蛋、玩具 | `js/capsule.js`、`js/toys.js`、`js/capsule-machine.js`、`js/toy-play.js` |
 | 眼睛休息、每天玩多久 | `js/play-time.js`、`js/play-time-art.js` |
 | 每日集章、換一個玩 | `js/day-stamps.js` |
-| 聲音和麥克風 | `js/speech.js`、`js/chimes.js`；家長可以換的聲音 `js/voices.js`，加一個聲音見 [docs/voices.md](docs/voices.md) |
+| 聲音和麥克風 | `js/speech.js`、`js/chimes.js`；哪個單元用哪個聲音在 `js/voices.js` 和 [docs/voices.md](docs/voices.md) |
 
 圖由 `scripts/*_art*.py` 畫，放在 `img/`。佈置由 `scripts/furniture_art/` 畫，怎麼重畫一樣寫在 `kit.py` 最上面。2026-12-28 之後的故事由 `scripts/story_paint/` 畫，怎麼重畫寫在 `paint.py` 最上面。
 也可以叫 Gemini 畫：`scripts/gemini-art/` 放清單，在 GitHub 的 Actions 手動執行，先測金鑰（不花錢），選 draw 才畫，每張要付費；畫好的在 `gemini-drawings` 分支，先看過才放進 `img/`。
@@ -55,7 +55,7 @@ node --test tests/*.test.js
 ## 加題目和錄音
 
 1. 改題目。說話練習改完要執行那支 `scripts/make_batch*.js`；故事改完要執行 `scripts/bundle_listen_stories.js` 或 `scripts/bundle_picture_stories.js`。
-2. 補錄音，只會錄還沒有的句子。需要 `ffmpeg` 和 Python 套件 `edge-tts`、`numpy`、`praat-parselmouth`：
+2. 補錄音。新故事用另一個聲音，照 [docs/voices.md](docs/voices.md) 錄；其他單元都用曉臻，語速 −3%，下面的程式只會錄還沒有的句子。需要 `ffmpeg` 和 Python 套件 `edge-tts`、`numpy`、`praat-parselmouth`：
 
    ```bash
    node scripts/inventory.js > /tmp/bobo-lines.json

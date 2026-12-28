@@ -1377,8 +1377,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
 
   // Says the lines with the ear on the screen, then listens at once. alive: this question is still
   // the one on the screen. noAuto: the child presses 「我來說」 (a parent's pick, or this browser).
-  function askThenListen(lines, alive, listen, noAuto) {
-    const played = speech.speakSeq([].concat(lines), undefined, { listen: true });
+  function askThenListen(lines, alive, listen, noAuto, say) {
+    const flow = { listen: true };
+    const played = say ? say([].concat(lines), flow) : speech.speakSeq([].concat(lines), undefined, flow);
     const turn = ++micTurn;
     setMic("ask");
     Promise.resolve(played).then(() => {
@@ -1724,6 +1725,12 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     return panel ? panel.text : "";
   }
 
+  // Whoever tells this story says every word of it (js/voices.js, TELLERS); none: the voice of the phone.
+  function lsSay(lines, flow) {
+    const { story } = currentLs() || {};
+    return speech.speakSeq(lines, undefined, Object.assign({}, flow, { by: (story && story.voice) || "" }));
+  }
+
   function lsPlace(index) {
     const cur = currentLs();
     if (!cur || !cur.step || cur.step.type !== "order") return;
@@ -1739,7 +1746,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       ls.wrong = index;
       countAnswer(ls, ls.at, [["story", `${story.id}/order`]], false);
       render();
-      speech.speakSeq(missed(true, lsPickLine(ls, story)));
+      lsSay(missed(true, lsPickLine(ls, story)));
       return;
     }
     if (judged.then === "show") ls.orderMisses += 1;
@@ -1749,7 +1756,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     chime(judged.right ? "right" : "wrong");
     if (ls.placed.length < story.panels.length) {
       render();
-      speech.speakSeq([judged.line, lsPickLine(ls, story)]);
+      lsSay([judged.line, lsPickLine(ls, story)]);
       return;
     }
     // All four found: the story is in order.
@@ -1773,7 +1780,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     render();
     ls.ticket += 1;
     const ticket = ls.ticket;
-    const played = speech.speakSeq([judged.line, storyTalk.LINES.orderRight]);
+    const played = lsSay([judged.line, storyTalk.LINES.orderRight]);
     Promise.resolve(played).then(() => {
       lsTimer = setTimeout(() => {
         if (!lsAlive(ls, ticket)) return;
@@ -1816,14 +1823,14 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       ls.wrong = -1;
       ls.say = storyTalk.LINES.orderAsk;
       render();
-      speech.speakSeq([lsPickLine(ls, story), ls.say]);
+      lsSay([lsPickLine(ls, story), ls.say]);
       return;
     }
     if (step.type === "listen") {
       ls.phase = "play";
       ls.say = story.panels[step.panel].text;
       render();
-      const played = speech.speakSeq([intro, ls.say].filter(Boolean));
+      const played = lsSay([intro, ls.say].filter(Boolean));
       Promise.resolve(played).then(() => {
         if (!lsAlive(ls, ticket)) return;
         lsTimer = setTimeout(() => {
@@ -1844,7 +1851,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     askThenListen(lines, () => lsAlive(ls, ticket), lsListen, () => {
       ls.phase = "prompt";
       render();
-    });
+    }, lsSay);
   }
 
   function lsListen(auto) {
@@ -1884,7 +1891,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         S.autoBlocked = true;
         ls.phase = "prompt";
         render();
-        speech.speak(storyTalk.LINES.tap);
+        lsSay(storyTalk.LINES.tap);
         return;
       }
       judgeLs("", reason);
@@ -1943,7 +1950,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       lsSpeakThenListen(reply.line, ls, ticket);
       return;
     }
-    Promise.resolve(speech.speak(reply.line)).then(() => {
+    Promise.resolve(lsSay(reply.line)).then(() => {
       if (!lsAlive(ls, ticket)) return;
       lsTimer = setTimeout(() => {
         if (!lsAlive(ls, ticket)) return;
@@ -1965,7 +1972,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (task && !task.done) finishStoryTask(task);
     render();
     chime("task");
-    const played = speech.speak(task ? withStamp(storyTalk.LINES.done) : storyTalk.LINES.done);
+    const played = lsSay(task ? withStamp(storyTalk.LINES.done) : storyTalk.LINES.done);
     if (!task) return;
     // In 說話練習 the next small task starts by itself, as after any other task.
     const ticket = ls.ticket;
@@ -2004,7 +2011,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (!cur || !cur.step) return;
     const { ls, story, step } = cur;
     if (step.type === "order") {
-      if (ls.phase === "order") speech.speakSeq([lsPickLine(ls, story), storyTalk.LINES.orderAsk]);
+      if (ls.phase === "order") lsSay([lsPickLine(ls, story), storyTalk.LINES.orderAsk]);
       return;
     }
     if (ls.phase === "listening") return;
@@ -2014,7 +2021,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (step.type === "listen") {
       ls.phase = "play";
       render();
-      const played = speech.speak(story.panels[step.panel].text);
+      const played = lsSay(story.panels[step.panel].text);
       Promise.resolve(played).then(() => {
         if (!lsAlive(ls, ticket)) return;
         lsTimer = setTimeout(() => {
@@ -2030,7 +2037,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       ? storyTalk.stepModel(story, step)
       : storyTalk.stepPrompt(story, step);
     if (ls.phase === "wait") {
-      speech.speak(line);
+      lsSay(line);
       return;
     }
     ls.phase = "prompt";

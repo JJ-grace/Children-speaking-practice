@@ -2161,6 +2161,7 @@
     "id": "pic-bubble",
     "title": "好大的泡泡",
     "difficulty": 1,
+    "voice": "lively",
     "emoji": "🫧",
     "panels": [
       { "text": "熊貓在院子吹泡泡。", "keys": [["熊貓"], ["院子"], ["吹"], ["泡泡"]], "need": 2, "kinds": ["who", "where", "what", "what"], "hint": "熊貓在院子做什麼？" },
@@ -2173,6 +2174,7 @@
     "id": "pic-moustache",
     "title": "白白的鬍子",
     "difficulty": 1,
+    "voice": "lively",
     "emoji": "🥛",
     "panels": [
       { "text": "小恐龍喝了一大杯牛奶。", "keys": [["恐龍"], ["喝"], ["牛奶"]], "need": 2, "kinds": ["who", "what", "what"], "hint": "小恐龍喝了什麼？" },
@@ -2185,6 +2187,7 @@
     "id": "pic-melon",
     "title": "大西瓜",
     "difficulty": 1,
+    "voice": "lively",
     "emoji": "🍉",
     "panels": [
       { "text": "小石虎抱來一顆大西瓜。", "keys": [["石虎", "小虎", "老虎", "小豹"], ["抱", "拿"], ["西瓜"]], "need": 2, "kinds": ["who", "what", "what"], "hint": "小石虎抱來什麼？" },
@@ -2197,6 +2200,7 @@
     "id": "pic-ice",
     "title": "冰塊去哪裡了",
     "difficulty": 1,
+    "voice": "lively",
     "emoji": "🧊",
     "panels": [
       { "text": "小兔把冰塊放在盤子上。", "keys": [["小兔", "兔"], ["冰塊", "冰"], ["放"], ["盤子"]], "need": 2, "kinds": ["who", "what", "what", "where"], "hint": "小兔把什麼放在盤子上？" },
@@ -2209,6 +2213,7 @@
     "id": "pic-haircut",
     "title": "剪頭髮",
     "difficulty": 1,
+    "voice": "lively",
     "emoji": "✂️",
     "panels": [
       { "text": "小石虎的頭髮遮住眼睛了。", "keys": [["石虎", "小虎", "老虎", "小豹"], ["頭髮"], ["眼睛"]], "need": 2, "kinds": ["who", "what", "where"], "hint": "小石虎的頭髮遮住哪裡？" },
@@ -2221,6 +2226,7 @@
     "id": "pic-nest",
     "title": "帽子變成鳥窩",
     "difficulty": 2,
+    "voice": "lively",
     "emoji": "🪺",
     "panels": [
       { "text": "熊貓把帽子掛在樹枝上，忘了拿。", "keys": [["熊貓"], ["帽子"], ["樹枝", "樹"], ["忘"]], "need": 2, "kinds": ["who", "what", "where", "what"], "hint": "熊貓把帽子掛在哪裡？" },
@@ -2233,6 +2239,7 @@
     "id": "pic-quilt",
     "title": "曬棉被",
     "difficulty": 2,
+    "voice": "lively",
     "emoji": "🛏️",
     "panels": [
       { "text": "出太陽了，波波和小兔一起曬棉被。", "keys": [["太陽"], ["波波"], ["小兔", "兔"], ["棉被", "被子"]], "need": 2, "kinds": ["what", "who", "who", "what"], "hint": "出太陽了，波波和小兔一起做什麼？" },
@@ -2245,6 +2252,7 @@
     "id": "pic-tooth",
     "title": "搖搖的牙齒",
     "difficulty": 2,
+    "voice": "lively",
     "emoji": "🦷",
     "panels": [
       { "text": "小石虎的乳牙搖來搖去，他好緊張。", "keys": [["石虎", "小虎", "老虎", "小豹"], ["乳牙", "牙"], ["搖"], ["緊張"]], "need": 2, "kinds": ["who", "what", "what", "feel"], "hint": "小石虎的乳牙怎麼了？" },
@@ -2257,6 +2265,7 @@
     "id": "pic-tug",
     "title": "拔河比賽",
     "difficulty": 2,
+    "voice": "lively",
     "emoji": "🪢",
     "panels": [
       { "text": "大家在操場上，準備拔河比賽。", "keys": [["大家"], ["操場"], ["拔河"], ["比賽"]], "need": 2, "kinds": ["who", "where", "what", "what"], "hint": "大家在操場上，準備什麼比賽？" },
@@ -2269,6 +2278,7 @@
     "id": "pic-box",
     "title": "紙箱太空船",
     "difficulty": 3,
+    "voice": "lively",
     "emoji": "📦",
     "panels": [
       { "text": "小恐龍找到一個大紙箱，想做成太空船。", "keys": [["恐龍"], ["紙箱", "箱子"], ["太空船"]], "need": 2, "kinds": ["who", "what", "what"], "hint": "小恐龍想把大紙箱做成什麼？" },
@@ -2281,6 +2291,7 @@
     "id": "pic-snowman",
     "title": "雪人的鼻子",
     "difficulty": 3,
+    "voice": "lively",
     "emoji": "⛄",
     "panels": [
       { "text": "冬天，大家坐車到山上，看到白白的雪。", "keys": [["冬天"], ["大家"], ["山上", "山"], ["雪"]], "need": 2, "kinds": ["when", "who", "where", "what"], "hint": "冬天，大家在山上看到什麼？" },
@@ -2293,6 +2304,7 @@
     "id": "pic-swap",
     "title": "玩具換故事書",
     "difficulty": 3,
+    "voice": "lively",
     "emoji": "🚂",
     "panels": [
       { "text": "小兔把不玩的玩具洗乾淨，拿去市集賣。", "keys": [["小兔", "兔"], ["玩具"], ["市集"], ["賣"]], "need": 2, "kinds": ["who", "what", "where", "what"], "hint": "小兔把不玩的玩具拿去市集做什麼？" },
@@ -2305,6 +2317,7 @@
     "id": "pic-crayon",
     "title": "斷掉的蠟筆",
     "difficulty": 3,
+    "voice": "lively",
     "emoji": "🖍️",
     "panels": [
       { "text": "熊貓和小貓搶紅色蠟筆，蠟筆斷成兩半了。", "keys": [["熊貓"], ["小貓"], ["搶"], ["蠟筆"], ["斷"]], "need": 2, "kinds": ["who", "who", "what", "what", "what"], "hint": "熊貓和小貓搶蠟筆，蠟筆怎麼了？" },
@@ -2317,6 +2330,7 @@
     "id": "pic-coaster",
     "title": "長高了才能坐",
     "difficulty": 3,
+    "voice": "lively",
     "emoji": "🎢",
     "panels": [
       { "text": "小石虎想坐雲霄飛車，可是身高還不夠。", "keys": [["石虎", "小虎", "老虎", "小豹"], ["雲霄飛車", "飛車"], ["身高", "高"], ["不夠"]], "need": 2, "kinds": ["who", "what", "what", "what"], "hint": "小石虎想坐什麼？" },

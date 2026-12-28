@@ -5,13 +5,17 @@
   root.BOBO.voices = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   // The voices a parent can pick in 家長角落 → 設定 (TY, 2026-12-28: 「app保留不同版本的語音供家長切換」).
-  // The first is 曉臻: she says whatever another voice has no recording of, and the few new lines she has
-  // no recording of are said by the voice that has one (audio/manifest.json). A further
+  // The first is 曉臻: she has every line and says whatever another voice has no recording of. A further
   // voice is one row here, { id, name, note }, beside its folder audio/voices/<id>/ (docs/voices.md).
   // With one row there is nothing to pick, so 設定 does not show it.
   const LIST = [
     { id: "hsiaochen", name: "曉臻", note: "原本的聲音" },
   ];
+
+  // Voices that tell stories and nothing else (TY, 2026-12-28: 「只有故事用新的聲音」). A story with
+  // "voice": "<id>" in content/*-stories.json is told by her alone, whatever voice the phone has; there is
+  // nothing to pick, so 設定 does not list her. lively is MediaTek's BreezyVoice, sample 5, 活潑女聲.
+  const TELLERS = [{ id: "lively" }];
 
   // The voice is kept on the phone, apart from the children: it is not in the family's shared
   // progress, and 清除資料 leaves it as it is.
@@ -24,5 +28,5 @@
   const many = () => LIST.length > 1;
   const dirOf = (id) => (find(id) === LIST[0] ? "" : `audio/voices/${find(id).id}/`);
 
-  return { LIST, KEY, SAMPLE, find, many, dirOf };
+  return { LIST, TELLERS, KEY, SAMPLE, find, many, dirOf };
 });

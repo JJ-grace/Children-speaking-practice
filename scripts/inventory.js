@@ -21,11 +21,14 @@ const say = {
 const lines = new Map();
 // Said only one character at a time in 「慢慢說」 (js/slow.js), never as a word: scripts/voice_lines.js.
 const slowOnly = new Set();
+// Said only in a story told by a voice of its own (js/voices.js, TELLERS), and by whom: 曉臻 has no need of it.
+const toldOnly = new Map();
 
 function add(text, spoken, slowPart) {
   const value = String(text || "").trim();
   if (value && slowPart && !lines.has(value)) slowOnly.add(value);
   if (!slowPart) slowOnly.delete(value);
+  toldOnly.delete(value);
   if (!value || lines.has(value)) return;
   lines.set(value, spoken || value);
 }
@@ -135,8 +138,13 @@ data.expression.forEach((item) => {
 add(require("../js/flow.js").MODEL_LEAD);
 add(require("../js/chimes.js").MISSED);
 data.stories.forEach((story) => story.pages.forEach((page) => add(page.text)));
-storyTalk.lines(data.listenStories).forEach((line) => add(line));
-storyTalk.lines(data.pictureStories).forEach((line) => add(line));
+const stories = data.listenStories.concat(data.pictureStories);
+storyTalk.lines(stories.filter((story) => !story.voice)).forEach((line) => add(line));
+stories.filter((story) => story.voice).forEach((story) => storyTalk.lines([story]).forEach((line) => {
+  if (lines.has(line)) return;
+  lines.set(line, line);
+  toldOnly.set(line, story.voice);
+}));
 Object.values(pets.gameStart).forEach((line) => add(line));
 add(pets.MATCH_CUE);
 require("../js/play-time.js").allLines().forEach((line) => add(line));
@@ -171,7 +179,7 @@ explorePart("dino");
 });
 explorePart("ride");
 
-const list = Array.from(lines, ([text, spoken]) => ({ text, spoken }))
+const list = Array.from(lines, ([text, spoken]) => (toldOnly.has(text) ? { text, spoken, voice: toldOnly.get(text) } : { text, spoken }))
   // The sounds of 聽聲音 (sound:…, docs/sounds.md) and the 台語 words are recordings of others, not made here.
   .concat(explore.soundClips(), taigi.taigiClips().map((clip) => ({ text: clip.text, src: clip.src })));
 if (require.main === module) {

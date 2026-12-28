@@ -423,6 +423,7 @@
     "id": "doorbell",
     "title": "叮咚，誰來了",
     "difficulty": 1,
+    "voice": "lively",
     "panels": [
       { "text": "小兔家的門鈴響了。", "keys": [["小兔", "兔"], ["門鈴", "鈴", "電鈴"], ["響"]], "need": 2, "kinds": ["who", "what", "what"], "hint": "小兔家的什麼響了？" },
       { "text": "波波先看是誰，再和小兔一起開門。", "keys": [["波波"], ["小兔", "兔"], ["是誰", "誰", "外面"], ["開門"]], "need": 2, "kinds": ["who", "who", "who", "what"], "hint": "波波和小兔開門以前，要先看什麼？" },
@@ -434,6 +435,7 @@
     "id": "snail",
     "title": "慢慢爬的蝸牛",
     "difficulty": 1,
+    "voice": "lively",
     "panels": [
       { "text": "公園的小路上，小石虎看到一隻蝸牛。", "keys": [["公園"], ["石虎", "小虎", "老虎", "小豹"], ["蝸牛"]], "need": 2, "kinds": ["where", "who", "what"], "hint": "小石虎在公園的小路上看到什麼？" },
       { "text": "蝸牛爬得好慢好慢。", "keys": [["蝸牛"], ["爬"], ["慢"]], "need": 2, "kinds": ["what", "what", "what"], "hint": "蝸牛爬得怎麼樣？" },
@@ -445,6 +447,7 @@
     "id": "shadow",
     "title": "影子跟著我",
     "difficulty": 1,
+    "voice": "lively",
     "panels": [
       { "text": "小貓在太陽下走路。", "keys": [["小貓", "貓"], ["太陽"], ["走路", "走", "散步"]], "need": 2, "kinds": ["who", "where", "what"], "hint": "小貓在太陽下做什麼？" },
       { "text": "小貓低頭看，地上有黑黑的影子。", "keys": [["小貓", "貓"], ["地上"], ["影子"]], "need": 2, "kinds": ["who", "where", "what"], "hint": "小貓低頭看，地上有什麼？" },
@@ -456,6 +459,7 @@
     "id": "shoes",
     "title": "鞋子穿反了",
     "difficulty": 1,
+    "voice": "lively",
     "panels": [
       { "text": "小狗要出門，趕快穿鞋子。", "keys": [["小狗", "狗"], ["出門"], ["鞋子", "鞋"]], "need": 2, "kinds": ["who", "what", "what"], "hint": "小狗要出門，趕快穿什麼？" },
       { "text": "小狗走路怪怪的，腳好痛。", "keys": [["小狗", "狗"], ["走路"], ["腳"]], "need": 2, "kinds": ["who", "what", "where"], "hint": "小狗走路怪怪的，哪裡好痛？" },
@@ -467,6 +471,7 @@
     "id": "peekaboo",
     "title": "露出來的尾巴",
     "difficulty": 1,
+    "voice": "lively",
     "panels": [
       { "text": "小恐龍和小貓玩躲貓貓。", "keys": [["恐龍"], ["小貓"], ["躲貓貓", "捉迷藏", "躲"]], "need": 2, "kinds": ["who", "who", "what"], "hint": "小恐龍和小貓在玩什麼？" },
       { "text": "小恐龍躲在窗簾後面。", "keys": [["恐龍"], ["躲"], ["窗簾"]], "need": 2, "kinds": ["who", "what", "where"], "hint": "小恐龍躲在哪裡？" },
@@ -478,6 +483,7 @@
     "id": "school",
     "title": "第一天上學",
     "difficulty": 2,
+    "voice": "lively",
     "panels": [
       { "text": "小兔第一天上學，不敢走進教室。", "keys": [["小兔", "兔"], ["第一天"], ["上學"], ["教室", "學校"]], "need": 2, "kinds": ["who", "when", "what", "where"], "hint": "小兔第一天上學，不敢走進哪裡？" },
       { "text": "小石虎走過來，對小兔揮揮手。", "keys": [["石虎", "小虎", "老虎", "小豹"], ["小兔", "兔"], ["揮", "招手", "打招呼", "你好", "哈囉"]], "need": 2, "kinds": ["who", "who", "what"], "hint": "小石虎走過來，對小兔做什麼？" },
@@ -489,6 +495,7 @@
     "id": "shell",
     "title": "會動的貝殼",
     "difficulty": 2,
+    "voice": "lively",
     "panels": [
       { "text": "小石虎在海邊撿到一個漂亮的貝殼。", "keys": [["石虎", "小虎", "老虎", "小豹"], ["海邊"], ["貝殼"]], "need": 2, "kinds": ["who", "where", "what"], "hint": "小石虎在海邊撿到什麼？" },
       { "text": "貝殼伸出好多腳，動來動去。", "keys": [["貝殼"], ["腳"]], "need": 2, "kinds": ["what", "what"], "hint": "貝殼伸出好多什麼？" },
@@ -500,6 +507,7 @@
     "id": "blackout",
     "title": "停電的晚上",
     "difficulty": 2,
+    "voice": "lively",
     "panels": [
       { "text": "停電了，房間黑黑的，小兔好害怕。", "keys": [["停電"], ["房間"], ["黑"], ["小兔", "兔"], ["害怕", "怕"]], "need": 2, "kinds": ["what", "where", "what", "who", "feel"], "hint": "停電了，房間黑黑的，小兔覺得怎麼樣？" },
       { "text": "波波打開手電筒，牆上變得亮亮的。", "keys": [["波波"], ["手電筒", "電筒", "燈"], ["牆"], ["亮"]], "need": 2, "kinds": ["who", "what", "where", "what"], "hint": "牆上變得亮亮的，波波打開了什麼？" },
@@ -511,6 +519,7 @@
     "id": "puddle",
     "title": "跳水坑",
     "difficulty": 2,
+    "voice": "lively",
     "panels": [
       { "text": "雨停了，地上有好多水坑。", "keys": [["雨"], ["地上"], ["水坑", "水", "坑"]], "need": 2, "kinds": ["what", "where", "what"], "hint": "雨停了，地上有好多什麼？" },
       { "text": "小恐龍穿雨鞋跳進水坑，水花噴得好高。", "keys": [["恐龍"], ["雨鞋", "鞋"], ["跳"], ["水坑"]], "need": 2, "kinds": ["who", "what", "what", "where"], "hint": "小恐龍穿著什麼跳進水坑？" },
@@ -522,6 +531,7 @@
     "id": "drum",
     "title": "小聲的鼓",
     "difficulty": 2,
+    "voice": "lively",
     "panels": [
       { "text": "熊貓在客廳打鼓，咚咚咚好大聲。", "keys": [["熊貓"], ["客廳"], ["打鼓", "鼓"]], "need": 2, "kinds": ["who", "where", "what"], "hint": "熊貓在客廳做什麼？" },
       { "text": "小貓在睡午覺，被吵醒了。", "keys": [["小貓", "貓"], ["睡"], ["醒", "起來"]], "need": 2, "kinds": ["who", "what", "what"], "hint": "小貓在睡午覺，聽到鼓聲怎麼了？" },
@@ -533,6 +543,7 @@
     "id": "firefly",
     "title": "找螢火蟲",
     "difficulty": 3,
+    "voice": "lively",
     "panels": [
       { "text": "春天的晚上，波波帶大家去山上找螢火蟲。", "keys": [["春天"], ["波波"], ["山上"], ["螢火蟲"]], "need": 2, "kinds": ["when", "who", "where", "what"], "hint": "春天的晚上，波波帶大家去山上找什麼？" },
       { "text": "小貓拿著手電筒照來照去，什麼也沒看到。", "keys": [["小貓", "貓"], ["手電筒", "電筒", "燈"]], "need": 2, "kinds": ["who", "what"], "hint": "小貓拿著什麼照來照去？" },
@@ -544,6 +555,7 @@
     "id": "monster",
     "title": "牆上的怪獸",
     "difficulty": 3,
+    "voice": "lively",
     "panels": [
       { "text": "晚上，小石虎看到牆上有一個大大的黑影。", "keys": [["晚上"], ["石虎", "小虎", "老虎", "小豹"], ["牆"], ["黑影", "影子", "影"]], "need": 2, "kinds": ["when", "who", "where", "what"], "hint": "晚上，小石虎看到牆上有什麼？" },
       { "text": "小石虎以為是怪獸，躲在棉被裡不敢動。", "keys": [["石虎", "小虎", "老虎", "小豹"], ["怪獸"], ["棉被", "被子"]], "need": 2, "kinds": ["who", "what", "where"], "hint": "小石虎以為是怪獸，躲在哪裡？" },
@@ -555,6 +567,7 @@
     "id": "lift",
     "title": "等一下，電梯",
     "difficulty": 3,
+    "voice": "lively",
     "panels": [
       { "text": "熊貓從市場回來，提著兩大袋菜，走得好慢。", "keys": [["熊貓"], ["市場"], ["菜"]], "need": 2, "kinds": ["who", "where", "what"], "hint": "熊貓從市場回來，提著兩大袋什麼？" },
       { "text": "小恐龍在電梯裡，趕快幫熊貓按住開門的按鈕。", "keys": [["恐龍"], ["電梯"], ["熊貓"], ["按鈕", "開門", "門"]], "need": 2, "kinds": ["who", "where", "who", "what"], "hint": "小恐龍在電梯裡，幫熊貓按住什麼？" },
@@ -566,6 +579,7 @@
     "id": "salty",
     "title": "鹹鹹的果汁",
     "difficulty": 3,
+    "voice": "lively",
     "panels": [
       { "text": "小狗打果汁，把鹽巴看成糖，加了一大匙。", "keys": [["小狗", "狗"], ["果汁"], ["鹽巴"], ["糖"]], "need": 2, "kinds": ["who", "what", "what", "what"], "hint": "小狗打果汁，把鹽巴看成什麼？" },
       { "text": "熊貓喝了一口，臉皺成一團，說：好鹹喔！", "keys": [["熊貓"], ["喝"], ["鹹", "鹹鹹", "閒閒", "不好喝", "難喝"]], "need": 2, "kinds": ["who", "what", "feel"], "hint": "熊貓喝了一口，說果汁怎麼樣？" },
