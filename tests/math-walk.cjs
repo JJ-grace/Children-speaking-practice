@@ -736,6 +736,7 @@ async function playRound(p, stopAt, sumsRight) {
         if (kind === "sum" || kind === "minus") check(p.q(".mt-scene .mt-eq .got").textContent === right, `${kind}: the sum is filled in`);
         if (kind === "fill") check(p.all(".mt-moving text").map((el) => Number(el.textContent)).sort((x, y) => x - y).join() === Array.from({ length: Number(right) }, (_, i) => i + 1).join(), "fill: at the end every number can be seen");
       } else await sleep(1000);
+      check(await until(() => !p.q(".zy-skip.waits"), 20000), `${kind}: 下一題 can be tapped`);
       p.click('[data-act="mt-next"]');
     }
     await until(() => !p.q('[data-screen="math-play"]') || p.q('[data-screen="math-play"]').dataset.phase === "done" || p.q(".bar-dots").innerHTML !== title);

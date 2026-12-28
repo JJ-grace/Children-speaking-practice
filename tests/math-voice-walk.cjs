@@ -162,7 +162,10 @@ function pickSteps() {
     const value = right ? step.right : [...w.document.querySelectorAll('[data-act="mt-pick"]')].map((el) => el.dataset.value).find((one) => one !== step.right);
     tap(q(`[data-act="mt-pick"][data-value="${value}"]`));
     said = said.filter((one) => one === now);
-    const over = await until(() => q(".mt-explain.told"), 4000);
+    // 下一題 waits all that time after a wrong answer, and never after a right one.
+    let held = true;
+    const over = await until(() => { if (q(".mt-explain.told")) return true; if (Boolean(q(".zy-skip.waits")) === right) held = false; return false; }, 4000);
+    check(held && !q(".zy-skip.waits"), `${name} ${right ? "right" : "wrong"}: 下一題 ${right ? "can be tapped at once" : "opens when all was said"}`);
     const says = { answer: math.answerLines(step), show: math.showLines(step), why: math.whyLines(step), clash: math.clash(step, value) };
     const lines = [right ? math.LINES.right : chimes.MISSED].concat(movies.movie(step, says, !right || Boolean(step.teach)).slice(right ? 1 : 0).flatMap((scene) => scene.say || []));
     const missing = lines.filter((line) => !manifest.byText[line]);
