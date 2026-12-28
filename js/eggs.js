@@ -1,25 +1,34 @@
 (function (root, factory) {
-  const api = factory();
-  if (typeof module === "object" && module.exports) module.exports = api;
+  const node = typeof module === "object" && module.exports;
+  const api = factory(node ? require("./friends.js") : root.BOBO.friends);
+  if (node) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.eggs = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (friendsApi) {
   // 孵蛋 (TY, 2026-12-22): buy an egg with coins, buy things to look after it, and when the bar
-  // is full a baby comes out. One egg at a time; each new egg costs more. An egg can be bought only
-  // while there is a room for its baby (TY, 2026-12-27: 「改成要有空房間」). A baby is one of the
-  // friends the app already has, or (about 1 in 5) one of three that only come from an egg.
-  // No animal comes twice until every one has been collected. Babies never grow up.
+  // is full a friend of the 寵物圖鑑 (js/friends.js) comes out. One egg at a time. Which friend is pure chance
+  // (TY, 2026-12-28: 「孵蛋不要選地方 純粹隨機」, 「稀有不要一定昨晚出現 控制抽籤率就好」): first how rare, by the
+  // same odds for every egg, then anybody of that kind the child has not met, from the places that are open.
+  // Nobody comes twice. Everybody lives in its own place, up to five and the first friend together.
+  // They never grow up.
   //
   // Kept in rewards (and in 家庭同步):
   //   eggs      set   "egg-1", "egg-2", … every egg bought
   //   eggCare   cmap  "egg-1.blanket" -> how many times that thing was given to that egg
   //   hatched   set   "egg-1:penguin" what came out of each egg
-  //   petHome   lww   { "egg-1": "yard" } where a baby lives; no entry is the 孵蛋房間
+  //   friends   set   "egg-1:crab" the same, for friends that came with the guide. An app version from before
+  //                   it would take an egg with an animal it does not know for one that has not hatched, and
+  //                   hatch it again. So such an egg also has a stand-in in hatched (see hatch).
+  //   petHome   lww   { "egg-1": "yard" } the place of a pet in versions from before the guide. It stays there
+  //                   until somebody who belongs there comes, or its own place opens (babies, moveIn).
 
+  // Each egg costs 50 more than the one before, up to 300 (TY, 2026-12-28: 「蛋價最貴就300元」).
   const EGG_FIRST = 50;
   const EGG_STEP = 50;
+  const EGG_MOST = 300;
   const FULL = 100;
-  const RARE_CHANCE = 0.2;
+  // Of a hundred eggs, how many give one, two or three stars.
+  const ODDS = { 1: 70, 2: 24, 3: 6 };
 
   // Things for the egg. Each one is 1 coin per 1 %. TY (2026-12-22, 「1和3」): each thing can be
   // given to an egg only once, and the six add up to exactly 100 %, so giving all six hatches it;
@@ -43,20 +52,7 @@
     { at: 90, id: "peek" },
   ];
 
-  // Every friend an egg can give. The first seven are the friends a child can already pick;
-  // the last three only come out of an egg (rare: true).
-  const BABIES = [
-    { id: "bobo", name: "小鳥" },
-    { id: "dog", name: "小狗" },
-    { id: "cat", name: "小貓" },
-    { id: "rabbit", name: "小兔子" },
-    { id: "panda", name: "小熊貓" },
-    { id: "dino", name: "小恐龍" },
-    { id: "leopard", name: "小石虎" },
-    { id: "penguin", name: "小企鵝", rare: true },
-    { id: "owl", name: "小貓頭鷹", rare: true },
-    { id: "seal", name: "小海豹", rare: true },
-  ];
+  const BABIES = friendsApi.FRIENDS;
 
   const lines = {
     shopEgg: "這裡買蛋，還有照顧蛋的東西。",
@@ -76,9 +72,6 @@
     toCandy: "寶寶搬到糖果屋了。",
     toFair: "寶寶搬到遊樂園了。",
     toCastle: "寶寶搬到城堡了。",
-    pickPlace: "寶寶要搬去哪裡？",
-    waitHatch: "寶寶先住在孵蛋房間。",
-    backHatch: "寶寶回孵蛋房間了。",
     album: "這是寵物圖鑑。灰灰的，還沒有孵出來。",
     careDone: "這個已經給蛋了，換別的吧。",
     needRoom: "先打開新房間，蛋寶寶才有地方住。",
@@ -102,19 +95,18 @@
   };
 
   function hatchLine(baby) {
-    return baby.rare ? `哇，是很特別的${baby.name}！` : `孵出來了，是${baby.name}！`;
+    return baby.stars > 1 ? `哇，是很特別的${baby.name}！` : `孵出來了，是${baby.name}！`;
   }
 
   function allLines() {
     return Object.values(lines)
       .concat(Object.values(careLines))
       .concat(Object.values(stageLines))
-      .concat(BABIES.map(hatchLine))
-      .concat(BABIES.map((baby) => baby.name));
+      .concat(BABIES.map(hatchLine));
   }
 
   function babyById(id) {
-    return BABIES.find((baby) => baby.id === id) || null;
+    return friendsApi.byId(id);
   }
 
   function careById(id) {
@@ -131,19 +123,21 @@
     return list.filter((id) => eggNo(id) > 0).sort((a, b) => eggNo(a) - eggNo(b));
   }
 
-  // egg id -> baby id, the first record for each egg (two phones could both hatch it).
+  // egg id -> friend id, the first record for each egg (two phones could both hatch it).
   function hatchedMap(rewards) {
     const out = {};
-    const list = Array.isArray(rewards && rewards.hatched) ? rewards.hatched.slice().sort() : [];
-    list.forEach((entry) => {
-      const [egg, pet] = String(entry).split(":");
-      if (eggNo(egg) && babyById(pet) && !out[egg]) out[egg] = pet;
+    ["friends", "hatched"].forEach((field) => {
+      const list = Array.isArray(rewards && rewards[field]) ? rewards[field].slice().sort() : [];
+      list.forEach((entry) => {
+        const [egg, pet] = String(entry).split(":");
+        if (eggNo(egg) && babyById(pet) && !out[egg]) out[egg] = pet;
+      });
     });
     return out;
   }
 
   function eggPrice(rewards) {
-    return EGG_FIRST + EGG_STEP * eggList(rewards).length;
+    return Math.min(EGG_MOST, EGG_FIRST + EGG_STEP * eggList(rewards).length);
   }
 
   // The egg being looked after now: the newest egg that has not hatched yet.
@@ -185,22 +179,26 @@
     };
   }
 
-  // Is there a room for one more baby? As many babies as open places (TY, 2026-12-22: 「有幾個房間
-  // 就可以養幾個寵物」); the first friend's 房間 and the 孵蛋房間 are not for babies. Every egg ever
-  // bought counts, wherever its baby is now, so moving one back to the 孵蛋房間 frees nothing.
-  // A child who already has more babies than places keeps them all.
-  //   "yes" | "no" (a place can still be opened) | "full" (all are open: no more eggs)
-  function roomFor(rewards, open) {
-    const places = openList(open).length;
-    if (eggList(rewards).length < places) return "yes";
-    return places < BABY_ROOMS.length ? "no" : "full";
+  // Is there somebody left for one more egg? The 房間 is always open; opening a place adds its friends.
+  //   "yes" | "no" (only in places that are still shut) | "full" (every friend has been met)
+  function roomFor(rewards, open, firstPet) {
+    const have = collected(rewards, firstPet);
+    const left = BABIES.filter((b) => !have.has(b.id));
+    if (!left.length) return "full";
+    return left.some((b) => isOpen(b.place, open)) ? "yes" : "no";
   }
 
-  //   open: the places that are open now.
+  // The places with somebody the child has not met.
+  function placesLeft(rewards, firstPet) {
+    const have = collected(rewards, firstPet);
+    return friendsApi.PLACES.map((p) => p.id).filter((id) => friendsApi.inPlace(id).some((b) => !have.has(b.id)));
+  }
+
+  //   open: the places that are open now. firstPet: the friend the child picked, who is met already.
   //   result.did: "bought" | "busy" (an egg is still in the 孵蛋房間) | "no-room" | "full" | "short"
-  function buyEgg(rewards, open) {
+  function buyEgg(rewards, open, firstPet) {
     if (currentEgg(rewards)) return { did: "busy", rewards };
-    const room = roomFor(rewards, open);
+    const room = roomFor(rewards, open, firstPet);
     if (room !== "yes") return { did: room === "full" ? "full" : "no-room", rewards };
     const price = eggPrice(rewards);
     const paid = spend(rewards, price);
@@ -251,123 +249,90 @@
     return have;
   }
 
-  // A new friend from the egg. Nothing comes twice until all ten are collected. When both kinds
-  // are still missing, about one egg in five gives one of the three egg-only friends.
-  function pickBaby(have, rng) {
+  // A new friend from the egg: first the stars, by ODDS, then anybody with that many stars. Stars with
+  // nobody left pass their share on to the others.
+  function pickBaby(have, open, rng) {
     const roll = () => (typeof rng === "function" ? rng() : Math.random());
     const owned = have instanceof Set ? have : new Set(have || []);
-    let common = BABIES.filter((b) => !b.rare && !owned.has(b.id));
-    let rare = BABIES.filter((b) => b.rare && !owned.has(b.id));
-    if (!common.length && !rare.length) {
-      common = BABIES.filter((b) => !b.rare);
-      rare = BABIES.filter((b) => b.rare);
-    }
-    const fromRare = !common.length || (rare.length && roll() < RARE_CHANCE);
-    const pool = fromRare ? rare : common;
+    const left = BABIES.filter((b) => !owned.has(b.id));
+    // An egg bought before the guide, or on another phone, can still be there with nobody left for it in the
+    // open places, or nobody at all. It hatches all the same.
+    const near = left.filter((b) => isOpen(b.place, open));
+    const from = near.length ? near : left.length ? left : BABIES;
+    const kinds = [1, 2, 3].filter((stars) => from.some((b) => b.stars === stars));
+    let at = roll() * kinds.reduce((sum, stars) => sum + ODDS[stars], 0);
+    const kind = kinds.find((stars) => { at -= ODDS[stars]; return at < 0; }) || kinds[kinds.length - 1];
+    const pool = from.filter((b) => b.stars === kind);
     return pool[Math.min(pool.length - 1, Math.floor(roll() * pool.length))];
   }
 
-  // The places a baby can live in, besides the 孵蛋房間, in order. 房間 is the first friend's. Nine, so
-  // that all ten friends of the 寵物圖鑑 have a room (TY, 2026-12-27: 「加一個房間」 → 城堡).
-  const BABY_ROOMS = ["yard", "beach", "forest", "snow", "sea", "space", "candy", "fair", "castle"];
-  const MOVE_LINE = { yard: "toYard", beach: "toBeach", forest: "toForest", snow: "toSnow", sea: "toSea", space: "toSpace", candy: "toCandy", fair: "toFair", castle: "toCastle", hatch: "backHatch" };
+  const MOVE_LINE = { yard: "toYard", beach: "toBeach", forest: "toForest", snow: "toSnow", sea: "toSea", space: "toSpace", candy: "toCandy", fair: "toFair", castle: "toCastle" };
 
   function moveLine(to) {
     return lines[MOVE_LINE[to]] || "";
   }
 
-  // open: the places that are open now (an array of ids). Older callers pass true/false for 院子.
-  function openList(open) {
-    if (open === true) return ["yard"];
-    if (open === false) return [];
-    if (Array.isArray(open)) return open.filter((id) => BABY_ROOMS.includes(id));
-    return BABY_ROOMS.slice();
+  // open: an array of the places that are open now; without it, all are.
+  function isOpen(place, open) {
+    return place === "home" || !Array.isArray(open) || open.includes(place);
   }
 
-  // Hatch the egg whose bar is full. The baby moves into the first open place that has no baby
-  // yet (院子, 海邊, 森林, 雪地); otherwise it stays in the 孵蛋房間.
-  //   result.did: "hatched" | "not-ready"
+  // Hatch the egg whose bar is full.
+  //   result.did: "hatched" | "not-ready"; result.where: the place the friend lives in
   function hatch(rewards, opts) {
     const o = opts || {};
     const egg = currentEgg(rewards);
     if (!egg || progress(rewards, egg) < FULL) return { did: "not-ready", rewards };
-    const baby = pickBaby(collected(rewards, o.firstPet), o.rng);
-    const hatched = (Array.isArray(rewards.hatched) ? rewards.hatched : []).concat(`${egg}:${baby.id}`);
-    const next = Object.assign({}, rewards, { hatched });
-    const open = openList(o.openRooms != null ? o.openRooms : Boolean(o.yardOpen));
-    const taken = new Set(babies(next, open).map((b) => b.where));
-    const free = open.find((id) => !taken.has(id));
-    let where = "hatch";
-    if (free) {
-      where = free;
-      next.petHome = Object.assign({}, rewards.petHome || {}, { [egg]: free });
+    const baby = pickBaby(collected(rewards, o.firstPet), o.openRooms, o.rng);
+    const add = (field, id) => (Array.isArray(rewards[field]) ? rewards[field] : []).concat(`${egg}:${id}`);
+    const next = Object.assign({}, rewards);
+    if (baby.old) {
+      next.hatched = add("hatched", baby.id);
+      if (baby.place !== "home") next.petHome = Object.assign({}, rewards.petHome || {}, { [egg]: baby.place });
+    } else {
+      // The stand-in is the child's own first friend: nobody new shows up on the older phone.
+      const first = babyById(o.firstPet);
+      next.friends = add("friends", baby.id);
+      next.hatched = add("hatched", first && first.old ? first.id : "bobo");
     }
-    return { did: "hatched", rewards: next, egg, baby, where };
+    return { did: "hatched", rewards: next, egg, baby, where: babies(next, o.openRooms).find((b) => b.egg === egg).where };
   }
 
-  // Every baby, oldest first: { egg, id, name, rare, where }. One baby lives in each place; if two
-  // phones each moved one into the same place, the newer move stays and the other is in the
-  // 孵蛋房間. A place that is not open (yet, on this phone) shows no baby.
+  // Every baby, oldest first: { egg, id, name, stars, where }. Each lives in its own place, or in the 房間
+  // with the first friend while that is shut. One that had another room before the guide (petHome) stays there
+  // until somebody who belongs in that room lives in it, so a place the child paid for does not empty itself.
   function babies(rewards, open) {
     const map = hatchedMap(rewards);
     const homes = (rewards && rewards.petHome) || {};
-    const ok = openList(open);
     const list = eggList(rewards).filter((egg) => map[egg]).map((egg) => {
-      const spec = babyById(map[egg]);
-      return { egg, id: spec.id, name: spec.name, rare: Boolean(spec.rare), where: "hatch" };
+      const { id, name, stars, place } = babyById(map[egg]);
+      const was = homes[egg];
+      const stays = was !== "home" && friendsApi.placeName(was) && isOpen(was, open);
+      return { egg, id, name, stars, place, where: stays ? was : isOpen(place, open) ? place : "home" };
     });
-    ok.forEach((room) => {
-      const inRoom = list.filter((b) => homes[b.egg] === room);
-      if (inRoom.length) inRoom[inRoom.length - 1].where = room;
-    });
-    return list;
+    // One that goes home may be the one its place was waiting for, so look again until nobody moves.
+    const lived = (room) => list.some((baby) => baby.where === room && baby.place === room);
+    let next;
+    while ((next = list.find((baby) => baby.where !== baby.place && isOpen(baby.place, open) && lived(baby.where)))) next.where = next.place;
+    return list.map(({ egg, id, name, stars, where }) => ({ egg, id, name, stars, where }));
   }
 
-  // A place that was just opened: the baby that has waited longest in the 孵蛋房間 moves in, so a
-  // new place does not stand empty while the shop says there is no room for an egg.
-  //   result.did: "moved" | "none"
-  function settle(rewards, room, open) {
-    if (!openList(open).includes(room) || babyIn(rewards, room, open)) return { did: "none", rewards };
-    const baby = babies(rewards, open).find((b) => b.where === "hatch");
-    if (!baby) return { did: "none", rewards };
-    return moveBaby(rewards, baby.egg, room, open);
-  }
-
-  function babyIn(rewards, room, open) {
-    return babies(rewards, open).find((b) => b.where === room) || null;
-  }
-
-  function yardBaby(rewards, yardOpen) {
-    return babyIn(rewards, "yard", yardOpen);
-  }
-
-  // Move a baby to a place or back to the 孵蛋房間. The baby already in that place swaps with it:
-  // it goes where the moving baby was.
-  //   result.did: "moved" | "here" | "shut" | "unknown"; result.swapped: the other baby, if any.
-  function moveBaby(rewards, eggId, to, open) {
-    const ok = openList(open);
-    const list = babies(rewards, ok);
-    const baby = list.find((b) => b.egg === eggId);
-    if (!baby || (to !== "hatch" && !BABY_ROOMS.includes(to))) return { did: "unknown", rewards };
-    if (to !== "hatch" && !ok.includes(to)) return { did: "shut", rewards, baby };
-    if (baby.where === to) return { did: "here", rewards, baby };
+  // The child opened a place: whoever belongs there comes over at once, from wherever it was.
+  function moveIn(rewards, place) {
+    const map = hatchedMap(rewards);
+    const own = Object.keys(map).filter((egg) => babyById(map[egg]).place === place);
+    if (!own.length) return rewards;
     const petHome = Object.assign({}, rewards.petHome || {});
-    const other = to === "hatch" ? null : list.find((b) => b.where === to);
-    if (other) {
-      if (baby.where === "hatch") delete petHome[other.egg];
-      else petHome[other.egg] = baby.where;
-    }
-    Object.keys(petHome).forEach((egg) => { if (egg !== eggId && petHome[egg] === to && (!other || egg !== other.egg)) delete petHome[egg]; });
-    if (to === "hatch") delete petHome[eggId];
-    else petHome[eggId] = to;
-    return { did: "moved", rewards: Object.assign({}, rewards, { petHome }), baby, swapped: other || null };
+    own.forEach((egg) => { petHome[egg] = place; });
+    return Object.assign({}, rewards, { petHome });
   }
 
   return {
     EGG_FIRST,
     EGG_STEP,
+    EGG_MOST,
     FULL,
-    RARE_CHANCE,
+    ODDS,
     CARE,
     STAGES,
     BABIES,
@@ -387,17 +352,14 @@
     careCounts,
     progress,
     roomFor,
+    placesLeft,
     buyEgg,
     careEgg,
     collected,
     pickBaby,
     hatch,
-    BABY_ROOMS,
     moveLine,
+    moveIn,
     babies,
-    babyIn,
-    yardBaby,
-    moveBaby,
-    settle,
   };
 });

@@ -1,0 +1,66 @@
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  root.BOBO = root.BOBO || {};
+  root.BOBO.friends = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  // 寵物圖鑑 (TY, 2026-12-28: 「我比較想要像是寶可夢圖鑑的感覺」): every friend an egg can give, with its own
+  // number and the place it lives in. Fifty are planned, five in each of ten places, so the numbers have
+  // gaps until the rest are drawn (list: docs/pet-guide.md). Only friends with pictures are in this file.
+  //
+  //   no      number in the guide. 001–005 房間, 006–010 院子, 011–015 海邊, 016–020 森林, 021–025 雪地,
+  //           026–030 海底, 031–035 太空, 036–040 糖果屋, 041–045 遊樂園, 046–050 城堡
+  //   stars   how rare it is: 1, 2 or 3 (js/eggs.js has the odds)
+  //   call    what it says in the guide; food: one of the foods in js/pets.js
+  //   old     known to app versions from before the guide (js/eggs.js, hatch)
+  //
+  // What a new friend needs: docs/pet-guide.md.
+  const PLACES = [
+    { id: "home", name: "房間" }, { id: "yard", name: "院子" }, { id: "beach", name: "海邊" }, { id: "forest", name: "森林" },
+    { id: "snow", name: "雪地" }, { id: "sea", name: "海底" }, { id: "space", name: "太空" }, { id: "candy", name: "糖果屋" },
+    { id: "fair", name: "遊樂園" }, { id: "castle", name: "城堡" },
+  ];
+  const PER_PLACE = 5;
+
+  const FRIENDS = [
+    { no: 1, id: "cat", name: "小貓", stars: 1, call: "喵喵！", food: "bun", old: true },
+    { no: 6, id: "bobo", name: "小鳥", stars: 1, call: "啾啾！", food: "banana", old: true },
+    { no: 7, id: "dog", name: "小狗", stars: 1, call: "汪汪！", food: "meatball", old: true },
+    { no: 8, id: "rabbit", name: "小兔子", stars: 1, call: "蹦蹦蹦！", food: "apple", old: true },
+    { no: 11, id: "crab", name: "水桶蟹", stars: 1, call: "喀喀喀！", food: "apple" },
+    { no: 12, id: "turtle", name: "球球龜", stars: 1, call: "咚咚咚！", food: "melon" },
+    { no: 13, id: "duck", name: "游泳鴨", stars: 1, call: "呱呱！", food: "mango" },
+    { no: 14, id: "monkey", name: "椰子猴", stars: 2, call: "吱吱！", food: "banana" },
+    { no: 15, id: "star", name: "海星星", stars: 3, call: "叮叮叮！", food: "berry" },
+    { no: 16, id: "panda", name: "熊貓寶寶", stars: 1, call: "喀滋喀滋！", food: "melon", old: true },
+    { no: 17, id: "leopard", name: "小石虎", stars: 1, call: "嗷嗚！", food: "meatball", old: true },
+    { no: 20, id: "owl", name: "小貓頭鷹", stars: 2, call: "咕咕！", food: "berry", old: true },
+    { no: 25, id: "penguin", name: "小企鵝", stars: 2, call: "嘎嘎！", food: "pineapple", old: true },
+    { no: 30, id: "seal", name: "小海豹", stars: 2, call: "嗷嗷！", food: "pineapple", old: true },
+    { no: 46, id: "dino", name: "小恐龍", stars: 1, call: "吼吼！", food: "mango", old: true },
+  ].map((friend) => Object.assign(friend, { place: PLACES[Math.floor((friend.no - 1) / PER_PLACE)].id }));
+
+  const byId = (id) => FRIENDS.find((friend) => friend.id === id) || null;
+  const inPlace = (place) => FRIENDS.filter((friend) => friend.place === place);
+  const label = (friend) => String(friend.no).padStart(3, "0");
+  // The places that have somebody, in the order of the guide.
+  const guidePlaces = () => PLACES.filter((place) => inPlace(place.id).length);
+  const placeName = (id) => (PLACES.find((place) => place.id === id) || {}).name || "";
+
+  // Said on a friend's page. where: the place it lives in now, for one that is not in its own place: a first
+  // friend lives in the 房間, and so may one whose place is still shut.
+  const homeLine = (friend, where) => `${friend.name}住在${placeName(where || friend.place)}。`;
+  const foodLine = (friend, food) => `${friend.name}愛吃${food}。`;
+
+  function allLines(foods) {
+    return PLACES.map((place) => place.name).concat(FRIENDS.flatMap((friend) => [
+      friend.name,
+      friend.call,
+      homeLine(friend),
+      ...(friend.old && friend.place !== "home" ? [homeLine(friend, "home")] : []),
+      foodLine(friend, foods.find((food) => food.id === friend.food).text),
+    ]));
+  }
+
+  return { PLACES, PER_PLACE, FRIENDS, byId, inPlace, label, guidePlaces, placeName, homeLine, foodLine, allLines };
+});

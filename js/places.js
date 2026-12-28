@@ -54,5 +54,20 @@
     return from[Math.min(from.length - 1, Math.floor(roll * from.length))];
   }
 
-  return { PAINTED, src, painting, motion, pickSeat };
+  // Where the pets of one place stand on the whole screen, the front row last: [middle in %, bottom in %, width
+  // in %] of the ground (.place-world). Five live in a place, and a visitor or two may be there.
+  const SPOTS = {
+    1: [[50, 13, 58]],
+    2: [[27, 20, 47], [72, 9, 47]],
+    3: [[24, 27, 40], [76, 27, 40], [50, 4, 46]],
+    4: [[27, 29, 37], [74, 29, 37], [25, 4, 42], [75, 4, 42]],
+    5: [[18, 31, 32], [50, 34, 32], [82, 31, 32], [28, 4, 43], [73, 4, 43]],
+    6: [[18, 31, 32], [50, 34, 32], [82, 31, 32], [18, 5, 34], [50, 2, 34], [82, 5, 34]],
+    7: [[18, 34, 28], [50, 37, 28], [82, 34, 28], [32, 18, 29], [68, 18, 29], [24, 1, 32], [76, 1, 32]],
+    8: [[18, 35, 28], [50, 37, 28], [82, 35, 28], [18, 18, 28], [50, 19, 28], [82, 18, 28], [30, 0, 31], [70, 0, 31]],
+  };
+  const MOST = 8;
+  const spots = (n) => SPOTS[Math.max(1, Math.min(MOST, n))];
+
+  return { PAINTED, src, painting, motion, pickSeat, MOST, spots };
 });

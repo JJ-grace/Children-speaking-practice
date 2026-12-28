@@ -122,22 +122,25 @@ async function leaveMidway() {
 }
 
 // TY, 2026-12-25: 「切換到其他房間餵食，但還是第一個房間的寵物吃」. Every open place, fed once.
-const ROOMS = ["yard", "beach", "forest", "snow", "sea", "space", "candy", "castle"]; // 遊樂園 stays empty
-const LIVES = { yard: ["penguin", "小企鵝"], beach: ["owl", "小貓頭鷹"], forest: ["seal", "小海豹"], snow: ["panda", "小熊貓"], sea: ["bobo", "小鳥"], space: ["dino", "小恐龍"], candy: ["cat", "小貓"], castle: ["dog", "小狗"] };
+const ROOMS = ["yard", "beach", "forest", "snow", "sea", "castle"]; // nobody lives in 遊樂園 yet
+const LIVES = { yard: ["bobo", "小鳥"], beach: ["crab", "水桶蟹"], forest: ["panda", "熊貓寶寶"], snow: ["penguin", "小企鵝"], sea: ["seal", "小海豹"], castle: ["dino", "小恐龍"] };
+const NEW = ["crab", "monkey"];
+function hatchedAs(ids) {
+  return {
+    eggs: ids.map((_, i) => `egg-${i + 1}`),
+    hatched: ids.map((id, i) => `egg-${i + 1}:${NEW.includes(id) ? "rabbit" : id}`),
+    friends: ids.map((id, i) => `egg-${i + 1}:${id}`).filter((row) => NEW.includes(row.split(":")[1])),
+  };
+}
 function family(room, more) {
-  const ids = ROOMS.map((r, i) => `egg-${i + 1}`);
-  return Object.assign({
-    basket: { apple: 3, bun: 1 }, fullness: 2, coins: 5, room, rooms: [...ROOMS, "fair"],
-    eggs: ids, hatched: ROOMS.map((r, i) => `egg-${i + 1}:${LIVES[r][0]}`),
-    petHome: Object.fromEntries(ROOMS.map((r, i) => [`egg-${i + 1}`, r])),
-  }, more || {});
+  return Object.assign({ basket: { apple: 3, bun: 1 }, fullness: 2, coins: 5, room, rooms: [...ROOMS, "fair"] }, hatchedAs(ROOMS.map((r) => LIVES[r][0])), more || {});
 }
 
 async function eachRoom(room) {
   const p = phone(family(room), room);
   await sleep(150);
   const at = ROOMS.indexOf(room);
-  const [id, name] = LIVES[room] || ["rabbit", "兔子"];
+  const [id, name] = LIVES[room] || ["rabbit", "小兔子"];
   if (room === "fair") { p.tap(".home-map"); p.tap('[data-act="map-go"][data-id="fair"]'); } // nobody lives there: the first friend visits
   const shown = p.doc.querySelector(".stand .pet-body > img").getAttribute("src");
   p.tap(room === "fair" ? ".go-feed" : ".feed-badge");
@@ -156,21 +159,23 @@ async function eachRoom(room) {
   check(p.screen() === "home", `${room}: 回家 goes home`);
 }
 
-async function hatchRoom() {
-  const egg = phone(family("hatch", { rooms: [], petHome: {}, eggs: ["egg-1"], hatched: [] }));
+async function together() {
+  const egg = phone(family("hatch", { rooms: [], eggs: ["egg-1"], hatched: [], friends: [] }));
   await sleep(150);
   check(egg.room() === "room-home" && !!egg.doc.querySelector(".feed-badge") && egg.doc.querySelectorAll(".home-map svg").length === 4, "with only an egg the first friend is on the home page");
-  const p = phone(family("hatch", { rooms: [], petHome: {} }), "last");
+  // Several live in one place: the one from the picture eats, the others sit beside it.
+  const five = ["leopard", "panda", "owl", "bobo"];
+  const p = phone(family("forest", Object.assign({ rooms: ["forest", "yard"] }, hatchedAs(five))), "forest");
   await sleep(150);
   p.tap(".feed-badge");
-  check(p.name() === "小狗" && p.room() === "room-hatch", `孵蛋房間: the newest baby eats there (${p.name()})`);
+  check(p.name() === "小石虎" && p.room() === "room-forest", `森林: the one of the home page eats (${p.name()})`);
   const met = [p.name()];
-  for (let i = 0; i < 7; i += 1) { p.tap(".nest-other"); met.push(p.name()); }
-  check(new Set(met).size === 8, `a tap on the next one reaches every baby (${met.join("、")})`);
+  for (let i = 0; i < 2; i += 1) { p.tap(".nest-other"); met.push(p.name()); }
+  check(new Set(met).size === 3, `a tap on the next one reaches everybody there (${met.join("、")})`);
   check(p.spoken[p.spoken.length - 1] === p.name(), "its name is said");
   p.tap('.plate[data-id="bun"]');
   await sleep(1300);
-  check(JSON.stringify(p.saved().babyFull) === '{"egg-7":1}' && p.saved().fullness === 2, `the one that was picked got the heart (${JSON.stringify(p.saved().babyFull)})`);
+  check(JSON.stringify(p.saved().babyFull) === '{"egg-3":1}' && p.saved().fullness === 2, `the one that was picked got the heart (${JSON.stringify(p.saved().babyFull)})`);
 }
 
 // TY, 2026-12-25: 「吃飽的寵物會送金幣或裝飾品給主人」. Opened for a few pets in turn, so both kinds come.
@@ -214,7 +219,7 @@ async function gift(room, n) {
 }
 
 (async () => {
-  await Promise.all([oneTap(), quickTaps(), leaveMidway(), hatchRoom(), ...["home", ...ROOMS, "fair"].map(eachRoom)]);
+  await Promise.all([oneTap(), quickTaps(), leaveMidway(), together(), ...["home", ...ROOMS, "fair"].map(eachRoom)]);
   const kinds = await Promise.all([0, 1, 2, 3].map((n) => gift("yard", n)).concat([gift("home", 0), gift("fair", 1)]));
   check(kinds.slice(0, 4).filter((k) => k === "thing").length === 1, `four gifts in a row: one thing, three times coins (${kinds.slice(0, 4).join("、")})`);
   process.exit(process.exitCode || 0);

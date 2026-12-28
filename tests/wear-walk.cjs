@@ -68,7 +68,8 @@ async function open(rewards) {
   const box = p.get("rewards");
   check(JSON.stringify(wear.on(box, "")) === JSON.stringify({ head: "w-crown", back: "w-cape" }) && wear.on(box, "egg-1").neck === "w-bow", "after closing the app the clothes are still on");
   p.click('[data-act="room-map"]');
-  check(p.all('[data-pet="dog"] .wear-front').length && p.all('[data-pet="rabbit"] .wear-behind').length, "and on the pets in 全部的家");
+  p.click('[data-act="map-go"][data-id="home"]');
+  check(p.all('[data-pet="rabbit"] .wear-behind').length, "and on the pet in its place");
 
   // A new child has nothing, and one pet: no arrows.
   p = await open({});

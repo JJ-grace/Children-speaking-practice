@@ -44,7 +44,7 @@
     // 每一格各自取比較大的（每隻寵物的禮物打開了幾個、送過多少金幣）。
     mmap: ["giftOpen", "giftCoins"],
     max: ["levelCelebrated"],
-    set: ["stickers", "stuck", "shiny", "shinyStuck", "stickerPages", "ownedOutfits", "stamps", "capsules", "furniture", "rooms", "eggs", "hatched"],
+    set: ["stickers", "stuck", "shiny", "shinyStuck", "stickerPages", "ownedOutfits", "stamps", "capsules", "furniture", "rooms", "eggs", "hatched", "friends"],
     flags: ["granted"],
     lww: {
       outfit: { outfit: "" },

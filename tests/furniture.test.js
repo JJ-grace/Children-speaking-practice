@@ -329,11 +329,6 @@ test("全部的家 is three to a row and a shut place shows its price on the pic
   // then 10 gap + 60 button + 36 padding.
   const card = 4 + 54 + 4 + 20 + 4 + 3;
   assert.ok(4 * card + 3 * 8 + 10 + 60 + 36 <= 516);
-  // The move picker: ten places = 4 rows too, under the baby, so both are smaller there.
-  const head = Number(css.match(/\.move-sheet \.place-head \.pet-art \{ width: (\d+)px/)[1]);
-  const [thumb, small] = [...css.matchAll(/\.move-sheet \.thumb-stage \{ height: (\d+)px/g)].map((hit) => Number(hit[1]));
-  assert.ok(head + 10 + 4 * (card - 54 + small) + 3 * 8 + 10 + 60 + 36 <= 516);
   // iPhone 15 in Safari: 659 - 32.
-  assert.ok(head + 10 + 4 * (card - 54 + thumb) + 3 * 8 + 10 + 70 + 36 <= 627);
-  assert.ok(4 * (card - 54 + 78) + 3 * 8 + 10 + 70 + 36 <= 627, "全部的家 too");
+  assert.ok(4 * (card - 54 + 78) + 3 * 8 + 10 + 70 + 36 <= 627);
 });
