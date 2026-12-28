@@ -342,10 +342,19 @@
   // English, 台語 and the real sounds of 小小探險家 are the same beside every voice.
   const OTHERS = /^(en|tw|sound):/;
 
+  // A story told by a voice of its own (voices.TELLERS; TY, 2026-12-28: 「只有故事用新的聲音」) is told by her
+  // from the first word to the last, whatever voice is picked, and she says nothing anywhere else. by: her
+  // id, given with each line (flow.by). Her recordings are in the manifest, so there is no list to wait for.
+  function toldBy(by, text) {
+    const table = by && manifest && manifest.voices && manifest.voices[by];
+    return (table && Object.prototype.hasOwnProperty.call(table, text) && table[text]) || "";
+  }
+
   // What is said in one go is said by one person: the picked voice if it has every Chinese part,
   // else 曉臻 for all of it. That is also how 注音, which no other voice has, stays as TY chose
-  // it. base keeps 曉臻's recording, in case the other cannot be loaded.
-  function inVoice(clips) {
+  // it. base keeps the manifest's recording, mostly 曉臻's, in case the other cannot be loaded.
+  function inVoice(clips, by) {
+    if (by) return clips.map((clip) => (toldBy(by, clip.text) ? { text: clip.text, src: toldBy(by, clip.text), base: clip.src } : clip));
     if (!voicePick || voicePick.state !== "ready") return clips;
     const own = clips.filter((clip) => !OTHERS.test(clip.text));
     if (!own.length || !own.every((clip) => clip.src && voiceSrc(clip.text))) return clips;
@@ -576,7 +585,7 @@
   // join: which ends of this clip meet another clip of the same line (head, tail).
   // flow: how these lines meet the ones around them. after: another line was just said; more: one
   // follows; tight: said in one breath, like counting; listen: the microphone opens right after;
-  // first: said by 曉臻 whatever voice is picked.
+  // first: said by 曉臻 whatever voice is picked; by: said by this voice of voices.TELLERS.
   function joinAt(clips, index, flow) {
     const { after, more, tight, listen } = flow || {};
     const cut = (clip) => Boolean(clip && clip.src && !wholeClip(clip.src));
@@ -785,7 +794,7 @@
     const plan = planUtterance(text);
     if (!plan.clips.length) return Promise.resolve(false);
     noteMissing(plan.missing);
-    if (!(flow && flow.first)) plan.clips = inVoice(plan.clips);
+    if (!(flow && flow.first)) plan.clips = inVoice(plan.clips, flow && flow.by);
     if (useWebAudio() && audioContext()) {
       plan.clips.forEach((clip) => {
         if (clip.src) loadBuffer(clip.src).catch(() => {});
@@ -811,8 +820,8 @@
       const rest = () => playFrom(index + 1);
       const begin = () => { if (onPart && starts.has(index)) onPart(starts.get(index)); };
       const join = joinAt(plan.clips, index, flow);
-      // A recording of the picked voice that could not be played is said by 曉臻.
-      const again = (ok) => (ok || !clip.base || token !== playToken ? ok : playClip(clip.base, token, join, begin));
+      // A recording of another voice that could not be played is said by 曉臻.
+      const again = (ok) => (ok || !clip.base || clip.base === clip.src || token !== playToken ? ok : playClip(clip.base, token, join, begin));
       if (clip.src) return playClip(clip.src, token, join, begin).then(again).then((ok) => {
         // A button's name that could not be played must not take the question with it.
         const skip = index === 0 && flow && flow.name && token === playToken;

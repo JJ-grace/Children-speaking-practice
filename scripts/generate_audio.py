@@ -826,6 +826,7 @@ async def main() -> None:
         raise SystemExit("pass the inventory json from scripts/inventory.js")
     rows = json.loads(source.read_text(encoding="utf-8"))
     CLIP_DIR.mkdir(parents=True, exist_ok=True)
+    old = json.loads(MANIFEST.read_text(encoding="utf-8")) if MANIFEST.exists() else {}
     by_text = {}
     gains = {}
     pending = []
@@ -835,6 +836,14 @@ async def main() -> None:
             if not (ROOT / row["src"]).exists():
                 raise SystemExit(f"missing sound for {text}: {row['src']}")
             by_text[text] = row["src"]
+            continue
+        # A story told by a voice of its own (docs/voices.md) is never recorded here.
+        if row.get("voice"):
+            told = old.get("voices", {}).get(row["voice"], {}).get(text)
+            if told:
+                by_text[text] = told
+            else:
+                print(f"not recorded yet by {row['voice']}: {text}", flush=True)
             continue
         if text.startswith(TAIGI_PREFIX):
             if not row.get("src") or not (ROOT / row["src"]).exists():
@@ -865,6 +874,7 @@ async def main() -> None:
         "rate": RATE,
         "byText": by_text,
         "gain": gains,
+        "voices": old.get("voices", {}),
     }
     MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"wrote {MANIFEST} ({len(by_text)} clips)", flush=True)

@@ -10,18 +10,29 @@ const repo = process.argv[2] || path.join(__dirname, "..");
 const html = fs.readFileSync(path.join(repo, "index.html"), "utf8");
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
 const manifest = JSON.parse(fs.readFileSync(path.join(repo, "audio/manifest.json"), "utf8"));
+// A voice that tells stories (js/voices.js, TELLERS): here each of her lines has a file of its own, recorded or
+// not, so that the walk can tell who said what.
+const { TELLERS } = require(path.join(repo, "js", "voices.js"));
+const { linesOf } = require(path.join(repo, "scripts", "voice_lines.js"));
+manifest.voices = Object.fromEntries(TELLERS.map(({ id }) => [id, Object.fromEntries(linesOf(id).map(({ text, file }) => [text, `audio/voices/${id}/${file}`]))]));
+Object.values(manifest.voices).forEach((table) => Object.entries(table).forEach(([text, src]) => {
+  if (!/^audio\/clips\//.test(manifest.byText[text] || "")) manifest.byText[text] = src;
+}));
 
 const kid = "k1abc-xyz123";
 const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ""), { url: "https://example.test/", runScripts: "outside-only", pretendToBeVisual: true });
 const w = dom.window;
 const spoken = [];
+const speakers = []; // who said each of them: "" for 曉臻, or the id of a voice that tells stories
 w.fetch = async (url) => (String(url).includes("manifest.json")
   ? { ok: true, status: 200, json: async () => manifest }
   : { ok: false, status: 404, json: async () => ({}), text: async () => "" });
 w.HTMLMediaElement.prototype.play = function play() {
   const src = this.src || "";
-  const text = Object.keys(manifest.byText).find((key) => src.endsWith(manifest.byText[key]));
-  if (text) spoken.push(text);
+  const said = (table) => Object.keys(table).find((key) => src.endsWith(table[key]));
+  const by = Object.keys(manifest.voices).find((id) => said(manifest.voices[id])) || "";
+  const text = said(by ? manifest.voices[by] : manifest.byText);
+  if (text) { spoken.push(text); speakers.push(by); }
   setTimeout(() => this.dispatchEvent(new w.Event("ended")), 5);
   return Promise.resolve();
 };
@@ -78,6 +89,10 @@ const ls = () => q('[data-screen="listen-story"]');
 const stepType = () => (ls() || {}).dataset?.step;
 const phase = () => (ls() || {}).dataset?.phase;
 const story = dataNode.pictureStoriesById[STORY];
+// TY, 2026-12-28: 「只有故事用新的聲音」: all of a story by one voice, and the task after it by 曉臻 again.
+const teller = (story || dataNode.listenStoriesById[STORY]).voice || "";
+const oneVoice = () => check(speakers.length > 4 && speakers.every((by) => by === teller),
+  `every word of it is said by ${teller || "曉臻"}: ${spoken.filter((_, i) => speakers[i] !== teller).slice(0, 5).join("|") || "all"}`);
 
 (async () => {
   await sleep(200);
@@ -102,6 +117,8 @@ const story = dataNode.pictureStoriesById[STORY];
     }
     check(await until(() => phase() === "done", 30000), "the story ends after the 4 pictures and their questions");
     check(!spoken.some((line) => line === "故事說完了，換你回答問題囉！" || line === "現在換你當說故事的人。一張一張說給波波聽。"), "no separate question round and no telling back from the start");
+    await until(() => spoken.includes("故事說完了，你是說故事高手！"));
+    oneVoice();
     process.exit(process.exitCode || 0);
   }
   check(await until(() => stepType() === "order"), "說話練習 goes straight to the story task: 排排看 first");
@@ -156,6 +173,9 @@ const story = dataNode.pictureStoriesById[STORY];
   check(spoken.includes(story.panels[1].hint), "a picture the child could not tell gets a question about it first (TY: 引導要用問問題的)");
   const saved = JSON.parse(w.localStorage.getItem(`bobo.daily.v1.${kid}`));
   check(saved.tasks.find((task) => task.id === "story").done, "the story task is done in today's plan");
+  oneVoice();
+  const told = spoken.length;
   check(await until(() => q('[data-screen="item"]') && spoken.some((line) => line.startsWith("跟我說：")), 12000), "說話練習 goes straight to the last small task's first question by itself");
+  check(speakers.slice(told).some((by, i) => spoken[told + i].startsWith("跟我說：") && !by), "and that one is said by 曉臻");
   process.exit(process.exitCode || 0);
 })().catch((err) => { console.log("FAIL", err.message); process.exit(1); });

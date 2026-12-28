@@ -12,6 +12,11 @@
     { id: "hsiaochen", name: "曉臻", note: "原本的聲音" },
   ];
 
+  // Voices that tell stories and nothing else (TY, 2026-12-28: 「只有故事用新的聲音」). A story with
+  // "voice": "<id>" in content/*-stories.json is told by her alone, whatever voice the phone has; there is
+  // nothing to pick, so 設定 does not list her. lively is MediaTek's BreezyVoice, sample 5, 活潑女聲.
+  const TELLERS = [{ id: "lively" }];
+
   // The voice is kept on the phone, apart from the children: it is not in the family's shared
   // progress, and 清除資料 leaves it as it is.
   const KEY = "bobo.voice.v1";
@@ -23,5 +28,5 @@
   const many = () => LIST.length > 1;
   const dirOf = (id) => (find(id) === LIST[0] ? "" : `audio/voices/${find(id).id}/`);
 
-  return { LIST, KEY, SAMPLE, find, many, dirOf };
+  return { LIST, TELLERS, KEY, SAMPLE, find, many, dirOf };
 });
