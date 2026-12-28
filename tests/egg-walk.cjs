@@ -37,7 +37,7 @@ w.localStorage.setItem(`bobo.rewards.v1.${kid}`, JSON.stringify({ coins: 500, co
 for (const src of scripts) {
   w.eval(fs.readFileSync(path.join(repo, src), "utf8"));
   // Chance is tested in friends.test.js; here 小狗 comes out, who lives in 院子.
-  if (src === "js/eggs.js") { const hatch = w.BOBO.eggs.hatch; let n = 0; w.BOBO.eggs.hatch = (r, o) => hatch(r, Object.assign({}, o, { rng: () => [0, 0.5][n++ % 2] })); }
+  if (src === "js/eggs.js") { const hatch = w.BOBO.eggs.hatch; let n = 0; w.BOBO.eggs.hatch = (r, o) => hatch(r, Object.assign({}, o, { rng: () => [0, 0.7][n++ % 2] })); }
 }
 const origOnMissing = w.BOBO.speech.onMissingClip;
 w.BOBO.speech.onMissingClip = (fn) => origOnMissing((chunks) => { missing.push(...chunks); if (fn) fn(chunks); });

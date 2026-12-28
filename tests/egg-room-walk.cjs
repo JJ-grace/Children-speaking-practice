@@ -54,7 +54,8 @@ const toHatch = async (p) => { p.click('[data-act="room-map"]'); p.fresh(); p.cl
   check(!p.q(".need-room") && /50/.test(p.q(".egg-buy").textContent), "nothing open yet: the first egg can be bought");
 
   // Nobody left in the open places, enough coins.
-  p = await open(family(["cat", "bobo", "dog"], ["yard"], 300));
+  const known = eggs.BABIES.filter((b) => ["home", "yard"].includes(b.place)).map((b) => b.id).filter((id) => ALL.includes(id));
+  p = await open(family(known, ["yard"], 300));
   p.eggTab();
   check(await p.said(needRoom) && !p.spoken.includes(shopEgg), `everybody of the 房間 and 院子 met: 「${needRoom}」`);
   check(!!p.q(".egg-buy.need-room .room-beach .thumb-lock") && /80/.test(p.q(".need-room .lock-price").textContent), "the button shows 海邊 with its lock and 80, then a pale egg");
@@ -65,7 +66,7 @@ const toHatch = async (p) => { p.click('[data-act="room-map"]'); p.fresh(); p.cl
   p.click('[data-act="buy-egg"]');
   check(p.screen() === "shop" && !!p.q(".shop-tab.on[data-id=home]") && !!p.q(".shop-room.shut .room-beach") && !!p.q(".room-open-btn.told"), "a tap goes to 布置家, on 海邊, and its button moves");
   check(await p.said(needRoom) && p.spoken.length === 1, "with that one line");
-  check(p.saved().coins === 300 && p.saved().eggs.length === 3, "and costs nothing");
+  check(p.saved().coins === 300 && p.saved().eggs.length === known.length, "and costs nothing");
   p.click('[data-act="open-room"]');
   p.click('[data-act="buy-yes"]');
   check(p.saved().rooms.includes("beach") && !p.q(".room-open-btn"), "海邊 opens");
@@ -88,6 +89,9 @@ const toHatch = async (p) => { p.click('[data-act="room-map"]'); p.fresh(); p.cl
   const old = family(nine, ROOMS.slice(0, 9), 900, { petHome: Object.fromEntries(ROOMS.slice(0, 9).map((room, i) => [`egg-${i + 1}`, room])) });
   old.eggs.push("egg-10");
   p = await open(old);
+  // Chance is tested in friends.test.js; here 海星星 of 海邊 comes out.
+  const hatch = p.w.BOBO.eggs.hatch;
+  p.w.BOBO.eggs.hatch = (r, o) => hatch(r, Object.assign({}, o, { openRooms: ["beach"], rng: () => 0.999 }));
   p.click('[data-act="room-map"]');
   const met = JSON.stringify(Object.fromEntries(p.all(".place-card").map((el) => [el.dataset.id, el.querySelectorAll(".place-pet").length])));
   check(met === JSON.stringify({ home: 1, hatch: 0, yard: 1, beach: 1, forest: 1, snow: 1, sea: 1, space: 1, candy: 1, fair: 1, castle: 1, valley: 0 }), `all ten are in 全部的家, each in the room it had (${met})`);
@@ -100,7 +104,7 @@ const toHatch = async (p) => { p.click('[data-act="room-map"]'); p.fresh(); p.cl
   for (const item of eggs.CARE) { p.click(`[data-act="care"][data-id="${item.id}"]`); p.click('[data-act="buy-yes"]'); }
   check(await until(() => p.q(".hatch-ok"), 9000), "it hatches");
   const got = p.saved().friends[0].split(":")[1];
-  check(eggs.babyById(got).place === "beach" && p.saved().hatched.includes("egg-10:rabbit"), `one of the five of 海邊, the only ones left (${got}); older phones see the first friend there`);
+  check(eggs.babyById(got).place === "beach" && p.saved().hatched.includes("egg-10:rabbit"), `somebody of 海邊 comes out (${got}); older phones see the first friend there`);
   p.click('[data-act="hatch-ok"]');
   await home(p);
   check(!!p.q(`.home-pic.room-beach .stand img[src*="${got}"]`), "and it is the one on the home page, in 海邊");
@@ -138,7 +142,7 @@ const toHatch = async (p) => { p.click('[data-act="room-map"]'); p.fresh(); p.cl
   check(!p.q(".care-row"), "the things for an egg are gone: there will be no egg");
   p.fresh();
   p.click('[data-act="buy-egg"]');
-  check(p.screen() === "home" && p.all(".place-card .place-pet").length === 2 + 2 + 3 + 3 + 1 + 1 + 3 + 3 + 3 + 3 + 1 && !p.q(".place-card.shut"), "a tap shows 全部的家, up to three in each place");
+  check(p.screen() === "home" && p.all(".place-card .place-pet").length === 11 * 3 && !p.q(".place-card.shut"), "a tap shows 全部的家, up to three in each place");
   check(await p.said(allHome) && p.saved().coins === 2000, "and spends nothing");
   p.click('[data-act="map-close"]');
   await toHatch(p);

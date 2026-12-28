@@ -49,6 +49,26 @@
     bat:     { head: [128, 62, 90, 0],   eyes: [101, 106, 155, 106], neck: [128, 156, 58, 10], back: [84, 226] },
     pigeon:  { head: [130, 68, 94, 0],   eyes: [105, 104, 155, 104], neck: [130, 148, 56, 10], back: [88, 222] },
     swan:    { head: [129, 76, 80, 0],   eyes: [105, 112, 153, 112], neck: [129, 160, 46, 8],  back: [90, 228, 129, 170, 80] },
+    pig:     { head: [128, 87, 80, 0], eyes: [92, 117, 164, 117], neck: [128, 169, 80, 8], back: [86, 218] },
+    chick:   { head: [128, 68, 63, 0], eyes: [98, 104, 158, 104], neck: [128, 135, 72, 8], back: [86, 218] },
+    snake:   { head: [121, 58, 86, 0], eyes: [89, 110, 153, 110], neck: [121, 163, 56, 9], back: [66, 219, 130, 172, 75] },
+    elephant:{ head: [128, 58, 83, 0], eyes: [94, 103, 162, 103], neck: [128, 161, 56, 10], back: [92, 225] },
+    snail:   { head: [81, 95, 80, 0], eyes: [52, 133, 111, 133], neck: [82, 192, 57, 8], back: [63, 235, 177, 158, 57] },
+    butterfly:{ head: [128, 76, 75, 0], eyes: [104, 114, 152, 114], neck: [128, 163, 45, 9], back: [98, 231] },
+    squirrel:{ head: [104, 73, 77, 0], eyes: [75, 112, 133, 112], neck: [104, 166, 52, 10], back: [65, 227] },
+    deer:    { head: [128, 82, 61, 0], eyes: [97, 123, 159, 123], neck: [128, 172, 55, 10], back: [93, 231] },
+    sheep:   { head: [128, 45, 80, 0], eyes: [103, 117, 153, 117], neck: [128, 165, 53, 9], back: [86, 222] },
+    bear:    { head: [128, 49, 86, 0], eyes: [96, 103, 160, 103], neck: [128, 148, 78, 8], back: [87, 209] },
+    fox:     { head: [126, 67, 79, 0], eyes: [94, 109, 158, 109], neck: [126, 165, 66, 10], back: [90, 229] },
+    hamster: { head: [129, 51, 80, 0], eyes: [98, 108, 158, 108], neck: [128, 165, 61, 9], back: [82, 224] },
+    fish:    { head: [109, 84, 74, 0], eyes: [76, 142, 135, 142], neck: [109, 200, 60, 8], back: [65, 222, 128, 153, 71] },
+    ray:     { head: [128, 77, 61, 0], eyes: [103, 121, 153, 121], neck: [128, 167, 48, 8], back: [92, 206, 128, 138, 77] },
+    shrimp:  { head: [106, 69, 75, 0], eyes: [76, 125, 136, 125], neck: [106, 185, 56, 8], back: [87, 223, 171, 161, 56] },
+    octopus: { head: [128, 43, 91, 0], eyes: [96, 106, 160, 106], neck: [128, 152, 66, 8], back: [92, 229, 128, 114, 86] },
+    slide:   { head: [77, 43, 75, 0], eyes: [53, 86, 108, 86], neck: [79, 144, 41, 8], back: [77, 232, 143, 155, 56] },
+    drum:    { head: [128, 82, 74, 0], eyes: [97, 118, 159, 118], neck: [128, 168, 55, 8], back: [88, 223] },
+    sail:    { head: [110, 70, 78, 0], eyes: [82, 111, 143, 111], neck: [111, 167, 50, 9], back: [85, 215, 130, 148, 65] },
+    ptero:   { head: [126, 72, 80, 0], eyes: [98, 106, 158, 106], neck: [128, 165, 49, 9], back: [98, 230] },
   };
   // How each other picture differs from the happy one: [scale, turn, dx, dy].
   const MOOD = {
@@ -87,6 +107,26 @@
     bat: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
     pigeon: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
     swan: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    pig: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    chick: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    snake: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    elephant: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    snail: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    butterfly: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    squirrel: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    deer: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    sheep: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    bear: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    fox: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    hamster: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    fish: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    ray: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    shrimp: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    octopus: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    slide: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    drum: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    sail: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    ptero: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
   };
   // The strawberry and paw of the eating picture stay in front: [x, y, rx, ry]. The friends of the guide open
   // their mouth without one.
@@ -99,6 +139,8 @@
     frog: [], cow: [], worm: [], alien: [], whale: [], hog: [], hippo: [], croc: [],
     bee: [], lion: [], horse: [], roo: [], peacock: [], koala: [], shark: [],
     raccoon: [], rhino: [], bat: [], pigeon: [], swan: [],
+    pig: [], chick: [], snake: [], elephant: [], snail: [], butterfly: [], squirrel: [], deer: [], sheep: [], bear: [],
+    fox: [], hamster: [], fish: [], ray: [], shrimp: [], octopus: [], slide: [], drum: [], sail: [], ptero: [],
   };
 
   const L = "#7a5643";
