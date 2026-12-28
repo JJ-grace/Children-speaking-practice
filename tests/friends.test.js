@@ -90,7 +90,7 @@ test("an egg is for sale while there is somebody left in the open places; no emp
   const has = (ids) => Object.assign(child([]), { eggs: ids.map((_, i) => `egg-${i + 1}`), friends: ids.map((id, i) => `egg-${i + 1}:${id}`) });
   assert.equal(eggs.buyEgg(has(["crab", "cat"]), ["beach"], "dog").did, "bought", "four more on the beach");
   assert.equal(eggs.buyEgg(has([...beach, "cat"]), ["beach"], "dog").did, "no-room", "a new place first");
-  assert.deepEqual(eggs.placesLeft(has([...beach, "cat"]), "dog"), ["yard", "forest", "snow", "sea", "space", "candy", "fair", "valley"], "places with somebody new; none in 城堡 yet");
+  assert.deepEqual(eggs.placesLeft(has([...beach, "cat"]), "dog"), ["yard", "forest", "snow", "sea", "space", "candy", "fair", "castle", "valley"], "places with somebody new");
   assert.equal(eggs.buyEgg(has([...beach, "cat"]), ["beach", "yard"], "dog").did, "bought");
   assert.equal(eggs.buyEgg(has(friends.FRIENDS.map((f) => f.id)), ALL).did, "full");
   assert.equal(eggs.buyEgg(has(friends.FRIENDS.map((f) => f.id).filter((id) => id !== "dog")), ["beach"], "dog").did, "full", "nobody is left, open or not");

@@ -52,6 +52,11 @@
     { no: 43, id: "peacock", name: "風車孔雀", stars: 1, call: "呼呼呼！", food: "berry" },
     { no: 44, id: "koala", name: "爆米花無尾熊", stars: 2, call: "砰砰砰！", food: "melon" },
     { no: 45, id: "shark", name: "氣球鯊魚", stars: 2, call: "飄呀飄！", food: "bun" },
+    { no: 46, id: "raccoon", name: "鑰匙浣熊", stars: 1, call: "喀啦喀啦！", food: "apple" },
+    { no: 47, id: "rhino", name: "騎士犀牛", stars: 1, call: "哼哼！", food: "melon" },
+    { no: 48, id: "bat", name: "披風蝙蝠", stars: 1, call: "啪噠啪噠！", food: "mango" },
+    { no: 49, id: "pigeon", name: "送信鴿子", stars: 2, call: "咕嚕咕嚕！", food: "bun" },
+    { no: 50, id: "swan", name: "皇冠天鵝", stars: 3, call: "啦啦啦！", food: "berry" },
     { no: 51, id: "dino", name: "小恐龍", stars: 1, call: "吼吼！", food: "mango", old: true },
   ].map((friend) => Object.assign(friend, { place: PLACES[Math.floor((friend.no - 1) / PER_PLACE)].id }));
 

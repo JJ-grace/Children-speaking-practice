@@ -72,7 +72,7 @@ const toHatch = async (p) => { p.click('[data-act="room-map"]'); p.fresh(); p.cl
   p.click('[data-act="shop-tab"][data-id="egg"]');
   check(!p.q(".need-room") && !!p.q(".egg-buy"), "now the egg is for sale");
 
-  // The same in the 孵蛋房間. 城堡 has nobody yet, so it is not asked for.
+  // The same in the 孵蛋房間.
   p = await open(family(ALL.filter((id) => id !== "dino"), ROOMS.slice(0, 5), 20));
   await toHatch(p);
   check(await p.said(needRoom) && !p.spoken.some((line) => /按金幣/.test(line)), "孵蛋房間 with no egg: not 「按金幣，買一顆蛋」");
@@ -138,7 +138,7 @@ const toHatch = async (p) => { p.click('[data-act="room-map"]'); p.fresh(); p.cl
   check(!p.q(".care-row"), "the things for an egg are gone: there will be no egg");
   p.fresh();
   p.click('[data-act="buy-egg"]');
-  check(p.screen() === "home" && p.all(".place-card .place-pet").length === 2 + 2 + 3 + 3 + 1 + 1 + 3 + 3 + 3 + 1 && !p.q(".place-card.shut"), "a tap shows 全部的家, up to three in each place");
+  check(p.screen() === "home" && p.all(".place-card .place-pet").length === 2 + 2 + 3 + 3 + 1 + 1 + 3 + 3 + 3 + 3 + 1 && !p.q(".place-card.shut"), "a tap shows 全部的家, up to three in each place");
   check(await p.said(allHome) && p.saved().coins === 2000, "and spends nothing");
   p.click('[data-act="map-close"]');
   await toHatch(p);
@@ -153,7 +153,7 @@ const toHatch = async (p) => { p.click('[data-act="room-map"]'); p.fresh(); p.cl
   check(p.q(".guide-card").textContent.includes("011") && p.q(".guide-card").textContent.includes("水桶蟹") && !/球球龜|海星星/.test(p.q(".guide-cards").textContent), "number and name; a shadow gives no name");
   check(!!p.q(".guide-card.stars-2 .guide-fx i") && !!p.q(".guide-card.stars-3.missing"), "two stars have sparkles, three stars show on the shadow too");
   check(p.q(".guide-all").textContent.trim() === `5 / ${eggs.BABIES.length}`, "5 met, with the first friend");
-  check(p.all(".guide-places button").length === 10 && p.all(".guide-places .shut").length === 7, "ten places with friends; seven are locked");
+  check(p.all(".guide-places button").length === 11 && p.all(".guide-places .shut").length === 8, "eleven places with friends; eight are locked");
   p.fresh();
   p.click(".guide-card.missing");
   check(await p.said(eggs.lines.album) && !!p.q(".guide"), "a shadow: 「灰灰的，還沒有孵出來。」");

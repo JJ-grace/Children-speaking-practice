@@ -44,6 +44,11 @@
     peacock: { head: [128, 88, 72, 0],   eyes: [105, 121, 151, 121], neck: [128, 152, 50, 9],  back: [74, 222] },
     koala:   { head: [128, 42, 104, 0],  eyes: [92, 92, 164, 92],   neck: [128, 150, 66, 10],  back: [84, 236, 128, 130, 80] },
     shark:   { head: [88, 96, 76, -10],  eyes: [80, 143, 139, 143], neck: [108, 196, 58, 8],   back: [74, 232, 130, 150, 76] },
+    raccoon: { head: [128, 60, 96, 0],   eyes: [97, 107, 159, 107], neck: [128, 162, 62, 10],  back: [96, 230] },
+    rhino:   { head: [128, 68, 100, 0],  eyes: [92, 104, 164, 104], neck: [128, 166, 62, 10],  back: [98, 232], nose: [128, 134] },
+    bat:     { head: [128, 62, 90, 0],   eyes: [101, 106, 155, 106], neck: [128, 156, 58, 10], back: [84, 226] },
+    pigeon:  { head: [130, 68, 94, 0],   eyes: [105, 104, 155, 104], neck: [130, 148, 56, 10], back: [88, 222] },
+    swan:    { head: [129, 76, 80, 0],   eyes: [105, 112, 153, 112], neck: [129, 160, 46, 8],  back: [90, 228, 129, 170, 80] },
   };
   // How each other picture differs from the happy one: [scale, turn, dx, dy].
   const MOOD = {
@@ -77,6 +82,11 @@
     peacock: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
     koala: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
     shark: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    raccoon: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    rhino: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    bat: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    pigeon: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    swan: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
   };
   // The strawberry and paw of the eating picture stay in front: [x, y, rx, ry]. The friends of the guide open
   // their mouth without one.
@@ -88,6 +98,7 @@
     crab: [], turtle: [], duck: [], monkey: [], star: [],
     frog: [], cow: [], worm: [], alien: [], whale: [], hog: [], hippo: [], croc: [],
     bee: [], lion: [], horse: [], roo: [], peacock: [], koala: [], shark: [],
+    raccoon: [], rhino: [], bat: [], pigeon: [], swan: [],
   };
 
   const L = "#7a5643";
