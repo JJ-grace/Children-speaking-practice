@@ -7,7 +7,7 @@
   // The toys of the 扭蛋機 (TY, 2026-12-28: 「重新設計扭蛋的圖片 動畫 和 出來的東西」, picked the drawings with
   // 「好，照圖做」). They only come out of the machine, never out of the shop, and they do something: the pet
   // comes and plays (js/toy-play.js). Each belongs to one place, two for each place. With the 20 clothes of
-  // js/wear.js that are 40 things.
+  // js/wear.js that are 42 things.
   // room: the place of js/capsule.js it stands in. It is only in the machine once that place is open, so a
   // child never gets a toy without a place for it. stars: how rare, 1 to 3, as for the eggs.
   const items = [
@@ -31,6 +31,8 @@
     { id: "t-jelly", art: "jelly", room: "candy", name: "抖抖果凍", stars: 1 },
     { id: "t-bump", art: "bump", room: "fair", name: "碰碰車", stars: 2 },
     { id: "t-cannon", art: "cannon", room: "castle", name: "彩帶砲", stars: 3, sound: "bang" },
+    { id: "t-rex", art: "rex", room: "valley", name: "暴龍跑跑", stars: 1 },
+    { id: "t-lift", art: "lift", room: "valley", name: "長頸龍電梯", stars: 2 },
   ];
 
   const byId = (id) => items.find((item) => item.id === id) || null;

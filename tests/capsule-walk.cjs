@@ -52,7 +52,7 @@ async function toy() {
   p.click('[data-act="collection"]');
   p.click('[data-act="coll-tab"][data-id="toys"]');
   check(p.q(".coll-tab-toys.on") && p.q('.toy-cell.on[data-id="t-tramp"]') && p.q(".toy-play .tp-pet"), "and in 收藏");
-  check(p.all(".toy-cell").length === 20 && p.all(".toy-cell.shut .place-ico").length === 18, "the others wait for their places");
+  check(p.all(".toy-cell").length === 22 && p.all(".toy-cell.shut .place-ico").length === 20, "the others wait for their places");
   p.spoken.length = 0;
   p.click('.toy-cell.shut[data-id="t-whale"]');
   check(p.screen() === "collection" && await until(() => p.spoken.some((t) => t.startsWith("海邊還沒打開"))), "a tap on one says that 海邊 is not open yet");
@@ -81,7 +81,7 @@ async function short() {
 async function closed() {
   let p = await open({ coins: 20, coinsEarned: 20, rooms: ROOMS });
   p.click('[data-act="gacha"]');
-  check(p.all(".cm-ball").length === 40, "forty capsules for forty things");
+  check(p.all(".cm-ball").length === 42, "42 capsules for 42 things");
   p.click(".cm");
   const saved = p.keep();
   // Home and back before it is open: the capsule still waits, and nothing is paid again.

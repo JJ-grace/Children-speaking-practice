@@ -475,6 +475,70 @@
         pow.style.opacity = m > 0 && m < 1 ? 1 - m * m : 0;
       };
     },
+    // A dinosaur runs with the pet on its back, and leaves its footprints. Now and then it takes a leap.
+    rex(box, [me]) {
+      plate(box);
+      const prints = many(6, 3, (i) => ({ el: toy(box, "rex-print", 0, 0, 24), row: i % 2 }));
+      const ride = add(box, "span", "tp-group", { width: "200px", height: "200px", left: "34px", top: "38px", transformOrigin: "50% 100%" });
+      const leg = (name, x, y) => { const el = toy(ride, name, x, y, 86); el.style.transformOrigin = "52% 24%"; return el; };
+      const far = leg("rex-leg2", 94, 122);
+      const near = leg("rex-leg", 66, 128);
+      const body = add(ride, "span", "tp-group", { width: "200px", height: "200px" });
+      const a = pet(body, me, 98, 8, 98);
+      toy(body, "rex", 0, 0, 200);
+      const arm = toy(body, "rex-arm", 40, 86, 46);
+      arm.style.transformOrigin = "80% 45%";
+      return (t) => {
+        const way = t * 10;
+        const k = clamp(((t % 4.4) - 3.5) / 0.8);
+        const air = k > 0 && k < 1;
+        const high = 4 * 30 * k * (1 - k);
+        const land = t % 4.4 < 0.25 && t > 4 ? Math.sin(((t % 4.4) / 0.25) * Math.PI) : 0;
+        put(ride, 0, -high, 1 + 0.05 * land, air ? 8 * Math.cos(k * Math.PI) : 0, 1 - 0.09 * land);
+        [near, far].forEach((el, i) => {
+          const step = way + i * Math.PI;
+          if (air) put(el, 0, -6, 1, i ? -34 : 30);
+          else put(el, 0, -9 * Math.max(0, Math.cos(step)), 1, 27 * Math.sin(step));
+        });
+        const beat = air ? 0 : Math.abs(Math.sin(way));
+        put(body, 0, -5 * beat, 1, air ? 0 : 1.6 * Math.sin(way));
+        put(arm, 0, 0, 1, air ? 40 : 16 * Math.sin(way));
+        put(a, 0, -4 * beat - 0.22 * high, 1, air ? 0 : -3 * Math.sin(way));
+        a.mood(air || t % 2.2 < 0.8 ? "jump" : "happy");
+        prints.forEach((p) => {
+          const q = (t / 1.9 + p.lag) % 1;
+          p.el.style.transform = `translate(${(118 + 118 * q).toFixed(1)}px,${240 + 15 * p.row}px) scale(1,0.55) rotate(-90deg)`;
+          p.el.style.opacity = t < q * 1.9 ? 0 : 0.75 * clamp((1 - q) * 4) * clamp(q * 8);
+        });
+      };
+    },
+    // Three floors up on the head of the long neck, with a lamp for each floor, and down again in one go.
+    lift(box, [me]) {
+      plate(box);
+      const shaft = add(box, "span", "tp-group", { left: "66px", top: "-60px", width: "96px", height: "246px", overflow: "hidden" });
+      const neck = toy(shaft, "lift-neck", 0, 0, 96);
+      neck.style.height = "170px";
+      const top = add(box, "span", "tp-group", { left: "55px", top: "0", width: "84px", height: "84px", transformOrigin: "70% 90%" });
+      const a = pet(top, me, 8, -53, 82);
+      toy(top, "lift-head", 0, 0, 84);
+      toy(box, "lift", 72, 109, 160);
+      const lamps = [["#ff8f6b", 128, 134], ["#ffcf4d", 155, 137], ["#7fd08c", 182, 134]].map(([color, x, y]) => add(box, "i", "tp-lamp", { background: color, left: `${72 + x * 0.625 - 6}px`, top: `${109 + y * 0.625 - 6}px` }));
+      return (t) => {
+        const k = t % 7;
+        // Up a floor, a short stop, and so on; then the view; then down.
+        const floor = (n) => ease(clamp((k - 0.5 - n * 0.75) / 0.5));
+        const up = k < 4.9 ? (floor(0) + floor(1) + floor(2)) / 3 : 1 - ease(clamp((k - 4.9) / 0.9));
+        const view = k > 2.6 && k < 4.9;
+        const lean = view ? 4 * Math.sin((k - 2.6) * 2.7) : 0;
+        const y = 118 - 58 * up; // the pet stays inside the box, also in the small stage of 收藏
+        put(top, lean * 0.8, y, 1, lean);
+        put(neck, lean * 0.4, y + 106, 1);
+        const high = view ? hop(k - 2.6, 0.76, 12) : 0;
+        put(a, 0, -high);
+        a.mood(high > 3 || k > 4.9 && k < 5.8 ? "jump" : "happy");
+        lamps.forEach((lamp, n) => { lamp.style.opacity = k < 5.2 ? clamp((k - 0.8 - n * 0.75) * 6) : 0; });
+      };
+    },
     // Bang, and the paper comes down everywhere. A tap makes the sound with it (js/chimes.js, bang).
     cannon(box, [me]) {
       plate(box);
@@ -516,9 +580,10 @@
   // Every picture a toy needs, to load them before it is seen.
   const PARTS = { bubble: ["bub"], snow: ["flake"], candy: ["candy0", "candy1", "candy2", "candy3"], balloon: ["basket"], hat: ["hat-back"],
     pool: ["pool-back", "ball0", "ball1", "ball2", "ball3", "ball4", "ball5"], chick: ["chick-key"], surf: ["surf-front", "surf-board"], log: ["log-knot"], moto: ["flake"],
-    shell: ["shell-top", "shell-in", "pearl", "note0", "note1", "note2"], disco: ["disco-ball"], bump: ["bump-back", "bump2", "bump2-back", "pow"], cannon: ["cannon-wheel", "pow"] };
+    shell: ["shell-top", "shell-in", "pearl", "note0", "note1", "note2"], disco: ["disco-ball"], bump: ["bump-back", "bump2", "bump2-back", "pow"], cannon: ["cannon-wheel", "pow"],
+    rex: ["rex-leg", "rex-leg2", "rex-arm", "rex-print"], lift: ["lift-neck", "lift-head"] };
   // Toys of several parts have one picture of the whole for their button.
-  const WHOLE = ["pool", "shell", "disco", "cannon", "chick", "surf", "bump"];
+  const WHOLE = ["pool", "shell", "disco", "cannon", "chick", "surf", "bump", "rex", "lift"];
   function pictures(art, friends) {
     return ["base", art].concat(PARTS[art] || []).map((name) => `${IMG}${name}.webp`)
       .concat(...(friends || []).map((friend) => MOODS.map((mood) => mascot.petSrc(friend.id, mood))));
