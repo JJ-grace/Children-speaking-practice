@@ -99,6 +99,27 @@
       <g transform="translate(24 -8)">${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-9" rx="6.5" ry="8" transform="rotate(${a})" fill="#fff" ${S(1.8)}/>`).join("")}<circle r="5.5" fill="#ffd257" ${S(1.8)}/></g>`,
   };
 
+  Object.assign(HEAD, {
+    dino: () => `
+      ${[[-37, -28, -52], [-21, -45, -24], [2, -53, 2], [25, -44, 28], [40, -25, 56]].map(([x, y, r]) => `<path d="M-13 5 Q-3 -14 0 -21 Q3 -14 13 5Z" transform="translate(${x} ${y}) rotate(${r})" fill="#ff9f5a" ${S()}/>`).join("")}
+      <path d="M-46 4 Q-48 -52 0 -53 Q48 -52 46 4 Q0 18 -46 4Z" fill="#8fd08a" ${S()}/>
+      <path d="M-32 -14 Q-32 -36 -17 -43" stroke="#d3f0c6" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <path d="M-45 -1 L-35 12 L-26 2 L-15 15 L-5 4 L5 16 L15 4 L25 14 L34 1 L45 -1 Q46 4 45 6 Q0 20 -45 6Z" fill="#fff" ${S(2)}/>
+      ${[-1, 1].map((s) => `<circle cx="${s * 19}" cy="-22" r="9.5" fill="#fff" ${S(2)}/><circle cx="${s * 17}" cy="-21" r="4.6" fill="#46322a"/><circle cx="${s * 17 + 1.6}" cy="-23" r="1.6" fill="#fff"/>`).join("")}
+      <circle cx="-5" cy="-7" r="1.9" fill="${L}"/><circle cx="5" cy="-7" r="1.9" fill="${L}"/>`,
+    chef: () => `
+      <path d="M-38 -12 C-66 -16 -66 -56 -38 -56 C-36 -80 -8 -84 2 -70 C18 -84 44 -76 42 -54 C66 -50 62 -16 38 -12 Q0 2 -38 -12Z" fill="#fffdf6" ${S()}/>
+      <path d="M-22 -14 Q-28 -34 -20 -46 M0 -10 V-44 M22 -14 Q28 -34 20 -46" stroke="#e3d6c2" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+      <path d="M-42 -18 Q0 -4 42 -18 L41 4 Q0 18 -41 4Z" fill="#fff" ${S()}/>
+      <path d="M-41 -7 Q0 7 41 -7" stroke="#f48f9b" stroke-width="5" fill="none"/>`,
+    pirate: () => `
+      <path d="M34 -30 Q46 -78 84 -74 Q82 -66 74 -62 Q82 -58 74 -52 Q76 -44 64 -42 Q56 -28 40 -22Z" fill="#f48f9b" ${S()}/><path d="M39 -28 Q52 -54 74 -66" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M-64 0 Q-60 -26 -40 -30 Q-28 -58 0 -58 Q28 -58 40 -30 Q60 -26 64 0 Q34 16 0 16 Q-34 16 -64 0Z" fill="#4f5f9e" ${S()}/>
+      <path d="M-62 -3 Q-32 -14 0 -14 Q32 -14 62 -3" stroke="#ffd257" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M-36 -30 Q-26 -48 -10 -51" stroke="#8c9cd8" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+      <path d="${star(0, -33, 14)}" fill="#ffd257" ${S(2.2)}/>`,
+  });
+
   // ---- face: eyes at (-30,0) and (30,0) ----
   const rim = (d, color, glass) => `<path d="${d}" fill="${glass}" stroke="${L}" stroke-width="9" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${color}" stroke-width="4.6" stroke-linejoin="round"/>`;
   const both = (fn) => fn(-30) + fn(30);
@@ -114,6 +135,11 @@
     hero: () => `<path fill-rule="evenodd" d="M0 -14 Q-16 -30 -40 -27 Q-62 -26 -74 -38 Q-72 -2 -54 14 Q-34 26 -14 14 Q-6 8 0 8 Q6 8 14 14 Q34 26 54 14 Q72 -2 74 -38 Q62 -26 40 -27 Q16 -30 0 -14Z M-46 0 a16 14.5 0 1 0 32 0 a16 14.5 0 1 0 -32 0Z M14 0 a16 14.5 0 1 0 32 0 a16 14.5 0 1 0 -32 0Z" fill="#6f8fe0" ${S()}/>
       <path d="M-62 -23 Q-48 -17 -36 -20 M62 -23 Q48 -17 36 -20" stroke="#b9cbf7" stroke-width="3.5" stroke-linecap="round" fill="none"/>`,
   };
+
+  Object.assign(FACE, {
+    nose: () => `<circle cx="0" cy="16" r="15.5" fill="#ef5d5d" ${S()}/><path d="M-8.5 10 Q-6 4 0 3.5" stroke="#ffc1bc" stroke-width="4.5" stroke-linecap="round" fill="none"/>`,
+    stache: () => `<path d="M0 26 C-6 16 -22 16 -30 25 C-37 33 -48 30 -46 20 C-45 13 -55 12 -57 21 C-59 36 -42 45 -26 41 C-14 39 -5 35 0 30 C5 35 14 39 26 41 C42 45 59 36 57 21 C55 12 45 13 46 20 C48 30 37 33 30 25 C22 16 6 16 0 26Z" fill="#8a5a3c" ${S()}/><path d="M-27 27 Q-20 21 -11 24 M27 27 Q20 21 11 24" stroke="#c08a63" stroke-width="3" stroke-linecap="round" fill="none"/>`,
+  });
 
   // ---- neck: a band from edge to edge of the pet, and the thing in the middle ----
   // f = { x, y, h (half width), g (sag) }
@@ -162,6 +188,30 @@
     },
   };
 
+  Object.assign(NECK, {
+    lei: (f) => {
+      const k = Math.min(1.45, f.h / 50);
+      const colours = ["#f48f9b", "#ffd257", "#c9b4f2", "#fff", "#ff9f5a", "#7cc4ee", "#f48f9b"];
+      const flower = (x, y, c) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${k.toFixed(2)})">${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-7.5" rx="6.2" ry="7.5" transform="rotate(${a})" fill="${c}" ${S(1.8)}/>`).join("")}<circle r="4.6" fill="${c === "#ffd257" ? "#ff9f5a" : "#ffd257"}" ${S(1.6)}/></g>`;
+      return `${band(f, 3, 3, "#8fd08a", 1)}${colours.map((c, i) => { const t = -1 + i / 3; return flower(f.h * t * 0.98, f.g * (1 - t * t) + 5, c); }).join("")}`;
+    },
+    camera: (f) => {
+      const k = Math.min(1.1, f.h / 66);
+      const e = f.h * 0.84;
+      const y = f.g * 0.35 - 4;
+      const drop = f.g + Math.min(34 * k, Math.max(4, f.d - 20 * k)); // higher on a pet with a low neck
+      const flash = f.mood === "jump" ? `<g class="wear-flash" transform="translate(21 -14)"><path d="${star(0, 0, 24, 9)}" fill="#fff6c4" opacity=".95"/><path d="${star(0, 0, 12)}" fill="#fff"/></g>` : "";
+      return `<path d="M${-e} ${y} L${-22 * k} ${drop - 14 * k} M${e} ${y} L${22 * k} ${drop - 14 * k}" fill="none" ${S(8)}/><path d="M${-e} ${y} L${-22 * k} ${drop - 14 * k} M${e} ${y} L${22 * k} ${drop - 14 * k}" fill="none" stroke="#ff9f5a" stroke-width="4" stroke-linecap="round"/>
+      <g transform="translate(0 ${drop}) scale(${k})">
+        <path d="M-15 -17 L-11 -26 H7 L11 -17Z" fill="#6fa8dc" ${S(2.2)}/>
+        <path d="M-32 -12 Q-32 -19 -25 -19 H25 Q32 -19 32 -12 V13 Q32 20 25 20 H-25 Q-32 20 -32 13Z" fill="#8cc9ef" ${S()}/><path d="M-32 7 H32 V13 Q32 20 25 20 H-25 Q-32 20 -32 13Z" fill="#6fa8dc"/>
+        <circle cy="1" r="14.5" fill="#fff8ea" ${S(2.2)}/><circle cy="1" r="9.5" fill="#4f5f9e" ${S(1.8)}/><circle cx="-3" cy="-2.5" r="3" fill="#fff"/>
+        <rect x="15" y="-15" width="11" height="7" rx="2" fill="#ffe28e" ${S(1.6)}/><circle cx="-23" cy="-11" r="3" fill="#ef6b78"/>
+        ${flash}
+      </g>`;
+    },
+  });
+
   // ---- back: behind the pet, plus what shows in front (a tie, straps) ----
   // f = { x, y, h, g, b (half width at the bottom), d (length) }
   const straps = (f, color) => [-1, 1].map((s) => {
@@ -209,6 +259,49 @@
     },
   };
 
+  const RAINBOW = ["#f48f9b", "#ffb14a", "#ffd257", "#8fd08a", "#7cc4ee", "#c9b4f2"];
+  // Six stripes along one curve, from the body to the tip.
+  const swish = (x, y, dx, dy, wide) => {
+    const p = [[x, y], [x + dx * 0.5, y + 16], [x + dx * 0.95, y + dy * 0.35], [x + dx, y + dy]];
+    const line = (off) => {
+      let d = "";
+      for (let i = 0; i <= 14; i += 1) {
+        const t = i / 14;
+        const u = 1 - t;
+        const at = (k) => u * u * u * p[0][k] + 3 * u * u * t * p[1][k] + 3 * u * t * t * p[2][k] + t * t * t * p[3][k];
+        const to = (k) => u * u * (p[1][k] - p[0][k]) + 2 * u * t * (p[2][k] - p[1][k]) + t * t * (p[3][k] - p[2][k]);
+        const far = Math.hypot(to(0), to(1)) || 1;
+        d += `${i ? "L" : "M"}${(at(0) - (to(1) / far) * off).toFixed(1)} ${(at(1) + (to(0) / far) * off).toFixed(1)}`;
+      }
+      return d;
+    };
+    const step = wide / 6;
+    return `<path d="${line(0)}" fill="none" stroke="${L}" stroke-width="${wide + 6}" stroke-linejoin="round"/>${RAINBOW.map((c, i) => `<path d="${line((i - 2.5) * step)}" fill="none" stroke="${c}" stroke-width="${(step + 0.8).toFixed(1)}" stroke-linejoin="round"/>`).join("")}<circle cx="${x + dx}" cy="${y + dy}" r="${wide * 0.54}" fill="#fff" ${S()}/>`;
+  };
+  // The canopy of the 降落傘: (0,0) is the middle of its lower edge.
+  const canopy = `<path d="M-92 0 Q-92 -84 0 -86 Q92 -84 92 0 Q77 -14 61 0 Q46 -14 31 0 Q15 -14 0 0 Q-15 -14 -31 0 Q-46 -14 -61 0 Q-77 -14 -92 0Z" fill="#ef6a6a" ${S()}/>
+        <path d="M-61 0 Q-54 -62 0 -86 Q-24 -62 -31 0 Q-46 -14 -61 0Z M61 0 Q54 -62 0 -86 Q24 -62 31 0 Q46 -14 61 0Z" fill="#fff8ea" ${S(2)}/><path d="M0 0 V-86" ${S(2)}/><path d="M-78 -26 Q-72 -50 -52 -64" stroke="#ffb3ae" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+  Object.assign(BACK, {
+    turtle: {
+      behind: (f) => { const w = f.h + 36; const y = f.d * 0.46; const h = f.d * 0.6; return `
+        <ellipse cx="0" cy="${y}" rx="${w + 7}" ry="${h + 6}" fill="#f3d9a0" ${S()}/><ellipse cx="0" cy="${y}" rx="${w}" ry="${h}" fill="#7cc48a" ${S()}/>
+        ${[-1, 1].map((s) => [-0.5, 0, 0.5].map((v) => `<ellipse cx="${s * (w - 14 - Math.abs(v) * 14)}" cy="${y + v * h * 1.05}" rx="11" ry="${h * 0.2}" transform="rotate(${s * v * 50} ${s * (w - 14 - Math.abs(v) * 14)} ${y + v * h * 1.05})" fill="#a9dcb0" ${S(2)}/>`).join("")).join("")}`; },
+      front: (f) => straps(f, "#5fae72"),
+    },
+    chute: {
+      behind: (f) => { const w = f.h + 22; const t = f.g - 10; const e = f.d - 18; const open = f.mood === "jump"; return `
+        ${open ? `<g class="wear-canopy">${[-92, -61, -31, 31, 61, 92].map((x) => `<path d="M${x} ${-f.top - 8} L${Math.sign(x) * f.h * 0.6} 4" ${S(2)} fill="none"/>`).join("")}<g transform="translate(0 ${-f.top - 8})">${canopy}</g></g>` : ""}
+        <path d="M${-w} ${t + 22} Q${-w} ${t} ${-w + 22} ${t} H${w - 22} Q${w} ${t} ${w} ${t + 22} V${e - 14} Q${w} ${e} ${w - 14} ${e} H${-w + 14} Q${-w} ${e} ${-w} ${e - 14}Z" fill="#ef6a6a" ${S()}/>
+        ${[-1, 1].map((s) => `<path d="M${s * (w - 9)} ${t + 3} V${e - 3}" stroke="#fff8ea" stroke-width="9"/>`).join("")}`; },
+      front: (f) => straps(f, "#ef6a6a"),
+    },
+    tail: {
+      // On the left, where the pets' own tails are not; on the right for one that looks to the left.
+      behind: (f) => `<g${f.right ? ` transform="scale(-1 1)"` : ""}><g class="wear-tail">${f.mood === "jump" ? swish(-f.b * 0.35, f.d - 34, -f.b * 0.98, -86, 40) : swish(-f.b * 0.35, f.d - 30, -f.b * 0.86, -44, 40)}</g></g>`,
+      front: () => "",
+    },
+  });
+
   // Where a thing comes from, on a thing the child does not have yet: the treasure box.
   const GIFT = `<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="${L}" stroke-width="3.5" stroke-linejoin="round"><rect x="10" y="28" width="44" height="28" rx="4" fill="#f48f9b"/><rect x="6" y="18" width="52" height="13" rx="4" fill="#f7aab5"/><path d="M27 18h10v38H27z" fill="#ffd257"/><path d="M32 18C20 20 14 6 22 6c6 0 10 8 10 12 0-4 4-12 10-12 8 0 2 14-10 12z" fill="#ffd257"/></g></svg>`;
 
@@ -227,7 +320,7 @@
     const m = (MOOD[pet] || {})[mood] || [1, 0, 0, 0];
     const at = `translate(${m[2]} ${m[3]}) scale(${m[0]}) rotate(${m[1]} 128 90)`;
     const [nx, ny, nh, ng] = fit.neck;
-    const nf = { h: nh, g: ng, b: fit.back[0], d: fit.back[1] - ny };
+    const nf = { h: nh, g: ng, b: fit.back[0], d: fit.back[1] - ny, top: ny - fit.head[1], mood };
     const neckAt = `translate(${nx} ${ny})`;
     const wrap = (cls, body) => (body ? `<svg class="${cls}" viewBox="0 0 256 256" aria-hidden="true"><g transform="${at}">${body}</g></svg>` : "");
     const back = wear.back ? BACK[wear.back] : null;
@@ -237,28 +330,32 @@
     if (back && !own) mid += back.front(nf, Boolean(wear.neck));
     if (wear.neck) mid += NECK[wear.neck](nf);
     if (mid) mid = `<g transform="${neckAt}">${mid}</g>`;
-    if (mid && mood === "eat" && FOOD[pet]) {
+    const underFood = (body) => {
+      if (!body || mood !== "eat" || !FOOD[pet]) return body;
       uid += 1;
       const inv = `scale(${1 / m[0]}) translate(${-m[2]} ${-m[3]})`;
-      mid = `<mask id="wf${uid}" maskUnits="userSpaceOnUse" x="-80" y="-80" width="420" height="420"><rect x="-80" y="-80" width="420" height="420" fill="#fff"/><g transform="${inv}">${FOOD[pet].map(([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#000"/>`).join("")}</g></mask><g mask="url(#wf${uid})">${mid}</g>`;
-    }
+      return `<mask id="wf${uid}" maskUnits="userSpaceOnUse" x="-80" y="-80" width="420" height="420"><rect x="-80" y="-80" width="420" height="420" fill="#fff"/><g transform="${inv}">${FOOD[pet].map(([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#000"/>`).join("")}</g></mask><g mask="url(#wf${uid})">${body}</g>`;
+    };
+    mid = underFood(mid);
     let top = "";
     if (wear.face) {
       const [x1, y1, x2, y2] = fit.eyes;
       const k = Math.min(1.04, Math.hypot(x2 - x1, y2 - y1) / 60);
-      top += `<g transform="translate(${(x1 + x2) / 2} ${(y1 + y2) / 2}) rotate(${(Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI}) scale(${k})">${FACE[wear.face]()}</g>`;
+      const face = `<g transform="translate(${(x1 + x2) / 2} ${(y1 + y2) / 2}) rotate(${(Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI}) scale(${k})">${FACE[wear.face]()}</g>`;
+      top += wear.face === "nose" || wear.face === "stache" ? underFood(face) : face; // these sit at the mouth
     }
     if (wear.head) {
       const [x, y, w, r] = fit.head;
       top += `<g transform="translate(${x} ${y}) rotate(${r}) scale(${w / 100})">${HEAD[wear.head]()}</g>`;
     }
-    return { behind: back ? wrap("wear-behind", own ? `<g transform="translate(${bx} ${by})">${back.behind({ h: bh, g: 0, b: backHalf, d: backEnd - by })}</g>` : `<g transform="${neckAt}">${back.behind(nf)}</g>`) : "", front: wrap("wear-front", mid + top) };
+    return { behind: back ? wrap("wear-behind", own ? `<g transform="translate(${bx} ${by})">${back.behind({ h: bh, g: 0, b: backHalf, d: backEnd - by, top: by - Math.min(fit.head[1], 60), mood, right: bx > 140 })}</g>` : `<g transform="${neckAt}">${back.behind(nf)}</g>`) : "", front: wrap("wear-front", mid + top) };
   }
 
   // The thing by itself, for its button.
   const BOX = { crown: [-58, -72, 116, 92], fire: [-64, -66, 128, 88], knit: [-60, -80, 120, 108], straw: [-72, -54, 144, 80],
     round: [-62, -32, 124, 64], star: [-66, -36, 132, 72], dive: [-86, -42, 172, 78], hero: [-80, -46, 160, 74],
-    scarf: [-62, -22, 124, 100], bow: [-64, -20, 128, 62], bell: [-64, -18, 128, 72], medal: [-60, -14, 120, 96] };
+    scarf: [-62, -22, 124, 100], bow: [-64, -20, 128, 62], bell: [-64, -18, 128, 72], medal: [-60, -14, 120, 96],
+    dino: [-68, -82, 136, 106], chef: [-70, -90, 140, 112], pirate: [-74, -88, 168, 112], nose: [-24, -8, 48, 48], stache: [-66, 6, 132, 46], lei: [-68, -20, 136, 56], camera: [-54, -12, 108, 86] };
   function thumb(item) {
     const key = item.id.replace(/^w-/, "");
     const slot = item.slot;
@@ -274,6 +371,12 @@
     rocket: `<svg class="wear-thumb" aria-hidden="true" viewBox="-52 -46 104 152">${BACK.rocket.behind({ h: 10, g: 6 })}<path d="M-6 14 H6 V34 H-6Z" fill="#9aa7b8" ${S()}/></svg>`,
     bag: `<svg class="wear-thumb" aria-hidden="true" viewBox="-56 -44 112 128"><path d="M-14 -18 Q0 -44 14 -18" fill="none" stroke="${L}" stroke-width="10"/><path d="M-14 -18 Q0 -44 14 -18" fill="none" stroke="#ffd257" stroke-width="5"/><path d="M-38 10 Q-38 -20 -10 -22 H10 Q38 -20 38 10 V66 Q38 76 28 76 H-28 Q-38 76 -38 66Z" fill="#ff9f5a" ${S()}/><path d="M-26 38 H26 V64 Q26 68 22 68 H-22 Q-26 68 -26 64Z" fill="#ffd257" ${S()}/><path d="M-38 12 Q0 30 38 12" fill="none" ${S()}/><path d="M-6 16 h12 v12 h-12Z" fill="#fff3df" ${S(2.2)}/><path d="M-44 34 Q-52 36 -50 58 L-38 58 V34Z M44 34 Q52 36 50 58 L38 58 V34Z" fill="#ffd257" ${S()}/></svg>`,
   };
+
+  Object.assign(THUMB_BACK, {
+    turtle: `<svg class="wear-thumb" aria-hidden="true" viewBox="-66 -56 132 116"><ellipse cx="0" cy="4" rx="60" ry="50" fill="#f3d9a0" ${S()}/><ellipse cx="0" cy="0" rx="54" ry="46" fill="#7cc48a" ${S()}/><path d="M-17 -19 L17 -19 L30 2 L17 23 L-17 23 L-30 2Z" fill="#a9dcb0" ${S()}/><path d="M-17 -19 L-27 -39 M17 -19 L27 -39 M30 2 L54 2 M17 23 L26 40 M-17 23 L-26 40 M-30 2 L-54 2" ${S()} fill="none"/><path d="M-12 -11 L6 -11" stroke="#dff3df" stroke-width="5" stroke-linecap="round"/></svg>`,
+    chute: `<svg class="wear-thumb" aria-hidden="true" viewBox="-100 -94 200 176"><path d="M-92 0 L-16 50 M-61 0 L-10 48 M-31 0 L-5 48 M31 0 L5 48 M61 0 L10 48 M92 0 L16 50" ${S(2.4)} fill="none"/>${canopy}<path d="M-26 52 Q-26 42 -16 42 H16 Q26 42 26 52 V68 Q26 78 16 78 H-16 Q-26 78 -26 68Z" fill="#ffd257" ${S()}/></svg>`,
+    tail: `<svg class="wear-thumb" aria-hidden="true" viewBox="-66 -62 132 116">${swish(44, 26, -82, -56, 40)}</svg>`,
+  });
 
   return { FIT, MOOD, FOOD, layers, thumb, GIFT };
 });

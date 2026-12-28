@@ -6,8 +6,8 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   // The toys of the 扭蛋機 (TY, 2026-12-28: 「重新設計扭蛋的圖片 動畫 和 出來的東西」, picked the drawings with
   // 「好，照圖做」). They only come out of the machine, never out of the shop, and they do something: the pet
-  // comes and plays (js/toy-play.js). Each belongs to one place, 40 things in all are planned with the
-  // clothes of js/wear.js: 20 toys, two for each place, and 20 clothes. This is the first toy of each place.
+  // comes and plays (js/toy-play.js). Each belongs to one place, two for each place. With the 20 clothes of
+  // js/wear.js that are 40 things.
   // room: the place of js/capsule.js it stands in. It is only in the machine once that place is open, so a
   // child never gets a toy without a place for it. stars: how rare, 1 to 3, as for the eggs.
   const items = [
@@ -21,6 +21,16 @@
     { id: "t-candy", art: "candy", room: "candy", name: "糖果雨機", stars: 1 },
     { id: "t-balloon", art: "balloon", room: "fair", name: "熱氣球", stars: 2 },
     { id: "t-hat", art: "hat", room: "castle", name: "魔術帽", stars: 3 },
+    { id: "t-pool", art: "pool", room: "home", name: "球池", stars: 1 },
+    { id: "t-chick", art: "chick", room: "yard", name: "發條小雞", stars: 1 },
+    { id: "t-surf", art: "surf", room: "beach", name: "海浪機", stars: 2 },
+    { id: "t-log", art: "log", room: "forest", name: "滾木頭", stars: 1 },
+    { id: "t-moto", art: "moto", room: "snow", name: "雪地摩托車", stars: 2 },
+    { id: "t-shell", art: "shell", room: "sea", name: "唱歌貝殼", stars: 2, sound: "sing" },
+    { id: "t-disco", art: "disco", room: "space", name: "跳舞燈", stars: 2 },
+    { id: "t-jelly", art: "jelly", room: "candy", name: "抖抖果凍", stars: 1 },
+    { id: "t-bump", art: "bump", room: "fair", name: "碰碰車", stars: 2 },
+    { id: "t-cannon", art: "cannon", room: "castle", name: "彩帶砲", stars: 3, sound: "bang" },
   ];
 
   const byId = (id) => items.find((item) => item.id === id) || null;

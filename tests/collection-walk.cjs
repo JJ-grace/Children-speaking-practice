@@ -70,7 +70,7 @@ const shot = (name) => { if (process.env.SHOTS) { fs.mkdirSync(process.env.SHOTS
   check(await until(() => spoken.includes(lines.collPets)), "「這是寵物圖鑑。」");
   shot("coll-pets");
   click('[data-act="coll-tab"][data-id="dress"]');
-  check(await until(() => doc.querySelectorAll(".coll-panel-dress .dress-thing").length === 16), "the hat tab shows the clothes");
+  check(await until(() => doc.querySelectorAll(".coll-panel-dress .dress-thing").length === 7), "the hat tab shows the clothes");
   check(await until(() => spoken.includes(lines.collDress)), "「這裡有帽子和衣服。按一下，就穿上去。」");
   check(!/貼紙/.test(doc.body.innerHTML), "no sticker anywhere, though this phone has one from the 扭蛋");
   shot("coll-dress");

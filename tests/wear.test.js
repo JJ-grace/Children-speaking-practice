@@ -11,10 +11,11 @@ const storeApi = require("../js/store.js");
 const { BABIES } = require("../js/eggs.js");
 
 // 打扮 (TY, 2026-12-28: 「這區我覺得很弱 穿戴效果也不好」, then 「照這樣做」).
-test("16 things, four for each place, each with a drawing of its own and a recording of its name", () => {
-  assert.equal(wear.items.length, 16);
-  wear.SLOTS.forEach((slot) => assert.equal(wear.items.filter((item) => item.slot === slot).length, 4));
-  assert.equal(new Set(wear.items.map((item) => art.thumb(item))).size, 16);
+test("26 things, six or seven for each place, each with a drawing of its own and a recording of its name", () => {
+  assert.equal(wear.items.length, 26);
+  // More than eight would not fit on the tray of 打扮, which has two rows of four.
+  assert.deepEqual(wear.SLOTS.map((slot) => wear.items.filter((item) => item.slot === slot).length), [7, 6, 6, 7]);
+  assert.equal(new Set(wear.items.map((item) => art.thumb(item))).size, 26);
   const clips = JSON.parse(fs.readFileSync(path.join(__dirname, "../audio/manifest.json"), "utf8")).byText;
   wear.items.forEach((item) => {
     assert.ok(clips[item.name], item.name);
@@ -22,9 +23,9 @@ test("16 things, four for each place, each with a drawing of its own and a recor
   });
 });
 
-test("ten come out of the 扭蛋機 and six out of the treasure box, at the same prices as before", () => {
+test("twenty come out of the 扭蛋機 and six out of the treasure box, at the same prices as before", () => {
   const inside = capsule.items.filter((item) => item.kind === "wear");
-  assert.equal(inside.length, 10);
+  assert.equal(inside.length, 20);
   assert.ok(inside.every((item) => [1, 2, 3].includes(item.stars)));
   assert.ok(!capsule.items.some((item) => item.kind === "hat" || item.kind === "decor"));
   assert.equal(capsule.SPIN_COST, 20);

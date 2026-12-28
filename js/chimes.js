@@ -39,6 +39,10 @@
     lit1: bell(0, 0.4, 783.99, 0.14),
     lit2: [].concat(bell(0, 0.4, 783.99, 0.14), bell(0.12, 0.4, 987.77, 0.14)),
     lit3: [].concat(bell(0, 0.4, 783.99, 0.14), bell(0.12, 0.4, 987.77, 0.14), bell(0.24, 0.6, 1174.66, 0.14)),
+    // Two toys, only after a tap on them, in time with js/toy-play.js: the notes of the 唱歌貝殼 (SING apart),
+    // and the 彩帶砲 (BANG after the tap), a soft pop with a sprinkle after it so that nobody is startled.
+    sing: [].concat(...[523.25, 659.25, 783.99, 1046.5, 783.99, 659.25, 523.25].map((hz, i) => bell(0.06 + i * 0.5, 0.46, hz, 0.16))),
+    bang: [].concat(reed(0.35, 0.09, 196, 0.07, HORN), [[0.35, 0.12, 392, 0.12]], ...[1046.5, 1318.51, 1567.98, 1318.51, 2093].map((hz, i) => bell(0.5 + i * 0.09, 0.22, hz, 0.06))),
   };
 
   const has = (kind) => kind === "right" || kind === "wrong";
