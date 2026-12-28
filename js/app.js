@@ -538,7 +538,7 @@
       math: `
         <p><strong>學數學</strong></p>
         <div class="filters">${chips("mt-pick-level", Number(S.meta.mathLevelPick) || 0, 3)}</div>
-        <p class="whisper">${(Number(S.meta.mathLevelPick) || 0) ? "" : `目前：${esc(mathApi.levelOf(mtLevel()).name)}<br>`}簡單：1 到 5、看圖加法<br>中等：1 到 10、算式加法<br>困難：進階推理；加法熟練後加入減法和超過 10 的加法</p>`,
+        <p class="whisper">${(Number(S.meta.mathLevelPick) || 0) ? "" : `目前：${esc(mathApi.levelOf(mtLevel()).name)}<br>`}簡單：1 到 5、看圖加法<br>中等：1 到 10、算式加法<br>困難：進階推理、超過 10 的加法<br>加法熟練後，才會出現減法和超過 10 的加法</p>`,
       explore: `
         <p><strong>小小探險家</strong></p>
         <div class="filters">${chips("ex-pick-level", Number(S.meta.exploreLevelPick) || 0, 3)}</div>
@@ -1666,7 +1666,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function renderConsent() {
     const on = analyticsApi.consented();
     return `
-        <p>以匿名方式傳送每日作答題數與答對次數，用於了解使用人數、答題正確率與題目數量是否足夠。</p>
+        <p>傳送每日作答題數、答對次數與統計用代碼（不含姓名），用於了解使用人數、答題正確率與題目數量是否足夠。</p>
         <p>不會傳送孩子的綽號、說話內容或錄音。</p>
         <button type="button" class="chip ${on ? "on" : ""}" data-act="analytics-toggle">${on ? "已開啟，點按關閉" : "已關閉，點按開啟"}</button>
     `;
@@ -5779,7 +5779,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         ${fold("consent", "匿名使用統計", analyticsApi.consented() ? "已開啟" : "已關閉", renderConsent)}
         ${fold("privacy", "隱私", "", () => `
         <p>不需註冊帳號。</p>
-        <p>說話練習使用手機內建的語音辨識（由 Apple 或 Google 提供），我們不會收到或保存錄音。</p>
+        <p>說話練習使用手機內建的語音辨識，由 Apple 或 Google 將聲音轉成文字，我們不會收到或保存錄音。</p>
         <p>以家庭碼共用的紀錄，會加密後上傳。</p>
         `)}
         ${fold("clear", "清除資料", "", () => `

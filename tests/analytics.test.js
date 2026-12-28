@@ -46,6 +46,7 @@ test("on by default: opening the app sends one summary row for the child, with n
   assert.deepEqual(Object.keys(calls[0].body), KEYS);
   assert.equal(calls[0].body.p_date, "2026-12-17");
   assert.equal(calls[0].body.p_device, analytics.deviceId());
+  assert.equal(calls[0].body.p_version, null, "the version is not sent (TY, 2026-12-29: 「可以，不要傳」)");
   assert.equal(calls[0].body.p_speech + calls[0].body.p_story + calls[0].body.p_zhuyin + calls[0].body.p_minigame, 0);
   assert.equal(JSON.stringify(calls[0].body).includes("child-local"), false);
   await analytics.flush();

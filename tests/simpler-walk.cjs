@@ -147,7 +147,7 @@ const parts = {
     check(p.all(".fold.open .fold-body").length === 8, "each opens with a tap, and stays open");
     ["rest-every", "rest-for", "day-limit", "speak-level", "mt-pick-level", "focus-toggle", "analytics-toggle", "confirm-clear"].forEach((act) => check(p.q(`[data-act="${act}"]`), `still there: ${act}`));
     check(!p.q('[data-act="rechoose-pet"], [data-act="play-limit"], [data-act="auto-listen"]'), "好朋友, 扭蛋次數 and 聲音 are gone");
-    check(/不保存錄音/.test(p.q('[data-fold="privacy"]').textContent) && /Apple 或 Google/.test(p.q('[data-fold="privacy"]').textContent), "隱私: where a voice may go");
+    check(/不會收到或保存錄音/.test(p.q('[data-fold="privacy"]').textContent) && /Apple 或 Google/.test(p.q('[data-fold="privacy"]').textContent), "隱私: where a voice may go");
     const NOTE = "這是在家玩的練習，不能代替專業評估。";
     const noted = () => p.q('[data-screen="parent"]').textContent.split("不能代替").length - 1 === 1 && p.q('[data-screen="parent"]').lastElementChild.textContent === NOTE;
     check(noted(), "the note for parents stands once, at the very bottom");
