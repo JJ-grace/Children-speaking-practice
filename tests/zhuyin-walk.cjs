@@ -44,6 +44,20 @@ w.BOBO.speech.listen = (opts) => new Promise((resolve) => {
 });
 
 const doc = w.document;
+// 描注音: the finger goes along every stroke. jsdom lays nothing out, so one unit of the board is one pixel.
+function finger(kind, [x, y], id = 1) {
+  const e = new w.MouseEvent(kind, { bubbles: true, cancelable: true, clientX: x, clientY: y });
+  Object.defineProperty(e, "pointerId", { value: id });
+  (q(".tr-spot") || doc.body).dispatchEvent(e);
+}
+function trace(sym) {
+  w.BOBO.trace.strokesOf(sym).forEach(({ pts, long }) => {
+    finger("pointerdown", pts[0]);
+    for (let i = 6; i < long; i += 6) finger("pointermove", pts[i]);
+    finger("pointermove", pts[long]);
+    finger("pointerup", pts[long]);
+  });
+}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const screen = () => doc.getElementById("app").textContent.replace(/\s+/g, " ");
 const q = (sel) => doc.querySelector(sel);
@@ -110,6 +124,7 @@ const openCards = (unit) => {
   }
   const sel = { find: ".zy-card", spell: ".zy-spell", sym2pic: ".zy-pic-pick", pic2sym: ".zy-spell" };
   const seenTypes = new Set();
+  let traces = 0;
   // Plays a whole round right; the first tap question gets two wrong taps first.
   async function playRound(opts) {
     const o = opts || {};
@@ -123,6 +138,19 @@ const openCards = (unit) => {
       last = nowIdx();
       const t = stepType();
       seenTypes.add(t);
+      if (t === "trace") {
+        const sym = q(".tr-board").getAttribute("aria-label").slice(-1);
+        await until(() => spoken.slice(-2).join() === `這是${sym}。,用手指描描看。`);
+        check(spoken.slice(-2).join() === `這是${sym}。,用手指描描看。`, `描${sym}: the pet names it and says to trace it`);
+        check(!q(".mic-slot"), "no microphone while tracing");
+        trace(sym);
+        check(phase() === "feedback" && !!q(".tr-done .tr-board") && !!q('.btn-primary[data-act="zy-next"]'), `描${sym}: traced to the end, with its picture and a big 下一題`);
+        await until(() => spoken.includes("你寫得好棒！"));
+        traces += 1;
+        mark = spoken.length;
+        await until(() => phase() === "done" || nowIdx() !== last, 20000);
+        continue;
+      }
       if (!sel[t]) {
         mark = spoken.length;
         await until(() => phase() === "done" || nowIdx() !== last, 20000);
@@ -206,6 +234,7 @@ const openCards = (unit) => {
   check(meta().zhuyinAuto === 2 && meta().zhuyinLevelPick === 3, "a parent's pick does not move with the answers");
   const levels = meta().zhuyinRounds.map((row) => row.level).join();
   check(levels === "1,1,3", `each round is counted at its own level, so 自動 can go on past 中等 (${levels})`);
+  check(traces === 6, `two symbols traced in each round (${traces})`);
   const box = JSON.parse(w.localStorage.getItem("bobo.analytics.v1") || "{}");
   const day = Object.values(box.days || {})[0];
   check(!!day && day.counts.zhuyin > 0, "注音 answers count in today's anonymous summary");

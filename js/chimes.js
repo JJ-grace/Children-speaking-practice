@@ -42,6 +42,11 @@
     // Two toys, only after a tap on them, in time with js/toy-play.js: the notes of the 唱歌貝殼 (SING apart),
     // and the 彩帶砲 (BANG after the tap), a soft pop with a sprinkle after it so that nobody is startled.
     sing: [].concat(...[523.25, 659.25, 783.99, 1046.5, 783.99, 659.25, 523.25].map((hz, i) => bell(0.06 + i * 0.5, 0.46, hz, 0.16))),
+    // 描注音 (js/trace.js): a small tick at every dot, two soft low notes when the line slides back, and a
+    // stroke that is done.
+    dot: [[0, 0.09, 783.99, 0.05]],
+    back: [[0, 0.2, 392, 0.08], [0.12, 0.28, 329.63, 0.08]],
+    stroke: [].concat(bell(0, 0.2, 659.25, 0.14), bell(0.1, 0.24, 880, 0.14)),
     bang: [].concat(reed(0.35, 0.09, 196, 0.07, HORN), [[0.35, 0.12, 392, 0.12]], ...[1046.5, 1318.51, 1567.98, 1318.51, 2093].map((hz, i) => bell(0.5 + i * 0.09, 0.22, hz, 0.06))),
   };
 
