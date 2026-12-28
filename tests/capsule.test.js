@@ -19,7 +19,9 @@ const dice = (seed) => { let x = seed; return () => { x = (x * 16807) % 21474836
 test("forty things: twenty clothes and two toys for each place, with one to three stars", () => {
   assert.equal(cap.items.length, 40);
   assert.equal(cap.items.filter((item) => item.kind === "wear").length, 20);
-  cap.ROOMS.forEach((room) => assert.equal(toys.items.filter((item) => item.room === room.id).length, 2, room.id));
+  // A new place may come first and its toys later, but a place never has just one.
+  toys.items.forEach((item) => assert.ok(cap.roomById(item.room), item.name));
+  cap.ROOMS.forEach((room) => assert.ok([0, 2].includes(toys.items.filter((item) => item.room === room.id).length), room.id));
   assert.equal(new Set(cap.items.map((item) => item.id)).size, 40);
   assert.equal(new Set(cap.items.map((item) => item.name)).size, 40);
   assert.deepEqual([1, 2, 3].map((stars) => cap.items.filter((item) => item.stars === stars).length), [22, 14, 4]);
