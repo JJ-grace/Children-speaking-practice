@@ -550,10 +550,6 @@ function rightAnswer(p, kind) {
       const [a, b] = [...svg.querySelectorAll("svg")].map((el) => ({ y: Number(el.getAttribute("y")), fill: el.innerHTML.match(/fill="([^"]+)"/)[1] }));
       return a.y > b.y ? [a.fill, b.fill] : [b.fill, a.fill];
     });
-    if (ask.includes("第二")) {
-      const order = logic.orders(options.map(fill)).find((one) => pairs.every(([down, up]) => one.indexOf(down) < one.indexOf(up)));
-      return find((el) => fill(el) === order[1]);
-    }
     const heavy = ask.includes("重");
     return find((el) => pairs.every(([down, up]) => (heavy ? up : down) !== fill(el)));
   }
@@ -563,7 +559,7 @@ function rightAnswer(p, kind) {
     const clues = names.flatMap((a) => [{ is: "first", a }, { is: "last", a }].concat(names.filter((b) => b !== a).map((b) => ({ is: "before", a, b })))).filter((clue) => said.includes(logic.lineClue(clue)));
     const fits = logic.orders(names).filter((order) => clues.every((clue) => logic.holds(order, clue)));
     check(clues.length === said.length && fits.length === 1, `line: ${said.join("")}`);
-    const place = { 第一個: 0, 中間: 1, 第二個: 1, 第三個: 2, 最後一個: names.length - 1 }[ask.match(/第一個|中間|第二個|第三個|最後一個/)[0]];
+    const place = { 第一個: 0, 中間: 1, 最後一個: names.length - 1 }[ask.match(/第一個|中間|最後一個/)[0]];
     return String(names.indexOf(fits[0][place]));
   }
   if (kind === "sudo") {
@@ -736,6 +732,7 @@ async function playRound(p, stopAt, sumsRight) {
         if (kind === "sum" || kind === "minus") check(p.q(".mt-scene .mt-eq .got").textContent === right, `${kind}: the sum is filled in`);
         if (kind === "fill") check(p.all(".mt-moving text").map((el) => Number(el.textContent)).sort((x, y) => x - y).join() === Array.from({ length: Number(right) }, (_, i) => i + 1).join(), "fill: at the end every number can be seen");
       } else await sleep(1000);
+      check(await until(() => !p.q(".zy-skip.waits"), 20000), `${kind}: 下一題 can be tapped`);
       p.click('[data-act="mt-next"]');
     }
     await until(() => !p.q('[data-screen="math-play"]') || p.q('[data-screen="math-play"]').dataset.phase === "done" || p.q(".bar-dots").innerHTML !== title);

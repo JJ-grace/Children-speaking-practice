@@ -28,6 +28,7 @@ async function guess(p, own) {
   await until(() => view().dataset.phase === "reveal");
   const right = coins(p, p.kid) > before; // 換過位置的題目 can have another answer: the coin tells
   p.now += 2000;
+  await until(() => !p.q(".zy-skip.waits"));
   p.click('[data-act="ex-next"]');
   p.now += 2000;
   return right;

@@ -195,12 +195,12 @@
     ),
     // The clear sheets slide onto each other.
     over: (step, says) => [{ ms: 0, rest: 150, at: () => ({ join: 0 }) }, { ms: 850, rest: 100, at: (p) => ({ join: smooth(p) }), say: says.answer }],
-    // Scale by scale the heavier one, then all in a row by weight.
-    weigh: (step, says) => [{ set: { scale: 0, rank: false, first: false, pick: false }, ms: 150 }].concat(
+    // One seesaw: it stays, and the end that is down (or up) lights up. Two: one after the other, then
+    // all three in a row by weight.
+    weigh: (step, says) => [{ set: { scale: 0, rank: false, pick: false }, ms: 150 }].concat(
       step.scales.map((_, i) => ({ set: { scale: i + 1 }, ms: 550 })),
-      { set: { scale: 0, rank: true }, ms: 450 },
-      step.second ? { set: { first: true }, ms: 500, say: says.answer.slice(0, 1) } : [],
-      { set: { pick: true, first: false }, ms: 200, say: says.answer.slice(-1) },
+      step.scales.length > 1 ? { set: { scale: 0, rank: true }, ms: 450 } : [],
+      { set: { scale: 0, pick: true }, ms: 200, say: says.answer },
     ),
     // Clue by clue, then the queue they make, counted up to the place that is asked.
     line: (step, says, slow) => [{ set: { clue: 0, order: false, count: 0 }, ms: 150 }].concat(

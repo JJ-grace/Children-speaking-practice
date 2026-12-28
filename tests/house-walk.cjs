@@ -90,6 +90,7 @@ function tone(p, row, wrong) {
   p.click(".hs-ok");
 }
 const next = (p) => p.click('[data-act="zy-next"]');
+const told = (p) => p.until(() => !p.q(".zy-skip.waits")); // after a second miss 下一題 waits for the spelling
 
 async function allRight() {
   const p = boot(start(1));
@@ -140,7 +141,8 @@ async function allRight() {
   const meta = p.meta();
   check(meta.zhuyinHouse.last === "house" && !meta.zhuyinHouse.round && meta.zhuyinHouse.seen.length === 10, "the house is put away; its rooms are remembered");
   const score = meta.zhuyinRounds[meta.zhuyinRounds.length - 1];
-  check(score.total === 12 && score.right === 10, `the round's score for 自動 counts the ten words (${JSON.stringify(score)})`);
+  // This phone cannot listen, so the two speaking questions passed over are not counted.
+  check(score.total === 10 && score.right === 10, `the round's score for 自動 counts the ten words (${JSON.stringify(score)})`);
   check(Object.keys(meta.played.house).length === 10, "the ten words are noted as just asked");
   const box = JSON.parse(p.w.localStorage.getItem("bobo.analytics.v1") || "{}");
   check(Object.values(box.days || {})[0].counts.zhuyin === 10, "the parents' numbers count them as 認識注音");
@@ -192,6 +194,7 @@ async function someRight() {
       }
     } else { spell(p, row); floors += 1; }
     await sleep(4);
+    await told(p);
     next(p);
     await sleep(6);
     if (p.floors() !== floors) check(false, `question ${i + 1}: ${p.floors()} floors, not ${floors}`);
@@ -206,7 +209,7 @@ async function noneRight() {
   await toHouse(p);
   for (let i = 0; i < 10; i += 1) {
     const row = p.row();
-    if (i < 8) { spell(p, row, true); await sleep(3); spell(p, row, true); await sleep(3); }
+    if (i < 8) { spell(p, row, true); await sleep(3); spell(p, row, true); await sleep(3); await told(p); }
     next(p); // the last two are passed without an answer
     await sleep(6);
   }
