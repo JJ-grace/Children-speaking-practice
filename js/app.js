@@ -92,6 +92,7 @@
 
   const petsApi = window.BOBO.pets;
   const wearApi = window.BOBO.wear;
+  const facesApi = window.BOBO.faces;
   const placesApi = window.BOBO.places;
   const wearArt = window.BOBO.wearArt;
   const historyApi = window.BOBO.history;
@@ -300,10 +301,10 @@
       return `
         <section class="card" style="padding:14px" data-sync="pick">
           <h2>加入家庭</h2>
-          <p>家庭裡有：${ui.kids.length ? ui.kids.map((kid) => `${esc(kid.avatar)} ${esc(kid.name)}`).join("、") : "還沒有小朋友"}。</p>
-          <p>這台的小朋友，是家庭裡的誰？選同一人：金幣、收藏、紀錄會合併，名字和設定用家庭的。</p>
+          <p>家庭裡有：${ui.kids.length ? ui.kids.map((kid) => esc(kid.name)).join("、") : "還沒有小朋友"}。</p>
+          <p>這台的小朋友，是家庭裡的誰？選同一人：金幣、收藏、紀錄會合併，綽號和設定用家庭的。</p>
           ${locals.map((kid) => `
-            <label class="name-field sync-pick">${esc(kid.avatar)} ${esc(kid.name)}
+            <label class="name-field sync-pick"><span>${kidFace(kid)} ${esc(kidLabel(kid))}</span>
               <select data-same-as="${esc(kid.id)}">
                 <option value="">另外加一個新的小朋友</option>
                 ${ui.kids.map((fam) => `<option value="${esc(fam.id)}">就是家庭裡的 ${esc(fam.name)}</option>`).join("")}
@@ -317,18 +318,27 @@
         </section>
       `;
     }
+    // From familyBtn (S.route "family") a parent comes to join the other phone, so the page says where its
+    // code is and makes no new one.
+    const joining = S.route === "family";
     return `
       <section class="card" style="padding:14px" data-sync="off">
+        ${joining ? `
+        <h2>輸入家庭碼</h2>
+        <p>${SYNC_SAY.all}，進度會自動同步。</p>
+        <p>家庭碼在別支手機裡：<br><strong>首頁右上的齒輪 → 設定 → 最上面</strong></p>
+        ` : `
         <h2>家庭碼</h2>
         <p>多台手機、平板用同一組碼，資料就會共用。</p>
         <button type="button" class="btn btn-primary" data-act="sync-create">產生家庭碼</button>
         <p><strong>已經有碼</strong></p>
+        `}
         <div class="fam-row fam-join">
           <input data-family-input maxlength="20" value="${esc(ui.code || "")}" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="輸入 12 個字" aria-label="家庭碼">
           <button type="button" class="btn btn-ghost" data-act="sync-check">加入</button>
         </div>
         ${error}
-        <p class="whisper">資料先加密才送出。名字建議用小名。</p>
+        <p class="whisper">${joining ? "那裡還沒有碼，就先按那裡的「產生家庭碼」。" : "資料先加密才送出。綽號不要用本名。"}</p>
       </section>
     `;
   }
@@ -336,7 +346,7 @@
   function renderFamily() {
     return `
       <div data-screen="family" class="view">
-        <h1>用家庭碼</h1>
+        <h1 class="fam-title">${SYNC_SAY.do}</h1>
         ${renderFamilySync()}
         <button type="button" class="btn btn-ghost" data-act="who">回去</button>
       </div>
@@ -429,6 +439,23 @@
     const list = petsApi.pets;
     const spec = list.find((item) => item.id === (S.meta.petId || "bobo")) || list[0];
     return { id: spec.id, emoji: spec.emoji, blurb: spec.blurb };
+  }
+
+  // The face of a child, which is the friend this child has, and what the child is called (js/faces.js).
+  function kidRows() {
+    return store.listProfiles().map((kid) => ({ id: kid.id, name: kid.name, pet: store.petOf(kid.id) }));
+  }
+
+  function kidFace(kid) {
+    return facesApi.html(store.petOf(kid.id), facesApi.backs(kidRows())[kid.id]);
+  }
+
+  function kidLabel(kid) {
+    return kid ? facesApi.labels(kidRows())[kid.id] || kid.name : facesApi.NO_NAME;
+  }
+
+  function hasName(kid) {
+    return Boolean(kid.name) && kid.name !== facesApi.NO_NAME;
   }
 
   function petArt(mood) {
@@ -819,7 +846,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const views = {
       who: renderWho,
       welcome: renderWelcome,
-      "add-profile": renderAddProfile,
+      "add-profile": renderPickPet,
       "confirm-delete": renderConfirmDelete,
       "pick-pet": renderPickPet,
       hello: renderHello,
@@ -859,13 +886,14 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (S.route !== "collection") S.guideWho = "";
     try {
       app.dataset.voice = S.voiceStatus || "pending";
-      const bare = S.route === "who" || S.route === "welcome" || S.route === "add-profile" || S.route === "family" || S.route === "break" || S.route === "place";
+      const bare = S.route === "who" || S.route === "welcome" || S.route === "add-profile" || S.route === "pick-pet" || S.route === "family" || S.route === "break" || S.route === "place";
       const slid = slidRows(app);
       app.innerHTML = `${bare ? "" : topbar()}${banner()}${view()}${S.gate ? renderGate() : ""}`;
       slideBack(app, slid);
       hsMount();
       capMount();
       toyMount();
+      unnamed();
     } catch (err) {
       app.textContent = "畫面沒有順利打開。請重新整理一次。";
       console.error(err);
@@ -923,7 +951,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
 
   function topbar() {
     if (S.route === "home") return homeBar();
-    const bar = S.route === "pick-pet" && !S.meta.petChosen ? { left: "" } : flowApi.barFor(S.route);
+    const bar = flowApi.barFor(S.route);
     const left = bar.left === "who"
       ? `<button type="button" class="icon-btn" data-act="who" aria-label="換人"><span class="btn-ico">${icons.svg("replay")}</span><span>換人</span></button>`
       : !bar.left
@@ -941,7 +969,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
 
   function homeBar() {
     const profile = store.activeProfile();
-    const name = profile ? profile.name : "小朋友";
+    const name = kidLabel(profile);
     const avatar = profile ? profile.avatar : "🙂";
     const color = profile ? profile.color : "#F4A261";
     return `
@@ -999,7 +1027,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       <div data-screen="hello" class="view hello">
         <div class="bobo-wrap float">${petArt("cheer", 1)}</div>
         <h1>嗨，我是你的好朋友</h1>
-        <p class="lead">我們一起玩說話。</p>
+        <p class="lead">一起來玩吧！</p>
         <button type="button" class="btn btn-primary" data-act="hello">${ico("👋", "一起玩")}</button>
         <p class="disclaimer">${esc(data.disclaimer)}</p>
       </div>
@@ -5592,7 +5620,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const played = last.days > 0;
     return `
       <section class="card score-top">
-        <h2>${esc(me ? me.name : "小朋友")}這週</h2>
+        <h2>${esc(kidLabel(me))}這週</h2>
         <div>
           <p><b>${now.spoke}</b> 次開口<small>累積 ${all.spoke} 次</small></p>
           <p><b>${now.days}</b> 天，${now.minutes} 分鐘${played ? `<small>上週 ${last.days} 天，${last.minutes} 分鐘</small>` : ""}</p>
@@ -5636,8 +5664,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         ${kids.map((kid) => S.naming === kid.id ? `
           <div class="kid-edit" data-kid="${esc(kid.id)}">
             <div class="profile-row">
-              <span class="avatar" style="background:${esc(kid.color)}">${esc(kid.avatar)}</span>
-              <input data-rename="${esc(kid.id)}" maxlength="6" value="${esc(kid.name)}" aria-label="小朋友的名字">
+              ${kidFace(kid)}
+              <input data-rename="${esc(kid.id)}" maxlength="6" value="${hasName(kid) ? esc(kid.name) : ""}" placeholder="綽號" aria-label="小朋友的綽號">
               <button type="button" class="btn btn-tiny kid-save" data-act="rename-profile" data-id="${esc(kid.id)}">存好</button>
             </div>
             <div class="fam-links">
@@ -5646,10 +5674,10 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
             </div>
           </div>` : `
           <div class="kid-row" data-kid="${esc(kid.id)}">
-            <span class="avatar" style="background:${esc(kid.color)}">${esc(kid.avatar)}</span>
-            <b>${esc(kid.name)}</b>
+            ${kidFace(kid)}
+            <b>${esc(kidLabel(kid))}</b>
             ${kids.length > 1 && now && now.id === kid.id ? "<small>正在玩</small>" : ""}
-            <button type="button" class="btn btn-tiny" data-act="name-kid" data-id="${esc(kid.id)}">${PENCIL}改名字</button>
+            <button type="button" class="btn btn-tiny" data-act="name-kid" data-id="${esc(kid.id)}">${PENCIL}改綽號</button>
           </div>`).join("")}
         ${kids.length < store.MAX_PROFILES ? `<button type="button" class="btn btn-tiny kid-add" data-act="add-profile" data-back="parent">＋ 加一個小朋友</button>` : `<p class="whisper">最多四個小朋友。</p>`}
       </section>
@@ -5664,7 +5692,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       ${S.memory ? `<p class="banner">這個瀏覽器存不了資料，關掉頁面紀錄會不見。</p>` : ""}
       ${renderFamilySync()}
       ${renderKids(kids)}
-      <h2 class="fold-group">${esc(me ? me.name : "小朋友")}的設定${kids.length > 1 ? "<small>其他小朋友：先回首頁換人</small>" : ""}</h2>
+      <h2 class="fold-group">${esc(kidLabel(me))}的設定${kids.length > 1 ? "<small>其他小朋友：先回首頁換人</small>" : ""}</h2>
       ${renderTimeSettings()}
       <div class="folds">
         ${fold("levels", "題目難度", picked ? `${picked} 個自己選` : "自動", renderLevelSettings)}
@@ -5695,8 +5723,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         <p>每天 6 個小任務（含 1 個小遊戲），約 10 分鐘。做完可以再練，再練的食物少一點。扭蛋每次 ${capsuleApi.SPIN_COST} 枚金幣，一天幾次都可以。</p>
         `)}
         ${fold("clear", "清除資料", "", () => `
-        <p>清掉${esc(me ? me.name : "這個小朋友")}的紀錄、金幣和好朋友，從頭開始。</p>
-        <button type="button" class="btn btn-ghost" data-act="confirm-clear">清除${esc(me ? me.name : "這個小朋友")}的資料</button>
+        <p>清掉${me ? esc(kidLabel(me)) : "這個小朋友"}的紀錄、金幣和好朋友，從頭開始。</p>
+        <button type="button" class="btn btn-ghost" data-act="confirm-clear">清除${me ? esc(kidLabel(me)) : "這個小朋友"}的資料</button>
         `)}
       </div>
     `;
@@ -6402,44 +6430,15 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       render();
       return;
     }
-    if (act === "add-profile") {
-      S.profileReturn = el.dataset.back || "who";
-      S.draftAvatar = store.AVATARS[store.listProfiles().length % store.AVATARS.length];
+    if (act === "add-profile" || act === "guest-start") {
+      S.profileReturn = act === "add-profile" ? el.dataset.back || "who" : "";
+      // A friend no other child here has, to start with.
+      const met = store.listProfiles().map((kid) => store.petOf(kid.id) || "bobo");
+      S.draftPet = (petsApi.pets.find((pet) => !met.includes(pet.id)) || petsApi.pets[0]).id;
+      S.draftNames = {};
       S.route = "add-profile";
       render();
-      return;
-    }
-    if (act === "pick-avatar") {
-      const input = document.querySelector("[data-child-name]");
-      if (input) S.draftName = input.value;
-      S.draftAvatar = el.dataset.avatar;
-      render();
-      return;
-    }
-    if (act === "guest-start") {
-      const profile = store.listProfiles()[0] || store.addProfile("", store.AVATARS[0]);
-      if (!profile) return;
-      store.setActive(profile.id);
-      loadActiveChild();
-      render();
-      if (S.route === "pick-pet") speech.speak(petsApi.lines.pickPet);
-      return;
-    }
-    if (act === "save-profile") {
-      const input = document.querySelector("[data-child-name]");
-      // No name is fine: the child is called 小朋友 until a parent changes it in 家長 → 設定.
-      const name = input ? input.value.trim() : "";
-      const profile = store.addProfile(name, S.draftAvatar);
-      if (!profile) return;
-      if (S.profileReturn === "parent") {
-        S.route = "parent";
-        render();
-        return;
-      }
-      store.setActive(profile.id);
-      loadActiveChild();
-      render();
-      if (S.route === "pick-pet") speech.speak(petsApi.lines.pickPet);
+      if (S.profileReturn !== "parent") speech.speak(petsApi.lines.pickPet);
       return;
     }
     if (act === "name-kid" || act === "name-cancel") {
@@ -6479,22 +6478,31 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       return;
     }
     if (act === "choose-pet") {
-      S.meta.petId = el.dataset.id;
+      S.draftPet = el.dataset.id;
       render();
       return;
     }
     if (act === "save-pet") {
-      const spec = petsApi.pets.find((item) => item.id === (S.meta.petId || "bobo")) || petsApi.pets[0];
-      S.meta.petId = spec.id;
-      S.meta.petChosen = true;
-      // First time: go straight home and let the friend say hello there (the 嗨，我是… page
-      // was one more tap before playing).
-      const firstTime = !S.meta.helloSeen;
-      S.meta.helloSeen = true;
-      store.saveMeta(S.meta);
-      S.route = "home";
+      const empty = unnamed()[0];
+      if (empty) { empty.focus(); return; }
+      const names = S.draftNames || {};
+      const pet = petsApi.pets.find((item) => item.id === S.draftPet) || petsApi.pets[0];
+      const there = S.route === "pick-pet";
+      const profile = there ? store.activeProfile() : store.addProfile(names[""]);
+      if (!profile) return;
+      if (there) store.renameProfile(profile.id, names[""]);
+      Object.keys(names).forEach((id) => { if (id) store.renameProfile(id, names[id]); });
+      store.givePet(profile.id, pet.id, pet.emoji);
+      if (!there && S.profileReturn === "parent") {
+        S.route = "parent";
+        render();
+        return;
+      }
+      // Straight home, where the friend says hello.
+      store.setActive(profile.id);
+      loadActiveChild();
       render();
-      if (firstTime) speech.speak("我是波波。我們來玩！");
+      speech.speak("我是波波。我們來玩！");
       return;
     }
     if (act === "nest") { openNest(el.dataset.id); return; }
@@ -7211,6 +7219,11 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       analyticsApi.met(bankApi.metBefore(S.meta, store.loadHistory()));
     }
     S.route = !S.meta.petChosen ? "pick-pet" : (S.meta.helloSeen ? "home" : "hello");
+    if (S.route === "pick-pet") {
+      const now = store.activeProfile();
+      S.draftPet = S.meta.petId || "bobo";
+      S.draftNames = now && hasName(now) ? { "": now.name } : {};
+    }
   }
 
   // Which screen opens the app (TY, 2026-12-23, 做法 2): no child yet → the welcome page with
@@ -7225,69 +7238,64 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     return "who";
   }
 
-  const KEY_ICON = `<svg class="ico ico-key" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="20" cy="32" r="11" fill="#f6c453" stroke="#7b5a45" stroke-width="2.6"/><circle cx="20" cy="32" r="4" fill="#fffaf2" stroke="#7b5a45" stroke-width="2"/><path d="M31 32 H56 M48 32 V41 M40 32 V39" fill="none" stroke="#7b5a45" stroke-width="5" stroke-linecap="round"/><path d="M31 32 H56 M48 32 V41 M40 32 V39" fill="none" stroke="#f6c453" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+  // Two phones with an arrow each way: they stay the same as each other.
+  const PHONES_ICON = `<svg class="ico ico-phones" viewBox="0 0 108 56" aria-hidden="true" focusable="false"><g stroke="#7b5a45" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="3" width="28" height="50" rx="6" fill="#bfe0f5"/><rect x="77" y="3" width="28" height="50" rx="6" fill="#ffd8c2"/><path d="M13 46 H21 M87 46 H95" fill="none"/></g><path d="M41 19 H67 M59 11 L67 19 L59 27 M67 37 H41 M49 29 L41 37 L49 45" fill="none" stroke="#ec7650" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const PLAY_ICON = `<svg class="ico ico-start" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="26" fill="#fff"/><path d="M26 19 L46 32 L26 45 Z" fill="#ec7650" stroke="#ec7650" stroke-width="3" stroke-linejoin="round"/></svg>`;
-  const PLUS_ICON = `<svg class="ico ico-plus" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="26" fill="#fff"/><path d="M32 18 V46 M18 32 H46" stroke="#ec7650" stroke-width="7" stroke-linecap="round"/></svg>`;
+  const PLUS_ICON = `<svg class="ico ico-plus" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="26" fill="#fff3e6" stroke="#7b5a45" stroke-width="3"/><path d="M32 18 V46 M18 32 H46" stroke="#ec7650" stroke-width="7" stroke-linecap="round"/></svg>`;
   const CHECK_ICON = `<svg class="ico ico-check" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="26" fill="#fff"/><path d="M19 33 L28 42 L46 22" fill="none" stroke="#3fa66b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+  const CHECK_BADGE = `<svg class="pick-ok" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="28" fill="#3fa66b" stroke="#fff" stroke-width="7"/><path d="M20 33 L29 42 L45 23" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
   // A button with one of the drawings above in front of its words.
   function icoBtn(svg, label) {
     return `<span class="btn-ico" aria-hidden="true">${svg}</span><span class="btn-label">${esc(label)}</span>`;
   }
 
-  // First open on a new phone: the friend, one big ▶ 開始玩 a child can press alone, and a white
-  // key button for a parent whose family already uses the app on another phone (家庭碼).
-  // 開始玩 makes a child named 小朋友; a parent changes the name later in 家長 → 設定.
+  // For a parent whose family already plays on another phone. It says what it does, not 家庭碼, which is
+  // first seen on the page behind it (TY, 2026-12-28: 「單純寫家庭碼 看不懂做什麼吧」), and that no phone has to
+  // stop (「感覺好像不是sync 是只能有一台玩」). The page behind it (renderFamily) has the same words.
+  const SYNC_SAY = { do: "和別支手機同步進度", all: "每支手機都能繼續玩" };
+  function familyBtn() {
+    if (!syncEngine || syncEngine.status().on) return "";
+    return `<button type="button" class="btn btn-ghost btn-family" data-act="family" aria-label="${SYNC_SAY.do}，${SYNC_SAY.all}"><span class="btn-ico" aria-hidden="true">${PHONES_ICON}</span><span class="btn-label">${SYNC_SAY.do}<small>${SYNC_SAY.all}</small></span></button>`;
+  }
+
+  // First open on a new phone (TY, 2026-12-28: 「第一次打開可以改」): the 院子 with three friends on the grass,
+  // one big ▶ 開始玩 a child can press alone, and familyBtn. The painting hangs on the friends
+  // (.wel-yard in css/app.css), so their feet are on the grass on every phone.
+  // 開始玩 goes to renderPickPet; a name can wait, and a parent changes it later in 家長 → 設定.
   function renderWelcome() {
+    const friend = (id) => `<span class="wel-friend wel-${id}"><i></i>${mascot.petHtml(id, "happy")}</span>`;
     return `
       <div data-screen="welcome" class="view welcome">
-        <div class="bobo-wrap float">${petArt("cheer", 1)}</div>
-        <h1>嗨！我們一起玩說話</h1>
+        <h1 class="wel-say">嗨！一起來玩吧！</h1>
+        <div class="wel-friends" aria-hidden="true"><span class="wel-yard"></span>${friend("rabbit")}${friend("dino")}${friend("bobo")}</div>
         <button type="button" class="btn btn-primary btn-start" data-act="guest-start" aria-label="開始玩">${icoBtn(PLAY_ICON, "開始玩")}</button>
-        ${syncEngine && !syncEngine.status().on ? `<button type="button" class="btn btn-ghost btn-family" data-act="family" aria-label="家裡別台已經在用，輸入家庭碼">${icoBtn(KEY_ICON, "家裡別台已經在用")}</button>` : ""}
-        <p class="whisper">名字和頭像之後可以在「家長」裡改。</p>
+        ${familyBtn()}
         <p class="disclaimer">${esc(data.disclaimer)}</p>
       </div>
     `;
   }
 
+  // 是誰要玩呢: the children first, each with the face of the own friend; what a parent needs is small, at the bottom.
   function renderWho() {
     const profiles = store.listProfiles();
     if (!profiles.length) return renderWelcome();
     return `
-      <div data-screen="who" class="view">
+      <div data-screen="who" class="view who">
         <h1>是誰要玩呢？</h1>
-        <p class="lead">每個人有自己的練習、金幣和好朋友。</p>
-        <div class="who-list">
+        <div class="who-list${profiles.length > 2 ? " more" : ""}">
           ${profiles.map((profile) => `
             <button type="button" class="who-card" data-act="use-profile" data-id="${esc(profile.id)}">
-              <span class="avatar big" style="background:${esc(profile.color)}">${esc(profile.avatar)}</span>
-              <strong>${esc(profile.name)}</strong>
+              ${kidFace(profile)}
+              <strong style="--letters:${Math.max(2, Array.from(kidLabel(profile)).length)}">${esc(kidLabel(profile))}</strong>
             </button>
           `).join("")}
         </div>
-        ${profiles.length < store.MAX_PROFILES ? `<button type="button" class="btn btn-primary" data-act="add-profile" data-back="who">${icoBtn(PLUS_ICON, "加一個小朋友")}</button>` : `<p class="whisper">最多四個小朋友。想換人，請爸爸媽媽在家長角落刪掉一個。</p>`}
-        ${syncEngine && !syncEngine.status().on ? `<button type="button" class="btn btn-ghost btn-family" data-act="family" aria-label="家裡別台已經在用，輸入家庭碼">${icoBtn(KEY_ICON, "家裡別台已經在用？輸入家庭碼")}</button>` : ""}
-      </div>
-    `;
-  }
-
-  function renderAddProfile() {
-    const avatars = store.AVATARS;
-    const picked = S.draftAvatar || avatars[store.listProfiles().length % avatars.length];
-    return `
-      <div data-screen="add-profile" class="view">
-        <h1>新的小朋友</h1>
-        <label class="name-field">名字（可以不填）
-          <input data-child-name maxlength="6" value="${esc(S.draftName || "")}" placeholder="小朋友">
-        </label>
-        <div class="avatar-row">
-          ${avatars.map((avatar) => `
-            <button type="button" class="avatar pick ${picked === avatar ? "on" : ""}" data-act="pick-avatar" data-avatar="${avatar}">${avatar}</button>
-          `).join("")}
+        <div class="who-more">
+          ${profiles.length < store.MAX_PROFILES ? `<button type="button" class="btn btn-ghost btn-add-kid" data-act="add-profile" data-back="who">${icoBtn(PLUS_ICON, "加小朋友")}</button>` : `<p class="whisper">最多四個小朋友。</p>`}
+          ${familyBtn()}
         </div>
-        <button type="button" class="btn btn-ok" data-act="save-profile">${icoBtn(CHECK_ICON, "好了")}</button>
-        <button type="button" class="btn btn-ghost" data-act="${S.profileReturn === "parent" ? "parent" : "who"}">先不要</button>
       </div>
     `;
   }
@@ -7297,31 +7305,63 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     return `
       <div data-screen="confirm-delete" class="view">
         <h1>清掉這個小朋友？</h1>
-        <p class="lead">${profile ? `${esc(profile.avatar)} ${esc(profile.name)}` : ""}的練習、金幣和好朋友會不見。其他小朋友還在。</p>
+        <p class="lead">${profile ? `${kidFace(profile)} ${esc(kidLabel(profile))}` : ""}的練習、金幣和好朋友會不見。其他小朋友還在。</p>
         <button type="button" class="btn btn-ghost" data-act="parent">先保留</button>
         <button type="button" class="btn btn-primary" data-act="delete-yes">清掉</button>
       </div>
     `;
   }
 
+  // The friend and the nickname of a child, on one page (TY, 2026-12-28: 「選圖像又要選寵物嗎」): after 開始玩,
+  // for 加小朋友 (route "add-profile", the child is made with 好了), and for a child here who has no friend yet
+  // (route "pick-pet"). The friend's face is the child's picture everywhere (js/faces.js).
+  // One child can do without a nickname. With more of them each needs one to be chosen by (「可以不填嗎
+  // 這樣怎麼選」), so those who have none yet are asked for here too, and 好了 stays pale until all are there.
+  // S.draftNames: what is typed, by child; "" is the child of this page.
   function renderPickPet() {
-    const chosen = S.meta.petId || "bobo";
+    const pet = petsApi.pets.find((item) => item.id === S.draftPet) || petsApi.pets[0];
+    const self = S.route === "pick-pet" ? store.activeProfile() : null;
+    const others = store.listProfiles().filter((kid) => !self || kid.id !== self.id);
+    const typed = S.draftNames || {};
+    const asked = others.filter((kid) => !hasName(kid));
+    const field = (id, face, say) => `
+      <label class="pick-name">${asked.length ? face : ""}<span>${say}</span><input data-nick="${esc(id)}" class="${others.length ? "need" : ""}" maxlength="6" value="${esc(typed[id] || "")}" placeholder="綽號" autocomplete="off"></label>`;
     return `
-      <div data-screen="pick-pet" class="view">
-        <h1>選一隻好朋友</h1>
-        <p class="lead">牠會陪你說話、吃水果。沒有來的日子，牠只是睡一睡，不會生氣。</p>
-        <div class="pet-grid">
+      <div data-screen="pick-pet" class="view pick${others.length ? " has-no" : ""}${asked.length ? " two-names" : ""}">
+        <h1>${others.length && !self ? "再加一個小朋友" : "選一隻好朋友"}</h1>
+        <div class="pick-big">${mascot.petHtml(pet.id, "happy")}</div>
+        <div class="pick-names">
+          ${field("", facesApi.html(pet.id), `小朋友的綽號${others.length ? "" : "，可以不填"}`)}
+          ${asked.map((kid) => field(kid.id, kidFace(kid), "這個小朋友也要有綽號")).join("")}
+        </div>
+        <div class="pick-pets">
           ${petsApi.pets.map((item) => `
-            <button type="button" class="pet-card ${chosen === item.id ? "on" : ""}" data-act="choose-pet" data-id="${esc(item.id)}">
-              <img class="pet-pick" src="${esc(mascot.petSrc(item.id, "happy"))}" alt="" width="256" height="256">
-              <strong>${esc(item.blurb)}</strong>
-            </button>
+            <button type="button" class="pick-pet${item.id === pet.id ? " on" : ""}" data-act="choose-pet" data-id="${item.id}" aria-label="${item.blurb}" aria-pressed="${item.id === pet.id}">${facesApi.html(item.id)}${item.id === pet.id ? CHECK_BADGE : ""}</button>
           `).join("")}
         </div>
-        <div class="sticky-cta"><button type="button" class="btn btn-ok" data-act="save-pet">${icoBtn(CHECK_ICON, "就選牠")}</button></div>
+        <div class="pick-go">
+          <button type="button" class="btn btn-ok" data-act="save-pet">${icoBtn(CHECK_ICON, "好了")}</button>
+          ${others.length ? `<button type="button" class="btn btn-ghost" data-act="${S.route === "add-profile" && S.profileReturn === "parent" ? "parent" : "who"}">先不要</button>` : ""}
+        </div>
       </div>
     `;
   }
+
+  // The nicknames still missing on renderPickPet; the page shows them by its looks alone.
+  function unnamed() {
+    const list = [...document.querySelectorAll("[data-nick].need")].filter((el) => !hasName({ name: el.value.trim() }));
+    document.querySelectorAll("[data-nick]").forEach((el) => el.classList.toggle("empty", list.includes(el)));
+    const ok = document.querySelector('[data-act="save-pet"]');
+    if (ok) ok.classList.toggle("wait", list.length > 0);
+    return list;
+  }
+
+  document.addEventListener("input", (event) => {
+    const el = event.target;
+    if (!el || !el.dataset || el.dataset.nick === undefined) return;
+    S.draftNames = Object.assign({}, S.draftNames, { [el.dataset.nick]: el.value });
+    unnamed();
+  });
 
   // 商店 has two levels a child can tell apart without reading:
   //   1. 布置家 / 孵蛋 are folder tabs; the open tab joins the panel under it. The shop always
