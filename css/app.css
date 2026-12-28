@@ -1861,6 +1861,7 @@ body {
 @keyframes guide-sway { 0%, 100% { transform: translateY(2px) rotate(-3deg); } 50% { transform: translateY(-3px) rotate(3deg); } }
 .guide-places { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
 .guide-places.two { grid-auto-flow: row; grid-template-columns: repeat(5, 1fr); }
+.guide-places.two.six { grid-template-columns: repeat(6, 1fr); }
 .guide-places button {
   position: relative; height: 54px; min-width: 0; padding: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
@@ -1928,6 +1929,9 @@ body {
   .guide { gap: 6px; }
   .guide-top { height: 32px; }
   .guide-places button { height: 45px; }
+  .guide-page { min-height: 196px; }
+  .guide-places.two { gap: 5px; }
+  .guide-places.two button { height: 42px; }
   .guide-places .place-ico, .guide-places .place-ico svg { height: 24px; }
   .guide-cards { inset: 6px; gap: 6px; }
   .guide .guide-card b { font-size: 1rem; }

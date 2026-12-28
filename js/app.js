@@ -8030,7 +8030,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
           ${placesApi.painting(at.id, "tall")}
           <div class="guide-cards n${list.length}">${list.map(card).join("")}</div>
         </div>
-        <div class="guide-places${places.length > 7 ? " two" : ""}" role="group" aria-label="換地方">
+        <div class="guide-places${places.length > 7 ? " two" : ""}${places.length > 10 ? " six" : ""}" role="group" aria-label="換地方">
           ${places.map((place) => {
             const open = placeOpen(place.id);
             return `
@@ -8346,7 +8346,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // are then eaten one after another.
   const feeding = { queue: [], flying: 0, eating: false, run: 0, shown: 0, tapAt: 0, timers: [], place: "home", who: null, gifts: 0, opening: false };
   // Where each friend's mouth is in its picture, in % of the picture's width and height.
-  const MOUTHS = { bobo: [45.5, 47.5], dog: [43.5, 50], cat: [39.5, 49.5], rabbit: [41.5, 58.5], panda: [45, 49.5], dino: [36.5, 50], leopard: [39.5, 49], penguin: [50, 41], owl: [50, 47], seal: [50, 48.5], crab: [50, 76], turtle: [28.5, 64.5], duck: [50, 47.5], monkey: [50, 50.5], star: [49, 63] };
+  const MOUTHS = { bobo: [45.5, 47.5], dog: [43.5, 50], cat: [39.5, 49.5], rabbit: [41.5, 58.5], panda: [45, 49.5], dino: [36.5, 50], leopard: [39.5, 49], penguin: [50, 41], owl: [50, 47], seal: [50, 48.5], crab: [50, 76], turtle: [28.5, 64.5], duck: [50, 47.5], monkey: [50, 50.5], star: [49, 63],
+    frog: [50, 43], cow: [50, 55], worm: [36, 62], alien: [50, 48], whale: [35, 69], hog: [50, 67], hippo: [50, 69], croc: [49, 57], bee: [50, 48.5], lion: [50, 54.5], horse: [33.5, 55], roo: [50, 47], peacock: [50, 53], koala: [50, 50.5], shark: [43, 71],
+    raccoon: [50, 53], rhino: [50, 58.5], bat: [50, 50.5], pigeon: [51, 47.5], swan: [50, 50.5] };
   const HEART = `<svg viewBox="0 0 32 30" aria-hidden="true" focusable="false"><path d="M16 27 C4 18 2 12 3.5 8 C5.5 2.5 13 2 16 8 C19 2 26.5 2.5 28.5 8 C30 12 28 18 16 27Z"/></svg>`;
 
   function nestEl(sel) {

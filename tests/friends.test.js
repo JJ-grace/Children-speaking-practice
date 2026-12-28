@@ -90,7 +90,7 @@ test("an egg is for sale while there is somebody left in the open places; no emp
   const has = (ids) => Object.assign(child([]), { eggs: ids.map((_, i) => `egg-${i + 1}`), friends: ids.map((id, i) => `egg-${i + 1}:${id}`) });
   assert.equal(eggs.buyEgg(has(["crab", "cat"]), ["beach"], "dog").did, "bought", "four more on the beach");
   assert.equal(eggs.buyEgg(has([...beach, "cat"]), ["beach"], "dog").did, "no-room", "a new place first");
-  assert.deepEqual(eggs.placesLeft(has([...beach, "cat"]), "dog"), ["yard", "forest", "snow", "sea", "valley"], "places with somebody new; none in 太空, 糖果屋, 遊樂園 or 城堡 yet");
+  assert.deepEqual(eggs.placesLeft(has([...beach, "cat"]), "dog"), ["yard", "forest", "snow", "sea", "space", "candy", "fair", "castle", "valley"], "places with somebody new");
   assert.equal(eggs.buyEgg(has([...beach, "cat"]), ["beach", "yard"], "dog").did, "bought");
   assert.equal(eggs.buyEgg(has(friends.FRIENDS.map((f) => f.id)), ALL).did, "full");
   assert.equal(eggs.buyEgg(has(friends.FRIENDS.map((f) => f.id).filter((id) => id !== "dog")), ["beach"], "dog").did, "full", "nobody is left, open or not");
@@ -127,6 +127,8 @@ test("everybody lives in its own place; one from before the guide stays in its o
   const five = ["yard", "space", "candy", "fair", "castle"];
   const stand = (rewards, places) => Object.fromEntries(eggs.babies(rewards, places).map((b) => [b.id, b.where]));
   assert.deepEqual(stand(theirs, five), { dino: "yard", dog: "candy", panda: "fair", cat: "castle" }, "nobody moves because of the update");
+  const hog = Object.assign({}, theirs, { eggs: [...theirs.eggs, "egg-5"], friends: ["egg-5:hog"] });
+  assert.deepEqual(stand(hog, five), { dino: "yard", dog: "yard", panda: "fair", cat: "castle", hog: "candy" }, "草莓刺蝟 comes to 糖果屋: 小狗 goes home to 院子");
   const bird = Object.assign({}, theirs, { eggs: [...theirs.eggs, "egg-5"], hatched: [...theirs.hatched, "egg-5:bobo"] });
   assert.deepEqual(stand(bird, five), { dino: "yard", dog: "candy", panda: "fair", cat: "castle", bobo: "yard" }, "小鳥 comes to 院子, and 小恐龍 shares it while 恐龍谷 is shut");
   const valley = [...five, "valley"];

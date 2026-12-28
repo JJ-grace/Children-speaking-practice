@@ -11,7 +11,8 @@
   // FIT says, for the happy picture, where things sit:
   // head [x, y, width, tilt] rim of a hat; eyes [x1, y1, x2, y2]; neck [x, y, half width, sag];
   // back [half width at the bottom, y of the bottom]. A friend with no shoulders also has [… x, y, half width] of
-  // the thing on its back, which is then only behind it, with no straps in front.
+  // the thing on its back, which is then only behind it, with no straps in front. nose [x, y]: for one whose eyes
+  // sit on top of its head, so that a red nose or a moustache is not on its forehead.
   const FIT = {
     bobo:    { head: [128, 40, 108, -3], eyes: [85, 108, 151, 110], neck: [127, 141, 100, 20], back: [124, 226] },
     rabbit:  { head: [115, 86, 84, -3],  eyes: [84, 136, 133, 139], neck: [119, 170, 60, 12],  back: [98, 232] },
@@ -28,6 +29,26 @@
     duck:    { head: [128, 50, 108, 0],  eyes: [98, 94, 158, 94],   neck: [128, 136, 60, 14],  back: [96, 220] },
     monkey:  { head: [128, 64, 110, 0],  eyes: [104, 108, 152, 108], neck: [128, 156, 62, 10], back: [90, 228] },
     star:    { head: [118, 36, 46, -5],  eyes: [102, 138, 150, 138], neck: [126, 186, 62, 8],  back: [84, 244, 124, 140, 66] },
+    frog:    { head: [128, 62, 60, 0],   eyes: [91, 62, 165, 62],   neck: [128, 156, 62, 10],  back: [100, 230], nose: [128, 93] },
+    cow:     { head: [128, 48, 92, 0],   eyes: [99, 101, 157, 101], neck: [128, 158, 60, 10],  back: [90, 228] },
+    worm:    { head: [94, 78, 80, -2],   eyes: [67, 136, 117, 136], neck: [100, 204, 50, 8],   back: [70, 236, 170, 150, 60] },
+    alien:   { head: [128, 48, 80, 0],   eyes: [90, 102, 166, 102], neck: [128, 152, 46, 8],   back: [70, 204] },
+    whale:   { head: [100, 104, 80, 0],  eyes: [61, 163, 119, 163], neck: [92, 194, 52, 8],    back: [70, 232, 130, 150, 70] },
+    hog:     { head: [128, 66, 88, 0],   eyes: [104, 146, 152, 146], neck: [128, 203, 50, 8],  back: [84, 232, 128, 140, 84] },
+    hippo:   { head: [128, 66, 100, 0],  eyes: [93, 116, 163, 116], neck: [128, 198, 64, 8],   back: [96, 224, 128, 150, 90], nose: [128, 146] },
+    croc:    { head: [126, 58, 60, 0],   eyes: [89, 62, 163, 62],   neck: [126, 162, 60, 10],  back: [96, 230], nose: [126, 112] },
+    bee:     { head: [128, 50, 94, 0],   eyes: [102, 103, 154, 103], neck: [128, 152, 58, 10], back: [72, 226] },
+    lion:    { head: [128, 68, 84, 0],   eyes: [103, 112, 153, 112], neck: [128, 160, 56, 10], back: [82, 230] },
+    horse:   { head: [82, 44, 84, -4],   eyes: [61, 95, 111, 95],   neck: [86, 156, 50, 8],    back: [70, 214, 150, 150, 60] },
+    roo:     { head: [128, 50, 86, 0],   eyes: [100, 90, 156, 90],  neck: [128, 140, 56, 10],  back: [78, 204] },
+    peacock: { head: [128, 88, 72, 0],   eyes: [105, 121, 151, 121], neck: [128, 152, 50, 9],  back: [74, 222] },
+    koala:   { head: [128, 42, 104, 0],  eyes: [92, 92, 164, 92],   neck: [128, 150, 66, 10],  back: [84, 236, 128, 130, 80] },
+    shark:   { head: [88, 96, 76, -10],  eyes: [80, 143, 139, 143], neck: [108, 196, 58, 8],   back: [74, 232, 130, 150, 76] },
+    raccoon: { head: [128, 60, 96, 0],   eyes: [97, 107, 159, 107], neck: [128, 162, 62, 10],  back: [96, 230] },
+    rhino:   { head: [128, 68, 100, 0],  eyes: [92, 104, 164, 104], neck: [128, 166, 62, 10],  back: [98, 232], nose: [128, 134] },
+    bat:     { head: [128, 62, 90, 0],   eyes: [101, 106, 155, 106], neck: [128, 156, 58, 10], back: [84, 226] },
+    pigeon:  { head: [130, 68, 94, 0],   eyes: [105, 104, 155, 104], neck: [130, 148, 56, 10], back: [88, 222] },
+    swan:    { head: [129, 76, 80, 0],   eyes: [105, 112, 153, 112], neck: [129, 160, 46, 8],  back: [90, 228, 129, 170, 80] },
   };
   // How each other picture differs from the happy one: [scale, turn, dx, dy].
   const MOOD = {
@@ -46,6 +67,26 @@
     duck: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
     monkey: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
     star: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    frog: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    cow: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    worm: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    alien: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    whale: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    hog: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    hippo: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    croc: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    bee: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    lion: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    horse: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    roo: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    peacock: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    koala: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    shark: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    raccoon: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    rhino: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    bat: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    pigeon: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    swan: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
   };
   // The strawberry and paw of the eating picture stay in front: [x, y, rx, ry]. The friends of the guide open
   // their mouth without one.
@@ -55,6 +96,9 @@
     dino: [[85, 154, 21, 25], [58, 166, 17, 18]], panda: [[93, 146, 21, 25], [70, 163, 21, 21]],
     leopard: [[88, 152, 21, 26], [64, 168, 18, 21], [112, 166, 19, 17]], owl: [[128, 146, 16, 21]], penguin: [[128, 126, 16, 22]], seal: [[128, 146, 16, 22]],
     crab: [], turtle: [], duck: [], monkey: [], star: [],
+    frog: [], cow: [], worm: [], alien: [], whale: [], hog: [], hippo: [], croc: [],
+    bee: [], lion: [], horse: [], roo: [], peacock: [], koala: [], shark: [],
+    raccoon: [], rhino: [], bat: [], pigeon: [], swan: [],
   };
 
   const L = "#7a5643";
@@ -341,8 +385,10 @@
     if (wear.face) {
       const [x1, y1, x2, y2] = fit.eyes;
       const k = Math.min(1.04, Math.hypot(x2 - x1, y2 - y1) / 60);
-      const face = `<g transform="translate(${(x1 + x2) / 2} ${(y1 + y2) / 2}) rotate(${(Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI}) scale(${k})">${FACE[wear.face]()}</g>`;
-      top += wear.face === "nose" || wear.face === "stache" ? underFood(face) : face; // these sit at the mouth
+      const onNose = wear.face === "nose" || wear.face === "stache"; // these sit at the mouth
+      const [fx, fy] = onNose && fit.nose ? [fit.nose[0], fit.nose[1] - 16 * k] : [(x1 + x2) / 2, (y1 + y2) / 2];
+      const face = `<g transform="translate(${fx} ${fy}) rotate(${(Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI}) scale(${k})">${FACE[wear.face]()}</g>`;
+      top += onNose ? underFood(face) : face;
     }
     if (wear.head) {
       const [x, y, w, r] = fit.head;

@@ -226,6 +226,9 @@ READ_AS = {
     "放進去的數字，都會": "放進去的數字，兜會",  # voice said ㄉㄨ; ㄉㄡ
     "土裡鑽洞": "土裡鑽動",  # voice said ㄗㄨㄢˋ, the tool; ㄗㄨㄢ
     "叔叔阿姨": "孰鼠阿姨",  # voice said ㄕㄨ ㄕㄨ; ㄕㄨˊ ˙ㄕㄨ (its own light tone falls low, as in 婆婆)
+    # calls of the guide: the voice said 啦 low, as in 好啦 (measured against 拉 and 喇); ㄌㄚ
+    "啦啦啦": "拉拉拉",
+    "喀啦喀啦": "喀拉喀拉",
 
     # --- end
 }
