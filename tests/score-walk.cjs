@@ -52,8 +52,8 @@ const parts = {
     check(row(p, "explore", "k1").n === 3 && row(p, "explore", "k2").n === 1 && row(p, "explore", "k2").levels[1].n === 1, "another child: only that child's numbers grow, at that child's level");
     p.click('.top [data-act="home"]');
     await parent(p);
-    check(/樂樂這週/.test(text(p.q(".score-top"))) && /[01] \/ 1 ?題數少/.test(line(p, "explore")), `孩子的表現 is about the child who plays: ${line(p, "explore")}`);
-    check(/沒答題 ?沒答題/.test(line(p, "math")) && !/%/.test(text(p.q("[data-scores]"))), "no percentage from one question");
+    check(/樂樂本週/.test(text(p.q(".score-top"))) && /[01] \/ 1 ?題數不足/.test(line(p, "explore")), `孩子的表現 is about the child who plays: ${line(p, "explore")}`);
+    check(/未作答 ?未作答/.test(line(p, "math")) && !/%/.test(text(p.q("[data-scores]"))), "no percentage from one question");
   },
 
   // What the phone hears: a miss counts, a silence does not, and the second try changes nothing.
@@ -117,21 +117,21 @@ const parts = {
     let p = await ready(phone({ saved: saved(), at }));
     await parent(p);
     check(p.all("[data-scores] .score-name b").map((el) => el.textContent).join() === "說話練習,學數學,小小探險家,認識注音,學英文,學台語", "in the order of the home buttons");
-    check(/80% ?16 \/ 20 ?80% ?16 \/ 20/.test(line(p, "math")) && /4 \/ 6 ?題數少/.test(line(p, "say")) && /75%/.test(line(p, "taigi")), `${line(p, "math")} / ${line(p, "say")} / ${line(p, "taigi")}`);
+    check(/80% ?16 \/ 20 ?80% ?16 \/ 20/.test(line(p, "math")) && /4 \/ 6 ?題數不足/.test(line(p, "say")) && /75%/.test(line(p, "taigi")), `${line(p, "math")} / ${line(p, "say")} / ${line(p, "taigi")}`);
     check(/9 次開口 ?累積 9 次/.test(text(p.q(".score-top"))) && !/上週/.test(text(p.q(".score-top"))), "the first week compares nothing");
-    check(/第一次就答對，12\/26 起/.test(text(p.q("#app"))), "it says since when it counts");
+    check(/以第一次作答計算，12\/26 起/.test(text(p.q("#app"))), "it says since when it counts");
     p.click('[data-act="fold"][data-id="score-math"]');
     const open = text(p.q('[data-fold="score-math"] .fold-body'));
-    check(/簡單 ?80% ?16 \/ 20 ?80% ?16 \/ 20 ?中等 ?沒答題 ?沒答題/.test(open), open);
+    check(/簡單 ?80% ?16 \/ 20 ?80% ?16 \/ 20 ?中等 ?未作答 ?未作答/.test(open), open);
     p.shot("score-first");
     // The next week, and math has gone up to 中等.
     p = await ready(phone({ saved: saved({}, { mathAuto: 2 }), at: at + 4 * DAY_MS }));
     await parent(p);
-    check(/升中等 ?沒答題 ?80% ?16 \/ 20/.test(line(p, "math")) && /沒答題 ?4 \/ 6/.test(line(p, "say")), `the week after: ${line(p, "math")}`);
+    check(/升中等 ?未作答 ?80% ?16 \/ 20/.test(line(p, "math")) && /未作答 ?4 \/ 6/.test(line(p, "say")), `the week after: ${line(p, "math")}`);
     check(/0 次開口 ?累積 9 次/.test(text(p.q(".score-top"))) && /上週 1 天，10 分鐘/.test(text(p.q(".score-top"))), text(p.q(".score-top")));
     p = await ready(phone({ saved: saved(), at: at + 60 * DAY_MS }));
     await parent(p);
-    check(/沒答題 ?80% ?16 \/ 20/.test(line(p, "math")) && /累積 9 次/.test(text(p.q(".score-top"))) && /12\/26 起/.test(text(p.q("#app"))), `two months later: ${line(p, "math")}`);
+    check(/未作答 ?80% ?16 \/ 20/.test(line(p, "math")) && /累積 9 次/.test(text(p.q(".score-top"))) && /12\/26 起/.test(text(p.q("#app"))), `two months later: ${line(p, "math")}`);
   },
 
   // 沒答對的題目 (TY, 2026-12-28: 「沒答對的題目只有說話練習」): every subject, and 看 opens the card and comes back.
@@ -153,7 +153,7 @@ const parts = {
     await parent(q);
     q.click('[data-act="fold"][data-id="missed"]');
     const list = () => q.q('[data-fold="missed"]');
-    check(/沒答對的題目 ?12 題/.test(text(list().querySelector(".fold-head"))), `the heading: ${text(list().querySelector(".fold-head"))}`);
+    check(/答錯的題目 ?12 題/.test(text(list().querySelector(".fold-head"))), `the heading: ${text(list().querySelector(".fold-head"))}`);
     check(q.all(".miss-of").map(text).join() === "說話練習1 題,學數學6 種題型,小小探險家1 題,認識注音2 題,學英文1 題,學台語1 題", q.all(".miss-of").map(text).join());
     check(/獅子 ?聽到「書子」/.test(text(list())) && /會變成怎麼樣？ ?答案：/.test(text(list())) && /聽台語，找香蕉/.test(text(list())), text(list()));
     check(q.all(".score-miss").length === 11, "five of a subject at first");

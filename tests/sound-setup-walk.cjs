@@ -76,13 +76,13 @@ const PARTS = {
     p.click('[data-act="parent-hold"]');
     answerGate(p.w.document, true);
     p.click('[data-act="parent-tab"][data-id="settings"]');
-    check(p.q('[data-fold="mic"]').textContent.includes("沒有打開"), "設定 says that the microphone is off");
+    check(p.q('[data-fold="mic"]').textContent.includes("已關閉"), "設定 says that the microphone is off");
     p.click('[data-act="fold"][data-id="mic"]');
     p.click('[data-act="mic-on"]');
     p.click('[data-act="su-mic-yes"]');
     p.recs[0].end();
     await p.until(() => screen(p) === "parent");
-    check(p.q('[data-fold="mic"] .fold-head').textContent.includes("打開") && saved(p, "bobo.mic.v1") === "on", "打開麥克風 asks the phone and comes back to 設定");
+    check(p.q('[data-fold="mic"] .fold-head').textContent.includes("已開啟") && saved(p, "bobo.mic.v1") === "on", "打開麥克風 asks the phone and comes back to 設定");
     p.click('[data-act="mic-off"]');
     check(saved(p, "bobo.mic.v1") === "off", "and off again");
   },

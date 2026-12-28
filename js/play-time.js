@@ -27,7 +27,7 @@
   const REST = [5, 10, 15, 20];
   const LIMIT = [20, 30, 60, 0];
   // 衛福部: 看螢幕 30 分鐘休息 10 分鐘.
-  const DEFAULTS = { every: 30, rest: 10, limit: 0 };
+  const DEFAULTS = { every: 30, rest: 10, limit: 60 };
   const MORE = 10; // minutes a parent adds with one tap
   const SOON = 120; // seconds before the end when the pet says it is near
   const restSoon = (every) => Math.min(SOON, every * 9); // a little later when play is only 10 minutes

@@ -35,6 +35,47 @@ async function unit(name, meta, open, next, view) {
 const press = (act) => async (p) => { p.click(`[data-act="${act}"]`); };
 
 const parts = {
+  // 60 minutes a day unless a parent chose something else (TY, 2026-12-29: 「每天最多玩多久 預設60分鐘」), also for
+  // a phone that got this version when more than that was played today.
+  async sixty() {
+    const day = new Date(START + 8 * 3600000).toISOString().slice(0, 10);
+    const open = async (meta, sec) => {
+      const kept = phone({ kids: [["k1", "安安", meta]] }).keep();
+      return ready(phone({ saved: Object.assign(kept, { "bobo.rewards.v1.k1": JSON.stringify({ coins: 5, playTime: { [day]: sec } }) }) }));
+    };
+    let p = await open({ dayLimit: 0 }, 4200);
+    p.pass(60);
+    check(p.screen() === "home" && !p.q(".brk-soon"), "不限制 that a parent chose stays: 70 minutes, and play goes on");
+    p = await open({}, 3000);
+    p.click(".home-math");
+    p.pass(60);
+    check(p.screen() === "math-play", "50 minutes, nobody chose: play goes on");
+    p.pass(440);
+    p.click('[data-act="mt-next"]');
+    check(await until(() => p.spoken.includes(lines.soonBye)), "near the hour: the day's notice");
+    await until(() => !p.q(".brk-soon"));
+    p.pass(140);
+    p.click('[data-act="mt-next"]');
+    check(await until(() => p.screen() === "bye" && p.spoken.includes(lines.bye)), "at an hour: goodbye");
+    p = await open({}, 4200);
+    const end = async (q) => { q.pass(4); if (q.q(".brk-soon")) await until(() => !q.q(".brk-soon")); q.pass(4); };
+    await end(p);
+    check(await until(() => p.screen() === "bye") && p.q('[data-act="brk-gate"]') && p.q('[data-act="brk-home"]'), `more than an hour before this version came: the usual goodbye page (${p.screen()})`);
+    p.shot("sixty-bye");
+    p.gate();
+    check(/今日已使用 70 分鐘，上限 60 分鐘/.test(p.doc.body.textContent) && p.q('.time-card .chip.on[data-act="day-limit"]').dataset.id === "60", "家長角落 says 70 of 60 minutes");
+    p.click('[data-act="play-on"]');
+    p.pass(60);
+    check(p.screen() === "home" && p.get("meta").dayExtra.min >= 10, `延長 10 分鐘 lets the child play (${JSON.stringify(p.get("meta").dayExtra)}, ${p.screen()})`);
+    p = await open({}, 4200);
+    await end(p);
+    p.gate();
+    p.click('[data-act="day-limit"][data-id="0"]');
+    p.click('[data-act="home"]');
+    p.pass(60);
+    check(p.screen() === "home" && p.get("meta").dayLimit === 0, "and so does 不限制");
+  },
+
   async units() {
     await unit("認識注音", { zhuyinLevelPick: 1 }, ".home-zy", press("zy-next"), "zhuyin-play");
     await unit("學英文", {}, ".home-en", press("en-next"), "english-play");
@@ -50,7 +91,7 @@ const parts = {
 
   // 說話練習: words, then a story and a small game, which are never stopped halfway.
   async daily() {
-    const p = await ready(phone());
+    const p = await ready(phone({ kids: [["k1", "安安", { dayLimit: 0 }]] }));
     p.click(".home-cta");
     await until(() => p.screen() === "item");
     p.pass(1690);
@@ -96,7 +137,7 @@ const parts = {
     },
 
   async rest() {
-    let p = await ready(phone());
+    let p = await ready(phone({ kids: [["k1", "安安", { dayLimit: 0 }]] })); // only the rests
     p.pass(1500);
     check(p.played() > 1485 && p.played() <= 1500, `counted ${p.played()} s of 1500 on the home page`);
     p.gate(true, ".gear");
@@ -310,7 +351,7 @@ const parts = {
     p.click('[data-act="rest-every"][data-id="10"]');
     check(/休息中/.test(p.doc.body.textContent), "the same time again changes nothing");
     p.click('[data-act="rest-every"][data-id="30"]');
-    check(/可以繼續玩了/.test(p.doc.body.textContent) && p.q('[data-act="play-on"]'), "10 minutes to 30: play can go on");
+    check(/休息時間已結束/.test(p.doc.body.textContent) && p.q('[data-act="play-on"]'), "10 minutes to 30: play can go on");
     p.shot("hand-changed");
     p.click('[data-act="play-on"]');
     check(await plays(p), "the button");
@@ -345,14 +386,14 @@ const parts = {
     check(p.screen() === "bye" && /大人可以按這裡改時間/.test(p.q('[data-act="brk-gate"]').textContent), "明天見 has the line for the grown-up too");
     p.shot("hand-bye");
     p.gate();
-    check(/今天的時間用完了/.test(p.doc.body.textContent) && /再玩 10 分鐘/.test(p.q('[data-act="play-on"]').textContent), "使用時間 offers 10 more minutes");
+    check(/今日使用時間已達上限/.test(p.doc.body.textContent) && /延長 10 分鐘/.test(p.q('[data-act="play-on"]').textContent), "使用時間 offers 10 more minutes");
     p.shot("hand-bye-settings");
     p.click('[data-act="play-on"]');
     check(p.screen() === "home" && await plays(p), "10 more: the child plays at once, and no rest is due either");
     p = await over();
     p.gate();
     p.click('[data-act="day-limit"][data-id="60"]');
-    check(/可以繼續玩了/.test(p.doc.body.textContent), "20 minutes a day to 60: play can go on");
+    check(/休息時間已結束/.test(p.doc.body.textContent), "20 minutes a day to 60: play can go on");
     p.click('[data-act="home"]');
     check(p.screen() === "home" && await plays(p), "and it does");
     // A limit that is still used up says so.
@@ -360,7 +401,7 @@ const parts = {
     await tired(p, 1690);
     p.gate();
     p.click('[data-act="day-limit"][data-id="20"]');
-    check(/今天的時間用完了/.test(p.doc.body.textContent), "a shorter limit: still over");
+    check(/今日使用時間已達上限/.test(p.doc.body.textContent), "a shorter limit: still over");
     p.click('[data-act="play-on"]');
     check(await plays(p), "10 more from there");
     // In 家長角落 on an ordinary day there is no such button.
@@ -492,7 +533,7 @@ const parts = {
     p.gate(true, ".gear");
     p.click('[data-act="parent-tab"][data-id="settings"]');
     p.shot("parent");
-    check(p.all(".time-card .fold-head span").map((el) => el.textContent).join() === "30 分,10 分,不限制" && !p.q(".time-card .fold.open"), "使用時間: three rows that say how it is set");
+    check(p.all(".time-card .fold-head span").map((el) => el.textContent).join() === "30 分,10 分,60 分" && !p.q(".time-card .fold.open"), "使用時間: three rows that say how it is set");
     for (const id of ["every", "rest", "limit"]) p.click(`[data-act="fold"][data-id="${id}"]`);
     p.click('[data-act="day-limit"][data-id="20"]');
     p.click('[data-act="rest-every"][data-id="20"]');
@@ -523,7 +564,7 @@ const parts = {
     p3.click('[data-act="use-profile"][data-id="k2"]');
     check(p3.screen() === "home", "the other child has a time of its own");
     p.gate();
-    check(/今天玩了 20 分鐘/.test(p.doc.body.textContent), "家長角落 shows today's minutes");
+    check(/今日已使用 20 分鐘/.test(p.doc.body.textContent), "家長角落 shows today's minutes");
     p.shot("parent-bye");
     p.click('[data-act="play-on"]');
     check(p.screen() === "home" && !p.q(".resting"), "讓小朋友再玩 10 分鐘: home, and the day is open again");

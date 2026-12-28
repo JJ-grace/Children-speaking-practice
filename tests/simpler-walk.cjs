@@ -122,8 +122,8 @@ const parts = {
     check(heads.join() === "家庭碼,孩子,安安的設定,使用時間,其他", `家庭碼 first, then the children, then whose settings these are (${heads})`);
     check(p.q('[data-act="sync-create"]') && p.q("[data-family-input]") && !p.q("[data-family-code]"), "家庭碼 is open; no code is made by itself");
     const rows = p.all(".fold").map((el) => el.dataset.fold);
-    check(rows.join() === "every,rest,limit,levels,focus,consent,about,clear" && !p.q(".fold.open"), `the others are one row each (${rows})`);
-    check(p.all(".kid-row").length === 3 && p.all(".kid-row").every((el, i) => el.querySelector("b").textContent === kids[i][1] && el.querySelector('[data-act="name-kid"]').textContent === "改綽號"), "each child has a line with 改綽號 beside the name");
+    check(rows.join() === "every,rest,limit,levels,focus,consent,privacy,clear" && !p.q(".fold.open"), `the others are one row each (${rows})`);
+    check(p.all(".kid-row").length === 3 && p.all(".kid-row").every((el, i) => el.querySelector("b").textContent === kids[i][1] && el.querySelector('[data-act="name-kid"]').textContent === "修改綽號"), "each child has a line with 改綽號 beside the name");
     check(p.all(".kid-row small").length === 1 && p.q('[data-kid="k1"] small'), "the child who plays now is marked");
     check(!p.q('[data-act="ask-delete"]') && !p.q("[data-rename]"), "nothing to delete or type before 改綽號");
     p.shot("settings");
@@ -147,7 +147,7 @@ const parts = {
     check(p.all(".fold.open .fold-body").length === 8, "each opens with a tap, and stays open");
     ["rest-every", "rest-for", "day-limit", "speak-level", "mt-pick-level", "focus-toggle", "analytics-toggle", "confirm-clear"].forEach((act) => check(p.q(`[data-act="${act}"]`), `still there: ${act}`));
     check(!p.q('[data-act="rechoose-pet"], [data-act="play-limit"], [data-act="auto-listen"]'), "好朋友, 扭蛋次數 and 聲音 are gone");
-    check(/靜音開關/.test(p.q('[data-fold="about"]').textContent) && /Apple 或 Google/.test(p.q('[data-fold="about"]').textContent), "關於: no sound, and where a voice may go");
+    check(/不會收到或保存錄音/.test(p.q('[data-fold="privacy"]').textContent) && /Apple 或 Google/.test(p.q('[data-fold="privacy"]').textContent), "隱私: where a voice may go");
     const NOTE = "這是在家玩的練習，不能代替專業評估。";
     const noted = () => p.q('[data-screen="parent"]').textContent.split("不能代替").length - 1 === 1 && p.q('[data-screen="parent"]').lastElementChild.textContent === NOTE;
     check(noted(), "the note for parents stands once, at the very bottom");
@@ -158,7 +158,7 @@ const parts = {
     p.click('[data-act="mt-pick-level"][data-id="3"]');
     p.click('[data-act="day-limit"][data-id="30"]');
     check(p.all(".fold.open").length === 8, "a choice leaves them open");
-    check(p.q('[data-fold="levels"] span').textContent === "1 個自己選" && p.q('[data-fold="limit"] span').textContent === "30 分", "and the rows say how they are set now");
+    check(p.q('[data-fold="levels"] span').textContent === "1 項自訂" && p.q('[data-fold="limit"] span').textContent === "30 分", "and the rows say how they are set now");
     check(p.get("meta").gameLimit === 3 && p.get("meta").autoListen === false, "what was picked in the old settings is not touched");
     p.click('[data-act="home"]');
     await parent(p);
@@ -202,7 +202,7 @@ const parts = {
     await parent(p);
     p.click('[data-act="fold"][data-id="records"]');
     const rows = p.all(".say-row").map((el) => el.textContent.replace(/\s+/g, " ").trim());
-    check(rows.length === 3 && /^香蕉 ?聽到「香標」 ?還沒對 ?怎麼幫$/.test(rows[0]) && rows[1].startsWith(`${find.speak}（${find.answer}）`) && !p.q(".help-line"), `a line for each question, with what was asked: ${rows.join(" | ")}`);
+    check(rows.length === 3 && /^香蕉 ?聽到「香標」 ?未答對 ?練習方式$/.test(rows[0]) && rows[1].startsWith(`${find.speak}（${find.answer}）`) && !p.q(".help-line"), `a line for each question, with what was asked: ${rows.join(" | ")}`);
     const help = [0, 1].map((i) => { p.all('.say-row [data-act="fold"]')[i].click(); const said = p.q(".help-line").textContent; p.all('.say-row [data-act="fold"]')[i].click(); return said; });
     check(p.all('.say-row [data-act="fold"]').length === 2 && /ㄒㄧㄤ.*ㄐㄧㄠ/.test(help[0]) && help[0].length > 14 && help[1].includes(tell.parent), `怎麼幫 after a tap, not where the answer is told already: ${help.join(" | ")}`);
     check(p.all(".say-day").length === 1 && !/好朋友|標記|做到了|手機/.test(rows.join()), "the day once, and none of the long lines");

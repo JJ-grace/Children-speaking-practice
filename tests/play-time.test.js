@@ -17,10 +17,11 @@ function play(state, set, sec, from) {
   return at;
 }
 
-test("by default the eyes rest 10 minutes after 30 minutes, and the day has no limit", () => {
-  assert.deepEqual(pt.settings({}), { every: 30, rest: 10, limit: 0 });
+test("by default the eyes rest 10 minutes after 30 minutes, and the day ends after 60", () => {
+  assert.deepEqual(pt.settings({}), { every: 30, rest: 10, limit: 60 }); // TY, 2026-12-29: 「每天最多玩多久 預設60分鐘」
+  assert.equal(pt.settings({ dayLimit: 0 }).limit, 0, "不限制 that a parent chose stays");
   assert.deepEqual(pt.settings({ restEvery: 0, restFor: 5, dayLimit: 60 }), { every: 0, rest: 5, limit: 60 });
-  assert.deepEqual(pt.settings({ restEvery: 7, restFor: "x", dayLimit: -1 }), { every: 30, rest: 10, limit: 0 }, "a value that is no choice");
+  assert.deepEqual(pt.settings({ restEvery: 7, restFor: "x", dayLimit: -1 }), { every: 30, rest: 10, limit: 60 }, "a value that is no choice");
   assert.ok(pt.EVERY.includes(pt.DEFAULTS.every) && pt.REST.includes(pt.DEFAULTS.rest) && pt.LIMIT.includes(pt.DEFAULTS.limit));
 });
 

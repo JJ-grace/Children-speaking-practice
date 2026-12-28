@@ -6,7 +6,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   // 匿名使用摘要 (TY 2026-12-21: 預設打開，「不用送每題的細節」).
   // Each phone sends one row per child per day: a random phone id, a random child id, the date,
-  // the app version and how many items of each kind were done. No names, no words, no audio,
+  // and how many items of each kind were done. No names, no words, no audio,
   // no time of day. The same row is updated when more is done that day.
   // Phones with a 家庭碼 add a scrambled family number and child number (js/sync.js usageId), so that
   // one family counts once (TY 2026-12-25: 「同一個家庭碼的算同一個家庭」). The code never goes along.
@@ -17,7 +17,6 @@
   const ENDPOINT = "https://txwludwjmknmowukiqyy.supabase.co/rest/v1/rpc/usage_report";
   const ITEMS_ENDPOINT = "https://txwludwjmknmowukiqyy.supabase.co/rest/v1/rpc/usage_items_report";
   const API_KEY = "sb_publishable_2JIo3-4mb5KcoQTZW4VZLg_CG6bsPw5";
-  const VERSION = "2.0.0";
   const KINDS = ["speech", "story", "zhuyin", "minigame", "english", "taigi", "math", "explore"];
   // 說話練習's own areas all count as speech; story = 看圖說故事／聽故事再說, zhuyin = 認識注音,
   // minigame = the small games inside 說話練習, english = 學英文, taigi = 學台語 (TY 2026-12-24: 要算進去),
@@ -78,7 +77,7 @@
       p_device: day.deviceId,
       p_profile: day.profileId,
       p_date: day.date,
-      p_version: VERSION,
+      p_version: null, // not sent any more (TY, 2026-12-29); the database still has the column
       p_speech: n("speech"),
       p_story: n("story"),
       p_zhuyin: n("zhuyin"),
@@ -436,7 +435,6 @@
     ENDPOINT,
     ITEMS_ENDPOINT,
     API_KEY,
-    VERSION,
     KINDS,
     uuid,
     taipeiDate,
