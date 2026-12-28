@@ -137,6 +137,7 @@ Object.values(pets.gameStart).forEach((line) => add(line));
 add(pets.MATCH_CUE);
 require("../js/play-time.js").allLines().forEach((line) => add(line));
 pets.homeNames.forEach((name) => add(name));
+explorePart("grow");
 zhuyin.lines().forEach((line) => add(line, zhuyin.spoken(line)));
 // 拼注音蓋房子: each symbol alone, the words, and each syllable in the four tones.
 zyHouse.lines().forEach((line) => add(line.text, line.spoken));
