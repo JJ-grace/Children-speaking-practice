@@ -43,6 +43,7 @@ const parts = {
     await unit("小小探險家", { exploreLevelPick: 1 }, ".home-ex", async (p) => {
       while (p.q('[data-act="ex-place"]')) p.click('[data-act="ex-place"]');
       if (p.q('[data-act="ex-guess"]')) p.click('[data-act="ex-guess"]');
+      await until(() => !p.q(".zy-skip.waits"));
       p.click('[data-act="ex-next"]');
     }, "explore-play");
   },

@@ -626,6 +626,44 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     return (first ? [chimesApi.MISSED] : []).concat(lines);
   }
 
+  // ---------- 答錯先聽說明 ----------
+  // TY, 2026-12-28: 「小朋友答錯後 會快速按下一題 數學和探險家有說明的 答錯要說明完才能按」, 「蓋房子也要改」.
+  // one is the round (S.mt, S.ex, S.zy). While one.held is set its 下一題 is grey and does nothing (onClick);
+  // it fills up as the lines are said (one.heard, 0 to 1) and becomes the usual button at the end.
+  // A phone that gives no sound must not keep the child there: with no new line for HOLD_MOST it opens
+  // by itself. The longest recording is 11 seconds.
+  const HOLD_MOST = 15000;
+  let holdTimer = null;
+  const waitsCls = (one) => (one.held ? " waits" : "");
+  const waitsAttr = (one) => (one.held ? ` aria-disabled="true" style="--heard:${one.heard}"` : "");
+
+  function holdNext(one) {
+    one.held = true;
+    holdStep(one, 0);
+  }
+
+  // Something new is said or shown; heard is how much of all will have been when it ends. The button
+  // is changed by hand, since a render would start a drawing over.
+  function holdStep(one, heard) {
+    if (!one.held) return;
+    one.heard = Math.min(1, heard).toFixed(2);
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(() => freeNext(one), HOLD_MOST);
+    const next = document.querySelector(".zy-skip.waits");
+    if (next) next.style.setProperty("--heard", one.heard);
+  }
+
+  function freeNext(one) {
+    if (!one.held) return;
+    clearTimeout(holdTimer);
+    one.held = false;
+    const next = document.querySelector(".zy-skip.waits");
+    if (!next) return;
+    next.classList.remove("waits");
+    next.removeAttribute("aria-disabled");
+    next.classList.add("told");
+  }
+
   function currentTask() {
     if (!S.session || S.session.mode !== "daily") return null;
     return S.plan.tasks.find((task) => task.id === S.session.taskId) || null;
@@ -2696,8 +2734,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // ---------- 拼注音蓋房子 ----------
   // One kind of question of 認識注音 (js/zy-house.js has the words and rules, js/house-art.js the
   // drawing). The page is drawn once for a question and then only the parts that change are
-  // changed (hsPaint), so the tower keeps moving while the child plays. Nothing makes the child
-  // wait: 下一題 is always there, also while a floor is still being built.
+  // changed (hsPaint), so the tower keeps moving while the child plays. 下一題 is always
+  // there, also while a floor is still being built, but after a second miss the spelling comes first (holdNext).
   const HS_BUILD_DELAY = 250; // from the end of the spelling to the room appearing
   const HS_NEXT_DELAY = 2600; // time to look at the new room before going on alone
   const HS_VIEW = { ground: 34, peek: 30, build: 132 };
@@ -2875,10 +2913,21 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     }
     chime("wrong");
     hsAnswered(zy, step, false);
+    holdNext(zy);
     hsPaint();
+    hsTell(zy, [houseApi.LINES.show].concat(houseApi.spellLines(step)), (ticket) => hsGoOn(zy, ticket, ZY_ADVANCE_DELAY * 2));
+  }
+
+  // The spelling after the second miss, and again by 再聽一次: 下一題 opens when it was said.
+  function hsTell(zy, lines, then) {
     zy.ticket += 1;
     const ticket = zy.ticket;
-    Promise.resolve(speech.speakSeq([houseApi.LINES.show].concat(houseApi.spellLines(step)))).then(() => hsGoOn(zy, ticket, ZY_ADVANCE_DELAY * 2));
+    holdStep(zy, 0);
+    Promise.resolve(speech.speakSeq(lines, (part) => holdStep(zy, (part + 1) / lines.length))).then(() => {
+      if (!zyAlive(zy, ticket)) return;
+      freeNext(zy);
+      if (then) then(ticket);
+    });
   }
 
   function hsRight(zy, step) {
@@ -2942,7 +2991,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     speech.cancel();
     speech.unlock();
     if (step.type === "house-end") { speech.speak(houseApi.endLine(zy.house.floors, zy.house.kind)); return; }
-    if (zy.phase === "feedback") { speech.speakSeq(houseApi.spellLines(step)); return; }
+    if (zy.phase === "feedback") { hsTell(zy, houseApi.spellLines(step)); return; }
     speech.speakSeq([step.word, zy.hs.stage === "tone" ? houseApi.LINES.tone : houseApi.LINES.ask]);
   }
 
@@ -3113,7 +3162,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         <button type="button" class="hs-ok${hs.tone === null ? "" : " ready"}" data-act="hs-ok" aria-label="選好了"${hs.tone === null ? " disabled" : ""}><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M10 25l10 10 19-22"/></svg></button>`;
     } else parts.tray = step.slots.map(rowOf).join("");
     const big = done || end;
-    const next = `<button type="button" class="btn ${big ? "btn-primary ls-big" : "btn-ghost"} zy-skip" data-act="zy-next">${ico("➡️", "下一題")}</button>`;
+    const next = `<button type="button" class="btn ${big ? "btn-primary ls-big" : "btn-ghost"} zy-skip${waitsCls(zy)}" data-act="zy-next"${waitsAttr(zy)}>${ico("➡️", "下一題")}</button>`;
     const show = zy.house.kind === "rocket" ? ico("🚀", "再飛一次") : zy.house.kind === "sea" && floors === houseApi.ROUND ? ico("🌈", "再看一次") : ico("🎆", "再放一次");
     const again = end
       ? (floors ? `<button type="button" class="btn btn-ghost" data-act="hs-fire">${show}</button>` : `<button type="button" class="btn btn-ghost" data-act="zy-again">${ico("🔊", "再聽一次")}</button>`)
@@ -4322,6 +4371,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     mt.turn = (mt.turn || 0) + 1;
     const turn = mt.turn;
     const alive = () => S.mt === mt && mt.at === at && mt.turn === turn && S.route === "math-play";
+    holdStep(mt, 0);
     const says = { answer: mathApi.answerLines(step), show: mathApi.showLines(step), why: mathApi.whyLines(step), clash: mathApi.clash(step, mt.picked) };
     // The first time of a kind it is told slowly, whatever was tapped.
     const slow = !mt.right || !lead || Boolean(step.teach);
@@ -4356,6 +4406,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     // since a render would start them over.
     const told = () => {
       if (!alive()) return;
+      freeNext(mt);
       mt.show = Object.assign({}, mt.show, { done: true });
       const page = document.querySelector('[data-screen="math-play"]');
       if (page) page.classList.add("told");
@@ -4370,7 +4421,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     render();
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       draw(mathShow.last(step, says), true);
-      await say((lead || []).concat(says.answer));
+      const lines = (lead || []).concat(says.answer);
+      await say(lines, null, (part) => { if (alive()) holdStep(mt, (part + 1) / lines.length); });
       told();
       return;
     }
@@ -4388,10 +4440,16 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       // 缺哪一塊 and 都不一樣 give their reason step by step: the line on the screen is the one that is said.
       if (words && words.length && words !== lead && (step.type === "gap" || step.type === "sudo" || ["clock", "half", "where", "gear"].includes(step.type))) caption(words.join(""));
       const flow = { after: index > 0 || soothe, more: true, tight: scene.tight };
-      const part = scene.parts && ((i) => { if (alive()) draw(scene.parts(i), true); });
+      const heard = (i) => holdStep(mt, (index + (i + 1) / Math.max(1, (words || []).length)) / scenes.length);
+      heard(0);
+      const part = (i) => {
+        if (!alive()) return;
+        heard(i);
+        if (scene.parts) draw(scene.parts(i), true);
+      };
       await Promise.all([scene.at ? move(scene) : wait((scene.ms || 0) + (scene.rest || 0)), words && words.length ? say(words, flow, part) : null]);
       if (!alive()) return;
-      if (part) part(scene.say.length - 1);
+      if (scene.parts) draw(scene.parts(scene.say.length - 1), true);
     }
     told();
   }
@@ -4429,6 +4487,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     mtKeep(mt, mt.at + 1);
     mt.since = Date.now();
     if (mt.right) chime("right");
+    else holdNext(mt);
     mtPlay(mt, mt.right ? [mathApi.LINES.right] : missed(true, []));
   }
 
@@ -4954,7 +5013,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         ${mt.log.length && mt.log[mt.log.length - 1].own ? confetti() : ""}
         <div class="btn-row zy-row zy-row-go ex-row-go">
           <button type="button" class="btn btn-ghost" data-act="mt-again">${ico("🔁", "再看一次")}</button>
-          <button type="button" class="btn btn-primary ex-go${told} zy-skip" data-act="mt-next">${ico("➡️", "下一題")}</button>
+          <button type="button" class="btn btn-primary ex-go${told} zy-skip${waitsCls(mt)}" data-act="mt-next"${waitsAttr(mt)}>${ico("➡️", "下一題")}</button>
         </div>
       </div>
     `;
@@ -5094,6 +5153,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     exKeep(ex, step);
     if (ex.own) giveCoins(1);
     if (ex.own) chime("right");
+    else holdNext(ex);
     exPlayReveal(ex, step, ex.own ? [] : missed(true, []));
   }
 
@@ -5105,9 +5165,12 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     ex.since = Date.now();
     ex.ticket += 1;
     const ticket = ex.ticket;
+    const lines = (lead || []).concat(exploreApi.revealLines(step, ex.own));
+    holdStep(ex, 0);
     render();
-    Promise.resolve(speech.speakSeq((lead || []).concat(exploreApi.revealLines(step, ex.own)))).then(() => {
+    Promise.resolve(speech.speakSeq(lines, (part) => holdStep(ex, (part + 1) / lines.length))).then(() => {
       if (S.route !== "explore-play" || S.ex !== ex || ex.ticket !== ticket) return;
+      freeNext(ex);
       ex.told = true;
       const next = document.querySelector(".ex-go");
       if (next) next.classList.add("told");
@@ -5246,7 +5309,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     }
     const shown = ex.phase === "reveal";
     const again = `<button type="button" class="btn btn-ghost" data-act="ex-again">${shown ? ico("🔁", "再看一次") : ico("🔊", "再聽一次")}</button>`;
-    const next = `<button type="button" class="btn ${shown ? `btn-primary ex-go${ex.told ? " told" : ""}` : "btn-ghost"} zy-skip" data-act="ex-next">${ico("➡️", "下一題")}</button>`;
+    const next = `<button type="button" class="btn ${shown ? `btn-primary ex-go${ex.told ? " told" : ""}` : "btn-ghost"} zy-skip${waitsCls(ex)}" data-act="ex-next"${waitsAttr(ex)}>${ico("➡️", "下一題")}</button>`;
     return `
       <div data-screen="explore-play" class="view zy ex" data-phase="${esc(ex.phase)}" data-id="${esc(step.id)}">
         <p class="ex-ask${shown ? " ex-now" : ""}">${esc(shown ? step.now : step.ask)}</p>
@@ -6293,6 +6356,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     // A swipe on the home picture is not also a tap that opens the friend's home.
     if (swipedAt && Date.now() - swipedAt < 600 && el.dataset.swipe) { swipedAt = 0; return; }
     const act = el.dataset.act;
+    if (el.classList.contains("waits")) return; // 下一題 before the explanation is over (holdNext)
     // It must not stop a question that is about to listen, or make a sound while the phone records.
     if (act === "find-nudge") { findNudge(); return; }
     ensureAudio();

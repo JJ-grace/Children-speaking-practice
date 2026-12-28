@@ -90,6 +90,7 @@ function tone(p, row, wrong) {
   p.click(".hs-ok");
 }
 const next = (p) => p.click('[data-act="zy-next"]');
+const told = (p) => p.until(() => !p.q(".zy-skip.waits")); // after a second miss 下一題 waits for the spelling
 
 async function allRight() {
   const p = boot(start(1));
@@ -192,6 +193,7 @@ async function someRight() {
       }
     } else { spell(p, row); floors += 1; }
     await sleep(4);
+    await told(p);
     next(p);
     await sleep(6);
     if (p.floors() !== floors) check(false, `question ${i + 1}: ${p.floors()} floors, not ${floors}`);
@@ -206,7 +208,7 @@ async function noneRight() {
   await toHouse(p);
   for (let i = 0; i < 10; i += 1) {
     const row = p.row();
-    if (i < 8) { spell(p, row, true); await sleep(3); spell(p, row, true); await sleep(3); }
+    if (i < 8) { spell(p, row, true); await sleep(3); spell(p, row, true); await sleep(3); await told(p); }
     next(p); // the last two are passed without an answer
     await sleep(6);
   }
