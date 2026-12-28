@@ -9,7 +9,7 @@
   // Each place has two paintings in img/places: "wide" for the picture on the home page, the shop and the
   // feeding page, "tall" for the whole screen. The 房間 is see-through above its wall panel, so the wallpaper
   // the child bought shows behind it.
-  const PAINTED = { home: "room", yard: "yard", beach: "beach", forest: "forest", snow: "snow", sea: "sea", space: "space", candy: "candy", fair: "fair", castle: "castle", hatch: "hatch" };
+  const PAINTED = { home: "room", yard: "yard", beach: "beach", forest: "forest", snow: "snow", sea: "sea", space: "space", candy: "candy", fair: "fair", castle: "castle", valley: "valley", hatch: "hatch" };
 
   function src(place, shape) {
     return `img/places/${PAINTED[place] || "room"}-${shape === "tall" ? "tall" : "wide"}.webp`;
@@ -22,7 +22,7 @@
   // What moves slowly in a place: [class, how many]. Only on the home page and on the whole screen.
   const MOVES = {
     home: ["mote", 5], yard: ["mote", 5], beach: ["", 0], forest: ["mote", 7], snow: ["flake", 8], sea: ["bubble", 7],
-    space: ["twinkle", 8], candy: ["mote", 6], fair: ["mote", 6], castle: ["mote", 6], hatch: ["mote", 5],
+    space: ["twinkle", 8], candy: ["mote", 6], fair: ["mote", 6], castle: ["mote", 6], valley: ["mote", 6], hatch: ["mote", 5],
   };
 
   // The same spots each time (not random), so the picture does not change when the page is drawn again.

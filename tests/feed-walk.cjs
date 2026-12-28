@@ -122,8 +122,8 @@ async function leaveMidway() {
 }
 
 // TY, 2026-12-25: 「切換到其他房間餵食，但還是第一個房間的寵物吃」. Every open place, fed once.
-const ROOMS = ["yard", "beach", "forest", "snow", "sea", "castle"]; // nobody lives in 遊樂園 yet
-const LIVES = { yard: ["bobo", "小鳥"], beach: ["crab", "水桶蟹"], forest: ["panda", "熊貓寶寶"], snow: ["penguin", "小企鵝"], sea: ["seal", "小海豹"], castle: ["dino", "小恐龍"] };
+const ROOMS = ["yard", "beach", "forest", "snow", "sea", "valley"]; // nobody lives in 城堡 yet
+const LIVES = { yard: ["bobo", "小鳥"], beach: ["crab", "水桶蟹"], forest: ["panda", "熊貓寶寶"], snow: ["penguin", "小企鵝"], sea: ["seal", "小海豹"], valley: ["dino", "小恐龍"] };
 const NEW = ["crab", "monkey"];
 function hatchedAs(ids) {
   return {

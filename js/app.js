@@ -1008,7 +1008,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   }
 
   // Places with their own picture (not the 房間 with wallpaper).
-  const OUTDOOR = ["yard", "beach", "forest", "snow", "sea", "space", "candy", "fair", "castle"];
+  const OUTDOOR = ["yard", "beach", "forest", "snow", "sea", "space", "candy", "fair", "castle", "valley"];
 
   function roomClass(roomId) {
     const room = roomId || capsuleApi.currentRoom(S.rewards);
@@ -1023,7 +1023,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const c = `place-ico ${cls || ""}`;
     if (id === "home") return `<span class="${c}">${icons.svg("home")}</span>`;
     if (id === "hatch") return `<span class="${c}">${eggArt.svg("go-hatch", "")}</span>`;
-    const art = { yard: "tree", beach: "parasol", forest: "pine", snow: "snowman", sea: "fish", space: "rocket", candy: "lolli", fair: "balloon", castle: "castle" }[id];
+    const art = { yard: "tree", beach: "parasol", forest: "pine", snow: "snowman", sea: "fish", space: "rocket", candy: "lolli", fair: "balloon", castle: "castle", valley: "volcano" }[id];
     return `<span class="${c}">${furnitureArt.svg(art, "")}</span>`;
   }
 

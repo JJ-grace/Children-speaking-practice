@@ -5,11 +5,11 @@
   root.BOBO.friends = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   // 寵物圖鑑 (TY, 2026-12-28: 「我比較想要像是寶可夢圖鑑的感覺」): every friend an egg can give, with its own
-  // number and the place it lives in. Fifty are planned, five in each of ten places, so the numbers have
+  // number and the place it lives in. Fifty-five are planned, five in each of eleven places, so the numbers have
   // gaps until the rest are drawn (list: docs/pet-guide.md). Only friends with pictures are in this file.
   //
   //   no      number in the guide. 001–005 房間, 006–010 院子, 011–015 海邊, 016–020 森林, 021–025 雪地,
-  //           026–030 海底, 031–035 太空, 036–040 糖果屋, 041–045 遊樂園, 046–050 城堡
+  //           026–030 海底, 031–035 太空, 036–040 糖果屋, 041–045 遊樂園, 046–050 城堡, 051–055 恐龍谷
   //   stars   how rare it is: 1, 2 or 3 (js/eggs.js has the odds)
   //   call    what it says in the guide; food: one of the foods in js/pets.js
   //   old     known to app versions from before the guide (js/eggs.js, hatch)
@@ -18,7 +18,7 @@
   const PLACES = [
     { id: "home", name: "房間" }, { id: "yard", name: "院子" }, { id: "beach", name: "海邊" }, { id: "forest", name: "森林" },
     { id: "snow", name: "雪地" }, { id: "sea", name: "海底" }, { id: "space", name: "太空" }, { id: "candy", name: "糖果屋" },
-    { id: "fair", name: "遊樂園" }, { id: "castle", name: "城堡" },
+    { id: "fair", name: "遊樂園" }, { id: "castle", name: "城堡" }, { id: "valley", name: "恐龍谷" },
   ];
   const PER_PLACE = 5;
 
@@ -37,7 +37,7 @@
     { no: 20, id: "owl", name: "小貓頭鷹", stars: 2, call: "咕咕！", food: "berry", old: true },
     { no: 25, id: "penguin", name: "小企鵝", stars: 2, call: "嘎嘎！", food: "pineapple", old: true },
     { no: 30, id: "seal", name: "小海豹", stars: 2, call: "嗷嗷！", food: "pineapple", old: true },
-    { no: 46, id: "dino", name: "小恐龍", stars: 1, call: "吼吼！", food: "mango", old: true },
+    { no: 51, id: "dino", name: "小恐龍", stars: 1, call: "吼吼！", food: "mango", old: true },
   ].map((friend) => Object.assign(friend, { place: PLACES[Math.floor((friend.no - 1) / PER_PLACE)].id }));
 
   const byId = (id) => FRIENDS.find((friend) => friend.id === id) || null;

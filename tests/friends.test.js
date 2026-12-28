@@ -36,7 +36,7 @@ test("the guide: own numbers, five to a place, three kinds of stars", () => {
   assert.equal(new Set(list.map((f) => f.name)).size, list.length);
   assert.deepEqual(list.map((f) => f.no), list.map((f) => f.no).sort((a, b) => a - b));
   list.forEach((f) => {
-    assert.ok(f.no >= 1 && f.no <= 50 && [1, 2, 3].includes(f.stars), f.name);
+    assert.ok(f.no >= 1 && f.no <= 55 && [1, 2, 3].includes(f.stars), f.name);
     assert.ok(pets.foodById(f.food), `${f.name} likes a food of the picnic`);
   });
   assert.equal(friends.byId("crab").place, "beach");
@@ -90,7 +90,7 @@ test("an egg is for sale while there is somebody left in the open places; no emp
   const has = (ids) => Object.assign(child([]), { eggs: ids.map((_, i) => `egg-${i + 1}`), friends: ids.map((id, i) => `egg-${i + 1}:${id}`) });
   assert.equal(eggs.buyEgg(has(["crab", "cat"]), ["beach"], "dog").did, "bought", "four more on the beach");
   assert.equal(eggs.buyEgg(has([...beach, "cat"]), ["beach"], "dog").did, "no-room", "a new place first");
-  assert.deepEqual(eggs.placesLeft(has([...beach, "cat"]), "dog"), ["yard", "forest", "snow", "sea", "castle"], "places with somebody new; none in 太空, 糖果屋 or 遊樂園 yet");
+  assert.deepEqual(eggs.placesLeft(has([...beach, "cat"]), "dog"), ["yard", "forest", "snow", "sea", "valley"], "places with somebody new; none in 太空, 糖果屋, 遊樂園 or 城堡 yet");
   assert.equal(eggs.buyEgg(has([...beach, "cat"]), ["beach", "yard"], "dog").did, "bought");
   assert.equal(eggs.buyEgg(has(friends.FRIENDS.map((f) => f.id)), ALL).did, "full");
   assert.equal(eggs.buyEgg(has(friends.FRIENDS.map((f) => f.id).filter((id) => id !== "dog")), ["beach"], "dog").did, "full", "nobody is left, open or not");
@@ -101,7 +101,7 @@ test("everybody lives in its own place; while that is shut, where it was, or in 
   // Ten pets as the versions before had them: one to a room, by the order they hatched.
   const rooms = ["yard", "beach", "forest", "snow", "sea", "space", "candy", "fair", "castle"];
   const r = child(nine, false, { petHome: Object.fromEntries(rooms.map((room, i) => [`egg-${i + 1}`, room])) });
-  const open = eggs.babies(r, rooms);
+  const open = eggs.babies(r, [...rooms, "valley"]);
   assert.equal(open.length, 9, "nobody is lost");
   open.forEach((b) => assert.equal(b.where, friends.byId(b.id).place, b.name));
   const some = eggs.babies(r, ["yard", "beach"]);
@@ -111,6 +111,8 @@ test("everybody lives in its own place; while that is shut, where it was, or in 
   assert.equal(at("rabbit"), "yard");
   assert.equal(at("cat"), "home");
   assert.equal(at("panda"), "home", "森林 is shut, and so is the room it was in");
+  const before = eggs.babies(r, rooms).find((b) => b.id === "dino");
+  assert.equal(before.where, r.petHome[before.egg], "恐龍谷 is shut: 小恐龍 stays in the room it had");
   const penguin = child(["penguin"], false, { petHome: { "egg-1": "beach" } });
   assert.equal(eggs.babies(penguin, ["beach"])[0].where, "beach", "雪地 is shut: it stays where the child knows it");
   assert.equal(eggs.babies(penguin, ["beach", "snow"])[0].where, "snow", "雪地 opens: it goes there");
