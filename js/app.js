@@ -128,6 +128,7 @@
   const wordGames = window.BOBO.wordGames;
   const molesApi = window.BOBO.moles;
   const bankApi = window.BOBO.questionBank;
+  const voicesApi = window.BOBO.voices;
   const analyticsApi = window.BOBO.analytics.createAnalytics({
     bank: bankApi.make({ data, zhuyin: zhuyinApi, house: houseApi, english: englishApi, taigi: taigiApi, math: mathApi, explore: exploreApi, moles: molesApi }),
     storage: window.localStorage,
@@ -2780,7 +2781,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     notePlayed("house", [step.word]);
     hsShowPage();
     // Have the next sounds ready, so a tap is answered at once.
-    speech.planUtterance(houseApi.spellLines(step)).clips.forEach((clip) => { if (clip.src) fetch(clip.src).catch(() => {}); });
+    speech.fetchAhead(houseApi.spellLines(step));
     speech.speakSeq(houseApi.askLines(prev, step, !hsKnows("house")));
   }
 
@@ -5620,6 +5621,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       </div>
       <h2 class="fold-group">其他</h2>
       <div class="folds">
+        ${voicesApi.many() ? fold("voice", "中文的聲音", voicesApi.find(voiceNow()).name, renderVoices) : ""}
         ${fold("consent", "匿名使用摘要", analyticsApi.consented() ? "已打開" : "已關掉", renderConsent)}
         ${fold("about", "關於", "聽不到聲音、隱私", () => `
         <p><strong>聽不到聲音：</strong>關掉 iPhone 側邊的靜音開關，再按「再聽一次」。</p>
@@ -5635,6 +5637,57 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         `)}
       </div>
     `;
+  }
+
+  // ---------- 換聲音 ----------
+  // The voices are listed in js/voices.js; how one is played is in js/speech.js.
+  const voiceNow = () => voicesApi.find(store.readRaw(voicesApi.KEY)).id;
+
+  // The deploy writes its commit into <meta name="app-build">; asking with it gets the list of this
+  // build, not a copy the phone kept from an older one.
+  function buildTag() {
+    const meta = document.querySelector('meta[name="app-build"]');
+    const build = (meta && meta.getAttribute("content")) || "dev";
+    return build === "dev" ? "" : `?v=${build}`;
+  }
+
+  // Asked again when the phone is back on the network or on the screen: a list that has come is kept.
+  function useVoice() {
+    const id = voiceNow();
+    return speech.setVoice(id, voicesApi.dirOf(id), buildTag()).then((ok) => {
+      if (ok && voicesApi.dirOf(id)) speech.warm(petsApi.homeNames);
+      return ok;
+    });
+  }
+
+  function pickVoice(id) {
+    store.writeRaw(voicesApi.KEY, voicesApi.find(id).id);
+    speech.cancel();
+    const shown = () => { if (S.route === "parent" && !typingNow()) render(); };
+    useVoice().then(shown);
+    shown();
+  }
+
+  function renderVoices() {
+    const now = voiceNow();
+    const { state } = speech.pickedVoice();
+    return `
+        <div role="radiogroup" aria-label="中文的聲音">
+        ${voicesApi.LIST.map(({ id, name, note }) => `
+          <div class="voice-row${id === now ? " on" : ""}">
+            <button type="button" class="voice-pick" data-act="voice-pick" data-id="${esc(id)}" role="radio" aria-checked="${id === now}"><i aria-hidden="true"></i><span><b>${esc(name)}</b>${note ? `<small>${esc(note)}</small>` : ""}</span></button>
+            <button type="button" class="btn btn-tiny" data-act="voice-hear" data-id="${esc(id)}" aria-label="聽聽看${esc(name)}">${icons.svg("speaker")}聽聽看</button>
+          </div>`).join("")}
+        </div>
+        ${state === "failed" ? `<p class="whisper">這個聲音還沒載入，先用${esc(voicesApi.LIST[0].name)}。連上網路再按一次。</p>` : ""}
+        <p class="whisper">只換這支手機。注音、慢慢說、台語和英文不變，沒錄到的句子由${esc(voicesApi.LIST[0].name)}念。</p>`;
+  }
+
+  // 聽聽看 loads one small file, not the voice.
+  function hearVoice(id) {
+    const dir = voicesApi.dirOf(id);
+    const own = dir ? { src: `${dir}sample.mp3${buildTag()}` } : speech.planUtterance(voicesApi.SAMPLE).clips[0];
+    if (own && own.src) speech.playSample(own.src);
   }
 
   // ---------- 說話練習的紀錄 ----------
@@ -5870,12 +5923,12 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   }
 
   // Play a line for the current item; when it has played to the end, start listening.
-  function speakThenListen(text) {
+  function speakThenListen(text, flow) {
     cancelAutoListen();
     const ticket = promptTicket;
     const sess = S.session;
     const index = sess ? sess.index : -1;
-    const played = speech.speakSeq([].concat(text), undefined, { listen: Boolean(sess) });
+    const played = speech.speakSeq([].concat(text), undefined, Object.assign({ listen: Boolean(sess) }, flow));
     if (!sess || !played || typeof played.then !== "function") return;
     setMic("ask");
     // Listen even when the clip could not play (the word is on screen), unless something
@@ -6546,8 +6599,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       const item = currentItem();
       if (item && S.session && S.session.kind === "articulation") {
         const line = slowApi.lines(item);
-        if (S.session.phase === "prompt") speakThenListen(line);
-        else speech.speakSeq(line);
+        // Always 曉臻: which recording stands for which character was found with her (js/slow.js).
+        if (S.session.phase === "prompt") speakThenListen(line, { first: true });
+        else speech.speakSeq(line, undefined, { first: true });
       }
       return;
     }
@@ -6708,6 +6762,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (act === "en-look") { enLook(el.dataset.sym); return; }
     if (act === "en-look-hear") { if (S.enLook) enLook(S.enLook); return; }
     if (act === "en-look-close") { lookClose("enLook"); return; }
+    if (act === "voice-pick") { pickVoice(el.dataset.id); return; }
+    if (act === "voice-hear") { hearVoice(el.dataset.id); return; }
     if (act === "analytics-toggle") {
       analyticsApi.setConsent(!analyticsApi.consented());
       render();
@@ -8384,9 +8440,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     // Have the pictures and voices ready, so the first food does not wait for the network.
     ["happy", "jump"].forEach((mood) => { new Image().src = mascot.petSrc(who.id, mood); });
     const names = petsApi.foods.filter((food) => S.rewards.basket[food.id]).map((food) => food.text);
-    speech.planUtterance([...names, petsApi.lines.yummy, petsApi.lines.full, giftsApi.lines.give, giftsApi.lines.coins]).clips.forEach((clip) => {
-      if (clip.src) fetch(clip.src).catch(() => {});
-    });
+    speech.fetchAhead([...names, petsApi.lines.yummy, petsApi.lines.full, giftsApi.lines.give, giftsApi.lines.coins]);
     render();
     if (feeding.gifts) speech.speak(giftsApi.lines.wait);
     else if (!fruitCount()) speech.speak(petsApi.lines.hungry);
@@ -8888,15 +8942,13 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       if (document.visibilityState === "hidden") {
         cancelAutoListen();
         analyticsApi.flush();
-      }
+      } else useVoice();
     });
     if (judgeApi.absorbWords) judgeApi.absorbWords(data.words);
     if (speech.loadManifest) {
-      // The deploy writes its commit into <meta name="app-build">; asking with it gets the
-      // manifest of this build, not a copy the phone kept from an older one.
-      const buildMeta = document.querySelector('meta[name="app-build"]');
-      const build = (buildMeta && buildMeta.getAttribute("content")) || "dev";
-      speech.loadManifest(build === "dev" ? "audio/manifest.json" : `audio/manifest.json?v=${build}`).then(() => {
+      useVoice();
+      window.addEventListener("online", useVoice);
+      speech.loadManifest(`audio/manifest.json${buildTag()}`).then(() => {
         if (S.route === "who") speech.speak(petsApi.lines.who);
         else if (S.route === "welcome") speech.speak(petsApi.lines.welcome);
       });

@@ -19,9 +19,13 @@ const say = {
 };
 
 const lines = new Map();
+// Said only one character at a time in 「慢慢說」 (js/slow.js), never as a word: scripts/voice_lines.js.
+const slowOnly = new Set();
 
-function add(text, spoken) {
+function add(text, spoken, slowPart) {
   const value = String(text || "").trim();
+  if (value && slowPart && !lines.has(value)) slowOnly.add(value);
+  if (!slowPart) slowOnly.delete(value);
   if (!value || lines.has(value)) return;
   lines.set(value, spoken || value);
 }
@@ -29,7 +33,7 @@ function add(text, spoken) {
 data.words.forEach((word) => {
   add(word.text);
   add(`跟我說：${word.text}`);
-  slow.parts(word).forEach((part) => add(part, say[part] || slow.spokenOf(part)));
+  slow.parts(word).forEach((part) => add(part, say[part] || slow.spokenOf(part), true));
 });
 
 Object.values(patterns.cues).forEach((cue) => add(cue.child));
@@ -173,4 +177,4 @@ const list = Array.from(lines, ([text, spoken]) => ({ text, spoken }))
 if (require.main === module) {
   process.stdout.write(JSON.stringify(list, null, 2));
 }
-module.exports = { list };
+module.exports = { list, slowOnly };
