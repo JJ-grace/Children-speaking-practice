@@ -852,7 +852,9 @@
     if (level < 3 && lastTwo.length === 2 && lastTwo.every((row) => row.level === level) && rate(lastTwo) >= AUTO_UP) return level + 1;
     return level;
   }
+  // A round of speaking questions with the mic off has nothing scored: it says nothing about the level.
   function addRound(rounds, score) {
+    if (score && !score.total) return Array.isArray(rounds) ? rounds : [];
     return (Array.isArray(rounds) ? rounds : []).concat([score]).slice(-AUTO_KEEP);
   }
 
