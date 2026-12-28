@@ -542,7 +542,7 @@
   const storiesById = Object.fromEntries(stories.map((item) => [item.id, item]));
 
   return {
-    disclaimer: "這是家裡的練習小幫手，不能代替語言治療師的評估或治療。",
+    disclaimer: "這是在家玩的練習，不能代替專業評估。",
     tips: [
       "坐在孩子旁邊，一起看就好。孩子想自己按，也可以讓孩子玩。",
       "先聽一次模範，再請孩子說。一個音還沒清楚，不必一直打斷。",

@@ -130,10 +130,8 @@ const UNITS = {
   tw: { open: '[data-act="taigi"]', stop: "tw-stop" },
 };
 
-async function unit(name) {
+async function toQuestion(p, name) {
   const u = UNITS[name];
-  const p = boot({}, u.more && u.more());
-  const stop = `[data-act="${u.stop}"]`;
   await p.until(() => p.q('[data-screen="home"]'));
   await sleep(30);
   p.click(u.open);
@@ -146,6 +144,25 @@ async function unit(name) {
       return false;
     });
   }
+}
+
+// The set-up page tells parents 「麥克風只在孩子回答時開啟」, so 回家 in the middle of an answer closes it.
+async function leave(name) {
+  const p = boot({}, UNITS[name].more && UNITS[name].more());
+  await toQuestion(p, name);
+  await p.until(() => p.recs.length === 1 && p.recs[0].live);
+  p.click('[data-act="home"]');
+  check(p.recs[0].stopped, `${name}: 回家 closes the microphone`);
+  if (p.q('[data-act="rest-yes"]')) p.click('[data-act="rest-yes"]');
+  await sleep(1500);
+  check(p.recs.length === 1 && !!p.q('[data-screen="home"]'), `${name}: and it stays closed at home`);
+}
+
+async function unit(name) {
+  const u = UNITS[name];
+  const p = boot({}, u.more && u.more());
+  const stop = `[data-act="${u.stop}"]`;
+  await toQuestion(p, name);
   const micScreen = () => !!p.q(".listen-cue");
   await p.until(() => p.playing && p.q("[data-mic], [data-act$=mic], [data-act=listen]"));
   const measured = !p.q("[data-mic]"); // an older version: only the wait is measured
@@ -199,6 +216,6 @@ module.exports = { boot, plan, UNITS, check, sleep, kid };
 
 if (require.main === module) (async () => {
   const only = process.env.ONLY;
-  await Promise.all(Object.keys(UNITS).filter((name) => !only || only === name).map((name) => unit(name).catch((err) => check(false, `${name}: ${err.message}`))));
+  await Promise.all(Object.keys(UNITS).filter((name) => !only || only === name).flatMap((name) => [unit, leave].map((walk) => walk(name).catch((err) => check(false, `${name}: ${err.message}`)))));
   process.exit(process.exitCode || 0);
 })();
