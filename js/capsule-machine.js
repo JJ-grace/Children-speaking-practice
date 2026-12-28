@@ -295,7 +295,7 @@
         return;
       }
       // open
-      if (t > READY) once("ready", ready);
+      if (t > READY && !state.still) once("ready", ready);
       rays.style.opacity = clamp(t / 0.2) * (1 - 0.35 * part(t, 1, 1.6));
       rays.style.transform = `rotate(${t * 14}deg) scale(${0.5 + 0.5 * ease(clamp(t / 0.4))})`;
       flash.style.opacity = t < 0.05 ? t / 0.05 : Math.max(0, 1 - (t - 0.05) / 0.3) * 0.9;
@@ -340,7 +340,9 @@
         rays.style.top = `${midY * 0.9 - S * 1.9}px`;
         putShow();
         front.el.disabled = true;
-        if (!state.still) { made.ready = false; more.forEach((el) => { if (el.tagName === "BUTTON") el.disabled = true; }); }
+        made.ready = false;
+        more.forEach((el) => { if (el.tagName === "BUTTON") el.disabled = true; });
+        if (state.still) view.setTimeout(ready, READY * 1000);
         if (on && on.opened && !quiet) on.opened();
       }
       if (state.still) draw(next === "" ? 1 : 9, 0);
@@ -367,6 +369,7 @@
       go("shut");
       if (state.phase === "lit" || state.phase === "open") go(state.phase);
       quiet = false;
+      if (phase !== state.phase && phase === "open" && on && on.opened) on.opened(); // left while the light came out
     } else go("");
     if (!state.still) frame = view.requestAnimationFrame(tick);
 
