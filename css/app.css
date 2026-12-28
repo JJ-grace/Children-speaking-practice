@@ -2380,6 +2380,11 @@ body {
 .en-pics.n2 .en-pic { max-width: min(150px, 21svh); }
 /* Colours on a tan card, so white is white and not an empty outline. */
 .en-color:not(.ok) { background: #dccab2; }
+/* 描字母: the traced letter beside its card, and the round small a (js/trace.js, glyph) as tall as the letters around it. */
+.en-traced { flex-direction: column; gap: 4px; min-width: 0; padding: 10px 6px; }
+.en-traced .en-letter { font-size: min(3.6rem, 11svh); }
+.en-traced .en-pic { width: min(96px, 13svh); height: auto; aspect-ratio: 1; }
+.tr-glyph { height: 0.55em; width: auto; vertical-align: baseline; }
 .en-group { margin: 10px 2px 4px; font-size: 1rem; }
 .en-done-word .en-pic { width: 72px; height: 72px; display: block; }
 /* Numbers 1–10: a row of their cards, and things to count (5 to a row, no digits). */

@@ -171,7 +171,7 @@ test("中等 and 困難 mix words, letters and numbers at random in one round; �
   [2, 3].forEach((level) => {
     const all = new Set();
     let last = [];
-    for (let i = 0; i < 900; i += 1) {
+    for (let i = 0; i < 3000; i += 1) {
       const round = english.nextRound(level, "letters", met, [], null, last);
       assert.equal(round.deck, "mixed");
       assert.equal(new Set(round.syms).size, 3);
@@ -182,15 +182,25 @@ test("中等 and 困難 mix words, letters and numbers at random in one round; �
       last = round.syms;
       round.syms.forEach((sym) => all.add(sym));
       const steps = english.steps(round, level);
-      const kinds = (sym) => steps.filter((s) => s.sym === sym).map((s) => s.type).join();
+      let gone = 0;
+      // One question gave way to the letter to trace.
+      const traced = steps.filter((s) => s.type === "trace");
+      assert.equal(traced.length, 1);
+      assert.equal(steps.length, english.steps(Object.assign({}, round, { trace: "" }), level).length, "no question more");
+      const kinds = (sym) => steps.filter((s) => s.sym === sym && s.type !== "trace").map((s) => s.type).join();
       round.syms.forEach((sym) => {
         const num = english.isNumber(sym);
         const ask = english.isWord(sym) ? "find" : level === 2 ? (num ? "count" : "find") : (num ? "find,count" : "find,case");
         const meet = level === 2 || !met.includes(sym) ? "meet," : "";
-        assert.equal(kinds(sym), `${meet}${ask},say`, `${sym} at ${level}`);
+        const whole = `${meet}${ask},say`;
+        if (kinds(sym) !== whole) {
+          gone += 1;
+          assert.ok(ask.split(",").some((one) => `${meet}${ask.split(",").filter((k) => k !== one).concat("say").join()}` === kinds(sym)), `${sym} at ${level}: ${kinds(sym)}`);
+        }
       });
+      assert.equal(gone, 1);
       steps.filter((s) => s.cards).forEach((s) => assert.equal(new Set(s.cards).size, level === 2 ? 3 : 4));
-      assert.ok(steps.every((s) => ["meet", "find", "case", "count", "say"].includes(s.type)), "no 看圖找字母");
+      assert.ok(steps.every((s) => ["meet", "find", "case", "count", "trace", "say"].includes(s.type)), "no 看圖找字母");
     }
     assert.equal(all.size, 108, "every word, letter and number comes up");
   });
@@ -283,4 +293,52 @@ test("progress on words fits the saved lists (72 words, 26 letters, 10 numbers) 
   });
   const page = app.slice(app.indexOf("function renderEnglish()"), app.indexOf("function enLook"));
   assert.match(page, /englishApi\.WORD_GROUPS\.map/, "every word has its card in 家長");
+});
+
+// TY 2026-12-29: 「用描注音的方式 新增英文字母版的」.
+test("描字母: one letter a round, one the child has met; capitals at 簡單 and 中等, small letters at 困難; the round gets no longer", () => {
+  const met = ["A", "B", "C", "D", "1", "2", "apple", "banana", "orange"];
+  assert.equal(english.nextRound(1, "words", ["apple"], []).trace, "", "no letter met yet: nothing to trace");
+  assert.deepEqual(english.steps(english.nextRound(1, "words", [], []), 1).map((s) => s.type), ["meet", "meet", "meet", "find", "find", "find", "say", "say", "say"]);
+  [1, 2, 3].forEach((level) => ["letters", "numbers", "words"].forEach((deck) => {
+    for (let i = 0; i < 300; i += 1) {
+      const round = english.nextRound(level, deck, met, []);
+      const own = round.syms.filter((sym) => english.LETTERS.includes(sym));
+      const steps = english.steps(round, level);
+      const at = steps.findIndex((s) => s.type === "trace");
+      const step = steps[at];
+      assert.equal(steps.filter((s) => s.type === "trace").length, 1);
+      assert.equal(step.glyph, level === 3 ? step.sym.toLowerCase() : step.sym);
+      assert.ok((own.length ? own : met).includes(step.sym), `${step.sym} of ${own}`);
+      assert.ok(steps.slice(0, at).some((s) => s.type === "meet" && s.sym === step.sym) || met.includes(step.sym), "met before it is traced");
+      for (let k = 1; k < steps.length; k += 1) assert.ok(steps[k].sym !== steps[k - 1].sym || (level > 1 && ["case", "count"].includes(steps[k].type)) || (level === 3 && own.length && steps[k].type === "trace" && steps[k - 1].type === "find"), `${level} ${deck}: ${steps.map((s) => `${s.type} ${s.sym}`)}`);
+      if (level === 1) assert.equal(steps.length, 9);
+      assert.equal(steps.slice(-3).map((s) => s.type).join(), "say,say,say");
+    }
+  }));
+  // The ones traced lately wait.
+  const times = { "trace-A": 50, "trace-B": 40 };
+  for (let i = 0; i < 100; i += 1) assert.ok(["C", "D"].includes(english.nextRound(1, "words", ["A", "B", "C", "D"], [], null, [], times).trace));
+  assert.match(app, /step\.type === "trace" \? englishApi\.traceKey\(step\.glyph\) : step\.sym/);
+});
+
+test("描字母: the whole question first and again on 再聽一次; never right or wrong", () => {
+  const big = { type: "trace", sym: "G", glyph: "G" };
+  const small = { type: "trace", sym: "G", glyph: "g" };
+  assert.deepEqual(english.stepPrompt(big), ["這是大寫的", "en:G", "用手指描描看。"]);
+  assert.deepEqual(english.stepPrompt(small), ["這是小寫的", "en:G", "用手指描描看。"]);
+  assert.deepEqual(english.againLines(small), english.stepPrompt(small));
+  assert.deepEqual(english.roundScore([{ type: "trace", own: true }, { type: "find", own: false }], 3), { level: 3, right: 0, total: 1 });
+  const done = app.slice(app.indexOf("function enTraced("), app.indexOf("function enAgain("));
+  assert.doesNotMatch(done, /countAnswer|countSpoken/);
+  assert.match(done, /giveCoins\(1\)/);
+  assert.match(done, /LINES\.traced, englishApi\.letterLine\(step\.sym\)/, "Jenny says the letter");
+  const zhuyin = globalThis.BOBO.zhuyin;
+  ["trace", "traced", "traceHelp"].forEach((key) => assert.equal(english.LINES[key], zhuyin.LINES[key], "the lines of 描注音"));
+});
+
+test("the small a on the cards is the round one that is traced", () => {
+  assert.match(app, /const enGlyph = \(text\) => \(text === "a" \? traceApi\.glyph\("a"\) : esc\(text\)\)/);
+  assert.match(app, /<small>\$\{enGlyph\(sym\.toLowerCase\(\)\)\}<\/small>/);
+  assert.match(app, /aria-label="\$\{esc\(value\)\}">\$\{enGlyph\(value\)\}<\/button>/);
 });

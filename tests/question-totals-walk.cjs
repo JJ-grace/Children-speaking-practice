@@ -159,7 +159,7 @@ async function english() {
     const step = p.made[i];
     const page = () => p.q('[data-screen="english-play"]');
     await p.until(() => page() && p.all(".dots i").findIndex((dot) => dot.className === "now") === i);
-    if (step.type === "meet") { p.click('[data-act="en-next"]'); continue; }
+    if (step.type === "meet" || step.type === "trace") { p.click('[data-act="en-next"]'); continue; } // 描字母 is not counted
     if (step.type === "say") {
       const right = speaks % 2 === 0;
       speaks += 1;

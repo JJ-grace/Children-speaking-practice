@@ -17,6 +17,9 @@
   // pictures: no spelling and no first letters.
   // The level is a parent's pick, 自動 by default (like 認識注音): 簡單 2 cards, 中等 3,
   // 困難 4 cards that look alike (or the numbers next to it) and 找小寫 / 數一數.
+  // Every round has one letter to trace with a finger (TY, 2026-12-29: 「用描注音的方式 新增英文字母版的」; the board and
+  // the strokes: js/trace.js), one the child has met: a capital at 簡單 and 中等, a small letter at 困難. It takes the
+  // place of one tapped question, so a round gets no longer, and like 描注音 it is never right or wrong.
   // English is keyed "en:<text>" in audio/manifest.json, so it never mixes with a Chinese line.
 
   const EN = "en:";
@@ -200,6 +203,10 @@
     effort: "你很努力喔，我們看下一個！",
     caseAsk: "這是大寫的",
     caseWhere: "小寫的在哪裡？",
+    smallIs: "這是小寫的",
+    trace: "用手指描描看。",
+    traced: "你寫得好棒！",
+    traceHelp: "看看小手，跟著描。",
     howMany: "數一數，有幾個？",
     countAgain: "再數一數。",
     tap: "按下麥克風，說給我聽。",
@@ -274,7 +281,21 @@
   }
 
   function nextRound(levelId, deck, met, known, rng, avoid, times) {
-    return levelOf(levelId).mixed ? pickMixed(levelId, met, rng, avoid, times) : pickRound(deck, met, known, rng, times);
+    const round = levelOf(levelId).mixed ? pickMixed(levelId, met, rng, avoid, times) : pickRound(deck, met, known, rng, times);
+    return Object.assign(round, { trace: pickTrace(round, levelId, met, rng, times) });
+  }
+
+  // The letter to trace: one of this round's own, else one met before; the ones traced lately wait. A child
+  // who has met no letter yet traces nothing. What was traced is kept beside the other times as trace-A, trace-a.
+  const traceKey = (glyph) => `trace-${glyph}`;
+  function pickTrace(round, levelId, met, rng, times) {
+    const isLetter = (sym) => LETTERS.includes(sym);
+    const own = round.syms.filter(isLetter);
+    const from = own.length ? own : (Array.isArray(met) ? met : []).filter(isLetter);
+    const small = levelOf(levelId).id === 3;
+    const glyphs = from.map((sym) => (small ? sym.toLowerCase() : sym));
+    const key = played.order(glyphs.map(traceKey), times, rng)[0];
+    return key ? key.slice(traceKey("").length) : "";
   }
 
   // 簡單: letters and numbers take turns, and every other round is words, so a child meets words from the
@@ -370,6 +391,15 @@
     if (level.id === 1) part(() => "find");
     if (level.id === 2) part((sym) => (isNumber(sym) ? "count" : "find"));
     if (level.id === 3) { part(() => "find"); part((sym) => (isWord(sym) ? "" : isNumber(sym) ? "count" : "case")); }
+    if (round.trace) {
+      const step = { type: "trace", sym: round.trace.toUpperCase(), glyph: round.trace };
+      const same = (at) => !!out[at] && out[at].sym === step.sym;
+      const taps = out.map((_, at) => at).filter((at) => ["find", "case", "count"].includes(out[at].type));
+      const free = taps.filter((at) => !same(at - 1) && !same(at + 1));
+      // A letter found and matched back to back leaves no such place: then it takes its own last question.
+      out[free.length ? shuffle(free, rng)[0] : taps.filter((at) => out[at].sym === step.sym).pop()] = step;
+      last = out[out.length - 1].sym;
+    }
     part(() => "say");
     if (mixed) out.forEach((step) => { step.mixed = true; });
     return out;
@@ -383,6 +413,7 @@
     if (step.type === "find") return [x, LINES.where];
     if (step.type === "case") return [LINES.caseAsk, x, LINES.caseWhere];
     if (step.type === "count") return [LINES.howMany];
+    if (step.type === "trace") return [step.glyph === step.sym ? LINES.caseAsk : LINES.smallIs, x, LINES.trace];
     return [LINES.sayAsk];
   }
 
@@ -493,7 +524,7 @@
   const AUTO_DOWN = 0.4;
   const AUTO_KEEP = 10;
   function roundScore(log, levelId) {
-    const rows = (log || []).filter((row) => row && row.type !== "meet");
+    const rows = (log || []).filter((row) => row && row.type !== "meet" && row.type !== "trace");
     return { level: levelOf(levelId).id, right: rows.filter((row) => row.own).length, total: rows.length };
   }
   function nextAutoLevel(current, rounds) {
@@ -515,7 +546,7 @@
   return {
     EN, en, LETTERS, SYMBOLS, NUMBERS, NUMBER_SYMS, COUNT_ITEMS, BY_SYM, CARD_PICS, ALIKE, LOWER_ALIKE,
     LEVELS, levelOf, LINES, ROUND, WORD_GROUPS, WORDS, WORD_SYMS, isWord, besides, wordCards, deckNow, isNumber, sayOf, letterLine, lines, englishLines, shuffle,
-    pickRound, pickMixed, nextRound, doneLine, nextDeck, nearNumbers, findCards, caseCards, countCards, steps, stepPrompt,
+    pickRound, pickMixed, nextRound, pickTrace, traceKey, doneLine, nextDeck, nearNumbers, findCards, caseCards, countCards, steps, stepPrompt,
     againLines, judgeSay, respond, pick, pickCase, pickCount, stars, roundScore, nextAutoLevel, addRound, words,
   };
 });

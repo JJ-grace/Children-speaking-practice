@@ -2507,37 +2507,38 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     });
   }
 
-  // ---------- 描注音 ----------
-  // The board of js/trace.js in a 認識注音 round. The page may be drawn again while the child traces, so
-  // the board itself is kept (zyTrace.box) and put back into the new page.
+  // ---------- 描注音, 描字母 ----------
+  // The board of js/trace.js in a round of 認識注音 or 學英文. The page may be drawn again while the child
+  // traces, so the board itself is kept (tracing.box) and put back into the new page.
   const TRACE_HELP_AT = 3; // so many times back to the start before the pet says to watch the hand
-  let zyTrace = null;
+  let tracing = null;
 
   function trMount() {
-    const cur = currentZy();
-    const spot = document.querySelector('[data-screen="zhuyin-play"] .tr-spot');
-    const step = spot && cur && cur.step;
-    if (zyTrace && zyTrace.step !== step) {
-      zyTrace.game.stop();
-      zyTrace = null;
+    const spot = document.querySelector(".tr-spot");
+    const inZy = S.route === "zhuyin-play";
+    const cur = !spot ? null : inZy ? currentZy() : currentEn();
+    const step = cur && cur.step;
+    if (tracing && tracing.step !== step) {
+      tracing.game.stop();
+      tracing = null;
     }
     if (!step) return;
-    if (zyTrace) {
-      spot.replaceWith(zyTrace.box);
-      zyTrace.game.release();
+    if (tracing) {
+      spot.replaceWith(tracing.box);
+      tracing.game.release();
       return;
     }
-    const { zy } = cur;
-    zyTrace = { step, box: spot, game: null };
-    zyTrace.game = traceApi.play(spot, step.sym, {
+    const one = inZy ? cur.zy : cur.en;
+    tracing = { step, box: spot, game: null };
+    tracing.game = traceApi.play(spot, inZy ? step.sym : step.glyph, {
       dot: () => chime("dot"),
       stroke: () => chime("stroke"),
       back: () => {
         chime("back");
-        zy.wrongs += 1;
-        if (zy.wrongs === TRACE_HELP_AT) speech.speak(zhuyinApi.LINES.traceHelp);
+        one.wrongs += 1;
+        if (one.wrongs === TRACE_HELP_AT) speech.speak(zhuyinApi.LINES.traceHelp);
       },
-      end: () => trDone(zy, step),
+      end: () => (inZy ? trDone(one, step) : enTraced(one, step)),
     });
   }
 
@@ -3421,7 +3422,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   }
 
   // Questions answered by a tap (no microphone).
-  const EN_TAP = ["find", "case", "count"];
+  const EN_TAP = ["find", "case", "count", "trace"];
   const enTap = (step) => !!step && EN_TAP.includes(step.type);
 
   function currentEn() {
@@ -3497,7 +3498,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       return;
     }
     if (pauseHere(runEnStep)) return;
-    noteStep(en, "english", step.sym);
+    noteStep(en, "english", step.type === "trace" ? englishApi.traceKey(step.glyph) : step.sym);
     en.phase = "prompt";
     render();
     const lines = englishApi.stepPrompt(step);
@@ -3609,7 +3610,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // A tap on a card: a letter or number (找一找, 數一數) or a small letter (找小寫).
   function enPick(value) {
     const cur = currentEn();
-    if (!cur || !enTap(cur.step) || cur.en.phase === "feedback" || cur.en.phase === "done") return;
+    if (!cur || !enTap(cur.step) || cur.step.type === "trace" || cur.en.phase === "feedback" || cur.en.phase === "done") return;
     const { en, step } = cur;
     clearTimeout(enTimer);
     speech.cancel();
@@ -3647,6 +3648,30 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     });
   }
 
+  // A traced letter, as in 描注音 (trDone): never right or wrong, one coin, and Jenny says the letter.
+  function enTraced(en, step) {
+    if (S.route !== "english-play" || S.en !== en || en.steps[en.at] !== step || en.phase === "feedback" || en.phase === "done") return;
+    clearTimeout(enTimer);
+    speech.cancel();
+    speech.unlock();
+    en.phase = "feedback";
+    en.level = "got-it";
+    en.log.push({ type: "trace", own: true, sym: step.sym });
+    en.ticket += 1;
+    const ticket = en.ticket;
+    giveCoins(1);
+    render();
+    chime("right");
+    Promise.resolve(speech.speakSeq([englishApi.LINES.traced, englishApi.letterLine(step.sym)])).then(() => {
+      if (!enAlive(en, ticket)) return;
+      enTimer = setTimeout(() => {
+        if (!enAlive(en, ticket)) return;
+        en.at += 1;
+        runEnStep();
+      }, ZY_ADVANCE_DELAY);
+    });
+  }
+
   function enAgain() {
     const cur = currentEn();
     if (!cur || !cur.step) return;
@@ -3658,6 +3683,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     speech.cancel();
     speech.unlock();
     if (enTap(step) || en.phase === "feedback" || en.phase === "wait") {
+      // Traced already: the letter, not the question.
+      if (step.type === "trace" && en.phase === "feedback") { speech.speak(englishApi.letterLine(step.sym)); return; }
       speech.speakSeq(enTap(step) ? englishApi.stepPrompt(step) : englishApi.againLines(step));
       return;
     }
@@ -3712,13 +3739,16 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // The English under a word's picture (for a grown-up; the child goes by the picture).
   const enWord = (sym, zh) => `<p class="en-word" aria-hidden="true">${esc(sym)}${zh ? `<small>${esc(englishApi.BY_SYM[sym].zh)}</small>` : ""}</p>`;
 
+  // A letter as text, but the small a in the round shape that is traced and written, not the one of books.
+  const enGlyph = (text) => (text === "a" ? traceApi.glyph("a") : esc(text));
+
   // A card: a letter (big capital, small letter, its hint picture), a number's drawn card or a
   // word's picture.
   function enCard(sym) {
     const row = englishApi.BY_SYM[sym];
     if (englishApi.isWord(sym)) return enPic(sym);
     if (englishApi.isNumber(sym)) return `<img class="en-pic en-num-pic" src="img/zhuyin/${esc(row.pic)}.webp" alt="" draggable="false">`;
-    return `<span class="en-letter">${esc(sym)}<small>${esc(sym.toLowerCase())}</small></span><img class="en-pic" src="img/zhuyin/${esc(row.pic)}.webp" alt="" draggable="false">`;
+    return `<span class="en-letter">${esc(sym)}<small>${enGlyph(sym.toLowerCase())}</small></span><img class="en-pic" src="img/zhuyin/${esc(row.pic)}.webp" alt="" draggable="false">`;
   }
 
   // n things in a little grid, for 數一數 (no digits, no reading).
@@ -3803,7 +3833,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const gotIt = en.phase === "feedback" && en.level === "got-it";
     const cards = (list) => `
         <div class="zy-cards en-cards n${list.length}">
-          ${list.map((value) => `<button type="button" class="zy-card en-letter-card ${mark(value)}" data-act="en-card" data-value="${esc(value)}" aria-label="${esc(value)}">${esc(value)}</button>`).join("")}
+          ${list.map((value) => `<button type="button" class="zy-card en-letter-card ${mark(value)}" data-act="en-card" data-value="${esc(value)}" aria-label="${esc(value)}">${enGlyph(value)}</button>`).join("")}
         </div>`;
     // A word is found among pictures (laid out like 學台語's).
     const pics = (list) => `
@@ -3816,6 +3846,10 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       body = `<p class="lead en-ask">${esc(step.sym)} 在哪裡？</p>${word ? pics(step.cards) : cards(step.cards)}`;
     } else if (step.type === "case") {
       body = `${big}<p class="lead en-ask">小寫的在哪裡？</p>${cards(step.cards)}`;
+    } else if (step.type === "trace") {
+      body = en.phase === "feedback"
+        ? `<div class="tr-done">${traceApi.finished(step.glyph)}<div class="en-card en-traced">${enCard(step.sym)}</div></div>`
+        : `<div class="tr-spot"></div>`;
     } else if (step.type === "count") {
       body = `
         <button type="button" class="zy-pic en-pic-ask en-count-ask" data-act="en-again" aria-label="數一數，再聽一次">${enCount(step.sym, step.item)}</button>

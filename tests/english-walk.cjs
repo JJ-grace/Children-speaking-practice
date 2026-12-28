@@ -3,7 +3,8 @@
 // card for every word, letter and number, then a 簡單 round of apple banana orange (TY: 增加簡單的英文 蘋果
 // 香蕉 這種) and one of A B C (meet, A 在哪裡？ with 2 cards, say), a 中等 and a 困難 round that mix words,
 // letters and numbers (count, 4 cards, 找小寫), answered by tapping and by voice
-// (en-US), with a wrong tap and a missed letter.
+// (en-US), with a wrong tap and a missed letter, and one letter traced with a finger in every round once the child
+// has met one (TY, 2026-12-29: 「用描注音的方式 新增英文字母版的」).
 // Needs jsdom: npm install --prefix /tmp/jsd jsdom@24 (or set JSDOM_PATH). Run: node tests/english-walk.cjs
 const fs = require("fs");
 const path = require("path");
@@ -69,6 +70,37 @@ const E = () => w.BOBO.english;
 const lastEnglish = (re) => { const hits = spoken.filter((line) => re.test(line)); return hits[hits.length - 1] || ""; };
 const tap = (el) => el.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
 
+// 描字母: the finger goes along every stroke. jsdom lays nothing out, so one unit of the board is one pixel.
+function finger(kind, [x, y]) {
+  const e = new w.MouseEvent(kind, { bubbles: true, cancelable: true, clientX: x, clientY: y });
+  Object.defineProperty(e, "pointerId", { value: 1 });
+  (q(".tr-spot") || doc.body).dispatchEvent(e);
+}
+const traced = [];
+async function trace() {
+  const glyph = q(".tr-board").getAttribute("aria-label").slice(-1);
+  const line = `en:${glyph.toUpperCase()}`;
+  const ask = [glyph === glyph.toUpperCase() ? "這是大寫的" : "這是小寫的", line, "用手指描描看。"].join("|");
+  check(await until(() => spoken.slice(-3).join("|") === ask), `描 ${glyph}: ${ask}`);
+  check((meta().englishMet || []).includes(glyph.toUpperCase()) && !q('[data-act="en-mic"]'), `${glyph} was met before, no microphone`);
+  if (!traced.length) {
+    const from = spoken.length;
+    click('[data-act="en-again"]');
+    check(await until(() => spoken.slice(from).join("|") === ask), "再聽一次 says the whole question again");
+  }
+  const had = coins();
+  w.BOBO.trace.strokesOf(glyph).forEach(({ pts, long }) => {
+    finger("pointerdown", pts[0]);
+    for (let i = 6; i < long; i += 6) finger("pointermove", pts[i]);
+    if (long) finger("pointermove", pts[long]);
+    finger("pointerup", pts[long]);
+  });
+  check(play().dataset.phase === "feedback" && !!q(".tr-done .tr-board") && !!q(".en-traced .en-letter") && !!q('.btn-primary[data-act="en-next"]'), `${glyph}: traced to the end, its card beside it and a big 下一題`);
+  check(await until(() => spoken.slice(-2).join("|") === `你寫得好棒！|${line}`), "你寫得好棒！, then Jenny says the letter");
+  check(coins() === had + 1, "one coin");
+  traced.push(glyph);
+}
+
 // Answers whatever the screen asks, right away, until the round ends. Returns the kinds asked.
 let cardCounts = [];
 let wordAsked = 0;
@@ -99,6 +131,12 @@ async function playRound(opts) {
       if (kind === "say" && E().isWord(here) && phase === "prompt" && !q(".en-word").textContent.trim()) wordAsked += 1;
       if (phase === "wait") tap(q('[data-act="en-mic"]'));
       await until(() => !play() || step() !== kind || (q('.en-big-letter, .en-big[data-act="en-again"]') && q('.en-big-letter, .en-big[data-act="en-again"]').getAttribute("aria-label").split("，")[0] !== here) || play().dataset.phase === "done", 8000);
+      continue;
+    }
+    if (kind === "trace") {
+      if (!kinds.includes(kind)) kinds.push(kind);
+      await trace();
+      await until(() => !q(".tr-done"), 8000);
       continue;
     }
     await sleep(40);
@@ -167,7 +205,7 @@ const openCards = (unit) => {
   check(await until(() => step() === "meet"), "簡單 starts by meeting the letters");
   check(await until(() => spoken.join("|").includes("這是|en:A|跟我說|en:A")) && spoken.slice(0, 2).join() === "學英文，,這是", "after the button's name, the first thing heard is 這是 A，跟我說 A");
   const easy = await playRound({ missSay: true });
-  check(easy.join() === "meet,find,say", `簡單 asks meet, find, say (${easy.join(", ")})`);
+  check(easy.filter((kind) => kind !== "trace").join() === "meet,find,say", `簡單 asks meet, find, say (${easy.join(", ")})`);
   check(cardCounts.every((n) => n === 2), `簡單 has 2 cards (${cardCounts.join(",")})`);
   check(langs.length > 0 && langs.every((lang) => lang === "en-US"), "the microphone listens in en-US");
   check(!!q('[data-phase="done"]') && spoken.includes("你好棒，這一組字母練完了！"), "the round ends with its line");
@@ -216,8 +254,9 @@ const openCards = (unit) => {
   click('[data-act="home"]');
   click('[data-act="english"]');
   const hard = await playRound({});
-  check(hard.includes("find") && hard.includes("say") && (hard.includes("case") || hard.includes("count")), `困難: find, 找小寫 or 數一數, say in one round (${hard.join(", ")})`);
+  check(hard.includes("find") && hard.includes("say") && (hard.includes("case") || hard.includes("count") || hard.includes("trace")), `困難: find, 找小寫, 數一數 or 描字母, say in one round (${hard.join(", ")})`);
   check(cardCounts.every((n) => n === 4), `困難 has 4 cards (${cardCounts.join(",")})`);
+  check(traced.length === 3 && "ABC".includes(traced[0]) && /^[A-Z]$/.test(traced[1]) && /^[a-z]$/.test(traced[2]), `one letter traced in every round after the first letters; capitals, then a small one at 困難 (${traced.join(" ")})`);
   check(["apple", "A", "B", "C"].concat(midMet).every((sym) => meta().englishMet.includes(sym)), "nothing met before is lost");
   const missing = spoken.filter((line) => !manifest.byText[line]);
   check(!missing.length, `every line is recorded${missing.length ? `: ${missing.slice(0, 5).join(" | ")}` : ""}`);
