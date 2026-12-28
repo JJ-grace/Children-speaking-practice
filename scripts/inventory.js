@@ -164,6 +164,7 @@ explorePart("dino");
 ["一個", "兩個", "三個", "四個", "幾個"].forEach((count) => {
   data.groups.forEach((group) => add(`${group.hint}。我們來玩${count}詞。`));
 });
+explorePart("ride");
 
 const list = Array.from(lines, ([text, spoken]) => ({ text, spoken }))
   // The sounds of 聽聲音 (sound:…, docs/sounds.md) and the 台語 words are recordings of others, not made here.

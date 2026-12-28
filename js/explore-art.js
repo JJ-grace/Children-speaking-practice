@@ -1,5 +1,5 @@
 (function (root, factory) {
-  const names = ["dino", "sea", "listen", "body"];
+  const names = ["dino", "sea", "listen", "body", "ride"];
   const parts = names.map((name) => (typeof require === "function" ? require(`./explore-parts/${name}-art.js`) : root.BOBO.exploreArtParts[name]));
   const api = factory(parts);
   if (typeof module === "object" && module.exports) module.exports = api;
