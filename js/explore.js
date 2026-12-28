@@ -1,7 +1,7 @@
 (function (root, factory) {
   // The questions that were added later stand in files of their own, one for each batch, so several can be
   // written at the same time (TY, 2026-12-25: 「開多個支線出題」).
-  const names = ["dino", "sea", "listen", "body"];
+  const names = ["dino", "sea", "listen", "body", "ride"];
   const parts = names.map((name) => (typeof require === "function" ? require(`./explore-parts/${name}.js`) : root.BOBO.exploreParts[name]));
   const api = factory(typeof require === "function" ? require("./played.js") : root.BOBO.played, parts);
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -828,5 +828,5 @@
     return listOf(rounds).concat([score]).slice(-AUTO_KEEP);
   }
 
-  return { PARTS: ["dino", "sea", "listen", "body"], QUESTIONS, SAYS, isNature, isSteam, isSpace, NUMBERS, KEYS, LEVELS, ROUND, LINES, byId, levelOf, lines, soundOf, soundClips, CREDIT, makeRound, makeStep, sizeOf, askParts, revealLines, isRight, roundScore, nextAutoLevel, addRound };
+  return { PARTS: ["dino", "sea", "listen", "body", "ride"], QUESTIONS, SAYS, isNature, isSteam, isSpace, NUMBERS, KEYS, LEVELS, ROUND, LINES, byId, levelOf, lines, soundOf, soundClips, CREDIT, makeRound, makeStep, sizeOf, askParts, revealLines, isRight, roundScore, nextAutoLevel, addRound };
 });
