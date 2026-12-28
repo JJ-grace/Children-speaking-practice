@@ -282,8 +282,8 @@
     // ---------- js/math-more.js ----------
     // Where each of them is, one after another.
     where: (step, says) => [{ set: { spot: undefined }, ms: 250 }].concat(says.answer.map((line, i) => ({ set: { spot: i }, ms: 700, say: [line] }))),
-    // The two things turn into the plain form they share.
-    solid: (step, says) => [{ ms: 0, rest: 350, at: () => ({ morph: 0 }) }, { ms: 1000, rest: 100, at: (p) => ({ morph: smooth(p) }) }, { set: { morph: 1 }, ms: 200, say: says.answer }],
+    // The two things turn into the plain form they share; then these go round once, both alike.
+    solid: (step, says) => [{ ms: 0, rest: 350, at: () => ({ morph: 0 }) }, { ms: 1000, rest: 200, at: (p) => ({ morph: smooth(p) }) }, { ms: 2600, at: (p) => ({ morph: 1, over: smooth(p) }), say: says.answer }],
     // First the colour, then the shape, at 困難 then the size; whatever is not so is out.
     both: (step, says, slow) => [{ set: { out: [], ok: false }, ms: 200 }].concat(
       life.sortsOf(step).map((_, i) => ({ set: { out: life.outBy(step, i + 1) }, ms: 650, say: slow ? says.show.slice(i, i + 1) : null })),
@@ -331,9 +331,8 @@
     // Along the string, not too fast.
     string: (step, says) => [{ ms: 0, rest: 300, at: () => ({ go: 0, ok: false }) }, { ms: 2200, rest: 100, at: (p) => ({ go: p }) }, { set: { go: 1, ok: true }, ms: 200, say: says.answer }],
     maze: (step, says) => [{ ms: 0, rest: 300, at: () => ({ go: 0, ok: false }) }, { ms: Math.min(3400, step.maze.path.length * 260), rest: 100, at: (p) => ({ go: p }) }, { set: { go: 1, ok: true }, ms: 200, say: says.answer }],
-    // The side the bear looks at lights up, then what it sees of it, column by column.
-    front: (step, says) => [{ set: { lit: false, upto: 0, ok: false }, ms: 300 }, { set: { lit: true }, ms: 700 }]
-      .concat(step.options[Number(step.right)].cols.map((_, i) => ({ set: { upto: i + 1 }, ms: 550 })), { set: { ok: true }, ms: 200, say: says.answer }),
+    // The side the bear looks at lights up, then the pile turns until the child sees it from there too; that is the card.
+    front: (step, says) => [{ set: { lit: false, go: 0, ok: false }, ms: 300 }, { set: { lit: true }, ms: 600 }, { ms: 2000, rest: 300, at: (p) => ({ go: smooth(p) }) }, { set: { go: 1, ok: true }, ms: 200, say: says.answer }],
     cup: (step, says) => [{ ms: 0, rest: 350, at: () => ({ go: 0, ok: false }) }, { ms: 1500, rest: 150, at: (p) => ({ go: smooth(p) }) }, { set: { go: 1, ok: true }, ms: 200, say: says.answer }],
     // The first one through the machine, then the one that is asked about.
     change: (step, says) => [{ ms: 0, rest: 300, at: () => ({ go: 0, go2: 0, ok: false }) }, { ms: 1300, rest: 250, at: (p) => ({ go: p }) }, { ms: 1300, rest: 100, at: (p) => ({ go2: p }) }, { set: { go: 1, go2: 1, ok: true }, ms: 200, say: says.answer }],
@@ -379,8 +378,16 @@
     // ---------- js/math-wide.js ----------
     // All the way down, not too fast.
     roll: (step, says) => [{ ms: 0, rest: 350, at: () => ({ go: 0, ok: false }) }, { ms: 900 + step.rows * 700, rest: 100, at: (p) => ({ go: p }) }, { set: { go: 1, ok: true }, ms: 200, say: says.answer }],
-    // Where it is seen from lights up, and the photo comes out of that camera.
-    photo: (step, says) => [{ ms: 0, rest: 350, at: () => ({ on: 0, go: 0, ok: false }) }, { ms: 600, at: (p) => ({ on: smooth(p) }) }, { ms: 900, rest: 100, at: (p) => ({ go: smooth(p) }), say: says.answer.slice(0, 1) }, { set: { on: 1, go: 1, ok: true }, ms: 200, say: says.answer.slice(1) }],
+    // Where it is seen from lights up; the field turns until whoever stands there is in front, and the eye comes down to
+    // that one: what is seen then is the photo (TY, 2026-12-28: 「這題也是」).
+    photo: (step, says) => {
+      // Whoever stands at the lower edge already need not come round.
+      const near = step.spots.find((one) => one.who === step.it).place === 1;
+      return [{ ms: 0, rest: 300, at: () => ({ on: 0, turn: 0, down: 0, ok: false }) }, { ms: 500, rest: 100, at: (p) => ({ on: smooth(p) }) }].concat(
+        near ? [] : { ms: 1200, rest: 150, at: (p) => ({ turn: smooth(p) }) },
+        { ms: 1900, rest: 100, at: (p) => ({ turn: 1, down: smooth(p) }), say: says.answer.slice(0, 1) }, { set: { on: 1, turn: 1, down: 1, ok: true }, ms: 200, say: says.answer.slice(1) },
+      );
+    },
     // The one walks along its row, then the other along its column, both to the end.
     meet: (step, says) => [{ set: { a: 0, b: 0, ok: false }, ms: 350 }, { ms: step.size * 300, rest: 200, at: (p) => ({ a: part(p, step.size) }) }, { ms: step.size * 300, rest: 250, at: (p) => ({ b: part(p, step.size) }) }, { set: { ok: true }, ms: 200, say: says.answer }],
     // Clue by clue, the numbers that it cannot be fade.

@@ -34,6 +34,7 @@
 - 要從哪裡走起的題目，起點塗黃色、插旗子（`js/math-life-art.js` 的 `START`、`flag`），題目也說「從旗子出發」。
 - 要照順序看的一排（箭頭、密碼），念完題目照順序亮一次：圖裡加 `mt-nth`，`js/math-show.js` 的 `rowIn` 加這種題型。
 - 分好幾句念的題目（猜數字、兩個圈圈），念到哪一句，圖裡那一部分就亮：圖裡的那部分包 `mt-say`，`js/math-wide.js` 的 `sayParts` 照句子的順序寫。
+- 立體的東西、從哪一邊看的題目，說明要讓東西自己轉過去，轉到最後就是答案，不能只變亮或換一張圖。積木用 `js/math-space-art.js` 的 `turnedFaces`，其他東西在 `js/math-turn-art.js` 用一份立體的零件畫每一面，照片和轉完的樣子才會一樣（`tests/math-turn.test.js`）。
 - 家長角落的卡片是不用亂數做的（`js/math.js` 的 `look`），重試的迴圈要在這時也會停。
 
 ## 新單元要加的地方
