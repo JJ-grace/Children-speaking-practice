@@ -122,7 +122,8 @@
   const taigiApi = window.BOBO.taigi;
   const mathApi = window.BOBO.math;
   const mathArt = window.BOBO.mathArt;
-  const lifeArt = window.BOBO.mathHandsArt;
+  const lifeArt = window.BOBO.mathGamesArt;
+  const mathGames = window.BOBO.mathGames;
   const mathShow = window.BOBO.mathShow;
   const exploreApi = window.BOBO.explore;
   const exploreArt = window.BOBO.exploreArt;
@@ -4400,6 +4401,10 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     noteStep(mt, "math", step.key);
     noteStep(mt, "math", step.note);
     mt.phase = "prompt";
+    mt.next = 1;
+    mt.slips = [];
+    mt.wrongs = 0;
+    if (step.type === "track") { mtTrack(mt); return; }
     render();
     mtLight(mt, []);
     // Counted from when the question starts to sound: the button's name may come before it.
@@ -4508,6 +4513,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       mt.show = Object.assign({}, mt.show, now);
       const stage = document.querySelector(".mt-stage");
       if (!stage || (!whole && JSON.stringify(mt.show) === before)) return;
+      if (!whole && step.type === "track") { mtEggs(step, mt.show.go); return; }
       const moving = stage.querySelector(".mt-moving");
       if (whole || !moving) { mtPatch(stage, mtScene(step, mt)); return; }
       moving.innerHTML = mtMoving(step, mt.show);
@@ -4547,7 +4553,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     };
     mt.show = { done: false };
     render();
-    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    // The eggs of 躲蛋裡 move also with less motion (gently, mathGames.gentle): that is what is explained.
+    if (lessMotion() && step.type !== "track") {
       draw(mathShow.last(step, says), true);
       const lines = (lead || []).concat(says.answer);
       await say(lines, null, (part) => { if (alive()) holdStep(mt, (part + 1) / lines.length); });
@@ -4566,7 +4573,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       if (scene.set && index) draw(scene.set, true);
       const words = index === 0 && !soothe && lead && lead.length ? lead : scene.say;
       // 缺哪一塊 and 都不一樣 give their reason step by step: the line on the screen is the one that is said.
-      if (words && words.length && words !== lead && (step.type === "gap" || step.type === "sudo" || ["clock", "half", "where", "gear"].includes(step.type))) caption(words.join(""));
+      if (words && words.length && words !== lead && (step.type === "gap" || step.type === "sudo" || ["clock", "half", "where", "gear", "track"].includes(step.type))) caption(words.join(""));
       const flow = { after: index > 0 || soothe, more: true, tight: scene.tight };
       const heard = (i) => holdStep(mt, (index + (i + 1) / Math.max(1, (words || []).length)) / scenes.length);
       heard(0);
@@ -4581,6 +4588,116 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     }
     told();
   }
+
+  // ---------- the two games of js/math-games.js ----------
+  // The board while it is played, and on the page that explains it.
+  const mtGameBoard = (step, mt) => (step.type === "uncover"
+    ? lifeArt.uncoverBoard(step, { next: mt.next, hint: mt.wrongs >= mathApi.levelOf(mt.round.level).showAt })
+    : lifeArt.trackBoard(step, { go: mt.eggs.go, open: mt.eggs.stage === "show" ? step.homes : mt.eggs.found }));
+  const mtGameText = (step, mt) => (step.type === "uncover" || mt.eggs.stage === "show" ? mathApi.askText(step) : mt.eggs.stage === "pick" ? mathGames.whereLine(step) : mathGames.followText(step));
+  // 點數字: a right tap says its number and opens its cell, a wrong one shakes and says which number to find; at
+  // the level's limit of wrong taps the right one glows. By hand, without a render, so quick taps lose nothing.
+  function mtCell(value, el) {
+    const cur = currentMt();
+    if (!cur || !cur.step || cur.step.type !== "uncover" || cur.mt.phase !== "prompt" || value < cur.mt.next) return;
+    const { mt, step } = cur;
+    const cellOf = (n) => document.querySelector(`.un-cell[data-value="${n}"]`);
+    speech.cancel();
+    speech.unlock();
+    if (value === mt.next) {
+      mt.next += 1;
+      mt.wrongs = 0;
+      const cell = cellOf(value);
+      if (cell) { cell.classList.remove("hint", "shake"); cell.classList.add("open"); }
+      const number = mathApi.numberLine(value);
+      if (mt.next <= step.n) { speech.speakSeq([number]); return; }
+      const at = mt.at;
+      mt.phase = "whole";
+      const board = document.querySelector(".mt-uncover");
+      if (board) board.classList.add("whole");
+      Promise.race([speech.speakSeq([number]), new Promise((resolve) => setTimeout(resolve, 2500))]).then(() => {
+        // Every board that is finished gives its coin; right at the first try is one with hardly a slip.
+        if (S.mt === mt && mt.at === at && mt.phase === "whole" && S.route === "math-play") mtReveal(mt, step, step.right, mt.slips.length <= step.slips, true);
+      });
+      return;
+    }
+    const first = !mt.slips.length;
+    if (!mt.slips.includes(mt.next)) mt.slips.push(mt.next);
+    mt.wrongs += 1;
+    const cell = el || cellOf(value);
+    cell.classList.remove("shake");
+    cell.getBoundingClientRect(); // so that a second shake starts over
+    cell.classList.add("shake");
+    clearTimeout(cell.calm);
+    cell.calm = setTimeout(() => cell.classList.remove("shake"), 700);
+    const hint = mt.wrongs >= mathApi.levelOf(mt.round.level).showAt;
+    if (hint && cellOf(mt.next)) cellOf(mt.next).classList.add("hint");
+    speech.speakSeq(missed(first, [mathGames.findLine(mt.next)].concat(hint ? mathGames.GAME_LINES.here : [])));
+  }
+
+  const lessMotion = () => Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  function mtEggs(step, go) {
+    const spots = mathGames.eggsAt(step, go);
+    document.querySelectorAll(".mt-track .tk-egg").forEach((el, i) => { el.style.transform = lifeArt.eggMove(step, spots[i]); });
+  }
+  // 躲蛋裡: who hides where, then the eggs close and change places; once they stand still they can be tapped. From
+  // the start again on 再看一次, and when the app was put away in between, since the child has not seen it then.
+  async function mtTrack(mt) {
+    if (lessMotion()) mt.round.steps[mt.at] = mathGames.gentle(mt.round.steps[mt.at]);
+    const { step } = currentMt();
+    const at = mt.at;
+    mt.run = (mt.run || 0) + 1;
+    const run = mt.run;
+    const alive = () => S.mt === mt && mt.at === at && mt.run === run && mt.phase === "prompt" && S.route === "math-play";
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const say = (lines) => Promise.race([speech.speakSeq(lines), wait(9000 * lines.length)]);
+    const draw = () => { const stage = document.querySelector(".mt-stage"); if (stage) mtPatch(stage, mtBody(step, mt)); };
+    mt.eggs = { stage: "show", go: 0, found: [] };
+    render();
+    await Promise.all([say(mathApi.stepPrompt(step)), wait(2500)]);
+    if (!alive()) return;
+    mt.eggs.stage = "go";
+    draw();
+    await wait(700);
+    const all = step.moves.length;
+    let last = 0;
+    await new Promise((resolve) => {
+      const tick = (time) => {
+        if (!alive()) { resolve(); return; }
+        // A frame that comes late moves the eggs no farther than a slow one: they never jump.
+        mt.eggs.go = Math.min(all, mt.eggs.go + (last ? Math.min(50, time - last) : 0) / step.ms);
+        last = time;
+        mtEggs(step, mt.eggs.go);
+        if (mt.eggs.go < all) window.requestAnimationFrame(tick);
+        else resolve();
+      };
+      window.requestAnimationFrame(tick);
+    });
+    if (!alive()) return;
+    mt.eggs.stage = "pick";
+    draw();
+    speech.speakSeq([mathGames.whereLine(step)]);
+  }
+  function mtEgg(egg) {
+    const cur = currentMt();
+    if (!cur || !cur.step || cur.step.type !== "track" || cur.mt.phase !== "prompt" || cur.mt.eggs.stage !== "pick") return;
+    const { mt, step } = cur;
+    if (mt.eggs.found.includes(egg)) return;
+    speech.cancel();
+    speech.unlock();
+    if (!step.homes.includes(egg)) { mt.eggs.missed = egg; mtReveal(mt, step, "no", false); return; }
+    mt.eggs.found.push(egg);
+    if (mt.eggs.found.length === step.homes.length) { mtReveal(mt, step, step.right, true); return; }
+    chime("right");
+    mtPatch(document.querySelector(".mt-stage"), mtBody(step, mt));
+    speech.speakSeq([mathGames.GAME_LINES.oneMore]);
+  }
+  document.addEventListener("visibilitychange", () => {
+    const mt = S.route === "math-play" && S.mt;
+    if (!mt || mt.phase !== "prompt" || !mt.eggs || mt.eggs.stage === "pick" || currentMt().step.type !== "track") return;
+    if (document.visibilityState === "hidden") mt.run += 1;
+    else mtTrack(mt);
+  });
 
   // The answer was given (or everything was counted): say it, then go on by itself.
   function mtPass(mt, step, own, lines) {
@@ -4604,19 +4721,20 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // A kind with an animation works like 小小探險家 (TY, 2026-12-25: 「數學有動畫的，做成和自然一樣的
   // 操作方式，按了答案到說明頁」): any tap goes straight to the page that explains it, the same one for a
   // right and a wrong one, and it stays until ➡️. Kept at once, so leaving there loses nothing.
-  function mtReveal(mt, step, value, own) {
+  // coin: also for one that was not right at the first try.
+  function mtReveal(mt, step, value, own, coin) {
     mt.phase = "reveal";
     mt.right = String(value) === step.right;
     mt.picked = String(value);
     mt.log.push({ type: step.type, key: step.key, own, teach: Boolean(step.teach) });
     const type = step.type === "show" ? "compare" : step.type;
     countAnswer(mt, mt.at, [["math", type === step.key ? step.key : `${step.key}/${type}`]], own);
-    if (own) giveCoins(1);
+    if (own || coin) giveCoins(1);
     mtKeep(mt, mt.at + 1);
     mt.since = Date.now();
     if (mt.right) chime("right");
     else holdNext(mt);
-    mtPlay(mt, mt.right ? [mathApi.LINES.right] : missed(true, []));
+    mtPlay(mt, step.type === "uncover" ? [] : mt.right ? [mathApi.LINES.right] : missed(true, []));
   }
 
   // 點一點，一起數: each thing counts once. Things lying about count in any order; the queue and
@@ -4660,8 +4778,11 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       mtPlay(mt);
       return;
     }
+    if (step.type === "track") { mtTrack(mt); return; }
     mtLight(mt, mathShow.lights(step));
     const ask = mtAsked(mt);
+    // 點數字: the question, then where the child is.
+    if (step.type === "uncover") { speech.speakSeq(mathApi.stepPrompt(step).concat(mt.next > 1 ? mathGames.findLine(mt.next) : [])); return; }
     mtSaid(mt, step, ask); // what was lit when it was cut off goes out
     speech.speakSeq(mathApi.stepPrompt(step), (part) => mtSaid(mt, step, ask, part)).then(() => { mtSaid(mt, step, ask); mtRow(mt, step, ask); });
   }
@@ -4674,6 +4795,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (Date.now() - mt.since < EX_DOUBLE_TAP) return;
     clearTimeout(mtTimer);
     speech.cancel();
+    if (step && mt.phase === "whole") return;
     if (step && mt.phase === "prompt") mt.log.push({ type: step.type, key: step.key, own: false, teach: Boolean(step.teach) });
     mt.at += 1;
     runMtStep();
@@ -4885,7 +5007,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function mtBody(step, mt) {
     // On the card of the 學數學 page the right one glows.
     const mark = (value) => (mt.hint && value === step.right ? "hinted" : "");
+    if (mathGames.isGame(step) && mt.phase !== "look") return `<p class="lead mt-ask mt-ask-${esc(step.type)}">${esc(mtGameText(step, mt))}</p>${mtGameBoard(step, mt)}`;
     const ask = `<p class="lead mt-ask mt-ask-${esc(step.type)}">${esc(mathApi.askText(step))}</p>`;
+    if (mathGames.isGame(step)) return ask + lifeArt.board(step);
     const digits = () => `<div class="zy-cards mt-digits n${step.cards.length}">${step.cards.map((value) => `
       <button type="button" class="zy-card mt-digit ${mark(value)}" data-act="mt-pick" data-value="${esc(value)}" aria-label="${esc(value)}">${esc(value)}</button>`).join("")}</div>`;
     if (mathApi.isSum(step.key)) return mtSum(step, mt, ask, digits);
@@ -5120,6 +5244,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // cards there, and the ones that cannot be it are crossed out one after another.
   function mtScene(step, mt) {
     const show = mt.show || {};
+    if (mathGames.isGame(step)) return lifeArt.scene(step, Object.assign({ missed: mt.eggs && mt.eggs.missed }, show));
     const under = step.type === "gap" || step.type === "sudo"
       ? `<div class="mt-why cards">${step.options.map((spec, index) => `<span class="mt-sc${(show.out || []).includes(index) ? " out" : ""}${show.in && String(index) === step.right ? " ok" : ""}${show.left && !show.in && String(index) === step.right ? " left" : ""}${show.pick === index ? " tapped" : ""}">${mtNumbered(step) ? mtNo(index) : ""}${mtSpec(spec, 3)}${show.in && String(index) === step.right ? MT_TICK : ""}${(show.out || []).includes(index) ? MT_CROSS : ""}</span>`).join("")}</div>`
       : `<div class="mt-why"><img src="img/${exPet()}.webp" alt="" draggable="false"><span class="mt-right mt-right-${esc(step.type)}" aria-label="答案">${mtRightArt(step)}${MT_TICK}</span></div>`;
@@ -5136,7 +5261,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const told = mt.show && mt.show.done ? " told" : "";
     return `
       <div data-screen="math-play" class="view zy mt mt-explain${told}" data-phase="reveal" data-step="${esc(step.type)}" data-right="${esc(step.right)}">
-        <p class="ex-ask ex-now">${esc(mathApi.answerText(step))}</p>
+        <p class="ex-ask ex-now">${esc(step.type === "track" && mt.show && mt.show.ok === false ? mathGames.watchLine(step) : mathApi.answerText(step))}</p>
         <div class="mt-stage">${mtScene(step, mt)}</div>
         ${mt.log.length && mt.log[mt.log.length - 1].own ? confetti() : ""}
         <div class="btn-row zy-row zy-row-go ex-row-go">
@@ -5167,7 +5292,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     }
     if (mt.phase === "reveal") return mtExplain(step, mt);
     const answered = mt.phase === "feedback";
-    const again = `<button type="button" class="btn btn-ghost" data-act="mt-again">${ico("🔊", "再聽一次")}</button>`;
+    const again = `<button type="button" class="btn btn-ghost" data-act="mt-again">${step.type === "track" ? ico("🔁", "再看一次") : ico("🔊", "再聽一次")}</button>`;
     const next = `<button type="button" class="btn ${answered ? "btn-primary ls-big" : "btn-ghost"} zy-skip" data-act="mt-next">${ico("➡️", "下一題")}</button>`;
     return `
       <div data-screen="math-play" class="view zy mt" data-phase="${esc(mt.phase)}" data-step="${esc(step.type)}">
@@ -6931,6 +7056,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (act === "mt-open") { openMath(); return; }
     if (act === "mt-touch") { mtTouch(Number(el.dataset.value)); return; }
     if (act === "mt-pick") { mtPick(el.dataset.value); return; }
+    if (act === "mt-cell") { mtCell(Number(el.dataset.value), el); return; }
+    if (act === "mt-egg") { mtEgg(Number(el.dataset.value)); return; }
     if (act === "mt-again") { mtAgain(); return; }
     if (act === "mt-next") { mtNext(); return; }
     if (act === "mt-look") { mtLook(el.dataset.key); return; }

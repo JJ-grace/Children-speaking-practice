@@ -1,6 +1,6 @@
 (function (root, factory) {
   const inNode = typeof require === "function";
-  const api = factory(inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-hands.js") : root.BOBO.mathHands);
+  const api = factory(inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-games.js") : root.BOBO.mathGames);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.mathShow = api;
@@ -446,6 +446,19 @@
     },
     // The scissors go along the line, then the pieces are counted.
     snip: (step, says, slow) => [{ set: { cut: 0, count: 0, ok: false }, ms: 300 }, { ms: 1100, rest: 250, at: (p) => ({ cut: p }) }, { set: { cut: 1 }, ms: 200 }].concat(counted("count", 0, step.n, slow, number, 260), { set: { ok: true }, ms: 200, say: says.answer }),
+
+    // ---------- js/math-games.js ----------
+    // All cells are open already: the pet is named.
+    uncover: (step, says) => [{ set: { ok: true }, ms: 200, say: says.answer }],
+    // After a miss, or when it is watched again, the same turns once more, slower and with see-through eggs.
+    track: (step, says, slow) => {
+      const n = step.moves.length;
+      const last = { set: { go: n, ok: true }, ms: 200, say: says.answer };
+      if (!slow) return [Object.assign(last, { set: { go: n, see: false, ok: true } })];
+      return [{ set: { go: 0, see: true, ok: false }, ms: 700, say: says.show }].concat(
+        step.moves.map((_, i) => ({ ms: Math.round(step.ms * life.SLOWER), rest: 80, at: (p) => ({ go: i + p }) })), last,
+      );
+    },
   };
   const has = (step) => Boolean(step && MOVIES[step.type]);
   const movie = (step, says, slow) => MOVIES[step.type](step, says, slow);

@@ -1,6 +1,6 @@
 (function (root, factory) {
   const inNode = typeof require === "function";
-  const api = factory(inNode ? require("./played.js") : root.BOBO.played, inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-sums.js") : root.BOBO.mathSums, inNode ? require("./math-hands.js") : root.BOBO.mathHands);
+  const api = factory(inNode ? require("./played.js") : root.BOBO.played, inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-sums.js") : root.BOBO.mathSums, inNode ? require("./math-games.js") : root.BOBO.mathGames);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.math = api;
@@ -12,7 +12,7 @@
   //
   // Then the logic questions (js/logic.js, and harder ones for 中等 and 困難 in js/logic-hard.js):
   // piles of blocks, a missing piece, turned shapes, patterns, the odd one out and clues. And 加法
-  // and 減法 (js/math-sums.js). And clocks, money, shapes and more out of 小一 and 小二 (js/math-life.js, js/math-more.js, js/math-space.js, js/math-start.js, js/math-wide.js, js/math-hands.js).
+  // and 減法 (js/math-sums.js). And clocks, money, shapes and more out of 小一 and 小二 (js/math-life.js, js/math-more.js, js/math-space.js, js/math-start.js, js/math-wide.js, js/math-hands.js). And two games (js/math-games.js).
   //
   // 簡單: one kind a round, the seven kinds take turns, numbers 1–5, 2 cards.
   // 中等: the kinds are mixed at random, 1–10, 3 cards (4 friends in the queue).
@@ -67,7 +67,7 @@
   const NUMBER_DECKS = ["count", "again", "still"];
   // 減法 is left out until 加法 is steady (js/math-sums.js).
   const deckOpen = (deck, known) => deck !== "sub" || sums.open(known, 1).includes("sub");
-  // The kinds of a round of 簡單; those of js/math-space.js and js/math-start.js come three at a time, those of js/math-hands.js two.
+  // The kinds of a round of 簡單; those of js/math-space.js and js/math-start.js come three at a time, those of js/math-hands.js two. A game (life.ONCE) comes along once, in place of a question that was asked before.
   const kindsOf = (deck) => (NUMBER_DECKS.includes(deck) ? NUMBER_KEYS.slice(0, LEVELS[0].top) : IDEAS.filter((idea) => idea.deck === deck && !idea.from).map((idea) => idea.key));
   // The next one with something the child has not met yet; when all was met, just the next one. So
   // new kinds come soon for who has seen all the others.
@@ -306,6 +306,7 @@
   const isLogic = (key) => logic.KEYS.includes(key);
   const isSum = (key) => sums.KEYS.includes(key);
   const isLife = (key) => life.KEYS.includes(key);
+  const isOnce = (key) => life.ONCE.includes(key);
   // The module that makes and words a question that is not one of this file's own.
   const sideOf = (key) => (isLogic(key) ? logic : isSum(key) ? sums : isLife(key) ? life : null);
   function logicStep(m, key, level, teach) {
@@ -390,9 +391,11 @@
         steps.push(life.make("where", m, level, true));
         steps = steps.concat([life.make("where", m, level)], spread(m.shuffle(two.map((name) => life.make("figure", m, level, false, name)).concat(life.make("where", m, level)))));
       } else if (["look", "fit", "place", "row", "hands", "think"].includes(deck)) {
-        const keys = kindsOf(deck);
+        const keys = kindsOf(deck).filter((key) => !isOnce(key));
+        const games = kindsOf(deck).filter(isOnce);
         keys.forEach((key) => { steps.push(life.make(key, m, level, true), life.make(key, m, level)); });
-        steps = steps.concat(spread(m.shuffle(keys.length > 2 ? keys : keys.concat(keys)).map((key) => life.make(key, m, level))));
+        const more = m.shuffle(keys.length > 2 ? keys : keys.concat(keys));
+        steps = steps.concat(spread(m.shuffle(more.slice(games.length).concat(games)).map((key) => life.make(key, m, level))));
       } else if (deck === "shape" || deck === "reason") {
         const keys = logic.IDEAS.filter((idea) => idea.deck === deck && !idea.from).map((idea) => idea.key);
         keys.forEach((key) => { steps.push(logicStep(m, key, level, true), logicStep(m, key, level)); });
@@ -441,7 +444,9 @@
       const asks = ideas.concat(sumKeys).map((key) => ({ key }));
       const turn = m.int(0, 1);
       for (let i = 0; asks.length < 8; i += 1) {
-        const key = numbers.length && (i < 4 || !ideas.length) ? numbers[i % numbers.length] : ideas[i % ideas.length];
+        // A game is there once and does not come again.
+        const again = ideas.filter((idea) => !isOnce(idea));
+        const key = numbers.length && (i < 4 || !again.length) ? numbers[i % numbers.length] : again[i % again.length];
         asks.push(isNumber(key) ? { key, as: (i + turn) % 2 ? "match" : "count" } : { key });
       }
       const small = {};
@@ -459,7 +464,7 @@
           if (fresh) steps.push(sums.make(key, m, level, true));
           steps.push(sums.make(key, m, level));
         } else if (isLife(key)) {
-          if (fresh) steps.push(life.make(key, m, level, true));
+          if (fresh && !isOnce(key)) steps.push(life.make(key, m, level, true));
           steps.push(life.make(key, m, level));
         } else if (isLogic(key)) {
           if (fresh) steps.push(logicStep(m, key, level, true));
@@ -584,7 +589,7 @@
   }
 
   function doneLine(round) {
-    return { count: LINES.doneCount, again: LINES.doneCount, still: LINES.doneCount, look: life.SPACE_LINES.doneLook, hands: life.HANDS_LINES.doneHands, compare: LINES.doneCompare, order: LINES.doneOrder, figure: life.LINES.doneFigure, shape: LINES.doneShape, reason: LINES.doneReason, add: sums.LINES.doneAdd, sub: sums.LINES.doneSub }[round.deck] || LINES.doneMixed;
+    return { count: LINES.doneCount, again: LINES.doneCount, still: LINES.doneCount, look: life.SPACE_LINES.doneLook, hands: life.GAME_LINES.doneHands, compare: LINES.doneCompare, order: LINES.doneOrder, figure: life.LINES.doneFigure, shape: LINES.doneShape, reason: LINES.doneReason, add: sums.LINES.doneAdd, sub: sums.LINES.doneSub }[round.deck] || LINES.doneMixed;
   }
 
   // Three stars at the end: how many questions were right at the first try.
@@ -634,6 +639,7 @@
     }
     if (isLife(key)) {
       const step = life.make(key, m, LEVELS[1], true);
+      if (isOnce(key)) return { key, step, lines: life.ask(step) };
       return { key, step, lines: life.ask(step).concat(life.show(step).length && step.key === "bus" ? life.show(step) : [], life.answer(step)) };
     }
     if (key === "nth") {
@@ -651,7 +657,7 @@
 
   return {
     NUMBERS, NUMBER_KEYS, NUMBER_PICS, IDEAS, IDEA_KEYS, HARD_KEYS, SHARE, sortOf, KEYS, THINGS, FOOD, FRIENDS, NAMES, TRAINS, ARTS, WORDS, COLORS, DECKS, LEVELS, LINES,
-    isNumber, levelOf, nextDeck, lines, makeRound, isTouch, tapsOf, thingsOf, stepPrompt, askText, touchSay, answerLines, answerText, pick, doneLine, isLogic, isSum, isLife, sayParts: life.sayParts, isMinus: sums.isMinus, clash: (step, value) => (isLogic(step.key) ? logic.clash(step, value) : null), whyLines: (step) => (isLogic(step.key) ? logic.why(step) : []), showLines: (step) => (sideOf(step.key) && sideOf(step.key).show(step)) || [], marks: sums.marks, steady: sums.steady, maker,
+    isNumber, levelOf, nextDeck, lines, makeRound, isTouch, tapsOf, thingsOf, stepPrompt, numberLine: (n) => life.zh(n), askText, touchSay, answerLines, answerText, pick, doneLine, isLogic, isSum, isLife, sayParts: life.sayParts, isMinus: sums.isMinus, clash: (step, value) => (isLogic(step.key) ? logic.clash(step, value) : null), whyLines: (step) => (isLogic(step.key) ? logic.why(step) : []), showLines: (step) => (sideOf(step.key) && sideOf(step.key).show(step)) || [], marks: sums.marks, steady: sums.steady, maker,
     stars, roundScore, nextAutoLevel, addRound, look,
   };
 });
