@@ -7398,7 +7398,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     }
     if (result.did === "open") { S.shopRoom = id; render(); return; }
     // A pet whose own place this is comes over at once.
-    S.rewards = result.rewards;
+    S.rewards = eggsApi.moveIn(result.rewards, id);
     const moved = seats().some((seat) => seat.egg && seat.where === id);
     S.shopRoom = id;
     store.saveRewards(S.rewards);
