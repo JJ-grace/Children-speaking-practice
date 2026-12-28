@@ -15,10 +15,10 @@ const root = path.join(__dirname, "..");
 const ROOMS = cap.ROOMS.map((room) => room.id).filter((id) => id !== "home");
 const dice = (seed) => { let x = seed; return () => { x = (x * 16807) % 2147483647; return x / 2147483647; }; };
 
-test("twenty things: ten clothes and a toy for each place, with one to three stars", () => {
+test("twenty things: ten clothes and a toy for each place but 恐龍谷 (its toys come with the next ones), with one to three stars", () => {
   assert.equal(cap.items.length, 20);
   assert.equal(cap.items.filter((item) => item.kind === "wear").length, 10);
-  assert.deepEqual(toys.items.map((item) => item.room), cap.ROOMS.map((room) => room.id));
+  assert.deepEqual(toys.items.map((item) => item.room), cap.ROOMS.map((room) => room.id).filter((id) => id !== "valley"));
   assert.equal(new Set(cap.items.map((item) => item.id)).size, 20);
   assert.equal(new Set(cap.items.map((item) => item.name)).size, 20);
   assert.deepEqual([1, 2, 3].map((stars) => cap.items.filter((item) => item.stars === stars).length), [12, 6, 2]);

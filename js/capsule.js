@@ -34,6 +34,7 @@
     { id: "candy", name: "糖果屋", price: 80 },
     { id: "fair", name: "遊樂園", price: 80 },
     { id: "castle", name: "城堡", price: 80 },
+    { id: "valley", name: "恐龍谷", price: 80 },
   ];
 
   // Things to decorate the friend's room. Each sits in one fixed spot of a room, so a
@@ -85,6 +86,10 @@
     { id: "castle-left", name: "左邊", room: "castle" },
     { id: "castle-right", name: "右邊", room: "castle" },
     { id: "castle-toy", name: "小東西", room: "castle" },
+    { id: "valley-sky", name: "天空", room: "valley" },
+    { id: "valley-left", name: "左邊", room: "valley" },
+    { id: "valley-right", name: "右邊", room: "valley" },
+    { id: "valley-toy", name: "小東西", room: "valley" },
   ];
 
   const furniture = [
@@ -224,6 +229,18 @@
     { id: "ca-jewel", spot: "castle-toy", art: "jewel", name: "寶石", price: 10 },
     { id: "ca-wand", spot: "castle-toy", art: "wand", name: "魔法棒", price: 10 },
     { id: "ca-crown", spot: "castle-toy", art: "crown", name: "皇冠", price: 15 },
+    { id: "v-dragonfly", spot: "valley-sky", art: "dragonfly", name: "大蜻蜓", price: 15 },
+    { id: "v-ptero", spot: "valley-sky", art: "ptero", name: "小翼龍", price: 20 },
+    { id: "v-balloon", spot: "valley-sky", art: "dinoballoon", name: "恐龍熱氣球", price: 25 },
+    { id: "v-nest", spot: "valley-left", art: "dinonest", name: "恐龍窩", price: 30 },
+    { id: "v-fossil", spot: "valley-left", art: "dinofossil", name: "恐龍化石", price: 35 },
+    { id: "v-slide", spot: "valley-left", art: "dinoslide", name: "恐龍溜滑梯", price: 35 },
+    { id: "v-fern", spot: "valley-right", art: "treefern", name: "大樹蕨", price: 25 },
+    { id: "v-spring", spot: "valley-right", art: "hotspring", name: "溫泉", price: 35 },
+    { id: "v-rocker", spot: "valley-right", art: "trirocker", name: "三角龍搖搖", price: 40 },
+    { id: "v-bone", spot: "valley-toy", art: "bone", name: "小骨頭", price: 10 },
+    { id: "v-stone", spot: "valley-toy", art: "footstone", name: "腳印石頭", price: 10 },
+    { id: "v-egg", spot: "valley-toy", art: "dinoegg", name: "恐龍蛋", price: 15 },
   ];
 
   function roomById(id) {
