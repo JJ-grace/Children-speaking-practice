@@ -125,6 +125,7 @@ const openCards = (unit) => {
   const sel = { find: ".zy-card", spell: ".zy-spell", sym2pic: ".zy-pic-pick", pic2sym: ".zy-spell" };
   const seenTypes = new Set();
   let traces = 0;
+  let againHeard = false;
   // Plays a whole round right; the first tap question gets two wrong taps first.
   async function playRound(opts) {
     const o = opts || {};
@@ -170,6 +171,20 @@ const openCards = (unit) => {
         const hinted = q(".hinted");
         check(!!hinted && hinted.dataset.sym === right, `${t}: second wrong tap shows the right one`);
       }
+      if (o.again && t === "sym2pic" && !againHeard) {
+        // TY, 2026-12-29: 「再聽一次應該是念題目 而不是念出答案」, also after a miss.
+        const asks = async (when) => {
+          const from = spoken.length;
+          click('.zy-row [data-act="zy-again"]');
+          await sleep(400);
+          check(spoken.slice(from).join() === "看注音，是哪一張圖？", `看注音選圖片, 再聽一次 ${when}: the question, not the word (${spoken.slice(from)})`);
+        };
+        againHeard = true;
+        await asks("at first");
+        click(`${sel[t]}[data-sym="${buttons().map((el) => el.dataset.sym).find((x) => x !== right)}"]`);
+        await sleep(400);
+        await asks("after a miss");
+      }
       click(`${sel[t]}[data-sym="${right}"]`);
       await sleep(30);
       check(phase() === "feedback" && !!q(".ok"), `${t}: the right one is marked`);
@@ -193,15 +208,19 @@ const openCards = (unit) => {
     if (t === "find") check(buttons.length === 4, "簡單 選字卡: four cards");
     if (t === "sym2pic") check(buttons.length === 3, "簡單 看注音選圖片: three pictures");
   } });
-  check(easyTypes.length === 4 && easyTypes.every((t) => t === "find" || t === "sym2pic"), `簡單 asks one tap question per symbol, no spelling to read (${easyTypes})`);
+  check(easyTypes.length === 3 && easyTypes.every((t) => t === "find" || t === "sym2pic"), `簡單 asks three tap questions, no spelling to read (${easyTypes})`);
   check(phase() === "done", "the round ends with the done screen");
-  check(doc.querySelectorAll(".ls-stars i.on").length === 4, "four stars: each symbol said before the pet said it");
-  check(meta().zhuyinKnown.length === 4, "the symbols said alone are kept for the child");
+  check(doc.querySelectorAll(".ls-stars i.on").length === 2 && doc.querySelectorAll(".ls-stars i").length === 2, "two stars of two: each symbol said before the pet said it");
+  check(meta().zhuyinKnown.length === 2, "the symbols said alone are kept for the child");
   check(meta().zhuyinRounds.length === 1 && (meta().zhuyinAuto || 1) === 1, "one good round: still 簡單");
   click('[data-act="zy-open"]');
   await sleep(50);
   await playRound({ tapNext: true });
-  check(meta().zhuyinAuto === 2, "two good rounds in a row: 自動 moves up to 中等");
+  check((meta().zhuyinAuto || 1) === 1, "two good rounds of five counted questions: still 簡單");
+  click('[data-act="zy-open"]');
+  await sleep(50);
+  await playRound({ tapNext: true });
+  check(meta().zhuyinAuto === 2, "three good rounds in a row: 自動 moves up to 中等");
   click('[data-act="home"]');
   openCards("zhuyin");
   await sleep(50);
@@ -218,23 +237,27 @@ const openCards = (unit) => {
   check(meta().zhuyinLevelPick === 3, "the parent's pick is kept");
   click('[data-act="home"]');
   await sleep(50);
-  const hardFrom = spoken.length;
   click('.home-zy[data-act="zhuyin"]');
+  await sleep(900); // the fourth round of the same unit: the pet offers another one first
+  const hardFrom = spoken.length;
+  check(!!q('[data-act="swap-stay"]'), "after three rounds the pet offers another unit");
+  click('[data-act="swap-stay"]');
   await sleep(50);
   check(stepType() !== "meet", "困難 has no meeting");
   const hardTypes = [];
-  await playRound({ from: hardFrom, check: (t, buttons) => {
+  await playRound({ from: hardFrom, again: true, check: (t, buttons) => {
     hardTypes.push(t);
     if (t === "find") check(buttons.length === 6, "困難 選字卡: six cards");
     if (t === "sym2pic" || t === "pic2sym") check(buttons.length === 4, `困難 ${t}: four choices`);
     if (t === "spell") check(buttons.length === 3, "困難 聽詞語選注音: three spellings");
   } });
-  check(hardTypes.length === 8, `困難 asks two questions per symbol (${hardTypes.length})`);
+  check(hardTypes.length === 6, `困難 asks six tap questions (${hardTypes.length})`);
   check(new Set(hardTypes).size === 4, `困難 mixes all four kinds of question (${Array.from(new Set(hardTypes))})`);
   check(meta().zhuyinAuto === 2 && meta().zhuyinLevelPick === 3, "a parent's pick does not move with the answers");
   const levels = meta().zhuyinRounds.map((row) => row.level).join();
-  check(levels === "1,1,3", `each round is counted at its own level, so 自動 can go on past 中等 (${levels})`);
-  check(traces === 6, `two symbols traced in each round (${traces})`);
+  check(levels === "1,1,1,3", `each round is counted at its own level, so 自動 can go on past 中等 (${levels})`);
+  check(traces === 5, `one symbol traced in a 簡單 round, two in the others (${traces})`);
+  check(againHeard, "再聽一次 was tried");
   const box = JSON.parse(w.localStorage.getItem("bobo.analytics.v1") || "{}");
   const day = Object.values(box.days || {})[0];
   check(!!day && day.counts.zhuyin > 0, "注音 answers count in today's anonymous summary");

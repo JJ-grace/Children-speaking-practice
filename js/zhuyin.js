@@ -1263,17 +1263,22 @@
     });
   }
 
-  // TY (2026-12-21): 「注音的玩法，也改成random出題，不自己選玩法」. A round mixes every kind of
-  // question the level allows: 簡單 meets each symbol, then one question each (選字卡 or
-  // 看注音選圖片, both said aloud, since a 簡單 child cannot read spellings yet), then says each
-  // alone; 中等 and 困難 ask two different questions for each symbol out of 選字卡, 聽詞語選注音,
-  // 看注音選圖片 and 看圖片選注音, then say each alone. The kinds are dealt round-robin so each
-  // comes up about as often, and the same symbol never comes twice in a row.
+  // TY (2026-12-21): 「注音的玩法，也改成random出題，不自己選玩法」, (2026-12-29): 「一輪10題就好」.
+  // 簡單 meets each of the round's four symbols, asks three of them (選字卡 or 看注音選圖片, both said
+  // aloud, since a 簡單 child cannot read spellings yet), has the fourth traced, then two said alone.
+  // 中等 and 困難 deal each symbol two different questions out of 選字卡, 聽詞語選注音, 看注音選圖片,
+  // 看圖片選注音 and 描注音, then two are said alone. The same symbol never comes twice in a row.
   const KINDS = { 1: ["find", "sym2pic"], 2: ["find", "spell", "sym2pic", "pic2sym"], 3: ["find", "spell", "sym2pic", "pic2sym"] };
-  // 中等/困難: the question pairs of a round (3 看注音選圖片, 3 看圖片選注音, 1 選字卡, 1 聽詞語選注音).
-  const MIX_PAIRS = [["sym2pic", "pic2sym"], ["sym2pic", "pic2sym"], ["sym2pic", "find"], ["pic2sym", "spell"]];
+  // What the four symbols of a round are asked. Picture questions come up most (TY: 增加選圖片 或是
+  // 圖片選注音的出現率); 描注音 since TY, 2026-12-29: 「開始做描注音」.
+  const DEAL = {
+    1: [["find"], ["sym2pic"], ["sym2pic"], ["trace"]],
+    2: [["sym2pic", "pic2sym"], ["sym2pic", "find"], ["pic2sym", "trace"], ["spell", "trace"]],
+  };
+  const SAYS = 2; // symbols said alone at the end of a round
 
   function oneStep(type, sym, round, level, rng, recent) {
+    if (type === "trace") return { type, sym };
     if (type === "find") return { type, sym, cards: mixedCards(sym, round, level, rng) };
     if (type === "spell") return Object.assign({ type, sym, word: BY_SYM[sym].word }, spellChoices(sym, rng));
     const n = (PIC_CHOICES[level.id] || 3) - 1;
@@ -1309,34 +1314,25 @@
     return out;
   }
 
-  // How many symbols a round traces. A round with a house in it (houseRound) has none: it is long enough.
-  const TRACES = 2;
-
   function randomSteps(round, rng, levelId, recent) {
     const level = levelOf(levelId);
     const seen = (Array.isArray(recent) ? recent : []).slice();
     const meet = level.meet ? round.syms.map((sym) => ({ type: "meet", sym })) : [];
-    // Picture questions come up most (TY: 增加選圖片 或是 圖片選注音的出現率): 簡單 asks
-    // three 看注音選圖片 and one 選字卡; 中等/困難 give each symbol two different questions,
-    // six of the eight with pictures.
-    const pairs = level.id === 1
-      ? shuffle([["find"], ["sym2pic"], ["sym2pic"], ["sym2pic"]], rng)
-      : shuffle(MIX_PAIRS.map((pair) => shuffle(pair, rng)), rng);
+    const deal = shuffle((DEAL[level.id] || DEAL[2]).map((kinds) => shuffle(kinds, rng)), rng);
     const asked = [];
-    shuffle(round.syms, rng).forEach((sym, index) => {
-      pairs[index % pairs.length].forEach((type) => asked.push(oneStep(type, sym, round, level, rng, seen)));
+    round.syms.forEach((sym, index) => {
+      deal[index % deal.length].forEach((type) => asked.push(oneStep(type, sym, round, level, rng, seen)));
     });
-    // 描注音 (TY, 2026-12-29: 「開始做描注音」): two of the round's symbols, somewhere among the others.
-    shuffle(round.syms, rng).slice(0, TRACES).forEach((sym) => asked.push({ type: "trace", sym }));
     const middle = spread(asked, rng, meet[meet.length - 1]);
-    const say = spread(round.syms.map((sym) => ({ type: "say", sym })), rng, middle[middle.length - 1]);
+    // pickRound puts the symbols not yet said alone first.
+    const say = spread(round.syms.slice(0, SAYS).map((sym) => ({ type: "say", sym })), rng, middle[middle.length - 1]);
     return meet.concat(middle, say);
   }
 
   // Every second round has 拼注音蓋房子 in it (js/zy-house.js): ten words one after another, then the
-  // round goes on (TY, 2026-12-25: 「挑戰10題就下個題型」). So that such a round is hardly longer than
-  // the others (12 questions), it takes two symbols instead of four: two questions, the house,
-  // then the two symbols said alone.
+  // round goes on (TY, 2026-12-25: 「挑戰10題就下個題型」). So that such a round does not get
+  // too long, it takes two symbols instead of four: two questions, the house, then the two symbols
+  // said alone. It has no 描注音.
   function houseRound(round, rng, levelId, recent) {
     const level = levelOf(levelId);
     const seen = (Array.isArray(recent) ? recent : []).slice();
@@ -1349,11 +1345,15 @@
   }
 
   // TY (2026-12-21): 「難度改成家長控制，預設是自動根據答題狀況升級難度」. In 自動, each round
-  // counts the questions right on the first try (meeting or tracing a symbol does not count). Two rounds
-  // in a row at a level with 80% or more move it up one; a round under 40% moves it down one,
-  // so a child who is stuck is not left there.
+  // counts the questions right on the first try (meeting or tracing a symbol does not count). Rounds
+  // in a row at a level with 80% or more each move it up one; under 40% moves it down one, so a
+  // child who is stuck is not left there. A round of ten counts only five questions at 簡單 and
+  // eight at 中等/困難, so a level changes only after enough of them, not by a few lucky or
+  // unlucky taps: up after 15 (three rounds at 簡單, two at 中等), down after 12.
   const AUTO_UP = 0.8;
   const AUTO_DOWN = 0.4;
+  const AUTO_UP_AFTER = 15;
+  const AUTO_DOWN_AFTER = 12;
   const AUTO_KEEP = 10;
 
   function roundScore(log, levelId) {
@@ -1365,10 +1365,28 @@
     const level = levelOf(current).id;
     const list = Array.isArray(rounds) ? rounds : [];
     const rate = (row) => (row && row.total ? row.right / row.total : 0);
+    // The latest rounds in a row at this level that fit, from the last one back: how many, their
+    // questions and the right ones.
+    const run = (fits, enough, least) => {
+      const sum = { rounds: 0, right: 0, total: 0 };
+      for (let i = list.length - 1; i >= 0 && (sum.total < enough || sum.rounds < least); i -= 1) {
+        const row = list[i];
+        if (!row || row.level !== level || !fits(row)) break;
+        sum.rounds += 1;
+        sum.right += row.right;
+        sum.total += row.total;
+      }
+      return sum;
+    };
     const latest = list[list.length - 1];
-    if (latest && latest.level === level && level > 1 && rate(latest) < AUTO_DOWN) return level - 1;
-    const lastTwo = list.slice(-2);
-    if (level < 3 && lastTwo.length === 2 && lastTwo.every((row) => row.level === level && rate(row) >= AUTO_UP)) return level + 1;
+    if (level > 1 && latest && latest.level === level && rate(latest) < AUTO_DOWN) {
+      const last = run(() => true, AUTO_DOWN_AFTER, 1);
+      if (last.total >= AUTO_DOWN_AFTER && rate(last) < AUTO_DOWN) return level - 1;
+    }
+    if (level < 3) {
+      const good = run((row) => rate(row) >= AUTO_UP, AUTO_UP_AFTER, 2);
+      if (good.rounds >= 2 && good.total >= AUTO_UP_AFTER) return level + 1;
+    }
     return level;
   }
 
@@ -1407,12 +1425,11 @@
     return { ok: false, lines: [LINES.again, word], hint: false, then: "wait" };
   }
 
-  // What 再聽一次 says: the whole question, with what to look for; for a quiet 看注音 question
-  // the word itself.
+  // What 再聽一次 says: the whole question, with what to look for, never the answer (TY,
+  // 2026-12-29: 「再聽一次應該是念題目 而不是念出答案」). A quiet 看注音 question stays quiet: the
+  // word is what the child has to read.
   function againLines(step) {
-    if (!step) return [];
-    if (step.type === "sym2pic") return [step.word || BY_SYM[step.sym].word, LINES.askPic];
-    return stepLines(null, step);
+    return step ? stepLines(null, step) : [];
   }
 
   // A tap on a spelling in 聽詞語，選注音: same steps as a card (named, then the right one shown).
@@ -1533,9 +1550,11 @@
     return { ok: false, lines: [isThis(tapped), findAgain(sym)], hint: false, then: "wait" };
   }
 
-  // Stars at the end: one for each symbol the child said alone (say step) before the model.
-  function stars(log, group) {
-    const total = group ? group.syms.length : 0;
+  // Stars at the end: one for each symbol the child said alone (say step) before the model, out of
+  // those the round (steps) had said.
+  function stars(log, group, steps) {
+    const says = (steps || []).filter((step) => step.type === "say").length;
+    const total = says || (group ? group.syms.length : 0);
     // A picture round has nothing to say: its stars are the symbols found on the first tap.
     const rows = log || [];
     const kind = rows.some((row) => row.type === "say") ? ["say"] : ["sym2pic", "pic2sym"];

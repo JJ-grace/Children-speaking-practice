@@ -163,6 +163,7 @@ test("stars count symbols said alone and the best per group is kept", () => {
     { type: "say", own: true }, { type: "say", own: false }, { type: "say", own: true },
   ];
   assert.deepEqual(zy.stars(log, group), { own: 2, total: 4 });
+  assert.deepEqual(zy.stars(log, group, [{ type: "say" }, { type: "find" }, { type: "say" }]), { own: 2, total: 2 }, "out of those the round had said");
   let saved = zy.withStars({}, "zy-1", 2);
   saved = zy.withStars(saved, "zy-1", 1);
   assert.equal(saved["zy-1"], 2);
@@ -308,20 +309,23 @@ test("a round mixes every kind of question at random (TY: 注音的玩法，也�
       const types = steps.map((s) => s.type);
       const middle = steps.filter((s) => !["meet", "say", "trace"].includes(s.type));
       const traced = steps.filter((s) => s.type === "trace").map((s) => s.sym);
-      assert.equal(new Set(traced).size, 2, "two symbols to trace (TY, 2026-12-29: 「開始做描注音」)");
+      assert.equal(steps.length, 10, "TY, 2026-12-29: 「一輪10題就好」");
+      assert.equal(new Set(traced).size, level === 1 ? 1 : 2, "描注音 (TY, 2026-12-29: 「開始做描注音」)");
       assert.ok(traced.every((sym) => round.syms.includes(sym)));
       assert.equal(types.filter((t) => t === "meet").length, level === 1 ? 4 : 0);
-      assert.equal(types.filter((t) => t === "say").length, 4);
-      assert.deepEqual(types.slice(-4), ["say", "say", "say", "say"]);
-      assert.equal(middle.length, level === 1 ? 4 : 8);
+      assert.equal(types.filter((t) => t === "say").length, 2);
+      assert.deepEqual(types.slice(-2), ["say", "say"]);
+      assert.deepEqual(steps.slice(-2).map((s) => s.sym).sort(), round.syms.slice(0, 2).sort(), "the ones not yet said alone");
+      assert.equal(middle.length, level === 1 ? 3 : 6);
+      round.syms.forEach((sym) => {
+        const mine = steps.filter((s) => s.sym === sym && s.type !== "meet" && s.type !== "say").map((s) => s.type);
+        assert.equal(new Set(mine).size, level === 1 ? 1 : 2, `${sym}: ${mine}`);
+        assert.equal(mine.length, level === 1 ? 1 : 2);
+      });
       middle.forEach((s) => assert.ok(zy.KINDS[level].includes(s.type), `${level} ${s.type}`));
       if (level === 1) assert.ok(middle.every((s) => s.type === "find" || s.type === "sym2pic"), "簡單 has no spelling to read");
       else {
         assert.equal(new Set(middle.map((s) => s.type)).size, 4, "all four kinds");
-        round.syms.forEach((sym) => {
-          const mine = middle.filter((s) => s.sym === sym).map((s) => s.type);
-          assert.equal(new Set(mine).size, 2, `${sym}: two different questions`);
-        });
       }
       for (let k = 1; k < steps.length; k += 1) {
         if (steps[k].type !== "meet" && steps[k - 1].type !== "meet") assert.notEqual(steps[k].sym, steps[k - 1].sym, "no symbol twice in a row");
@@ -356,6 +360,15 @@ test("自動: two good rounds move the level up, a hard round moves it down (TY:
   assert.equal(zy.nextAutoLevel(3, [good(3), good(3)]), 3);
   assert.equal(zy.nextAutoLevel(2, [good(2), bad(2)]), 1);
   assert.equal(zy.nextAutoLevel(1, [bad(1)]), 1);
+  // A round of ten counts five questions at 簡單 and eight at the others: three good rounds, two hard ones.
+  const row = (level, right, total) => ({ level, right, total });
+  assert.equal(zy.nextAutoLevel(1, [row(1, 5, 5), row(1, 4, 5)]), 1);
+  assert.equal(zy.nextAutoLevel(1, [row(1, 5, 5), row(1, 4, 5), row(1, 5, 5)]), 2);
+  assert.equal(zy.nextAutoLevel(1, [row(1, 5, 5), row(1, 3, 5), row(1, 5, 5), row(1, 5, 5)]), 1, "in a row");
+  assert.equal(zy.nextAutoLevel(2, [row(2, 7, 8), row(2, 7, 8)]), 3);
+  assert.equal(zy.nextAutoLevel(2, [row(1, 5, 5), row(2, 3, 8)]), 2, "one hard round of eight is not enough");
+  assert.equal(zy.nextAutoLevel(2, [row(2, 3, 8), row(2, 3, 8)]), 1);
+  assert.equal(zy.nextAutoLevel(2, [row(2, 1, 8), row(2, 5, 8)]), 2, "getting better");
   assert.deepEqual(zy.roundScore([{ type: "meet", own: true }, { type: "trace", own: true }, { type: "find", own: true }, { type: "say", own: false }], 2), { level: 2, right: 1, total: 2 });
   assert.equal(zy.addRound(Array(10).fill(good(1)), bad(1)).length, 10);
 });
@@ -447,7 +460,7 @@ test("玩法: 看注音選圖片 and 看圖片選注音 rounds", () => {
     assert.equal(step.spell, z.SPELL[step.word], "the whole word's spelling is shown");
   });
   assert.deepEqual(z.stepPrompt(pics[0]), ["看注音，是哪一張圖？"]);
-  assert.deepEqual(z.againLines(pics[0]), [pics[0].word, "是哪一張圖？"]);
+  assert.deepEqual(z.againLines(pics[0]), ["看注音，是哪一張圖？"], "再聽一次 never says the word, which is the answer");
   assert.deepEqual(z.stepLines(pics[0], pics[1]), ["看注音，是哪一張圖？"], "never a silent question");
   const easy = z.modeSteps(round, () => 0.3, 1, "sym2pic");
   assert.deepEqual(z.stepPrompt(easy[0]), [easy[0].word], "簡單 hears the word");
@@ -558,11 +571,11 @@ test("picture questions come up most (TY: 增加選圖片 或是 圖片選注音
       const types = zy.randomSteps(round, Math.random, level, []).map((s) => s.type).filter((t) => t !== "meet" && t !== "say");
       const count = (t) => types.filter((x) => x === t).length;
       if (level === 1) {
-        assert.equal(count("sym2pic"), 3, "簡單: three 看注音選圖片");
+        assert.equal(count("sym2pic"), 2, "簡單: two 看注音選圖片");
         assert.equal(count("find"), 1, "簡單: one 選字卡");
       } else {
-        assert.equal(count("sym2pic"), 3, `${level}: three 看注音選圖片`);
-        assert.equal(count("pic2sym"), 3, `${level}: three 看圖片選注音`);
+        assert.equal(count("sym2pic"), 2, `${level}: two 看注音選圖片`);
+        assert.equal(count("pic2sym"), 2, `${level}: two 看圖片選注音`);
         assert.equal(count("find"), 1);
         assert.equal(count("spell"), 1);
       }

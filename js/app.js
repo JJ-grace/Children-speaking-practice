@@ -2574,7 +2574,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (!cur) return;
     const { zy, group } = cur;
     zy.phase = "done";
-    zy.result = zhuyinApi.stars(zy.log, group);
+    zy.result = zhuyinApi.stars(zy.log, group, zy.steps);
     const known = new Set(S.meta.zhuyinKnown || []);
     zy.log.forEach((row) => { if (row.type === "say" && row.own && row.sym) known.add(row.sym); });
     noteLearned("zhuyin", S.meta.zhuyinKnown, Array.from(known));
@@ -2612,11 +2612,13 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       speech.speakSeq(step.type === "trace" && zy0Done(zy) ? [zhuyinApi.keyLine(step.sym)] : zhuyinApi.againLines(step));
       return;
     }
-    // Once the pet has said the symbol for the child, 再聽一次 plays it again.
-    const lines = zy.phase === "wait" || zy.attempts >= 2
+    // Once the pet has said the symbol for the child, 再聽一次 plays it again; before that (without a
+    // microphone the example comes a few seconds after the question) it is the question.
+    const told = zy.phase === "wait" && (step.type === "meet" || zy.pic);
+    const lines = told || zy.attempts >= 2
       ? [zhuyinApi.keyLine(step.sym)]
       : zhuyinApi.stepPrompt(step);
-    if (zy.phase === "wait") {
+    if (told) {
       speech.speakSeq(lines);
       return;
     }
@@ -2670,7 +2672,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (!cur) return renderHome();
     const { zy, group, step } = cur;
     if (zy.phase === "done" || !step) {
-      const res = zy.result || zhuyinApi.stars(zy.log, group);
+      const res = zy.result || zhuyinApi.stars(zy.log, group, zy.steps);
       return `
         <div data-screen="zhuyin-play" class="view zy" data-phase="done">
           ${confetti()}
