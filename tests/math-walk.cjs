@@ -269,6 +269,116 @@ function rightAnswer(p, kind) {
     }
     // js/math-wide.js
     const whole = (n) => Array.from({ length: n }, (_, i) => i + 1);
+    // js/math-moves.js
+    const moveNames = Object.keys(life.ANIMAL_NAMES);
+    // The one place in all(); says so when there are more.
+    const just = (all, word) => { const at = all.map((one, i) => (one ? i : -1)).filter((i) => i >= 0); check(at.length === 1, `${kind}: ${word} (${at})`); return String(at[0]); };
+    const centre = (el) => { const m = (el.getAttribute("transform") || "").match(/translate\((-?[\d.]+) (-?[\d.]+)\)/); return m ? [Number(m[1]), Number(m[2])] : null; };
+    if (kind === "every") {
+      const have = options().map((el) => { const all = [...el.querySelectorAll("image")].filter((one) => moveNames.includes(nameOf(one))).length; return [all, el.querySelectorAll("image").length - all + el.querySelectorAll("ellipse").length]; });
+      const fits = ask.includes("只有一隻沒有") ? ([all, n]) => n === all - 1 : ask.includes("只有一隻有") ? ([, n]) => n === 1 : ask.includes("都沒有") ? ([, n]) => n === 0 : ([all, n]) => n === all;
+      return just(have.map(fits), "just one picture is like that");
+    }
+    if (kind === "stars") {
+      // The squares by the form on them, then from the flag's square on; a home is reached from the square beside it.
+      const cells = p.all(".mt-life-board svg > rect").filter((el) => el.nextElementSibling && el.nextElementSibling.tagName === "g" && el.nextElementSibling.querySelector("g path"));
+      const names = ["star", "moon", "heart", "circle", "triangle"];
+      const formOf = (el) => names.find((name) => clean(lifeArt.startTools.shape(name, "x")).match(/ d="([^"]+)"/)[1] === el.nextElementSibling.querySelector("path").getAttribute("d"));
+      const g = Number(cells[0].getAttribute("width"));
+      const field = cells.map((el) => ({ el, x: Number(el.getAttribute("x")) + g / 2, y: Number(el.getAttribute("y")) + g / 2, form: formOf(el) }));
+      const next = (one, dx, dy) => field.find((to) => Math.abs(to.x - one.x - dx * g) < 1 && Math.abs(to.y - one.y - dy * g) < 1);
+      const from = field.find((one) => one.el.getAttribute("fill") === lifeArt.kit.START);
+      const on = new Set([from]);
+      const turns = ask.includes("輪流");
+      on.forEach((one) => [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const to = next(one, dx, dy); if (to && to.form === (turns ? { star: "moon", moon: "star" }[one.form] : "star")) on.add(to); }));
+      check(from.form === "star", "stars: it begins on a star");
+      return just(drawn().map((name) => { const home = pictured().find((one) => one.name === name); return [...on].some((one) => Math.abs(one.y - home.y) < g / 2 && Math.abs(one.x - home.x) < g / 2 + 34); }), "just one home can be got to");
+    }
+    if (kind === "fist") {
+      const hands = Object.keys(life.HANDS_NAMES);
+      if (/石頭|剪刀|布/.test(ask)) {
+        const shown = hands.find((one) => ask.includes(life.HANDS_NAMES[one]));
+        const mine = options().map((el) => hands.find((hand) => same(el, { k: "hand", hand })));
+        return just(mine.map((one) => (ask.includes("輸") ? life.BEATS[shown] === one : life.BEATS[one] === shown)), "just one hand does it");
+      }
+      const mine = options().map((el) => hands.find((hand) => same(el, { k: "player", who: nameOf(el.querySelector("image")), hand })));
+      return just(mine.map((one, i) => mine.every((other, k) => k === i || (ask.includes("輸") ? life.BEATS[other] === one : life.BEATS[one] === other))), `just one of ${mine}`);
+    }
+    if (kind === "seats") {
+      const inRow = (el) => [...el.querySelectorAll("image")].map((one) => [nameOf(one), Number(one.getAttribute("x"))]).sort((a, b) => a[1] - b[1]).map(([name]) => name);
+      const row = inRow(p.q(".mt-life-board svg"));
+      // Which two change is said, and lights up meanwhile: who stands on the light.
+      const swaps = p.all(".mt-life-board .mt-say").map((el) => [...el.querySelectorAll("rect")].map((one) => pictured().find(({ x }) => Math.abs(x - Number(one.getAttribute("x")) - 33) < 2).name));
+      check(swaps.every((pair) => pair.length === 2 && pair.every((who) => row.includes(who))), `seats: ${swaps.join(" and ")} sit there`);
+      const end = swaps.reduce(life.swapped, row).join();
+      return just(options().map((el) => inRow(el).join() === end), "just one card is how they sit then");
+    }
+    if (kind === "lamps") {
+      const windows = (el) => [...el.querySelectorAll("rect")].map((one) => `${one.getAttribute("x")},${one.getAttribute("y")},${one.getAttribute("width")} ${one.getAttribute("fill")}`);
+      const looks = [2, 3].flatMap((cols) => whole(2 ** (cols * 3)).map((n) => ({ cols, on: Array.from({ length: cols * 3 }, (_, i) => ((n - 1) >> i) & 1) })));
+      const read = options().map((el) => looks.find((one) => same(el, Object.assign({ k: "lamps" }, one))));
+      const before = looks.find((one) => one.cols === read[0].cols && boardIs(Object.assign({ key: "lamps", type: "lamps", right: "0", options: [] }, one)));
+      check(!!before && windows(options()[0]).length > 0, "lamps: the house above can be read");
+      return just(read.map((one) => one.on.every((lit, i) => lit !== before.on[i])), "just one is the other way round");
+    }
+    if (kind === "ferris") {
+      // From the lowest cabin on, against the way the arrow goes: that one comes next.
+      const all = pictured();
+      const low = all.slice().sort((a, b) => b.y - a.y)[0];
+      const mid = [0, 1].map((k) => all.reduce((sum, one) => sum + (k ? one.y : one.x), 0) / all.length);
+      const turned = all.slice().sort((a, b) => { const deg = (one) => (Math.atan2(one.y - mid[1], one.x - mid[0]) - Math.atan2(low.y - mid[1], low.x - mid[0]) + 4 * Math.PI + 0.01) % (2 * Math.PI); return deg(a) - deg(b); }).map((one) => one.name);
+      const by = { 一: 1, 兩: 2, 三: 3, 四: 4 }[ask.match(/轉(.)格/)[1]];
+      const ways = [1, -1].map((way) => [way, way > 0 ? [turned[0]].concat(turned.slice(1).reverse()) : turned]).filter(([way, riders]) => boardIs({ key: "ferris", type: "ferris", riders, by, way, right: "0", options: [] }));
+      check(ways.length === 1, `ferris: the arrow goes one way (${ways.map(([way]) => way)})`);
+      return just(drawn().map((name) => name === ways[0][1][by]), "just one comes to the lowest place");
+    }
+    if (kind === "park") {
+      const body = (el) => el.querySelectorAll('rect[width="68"]')[0].getAttribute("fill");
+      const cars = p.all(".mt-life-board g").filter((el) => centre(el) && [...el.children].some((one) => one.getAttribute("width") === "68")).map((el) => {
+        const [x, y] = centre(el);
+        const down = el.getAttribute("transform").includes("rotate(90)");
+        return { color: body(el), down, x: Math.round((x - 24) / 39 - (down ? 0.5 : 1)), y: Math.round((y - 8) / 39 - (down ? 1 : 0.5)) };
+      });
+      const red = cars.find((one) => one.color === lifeArt.kit.FILL.red);
+      check(cars.length === options().length + 1 && red.x === 0 && red.y === life.EXIT, `park: ${cars.length} cars are drawn, the red one on the way out`);
+      const ways = life.waysOut(cars.map((one) => (one === red ? Object.assign({}, one, { color: "red" }) : one)));
+      const firsts = new Set(ways.map((way) => way[0].color));
+      return just(options().map((el) => firsts.has(body(el))), "just one car can go first");
+    }
+    if (kind === "pipe") {
+      const PIECES = ["lr", "ud", "lu", "ld", "ru", "rd"];
+      const grid = p.all(".mt-life-board svg > rect").map((el) => ({ x: Number(el.getAttribute("x")), y: Number(el.getAttribute("y")), g: Number(el.getAttribute("width")), gap: el.getAttribute("stroke-width") === "4" }));
+      const { g } = grid[0];
+      const [left, top] = [Math.min(...grid.map((one) => one.x)), Math.min(...grid.map((one) => one.y))];
+      const cell = (x, y) => `${Math.floor((x - left) / g)},${Math.floor((y - top) / g)}`;
+      const D = { l: [-1, 0], r: [1, 0], u: [0, -1], d: [0, 1] };
+      const openOf = (d) => { const n = d.match(/-?[\d.]+/g).map(Number); return [[n[0], n[1]], [n[4], n[5]]].map(([x, y]) => (Math.abs(x) > Math.abs(y) ? (x < 0 ? "l" : "r") : y < 0 ? "u" : "d")).join(""); };
+      const laid = new Map(p.all(".mt-life-board svg > g").filter((el) => centre(el) && centre(el)[0] > left && el.children.length === 3).map((el) => [cell(...centre(el)), openOf(el.querySelector("path").getAttribute("d"))]));
+      const gap = grid.find((one) => one.gap);
+      const bucket = pictured().find((one) => one.name === "bucket");
+      const flows = (piece) => {
+        const all = new Map(laid).set(cell(gap.x + g / 2, gap.y + g / 2), piece);
+        let [x, y, from] = [0, 0, "l"];
+        for (let i = 0; i < 20; i += 1) {
+          if (`${x},${y}` === cell(bucket.x, bucket.y - 4)) return from === "u";
+          const open = all.get(`${x},${y}`);
+          if (!open || !open.includes(from)) return false;
+          const out = [...open].find((side) => side !== from);
+          [x, y, from] = [x + D[out][0], y + D[out][1], { l: "r", r: "l", u: "d", d: "u" }[out]];
+        }
+        return false;
+      };
+      return just(options().map((el) => flows(PIECES.find((open) => same(el, { k: "tube", open })))), "just one piece lets the water into the bucket");
+    }
+    if (kind === "sorted") {
+      const token = (el) => { const one = el.querySelector("path"); return [one.getAttribute("fill"), one.getAttribute("d"), String(el.querySelectorAll("circle").length)]; };
+      const tokens = (el) => [...el.querySelectorAll("g")].filter((one) => one.firstElementChild.tagName === "path" && one.querySelector("circle")).map(token);
+      const [it] = tokens(p.q(".mt-life-board svg"));
+      const plates = options().map(tokens);
+      const alike = plates.map((things) => [0, 1, 2].filter((k) => things.every((one) => one[k] === things[0][k])));
+      check(plates.every((things) => things.length === 3) && alike.every((one) => one.length === 1 && one[0] === alike[0][0]), `sorted: one thing alike on every plate (${alike.join(" ")})`);
+      return just(plates.map((things) => things[0][alike[0][0]] === it[alike[0][0]]), "it goes on just one plate");
+    }
     if (kind === "roll") {
       // The boards and the ball as they are drawn; the card of a cup stands where the cup does.
       const boards = p.all(".mt-life-board path").filter((el) => el.getAttribute("stroke-width") === "10").map((el) => el.getAttribute("d").match(/-?[\d.]+/g).map(Number));
@@ -731,7 +841,7 @@ async function playRound(p, stopAt, sumsRight) {
         check(await inOrder(), `${kind}: again after 再聽一次`);
         rowed.add(kind);
       }
-      if (["clue", "mill", "hoops", "worth", "grid"].includes(kind) && !rowed.has(kind)) {
+      if (["clue", "mill", "hoops", "worth", "grid", "seats"].includes(kind) && !rowed.has(kind)) {
         // A question in parts: what each part is about lights up, one after the other, and goes out at the end.
         const parts = p.all(".mt-life-board .mt-say").map((el) => el.dataset.say);
         const lit = () => p.all(".mt-life-board .mt-say.lit").map((el) => el.dataset.say);
@@ -750,7 +860,7 @@ async function playRound(p, stopAt, sumsRight) {
       // The number of 小小探險家 on every choice that looks like the question, never on an amount.
       const amounts = cards.some((el) => el.querySelectorAll("img").length > 1) || (kind === "grow" && !cards.some((el) => /circle|polygon|path/.test(el.innerHTML))) || (kind === "chart" && !cards[0].querySelector("img"));
       const numbers = cards.map((el) => (el.querySelector(".ex-no") ? Number(el.querySelector(".ex-no").textContent) : 0));
-      if (["weigh", "line", "sudo", "gap", "pattern", "turn", "view", "over", "fold", "odd", "who", "figure", "half", "route", "where", "solid", "both", "chart", "land", "patch", "same", "shadow", "top", "mirror", "string", "maze", "front", "cup", "change", "pair", "net", "gear", "hole", "rest", "hide", "fence", "roll", "photo", "meet", "hoops", "link", "cave", "twos", "grab", "build", "sizes", "stage"].includes(kind) && !amounts && !/第二|第 ?三/.test(p.q(".mt-ask").textContent)) check(numbers.every((n, i) => n === i + 1), `${kind}: the choices are numbered (${numbers})`);
+      if (["weigh", "line", "sudo", "gap", "pattern", "turn", "view", "over", "fold", "odd", "who", "figure", "half", "route", "where", "solid", "both", "chart", "land", "patch", "same", "shadow", "top", "mirror", "string", "maze", "front", "cup", "change", "pair", "net", "gear", "hole", "rest", "hide", "fence", "roll", "photo", "meet", "hoops", "link", "cave", "twos", "grab", "build", "sizes", "stage", "every", "stars", "fist", "seats", "lamps", "ferris", "park", "pipe", "sorted"].includes(kind) && !amounts && !/第二|第 ?三/.test(p.q(".mt-ask").textContent)) check(numbers.every((n, i) => n === i + 1), `${kind}: the choices are numbered (${numbers})`);
       if (amounts || ["count", "match", "next", "blocks", "fill", "sum", "minus", "nth", "diff", "money", "tens", "bignum", "share", "times", "bus", "swap", "lack", "clue", "mill", "worth", "grid", "measure", "snip"].includes(kind)) check(numbers.every((n) => !n), `${kind}: no number on a choice that is an amount`);
       const before = p.coins();
       // Also the first time of a kind (TY, 2026-12-26).
@@ -875,7 +985,9 @@ else (async () => {
   await trio("大小、一開始、水", ["sizes", "stage", "water"]);
   await more("reason");
   await named("動動腦", ["pattern", "odd", "who"]);
+  await named("都有嗎和猜拳", ["every", "fist"]);
   await trio("放一起、青蛙跳、球", ["basket", "hop", "boxes"]);
+  await named("踩星星和換位子", ["stars", "seats"]);
   await named("加法", ["join", "sum"]);
   p.click('[data-act="mt-open"]');
   const c = await playRound(p);
@@ -931,7 +1043,7 @@ else (async () => {
   answerGate(p.doc);
   p.click('[data-act="fold"][data-id="cards"]');
   p.click('[data-act="unit-cards"][data-id="math"]');
-  check(p.all(".mt-mini").length === 95 && !p.q('[data-screen="math"] [data-act="mt-open"]'), "家長: 10 number cards and 85 idea cards, no 開始");
+  check(p.all(".mt-mini").length === 104 && !p.q('[data-screen="math"] [data-act="mt-open"]'), "家長: 10 number cards and 94 idea cards, no 開始");
   for (const key of ["7", "long", "tall", "more", "nth", "next", "blocks", "gap", "turn", "pattern", "odd", "who", "view", "fill", "over", "fold", "grow", "weigh", "line", "sudo", "add", "addten", "sub", "subten"].concat(life.KEYS)) {
     p.click(`[data-act="mt-look"][data-key="${key}"]`);
     check(!!p.q(".mt-look") && !!p.q(key === "7" ? ".mt-look .en-num-pic" : ".mt-look .mt-still"), `card ${key} opens big`);
@@ -941,6 +1053,6 @@ else (async () => {
   check(!!p.q('[data-screen="parent"]'), "回家長 goes back to 家長");
   p.click('[data-act="fold"][data-id="score-math"]');
   const card = p.q('[data-fold="score-math"]').textContent.replace(/\s+/g, " ");
-  check(/\d+% ?\d+ \/ \d+.*答對過 \d+ \/ 95 種題目/.test(card), `家長 shows 學數學 (${card.slice(0, 120)})`);
+  check(/\d+% ?\d+ \/ \d+.*答對過 \d+ \/ 104 種題目/.test(card), `家長 shows 學數學 (${card.slice(0, 120)})`);
   process.exit(process.exitCode || 0);
 })().catch((err) => { console.log("FAIL", err.stack); process.exit(1); });

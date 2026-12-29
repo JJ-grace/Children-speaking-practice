@@ -201,14 +201,14 @@ test("認形狀 takes its turn at 簡單; the others start at 中等, and no sor
     let now = 0;
     const count = {};
     let numbers = 0;
-    const rounds = 320; // there are more kinds than there were: longer until each had its turn several times
+    const rounds = 380; // there are more kinds than there were: longer until each had its turn several times
     for (let i = 0; i < rounds; i += 1) {
       const round = math.makeRound(level, { met: math.KEYS, known: ["add-ok1", "add-ok2", "sub-ok1", "sub-ok2"], times }, rng);
       now += 60;
       round.steps.forEach((step) => { times = Object.assign({}, times, { [step.key]: now }); });
       const sorts = round.keys.filter((key) => !math.isNumber(key) && !math.isSum(key)).map(math.sortOf);
-      // One of the first kinds and one each of the others, but for one sort that waits for the next round.
-      assert.equal(new Set(sorts).size, math.SHARE.length - 1, `${level}: ${sorts}`);
+      // One of the first kinds and one each of the others, but for two sorts that wait for the next round.
+      assert.equal(new Set(sorts).size, math.SHARE.length - 2, `${level}: ${sorts}`);
       assert.ok(sorts.includes("basic"));
       numbers += round.keys.some(math.isNumber) ? 1 : 0;
       round.keys.forEach((key) => { count[key] = (count[key] || 0) + 1; });
