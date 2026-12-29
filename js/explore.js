@@ -705,15 +705,41 @@
   const isSpace = (id) => ["宇宙", "天空", "月亮"].includes(byId(id).theme);
   const SPACE_MOST = 3;
 
+  // TY, 2026-12-29, 「好」 to: each round four new questions and one the child missed before, so there is a
+  // second chance to learn it. Missed: guessed at some time and never yet right (met without known), so it
+  // needs no list of its own and a family's phones agree on it. One right guess takes it off.
+  //   - Only after BACK_AFTER other questions, four whole rounds: not while the answer is still in the ear.
+  //     One missed again waits as long again.
+  //   - Then the one missed last comes first. A child misses more than one a round, so in a line where the
+  //     oldest goes first each would wait longer and longer, for days. The ones that never got their turn
+  //     come when nothing new is left.
+  //   - From the levels of this round, in the place of a new one of the same level: no harder than before.
+  // Nothing on the screen or in the words says that it was missed. It counts for 自動 like the others:
+  // a round scored on four would hardly ever go up a level.
+  const BACK_AFTER = 20;
+  function missedBefore(level, state, order) {
+    const known = new Set(listOf(state.known));
+    // Without a record of what was right, nobody can say what was missed.
+    if (!Array.isArray(state.known)) return "";
+    const missed = new Set(listOf(state.met).filter((id) => !known.has(id) && byId(id) && level.slots.includes(byId(id).level)));
+    const resting = new Set(played.latest(KEYS, state.times, BACK_AFTER));
+    return order.filter((id) => missed.has(id) && !resting.has(id))
+      .reduce((last, id) => (last && played.when(state.times, last) >= played.when(state.times, id) ? last : id), "");
+  }
+
   // Which questions: ones never seen first, from the slot's own level and then from the levels
   // next to it, so nothing comes back while there is something new near the child's level. After
   // that the ones asked longest ago (js/played.js). A theme comes twice only when it has to.
+  // One of the five is a question the child missed before (missedBefore), if there is one.
   function pickQuestions(level, state, rand) {
     const met = new Set(listOf(state.met));
     const order = played.order(KEYS, state.times, rand);
     const wait = played.held(KEYS, state.times);
-    const picked = [];
-    level.slots.forEach((want) => {
+    const back = missedBefore(level, state, order);
+    const slots = level.slots.slice();
+    if (back) slots.splice(slots.indexOf(byId(back).level), 1);
+    const picked = back ? [back] : [];
+    slots.forEach((want) => {
       const themes = picked.map((id) => byId(id).theme);
       const sides = picked.map(sideOf);
       const space = picked.filter(isSpace).length;
@@ -734,6 +760,8 @@
       });
       picked.push(best);
     });
+    // It was picked first, so that the others keep to the sides beside it; it is asked anywhere in the round.
+    if (back) picked.splice(Math.floor(rand() * ROUND), 0, picked.shift());
     return picked;
   }
 
@@ -767,7 +795,7 @@
     return { id, theme: row.theme, ...told, layout: row.layout, say, ask, sound: soundOf(row), cards: row.fixed ? cards : shuffle(cards, rand), right, flip, places };
   }
 
-  // state: { met, times (played.times) }
+  // state: { met, known, times (played.times) }
   function makeRound(levelId, state, rng) {
     const rand = typeof rng === "function" ? rng : Math.random;
     const level = levelOf(levelId);
@@ -828,5 +856,5 @@
     return listOf(rounds).concat([score]).slice(-AUTO_KEEP);
   }
 
-  return { PARTS: ["dino", "sea", "listen", "body", "ride", "grow"], QUESTIONS, SAYS, isNature, isSteam, isSpace, NUMBERS, KEYS, LEVELS, ROUND, LINES, byId, levelOf, lines, soundOf, soundClips, CREDIT, makeRound, makeStep, sizeOf, askParts, revealLines, isRight, roundScore, nextAutoLevel, addRound };
+  return { PARTS: ["dino", "sea", "listen", "body", "ride", "grow"], QUESTIONS, SAYS, isNature, isSteam, isSpace, NUMBERS, KEYS, LEVELS, ROUND, BACK_AFTER, LINES, byId, levelOf, lines, soundOf, soundClips, CREDIT, makeRound, makeStep, sizeOf, askParts, revealLines, isRight, roundScore, nextAutoLevel, addRound };
 });

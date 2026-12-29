@@ -171,12 +171,18 @@ async function playRound(p, right, stopAt, waits = {}) {
   check(a.every((id) => p.meta().exploreMet.includes(id) && p.meta().exploreKnown.includes(id)), `halfway, ${a.join(", ")} are kept`);
   p = phone(p.keep());
   await sleep(300);
+  // The first phone's clock was moved on (rested); this one goes on from there, not from before it.
+  const clock = p.w.Date.now;
+  p.w.Date.now = () => clock() + 10000;
   p.click('[data-act="explore"]');
   const b = await playRound(p, (n) => n % 2 === 0, 0, { 1: 5000, 5: 5000 });
   check(b.length === 5 && !b.some((id) => a.includes(id)), `after a refresh a round of new questions: ${b.join(", ")}`);
   check(p.q('[data-screen="explore-play"]').dataset.phase === "done" && p.all(".ex-found .ex-mini").length === 5, "the end shows the five found pictures");
   shot(p, "done");
   check(p.meta().exploreRounds.length === 1 && p.meta().exploreRounds[0].right === 2, "2 of 5 guessed right is kept for 自動");
+  // One question a round is guessed wrong (the third), and one that was missed before comes back.
+  const missedAt = new Map(b.filter((_, i) => i % 2 === 0).map((id) => [id, -1]));
+  const waited = [];
   for (let i = 0; i < Math.ceil(explore.KEYS.length / explore.ROUND) + 60; i += 1) {
     const chip = p.doc.createElement("button");
     chip.dataset.act = "ex-pick-level";
@@ -184,9 +190,14 @@ async function playRound(p, right, stopAt, waits = {}) {
     p.doc.getElementById("app").appendChild(chip);
     p.tap(chip);
     p.click('[data-act="ex-open"]');
-    await playRound(p, (n) => n !== 3);
+    const fresh = seen.size < 300;
+    const ids = await playRound(p, (n) => n !== 3);
+    if (fresh) waited.push(ids.filter((id) => missedAt.has(id)).map((id) => i - missedAt.get(id)));
+    ids.forEach((id, n) => { if (n === 2) missedAt.set(id, i); else missedAt.delete(id); });
     if (seen.size === explore.KEYS.length) break;
   }
+  check(waited.every((list) => list.length <= 1) && waited.filter((list) => list.length).length > waited.length / 2, `a missed question comes back, one a round: ${waited.filter((list) => list.length).length} of ${waited.length} rounds`);
+  check(Math.min(...waited.flat()) > 4, `and only after four other rounds: ${Math.min(...waited.flat())}`);
   check(p.meta().exploreMet.filter((id) => id !== "moved").length === explore.KEYS.length && seen.size === explore.KEYS.length, `all ${seen.size} questions were seen`);
   // A tap while the cards are being named: the voice and the light stop at once.
   const chip = p.doc.createElement("button");
