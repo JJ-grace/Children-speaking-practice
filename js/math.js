@@ -72,6 +72,8 @@
   // The next one with something the child has not met yet; when all was met, just the next one. So
   // new kinds come soon for who has seen all the others.
   function nextDeck(deck, known, met) {
+    const game = gameWaits(met)[0];
+    if (game) return deckOf(game);
     const at = DECKS.indexOf(deck);
     const list = DECKS.map((_, i) => DECKS[(at + 1 + i) % DECKS.length]).filter((next) => deckOpen(next, known));
     return (met && list.find((next) => next !== deck && kindsOf(next).some((key) => !met.includes(key)))) || list[0];
@@ -360,6 +362,15 @@
     return news.concat(rest).slice(0, count).map(Number);
   }
 
+  // The games (ONCE) that this child has not played yet come before every other new kind, one a round: they stand last in
+  // the list, and a child with many kinds still to meet waited 10 to 40 rounds for them (TY, 2026-12-29: 「我玩了好多run
+  // 都沒玩到」). A child who has met hardly anything yet starts with the first kinds.
+  const gameWaits = (met) => {
+    const list = Array.from(met || []);
+    return KEYS.filter((key) => list.includes(key)).length < 4 ? [] : IDEA_KEYS.filter((key) => isOnce(key) && !list.includes(key));
+  };
+  const deckOf = (key) => IDEAS.find((idea) => idea.key === key).deck;
+
   // One round. state: { met, known, times (played.times), deck (簡單: whose turn it is) }.
   function makeRound(levelId, state, rng) {
     const level = levelOf(levelId);
@@ -369,7 +380,8 @@
     let steps = [];
     let deck = "mixed";
     if (!level.mixed) {
-      deck = DECKS.includes(st.deck) && deckOpen(st.deck, st.known) ? st.deck : "count";
+      const game = gameWaits(met)[0];
+      deck = game ? deckOf(game) : DECKS.includes(st.deck) && deckOpen(st.deck, st.known) ? st.deck : "count";
       if (NUMBER_DECKS.includes(deck)) {
         const numbers = pickNumbers(m, 1, level.top, 3, 3, st);
         steps = numbers.map((n) => touchStep(m, n))
@@ -408,9 +420,9 @@
         steps = [queueStep(m, level, true), first, trainStep(m, level, true), train, second, train2, queueStep(m, level, false, second.n), trainStep(m, level, false, train2.n)];
       }
     } else {
-      // 8 questions of every kind. Only two new things a round (three for a child who has met
-      // hardly anything yet), each shown just before it is asked; other new ones wait.
-      let budget = KEYS.filter((key) => met.has(key)).length < 4 ? 3 : 2;
+      // 8 questions of every kind. Three new things a round (TY, 2026-12-29: 「改成 3 種」; with two, a child met them all
+      // only after 40 rounds), each shown just before it is asked; other new ones wait.
+      let budget = 3;
       const oldNumbers = NUMBER_KEYS.some((key) => met.has(key));
       // The kinds of this level; the harder ones have a level they start at (from).
       const openSums = sums.open(st.known, level.id);
@@ -422,7 +434,8 @@
       const done = (sort) => { const all = kinds.filter((key) => !isSum(key) && sortOf(key) === sort); return all.filter((key) => met.has(key)).length / all.length; };
       const sorts = ["wide", "start", "hard", "life", "space"].sort((a, b) => done(a) - done(b)).map(turns);
       const later = sorts.flat().map((_, i) => sorts.map((sort) => sort[i])).flat().filter(Boolean);
-      const news = unmet.filter((key) => !later.includes(key)).concat(later).slice(0, budget - (oldNumbers ? 0 : 1));
+      const game = gameWaits(met).slice(0, 1);
+      const news = game.concat(unmet.filter((key) => !later.includes(key)), later).filter((key, i, all) => all.indexOf(key) === i && (game.includes(key) || !isOnce(key))).slice(0, budget - (oldNumbers ? 0 : 1));
       // The sums of the round, once 加法 was met.
       const newIdeas = news.filter((key) => !isSum(key));
       const sumKeys = sums.choose(m, openSums.filter((key) => met.has(key) || news.includes(key)), news, st.known);
