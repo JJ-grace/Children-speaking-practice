@@ -33,6 +33,10 @@ async function open(rewards) {
   p.dress();
   check(p.things(".dress-thing").length === 26 && p.things('.dress-thing[data-act="wear"]').length === 6 && p.on() === "w-knit", `six new things for six old ones, one of them on (${p.on()})`);
   check(p.things(".dress-thing, .dress-tab").every((el) => el.getAttribute("aria-label") && el.querySelector("svg")), "every thing is a drawing with a name for the screen reader");
+  const faces = () => p.all(".dress-tab .pet-art").map((el) => el.dataset.pet).join();
+  check(faces() === "rabbit,rabbit,rabbit,rabbit" && p.all(".dress-thing .pet-art").length === 0, "the four round buttons show the pet, the things under them do not");
+  p.tab("neck");
+  check(p.q(".dress-rows").classList.contains("dress-neck") && p.q(".dress-tab.on").dataset.id === "neck", "the tray takes the colour of the open button");
   p.spoken.length = 0;
   p.wear("w-crown"); p.wear("w-scarf"); p.wear("w-cape");
   check(p.pet().dataset.mood === "jump" && p.pet().querySelector(".wear-behind") && p.on() === "w-crown,w-scarf,w-cape", "crown instead of the hat, with scarf and cape; the pet jumps");
@@ -42,6 +46,7 @@ async function open(rewards) {
   check(await until(() => p.pet().dataset.mood === "happy"), "the pet stands still again");
   p.click('[data-act="dress-pet"][data-id="1"]');
   check(p.pet().dataset.pet === "dog" && p.on() === "", "the arrow brings the next pet, with nothing on yet");
+  check(faces() === "dog,dog,dog,dog", "and the round buttons show that pet");
   p.wear("w-bow");
   p.click('[data-act="dress-pet"][data-id="-1"]');
   check(p.pet().dataset.pet === "rabbit" && p.on() === "w-crown,w-cape", "and back: each pet keeps its own");
