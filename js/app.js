@@ -131,6 +131,7 @@
   const playedApi = window.BOBO.played;
   const wordGames = window.BOBO.wordGames;
   const molesApi = window.BOBO.moles;
+  const bigApi = window.BOBO.big;
   const bankApi = window.BOBO.questionBank;
   const voicesApi = window.BOBO.voices;
   const analyticsApi = window.BOBO.analytics.createAnalytics({
@@ -859,6 +860,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       const slid = slidRows(app);
       app.innerHTML = `${bare ? "" : topbar()}${banner()}${view()}${S.gate ? renderGate() : ""}`;
       slideBack(app, slid);
+      bigApi.page(app);
       hsMount();
       trMount();
       capMount();
@@ -3391,7 +3393,16 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     hsCamera();
     if (cur.step.type === "house-end") hsFinish(cur.zy);
   }
-  window.addEventListener("resize", () => { if (S.route === "zhuyin-play") hsCamera(); });
+  // An iPad was turned, or the app got more or less room beside another one: what is measured when it is drawn is
+  // measured again.
+  let windowWide = window.innerWidth;
+  window.addEventListener("resize", () => {
+    if (S.route === "zhuyin-play") hsCamera();
+    if (window.innerWidth === windowWide) return;
+    windowWide = window.innerWidth;
+    capMount();
+    toyMount();
+  });
 
   // ---------- 學英文 ----------
   // For a child whose first language is Chinese and who is just starting English (TY,
@@ -7890,7 +7901,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const panel = document.querySelector(".shop-panel-home");
     const pin = panel && panel.querySelector(".shop-room");
     if (pin) {
-      const top = panel.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(pin).top) || 0);
+      const top = bigApi.seen(panel).top + window.scrollY - (parseFloat(getComputedStyle(pin).top) || 0) * bigApi.zoomNow();
       if (window.scrollY > top) window.scrollTo(0, top);
     }
     speech.speak(shopLine());
@@ -9098,8 +9109,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const total = chip && chip.querySelector("strong");
     if (!box || !chip || !box.animate) return;
     total.textContent = before;
-    const from = box.getBoundingClientRect();
-    const to = chip.getBoundingClientRect();
+    const from = bigApi.place(box);
+    const to = bigApi.place(chip);
     const run = feeding.run;
     for (let i = 0; i < n; i += 1) {
       const el = document.createElement("span");
@@ -9199,8 +9210,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function flyFood(plate, food) {
     const pet = nestEl(".bobo-wrap .pet-art img");
     if (!plate || !pet || !plate.animate) return;
-    const from = plate.getBoundingClientRect();
-    const to = pet.getBoundingClientRect();
+    const from = bigApi.place(plate);
+    const to = bigApi.place(pet);
     const [mx, my] = MOUTHS[feeding.who.id] || MOUTHS.bobo;
     const size = to.width * 0.38;
     const x0 = from.left + from.width / 2 - size / 2;
