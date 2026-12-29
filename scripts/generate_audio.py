@@ -266,6 +266,22 @@ READ_AS = {
     "一樣轉一圈": "一樣賺一圈",  # going round: voice said ㄓㄨㄢˇ; ㄓㄨㄢˋ
     "輪子怎麼轉": "輪子怎麼賺",
 
+    # --- daily
+    "慢慢就長大": "慢慢就掌大",  # voice said ㄔㄤˊ; ㄓㄤˇ
+    "前面那塊倒了": "前面那塊島了",  # voice said ㄉㄠˋ; ㄉㄠˇ
+    "不倒翁推不倒": "不倒翁推不島",
+    "倒水進去": "到水進去",  # voice said ㄉㄠˇ; for pouring ㄉㄠˋ
+    "倒水在上面": "到水在上面",
+    "有好吃的，也": "有郝吃的，也",  # voice said ㄏㄠˋ; ㄏㄠˇ
+    "乾乾淨淨": "甘甘淨淨",  # the second was ㄑㄧㄢˊ; ㄍㄢ
+    "眼鏡就看清楚": "眼鏡就瞰清楚",  # voice said ㄎㄢ; ㄎㄢˋ
+    "計量一量": "計良一量",  # the first was ㄌㄧㄤˋ; ㄌㄧㄤˊ
+    "種下去的花": "眾下去的花",  # voice said ㄓㄨㄥˇ; ㄓㄨㄥˋ
+    "馬達轉一轉": "馬達賺一賺",  # going round; ㄓㄨㄢˋ
+    "轉起來把空氣": "賺起來把空氣",
+    "橡皮筋的": "橡皮金的",  # voice said ㄐㄧㄥ; ㄐㄧㄣ
+    "擂茶": "雷茶",  # voice said ㄌㄟˋ; ㄌㄟˊ (簡編本)
+
     # --- 卡 was missing from the characters looked at (2026-12-29)
     # Then about 4,300 places in the whole app were compared the same way: 115 more characters with two readings, and the
     # earlier ones in the units that had not been looked at. These were wrong; readings as the screen shows them or 簡編本.
