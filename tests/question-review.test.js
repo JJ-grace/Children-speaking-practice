@@ -1,0 +1,261 @@
+// scripts/question-review: what is sent to Claude, what it can cost and what is saved, with a made-up Claude.
+// No key, no network, and Anthropic's package is not needed.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { UNITS, LEFT_OUT, isLeftOut, collect } = require("../scripts/question-review/collect.cjs");
+const { MODELS, trialOf, requestsOf, estimate, dollars, run } = require("../scripts/question-review/review.cjs");
+
+const KEY = "sk-ant-made-up-key-123";
+const workflow = fs.readFileSync(path.join(__dirname, "../.github/workflows/question-review.yml"), "utf8");
+const jobOf = (name) => workflow.split(/\n(?=  [a-z]+:\n)/).find((part) => part.startsWith(`  ${name}:\n`));
+const items = collect();
+const from = (name) => require(`../js/${name}.js`);
+
+const idsIn = (request) => [...request.params.messages[0].content.matchAll(/^編號 (.+)$/gm)].map((found) => found[1]);
+const allFine = (ids) => ({ findings: [], fine: ids });
+const finding = (id, more) => ({ id, kind: "two_answers", quote: "一句", problem: "兩個都對", why: "都說得通", suggestion: "換一句", needs_picture: false, sure: "high", ...more });
+
+// say(ids, turn): what Claude answers, or { stop } for another end, or { error }.
+function madeUpClaude({ say = allFine, usage = { input_tokens: 1000, output_tokens: 500 }, polls = 1, before = [] } = {}) {
+  const store = new Map(before.map((batch) => [batch.id, batch]));
+  const sent = [];
+  let turn = 0;
+  const answer = (request) => {
+    const said = say(idsIn(request), turn);
+    if (said.error) return { type: "errored", error: { error: { type: said.error } } };
+    return { type: "succeeded", message: { stop_reason: said.stop || "end_turn", usage, content: [{ type: "text", text: typeof said === "string" ? said : JSON.stringify(said) }] } };
+  };
+  const client = {
+    counted: 0,
+    messages: {
+      countTokens: async () => { client.counted += 1; return { input_tokens: 5000 }; },
+      batches: {
+        list: () => [...store.values()].reverse(),
+        create: async ({ requests }, options) => {
+          turn += 1;
+          sent.push({ requests, options });
+          const batch = { id: `b${store.size}`, created_at: new Date().toISOString(), processing_status: "in_progress", left: polls, results: requests.map((request) => ({ custom_id: request.custom_id, result: answer(request) })).reverse() };
+          store.set(batch.id, batch);
+          return batch;
+        },
+        retrieve: async (id) => {
+          const batch = store.get(id);
+          batch.left -= 1;
+          if (batch.left <= 0) batch.processing_status = "ended";
+          return batch;
+        },
+        results: async (id) => (async function* () { yield* store.get(id).results; })(),
+      },
+    },
+  };
+  return { client, sent, store };
+}
+
+async function go(env, claude = madeUpClaude(), more = {}) {
+  const OUT = fs.mkdtempSync(path.join(os.tmpdir(), "question-review-"));
+  const GITHUB_STEP_SUMMARY = path.join(OUT, "summary.md");
+  const logs = [];
+  let error = null;
+  await run({ ANTHROPIC_API_KEY: KEY, MODE: "trial", CAP: "15", OUT, GITHUB_STEP_SUMMARY, ...env }, { client: claude.client, items, wait: async () => {}, log: (line) => logs.push(line), ...more }).catch((err) => { error = err; });
+  const saved = (name) => (fs.existsSync(path.join(OUT, name)) ? fs.readFileSync(path.join(OUT, name), "utf8") : null);
+  return { error, logs: logs.join("\n"), list: saved("list.md"), json: JSON.parse(saved("list.json") || "null"), summary: saved("summary.md") };
+}
+
+test("every question of the app is read, or left out on purpose", () => {
+  const read = new Set(items.flatMap((item) => item.cards));
+  const bank = from("question-bank").make({ data: from("data"), zhuyin: from("zhuyin"), house: from("zy-house"), english: from("english"), taigi: from("taigi"), math: from("math"), explore: from("explore"), moles: from("moles") });
+  const missing = bank.units().flatMap((unit) => bank.cards(unit).filter((card) => !read.has(`${unit}/${card}`) && !isLeftOut(unit, card)).map((card) => `${unit}/${card}`));
+  assert.deepEqual(missing, []);
+  UNITS.forEach((unit) => assert.ok(items.some((item) => item.unit === unit.id), unit.id));
+  assert.ok(LEFT_OUT.every(([what, why]) => what && why));
+});
+
+test("each item stands once, with something to read in it", () => {
+  assert.equal(new Set(items.map((item) => item.id)).size, items.length);
+  items.forEach((item) => {
+    assert.match(item.id, /^[a-z]+:[A-Za-z0-9-]+$/);
+    // In what the program has of a picture, null is an empty square.
+    assert.ok(!/undefined|null|\[object/.test(item.text.replace(/\n程式裡的題目：.*/, "")), `${item.id}: ${item.text}`);
+    assert.ok(item.text.length > 3 && item.text.length < 2000, `${item.id}: ${item.text.length}`);
+  });
+});
+
+test("the choices are the words that are said aloud, with the right one named", () => {
+  const melon = items.find((item) => item.id === "explore:melon").text;
+  assert.match(melon, /1「西瓜浮起來」 2「石頭浮起來」 3「兩個都沉下去」\n答案：「西瓜浮起來」/);
+});
+
+test("the same questions are asked in the same words each time, so that nothing is paid twice", () => {
+  const names = (list) => requestsOf(list, "claude-opus-5-6").map((request) => request.custom_id);
+  const first = names(items);
+  assert.deepEqual(names(collect()), first);
+  assert.equal(new Set(first).size, first.length);
+  first.forEach((name) => assert.match(name, /^[a-zA-Z0-9_-]{1,64}$/));
+  assert.notEqual(requestsOf(items, "claude-sonnet-5-6")[0].custom_id, first[0]);
+});
+
+test("every item is asked about once, with the rules TY gave for new questions", () => {
+  const requests = requestsOf(items, "claude-opus-5-6");
+  assert.deepEqual(requests.flatMap(idsIn), items.map((item) => item.id));
+  const { system } = requests[0].params;
+  assert.match(system[0].text, /只有一個答案說得通/);
+  assert.match(system[0].text, /## 每一題/);
+  assert.match(system[0].text, /## 小小探險家/);
+  assert.ok(!/## 新單元要加的地方/.test(system[0].text));
+});
+
+test("a dry run needs no key and asks nobody", async () => {
+  const claude = madeUpClaude();
+  const { error, summary, list } = await go({ MODE: "", ANTHROPIC_API_KEY: "" }, claude);
+  assert.equal(error, null);
+  assert.equal(claude.sent.length + claude.client.counted, 0);
+  assert.match(summary, /全部約 \*\*US\$\d/);
+  Object.values(MODELS).forEach((model) => assert.ok(summary.includes(model.name)));
+  assert.equal(list, null);
+});
+
+test("a trial is 20 questions of six units, and costs well under a dollar", () => {
+  const trial = trialOf(items);
+  assert.equal(new Set(trial.map((item) => item.id)).size, 20);
+  assert.equal(new Set(trial.map((item) => item.unit)).size, 6);
+  assert.ok(estimate(trial, "claude-opus-5-6").cost < 0.5);
+});
+
+test("a batch costs half: 1 million read and 1 million written with Opus 5.6 are 12 dollars", () => {
+  assert.equal(dollars("claude-opus-5-6", { input: 1e6, output: 1e6 }), 12);
+});
+
+test("the list has the question, the problem and the suggestion, the surest first", async () => {
+  const claude = madeUpClaude({ say: (ids) => (ids[0].startsWith("explore:") ? { findings: [finding(ids[1], { sure: "low" }), finding(ids[0], { needs_picture: true })], fine: ids.slice(2) } : allFine(ids)) });
+  const { error, list, json, summary } = await go({}, claude);
+  assert.equal(error, null);
+  assert.match(list, /審題結果：2 則/);
+  assert.ok(list.indexOf("很確定") < list.indexOf("值得看一眼"));
+  assert.match(list, /> 題目：/);
+  assert.match(list, /要看圖才能確定/);
+  assert.equal(json.findings[0].unit, "explore");
+  assert.deepEqual(json.unread, []);
+  assert.match(summary, /全部跑一次約 US\$/);
+});
+
+test("ids nobody asked about are dropped, and items without a word are named as not read", async () => {
+  const claude = madeUpClaude({ say: (ids) => ({ findings: [finding("explore:nobody")], fine: ids.slice(1) }) });
+  const { json, list } = await go({}, claude);
+  assert.equal(json.findings.length, 0);
+  assert.equal(json.unread.length, 6);
+  assert.match(list, /沒有看到的 6 項/);
+});
+
+test("words that came back can't become Markdown, a command of GitHub Actions or a key", async () => {
+  const claude = madeUpClaude({ say: (ids) => ({ findings: [finding(ids[0], { problem: `[按我](https://x.test)\n::add-mask::x <b>${KEY}` })], fine: ids.slice(1) }) });
+  const { list, json, logs, summary } = await go({}, claude);
+  assert.ok(list.includes("\\[按我\\]") && list.includes("\\<b\\>"));
+  assert.ok(!/^::/m.test(list + logs + summary));
+  assert.ok(!(list + JSON.stringify(json) + logs + summary).includes(KEY));
+});
+
+test("nothing is sent that could pass the cap, and the rest follows with what is left", async () => {
+  // At most 0.17 dollars a request (16,000 tokens written), really 0.007: the first batch is small, then more fit.
+  const claude = madeUpClaude();
+  const { error, json } = await go({ CAP: "0.5" }, claude);
+  assert.equal(error, null);
+  assert.deepEqual(claude.sent.map((batch) => batch.requests.length), [2, 2, 2]);
+  assert.equal(json.stopped, false);
+  const small = await go({ CAP: "0.1" }, madeUpClaude());
+  assert.equal(small.json.stopped, true);
+  assert.equal(small.json.unread.length, 20);
+  assert.match(small.list, /花費上限/);
+});
+
+test("the cap holds when answers are as long as they may be", async () => {
+  const claude = madeUpClaude({ usage: { input_tokens: 5000, output_tokens: 16000 } });
+  const { json } = await go({ CAP: "0.5" }, claude);
+  assert.ok(json.spent <= 0.5, String(json.spent));
+  assert.equal(json.stopped, true);
+});
+
+test("after a break the answers are fetched, not asked for again", async () => {
+  const claude = madeUpClaude({ polls: 99 });
+  let clock = Date.now();
+  const broken = await go({}, claude, { now: () => (clock += 60 * 60000) });
+  assert.match(broken.error.message, /Re-run failed jobs/);
+  assert.equal(claude.sent.length, 1);
+  claude.store.forEach((batch) => { batch.left = 1; });
+  const { error, json } = await go({}, claude);
+  assert.equal(error, null);
+  assert.equal(claude.sent.length, 1);
+  assert.equal(claude.client.counted, 6);
+  assert.ok(json.spent > 0);
+  assert.deepEqual(json.unread, []);
+});
+
+test("a batch of something else, or too old to have answers, is left alone", async () => {
+  const other = { id: "other", created_at: new Date().toISOString(), processing_status: "ended", results: [{ custom_id: "theirs", result: { type: "errored" } }] };
+  const old = { id: "old", created_at: "2020-01-01T00:00:00Z", processing_status: "ended", results: null };
+  const claude = madeUpClaude({ before: [old, other] });
+  const { error, json } = await go({}, claude);
+  assert.equal(error, null);
+  assert.deepEqual(json.unread, []);
+});
+
+test("an answer that can't be used is asked for once more, and only once", async () => {
+  const claude = madeUpClaude({ say: (ids, turn) => (ids[0].startsWith("math:") && turn < 2 ? { stop: "schema_enforcement_failed" } : allFine(ids)) });
+  const { json } = await go({}, claude);
+  assert.deepEqual(claude.sent.map((batch) => batch.requests.length), [6, 1]);
+  assert.deepEqual(json.unread, []);
+  const never = madeUpClaude({ say: (ids) => (ids[0].startsWith("math:") ? "不是 JSON" : ids[0].startsWith("find:") ? { error: "api_error" } : allFine(ids)) });
+  const given = await go({}, never);
+  assert.equal(never.sent.length, 2);
+  assert.deepEqual(new Set(given.json.unread.map((id) => id.split(":")[0])), new Set(["math", "find"]));
+});
+
+test("a batch is never sent a second time by the package itself", async () => {
+  const claude = madeUpClaude();
+  await go({}, claude);
+  assert.deepEqual(claude.sent[0].options, { maxRetries: 0 });
+});
+
+test("an error says what helps, without the key or the account", async () => {
+  const claude = madeUpClaude();
+  claude.client.messages.batches.create = async () => { throw new Error(`429 org_abc123 1b4e28ba-2fa1-11d2-883f-0016d3cca427 me@x.test\n::error::${KEY}`); };
+  const { error, list } = await go({}, claude);
+  assert.match(error.message, /^沒有做完：429 \[id\] \[id\] \[mail\] /);
+  assert.ok(!error.message.includes(KEY) && !error.message.includes("\n"));
+  assert.equal(list, null);
+});
+
+test("wrong settings stop before anything is asked", async () => {
+  for (const env of [{ MODE: "all" }, { MODEL: "claude-of-tomorrow" }, { MODEL: "toString" }, { CAP: "" }, { CAP: "1000" }, { CAP: "-1" }, { ANTHROPIC_API_KEY: "" }]) {
+    const claude = madeUpClaude();
+    const { error } = await go(env, claude);
+    assert.ok(error, JSON.stringify(env));
+    assert.equal(claude.sent.length + claude.client.counted, 0);
+  }
+});
+
+test("the workflow starts by hand only, and the key and the right to write are never together", () => {
+  const on = workflow.slice(workflow.indexOf("\non:"), workflow.indexOf("\npermissions:"));
+  assert.ok(/workflow_dispatch:/.test(on) && !/push|pull_request|schedule|workflow_run/.test(on));
+  assert.match(on, /default: dry/);
+  assert.match(workflow, /\npermissions: \{\}\n/);
+  assert.ok(!/secrets\./.test(jobOf("estimate")) && !/secrets\./.test(jobOf("save")));
+  assert.equal(workflow.match(/\$\{\{ secrets\./g).length, 1);
+  const ask = jobOf("ask");
+  assert.ok(/contents: read/.test(ask) && !/write/.test(ask));
+  assert.match(ask, /github\.ref == 'refs\/heads\/main'/);
+  assert.ok(ask.indexOf("npm ci --ignore-scripts") < ask.indexOf("secrets.ANTHROPIC_API_KEY"));
+  assert.ok(!/actions\/checkout/.test(jobOf("save")));
+});
+
+test("what is typed in goes through the environment, never into the shell", () => {
+  workflow.split(/\n\s+run: /).slice(1).forEach((step) => assert.ok(!step.split(/\n {6}- |\n {2}\w/)[0].includes("${{"), step));
+});
+
+test("the models to choose from have a price", () => {
+  const offered = [...workflow.matchAll(/^ +- (claude-[a-z0-9-]+)$/gm)].map((found) => found[1]);
+  assert.ok(offered.length > 1);
+  offered.forEach((model) => assert.ok(MODELS[model], model));
+});

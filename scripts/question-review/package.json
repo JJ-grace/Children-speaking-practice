@@ -1,0 +1,8 @@
+{
+  "name": "question-review",
+  "private": true,
+  "description": "Only for .github/workflows/question-review.yml. The app itself uses no packages.",
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0"
+  }
+}
