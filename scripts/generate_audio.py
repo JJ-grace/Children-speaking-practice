@@ -258,6 +258,14 @@ READ_AS = {
     "綠綠的花椰菜": "綠綠的花爺菜",  # voice said ㄧㄝ; ㄧㄝˊ (簡編本)
     "遊隼": "遊準",  # voice said ㄙㄨㄣˇ; ㄓㄨㄣˇ (教育部國語辭典)
 
+    # --- wild
+    "包吐的絲": "包土的絲",  # after 蠶寶寶 above; voice said ㄊㄨˋ; ㄊㄨˇ
+    "推別隻獨": "推別之獨",  # voice said ㄓˇ; ㄓ
+    "沙漠好乾": "沙漠好甘",  # voice said ㄑㄧㄢˊ; ㄍㄢ
+    "雲都是好多": "雲兜是好多",  # voice said ㄉㄨ; ㄉㄡ
+    "一樣轉一圈": "一樣賺一圈",  # going round: voice said ㄓㄨㄢˇ; ㄓㄨㄢˋ
+    "輪子怎麼轉": "輪子怎麼賺",
+
     # --- 卡 was missing from the characters looked at (2026-12-29)
     # Then about 4,300 places in the whole app were compared the same way: 115 more characters with two readings, and the
     # earlier ones in the units that had not been looked at. These were wrong; readings as the screen shows them or 簡編本.
