@@ -5326,7 +5326,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function openExplore() {
     S.exLook = null;
     const meta = S.meta || {};
-    const round = exploreApi.makeRound(exLevel(), { met: meta.exploreMet, times: playedTimes("explore") });
+    const round = exploreApi.makeRound(exLevel(), { met: meta.exploreMet, known: meta.exploreKnown, times: playedTimes("explore") });
     S.ex = { round, at: 0, phase: "guess", placed: [], own: false, log: [], ticket: 0 };
     S.route = "explore-play";
     runExStep();

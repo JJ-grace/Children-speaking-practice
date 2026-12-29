@@ -183,6 +183,79 @@ test("a child who keeps playing meets no question twice in the first 180, on eve
   });
 });
 
+// TY, 2026-12-29, 「好」 to: 「每輪 4 題新的、1 題之前答錯的」.
+test("a round has four new questions and one that was missed before", () => {
+  // right(id, tries): how the child answers the question the first time, the second time, ...
+  function play(levelId, seed, rounds, right, each) {
+    const rng = seeded(seed);
+    const state = { met: [], known: [], times: {} };
+    const asked = {}; // id: the rounds it was asked in
+    let at = 1000;
+    for (let round = 0; round < rounds; round += 1) {
+      const ids = explore.makeRound(levelId, state, rng).steps.map((step) => step.id);
+      const missed = ids.filter((id) => state.met.includes(id) && !state.known.includes(id));
+      each({ round, ids, missed, state, asked, repeats: ids.filter((id) => state.met.includes(id)) });
+      ids.forEach((id) => {
+        asked[id] = (asked[id] || []).concat(round);
+        state.times[id] = at += 1;
+        state.met = Array.from(new Set(state.met.concat(id)));
+        if (right(id, asked[id].length)) state.known = Array.from(new Set(state.known.concat(id)));
+      });
+    }
+    return asked;
+  }
+  const third = (id) => explore.KEYS.indexOf(id) % 3 !== 0;
+  const places = new Set();
+  explore.LEVELS.forEach((level) => {
+    for (let seed = 1; seed <= 6; seed += 1) {
+      let back = 0;
+      play(level.id, seed, 36, (id, tries) => third(id) || tries > 1, ({ round, ids, missed, asked, repeats }) => {
+        assert.deepEqual(repeats, missed, "right once: it does not come back while there are new ones");
+        assert.ok(missed.length <= 1, `${missed} in round ${round}`);
+        assert.equal(new Set(ids).size, explore.ROUND);
+        // The sides and the levels are those of any round.
+        const nature = ids.filter(explore.isNature).length;
+        const steam = ids.filter(explore.isSteam).length;
+        assert.ok(nature >= 1 && nature <= 3 && steam <= 2 && 5 - nature - steam <= 3 && ids.filter(explore.isSpace).length <= 3, `${ids}`);
+        assert.deepEqual(ids.map((id) => explore.byId(id).level).sort(), level.slots, `${ids}`);
+        missed.forEach((id) => {
+          back += 1;
+          places.add(ids.indexOf(id));
+          assert.ok(round - asked[id][asked[id].length - 1] > 4, "four whole rounds without it");
+        });
+      });
+      assert.ok(back >= 20, `level ${level.id}: ${back} came back in 36 rounds`);
+    }
+  });
+  assert.equal(places.size, explore.ROUND, "anywhere in the round");
+  // Never right: it does not come every round, and the others get their turn too.
+  const never = play(2, 3, 36, third, () => {});
+  Object.values(never).forEach((rounds) => rounds.slice(1).forEach((round, i) => assert.ok(round - rounds[i] > 4)));
+  // Nothing missed: all five are new.
+  play(2, 4, 36, () => true, ({ repeats }) => assert.deepEqual(repeats, []));
+});
+
+test("a missed question: which one comes back, and on the family's other phone too", () => {
+  const others = explore.KEYS.filter((id) => explore.byId(id).level === 1).slice(0, 40);
+  const [older, newer, late] = others;
+  const times = Object.fromEntries(others.slice(3).map((id, i) => [id, 200 + i]));
+  Object.assign(times, { [older]: 100, [newer]: 150, [late]: 900 });
+  const state = { met: others, known: others.slice(3), times };
+  const back = (now, level = 1) => explore.makeRound(level, now, seeded(1)).steps.map((step) => step.id).filter((id) => others.includes(id));
+  assert.deepEqual(back(state), [newer], "the one missed last, not the one just missed");
+  assert.deepEqual(back({ ...state, known: state.known.concat(newer) }), [older], "right once: off the list");
+  assert.deepEqual(back(state, 3), [], "困難 asks no easy one again");
+  assert.deepEqual(back({ met: others, times }), [], "no record of what was right");
+  assert.deepEqual(back({ ...state, met: others.concat("moved"), times: { ...times, moved: 160 } }), [newer], "a question that was taken out");
+  // Missed on one phone, right on the other: the record joined by sync says known.
+  const sync = require("../js/sync.js");
+  const box = (known) => ({ exploreMet: others, exploreKnown: known, played: { explore: times } });
+  const a = sync.absorb("meta", null, box(state.known), "A", 1000);
+  const b = sync.absorb("meta", null, box(state.known.concat(newer)), "B", 2000);
+  const both = sync.value("meta", sync.merge("meta", a, b, 3000));
+  assert.deepEqual(back({ met: both.exploreMet, known: both.exploreKnown, times: both.played.explore }), [older]);
+});
+
 // TY, 2026-12-25: 「探險家也再找題目 可以往steam想」.
 test("STEAM questions: some on every level, and at most two of five in a round so they mix", () => {
   const steam = explore.QUESTIONS.filter((row) => explore.isSteam(row.id));
