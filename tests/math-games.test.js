@@ -152,6 +152,80 @@ test("a game comes at most once a round, without a taught one before it, and a r
   assert.equal(math.makeRound(1, { deck: "hands" }, seeded(1)).steps.length, 8);
 });
 
+test("both games come in the first two rounds, however many rounds the child played before they were there", () => {
+  const GAMES = ["uncover", "track"];
+  [1, 2, 3].forEach((level) => {
+    // A child who played `past` rounds with the app before the games: what was met and known then, and whose turn it is.
+    const st = { met: [], known: [], times: {}, deck: "count" };
+    const take = (round, at) => {
+      round.steps.forEach((step) => {
+        if (!st.met.includes(step.key)) st.met.push(step.key);
+        if (!step.teach && !st.known.includes(step.key)) st.known.push(step.key);
+        st.times[step.key] = at;
+      });
+    };
+    for (let past = 0; past <= 45; past += 1) {
+      if (st.met.length >= 4) {
+        const child = { ...st, met: st.met.slice(), known: st.known.slice(), times: { ...st.times } };
+        const seen = [1, 2].map(() => {
+          const round = math.makeRound(level, child);
+          round.steps.forEach((step) => { if (!child.met.includes(step.key)) child.met.push(step.key); });
+          if (round.deck !== "mixed") child.deck = math.nextDeck(round.deck, child.known, child.met);
+          return round.steps.map((step) => step.key).filter((key) => GAMES.includes(key));
+        });
+        assert.deepEqual(seen[0], ["uncover"], `level ${level}, after ${past} rounds, the first`);
+        // With few kinds met yet, 點數字 can come again beside it.
+        assert.equal(seen[1].filter((key) => key === "track").length, 1, `level ${level}, after ${past} rounds, the second: ${seen[1]}`);
+      }
+      // The old app had no games: as if they were met, and their questions left out.
+      const round = math.makeRound(level, { ...st, met: st.met.concat(GAMES) });
+      take({ steps: round.steps.filter((step) => !GAMES.includes(step.key)) }, 1000 + past);
+      if (round.deck !== "mixed") st.deck = math.nextDeck(round.deck, st.known, st.met.concat(GAMES));
+    }
+    assert.ok(st.met.length > 30, `level ${level}: a long history was played`);
+  });
+});
+
+test("中等 and 困難 bring three new kinds a round while there are any, still 8 questions, and all are met in good time", () => {
+  [[2, 28], [3, 32]].forEach(([level, most]) => {
+    const st = { met: [], known: [], times: {} };
+    const open = math.IDEAS.filter((idea) => !(idea.from > level) && !math.isSum(idea.key)).map((idea) => idea.key);
+    let rounds = 0;
+    while (open.some((key) => !st.met.includes(key))) {
+      rounds += 1;
+      assert.ok(rounds <= most, `level ${level}: ${open.filter((key) => !st.met.includes(key))} not met after ${most} rounds`);
+      const left = open.filter((key) => !st.met.includes(key)).length;
+      const round = math.makeRound(level, st);
+      const fresh = round.keys.filter((key) => !st.met.includes(key));
+      if (left >= 3) assert.equal(fresh.length, 3, `level ${level}, round ${rounds}: ${fresh}`);
+      assert.ok(fresh.length <= 3, `level ${level}, round ${rounds}: ${fresh}`);
+      const shown = fresh.filter((key) => !["uncover", "track"].includes(key)).length;
+      assert.equal(round.steps.length, 8 + shown, `level ${level}, round ${rounds}: 8 questions and one page for each new kind`);
+      round.steps.forEach((step) => {
+        if (!st.met.includes(step.key)) st.met.push(step.key);
+        if (!step.teach && !st.known.includes(step.key)) st.known.push(step.key);
+        st.times[step.key] = rounds;
+      });
+    }
+  });
+});
+
+test("a child who has only just begun gets the first kinds first, then both games within five rounds", () => {
+  [1, 2, 3].forEach((level) => {
+    const st = { met: [], known: [], times: {}, deck: "count" };
+    const at = {};
+    for (let n = 1; n <= 5; n += 1) {
+      const round = math.makeRound(level, st);
+      round.steps.forEach((step) => {
+        if (math.IDEAS.find((idea) => idea.key === step.key && idea.once) && !at[step.key]) at[step.key] = n;
+        if (!st.met.includes(step.key)) st.met.push(step.key);
+      });
+      if (round.deck !== "mixed") st.deck = math.nextDeck(round.deck, st.known, st.met);
+    }
+    assert.ok(at.uncover > 1 && at.track > at.uncover, `level ${level}: ${JSON.stringify(at)}`);
+  });
+});
+
 test("every line is recorded and short enough for the screen, every pet has its picture and the app's own name", () => {
   const clips = JSON.parse(read("audio/manifest.json")).byText;
   const known = new Set(math.lines());

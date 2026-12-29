@@ -848,15 +848,38 @@ else (async () => {
   check(p.meta().mathMet.includes("long"), `halfway through 比一比, 長短 is kept already (${b.kinds.join(", ")})`);
   p = phone(p.keep());
   await sleep(300);
-  check(p.meta().mathMet.includes("long") && p.meta().mathNext === "compare", "after a refresh the record is there and 比一比 comes again");
-  p.click('[data-act="math"]');
-  const c = await playRound(p);
-  check(c.kinds.filter((kind) => kind === "show").length === 3 && c.kinds.filter((kind) => kind === "compare").length === 6, `比一比: ${c.kinds.join(", ")}`);
-  const trio = async (name, kinds) => {
-    p.click('[data-act="mt-open"]');
+  check(p.meta().mathMet.includes("long") && p.meta().mathNext === "compare", "after a refresh the record is there");
+  // Four things were met by now, so the two games come first, then the other kinds.
+  const trio = async (name, kinds, act = "mt-open") => {
+    p.click(`[data-act="${act}"]`);
     const round = await playRound(p);
     check([...new Set(round.kinds)].sort().join() === kinds.slice().sort().join() && round.kinds.length >= 8, `${name}: ${round.kinds.join(", ")}`);
+    return round;
   };
+  const named = async (name, kinds) => {
+    p.click('[data-act="mt-open"]');
+    const f = await playRound(p);
+    check(kinds.every((kind) => f.kinds.includes(kind)), `${name}: ${f.kinds.join(", ")}`);
+    check(p.spoken.includes(`你好棒，${name}的題目做完了！`), `${name} has its own last line`);
+  };
+  const more = async (next) => {
+    p.click('[data-act="mt-open"]');
+    const again = await playRound(p);
+    check(again.kinds.includes("count") && p.meta().mathNext === next, `數一數 once more: ${again.kinds.join(", ")}`);
+  };
+  await trio("連連看、過山洞、點數字", ["link", "cave", "uncover"], "math");
+  await trio("看一看", ["same", "shadow", "top", "track"]);
+  check(p.spoken.includes("你好棒，看一看的題目做完了！"), "看一看 has its own last line");
+  await trio("圍牆、幾樓、還少幾個", ["fence", "floor", "lack"]);
+  await named("積木和拼圖", ["stack", "blocks", "gap", "turn"]);
+  await trio("大小、一開始、水", ["sizes", "stage", "water"]);
+  await more("reason");
+  await named("動動腦", ["pattern", "odd", "who"]);
+  await trio("放一起、青蛙跳、球", ["basket", "hop", "boxes"]);
+  await named("加法", ["join", "sum"]);
+  p.click('[data-act="mt-open"]');
+  const c = await playRound(p);
+  check(c.kinds.filter((kind) => kind === "show").length === 3 && c.kinds.filter((kind) => kind === "compare").length === 6, `比一比: ${c.kinds.join(", ")}`);
   await trio("洞、一半、躲起來", ["hole", "rest", "hide"]);
   p.click('[data-act="mt-open"]');
   const shapes = await playRound(p);
@@ -864,23 +887,7 @@ else (async () => {
   p.click('[data-act="mt-open"]');
   const d = await playRound(p);
   check(["queue", "nth", "train", "next"].every((kind) => d.kinds.includes(kind)), `順序: ${d.kinds.join(", ")}`);
-  p.click('[data-act="mt-open"]');
-  const again = await playRound(p);
-  check(again.kinds.includes("count") && p.meta().mathNext === "look", `數一數 once more: ${again.kinds.join(", ")}`);
-  p.click('[data-act="mt-open"]');
-  const looked = await playRound(p);
-  check([...new Set(looked.kinds)].sort().join() === "same,shadow,top,track" && p.spoken.includes("你好棒，看一看的題目做完了！"), `看一看: ${looked.kinds.join(", ")}`);
-  await trio("圍牆、幾樓、還少幾個", ["fence", "floor", "lack"]);
-  for (const [name, kinds] of [["積木和拼圖", ["stack", "blocks", "gap", "turn"]], ["動動腦", ["pattern", "odd", "who"]], ["加法", ["join", "sum"]]]) {
-    p.click('[data-act="mt-open"]');
-    const f = await playRound(p);
-    check(kinds.every((kind) => f.kinds.includes(kind)), `${name}: ${f.kinds.join(", ")}`);
-    check(p.spoken.includes(`你好棒，${name}的題目做完了！`), `${name} has its own last line`);
-    if (name === "積木和拼圖") await trio("大小、一開始、水", ["sizes", "stage", "water"]);
-    if (name === "積木和拼圖") await trio("連連看、過山洞、點數字", ["link", "cave", "uncover"]);
-    if (name === "動動腦") await trio("放一起、青蛙跳、球", ["basket", "hop", "boxes"]);
-  }
-  check(p.meta().mathNext === "count", "after all the kinds it starts again");
+  check(p.meta().mathNext === "again", "then 數一數 once more, or a mixed round when 自動 goes up");
   const seen = new Set();
   for (const [level, cards] of [[2, "3"], [2, "3"], [2, "3"], [2, "3"], [3, "4"], [3, "4"], [3, "4"]]) {
     const chip = p.doc.createElement("button");
