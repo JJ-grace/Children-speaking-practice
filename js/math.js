@@ -12,7 +12,7 @@
   //
   // Then the logic questions (js/logic.js, and harder ones for 中等 and 困難 in js/logic-hard.js):
   // piles of blocks, a missing piece, turned shapes, patterns, the odd one out and clues. And 加法
-  // and 減法 (js/math-sums.js). And clocks, money, shapes and more out of 小一 and 小二 (js/math-life.js, js/math-more.js, js/math-space.js, js/math-start.js, js/math-wide.js, js/math-hands.js). And two games (js/math-games.js).
+  // and 減法 (js/math-sums.js). And clocks, money, shapes and more out of 小一 and 小二 (js/math-life.js, js/math-more.js, js/math-space.js, js/math-start.js, js/math-wide.js, js/math-hands.js, js/math-moves.js). And two games (js/math-games.js).
   //
   // 簡單: one kind a round, the seven kinds take turns, numbers 1–5, 2 cards.
   // 中等: the kinds are mixed at random, 1–10, 3 cards (4 friends in the queue).
@@ -62,12 +62,12 @@
   const WORDS = { long: { big: "長", small: "短" }, tall: { big: "高", small: "矮" }, more: { big: "多", small: "少" } };
   const COLORS = 4; // how many colours js/math-art.js has for the drawn things
 
-  // again, still: 數一數 a second and a third time, so that 1 to 10 stay as frequent among all the others.
-  const DECKS = ["count", "compare", "fit", "figure", "order", "again", "look", "place", "shape", "row", "still", "hands", "reason", "think", "add", "sub"];
-  const NUMBER_DECKS = ["count", "again", "still"];
+  // again, still, more: 數一數 a second, a third and a fourth time, so that 1 to 10 stay as frequent among all the others.
+  const DECKS = ["count", "compare", "fit", "figure", "order", "again", "look", "place", "shape", "row", "still", "hands", "reason", "party", "think", "more", "walk", "add", "sub"];
+  const NUMBER_DECKS = ["count", "again", "still", "more"];
   // 減法 is left out until 加法 is steady (js/math-sums.js).
   const deckOpen = (deck, known) => deck !== "sub" || sums.open(known, 1).includes("sub");
-  // The kinds of a round of 簡單; those of js/math-space.js and js/math-start.js come three at a time, those of js/math-hands.js two. A game (life.ONCE) comes along once, in place of a question that was asked before.
+  // The kinds of a round of 簡單; those of js/math-space.js and js/math-start.js come three at a time, those of js/math-hands.js and js/math-moves.js two. A game (life.ONCE) comes along once, in place of a question that was asked before.
   const kindsOf = (deck) => (NUMBER_DECKS.includes(deck) ? NUMBER_KEYS.slice(0, LEVELS[0].top) : IDEAS.filter((idea) => idea.deck === deck && !idea.from).map((idea) => idea.key));
   // The next one with something the child has not met yet; when all was met, just the next one. So
   // new kinds come soon for who has seen all the others.
@@ -328,10 +328,10 @@
   }
 
   // How many of the five ideas of a mixed round are of the first kinds, of js/math-life.js and js/math-more.js, of
-  // js/math-space.js, of js/math-start.js, of js/math-wide.js with js/math-hands.js and of the harder logic ones. That is one more than there is
-  // room for: the first kinds are always there, and by lot one of the others waits for the next round.
-  const SHARE = ["basic", "hard", "life", "space", "start", "wide"];
-  const sortOf = (key) => (life.WIDE_KEYS.includes(key) ? "wide" : life.START_KEYS.includes(key) ? "start" : life.SPACE_KEYS.includes(key) ? "space" : isLife(key) ? "life" : HARD_KEYS.includes(key) ? "hard" : "basic");
+  // js/math-space.js, of js/math-start.js, of js/math-wide.js with js/math-hands.js, of js/math-moves.js and of the harder logic ones. That is two more than there is
+  // room for: the first kinds are always there, and by lot two of the others wait for the next round.
+  const SHARE = ["basic", "hard", "life", "space", "start", "wide", "moves"];
+  const sortOf = (key) => (life.MOVE_KEYS.includes(key) ? "moves" : life.WIDE_KEYS.includes(key) ? "wide" : life.START_KEYS.includes(key) ? "start" : life.SPACE_KEYS.includes(key) ? "space" : isLife(key) ? "life" : HARD_KEYS.includes(key) ? "hard" : "basic");
 
   // Never the same thing twice in a row, when it can be helped.
   function spread(list) {
@@ -402,7 +402,7 @@
         two.forEach((name) => { steps.push(life.make("figure", m, level, true, name), life.make("figure", m, level, false, name)); });
         steps.push(life.make("where", m, level, true));
         steps = steps.concat([life.make("where", m, level)], spread(m.shuffle(two.map((name) => life.make("figure", m, level, false, name)).concat(life.make("where", m, level)))));
-      } else if (["look", "fit", "place", "row", "hands", "think"].includes(deck)) {
+      } else if (["look", "fit", "place", "row", "hands", "think", "party", "walk"].includes(deck)) {
         const keys = kindsOf(deck).filter((key) => !isOnce(key));
         const games = kindsOf(deck).filter(isOnce);
         keys.forEach((key) => { steps.push(life.make(key, m, level, true), life.make(key, m, level)); });
@@ -427,12 +427,12 @@
       // The kinds of this level; the harder ones have a level they start at (from).
       const openSums = sums.open(st.known, level.id);
       const kinds = IDEAS.filter((idea) => (isSum(idea.key) ? openSums.includes(idea.key) : !(idea.from > level.id))).map((idea) => idea.key);
-      // New ones: the first kinds, then a harder one, one of js/math-wide.js, js/math-start.js, js/math-life.js and js/math-space.js by turns.
+      // New ones: the first kinds, then a harder one, one of js/math-moves.js, js/math-wide.js, js/math-start.js, js/math-life.js and js/math-space.js by turns.
       const unmet = kinds.filter((key) => !met.has(key));
       const turns = (sort) => unmet.filter((key) => !isSum(key) && sortOf(key) === sort);
       // The sort of which least was met yet goes first, so that none waits until another one is through.
       const done = (sort) => { const all = kinds.filter((key) => !isSum(key) && sortOf(key) === sort); return all.filter((key) => met.has(key)).length / all.length; };
-      const sorts = ["wide", "start", "hard", "life", "space"].sort((a, b) => done(a) - done(b)).map(turns);
+      const sorts = ["moves", "wide", "start", "hard", "life", "space"].sort((a, b) => done(a) - done(b)).map(turns);
       const later = sorts.flat().map((_, i) => sorts.map((sort) => sort[i])).flat().filter(Boolean);
       const game = gameWaits(met).slice(0, 1);
       const news = game.concat(unmet.filter((key) => !later.includes(key)), later).filter((key, i, all) => all.indexOf(key) === i && (game.includes(key) || !isOnce(key))).slice(0, budget - (oldNumbers ? 0 : 1));
@@ -602,7 +602,7 @@
   }
 
   function doneLine(round) {
-    return { count: LINES.doneCount, again: LINES.doneCount, still: LINES.doneCount, look: life.SPACE_LINES.doneLook, hands: life.GAME_LINES.doneHands, compare: LINES.doneCompare, order: LINES.doneOrder, figure: life.LINES.doneFigure, shape: LINES.doneShape, reason: LINES.doneReason, add: sums.LINES.doneAdd, sub: sums.LINES.doneSub }[round.deck] || LINES.doneMixed;
+    return { count: LINES.doneCount, again: LINES.doneCount, still: LINES.doneCount, more: LINES.doneCount, look: life.SPACE_LINES.doneLook, hands: life.GAME_LINES.doneHands, party: life.MOVE_LINES.doneParty, walk: life.MOVE_LINES.doneWalk, compare: LINES.doneCompare, order: LINES.doneOrder, figure: life.LINES.doneFigure, shape: LINES.doneShape, reason: LINES.doneReason, add: sums.LINES.doneAdd, sub: sums.LINES.doneSub }[round.deck] || LINES.doneMixed;
   }
 
   // Three stars at the end: how many questions were right at the first try.

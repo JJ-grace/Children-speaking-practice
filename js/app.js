@@ -4452,7 +4452,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // 要有標示123」).
   // Not where a card shows an amount (a 1 on three frogs would mislead): there the pictures of the
   // question only lose their card (css .mt-plain).
-  const MT_NUMBERED = ["weigh", "line", "sudo", "gap", "pattern", "grow", "turn", "view", "over", "fold", "odd", "who", "figure", "clock", "half", "route", "where", "solid", "both", "chart", "land", "patch", "same", "shadow", "top", "mirror", "string", "maze", "front", "cup", "change", "pair", "net", "gear", "hole", "rest", "hide", "fence", "sizes", "stage", "basket", "water", "boxes", "topple", "spin", "roll", "photo", "meet", "hoops", "link", "cave", "twos", "grab", "build"];
+  const MT_NUMBERED = ["weigh", "line", "sudo", "gap", "pattern", "grow", "turn", "view", "over", "fold", "odd", "who", "figure", "clock", "half", "route", "where", "solid", "both", "chart", "land", "patch", "same", "shadow", "top", "mirror", "string", "maze", "front", "cup", "change", "pair", "net", "gear", "hole", "rest", "hide", "fence", "sizes", "stage", "basket", "water", "boxes", "topple", "spin", "roll", "photo", "meet", "hoops", "link", "cave", "twos", "grab", "build", "every", "stars", "fist", "seats", "lamps", "ferris", "park", "pipe", "sorted"];
   const mtAmounts = (step) => step.options.some((spec) => spec.k === "bars" || spec.n > 1);
   const mtNumbered = (step) => MT_NUMBERED.includes(step.type) && !mtAmounts(step);
   const mtNo = (index) => `<b class="ex-no">${index + 1}</b>`;

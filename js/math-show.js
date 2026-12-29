@@ -447,6 +447,26 @@
     // The scissors go along the line, then the pieces are counted.
     snip: (step, says, slow) => [{ set: { cut: 0, count: 0, ok: false }, ms: 300 }, { ms: 1100, rest: 250, at: (p) => ({ cut: p }) }, { set: { cut: 1 }, ms: 200 }].concat(counted("count", 0, step.n, slow, number, 260), { set: { ok: true }, ms: 200, say: says.answer }),
 
+    // ---------- js/math-moves.js ----------
+    // Picture by picture: who is not like the words has a ring.
+    every: (step, says) => [{ set: { seen: 0, ok: false }, ms: 350 }].concat(step.options.map((_, i) => ({ set: { seen: i + 1 }, ms: 900 })), { set: { ok: true }, ms: 200, say: says.answer }),
+    // Square by square to the house.
+    stars: (step, says) => [{ ms: 0, rest: 400, at: () => ({ go: 0, ok: false }) }, { ms: (step.way.length + 1) * 380, rest: 100, at: (p) => ({ go: p * (step.way.length + 1) }) }, { set: { go: step.way.length + 1, ok: true }, ms: 200, say: says.answer }],
+    // The one hand pushes the other one over.
+    fist: (step, says) => [{ ms: 0, rest: 450, at: () => ({ hit: 0, ok: false }) }, { ms: 1100, rest: 100, at: (p) => ({ hit: smooth(p) }), say: says.answer.slice(0, 1) }, { set: { hit: 1, ok: true }, ms: 300, say: says.answer.slice(1) }],
+    // They really change places, once or twice.
+    seats: (step, says, slow) => [{ ms: 0, rest: 450, at: () => ({ go: 0, ok: false }) }].concat(step.swaps.map((_, i) => ({ ms: 1500, rest: 350, at: (p) => ({ go: i + smooth(p) }), say: slow ? says.show.slice(i, i + 1) : null })), { set: { go: step.swaps.length, ok: true }, ms: 200, say: says.answer }),
+    // Window by window.
+    lamps: (step, says) => [{ set: { count: 0, ok: false }, ms: 500 }].concat(step.on.map((_, i) => ({ set: { count: i + 1 }, ms: step.on.length > 6 ? 380 : 480 })), { set: { ok: true }, ms: 200, say: says.answer }),
+    // The whole wheel turns, place by place.
+    ferris: (step, says, slow) => [{ ms: 0, rest: 450, at: () => ({ go: 0, ok: false }) }].concat(Array.from({ length: step.by }, (_, i) => ({ ms: 950, rest: 250, at: (p) => ({ go: i + smooth(p) }), say: slow ? [number(i + 1)] : null })), { set: { go: step.by, ok: true }, ms: 200, say: says.answer }),
+    // Car by car, each with its line; then the red one drives out.
+    park: (step, says) => [{ ms: 0, rest: 450, at: () => ({ go: 0 }) }].concat(step.moves.map((_, i) => ({ ms: 1300, rest: 200, at: (p) => ({ go: i + smooth(p) }), say: says.answer.slice(i, i + 1) })), { ms: 1500, at: (p) => ({ go: step.moves.length + p * p, ok: p >= 1 }) }),
+    // The piece comes into its place, then the water runs.
+    pipe: (step, says) => [{ ms: 0, rest: 400, at: () => ({ put: 0, flow: 0, ok: false }) }, { ms: 700, rest: 250, at: (p) => ({ put: Math.max(0.01, smooth(p)) }) }, { ms: 700 + step.way.length * 260, rest: 50, at: (p) => ({ flow: p }) }, { set: { put: 1, flow: 1, ok: true }, ms: 200, say: says.answer }],
+    // What each plate has in common; then the thing goes to its own.
+    sorted: (step, says) => [{ ms: 0, rest: 400, at: () => ({ seen: 0, go: 0, ok: false }) }].concat(step.options.map((_, i) => ({ set: { seen: i + 1 }, ms: 1000 })), { ms: 1100, rest: 50, at: (p) => ({ go: smooth(p) }) }, { set: { go: 1, ok: true }, ms: 200, say: says.answer }),
+
     // ---------- js/math-games.js ----------
     // All cells are open already: the pet is named.
     uncover: (step, says) => [{ set: { ok: true }, ms: 200, say: says.answer }],
