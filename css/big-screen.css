@@ -36,12 +36,15 @@ html.two #app { width: min(880px, 100%); min-height: var(--high); }
 /* The answers have the buttons below them, on a screen that is not high. */
 .two :not(p) ~ .mt-options.n4 > .mt-option { max-height: 96px; }
 .two :not(p) ~ .zy-cards > .zy-card { min-height: 0; height: 92px; }
+.two .mt-eq ~ .mt-digits.n4 > .zy-card { min-height: 0; height: 78px; } /* a picture, its sum and four answers */
 .two :not(p) ~ .zy-spells > .zy-spell { min-height: 0; height: 45px; }
 .two :not(p) ~ .zy-pics.n4 > .zy-pic-pick { min-height: 0; height: 98px; }
 .two .ex-order.n4 > .ex-card { max-height: 108px; }
 .two :not(p) ~ .mt-options.n6 > .mt-option { max-height: 96px; }
 .two :is(.mt-options-sizes.n4 > .mt-option, .mt-long.n4 > .mt-pick) { max-height: 76px; }
 .two .mt-options-sizes.n3 > .mt-option { max-height: 102px; }
+.two .mt-options-every { margin-top: 0; }
+.two .mt-options-seats.n3 > .mt-option { max-height: 62px; }
 .two .place-sheet { width: min(690px, 100%); }
 .two .place-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .big .toy-stage { min-height: 160px; } /* the four rows of toys fit under it */
