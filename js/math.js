@@ -420,9 +420,9 @@
         steps = [queueStep(m, level, true), first, trainStep(m, level, true), train, second, train2, queueStep(m, level, false, second.n), trainStep(m, level, false, train2.n)];
       }
     } else {
-      // 8 questions of every kind. Only two new things a round (three for a child who has met
-      // hardly anything yet), each shown just before it is asked; other new ones wait.
-      let budget = KEYS.filter((key) => met.has(key)).length < 4 ? 3 : 2;
+      // 8 questions of every kind. Three new things a round (TY, 2026-12-29: 「改成 3 種」; with two, a child met them all
+      // only after 40 rounds), each shown just before it is asked; other new ones wait.
+      let budget = 3;
       const oldNumbers = NUMBER_KEYS.some((key) => met.has(key));
       // The kinds of this level; the harder ones have a level they start at (from).
       const openSums = sums.open(st.known, level.id);

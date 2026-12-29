@@ -186,6 +186,30 @@ test("both games come in the first two rounds, however many rounds the child pla
   });
 });
 
+test("中等 and 困難 bring three new kinds a round while there are any, still 8 questions, and all are met in good time", () => {
+  [[2, 28], [3, 32]].forEach(([level, most]) => {
+    const st = { met: [], known: [], times: {} };
+    const open = math.IDEAS.filter((idea) => !(idea.from > level) && !math.isSum(idea.key)).map((idea) => idea.key);
+    let rounds = 0;
+    while (open.some((key) => !st.met.includes(key))) {
+      rounds += 1;
+      assert.ok(rounds <= most, `level ${level}: ${open.filter((key) => !st.met.includes(key))} not met after ${most} rounds`);
+      const left = open.filter((key) => !st.met.includes(key)).length;
+      const round = math.makeRound(level, st);
+      const fresh = round.keys.filter((key) => !st.met.includes(key));
+      if (left >= 3) assert.equal(fresh.length, 3, `level ${level}, round ${rounds}: ${fresh}`);
+      assert.ok(fresh.length <= 3, `level ${level}, round ${rounds}: ${fresh}`);
+      const shown = fresh.filter((key) => !["uncover", "track"].includes(key)).length;
+      assert.equal(round.steps.length, 8 + shown, `level ${level}, round ${rounds}: 8 questions and one page for each new kind`);
+      round.steps.forEach((step) => {
+        if (!st.met.includes(step.key)) st.met.push(step.key);
+        if (!step.teach && !st.known.includes(step.key)) st.known.push(step.key);
+        st.times[step.key] = rounds;
+      });
+    }
+  });
+});
+
 test("a child who has only just begun gets the first kinds first, then both games within five rounds", () => {
   [1, 2, 3].forEach((level) => {
     const st = { met: [], known: [], times: {}, deck: "count" };
