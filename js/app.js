@@ -8726,8 +8726,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     `;
   }
 
-  // 打扮 (TY, 2026-12-28): the pet on top, under it four tabs with a picture (head, face, neck, back) and the
-  // clothes for that place, all on one screen. A tap puts a thing on at once, a second tap takes it off. A thing the child does not have
+  // 打扮 (TY, 2026-12-28): the pet on top, under it the clothes for one place (head, face, neck, back), all on one
+  // screen. The place is picked with four round buttons, where the same pet shows it: 「Tab和下面有點分不清楚」
+  // (2026-12-29, picked drawing 甲), so a kind is round with a pet in it and a thing is a square without one. A tap puts a thing on at once, a second tap takes it off. A thing the child does not have
   // is a grey shape with a small picture of where it comes from: the 扭蛋機 or the gift for three stamps.
   function dressPets() {
     return seats();
@@ -8738,10 +8739,17 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     return pets.find((pet) => pet.egg === S.dressPet) || pets[0];
   }
 
-  const DRESS_TABS = { head: ["頭上戴的", "w-crown"], face: ["臉上戴的", "w-round"], neck: ["脖子上戴的", "w-scarf"], back: ["背上背的", "w-cape"] };
+  const DRESS_TABS = { head: "頭上戴的", face: "臉上戴的", neck: "脖子上戴的", back: "背上背的" };
 
   function dressSlot() {
     return wearApi.SLOTS.includes(S.dressSlot) ? S.dressSlot : "head";
+  }
+
+  // The pet close up, with only the thing for this place on. js/wear-art.js says which part of its picture.
+  function dressPic(petId, slot) {
+    const [x, y, side] = wearArt.closeUp(petId, slot);
+    const part = (n) => `${((n / side) * 100).toFixed(1)}%`;
+    return `<span class="dress-pic"><span style="width:${part(256)};left:${part(side / 2 - x)};top:${part(side / 2 - y)}">${mascot.petHtml(petId, "happy", { [slot]: wearArt.shown(petId, slot) })}</span></span>`;
   }
 
   function collDress() {
@@ -8759,8 +8767,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         ${arrow(-1, "prev", "‹")}${arrow(1, "next", "›")}
       </div>
       <div class="dress-tabs" role="tablist">${wearApi.SLOTS.map((slot) => `
-        <button type="button" class="dress-tab${slot === dressSlot() ? " on" : ""}" data-act="dress-slot" data-id="${slot}" role="tab" aria-selected="${slot === dressSlot()}" aria-label="${DRESS_TABS[slot][0]}">${wearArt.thumb(wearApi.byId(DRESS_TABS[slot][1]))}</button>`).join("")}</div>
-      <div class="dress-rows">${wearApi.items.filter((item) => item.slot === dressSlot()).map(cell).join("")}</div>
+        <button type="button" class="dress-tab dress-${slot}${slot === dressSlot() ? " on" : ""}" data-act="dress-slot" data-id="${slot}" role="tab" aria-selected="${slot === dressSlot()}" aria-label="${DRESS_TABS[slot]}">${dressPic(pet.id, slot)}</button>`).join("")}</div>
+      <div class="dress-rows dress-${dressSlot()}">${wearApi.items.filter((item) => item.slot === dressSlot()).map(cell).join("")}</div>
     `;
   }
 

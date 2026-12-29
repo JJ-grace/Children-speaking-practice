@@ -466,5 +466,30 @@
     tail: `<svg class="wear-thumb" aria-hidden="true" viewBox="-66 -62 132 116">${swish(44, 26, -82, -56, 40)}</svg>`,
   });
 
-  return { FIT, MOOD, FOOD, layers, thumb, GIFT };
+  // What the pet has on in the round button of each place. One with a long back hides a cape: it gets wings.
+  function shown(pet, slot) {
+    if (slot === "back" && FIT[pet] && FIT[pet].back[2] != null) return "w-wings";
+    return { head: "w-crown", face: "w-round", neck: "w-scarf", back: "w-cape" }[slot];
+  }
+
+  // The close-up on the round buttons of 打扮: which square of the pet's happy picture shows the place, with
+  // the thing for it on. [middle x, middle y, side], in the box of the picture. Worked out from FIT, so a new
+  // pet has it as soon as it has its line there.
+  function closeUp(pet, slot) {
+    const fit = FIT[pet];
+    if (!fit) return [128, 128, 256];
+    const [hx, hy, hw] = fit.head;
+    const [x1, y1, x2, y2] = fit.eyes;
+    const [nx, ny, nw] = fit.neck;
+    const [ex, ey, apart] = [(x1 + x2) / 2, (y1 + y2) / 2, Math.abs(x2 - x1)];
+    const between = (top, bottom, x, least) => [x, (top + bottom) / 2, Math.max(bottom - top, least)];
+    if (slot === "head") return between(hy - 0.79 * hw, Math.max(ey + 0.55 * apart, hy + 20) + 5, hx * 0.6 + ex * 0.4, hw * 1.5);
+    if (slot === "face") return [ex, ey + 4, Math.max(apart * 2.7, 130)];
+    if (slot === "neck") return between(ey - 0.55 * apart, ny + 1.15 * nw, (nx + ex) / 2, nw * 2.35);
+    const side = fit.back[0] * 2 + 60;
+    // A friend with a long back: the whole picture, or its face would be cut off.
+    return fit.back[2] == null ? [nx, (fit.back[1] + ny) / 2 - side * 0.12, side] : [128, 136, 276];
+  }
+
+  return { FIT, MOOD, FOOD, layers, thumb, shown, closeUp, GIFT };
 });

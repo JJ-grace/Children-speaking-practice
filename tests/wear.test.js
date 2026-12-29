@@ -48,6 +48,23 @@ test("every pet has its own measures, in all four pictures", () => {
   assert.deepEqual(art.layers("nobody", "happy", { head: "w-crown" }), { behind: "", front: "" });
 });
 
+// The round buttons of 打扮 (TY, 2026-12-29: 「Tab和下面有點分不清楚」): each pet's own face with the thing on.
+test("the close-ups on the round buttons show the pet's face and the place, for every pet", () => {
+  BABIES.concat([{ id: "bobo" }]).forEach(({ id }) => {
+    const { head: [hx, hy, hw], eyes: [x1, y1, x2, y2], neck: [nx, ny] } = art.FIT[id];
+    const place = { head: [hx, hy - hw * 0.3], face: [(x1 + x2) / 2, (y1 + y2) / 2], neck: [nx, ny + 8], back: [nx, ny] };
+    wear.SLOTS.forEach((slot) => {
+      const [x, y, side] = art.closeUp(id, slot);
+      const inside = ([px, py]) => Math.hypot(px - x, py - y) < side / 2;
+      assert.equal(wear.byId(art.shown(id, slot)).slot, slot, `${id} ${slot}`);
+      assert.ok(side >= 60 && side <= 330, `${id} ${slot} ${side}`);
+      assert.ok(inside(place[slot]), `${id} ${slot}: the thing`);
+      if (slot !== "back") assert.ok(inside([x1, y1]) && inside([x2, y2]), `${id} ${slot}: both eyes`);
+    });
+  });
+  assert.deepEqual(art.closeUp("nobody", "head"), [128, 128, 256]);
+});
+
 test("one thing in a place, different places together, a second tap takes it off, each pet its own", () => {
   let r = { capsules: ["w-fire", "w-knit"], ownedOutfits: ["w-scarf"] };
   const tap = (who, id) => { const got = wear.tap(r, who, id); r = got.rewards; return got.did; };
