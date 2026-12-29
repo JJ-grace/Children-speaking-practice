@@ -116,7 +116,10 @@
 .hs-window.lit { background: #fff4c4; box-shadow: 0 0 0 8px rgba(255, 224, 122, 0.55), 0 0 34px 16px rgba(255, 224, 122, 0.6); }
 .hs-window img { width: 100px; height: 100px; display: block; animation: hs-build 0.5s cubic-bezier(0.25, 1.6, 0.45, 1); }
 
+/* will-change: always on a layer of its own. Without it Safari kept changing its mind while the seaweed
+   of 海底大樓 swayed, and the picture jumped in front of the roof and behind it again. */
 .hs-ask {
+  will-change: transform;
   position: absolute; left: 9px; top: 9px; z-index: 4; width: var(--hs-ask); aspect-ratio: 1; padding: 5px;
   border: 3px solid #e6d6c1; border-radius: 22px; background: #fff; box-shadow: 0 4px 0 #e6d6c1;
 }
