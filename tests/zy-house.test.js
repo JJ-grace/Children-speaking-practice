@@ -204,6 +204,11 @@ test("a round left halfway comes back the same day only, and only when it is who
   assert.ok(!house.canResume({ round: Object.assign({}, round, { rooms: [] }) }, "2026-12-25"));
 });
 
+test("the picture to spell keeps a layer of its own, so Safari can't put it behind the roof", () => {
+  const css = fs.readFileSync(path.join(repo, "css", "zy-house.css"), "utf8");
+  assert.match(css.match(/\n\.hs-ask \{([^}]*)\}/)[1], /will-change: transform/);
+});
+
 test("the house's own css touches nothing else", () => {
   const css = fs.readFileSync(path.join(repo, "css", "zy-house.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/@keyframes[^{]+\{(?:[^{}]*\{[^}]*\})*[^}]*\}/g, "");
   Array.from(css.matchAll(/(?:^|[{}])\s*([^{}@]+)\{/g)).forEach((m) => m[1].split(",").forEach((sel) => {
