@@ -385,6 +385,8 @@ const TO_SAY = {
   alone: ["invite", "要不要一起玩？"],
   broke: ["tell", "和老師說，我不小心弄壞了"],
 };
+// 心情, the same way: here the line under the picture says the words again.
+const TO_SAY_TOO = { scaredark: "我有點怕", praise: "你畫得好棒", petfish: "我也想念小魚", jealous: "我也想抱抱", leftout: "我也想一起玩" };
 
 test("the right card says the words themselves, and the explanation says the same ones (TY: 10 張都改)", () => {
   Object.entries(TO_SAY).forEach(([id, [name, words]]) => {
@@ -392,6 +394,10 @@ test("the right card says the words themselves, and the explanation says the sam
     assert.equal(row.right, name, id);
     assert.equal(explore.SAYS[id][name], words, id);
     if (id !== "teased") assert.ok(row.why.includes(words.replace(/^和(同學|老師)說，/, "")), id);
+  });
+  Object.entries(TO_SAY_TOO).forEach(([id, words]) => {
+    const row = explore.byId(id);
+    assert.ok(row.now.includes(words) && explore.SAYS[id][row.right].endsWith(`說，${words}`), id);
   });
   assert.equal(explore.askParts({ ...explore.makeStep("pencil", explore.LEVELS[2], seeded(1)), cards: ["ask"] })[2].text, "和同學說，可以借我鉛筆嗎？");
 });
@@ -409,7 +415,7 @@ test("every card has a short name, said after its number in the order they lie (
     assert.deepEqual(Object.keys(explore.SAYS[row.id]).sort(), names.slice().sort(), row.id);
     const said = names.map((name) => explore.SAYS[row.id][name]);
     assert.equal(new Set(said).size, said.length, row.id);
-    if (TO_SAY[row.id]) return;
+    if (TO_SAY[row.id] || TO_SAY_TOO[row.id]) return;
     said.forEach((text) => assert.ok(text.length <= 7 && !/最安全|正確|答案/.test(text), text));
     // As long as each other, so the long one does not give itself away.
     assert.ok(Math.max(...said.map((t) => t.length)) - Math.min(...said.map((t) => t.length)) <= 3, said.join());
