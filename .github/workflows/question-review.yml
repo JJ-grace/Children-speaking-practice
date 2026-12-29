@@ -1,0 +1,134 @@
+# Reads the questions of the app with Claude and makes a list of the ones worth another look (what it does:
+# scripts/question-review/review.cjs). It never changes a question.
+#
+# It only starts by hand, by someone who can write to this repository. Pull requests and forks never start
+# it, and a fork has no key. Started as it is, it only works out what it would cost.
+#
+# Three jobs, so that the key and the right to write are never together: estimate has neither and is enough
+# for a dry run; ask has the key and can change nothing; save has no key, runs nothing of this repository,
+# and pushes only to the branch question-review (runs/<number of the run>/).
+#
+# The list is public there, like the questions it is about. There is nothing about a child in it, and
+# neither the key nor anything about the account.
+#
+# The key: Settings > Secrets and variables > Actions, named ANTHROPIC_API_KEY, from platform.claude.com.
+# Every trial and full run is paid from that account.
+#
+# If a run breaks off: open it and press "Re-run failed jobs". What has been answered is not paid again.
+name: Review the questions with Claude
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: dry 只估價，不花錢；trial 試 20 題；full 全部
+        type: choice
+        options:
+          - dry
+          - trial
+          - full
+        default: dry
+      model:
+        description: 哪一個 Claude（fable 更強，貴一倍；sonnet 便宜一半）
+        type: choice
+        options:
+          - claude-opus-5-6
+          - claude-fable-5-2
+          - claude-sonnet-5-6
+        default: claude-opus-5-6
+      cap:
+        description: 最多花多少美元，快超過就停
+        default: "15"
+
+permissions: {}
+
+jobs:
+  estimate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: What it would cost
+        env:
+          MODE: dry
+        run: node scripts/question-review/review.cjs
+
+  ask:
+    needs: estimate
+    if: (inputs.mode == 'trial' || inputs.mode == 'full') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    # One at a time: a second run started meanwhile finds the answers of the first.
+    concurrency:
+      group: question-review
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Before the key is there, exactly the versions of package-lock.json, and none of their scripts are run.
+      - name: Get Anthropic's own package
+        run: npm ci --ignore-scripts --no-audit --no-fund --prefix scripts/question-review
+
+      - name: Ask Claude
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MODE: ${{ inputs.mode }}
+          MODEL: ${{ inputs.model }}
+          CAP: ${{ inputs.cap }}
+          OUT: ${{ runner.temp }}/question-review
+        run: node scripts/question-review/review.cjs
+
+      - name: Hand over the list
+        uses: actions/upload-artifact@v7
+        with:
+          name: question-review
+          path: ${{ runner.temp }}/question-review
+          if-no-files-found: error
+          retention-days: 30
+
+  save:
+    needs: ask
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Get the list
+        uses: actions/download-artifact@v8
+        with:
+          name: question-review
+          path: list
+
+      # A push made with this token starts no other workflow, and the site is only made from main.
+      - name: Put it on the branch question-review
+        env:
+          TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git init -q -b lists branch
+          cd branch
+          git remote add origin "https://github.com/${REPO}.git"
+          git config "http.https://github.com/.extraheader" "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          if [ -n "$(git ls-remote --heads origin refs/heads/question-review)" ]; then
+            git fetch -q --depth 1 origin refs/heads/question-review
+            git reset -q --hard FETCH_HEAD
+          fi
+          mkdir -p "runs/${RUN}"
+          cp ../list/list.md ../list/list.json "runs/${RUN}/"
+          git add "runs/${RUN}"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "List of run ${RUN}"
+          git push origin HEAD:refs/heads/question-review
+          echo "[看清單](https://github.com/${REPO}/blob/question-review/runs/${RUN}/list.md)" >> "$GITHUB_STEP_SUMMARY"

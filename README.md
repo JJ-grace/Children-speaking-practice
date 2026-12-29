@@ -53,6 +53,8 @@ node --test tests/*.test.js
 
 想題目、找漏洞可以問免費的 Gemini：在 Actions 手動執行 Ask Gemini in words，回答在 `gemini-answers` 分支。問題和回答都是公開的，不放小朋友的聲音、紀錄和名字。
 
+也可以叫 Claude 把現有的題目看一遍（要花 API 的錢）：在 Actions 手動執行 Review the questions with Claude，先選 dry 估價，再選 trial 試 20 題，最後才 full。它只列出值得看的題目，不會改題目，清單在 `question-review` 分支，也是公開的。執行中斷就按 Re-run failed jobs，問過的不會再付一次。說明在 `scripts/question-review/review.cjs` 最上面，審題的標準在同一個資料夾的 `rules.md`。
+
 ## 加題目和錄音
 
 1. 改題目。說話練習改完要執行那支 `scripts/make_batch*.js`；故事改完要執行 `scripts/bundle_listen_stories.js` 或 `scripts/bundle_picture_stories.js`。
