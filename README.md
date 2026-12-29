@@ -45,6 +45,7 @@ node --test tests/*.test.js
 | 寵物、商店、收藏 | `js/pets.js`、`js/friends.js`（寵物圖鑑，名單和加新夥伴的步驟在 [docs/pet-guide.md](docs/pet-guide.md)）、`js/eggs.js`、`js/gifts.js`、`js/wear.js`、`js/wear-art.js`、`js/places.js`、`js/furniture-art.js`（買的佈置，圖在 `img/furniture/`） |
 | 扭蛋、玩具 | `js/capsule.js`、`js/toys.js`、`js/capsule-machine.js`、`js/toy-play.js` |
 | 眼睛休息、每天玩多久 | `js/play-time.js`、`js/play-time-art.js` |
+| iPad 放大、橫放左右兩欄 | `js/big-screen.js`、`css/big-screen.css` |
 | 每日集章、換一個玩 | `js/day-stamps.js` |
 | 聲音和麥克風 | `js/speech.js`、`js/chimes.js`；哪個單元用哪個聲音在 `js/voices.js` 和 [docs/voices.md](docs/voices.md) |
 

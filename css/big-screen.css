@@ -1,0 +1,51 @@
+/* iPad (js/big-screen.js): html.big there, never on a phone. Loaded after the other css files. */
+html.big { --vh: var(--vh1); --vw: var(--vw1); }
+html.big body { zoom: var(--k); }
+html.big #app { width: min(550px, 100%); }
+
+/* An iPad on its side, home and the questions (html.two): the first thing that is not a line of words, so the picture,
+   or the cards of a question without one, stands on the left. The words, the answers and the buttons stand on the right. */
+html.two { --vh: var(--vh2); --vw: var(--vw2); }
+html.two body { zoom: var(--k2); min-height: var(--high); }
+html.two #app { width: min(880px, 100%); min-height: var(--high); }
+.two .overlay { --vh: calc(var(--high) / 100); } /* what lies over the page still ends at the edge of the screen */
+.two .view {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 1fr repeat(6, auto) 1fr; gap: 4px 20px;
+  min-height: calc(var(--high) - 106px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+.two .view::before { content: ""; grid-area: 1 / 2; } /* so the right side stands in the middle */
+.two .view > .mt-stage { display: contents; }
+.two :is(.view, .mt-stage) > * { grid-column: 2; }
+.two :is(.view, .mt-stage) > :where(:not(p:not(.mt-eq), .mt-stage, :not(p) ~ *, .mt-eq ~ *)),
+.two :is(.mole-field, .choice-grid, .flip-grid, .path) { grid-column: 1; grid-row: 1 / -1; align-self: center; }
+.two .view[data-screen="game"] > :is(h1, .mole-stars) { grid-column: 2; grid-row: auto; align-self: auto; }
+
+/* With a side of its own the picture is larger. */
+.two .view > :is(.stage, .zy-big) { zoom: 1.4; }
+.two .view > .zy-hero { zoom: 1.12; }
+.two .view > .zy-pic { zoom: 2; }
+.two :is(.tr-board, .mt-game) { width: min(100%, var(--high) - 124px); }
+.two .home-screen .pet-stage { height: 300px; }
+/* The small pictures of a story under the large one, which is 4 : 3. */
+.two .ls .ls-scene { width: 100%; margin: 0 0 56px; }
+.two .ls .ls-strip { grid-column: 1; grid-row: 1 / -1; align-self: center; margin-top: calc(75% + 8px); }
+.two .hs { height: calc(var(--high) - 106px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+.two .hs .hs-scene { align-self: stretch; }
+.two .mt-stage > .mt-eq:not(.long, :not(p) ~ *) { zoom: 1.4; }
+
+/* The answers have the buttons below them, on a screen that is not high. */
+.two :not(p) ~ .mt-options.n4 > .mt-option { max-height: 96px; }
+.two :not(p) ~ .zy-cards > .zy-card { min-height: 0; height: 92px; }
+.two :not(p) ~ .zy-spells > .zy-spell { min-height: 0; height: 45px; }
+.two :not(p) ~ .zy-pics.n4 > .zy-pic-pick { min-height: 0; height: 98px; }
+.two .ex-order.n4 > .ex-card { max-height: 108px; }
+.two :not(p) ~ .mt-options.n6 > .mt-option { max-height: 96px; }
+.two :is(.mt-options-sizes.n4 > .mt-option, .mt-long.n4 > .mt-pick) { max-height: 76px; }
+.two .mt-options-sizes.n3 > .mt-option { max-height: 102px; }
+.two .place-sheet { width: min(690px, 100%); }
+.two .place-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.big .toy-stage { min-height: 160px; } /* the four rows of toys fit under it */
+.big .mt-life-board.mt-life-hoops { height: min(240px, 31svh); }
+/* Upright there is room below a story: its picture is larger. */
+.big:not(.two) .ls-scene { width: min(100%, calc(37svh * 4 / 3)); }
+.big:not(.two) .ls-slots { width: min(100%, calc(32svh * 4 / 3)); }

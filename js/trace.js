@@ -319,7 +319,7 @@
     let showing = 0;
     let sliding = 0;
     let rect = null;
-    const measure = () => { rect = svg.getBoundingClientRect(); };
+    const measure = () => { rect = win.BOBO && win.BOBO.big ? win.BOBO.big.seen(svg) : svg.getBoundingClientRect(); };
     const unit = () => (rect.width || SIZE) / SIZE;
     const place = (e) => [(e.clientX - rect.left) / unit(), (e.clientY - rect.top) / unit()];
     const show = (el, yes) => el.setAttribute("visibility", yes ? "visible" : "hidden");
