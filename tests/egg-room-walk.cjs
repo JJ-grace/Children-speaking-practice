@@ -94,9 +94,9 @@ const toHatch = async (p) => { p.click('[data-act="room-map"]'); p.fresh(); p.cl
   p.w.BOBO.eggs.hatch = (r, o) => hatch(r, Object.assign({}, o, { openRooms: ["beach"], rng: () => 0.999 }));
   p.click('[data-act="room-map"]');
   const met = JSON.stringify(Object.fromEntries(p.all(".place-card").map((el) => [el.dataset.id, el.querySelectorAll(".place-pet").length])));
-  check(met === JSON.stringify({ home: 1, hatch: 0, yard: 1, beach: 1, forest: 1, snow: 1, sea: 1, space: 1, candy: 1, fair: 1, castle: 1, valley: 0 }), `all ten are in 全部的家, each in the room it had (${met})`);
+  check(met === JSON.stringify({ home: 2, hatch: 0, yard: 2, beach: 0, forest: 3, snow: 1, sea: 1, space: 0, candy: 1, fair: 0, castle: 0, valley: 0 }), `all ten are in 全部的家, each in its own place; 恐龍谷 is shut, so 小恐龍 stays in 糖果屋 (${met})`);
   p.click('[data-act="map-go"][data-id="candy"]');
-  check(p.all(".place-friend").length === 1 && !!p.q('.place-friend img[src*="dino"]'), "nobody of 糖果屋 has come yet: 小恐龍 still stands there");
+  check(p.all(".place-friend").length === 1 && !!p.q('.place-friend img[src*="dino"]'), "恐龍谷 is shut: 小恐龍 still stands in 糖果屋");
   p.fresh();
   p.click(".shelf-egg");
   check(await p.said(hatchCare) && !!p.q(".care-row"), "the egg from before can be looked after");
@@ -110,7 +110,7 @@ const toHatch = async (p) => { p.click('[data-act="room-map"]'); p.fresh(); p.cl
   check(!!p.q(`.home-pic.room-beach .stand img[src*="${got}"]`), "and it is the one on the home page, in 海邊");
   p.click(".home-map");
   const now = Object.fromEntries(p.all(".place-card").map((el) => [el.dataset.id, Array.from(el.querySelectorAll(".place-pet img")).map((img) => /pets\/([a-z]+)-/.exec(img.getAttribute("src"))[1]).sort().join("+")]));
-  check(now.beach === got && now.yard === "bobo+dog" && now.candy === "dino" && now.fair === "seal", `海邊 has its own friend now: 小鳥 and then 小狗 went home to 院子, and the rooms whose own friends have not come keep theirs (${JSON.stringify(now)})`);
+  check(now.beach === got && now.yard === "bobo+dog" && now.candy === "dino" && now.fair === "", `海邊 has its own friend now, and nobody else moved (${JSON.stringify(now)})`);
 
   // Some places shut: nobody is lost, and a place that opens brings its pet over.
   p = await open(family(["penguin"], ["yard"], 300, { petHome: { "egg-1": "yard" } }));
