@@ -30,7 +30,7 @@ const parts = {
     p.click('[data-act="map-go"][data-id="yard"]');
     p.shot("home-baby");
     check(!named(p).length && p.screen() === "place" && !p.q(".place-screen").textContent.includes("小兔子"), "a baby's place has no name either");
-    p.click(".home-map");
+    p.click(".go-map");
     p.click('[data-act="map-go"][data-id="home"]'); // the shop opens on the place visited last; 院子 sells 小花圍籬
     p.click('[data-act="home"]');
     // The friend is chosen once, the first time a child plays.
