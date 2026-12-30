@@ -819,6 +819,47 @@ async function playRound(p, stopAt, sumsRight) {
         check(p.all(".tk-egg.open").length === homes.length, "track: the pets can be seen while the same turns come again");
       }
       check(await until(() => p.q(".mt-explain.told"), 40000) && p.all(".tk-egg.ok").length === homes.length && p.all(".tk-egg.missed").length === (wrong ? 1 : 0), "track: at the end their eggs are marked");
+    } else if (kind === "wake") {
+      const win = (at) => p.q(`.wk-win[data-value="${at}"]`);
+      const on = () => p.all(".wk-win.on").map((el) => el.dataset.value);
+      const turn = () => !!p.q(".mt-wake.turn");
+      // What a child sees: which window is lit, one after another.
+      const watch = async () => {
+        const order = [];
+        await until(() => { const [now] = on(); if (now && order[order.length - 1] !== now) order.push(now); return turn(); }, 15000);
+        return order;
+      };
+      const before = p.coins();
+      p.tap(win(0));
+      check(!on().length && !p.q(".mt-explain"), "wake: a tap before the lights does nothing");
+      const wrong = !acted.has("wake-miss");
+      let order = await watch();
+      if (!acted.has("wake-again")) {
+        acted.add("wake-again");
+        p.tap(win(order[0]));
+        check(on().join() === order[0], "wake: a window that was right stays lit");
+        p.tap(win(order[0]));
+        check(!p.q(".mt-explain"), "wake: tapped twice it is no mistake");
+        p.click('[data-act="mt-again"]');
+        check(!on().length && !turn(), "wake: 再看一次 begins again");
+        check((await watch()).join() === order.join(), "wake: with the same lights");
+      }
+      check(!on().length && order.length === p.all(".wk-put").length, `wake: ${order.length} lights, a round place for each`);
+      order.forEach((at) => p.tap(win(at)));
+      check(await until(() => !turn() && p.all(".wk-put").length === order.length + 1, 4000), "wake: then once more with one light more");
+      check(p.coins() === before, "wake: no coin yet");
+      const longer = await watch();
+      check(longer.slice(0, -1).join() === order.join(), `wake: the same order and one more, ${longer.join()}`);
+      order = longer;
+      acted.add("wake-miss");
+      if (wrong) {
+        p.tap(win(order[0]));
+        p.tap(p.all(".wk-win").find((el) => !order.includes(el.dataset.value)));
+        check(!!p.q(".mt-explain .wk-win.missed") && !!p.q(".zy-skip.waits"), "wake: after a miss it is explained at once and 下一題 waits");
+      } else order.forEach((at) => p.tap(win(at)));
+      check(await until(() => p.q(".mt-explain.told"), 40000), "wake: explained to the end");
+      check(order.every((at, i) => win(at).querySelector(".ex-no").textContent === String(i + 1) && win(at).classList.contains("ok")) && p.all(".wk-win .ex-no").length === order.length, "wake: the windows have their numbers");
+      check(p.coins() === before + (wrong ? 0 : 1), "wake: a coin when all were right");
     } else {
       right = rightAnswer(p, kind);
       const cards = p.all('[data-act="mt-pick"]');
@@ -959,7 +1000,7 @@ else (async () => {
   p = phone(p.keep());
   await sleep(300);
   check(p.meta().mathMet.includes("long") && p.meta().mathNext === "compare", "after a refresh the record is there");
-  // Four things were met by now, so the two games come first, then the other kinds.
+  // Four things were met by now, so the games come first, then the other kinds.
   const trio = async (name, kinds, act = "mt-open") => {
     p.click(`[data-act="${act}"]`);
     const round = await playRound(p);
@@ -980,13 +1021,8 @@ else (async () => {
   await trio("連連看、過山洞、點數字", ["link", "cave", "uncover"], "math");
   await trio("看一看", ["same", "shadow", "top", "track"]);
   check(p.spoken.includes("你好棒，看一看的題目做完了！"), "看一看 has its own last line");
-  await trio("圍牆、幾樓、還少幾個", ["fence", "floor", "lack"]);
-  await named("積木和拼圖", ["stack", "blocks", "gap", "turn"]);
-  await trio("大小、一開始、水", ["sizes", "stage", "water"]);
-  await more("reason");
-  await named("動動腦", ["pattern", "odd", "who"]);
-  await named("都有嗎和猜拳", ["every", "fist"]);
-  await trio("放一起、青蛙跳、球", ["basket", "hop", "boxes"]);
+  await trio("放一起、青蛙跳、球、亮燈順序", ["basket", "hop", "boxes", "wake"]);
+  await more("walk");
   await named("踩星星和換位子", ["stars", "seats"]);
   await named("加法", ["join", "sum"]);
   p.click('[data-act="mt-open"]');
@@ -999,7 +1035,12 @@ else (async () => {
   p.click('[data-act="mt-open"]');
   const d = await playRound(p);
   check(["queue", "nth", "train", "next"].every((kind) => d.kinds.includes(kind)), `順序: ${d.kinds.join(", ")}`);
-  check(p.meta().mathNext === "again", "then 數一數 once more, or a mixed round when 自動 goes up");
+  await trio("圍牆、幾樓、還少幾個", ["fence", "floor", "lack"]);
+  await named("積木和拼圖", ["stack", "blocks", "gap", "turn"]);
+  await trio("大小、一開始、水", ["sizes", "stage", "water"]);
+  await named("動動腦", ["pattern", "odd", "who"]);
+  await named("都有嗎和猜拳", ["every", "fist"]);
+  check(p.meta().mathNext === "think", "then all go on by turns, or a mixed round when 自動 goes up");
   const seen = new Set();
   for (const [level, cards] of [[2, "3"], [2, "3"], [2, "3"], [2, "3"], [3, "4"], [3, "4"], [3, "4"]]) {
     const chip = p.doc.createElement("button");
@@ -1043,7 +1084,7 @@ else (async () => {
   answerGate(p.doc);
   p.click('[data-act="fold"][data-id="cards"]');
   p.click('[data-act="unit-cards"][data-id="math"]');
-  check(p.all(".mt-mini").length === 104 && !p.q('[data-screen="math"] [data-act="mt-open"]'), "家長: 10 number cards and 94 idea cards, no 開始");
+  check(p.all(".mt-mini").length === 105 && !p.q('[data-screen="math"] [data-act="mt-open"]'), "家長: 10 number cards and 95 idea cards, no 開始");
   for (const key of ["7", "long", "tall", "more", "nth", "next", "blocks", "gap", "turn", "pattern", "odd", "who", "view", "fill", "over", "fold", "grow", "weigh", "line", "sudo", "add", "addten", "sub", "subten"].concat(life.KEYS)) {
     p.click(`[data-act="mt-look"][data-key="${key}"]`);
     check(!!p.q(".mt-look") && !!p.q(key === "7" ? ".mt-look .en-num-pic" : ".mt-look .mt-still"), `card ${key} opens big`);
@@ -1053,6 +1094,6 @@ else (async () => {
   check(!!p.q('[data-screen="parent"]'), "回家長 goes back to 家長");
   p.click('[data-act="fold"][data-id="score-math"]');
   const card = p.q('[data-fold="score-math"]').textContent.replace(/\s+/g, " ");
-  check(/\d+% ?\d+ \/ \d+.*答對過 \d+ \/ 104 種題目/.test(card), `家長 shows 學數學 (${card.slice(0, 120)})`);
+  check(/\d+% ?\d+ \/ \d+.*答對過 \d+ \/ 105 種題目/.test(card), `家長 shows 學數學 (${card.slice(0, 120)})`);
   process.exit(process.exitCode || 0);
 })().catch((err) => { console.log("FAIL", err.stack); process.exit(1); });

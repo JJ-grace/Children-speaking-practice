@@ -1,4 +1,5 @@
-// The two games of 學數學 in js/math-games.js: 點數字 and 躲蛋裡 (TY, 2026-12-29: 「兩個都做」).
+// The games of 學數學 in js/math-games.js: 點數字 and 躲蛋裡 (TY, 2026-12-29: 「兩個都做」), and 亮燈順序 (TY, 2026-12-31:
+// 「數學增加訓練工作記憶的遊戲，記憶亮光的順序」).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -136,6 +137,57 @@ test("a miss shows the same turns again, slower and see-through, and ends with w
   }, 10);
 });
 
+test("亮燈順序: more windows and lights at each level, no window twice, and hardly ever simply along the rows", () => {
+  const seen = new Set();
+  many("wake", (step, level) => {
+    assert.deepEqual([step.pets.length, step.lights], { 1: [4, [2, 3]], 2: [6, [3, 4]], 3: [9, [4, 5]] }[level]);
+    assert.equal(new Set(step.pets).size, step.pets.length, "every window has a pet of its own");
+    assert.equal(new Set(step.order).size, step.order.length);
+    assert.ok(step.order.every((at) => at >= 0 && at < step.pets.length));
+    // The first time is the same order without its last light.
+    const [first, second] = [0, 1].map((time) => games.lit(games.wakeTime(step, time)));
+    assert.deepEqual(second.slice(0, -1), first);
+    [first, second].filter((order) => order.length > 2).forEach((order) => [1, -1].forEach((way) => assert.ok(!order.every((at, i) => !i || (at - order[i - 1]) * way > 0), order.join())));
+    seen.add(JSON.stringify([step.pets, step.order]));
+    // Slow enough for a small child to see each one.
+    assert.ok(step.on >= 700 && step.gap >= 300);
+  });
+  assert.ok(seen.size > 200, String(seen.size));
+});
+
+test("亮燈順序: a lit window differs by more than its color, and nothing on the screen tells the order while the child taps", () => {
+  const css = read("css/app.css");
+  assert.match(css, /\.mt-wake\.look \.wk-win\.on \{ transform: scale/, "larger");
+  many("wake", (step) => {
+    const look = art.wakeBoard(step, { stage: "look", on: [step.order[0]], put: 0 });
+    assert.equal((look.match(/wk-win on/g) || []).length, 1);
+    step.pets.forEach((pet) => ["happy", "sleepy"].forEach((mood) => { assert.ok(look.includes(`img/pets/${pet}-${mood}.webp`)); assert.ok(fs.existsSync(path.join(root, `img/pets/${pet}-${mood}.webp`))); }));
+    const turn = art.wakeBoard(step, { stage: "turn", on: [], put: 0 });
+    assert.ok(!/ex-no|wk-win on/.test(turn) && !/wk-put"><img/.test(turn));
+    assert.equal((turn.match(/class="wk-put"/g) || []).length, step.n, "how many there are");
+    // 44 points for a finger at iPhone SE, where the board is 337 wide.
+    [...turn.matchAll(/width:([\d.]+)%;height:([\d.]+)%/g)].forEach(([, w, h]) => assert.ok((w / 100) * 337 >= 44 && (h / 100) * 327 >= 44, `${w} ${h}`));
+  }, 20);
+});
+
+test("亮燈順序: a miss shows the same lights again, slower, each with its number, which is also said", () => {
+  many("wake", (step) => {
+    [0, 1].forEach((time) => {
+      const now = games.wakeTime(step, time);
+      const says = { answer: games.answer(now), show: games.show(now) };
+      const scenes = show.movie(now, says, true);
+      const lights = scenes.filter((scene) => scene.set.count > 0);
+      assert.equal(lights.length, now.n);
+      assert.ok(lights.every((scene) => scene.ms > now.on));
+      assert.deepEqual(scenes.flatMap((scene) => scene.say || []), [games.watchLine(now), ...lights.map((_, i) => math.numberLine(i + 1)), ...games.answer(now)]);
+      const last = art.scene(now, show.last(now, says));
+      now.order.slice(0, now.n).forEach((at, i) => assert.match(last, new RegExp(`wk-win on ok" data-act="mt-window" data-value="${at}"[^]*?<b class="ex-no">${i + 1}</b>`)));
+      assert.equal((last.match(/ex-no/g) || []).length, now.n);
+      assert.ok(show.lasts(now, says, false) < 3000, "a right answer is not told slowly");
+    });
+  }, 10);
+});
+
 test("a game comes at most once a round, without a taught one before it, and a round gets no longer", () => {
   const seen = new Set();
   for (let i = 0; i < 900; i += 1) {
@@ -147,13 +199,13 @@ test("a game comes at most once a round, without a taught one before it, and a r
       if (all.length) seen.add(`${key}${level}`);
     });
   }
-  assert.equal(seen.size, 6, [...seen].join());
+  assert.equal(seen.size, 3 * games.GAME_KEYS.length, [...seen].join());
   assert.equal(math.makeRound(1, { deck: "look" }, seeded(1)).steps.length, 9);
   assert.equal(math.makeRound(1, { deck: "hands" }, seeded(1)).steps.length, 8);
 });
 
-test("both games come in the first two rounds, however many rounds the child played before they were there", () => {
-  const GAMES = ["uncover", "track"];
+test("all games come in the first rounds, one a round, however many rounds the child played before they were there", () => {
+  const GAMES = games.GAME_KEYS;
   [1, 2, 3].forEach((level) => {
     // A child who played `past` rounds with the app before the games: what was met and known then, and whose turn it is.
     const st = { met: [], known: [], times: {}, deck: "count" };
@@ -167,15 +219,15 @@ test("both games come in the first two rounds, however many rounds the child pla
     for (let past = 0; past <= 45; past += 1) {
       if (st.met.length >= 4) {
         const child = { ...st, met: st.met.slice(), known: st.known.slice(), times: { ...st.times } };
-        const seen = [1, 2].map(() => {
+        const seen = GAMES.map(() => {
           const round = math.makeRound(level, child);
           round.steps.forEach((step) => { if (!child.met.includes(step.key)) child.met.push(step.key); });
           if (round.deck !== "mixed") child.deck = math.nextDeck(round.deck, child.known, child.met);
           return round.steps.map((step) => step.key).filter((key) => GAMES.includes(key));
         });
-        assert.deepEqual(seen[0], ["uncover"], `level ${level}, after ${past} rounds, the first`);
-        // With few kinds met yet, 點數字 can come again beside it.
-        assert.equal(seen[1].filter((key) => key === "track").length, 1, `level ${level}, after ${past} rounds, the second: ${seen[1]}`);
+        assert.deepEqual(seen[0], GAMES.slice(0, 1), `level ${level}, after ${past} rounds, the first`);
+        // With few kinds met yet, one that was played can come again beside the new one.
+        GAMES.slice(1).forEach((key, i) => assert.equal(seen[i + 1].filter((one) => one === key).length, 1, `level ${level}, after ${past} rounds, ${key}: ${seen[i + 1]}`));
       }
       // The old app had no games: as if they were met, and their questions left out.
       const round = math.makeRound(level, { ...st, met: st.met.concat(GAMES) });
@@ -199,7 +251,7 @@ test("中等 and 困難 bring three new kinds a round while there are any, still
       const fresh = round.keys.filter((key) => !st.met.includes(key));
       if (left >= 3) assert.equal(fresh.length, 3, `level ${level}, round ${rounds}: ${fresh}`);
       assert.ok(fresh.length <= 3, `level ${level}, round ${rounds}: ${fresh}`);
-      const shown = fresh.filter((key) => !["uncover", "track"].includes(key)).length;
+      const shown = fresh.filter((key) => !games.GAME_KEYS.includes(key)).length;
       assert.equal(round.steps.length, 8 + shown, `level ${level}, round ${rounds}: 8 questions and one page for each new kind`);
       round.steps.forEach((step) => {
         if (!st.met.includes(step.key)) st.met.push(step.key);
@@ -210,11 +262,11 @@ test("中等 and 困難 bring three new kinds a round while there are any, still
   });
 });
 
-test("a child who has only just begun gets the first kinds first, then both games within five rounds", () => {
+test("a child who has only just begun gets the first kinds first, then the games, one a round", () => {
   [1, 2, 3].forEach((level) => {
     const st = { met: [], known: [], times: {}, deck: "count" };
     const at = {};
-    for (let n = 1; n <= 5; n += 1) {
+    for (let n = 1; n <= 6; n += 1) {
       const round = math.makeRound(level, st);
       round.steps.forEach((step) => {
         if (math.IDEAS.find((idea) => idea.key === step.key && idea.once) && !at[step.key]) at[step.key] = n;
@@ -222,7 +274,7 @@ test("a child who has only just begun gets the first kinds first, then both game
       });
       if (round.deck !== "mixed") st.deck = math.nextDeck(round.deck, st.known, st.met);
     }
-    assert.ok(at.uncover > 1 && at.track > at.uncover, `level ${level}: ${JSON.stringify(at)}`);
+    assert.ok(at.uncover > 1 && games.GAME_KEYS.every((key, i, all) => !i || at[key] > at[all[i - 1]]), `level ${level}: ${JSON.stringify(at)}`);
   });
 });
 
@@ -232,9 +284,10 @@ test("every line is recorded and short enough for the screen, every pet has its 
   games.GAME_KEYS.forEach((key) => many(key, (step) => {
     const said = [games.prompt(step), games.answer(step), games.miss(step), games.show(step)].flat();
     if (key === "track") said.push(games.whereLine(step), games.GAME_LINES.oneMore);
+    else if (key === "wake") said.push(games.GAME_LINES.wakeTurn, games.GAME_LINES.wakeMore, ...step.order.map((_, i) => math.numberLine(i + 1)));
     else step.cells.forEach(({ n }) => said.push(math.numberLine(n), games.findLine(n)));
     said.concat(games.GAME_LINES.here).forEach((line) => assert.ok(known.has(line) && clips[line] && fs.existsSync(path.join(root, clips[line])), line));
-    [games.askText(step), math.answerText(step)].concat(key === "track" ? [games.whereLine(step), games.followText(step), games.watchLine(step)] : []).forEach((line) => assert.ok(line.length <= 16, line));
+    [games.askText(step), math.answerText(step)].concat(key === "track" ? [games.whereLine(step), games.followText(step), games.watchLine(step)] : key === "wake" ? [games.GAME_LINES.wakeTurn, games.watchLine(step)] : []).forEach((line) => assert.ok(line.length <= 16, line));
   }, 40));
   games.GAME_PETS.forEach((pet) => {
     assert.ok(fs.existsSync(path.join(root, "img/pets", `${pet}-happy.webp`)), pet);

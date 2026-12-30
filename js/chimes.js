@@ -47,6 +47,8 @@
     dot: [[0, 0.09, 783.99, 0.05]],
     back: [[0, 0.2, 392, 0.08], [0.12, 0.28, 329.63, 0.08]],
     stroke: [].concat(bell(0, 0.2, 659.25, 0.14), bell(0.1, 0.24, 880, 0.14)),
+    // 亮燈順序 (js/math-games.js): each window has a soft note of its own, from the first to the last one going up.
+    ...Object.fromEntries([523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98].map((hz, i) => [`wake${i}`, bell(0, 0.5, hz, 0.15)])),
     bang: [].concat(reed(0.35, 0.09, 196, 0.07, HORN), [[0.35, 0.12, 392, 0.12]], ...[1046.5, 1318.51, 1567.98, 1318.51, 2093].map((hz, i) => bell(0.5 + i * 0.09, 0.22, hz, 0.06))),
   };
 

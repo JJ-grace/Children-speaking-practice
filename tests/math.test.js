@@ -210,8 +210,8 @@ test("every kind asks its whole question, also the first time, and no line only 
     math.makeRound(1 + (i % 3), { met: i % 2 ? math.KEYS : [], known: ["add-ok1", "add-ok2", "sub-ok1", "sub-ok2"], deck: math.DECKS[i % math.DECKS.length] }).steps.filter((step) => !math.isTouch(step)).forEach((step) => {
       seen.add(`${step.key}${step.teach ? " first" : ""}`);
       const said = math.stepPrompt(step);
-      // 點數字 has nothing to ask, only to do.
-      assert.match(said[said.length - 1], step.key === "uncover" ? /先點一，再點二。$/ : /？$/, `${step.key}: ${said}`);
+      // 點數字 and 亮燈順序 have nothing to ask, only to do.
+      assert.match(said[said.length - 1], { uncover: /先點一，再點二。$/, wake: /記住誰先亮，再照順序點。$/ }[step.key] || /？$/, `${step.key}: ${said}`);
       assert.deepEqual(math.stepPrompt(Object.assign({}, step, { teach: !step.teach })), said, "the first time as any other time");
       assert.ok(said.concat(math.answerLines(step)).every((line) => !/你看|這樣|樣子|亮亮/.test(line)), said.concat(math.answerLines(step)).join(""));
       if (step.key === "chart") assert.match(math.answerLines(step)[0], /喜歡(蘋果|香蕉|葡萄|甜甜圈)/);

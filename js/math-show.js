@@ -479,6 +479,11 @@
         step.moves.map((_, i) => ({ ms: Math.round(step.ms * life.SLOWER), rest: 80, at: (p) => ({ go: i + p }) })), last,
       );
     },
+    // Window by window, each with its number, which stays; after a right answer quickly and without the words.
+    wake: (step, says, slow) => [{ set: { count: 0, ok: false }, ms: slow ? 700 : 250, say: slow ? says.show : null }].concat(
+      life.lit(step).map((_, i) => ({ set: { count: i + 1 }, ms: slow ? Math.round(step.on * life.SLOWER) : 300, say: slow ? [number(i + 1)] : null })),
+      { set: { ok: true }, ms: 200, say: says.answer },
+    ),
   };
   const has = (step) => Boolean(step && MOVIES[step.type]);
   const movie = (step, says, slow) => MOVIES[step.type](step, says, slow);
