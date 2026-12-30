@@ -148,7 +148,7 @@
 .place-screen.playing .spot-rug, .place-screen.playing .spot-lawn { display: none; }
 .place-screen .toy-play .tp-night { left: -300px; top: -900px; width: 900px; height: 1500px; background: linear-gradient(rgba(38, 50, 98, 0.62) 40%, rgba(38, 50, 98, 0.78)); }
 .place-screen.playing .room-stage .piece[class*="-toy"]:not(.spot-left) { left: 74%; bottom: 3%; }
-.place-btn.go-toy { left: 84px; }
+.place-btn.go-toy { right: 12px; }
 .go-toy img { display: block; width: 44px; height: 44px; object-fit: contain; }
 .go-toy .toy-thumb { position: absolute; right: -7px; bottom: -8px; width: 34px; padding: 2px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(120, 80, 60, 0.35); }
 .go-toy .toy-thumb img { width: 100%; height: 100%; }

@@ -1634,6 +1634,19 @@ body {
 .buy-btns .buy-no { background: #e2655f; box-shadow: 0 5px 0 #c24c47; }
 .buy-btns .buy-yes:active, .buy-btns .buy-no:active { transform: translateY(3px); box-shadow: none; }
 .buy-btns .buy-sym { width: 48px; height: 48px; }
+/* Not enough coins yet: how far they go, and the orange button to where more come from. */
+.need-coins { display: flex; align-items: center; gap: 8px; width: 100%; font-size: 1.25rem; white-space: nowrap; }
+.need-coins .ico { width: 38px; height: 38px; }
+.need-bar { flex: 1; height: 24px; box-sizing: border-box; border: 2.5px solid #7b5a45; border-radius: 14px; background: #fffdf8; overflow: hidden; }
+.need-bar i { display: block; height: 100%; background: #f6b93b; }
+.buy-btns .buy-earn {
+  flex: 1.5; min-height: 88px; padding: 0 8px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  border: 0; border-radius: 24px; background: #f4845f; box-shadow: 0 5px 0 #e06d4a; color: #fff; touch-action: manipulation;
+}
+.buy-btns .buy-earn:active { transform: translateY(3px); box-shadow: none; }
+.buy-earn .ico { width: 54px; height: 54px; padding: 4px; box-sizing: border-box; border-radius: 16px; background: #fffdf8; }
+.buy-earn i { font-style: normal; font-size: 30px; font-weight: 900; line-height: 1; }
+.decor-card.dear > *, .care-btn.dear > *, .egg-buy.dear > * { opacity: 0.45; }
 
 /* ---------- 孵蛋 (TY, 2026-12-22) ----------
    孵蛋房間: a warm room with straw, the egg, and what the child gave it. The bar under the
@@ -2217,8 +2230,68 @@ body {
 .place-btn:active { transform: scale(0.94); }
 .place-btn > .ico { width: 38px; height: 38px; }
 .place-btn.go-home { left: 12px; }
-.place-btn.go-map { right: 84px; border-radius: 21px; grid-template-columns: 20px 20px; place-content: center; }
-.place-btn.go-feed { right: 12px; }
+/* The shelf under a place: 換房間, 買東西, the egg, 換衣服, 餵寵物. The ground ends a little under its upper edge. */
+.place-screen { --shelf: 98px; }
+.place-screen .place-world { bottom: calc(var(--shelf) - 26px); }
+.place-shelf {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 80; height: var(--shelf); box-sizing: border-box;
+  display: flex; gap: 7px; padding: 9px 8px 10px;
+  background: #fff8ec; border-top: 3px solid #eadbc6; border-radius: 26px 26px 0 0;
+}
+.shelf-btn, .shelf-egg { font: inherit; color: #4a3a2e; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.shelf-btn {
+  position: relative; flex: 1 1 0; min-width: 0; padding: 0; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  border: 0; border-bottom: 5px solid var(--edge); border-radius: 20px; background: var(--fill);
+}
+.shelf-btn:active, .shelf-egg:active { transform: scale(0.94); }
+.shelf-btn b { font-size: 15px; line-height: 21px; white-space: nowrap; }
+.shelf-btn > .ico, .shelf-btn .dress-pic { --round: 46px; width: 44px; height: 44px; }
+.shelf-btn .dress-pic { position: relative; left: auto; top: auto; transform: none; display: block; border: 0; box-shadow: none; background: #fff; }
+.shelf-btn.go-map { --fill: #b9dbf5; --edge: #8fbce0; }
+.shelf-btn.go-shop { --fill: #fbc0d2; --edge: #e999b2; }
+.shelf-btn.go-dress { --fill: #d6c8f5; --edge: #b3a0e0; }
+.shelf-btn.go-feed { --fill: #fbdc8c; --edge: #e6bd59; }
+.shelf-btn .feed-gift { position: absolute; right: -2px; top: -16px; margin: 0; }
+.shelf-btn .feed-gift .ico { width: 34px; height: 34px; }
+/* The egg looks over the edge. Its nest is 110 x 44, so everything goes by its width (--nest). */
+.shelf-egg { --nest: 104px; position: relative; flex: none; width: 96px; padding: 0; border: 0; background: none; }
+.shelf-egg > svg, .shelf-shell { position: absolute; left: 50%; bottom: 9px; transform: translateX(-50%); }
+.shelf-nest { width: var(--nest); height: calc(var(--nest) * 0.4); z-index: 1; }
+.shelf-nest.front { z-index: 3; }
+.shelf-egg .shelf-noegg, .shelf-shell { width: calc(var(--nest) * 0.58); height: calc(var(--nest) * 0.754); bottom: calc(9px + var(--nest) * 0.15); z-index: 2; }
+.shelf-shell svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.shelf-shell .shelf-hat { top: -8.5%; height: auto; }
+.shelf-noegg path { fill: rgba(255, 253, 246, 0.75); stroke: #a08a72; stroke-width: 3; stroke-dasharray: 7 6; stroke-linecap: round; }
+.shelf-tag {
+  position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); z-index: 4;
+  display: flex; align-items: center; gap: 2px; padding: 1px 9px 1px 4px; border: 2px solid #e6bd59; border-radius: 14px;
+  background: #fffdf8; font-size: 17px; line-height: 23px;
+}
+.shelf-tag .ico { width: 21px; height: 21px; }
+.shelf-tag .ico-lock { margin-right: -5px; }
+.shelf-bar { position: absolute; left: 6px; right: 6px; bottom: -1px; z-index: 4; height: 12px; box-sizing: border-box; border: 2px solid #7b5a45; border-radius: 8px; background: #fffdf8; overflow: hidden; }
+.shelf-bar u { display: block; height: 100%; background: #f6b93b; }
+.shelf-egg.ready::before {
+  content: ""; position: absolute; left: 50%; bottom: -26px; width: 164px; height: 164px; transform: translateX(-50%); border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, #fff3a8 0 30%, rgba(255, 226, 110, 0.65) 46%, transparent 70%);
+}
+.shelf-egg.ready .shelf-shell { animation: shelf-rock 1.6s ease-in-out infinite; transform-origin: 50% 95%; }
+@keyframes shelf-rock { 0%, 100% { transform: translateX(-50%) rotate(-7deg); } 50% { transform: translateX(-50%) rotate(7deg); } }
+@media (max-height: 620px) {
+  .place-screen { --shelf: 86px; }
+  .place-shelf { padding: 7px 7px 8px; }
+  .shelf-btn > .ico, .shelf-btn .dress-pic { width: 36px; height: 36px; }
+  .shelf-egg { --nest: 94px; width: 88px; }
+}
+@media (prefers-reduced-motion: reduce) { .shelf-egg.ready .shelf-shell { animation: none; } }
+/* Back to the place a page was opened from: its picture with an arrow. */
+.top .to-place { min-width: 72px; gap: 3px; padding: 0 4px; }
+.back-pic { position: relative; display: block; width: 62px; height: 40px; }
+.back-pic img { display: block; width: 100%; height: 100%; box-sizing: border-box; object-fit: cover; border: 2.5px solid #fffdf8; border-radius: 13px; background: #fdeee4; box-shadow: 0 2px 0 rgba(78, 46, 18, 0.25); }
+.back-arrow { position: absolute; left: 12px; top: 5px; width: 38px; height: 30px; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.back-arrow path { stroke: #fff; stroke-width: 13; }
+.back-arrow path + path { stroke: #ea6b45; stroke-width: 6.5; }
 /* The spots of a place, farther up than in the small pictures: the ground is deep here. */
 .place-screen .room-stage .piece { max-width: none; }
 .place-screen .room-stage .piece[class*="-left"] { transform: scale(1.2); transform-origin: 0 100%; bottom: 41%; }
@@ -2231,7 +2304,8 @@ body {
 .place-screen.many .room-beach .piece[class*="-left"], .place-screen.many .room-beach .piece[class*="-right"] { bottom: 40%; }
 .place-screen .room-stage .piece[class*="-toy"]:not(.spot-left) { bottom: 7%; left: 70%; transform: scale(1.5); transform-origin: 0 100%; }
 /* With more than one pet the small toy lies in front, where nobody stands. */
-.place-screen.many .room-stage .piece[class*="-toy"]:not(.spot-left) { left: 43%; bottom: 0.5%; transform: scale(1.1); z-index: 70; }
+.place-screen.many .room-stage .piece[class*="-toy"]:not(.spot-left) { left: 43%; bottom: 8%; transform: scale(1.1); z-index: 70; }
+.place-screen.n2 .room-stage .piece[class*="-toy"]:not(.spot-left) { left: 10%; bottom: 6%; }
 .place-screen.n3 .room-stage .piece[class*="-toy"]:not(.spot-left) { left: 79%; bottom: 4%; }
 .place-screen .room-stage .piece[class*="-sky"], .place-screen .room-stage .piece.spot-sky { top: 27%; right: auto; left: 47%; transform: translateX(-50%); }
 .place-screen .room-beach .piece[class*="-left"], .place-screen .room-beach .piece[class*="-right"] { bottom: 35%; }
