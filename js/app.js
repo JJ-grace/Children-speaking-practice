@@ -4782,6 +4782,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     mt.recall = { stage: "look", on: [], time, peeks: mt.recall.peeks };
     render();
     const lines = lead || mathApi.stepPrompt(step);
+    speech.ready(lines.concat(mathGames.turnLine(step))); // an instruction is several recordings: no wait between them
     await Promise.all([Promise.race([speech.speakSeq(lines), wait(9000 * lines.length)]), wait(1200)]);
     for (const one of step.lights ? mathGames.lit(step) : []) {
       if (!alive()) return;
