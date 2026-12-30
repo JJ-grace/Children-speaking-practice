@@ -1,6 +1,6 @@
 (function (root, factory) {
   const inNode = typeof require === "function";
-  const api = factory(inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-games.js") : root.BOBO.mathGames);
+  const api = factory(inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-memory.js") : root.BOBO.mathMemory);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.mathShow = api;
@@ -484,6 +484,14 @@
       life.lit(step).map((_, i) => ({ set: { count: i + 1 }, ms: slow ? Math.round(step.on * life.SLOWER) : 300, say: slow ? [number(i + 1)] : null })),
       { set: { ok: true }, ms: 200, say: says.answer },
     ),
+
+    // ---------- js/math-memory.js ----------
+    // What was said once more, part by part, and with each part its thing.
+    follow: (step, says, slow) => [{ set: { count: 0, ok: false }, ms: 250 }].concat(
+      step.order.map((_, i) => ({ set: { count: i + 1 }, ms: slow ? 1100 : 300, say: slow ? says.show.slice(i, i + 1) : null })),
+      { set: { ok: true }, ms: 200, say: says.answer },
+    ),
+    shop: (step, says, slow) => MOVIES.follow(step, says, slow),
   };
   const has = (step) => Boolean(step && MOVIES[step.type]);
   const movie = (step, says, slow) => MOVIES[step.type](step, says, slow);

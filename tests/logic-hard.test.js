@@ -56,7 +56,7 @@ test("困難 has at least four harder questions a round once they were met", () 
     const round = math.makeRound(3, { met: math.KEYS, known: math.KEYS }, rng);
     assert.equal(round.steps.length, 8);
     const sorts = round.steps.map((step) => math.sortOf(step.key));
-    assert.ok(sorts.filter((sort) => sort !== "basic").length >= 4 && ["hard", "life", "space", "start", "wide", "moves"].filter((sort) => !sorts.includes(sort)).length <= 2, round.steps.map((step) => step.key).join());
+    assert.ok(sorts.filter((sort) => sort !== "basic").length >= 4 && ["hard", "life", "space", "start", "wide", "moves", "memory"].filter((sort) => !sorts.includes(sort)).length <= 3, round.steps.map((step) => step.key).join());
   }
 });
 

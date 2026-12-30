@@ -15,8 +15,8 @@ const manifest = JSON.parse(fs.readFileSync(path.join(repo, "audio/manifest.json
 const math = require("../js/math.js");
 const logic = require(path.join(repo, "js/logic-hard.js"));
 const art = require(path.join(repo, "js/math-art.js"));
-const life = require(path.join(repo, "js/math-games.js"));
-const lifeArt = require(path.join(repo, "js/math-games-art.js"));
+const life = require(path.join(repo, "js/math-memory.js"));
+const lifeArt = require(path.join(repo, "js/math-memory-art.js"));
 const movies = require(path.join(repo, "js/math-show.js"));
 const textOf = Object.fromEntries(Object.keys(manifest.byText).map((text) => [manifest.byText[text], text]));
 const kid = "k1abc-mat001";
@@ -99,6 +99,7 @@ function mazeWay(svg) {
     return false;
   });
 }
+const clean = (text) => text.replace(/\s*\/>/g, "/>").replace(/><\/(path|rect|circle|ellipse|image)>/g, "/>");
 // What a child who looks at the screen would tap.
 function rightAnswer(p, kind) {
   const ask = p.q(".mt-ask").textContent;
@@ -139,7 +140,6 @@ function rightAnswer(p, kind) {
   const svgIn = (el) => el.querySelector("svg").innerHTML;
   const inside = (svg) => svg.replace(/^<svg[^>]*>|<\/svg>$/g, "");
   // Drawings are read back by drawing every pile there is.
-  const clean = (text) => text.replace(/\s*\/>/g, "/>").replace(/><\/(path|rect|circle|ellipse|image)>/g, "/>");
   if (life.KEYS.includes(kind)) {
     const options = () => p.all('[data-act="mt-pick"]');
     // Read back from the drawing alone: the numbers and lengths in it, or every card there is drawn again.
@@ -819,6 +819,47 @@ async function playRound(p, stopAt, sumsRight) {
         check(p.all(".tk-egg.open").length === homes.length, "track: the pets can be seen while the same turns come again");
       }
       check(await until(() => p.q(".mt-explain.told"), 40000) && p.all(".tk-egg.ok").length === homes.length && p.all(".tk-egg.missed").length === (wrong ? 1 : 0), "track: at the end their eggs are marked");
+    } else if (kind === "follow" || kind === "shop") {
+      const tiles = () => p.all(".mm-tile");
+      const on = () => p.all(".mm-tile.on").map((el) => el.dataset.value);
+      const nameAt = (el) => {
+        const img = el.querySelector("img");
+        if (img) { const pic = img.getAttribute("src").match(/([\w-]+)\.webp/)[1]; return life.ANIMALS[pic] || life.FOODS[pic]; }
+        return Object.keys(life.TOYS).flatMap((toy) => Object.keys(life.COLORS).map((color) => ({ toy, color }))).filter((thing) => clean(lifeArt.thingPicture(thing)).includes(clean(el.querySelector("svg").innerHTML))).map(life.thingName)[0];
+      };
+      // What a child hears, found again among the pictures.
+      const heard = async () => {
+        await until(() => p.q(".mt-game.turn"), 15000);
+        const said = p.spoken.filter((line) => /^(先|再|然後|最後)點.|^請幫我買|^和.+。$|^[^，。]+，$/.test(line)).slice(-p.all(".wk-put").length);
+        return said.map((line) => { const name = line.replace(/^(先點|再點|然後點|最後點|請幫我買|和)/, "").replace(/[，。]$/, ""); return tiles().find((el) => nameAt(el) === name).dataset.value; });
+      };
+      const tile = (at) => p.q(`.mm-tile[data-value="${at}"]`);
+      check(new Set(tiles().map(nameAt)).size === tiles().length, `${kind}: every thing has a name of its own`);
+      p.tap(tiles()[0]);
+      check(!on().length && !p.q(".mt-explain") && !!p.q(".mt-game.look"), `${kind}: a tap while it is said does nothing`);
+      const before = p.coins();
+      const wrong = !acted.has(`${kind}-miss`);
+      let order = await heard();
+      const names = order.map((at) => nameAt(tile(at)));
+      check(!names.some((name) => p.q('[data-screen="math-play"]').textContent.includes(name)), `${kind}: what to remember is not on the screen`);
+      if (!acted.has(`${kind}-again`)) {
+        acted.add(`${kind}-again`);
+        p.tap(tile(order[0]));
+        check(on().join() === order[0], `${kind}: a right one is marked`);
+        p.click('[data-act="mt-again"]');
+        check(!on().length && !!p.q(".mt-game.look"), `${kind}: 再聽一次 begins again`);
+        check((await heard()).join() === order.join(), `${kind}: with the same words`);
+      }
+      acted.add(`${kind}-miss`);
+      // In the shop from the last to the first: the order does not matter there.
+      if (kind === "shop") order = order.reverse();
+      if (wrong) p.tap(kind === "follow" ? tile(order[1]) : tiles().find((el) => !order.includes(el.dataset.value)));
+      else order.forEach((at) => p.tap(tile(at)));
+      if (wrong) check(!!p.q(".mt-explain .mm-tile.missed") && !!p.q(".zy-skip.waits"), `${kind}: after a miss it is explained at once and 下一題 waits`);
+      check(await until(() => p.q(".mt-explain.told"), 40000), `${kind}: explained to the end`);
+      check(p.all(".mm-tile.ok").length === order.length && order.every((at) => tile(at).classList.contains("ok")), `${kind}: the ones that were said are marked`);
+      if (kind === "follow") check(order.every((at, i) => tile(at).querySelector(".ex-no").textContent === String(i + 1)), "follow: with their numbers");
+      check(p.coins() === before + (wrong ? 0 : 1), `${kind}: a coin when all were right`);
     } else if (kind === "wake") {
       const win = (at) => p.q(`.wk-win[data-value="${at}"]`);
       const on = () => p.all(".wk-win.on").map((el) => el.dataset.value);
@@ -966,7 +1007,7 @@ async function eachKind(keys) {
   const p = phone(first);
   await sleep(300);
   const api = p.w.BOBO.math;
-  const home = (key) => (logic.KEYS.includes(key) ? p.w.BOBO.logicHard : p.w.BOBO.mathGames);
+  const home = (key) => (logic.KEYS.includes(key) ? p.w.BOBO.logicHard : p.w.BOBO.mathMemory);
   const steps = keys.flatMap((key) => math.LEVELS.filter((level) => level.id >= (life.IDEAS.concat(logic.IDEAS).find((idea) => idea.key === key).from || 1)).flatMap((level) => [true, false, false, false].map((teach) => [key, level.id, teach])));
   const seen = new Set();
   for (let i = 0; i < steps.length; i += 8) {
@@ -1004,7 +1045,10 @@ else (async () => {
   const trio = async (name, kinds, act = "mt-open") => {
     p.click(`[data-act="${act}"]`);
     const round = await playRound(p);
-    check([...new Set(round.kinds)].sort().join() === kinds.slice().sort().join() && round.kinds.length >= 8, `${name}: ${round.kinds.join(", ")}`);
+    // A round without a game of its own has one of the memory games.
+    const games = round.kinds.filter((kind) => life.MEMORY_KEYS.includes(kind));
+    check(games.length === (kinds.some((kind) => ["uncover", "track"].includes(kind)) ? 0 : 1), `${name}: ${games.join(", ") || "no"} memory game`);
+    check([...new Set(round.kinds)].filter((kind) => !games.includes(kind) || kinds.includes(kind)).sort().join() === kinds.slice().sort().join() && round.kinds.length >= 8, `${name}: ${round.kinds.join(", ")}`);
     return round;
   };
   const named = async (name, kinds) => {
@@ -1022,13 +1066,16 @@ else (async () => {
   await trio("看一看", ["same", "shadow", "top", "track"]);
   check(p.spoken.includes("你好棒，看一看的題目做完了！"), "看一看 has its own last line");
   await trio("放一起、青蛙跳、球、亮燈順序", ["basket", "hop", "boxes", "wake"]);
-  await more("walk");
+  await trio("洞、一半、躲起來、聽指令做", ["hole", "rest", "hide", "follow"]);
+  await trio("大小、一開始、水、幫忙買東西", ["sizes", "stage", "water", "shop"]);
+  await more("reason");
+  await named("動動腦", ["pattern", "odd", "who"]);
+  await named("都有嗎和猜拳", ["every", "fist"]);
   await named("踩星星和換位子", ["stars", "seats"]);
   await named("加法", ["join", "sum"]);
   p.click('[data-act="mt-open"]');
   const c = await playRound(p);
   check(c.kinds.filter((kind) => kind === "show").length === 3 && c.kinds.filter((kind) => kind === "compare").length === 6, `比一比: ${c.kinds.join(", ")}`);
-  await trio("洞、一半、躲起來", ["hole", "rest", "hide"]);
   p.click('[data-act="mt-open"]');
   const shapes = await playRound(p);
   check([...new Set(shapes.kinds)].join() === "figure,where" && shapes.kinds.length === 9, `形狀和位置: ${shapes.kinds.join(", ")}`);
@@ -1037,10 +1084,7 @@ else (async () => {
   check(["queue", "nth", "train", "next"].every((kind) => d.kinds.includes(kind)), `順序: ${d.kinds.join(", ")}`);
   await trio("圍牆、幾樓、還少幾個", ["fence", "floor", "lack"]);
   await named("積木和拼圖", ["stack", "blocks", "gap", "turn"]);
-  await trio("大小、一開始、水", ["sizes", "stage", "water"]);
-  await named("動動腦", ["pattern", "odd", "who"]);
-  await named("都有嗎和猜拳", ["every", "fist"]);
-  check(p.meta().mathNext === "think", "then all go on by turns, or a mixed round when 自動 goes up");
+  check(p.meta().mathNext === "row", "then all go on by turns, or a mixed round when 自動 goes up");
   const seen = new Set();
   for (const [level, cards] of [[2, "3"], [2, "3"], [2, "3"], [2, "3"], [3, "4"], [3, "4"], [3, "4"]]) {
     const chip = p.doc.createElement("button");
@@ -1084,7 +1128,7 @@ else (async () => {
   answerGate(p.doc);
   p.click('[data-act="fold"][data-id="cards"]');
   p.click('[data-act="unit-cards"][data-id="math"]');
-  check(p.all(".mt-mini").length === 105 && !p.q('[data-screen="math"] [data-act="mt-open"]'), "家長: 10 number cards and 95 idea cards, no 開始");
+  check(p.all(".mt-mini").length === 107 && !p.q('[data-screen="math"] [data-act="mt-open"]'), "家長: 10 number cards and 97 idea cards, no 開始");
   for (const key of ["7", "long", "tall", "more", "nth", "next", "blocks", "gap", "turn", "pattern", "odd", "who", "view", "fill", "over", "fold", "grow", "weigh", "line", "sudo", "add", "addten", "sub", "subten"].concat(life.KEYS)) {
     p.click(`[data-act="mt-look"][data-key="${key}"]`);
     check(!!p.q(".mt-look") && !!p.q(key === "7" ? ".mt-look .en-num-pic" : ".mt-look .mt-still"), `card ${key} opens big`);
@@ -1094,6 +1138,6 @@ else (async () => {
   check(!!p.q('[data-screen="parent"]'), "回家長 goes back to 家長");
   p.click('[data-act="fold"][data-id="score-math"]');
   const card = p.q('[data-fold="score-math"]').textContent.replace(/\s+/g, " ");
-  check(/\d+% ?\d+ \/ \d+.*答對過 \d+ \/ 105 種題目/.test(card), `家長 shows 學數學 (${card.slice(0, 120)})`);
+  check(/\d+% ?\d+ \/ \d+.*答對過 \d+ \/ 107 種題目/.test(card), `家長 shows 學數學 (${card.slice(0, 120)})`);
   process.exit(process.exitCode || 0);
 })().catch((err) => { console.log("FAIL", err.stack); process.exit(1); });

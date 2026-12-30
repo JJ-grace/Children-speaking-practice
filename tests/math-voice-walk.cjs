@@ -15,7 +15,7 @@ const html = fs.readFileSync(path.join(repo, "index.html"), "utf8");
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
 const manifest = JSON.parse(fs.readFileSync(path.join(repo, "audio/manifest.json"), "utf8"));
 const math = require(path.join(repo, "js/math.js"));
-const games = require(path.join(repo, "js/math-games.js"));
+const games = require(path.join(repo, "js/math-memory.js"));
 const movies = require(path.join(repo, "js/math-show.js"));
 const chimes = require(path.join(repo, "js/chimes.js"));
 const textOf = Object.fromEntries(Object.keys(manifest.byText).map((text) => [manifest.byText[text], text]));
@@ -149,7 +149,7 @@ function pickSteps() {
       said = [];
       tap(q('[data-act="mt-again"]'));
       const second = await until(done, 6000) && good();
-      check(first && second && (/[？?]$/.test(want[want.length - 1]) || ["uncover", "wake"].includes(step.type)), `${name}: ${want.join("")}${first ? "" : ` / not on entry: ${early}`}${second ? "" : ` / not on 再聽一次: ${said.map((one) => one.text).join("")}`}`);
+      check(first && second && (/[？?]$/.test(want[want.length - 1]) || ["uncover", "wake", "follow", "shop"].includes(step.type)), `${name}: ${want.join("")}${first ? "" : ` / not on entry: ${early}`}${second ? "" : ` / not on 再聽一次: ${said.map((one) => one.text).join("")}`}`);
       await sleep(700 / FASTER);
       said = [];
       tap(q('[data-act="mt-next"]'));
@@ -172,6 +172,12 @@ function pickSteps() {
       await until(() => q(".mt-ask").textContent === games.whereLine(step), 30000);
       if (right) step.homes.forEach((egg) => tap(q(`.tk-egg[data-value="${egg}"]`)));
       else tap([...w.document.querySelectorAll(".tk-egg")].find((el) => !step.homes.includes(Number(el.dataset.value))));
+    } else if (["follow", "shop"].includes(step.type)) {
+      await until(() => q(".mt-game.turn"), 30000);
+      const tile = (at) => tap(q(`.mm-tile[data-value="${at}"]`));
+      if (right) step.order.forEach(tile);
+      else tile(step.things.findIndex((_, i) => !step.order.includes(i)));
+      if (right) await until(() => q(".mt-explain"), 4000);
     } else if (step.type === "wake") {
       const win = (at) => q(`.wk-win[data-value="${at}"]`);
       const turn = (n) => until(() => q(".mt-wake.turn") && w.document.querySelectorAll(".wk-put").length === n, 30000);

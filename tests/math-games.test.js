@@ -8,6 +8,7 @@ const math = require("../js/math.js");
 const games = require("../js/math-games.js");
 const art = require("../js/math-games-art.js");
 const show = require("../js/math-show.js");
+const { ONCE, MEMORY_KEYS } = require("../js/math-memory.js"); // all games, also the two of js/math-memory.js
 
 const root = path.join(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
@@ -192,20 +193,21 @@ test("a game comes at most once a round, without a taught one before it, and a r
   const seen = new Set();
   for (let i = 0; i < 900; i += 1) {
     const level = 1 + (i % 3);
-    const round = math.makeRound(level, { met: i % 2 ? math.KEYS : [], deck: math.DECKS[i % math.DECKS.length] }, seeded(i));
-    games.GAME_KEYS.forEach((key) => {
+    const round = math.makeRound(level, { met: i % 2 ? math.KEYS : [], deck: math.DECKS[i % math.DECKS.length], times: level > 1 ? {} : Object.fromEntries(MEMORY_KEYS.map((key, k) => [key, ((i * 7 + k * 3) % 5) + 1])) }, seeded(i));
+    assert.ok(round.steps.filter((step) => MEMORY_KEYS.includes(step.key)).length <= 1, "one memory game a round");
+    ONCE.forEach((key) => {
       const all = round.steps.filter((step) => step.key === key);
       assert.ok(all.length <= 1 && all.every((step) => !step.teach), key);
       if (all.length) seen.add(`${key}${level}`);
     });
   }
-  assert.equal(seen.size, 3 * games.GAME_KEYS.length, [...seen].join());
+  assert.equal(seen.size, 3 * ONCE.length, [...seen].join());
   assert.equal(math.makeRound(1, { deck: "look" }, seeded(1)).steps.length, 9);
   assert.equal(math.makeRound(1, { deck: "hands" }, seeded(1)).steps.length, 8);
 });
 
 test("all games come in the first rounds, one a round, however many rounds the child played before they were there", () => {
-  const GAMES = games.GAME_KEYS;
+  const GAMES = ONCE;
   [1, 2, 3].forEach((level) => {
     // A child who played `past` rounds with the app before the games: what was met and known then, and whose turn it is.
     const st = { met: [], known: [], times: {}, deck: "count" };
@@ -251,7 +253,7 @@ test("中等 and 困難 bring three new kinds a round while there are any, still
       const fresh = round.keys.filter((key) => !st.met.includes(key));
       if (left >= 3) assert.equal(fresh.length, 3, `level ${level}, round ${rounds}: ${fresh}`);
       assert.ok(fresh.length <= 3, `level ${level}, round ${rounds}: ${fresh}`);
-      const shown = fresh.filter((key) => !games.GAME_KEYS.includes(key)).length;
+      const shown = fresh.filter((key) => !ONCE.includes(key)).length;
       assert.equal(round.steps.length, 8 + shown, `level ${level}, round ${rounds}: 8 questions and one page for each new kind`);
       round.steps.forEach((step) => {
         if (!st.met.includes(step.key)) st.met.push(step.key);
@@ -266,7 +268,7 @@ test("a child who has only just begun gets the first kinds first, then the games
   [1, 2, 3].forEach((level) => {
     const st = { met: [], known: [], times: {}, deck: "count" };
     const at = {};
-    for (let n = 1; n <= 6; n += 1) {
+    for (let n = 1; n <= 8; n += 1) {
       const round = math.makeRound(level, st);
       round.steps.forEach((step) => {
         if (math.IDEAS.find((idea) => idea.key === step.key && idea.once) && !at[step.key]) at[step.key] = n;
@@ -274,7 +276,7 @@ test("a child who has only just begun gets the first kinds first, then the games
       });
       if (round.deck !== "mixed") st.deck = math.nextDeck(round.deck, st.known, st.met);
     }
-    assert.ok(at.uncover > 1 && games.GAME_KEYS.every((key, i, all) => !i || at[key] > at[all[i - 1]]), `level ${level}: ${JSON.stringify(at)}`);
+    assert.ok(at.uncover > 1 && ONCE.every((key, i, all) => !i || at[key] > at[all[i - 1]]), `level ${level}: ${JSON.stringify(at)}`);
   });
 });
 

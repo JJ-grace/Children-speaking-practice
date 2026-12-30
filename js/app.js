@@ -122,8 +122,8 @@
   const taigiApi = window.BOBO.taigi;
   const mathApi = window.BOBO.math;
   const mathArt = window.BOBO.mathArt;
-  const lifeArt = window.BOBO.mathGamesArt;
-  const mathGames = window.BOBO.mathGames;
+  const lifeArt = window.BOBO.mathMemoryArt;
+  const mathGames = window.BOBO.mathMemory;
   const mathShow = window.BOBO.mathShow;
   const exploreApi = window.BOBO.explore;
   const exploreArt = window.BOBO.exploreArt;
@@ -4474,7 +4474,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     mt.slips = [];
     mt.wrongs = 0;
     if (step.type === "track") { mtTrack(mt); return; }
-    if (step.type === "wake") { mtWake(mt, 0); return; }
+    if (mathGames.isMemory(step)) { mtRecall(mt, 0); return; }
     render();
     mtLight(mt, []);
     // Counted from when the question starts to sound: the button's name may come before it.
@@ -4623,9 +4623,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     };
     mt.show = { done: false };
     render();
-    // The eggs of 躲蛋裡 move also with less motion (gently, mathGames.gentle), and the lights of 亮燈順序 come one by
-    // one: that is what is explained.
-    if (lessMotion() && step.type !== "track" && step.type !== "wake") {
+    // The eggs of 躲蛋裡 move also with less motion (gently, mathGames.gentle), and what had to be remembered
+    // comes one by one: that is what is explained.
+    if (lessMotion() && step.type !== "track" && !mathGames.isMemory(step)) {
       draw(mathShow.last(step, says), true);
       const lines = (lead || []).concat(says.answer);
       await say(lines, null, (part) => { if (alive()) holdStep(mt, (part + 1) / lines.length); });
@@ -4644,7 +4644,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       if (scene.set && index) draw(scene.set, true);
       const words = index === 0 && !soothe && lead && lead.length ? lead : scene.say;
       // 缺哪一塊 and 都不一樣 give their reason step by step: the line on the screen is the one that is said.
-      if (words && words.length && words !== lead && (step.type === "gap" || step.type === "sudo" || ["clock", "half", "where", "gear", "track"].includes(step.type) || (step.type === "wake" && scene.set.count === undefined))) caption(words.join(""));
+      if (words && words.length && words !== lead && (step.type === "gap" || step.type === "sudo" || ["clock", "half", "where", "gear", "track", "follow", "shop"].includes(step.type) || (step.type === "wake" && scene.set.count === undefined))) caption(words.join(""));
       const flow = { after: index > 0 || soothe, more: true, tight: scene.tight };
       const heard = (i) => holdStep(mt, (index + (i + 1) / Math.max(1, (words || []).length)) / scenes.length);
       heard(0);
@@ -4664,9 +4664,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // The board while it is played, and on the page that explains it.
   const mtGameBoard = (step, mt) => (step.type === "uncover"
     ? lifeArt.uncoverBoard(step, { next: mt.next, hint: mt.wrongs >= mathApi.levelOf(mt.round.level).showAt })
-    : step.type === "wake" ? lifeArt.wakeBoard(step, mt.night)
+    : mathGames.isMemory(step) ? lifeArt.recallBoard(step, mt.recall)
     : lifeArt.trackBoard(step, { go: mt.eggs.go, open: mt.eggs.stage === "show" ? step.homes : mt.eggs.found }));
-  const mtGameText = (step, mt) => (step.type === "wake" ? (mt.night.stage === "turn" ? mathGames.GAME_LINES.wakeTurn : mathApi.askText(step)) : step.type === "uncover" || mt.eggs.stage === "show" ? mathApi.askText(step) : mt.eggs.stage === "pick" ? mathGames.whereLine(step) : mathGames.followText(step));
+  const mtGameText = (step, mt) => (mathGames.isMemory(step) ? (mt.recall.stage === "turn" ? mathGames.turnLine(step) : mathApi.askText(step)) : step.type === "uncover" || mt.eggs.stage === "show" ? mathApi.askText(step) : mt.eggs.stage === "pick" ? mathGames.whereLine(step) : mathGames.followText(step));
   // 點數字: a right tap says its number and opens its cell, a wrong one shakes and says which number to find; at
   // the level's limit of wrong taps the right one glows. By hand, without a render, so quick taps lose nothing.
   function mtCell(value, el) {
@@ -4765,23 +4765,25 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     speech.speakSeq([mathGames.GAME_LINES.oneMore]);
   }
 
-  // 亮燈順序: the question, then the lights; from "turn" on the windows can be tapped. time: 0, and 1 with one light more.
-  // Said again from the start of this time on 再看一次, and when the app was put away in between.
-  async function mtWake(mt, time, lead) {
+  // The memory games (js/math-memory.js): the question, for 亮燈順序 then the lights; from "turn" on it can be tapped.
+  // time: 亮燈順序 comes twice, 0 and 1. From the start of this time again on 再看一次 or 再聽一次 (mtPeek), and when
+  // the app was put away in between.
+  async function mtRecall(mt, time, lead) {
     const at = mt.at;
-    if (!time && !lead) mt.night = { peeks: 0 };
-    const step = mathGames.wakeTime(currentMt().step, time);
+    if (!time && !lead) mt.recall = { peeks: 0 };
+    const now = currentMt().step;
+    const step = now.lights ? mathGames.wakeTime(now, time) : now;
     mt.round.steps[at] = step;
     mt.run = (mt.run || 0) + 1;
     const run = mt.run;
     const alive = () => S.mt === mt && mt.at === at && mt.run === run && mt.phase === "prompt" && S.route === "math-play";
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-    const draw = (now) => { Object.assign(mt.night, now); const stage = document.querySelector(".mt-stage"); if (stage) mtPatch(stage, mtBody(step, mt)); };
-    mt.night = { stage: "look", on: [], put: 0, time, peeks: mt.night.peeks };
+    const draw = (change) => { Object.assign(mt.recall, change); const stage = document.querySelector(".mt-stage"); if (stage) mtPatch(stage, mtBody(step, mt)); };
+    mt.recall = { stage: "look", on: [], time, peeks: mt.recall.peeks };
     render();
     const lines = lead || mathApi.stepPrompt(step);
     await Promise.all([Promise.race([speech.speakSeq(lines), wait(9000 * lines.length)]), wait(1200)]);
-    for (const one of mathGames.lit(step)) {
+    for (const one of step.lights ? mathGames.lit(step) : []) {
       if (!alive()) return;
       draw({ on: [one] });
       chime(`wake${one}`);
@@ -4790,47 +4792,48 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       draw({ on: [] });
       await wait(step.gap);
     }
+    if (step.wait) await wait(step.wait);
     if (!alive()) return;
     draw({ stage: "turn" });
-    speech.speakSeq([mathGames.GAME_LINES.wakeTurn]);
+    speech.speakSeq([mathGames.turnLine(step)]);
   }
   function mtWindow(value) {
     const cur = currentMt();
-    if (!cur || !cur.step || cur.step.type !== "wake" || cur.mt.phase !== "prompt") return;
+    if (!cur || !cur.step || !mathGames.isMemory(cur.step) || cur.mt.phase !== "prompt") return;
     const { mt, step } = cur;
-    const night = mt.night;
-    // While the lights are shown a tap does nothing. A window that is lit already was tapped twice.
-    if (night.stage !== "turn" || night.on.includes(value)) return;
+    const { recall } = mt;
+    // Before the child's turn a tap does nothing. What is lit already was tapped twice.
+    if (recall.stage !== "turn" || recall.on.includes(value)) return;
     speech.cancel();
     speech.unlock();
-    if (value !== step.order[night.put]) { night.missed = value; mtReveal(mt, step, "no", false); return; }
-    night.on = night.on.concat(value);
-    night.put += 1;
+    if (!mathGames.fits(step, recall.on, value)) { recall.missed = value; mtReveal(mt, step, "no", false); return; }
+    recall.on = recall.on.concat(value);
     mtPatch(document.querySelector(".mt-stage"), mtBody(step, mt));
-    chime(`wake${value}`);
-    if (night.put < step.n) return;
-    // The last pet is seen awake before it goes on.
+    // A window has a note of its own; else each one that is right sounds higher than the last.
+    chime(`wake${step.lights ? value : recall.on.length + 1}`);
+    if (recall.on.length < step.n) return;
+    // The last one is seen before it goes on.
     const at = mt.at;
     mt.phase = "whole";
     setTimeout(() => {
       if (S.mt !== mt || mt.at !== at || mt.phase !== "whole" || S.route !== "math-play") return;
-      if (step.n === step.order.length) { mtReveal(mt, step, step.right, night.peeks <= mathGames.PEEKS, true); return; }
+      if (step.n === step.order.length) { mtReveal(mt, step, step.right, recall.peeks <= mathGames.PEEKS, true); return; }
       mt.phase = "prompt";
       chime("right");
-      mtWake(mt, night.time + 1, [mathGames.GAME_LINES.wakeMore]);
+      mtRecall(mt, recall.time + 1, [mathGames.GAME_LINES.wakeMore]);
     }, 650);
   }
-  // 再看一次 while the child taps is a peek; before that there was nothing to remember yet.
+  // Once more while the child taps is a peek; before that there was nothing to remember yet.
   function mtPeek(mt) {
-    if (mt.night.stage === "turn") mt.night.peeks += 1;
-    mtWake(mt, mt.night.time, mathApi.stepPrompt(currentMt().step));
+    if (mt.recall.stage === "turn") mt.recall.peeks += 1;
+    mtRecall(mt, mt.recall.time, mathApi.stepPrompt(currentMt().step));
   }
 
   document.addEventListener("visibilitychange", () => {
     const mt = S.route === "math-play" && S.mt;
-    if (mt && mt.phase === "prompt" && mt.night && currentMt().step.type === "wake") {
+    if (mt && mt.phase === "prompt" && mt.recall && mathGames.isMemory(currentMt().step)) {
       if (document.visibilityState === "hidden") mt.run += 1;
-      else mtWake(mt, mt.night.time, mathApi.stepPrompt(currentMt().step));
+      else mtRecall(mt, mt.recall.time, mathApi.stepPrompt(currentMt().step));
       return;
     }
     if (!mt || mt.phase !== "prompt" || !mt.eggs || mt.eggs.stage === "pick" || currentMt().step.type !== "track") return;
@@ -4918,7 +4921,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       return;
     }
     if (step.type === "track") { mtTrack(mt); return; }
-    if (step.type === "wake") { mtPeek(mt); return; }
+    if (mathGames.isMemory(step)) { mtPeek(mt); return; }
     mtLight(mt, mathShow.lights(step));
     const ask = mtAsked(mt);
     // 點數字: the question, then where the child is.
@@ -5384,7 +5387,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // cards there, and the ones that cannot be it are crossed out one after another.
   function mtScene(step, mt) {
     const show = mt.show || {};
-    if (mathGames.isGame(step)) return lifeArt.scene(step, Object.assign({ missed: (step.type === "wake" ? mt.night : mt.eggs || {}).missed }, show));
+    if (mathGames.isGame(step)) return lifeArt.scene(step, Object.assign({ missed: (mathGames.isMemory(step) ? mt.recall : mt.eggs || {}).missed }, show));
     const under = step.type === "gap" || step.type === "sudo"
       ? `<div class="mt-why cards">${step.options.map((spec, index) => `<span class="mt-sc${(show.out || []).includes(index) ? " out" : ""}${show.in && String(index) === step.right ? " ok" : ""}${show.left && !show.in && String(index) === step.right ? " left" : ""}${show.pick === index ? " tapped" : ""}">${mtNumbered(step) ? mtNo(index) : ""}${mtSpec(spec, 3)}${show.in && String(index) === step.right ? MT_TICK : ""}${(show.out || []).includes(index) ? MT_CROSS : ""}</span>`).join("")}</div>`
       : `<div class="mt-why"><img src="img/${exPet()}.webp" alt="" draggable="false"><span class="mt-right mt-right-${esc(step.type)}" aria-label="答案">${mtRightArt(step)}${MT_TICK}</span></div>`;
@@ -5401,7 +5404,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const told = mt.show && mt.show.done ? " told" : "";
     return `
       <div data-screen="math-play" class="view zy mt mt-explain${told}" data-phase="reveal" data-step="${esc(step.type)}" data-right="${esc(step.right)}">
-        <p class="ex-ask ex-now">${esc(["track", "wake"].includes(step.type) && !mt.right && mt.show && !mt.show.ok ? mathGames.watchLine(step) : mathApi.answerText(step))}</p>
+        <p class="ex-ask ex-now">${esc((step.type === "track" || mathGames.isMemory(step)) && !mt.right && mt.show && !mt.show.ok ? mathGames.watchLine(step) : mathApi.answerText(step))}</p>
         <div class="mt-stage">${mtScene(step, mt)}</div>
         ${mt.log.length && mt.log[mt.log.length - 1].own ? confetti() : ""}
         <div class="btn-row zy-row zy-row-go ex-row-go">
