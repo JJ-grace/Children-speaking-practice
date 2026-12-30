@@ -2230,28 +2230,25 @@ body {
 .place-btn:active { transform: scale(0.94); }
 .place-btn > .ico { width: 38px; height: 38px; }
 .place-btn.go-home { left: 12px; }
-/* The shelf under a place: 換房間, 買東西, the egg, 換衣服, 餵寵物. The ground ends a little under its upper edge. */
+/* The shelf under a place: 換房間, 買東西, the egg, 換衣服, 餵寵物. The ground ends a little under its upper edge.
+   White tiles on the page's cream, like 商店, 扭蛋 and 收藏 at home (TY, 2026-12-31: 「下面按鈕改成首頁白底的」). */
 .place-screen { --under: env(safe-area-inset-bottom, 0px); --shelf: calc(98px + var(--under)); }
 .place-screen .place-world { bottom: calc(var(--shelf) - 26px); }
 .place-shelf {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 80; height: var(--shelf); box-sizing: border-box;
   display: flex; gap: 7px; padding: 9px 8px calc(10px + var(--under));
-  background: #fff8ec; border-top: 3px solid #eadbc6; border-radius: 26px 26px 0 0;
+  background: var(--bg); border-top: 3px solid #eadbc6; border-radius: 26px 26px 0 0;
 }
 .shelf-btn, .shelf-egg { font: inherit; color: #4a3a2e; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .shelf-btn {
   position: relative; flex: 1 1 0; min-width: 0; padding: 0; box-sizing: border-box;
   display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
-  border: 0; border-bottom: 5px solid var(--edge); border-radius: 20px; background: var(--fill);
+  border: 1.5px solid #eadbc6; border-radius: 22px; background: #fffdf8; box-shadow: 0 4px 0 rgba(78, 46, 18, 0.05);
 }
 .shelf-btn:active, .shelf-egg:active { transform: scale(0.94); }
-.shelf-btn b { font-size: 15px; line-height: 21px; white-space: nowrap; }
+.shelf-btn b { margin-bottom: 3px; font-size: min(17px, 4.4vw); font-weight: 800; line-height: 22px; white-space: nowrap; }
 .shelf-btn > .ico, .shelf-btn .dress-pic { --round: 46px; width: 44px; height: 44px; }
-.shelf-btn .dress-pic { position: relative; left: auto; top: auto; transform: none; display: block; border: 0; box-shadow: none; background: #fff; }
-.shelf-btn.go-map { --fill: #b9dbf5; --edge: #8fbce0; }
-.shelf-btn.go-shop { --fill: #fbc0d2; --edge: #e999b2; }
-.shelf-btn.go-dress { --fill: #d6c8f5; --edge: #b3a0e0; }
-.shelf-btn.go-feed { --fill: #fbdc8c; --edge: #e6bd59; }
+.shelf-btn .dress-pic { position: relative; left: auto; top: auto; transform: none; display: block; border: 0; box-shadow: none; background: none; }
 .shelf-btn .feed-gift { position: absolute; right: -2px; top: -16px; margin: 0; }
 .shelf-btn .feed-gift .ico { width: 34px; height: 34px; }
 /* The egg looks over the edge. Its nest is 110 x 44, so everything goes by its width (--nest). */
