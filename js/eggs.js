@@ -20,7 +20,7 @@
   //                   it would take an egg with an animal it does not know for one that has not hatched, and
   //                   hatch it again. So such an egg also has a stand-in in hatched (see hatch).
   //   petHome   lww   { "egg-1": "yard" } the place of a pet in versions from before the guide. It stays there
-  //                   until somebody who belongs there comes, or its own place opens (babies, moveIn).
+  //                   until its own place opens (babies).
 
   // Each egg costs 50 more than the one before, up to 300 (TY, 2026-12-28: 「蛋價最貴就300元」).
   const EGG_FIRST = 50;
@@ -299,23 +299,18 @@
     return { did: "hatched", rewards: next, egg, baby, where: babies(next, o.openRooms).find((b) => b.egg === egg).where };
   }
 
-  // Every baby, oldest first: { egg, id, name, stars, where }. Each lives in its own place, or in the 房間
-  // with the first friend while that is shut. One that had another room before the guide (petHome) stays there
-  // until somebody who belongs in that room lives in it, so a place the child paid for does not empty itself.
+  // Every baby, oldest first: { egg, id, name, stars, where }. Each lives in its own place as soon as that is open
+  // (TY, 2026-12-31: 「為什麼我的院子裡沒有小狗小兔」). While it is shut, one that had another room before the guide (petHome)
+  // stays there, and the others are in the 房間.
   function babies(rewards, open) {
     const map = hatchedMap(rewards);
     const homes = (rewards && rewards.petHome) || {};
-    const list = eggList(rewards).filter((egg) => map[egg]).map((egg) => {
+    return eggList(rewards).filter((egg) => map[egg]).map((egg) => {
       const { id, name, stars, place } = babyById(map[egg]);
       const was = homes[egg];
       const stays = was !== "home" && friendsApi.placeName(was) && isOpen(was, open);
-      return { egg, id, name, stars, place, where: stays ? was : isOpen(place, open) ? place : "home" };
+      return { egg, id, name, stars, where: isOpen(place, open) ? place : stays ? was : "home" };
     });
-    // One that goes home may be the one its place was waiting for, so look again until nobody moves.
-    const lived = (room) => list.some((baby) => baby.where === room && baby.place === room);
-    let next;
-    while ((next = list.find((baby) => baby.where !== baby.place && isOpen(baby.place, open) && lived(baby.where)))) next.where = next.place;
-    return list.map(({ egg, id, name, stars, where }) => ({ egg, id, name, stars, where }));
   }
 
   // The child opened a place: whoever belongs there comes over at once, from wherever it was.

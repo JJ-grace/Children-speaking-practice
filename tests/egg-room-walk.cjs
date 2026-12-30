@@ -94,9 +94,9 @@ const toHatch = async (p) => { p.fresh(); p.click('.home-row [data-act="hatch"]'
   p.w.BOBO.eggs.hatch = (r, o) => hatch(r, Object.assign({}, o, { openRooms: ["beach"], rng: () => 0.999 }));
   p.click('[data-act="room-map"]');
   const met = JSON.stringify(Object.fromEntries(p.all(".place-card").map((el) => [el.dataset.id, el.querySelectorAll(".place-pet").length])));
-  check(met === JSON.stringify({ home: 1, yard: 1, beach: 1, forest: 1, snow: 1, sea: 1, space: 1, candy: 1, fair: 1, castle: 1, valley: 0 }), `all ten are in 全部的家, each in the room it had (${met})`);
+  check(met === JSON.stringify({ home: 1, yard: 3, beach: 0, forest: 3, snow: 1, sea: 1, space: 0, candy: 1, fair: 0, castle: 0, valley: 0 }), `all ten are in 全部的家, each in its own place; 恐龍谷 is shut, so 小恐龍 stays in 糖果屋 (${met})`);
   p.click('[data-act="map-go"][data-id="candy"]');
-  check(p.all(".place-friend").length === 1 && !!p.q('.place-friend img[src*="dino"]'), "nobody of 糖果屋 has come yet: 小恐龍 still stands there");
+  check(p.all(".place-friend").length === 1 && !!p.q('.place-friend img[src*="dino"]'), "恐龍谷 is shut: 小恐龍 still stands in 糖果屋");
   p.fresh();
   p.click(".shelf-egg");
   check(await p.said(hatchCare) && !!p.q(".care-row"), "the egg from before can be looked after");
@@ -110,7 +110,25 @@ const toHatch = async (p) => { p.fresh(); p.click('.home-row [data-act="hatch"]'
   check(!!p.q(`.home-pic.room-beach .stand img[src*="${got}"]`), "and it is the one on the home page, in 海邊");
   p.click(".home-photos");
   const now = Object.fromEntries(p.all(".place-card").map((el) => [el.dataset.id, Array.from(el.querySelectorAll(".place-pet img")).map((img) => /pets\/([a-z]+)-/.exec(img.getAttribute("src"))[1]).sort().join("+")]));
-  check(now.beach === got && now.yard === "bobo+dog" && now.candy === "dino" && now.fair === "seal", `海邊 has its own friend now: 小鳥 and then 小狗 went home to 院子, and the rooms whose own friends have not come keep theirs (${JSON.stringify(now)})`);
+  check(now.beach === got && now.yard === "bobo+dog+rabbit" && now.candy === "dino" && now.fair === "", `海邊 has its own friend now, and nobody else moved (${JSON.stringify(now)})`);
+
+  // The phone of the screenshots (TY, 2026-12-31: 「為什麼我的院子裡沒有小狗小兔」, 「要，住院子」): 小兔子 came first.
+  p = await open(family(["dino", "dog", "panda", "cat"], ["yard", "space", "candy", "fair", "castle"], 4, { petHome: { "egg-1": "yard", "egg-2": "candy", "egg-3": "fair", "egg-4": "castle" } }));
+  const who = () => p.all(".place-friend img").map((img) => (/pets\/([a-z]+)-/.exec(img.getAttribute("src")) || [])[1]).filter(Boolean).filter((id, i, all) => all.indexOf(id) === i).sort().join("+");
+  const lives = [];
+  for (const place of ["yard", "home", "candy", "fair"]) { p.click('[data-act="room-map"]'); p.click(`[data-act="map-go"][data-id="${place}"]`); lives.push(who()); }
+  check(lives.join() === "dino+dog+rabbit,cat,rabbit,panda", `院子 has 小狗, 小兔子 and, while 恐龍谷 is shut, 小恐龍; 小貓 is in the 房間; 糖果屋 is empty, so the first friend visits (${lives})`);
+  // A new child: 小兔子 is in the 房間 until 院子 opens; then the 房間 still has it as a visitor.
+  p = await open({ coins: 60, rooms: [], eggs: [], hatched: [] });
+  check(!!p.q('.home-pic.room-home .stand img[src*="rabbit"]'), "first day: in the 房間");
+  p.click('[data-act="room-map"]'); p.click('[data-act="map-go"][data-id="yard"]');
+  p.click('[data-act="open-room"]'); p.click('[data-act="buy-yes"]');
+  await home(p);
+  check(!!p.q('.home-pic.room-yard .stand img[src*="rabbit"]'), "院子 opens: it lives there");
+  p.click('[data-act="room-map"]'); p.click('[data-act="map-go"][data-id="home"]');
+  check(p.screen() === "place" && who() === "rabbit", "and the 房間 is not empty");
+  p.click(".go-feed");
+  check(!!p.q(".pet-stage.room-home") && /小兔子/.test(p.q(".picnic").getAttribute("aria-label")), "it eats there too");
 
   // Some places shut: nobody is lost, and a place that opens brings its pet over.
   p = await open(family(["penguin"], ["yard"], 300, { petHome: { "egg-1": "yard" } }));
@@ -184,6 +202,6 @@ const toHatch = async (p) => { p.fresh(); p.click('.home-row [data-act="hatch"]'
   p.fresh();
   p.click('[data-act="guide-who"][data-id="rabbit"]');
   p.click('[data-act="guide-do"][data-id="lives"]');
-  check(await p.said("小兔子住在房間。") && !!p.q(".room-home .place-friend"), "the first friend lives in the 房間");
+  check(await p.said("小兔子住在院子。") && !!p.q('.room-yard .place-friend img[src*="rabbit"]'), "the first friend lives in its own place too");
   process.exit(process.exitCode || 0);
 })().catch((err) => { console.log("FAIL", err.message); process.exit(1); });
