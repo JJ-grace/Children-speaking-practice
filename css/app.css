@@ -3594,7 +3594,7 @@ body {
 .sh-roof { position: absolute; left: 0; top: 0; width: 100%; z-index: 1; }
 .mt-shop-game .wk-sign { z-index: 2; }
 .sh-who { position: absolute; left: 0; bottom: 14%; width: 100%; height: 56%; transition: opacity 0.3s; pointer-events: none; }
-.sh-who img { position: absolute; left: 14%; bottom: 0; height: 100%; }
+.sh-who img { position: absolute; left: 13%; bottom: 0; width: 55%; height: 100%; object-fit: contain; object-position: bottom; }
 .sh-says { position: absolute; left: 60%; top: 0; width: 27%; }
 .sh-says circle { fill: #b94570; animation: sh-says 1.2s ease-in-out infinite; }
 .sh-says circle:nth-of-type(2) { animation-delay: 0.2s; }
