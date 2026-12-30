@@ -45,6 +45,28 @@ const open = async (rewards, more) => {
   p.click('.home-tiles [data-act="shop"]');
   check(!!p.q(".shop-tabs") && p.q(".home-back").dataset.act === "home", "from the home page the shop is as before: 孵蛋 has its tab, 回家");
 
+  // The row under the picture at home (TY, 2026-12-31: 「首頁的餵寵物拿掉 左邊換成蛋 右邊換成房間切換」, 「7c 白底」).
+  const pics = (root) => p.all(`${root} .photo`).map((el) => `${/places\/([a-z]+)-/.exec(el.querySelector(".photo-bg").getAttribute("src"))[1]}:${(/pets\/([a-z]+)-/.exec((el.querySelector(".pet-art img") || { getAttribute: () => "" }).getAttribute("src")) || [])[1] || "lock"}`).join();
+  p = await open({ hatched: ["egg-1:dog", "egg-2:penguin"], petHome: { "egg-2": "beach" }, giftMade: { "egg-2": 1 } });
+  check(p.all(".home-row > button").map((el) => el.dataset.act).join() === "hatch,stamp-card,room-map" && !p.q(".home-screen .ico-apple"), "at home: the egg, the stamps, the photos; no apple");
+  const shown = /room-(?!stage)\w+/.exec(p.q(".home-pic").className)[0].slice(5);
+  check(p.all(".home-photos .photo").length === 2 && !pics(".home-photos").includes("lock") && !pics(".home-photos").includes(`${shown === "home" ? "room" : shown}:`), `the photos show the two other places with a friend in each (${shown} above; ${pics(".home-photos")})`);
+  check(!!p.q(".home-photos .feed-gift"), "a gift waits: on the photos");
+  p.click(".home-photos");
+  check(p.all(".place-card .feed-gift").length === 1 && !!p.q('.place-card[data-id="beach"] .feed-gift') && !p.q(".place-card.here") && await p.said(lines.roomMap), "then on 海邊, where 小企鵝 is");
+  check(p.all(".place-card").map((el) => el.classList.contains("shut")).join() === "false,false,false,true,true,true,true,true,true,true,true", "the open places come first");
+  p.click('[data-act="map-go"][data-id="beach"]');
+  check(p.at("beach") && !!p.q(".go-feed .feed-gift") && p.all(".go-map .photo").length === 2, "one tap goes in; the gift is on the apple there, and 換房間 has the same two photos");
+  p.click(".go-map");
+  check(/回海邊/.test(p.q(".place-page .home-back").textContent) && !!p.q('.place-card.here[data-id="beach"]'), "from inside, the page leads back to 海邊");
+  p.click('[data-act="map-close"]');
+  check(p.at("beach") && !p.q(".place-page"), "and does");
+  p = await open({ rooms: [], eggs: [], hatched: [] });
+  check(pics(".home-photos") === "yard:lock,room:cat", `one place only: the friend at home, and behind it 院子 with a lock (${pics(".home-photos")})`);
+  check(!!p.q(".home-row .shelf-noegg") && /50/.test(p.q(".home-row .shelf-tag").textContent), "no egg yet: a dotted one and its price");
+  p.click(".home-row .shelf-egg");
+  check(p.screen() === "hatch" && p.q(".home-back").dataset.act === "home", "a tap: the egg's page, which leads home");
+
   // Too few coins.
   p = await open({ coins: 22 });
   p.to("yard");

@@ -45,8 +45,7 @@ html.two #app { width: min(880px, 100%); min-height: var(--high); }
 .two .mt-options-sizes.n3 > .mt-option { max-height: 102px; }
 .two .mt-options-every { margin-top: 0; }
 .two .mt-options-seats.n3 > .mt-option { max-height: 62px; }
-.two .place-sheet { width: min(690px, 100%); }
-.two .place-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.two .home-row { margin-top: 14px; } /* the egg looks over the edge, clear of the bar on top */
 .big .toy-stage { min-height: 160px; } /* the four rows of toys fit under it */
 .big .mt-life-board.mt-life-hoops { height: min(240px, 31svh); }
 /* Upright there is room below a story: its picture is larger. */

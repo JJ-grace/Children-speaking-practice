@@ -533,35 +533,6 @@ details summary { font-weight: 800; cursor: pointer; }
 .coin-pop { position: absolute; top: -6px; right: 0; color: var(--teal-dark, #24584e); animation: float 0.9s ease-out; }
 .gear { font-size: 1.2rem; opacity: 0.72; }
 .pet-stage-wrap { position: relative; width: 100%; }
-.feed-badge {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  width: 72px;
-  height: 72px;
-  border: 0;
-  border-radius: 24px;
-  background: #fff;
-  box-shadow: var(--shadow);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 2;
-}
-.feed-count {
-  position: absolute;
-  top: 4px;
-  right: 6px;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--teal);
-  color: #fff;
-  font-size: 0.85rem;
-  font-weight: 800;
-  line-height: 22px;
-}
 .pet-stage {
   width: 100%;
   min-height: 188px;
@@ -997,8 +968,8 @@ body {
 .gift-pic .wear-thumb { width: 150px; height: 112px; }
 .piece.gift-new { animation: gift-new 0.9s ease; transform-origin: 50% 80%; }
 .feed-gift { display: inline-flex; margin: 0 -4px 0 4px; animation: gift-rock 1.5s ease-in-out infinite; }
-.home-row .feed-gift, .place-btn .feed-gift { position: absolute; right: -6px; top: -12px; margin: 0; }
-.home-row .feed-gift .ico, .place-btn .feed-gift .ico { width: 34px; height: 34px; }
+.home-row .feed-gift, .place-card .feed-gift { position: absolute; right: -5px; top: -12px; margin: 0; z-index: 5; }
+.home-row .feed-gift .ico, .place-card .feed-gift .ico { width: 34px; height: 34px; }
 @keyframes gift-rock { 0%, 55%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(-8deg) scale(1.05); } 20%, 40% { transform: rotate(8deg) scale(1.05); } }
 @keyframes gift-glow { 0%, 100% { opacity: 0.5; transform: scale(0.9); } 50% { opacity: 1; transform: scale(1.08); } }
 @keyframes gift-new { 0%, 100% { filter: none; } 20%, 60% { filter: drop-shadow(0 0 9px #ffc93c) brightness(1.12); } }
@@ -2146,10 +2117,6 @@ body {
 /* A small picture for each place: in 「全部的家」 and to move a baby (not on the ‹ › arrows). */
 .place-ico { display: inline-grid; place-items: center; flex: none; }
 .place-ico svg { width: 100%; height: 100%; }
-/* The button of 「全部的家」: small pictures of four places. */
-.home-map { display: grid; grid-template-columns: 20px 20px; gap: 3px 7px; place-content: center; touch-action: manipulation; }
-.home-map:active { transform: scale(0.94); }
-.home-map .place-ico, .home-map .place-ico .ico { width: 20px; height: 20px; }
 .tag-map { display: inline-grid; grid-template-columns: 7px 7px; gap: 2px; margin-left: 4px; }
 .tag-map i { width: 7px; height: 7px; border-radius: 2px; background: var(--teal); opacity: 0.75; }
 /* ---------- The pets' places ----------
@@ -2163,7 +2130,7 @@ body {
 .room-stage .room-plant { position: absolute; right: 3%; bottom: 7%; width: 12%; height: auto; z-index: 1; }
 
 /* The picture on the home page (TY, 2026-12-28: 「我沒有一定要大改」): the same place, one big pet, nothing
-   to press on it. The map, the stamps and the food are in a row under it. */
+   to press on it. The egg, the stamps and the way to all the places are in a row under it. */
 .home-pic { display: block; padding: 0; min-height: 0; }
 .stand { display: block; position: absolute; }
 .home-pic .stand { left: 50%; bottom: -1%; height: 93%; max-height: min(56vw, 270px); aspect-ratio: 1; transform: translateX(-50%); z-index: 4; }
@@ -2174,21 +2141,57 @@ body {
 .stand.waves .pet-art + .pet-art { animation-name: stand-wave; }
 @keyframes stand-calm { 0%, 100% { visibility: visible; } 72% { visibility: hidden; } 90% { visibility: visible; } }
 @keyframes stand-wave { 0%, 100% { visibility: hidden; } 72% { visibility: visible; } 90% { visibility: hidden; } }
-.home-row { display: flex; gap: 10px; height: 54px; }
+/* The egg and the photos look over the edge of their tiles (TY, 2026-12-31: 「左邊換成蛋 右邊換成房間切換」). */
+.home-row { display: flex; gap: 8px; height: 66px; }
 .home-row > * {
   position: relative; box-sizing: border-box; height: 100%; margin: 0; padding: 0;
   border: 1.5px solid #eadbc6; border-radius: 20px; background: #fffdf8; box-shadow: 0 3px 0 rgba(78, 46, 18, 0.06);
 }
-.home-row .home-map, .home-row .feed-badge { flex: none; width: 68px; }
-.home-row .ds-pill, .home-row .ds-gift { flex: 1; }
-.home-row .feed-badge { right: auto; bottom: auto; display: flex; align-items: center; justify-content: center; gap: 2px; }
-.home-row .feed-badge .ico { width: 34px; height: 34px; }
-.home-row .feed-count { position: static; min-width: 0; height: auto; padding: 0; background: none; color: #4a3a2e; font-size: 1.1rem; line-height: 1; }
+.home-row .ds-pill, .home-row .ds-gift { flex: 1 1 0; min-width: 0; }
+.home-row .ds-pill { gap: 5px; }
+.home-row .shelf-egg { --nest: 82px; flex: none; width: 86px; border: 1.5px solid #eadbc6; background: #fffdf8; }
+.home-row .shelf-egg.ready::before { bottom: -16px; width: 118px; height: 118px; }
+.home-photos { flex: none; width: 118px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.home-photos:active { transform: scale(0.94); }
+/* Two photos of places, one half over the other. Now and then the one behind slides to the front, and back again. */
+.photos { --w: 61px; --h: 56px; position: absolute; left: 50%; bottom: 7px; width: calc(var(--w) * 1.76); height: var(--h); transform: translateX(-50%); pointer-events: none; }
+.photo {
+  position: absolute; top: 0; box-sizing: border-box; width: var(--w); height: var(--h); overflow: hidden;
+  border: 3px solid #fff; border-radius: 12px; outline: 1.8px solid #7b5a45; background: #fdeee4; box-shadow: 0 2px 4px rgba(78, 46, 18, 0.25);
+}
+.photo-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 70%; }
+.photo .pet-art { position: absolute; left: 50%; bottom: 0; width: 78%; transform: translateX(-50%); }
+.photo.b { left: 0; z-index: 1; transform: rotate(-7deg); animation: photo-over 11s ease-in-out infinite; }
+.photo.a { right: 0; z-index: 2; transform: rotate(6deg); animation: photo-under 11s ease-in-out infinite; }
+.photo.shut .photo-bg { opacity: 0.7; }
+.photo.shut .ico { position: absolute; left: 7px; top: 50%; width: 27px; height: 27px; transform: translateY(-50%); }
+@keyframes photo-over {
+  0%, 58%, 100% { transform: rotate(-7deg); z-index: 1; }
+  63% { transform: translate(-3px, -9px) rotate(-10deg); z-index: 1; }
+  64% { z-index: 3; }
+  70%, 88% { transform: translateX(calc(var(--w) * 0.76)) rotate(6deg); z-index: 3; }
+  94% { transform: translate(-3px, -7px) rotate(-9deg); z-index: 3; }
+  95% { z-index: 1; }
+}
+@keyframes photo-under {
+  0%, 58%, 100% { transform: rotate(6deg); }
+  70%, 88% { transform: translateX(calc(var(--w) * -0.76)) rotate(-7deg); }
+}
+@media (prefers-reduced-motion: reduce) { .photo.a, .photo.b { animation: none; } }
 
 @media (max-height: 620px) {
-  .home-screen .pet-stage { min-height: 152px; }
-  .home-row { height: 46px; }
+  .home-screen .pet-stage { min-height: 142px; }
+  .home-row { height: 56px; }
   .home-row .ds-slot { width: 32px; height: 32px; }
+  .home-row .shelf-egg { --nest: 72px; width: 78px; }
+  .home-photos { width: 104px; }
+  .home-photos .photos { --w: 54px; --h: 48px; bottom: 6px; }
+}
+
+@media (max-width: 350px) {
+  .home-row .ds-pill { gap: 3px; }
+  .home-row .ds-slot { width: 26px; height: 26px; }
+  .home-row .ds-slot .ico { width: 18px; height: 18px; }
 }
 
 /* Slow things that move in a place. */
@@ -2249,6 +2252,10 @@ body {
 .shelf-btn b { margin-bottom: 3px; font-size: min(17px, 4.4vw); font-weight: 800; line-height: 22px; white-space: nowrap; }
 .shelf-btn > .ico, .shelf-btn .dress-pic { --round: 46px; width: 44px; height: 44px; }
 .shelf-btn .dress-pic { position: relative; left: auto; top: auto; transform: none; display: block; border: 0; box-shadow: none; background: none; }
+.shelf-btn .photos { --w: 34px; --h: 33px; position: relative; left: auto; bottom: auto; flex: none; margin-bottom: 6px; transform: none; }
+@media (max-width: 350px) { .shelf-btn .photos { --w: 26px; --h: 31px; } }
+.shelf-btn .photo { border-width: 2px; border-radius: 8px; outline-width: 1.5px; box-shadow: none; }
+.shelf-btn .photo.shut .ico { left: 3px; width: 15px; height: 15px; }
 .shelf-btn .feed-gift { position: absolute; right: -2px; top: -16px; margin: 0; }
 .shelf-btn .feed-gift .ico { width: 34px; height: 34px; }
 /* The egg looks over the edge. Its nest is 110 x 44, so everything goes by its width (--nest). */
@@ -2317,40 +2324,48 @@ body {
 .place-screen .room-stage .piece.spot-ceiling { top: 25%; left: 43%; width: 15%; }
 .place-screen .room-stage .room-basket { left: 3%; bottom: 37%; width: 19%; }
 .place-screen .room-stage .room-plant { right: 4%; bottom: 37%; width: 14%; }
-/* 全部的家: a grid of places. */
-.place-overlay { place-items: center; }
-.place-sheet { align-items: stretch; gap: 10px; max-height: calc(100dvh - 32px); overflow: auto; }
-/* Three to a row, so all eleven places fit on an iPhone SE without scrolling. */
-.place-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.place-card {
-  position: relative;
-  display: flex; flex-direction: column; gap: 4px;
-  padding: 4px; border: 1.5px solid #eadbc6; border-radius: 18px;
-  background: #fff; font: inherit; color: var(--ink);
-  touch-action: manipulation;
+/* 全部的家: a page of big photos, one tap goes in. Three to a row and as high as the screen lets them, so all eleven
+   places show without scrolling, also on an iPhone SE. */
+.place-page {
+  position: fixed; inset: 0; z-index: 90; box-sizing: border-box; background: var(--bg);
+  display: flex; flex-direction: column; gap: 6px;
+  padding: calc(8px + env(safe-area-inset-top)) max(12px, calc(50% - 240px)) calc(12px + env(safe-area-inset-bottom));
 }
-.place-card.here { border: 3px solid var(--teal); background: #e7f5f1; }
-.place-card .thumb-stage { position: relative; min-height: 0; height: 78px; padding: 0; border-radius: 14px; overflow: hidden; pointer-events: none; }
-.place-card.shut .thumb-stage > :not(.thumb-lock) { filter: grayscale(0.6) opacity(0.6); }
-.place-card .thumb-lock > .ico { width: 26px; height: 26px; }
-.place-card b { display: inline-flex; align-items: center; justify-content: center; gap: 2px; font-size: 0.85rem; white-space: nowrap; line-height: 20px; }
-.place-card b small { display: inline-flex; align-items: center; gap: 2px; color: var(--soft); font-size: 0.9rem; }
-.place-card b small .ico { width: 16px; height: 16px; }
-.place-card .card-ico { width: 20px; height: 20px; flex: none; }
-.place-pet { position: absolute; left: 50%; bottom: 3px; width: 50px; transform: translateX(-50%); z-index: 2; }
-/* A shut place shows its lock and price on the picture, so the name line stays short. */
-.place-card .thumb-lock { display: flex; align-items: center; justify-content: center; gap: 2px; }
-.lock-price { display: inline-flex; align-items: center; gap: 1px; padding: 1px 6px 1px 2px; border-radius: 999px; background: #fff; border: 1.5px solid #eadbc6; font-size: 0.8rem; font-weight: 900; color: #5e5146; }
-.lock-price .ico { width: 16px; height: 16px; }
-.place-sheet .buy-btns .buy-no { min-height: 70px; }
-/* Several pets in one place stand side by side. */
-.place-pets { position: absolute; left: 0; right: 0; bottom: 2px; z-index: 2; display: flex; justify-content: center; }
-.place-pets .place-pet { position: relative; left: auto; bottom: auto; transform: none; width: 40px; margin: 0 -4px; }
+.place-page .top { flex: none; margin: 0; padding: 0; }
+.place-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 12px 9px; }
+.place-card {
+  position: relative; min-height: 0; box-sizing: border-box; padding: 5px 5px 3px;
+  display: flex; flex-direction: column; gap: 2px;
+  border: 1.5px solid #eadbc6; border-radius: 20px; background: #fffdf8; box-shadow: 0 4px 0 rgba(78, 46, 18, 0.12);
+  font: inherit; color: var(--ink); touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.place-card:active { transform: scale(0.95); }
+.place-card.here { border: 3px solid var(--teal); padding: 3.5px 3.5px 1.5px; }
+.place-photo { position: relative; flex: 1; min-height: 0; border-radius: 15px; overflow: hidden; }
+.place-card b { font-size: 1rem; line-height: 22px; white-space: nowrap; }
+.place-card.shut { box-shadow: none; color: var(--soft); }
+.place-card.shut .photo-bg, .place-card.shut .place-pets { filter: grayscale(0.5) opacity(0.5); }
+.place-pets { position: absolute; left: 0; right: 0; bottom: 3%; height: 74%; display: flex; align-items: flex-end; justify-content: center; }
+.place-pets .place-pet { position: relative; flex: none; height: 100%; aspect-ratio: 1; }
+.place-pets.n2 .place-pet { height: 76%; margin: 0 -5%; }
+.place-pets.n3 .place-pet { height: 62%; margin: 0 -7%; }
+.place-pet .pet-art { position: absolute; inset: 0; }
+.place-lock { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.place-lock > .ico { width: 30px; height: 30px; }
+.lock-price { display: inline-flex; align-items: center; gap: 1px; padding: 1px 7px 1px 3px; border-radius: 999px; background: #fff; border: 1.5px solid #eadbc6; font-size: 0.9rem; font-weight: 900; color: #5e5146; }
+.lock-price .ico { width: 18px; height: 18px; }
 @media (max-height: 620px) {
-  .place-card .thumb-stage { height: 54px; }
-  .place-pet { width: 44px; }
-  .place-pets .place-pet { width: 34px; }
-  .place-sheet .buy-btns .buy-no { min-height: 60px; }
+  .place-page { padding-bottom: 9px; gap: 2px; }
+  .place-grid { gap: 8px 8px; }
+  .place-card b { font-size: 0.9rem; line-height: 18px; }
+  .place-lock { flex-direction: row; }
+  .place-lock > .ico { width: 24px; height: 24px; }
+}
+
+/* An iPad on its side: four to a row. */
+@media (min-aspect-ratio: 1 / 1) {
+  .place-page { padding-left: 24px; padding-right: 24px; }
+  .place-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); }
 }
 
 /* 聽音打地鼠 (TY, 2026-12-23): three holes in a row, a mole pops up holding a picture,

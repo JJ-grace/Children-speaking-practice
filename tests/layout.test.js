@@ -47,11 +47,11 @@ test("on short screens (iPhone SE) the home buttons get shorter so the page fits
   assert.match(block, /\.home-math \{ min-height: 70px; \}/);
   assert.match(block, /\.home-learn > button \{ min-height: 70px;/);
   assert.match(block, /\.home-tiles \.tile \{ min-height: 72px; \}/);
-  assert.match(css, /@media \(max-height: 620px\) \{\n  \.home-screen \.pet-stage \{ min-height: 152px; \}\n  \.home-row \{ height: 46px; \}/);
+  assert.match(css, /@media \(max-height: 620px\) \{\n  \.home-screen \.pet-stage \{ min-height: 142px; \}\n  \.home-row \{ height: 56px; \}/);
   // header 72 + bottom padding 18 + two rows of three buttons 70 (with the 8px between
   // the rows and 6px under them) + bottom row 72 + three 8px gaps, plus the smallest
   // picture and the row under it, stays within an iPhone SE's Safari height (about 548px).
-  assert.ok(72 + 18 + (70 + 8 + 70 + 6) + 72 + 3 * 8 + 152 + 46 <= 548);
+  assert.ok(72 + 18 + (70 + 8 + 70 + 6) + 72 + 3 * 8 + 142 + 56 <= 548);
 });
 
 test("a question fits on one iPhone screen: 再聽一次 sits beside 下一題 and pictures shrink with the screen height (TY: 按鈕無法在一個頁面完整顯示，要上下拉)", () => {

@@ -1049,19 +1049,33 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
 
   // On the button of 「全部的家」: four of the places, so a child sees that it leads to other places. Four
   // plain squares said nothing. While an egg is on the way, the 孵蛋房間 is one of the four.
-  function mapIcons() {
-    const last = eggsApi.currentEgg(S.rewards) ? "hatch" : "snow";
-    return ["home", "yard", "beach", last].map((id) => placeIcon(id)).join("");
+  // The sign of 「全部的家」 at home and of 換房間 in a place: two photos of the child's own places with a friend in each
+  // (TY, 2026-12-31: 「7c 白底」). They show where else to go, so not the place the child is looking at, unless there is no
+  // other. With one place only, the second photo is the next one to open, pale and with a lock.
+  function photos(now) {
+    const ids = capsuleApi.ROOMS.map((room) => room.id);
+    const from = ids.indexOf(now) + 1;
+    const next = ids.slice(from).concat(ids.slice(0, from)); // the place now comes last
+    const all = seats();
+    const lived = next.filter((id) => placeOpen(id) && all.some((seat) => seat.where === id));
+    const two = lived.concat(next.filter((id) => placeOpen(id) && !lived.includes(id)), next.filter((id) => !placeOpen(id))).slice(0, 2);
+    const photo = (id, cls) => {
+      const who = placeOpen(id) && dwellers(id)[0];
+      return `<span class="photo ${cls}${who ? "" : " shut"}"><img class="photo-bg" src="${placesApi.src(id, "wide")}" alt="" draggable="false">${who ? seatArt(who, "happy") : icons.svg("lock")}</span>`;
+    };
+    return `<span class="photos" aria-hidden="true">${photo(two[1], "b")}${photo(two[0], "a")}</span>`;
   }
 
-  // Every pet this child has, with the place it is in: the first friend in the 房間, each baby where it lives.
+  // Every pet this child has, with the place it is in: its own place once that is open, the first friend too (TY,
+  // 2026-12-31: 「要，住院子」). Until then the first friend is in the 房間; for the others see eggs.js babies.
   function seats() {
     const first = currentPet();
-    const name = (friendsApi.byId(first.id) || {}).name || first.blurb;
-    return [{ egg: "", id: first.id, name, where: "home" }].concat(eggsApi.babies(S.rewards, openRooms()));
+    const open = openRooms();
+    const own = friendsApi.byId(first.id) || { name: first.blurb, place: "home" };
+    return [{ egg: "", id: first.id, name: own.name, where: open.includes(own.place) ? own.place : "home" }].concat(eggsApi.babies(S.rewards, open));
   }
 
-  // Who is in a place. A place where nobody lives yet has the first friend visiting.
+  // Who is in a place. A place where nobody lives, the 房間 too, has the first friend visiting.
   function dwellers(place) {
     const all = seats();
     const here = all.filter((seat) => seat.where === place);
@@ -1128,7 +1142,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const gift = dwellers(here()).some((seat) => giftsApi.pending(S.rewards, seat.egg));
     const one = (cls, act, art, name, label) => `<button type="button" class="shelf-btn ${cls}" data-act="${act}" aria-label="${label || name}">${art}<b>${name}</b></button>`;
     const all = [
-      one("go-map", "room-map", icons.svg("door"), "換房間"),
+      one("go-map", "room-map", photos(here()), "換房間"),
       one("go-shop", "shop", icons.svg("shop"), "買東西"),
       one("go-dress", "dress-here", dressPic(who.id, "head"), "換衣服", `幫${esc(who.name)}換衣服`),
       one("go-feed", "nest", `${icons.svg("apple")}${gift ? `<span class="feed-gift">${icons.svg("gift")}</span>` : ""}`, "餵寵物"),
@@ -1181,7 +1195,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function renderHome() {
     speech.warm(petsApi.homeNames);
     warmCapsule();
-    const fruit = fruitCount();
     const tiles = [
       // No 故事 or 小遊戲 tile: 看圖說故事, 聽故事再說 and the small games come in 說話練習; the
       // 聽故事 reward stories open from the last page of 說話練習.
@@ -1192,7 +1205,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (!homeSeat()) S.seat = nextSeat();
     const pet = homeSeat();
     const place = pet.where;
-    const waits = giftsApi.pending(S.rewards, pet.egg);
+    const gift = seats().some((seat) => giftsApi.pending(S.rewards, seat.egg)); // somebody full has a present
     // TY, 2026-12-23: 「原本的兩個縮一半寬度 多放英文和台語」: 說話練習 and 認識注音 at half width,
     // with 學英文 and 台語 beside them (.home-learn). With 學數學 (TY, 2026-12-24, 「開始寫」 on the
     // mockup): 說話練習 and 學數學 in one row, 認識注音, 學英文 and 學台語 smaller in the next. With
@@ -1252,11 +1265,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
           </button>
         </div>
         <div class="home-row">
-          <button type="button" class="home-map" data-act="room-map" aria-label="全部的家">${mapIcons()}</button>
+          ${shelfEgg()}
           ${stampPill()}
-          <button type="button" class="feed-badge" data-act="nest" data-id="${esc(pet.egg)}" aria-label="餵${esc(pet.name)}${fruit ? `，有 ${fruit} 個水果` : ""}">
-            ${icons.svg("apple")}${fruit ? `<b class="feed-count">${fruit}</b>` : ""}${waits ? `<span class="feed-gift">${icons.svg("gift")}</span>` : ""}
-          </button>
+          <button type="button" class="home-photos" data-act="room-map" aria-label="全部的家${gift ? "，有禮物" : ""}">${photos(place)}${gift ? `<span class="feed-gift">${icons.svg("gift")}</span>` : ""}</button>
         </div>
         <div class="home-learn">
           ${scoreApi.SUBJECTS.map((id) => learn[id]).join("\n          ")}
@@ -8187,10 +8198,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // Go to a place, from the home picture or from 「全部的家」: it fills the screen. The 孵蛋房間 has its own
   // page. A place that is still shut goes to the shop, to open it.
   function goPlace(id, line) {
-    if (id === "hatch") {
-      if (eggsApi.hatchOpen(S.rewards)) openHatch();
-      return;
-    }
     if (!capsuleApi.roomById(id)) return;
     if (!placeOpen(id)) {
       S.shopTab = "home";
@@ -8369,27 +8376,29 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // 孵蛋房間 is only in the one of the home page. The shop opens it too, to
   // choose which place to decorate; there is nothing to buy for the 孵蛋房間 there.
   function renderRoomMap() {
-    const shop = S.route === "shop";
-    const now = shop ? shopRoomPicked() : here();
-    const ids = ["home"].concat(!shop && S.route !== "place" && eggsApi.hatchOpen(S.rewards) ? ["hatch"] : []).concat(capsuleApi.ROOMS.filter((r) => r.id !== "home").map((r) => r.id));
+    const now = S.route === "shop" ? shopRoomPicked() : here();
+    const ids = capsuleApi.ROOMS.map((room) => room.id);
+    const list = ids.filter(placeOpen).concat(ids.filter((id) => !placeOpen(id)));
+    const all = seats();
+    const card = (id) => {
+      const open = placeOpen(id);
+      const price = capsuleApi.roomById(id).price;
+      const live = all.filter((seat) => seat.where === id);
+      const gift = open && live.some((seat) => giftsApi.pending(S.rewards, seat.egg));
+      const pets = live.slice(0, 3).map((seat) => `<span class="place-pet">${seatArt(seat, "happy")}</span>`).join("");
+      return `
+              <button type="button" class="place-card${S.route !== "home" && now === id ? " here" : ""}${open ? "" : " shut"}" data-act="map-go" data-id="${esc(id)}" aria-label="${esc(placeName(id))}${open ? (gift ? "，有禮物" : "") : `，還沒打開，${price} 枚金幣`}">
+                <span class="place-photo ${roomClass(id)}" aria-hidden="true"><img class="photo-bg" src="${placesApi.src(id, "wide")}" alt="" draggable="false"><span class="place-pets n${Math.min(live.length, 3)}">${pets}</span>${open ? "" : `<span class="place-lock">${icons.svg("lock")}<span class="lock-price">${icons.svg("coin")}${price}</span></span>`}</span>
+                <b>${esc(placeName(id))}</b>${gift ? `<span class="feed-gift">${icons.svg("gift")}</span>` : ""}
+              </button>`;
+    };
+    const back = S.route === "home"
+      ? `${icons.svg("home")}<span>回家</span>`
+      : `<span class="back-pic"><img src="${placesApi.src(now, "wide")}" alt="" draggable="false">${BACK_ARROW}</span><span>回${S.route === "shop" ? "商店" : esc(placeName(now))}</span>`;
     return `
-      <div class="overlay place-overlay">
-        <div class="sheet place-sheet" role="dialog" aria-label="全部的家">
-          <div class="place-grid">
-            ${ids.map((id) => {
-              const open = placeOpen(id);
-              const room = capsuleApi.roomById(id);
-              const list = seats().filter((seat) => seat.where === id).slice(0, 3);
-              const art = list.map((seat) => `<span class="place-pet">${seatArt(seat, "happy")}</span>`).join("");
-              return `
-                <button type="button" class="place-card${now === id ? " here" : ""}${open ? "" : " shut"}" data-act="map-go" data-id="${esc(id)}" aria-label="${esc(placeName(id))}${open ? "" : `，還沒打開，${room ? room.price : ""} 枚金幣`}">
-                  <span class="pet-stage ${roomClass(id)} thumb-stage" aria-hidden="true">${roomInner(id)}${list.length > 1 ? `<span class="place-pets">${art}</span>` : art}${open ? "" : `<span class="thumb-lock">${icons.svg("lock")}${room ? `<span class="lock-price">${icons.svg("coin")}${room.price}</span>` : ""}</span>`}</span>
-                  <b>${placeIcon(id, "card-ico")}${esc(placeName(id))}</b>
-                </button>
-              `;
-            }).join("")}
-          </div>
-          <div class="buy-btns"><button type="button" class="buy-no" data-act="map-close" aria-label="關起來">${BUY_NO}<span>關起來</span></button></div>
+      <div class="place-page" role="dialog" aria-label="全部的家">
+        <div class="top"><button type="button" class="icon-btn home-back${S.route === "home" ? "" : " to-place"}" data-act="map-close" aria-label="關起來">${back}</button></div>
+        <div class="place-grid">${list.map(card).join("")}
         </div>
       </div>
     `;
