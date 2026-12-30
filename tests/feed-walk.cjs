@@ -110,6 +110,8 @@ async function leaveMidway() {
   p.tap('.plate[data-id="apple"]');
   p.tap('.plate[data-id="apple"]');
   await sleep(420);
+  p.tap('[data-act="back-place"]');
+  check(p.screen() === "place", "the button on top goes back to the place, not to the home page");
   p.tap('[data-act="home"]');
   const said = p.spoken.length;
   await sleep(1800);
@@ -155,6 +157,7 @@ async function eachRoom(room) {
   if (at >= 0) check(p.hearts() === 1 && saved.fullness === 2 && JSON.stringify(saved.babyFull) === `{"egg-${at + 1}":1}`, `${room}: only its own hearts change (${saved.fullness}, ${JSON.stringify(saved.babyFull)})`);
   else check(p.hearts() === 3 && saved.fullness === 3 && !Object.keys(saved.babyFull).length, `${room}: the first friend's old hearts go on (${saved.fullness})`);
   check(saved.basket.apple === 2, `${room}: the food comes from the shared basket`);
+  if (room === "fair") p.tap('[data-act="back-place"]'); // opened from the place, so by way of it
   p.tap('[data-act="home"]');
   check(p.screen() === "home", `${room}: 回家 goes home`);
 }

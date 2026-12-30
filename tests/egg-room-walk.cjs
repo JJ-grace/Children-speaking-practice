@@ -32,7 +32,7 @@ async function open(rewards) {
   p.saved = () => p.get("rewards");
   return p;
 }
-const home = async (p) => { p.click('[data-act="home"], .home-back'); await until(() => p.screen() === "home"); };
+const home = async (p) => { if (p.q('[data-act="back-place"]')) p.click('[data-act="back-place"]'); p.click('[data-act="home"], .home-back'); await until(() => p.screen() === "home"); };
 const toHatch = async (p) => { p.click('[data-act="room-map"]'); p.fresh(); p.click('[data-act="map-go"][data-id="hatch"]'); await until(() => p.screen() === "hatch"); };
 
 (async () => {
@@ -97,15 +97,15 @@ const toHatch = async (p) => { p.click('[data-act="room-map"]'); p.fresh(); p.cl
   check(met === JSON.stringify({ home: 1, hatch: 0, yard: 1, beach: 1, forest: 1, snow: 1, sea: 1, space: 1, candy: 1, fair: 1, castle: 1, valley: 0 }), `all ten are in 全部的家, each in the room it had (${met})`);
   p.click('[data-act="map-go"][data-id="candy"]');
   check(p.all(".place-friend").length === 1 && !!p.q('.place-friend img[src*="dino"]'), "nobody of 糖果屋 has come yet: 小恐龍 still stands there");
-  p.click('[data-act="room-map"]');
   p.fresh();
-  p.click('[data-act="map-go"][data-id="hatch"]');
+  p.click(".shelf-egg");
   check(await p.said(hatchCare) && !!p.q(".care-row"), "the egg from before can be looked after");
   for (const item of eggs.CARE) { p.click(`[data-act="care"][data-id="${item.id}"]`); p.click('[data-act="buy-yes"]'); }
   check(await until(() => p.q(".hatch-ok"), 9000), "it hatches");
   const got = p.saved().friends[0].split(":")[1];
   check(eggs.babyById(got).place === "beach" && p.saved().hatched.includes("egg-10:rabbit"), `somebody of 海邊 comes out (${got}); older phones see the first friend there`);
   p.click('[data-act="hatch-ok"]');
+  check(p.screen() === "place" && !!p.q(`.place-room.room-beach .place-friend img[src*="${got}"]`), "the green ✓ leads to it, in 海邊");
   await home(p);
   check(!!p.q(`.home-pic.room-beach .stand img[src*="${got}"]`), "and it is the one on the home page, in 海邊");
   p.click(".home-map");

@@ -2231,11 +2231,11 @@ body {
 .place-btn > .ico { width: 38px; height: 38px; }
 .place-btn.go-home { left: 12px; }
 /* The shelf under a place: 換房間, 買東西, the egg, 換衣服, 餵寵物. The ground ends a little under its upper edge. */
-.place-screen { --shelf: 98px; }
+.place-screen { --under: env(safe-area-inset-bottom, 0px); --shelf: calc(98px + var(--under)); }
 .place-screen .place-world { bottom: calc(var(--shelf) - 26px); }
 .place-shelf {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 80; height: var(--shelf); box-sizing: border-box;
-  display: flex; gap: 7px; padding: 9px 8px 10px;
+  display: flex; gap: 7px; padding: 9px 8px calc(10px + var(--under));
   background: #fff8ec; border-top: 3px solid #eadbc6; border-radius: 26px 26px 0 0;
 }
 .shelf-btn, .shelf-egg { font: inherit; color: #4a3a2e; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
@@ -2279,8 +2279,8 @@ body {
 .shelf-egg.ready .shelf-shell { animation: shelf-rock 1.6s ease-in-out infinite; transform-origin: 50% 95%; }
 @keyframes shelf-rock { 0%, 100% { transform: translateX(-50%) rotate(-7deg); } 50% { transform: translateX(-50%) rotate(7deg); } }
 @media (max-height: 620px) {
-  .place-screen { --shelf: 86px; }
-  .place-shelf { padding: 7px 7px 8px; }
+  .place-screen { --shelf: calc(86px + var(--under)); }
+  .place-shelf { padding: 7px 7px calc(8px + var(--under)); }
   .shelf-btn > .ico, .shelf-btn .dress-pic { width: 36px; height: 36px; }
   .shelf-egg { --nest: 94px; width: 88px; }
 }
