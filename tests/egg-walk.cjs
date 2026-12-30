@@ -117,9 +117,14 @@ const rewards = () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`
   check(await until(() => spoken.includes("小狗住在院子。"), 5000), "「小狗住在院子。」");
   click('[data-act="hatch-ok"]');
   check(!q(".hatch-overlay"), "the green ✓ closes the card");
-  check(!!q(".egg-buy.big:not(.need-room)") && /100/.test(q(".egg-buy").textContent), "小鳥 and 小兔子 still live in 院子, so the next egg is for sale, 100");
-
-  click('[data-act="home"], .home-back');
+  check(!!q('[data-screen="place"] .room-yard .place-friend img[src*="dog-jump"]') && await until(() => spoken[spoken.length - 1] === "小狗"), "and leads to the new friend: 小狗 hops in 院子 and says its name");
+  check(!!q(".place-shelf .shelf-egg .shelf-noegg") && /100/.test(q(".shelf-tag").textContent), "小鳥 and 小兔子 still live in 院子, so the next egg is for sale, 100: a dotted egg on the shelf");
+  click(".shelf-egg");
+  check(!!q('[data-screen="hatch"] .egg-buy.big:not(.need-room)') && /100/.test(q(".egg-buy").textContent), "a tap on it: the 孵蛋房間 with the egg to buy");
+  check(q(".home-back").dataset.act === "back-place" && /回院子/.test(q(".home-back").textContent) && /yard-wide/.test(q(".back-pic img").getAttribute("src")), "the button on top shows 院子 and an arrow");
+  click(".home-back");
+  check(!!q('[data-screen="place"] .room-yard'), "and leads back to 院子");
+  click('[data-act="home"]');
   await until(() => q('[data-screen="home"]'));
   check(!!q(".home-pic.room-yard .stand") && !q(".room-arrow"), "the new baby is the first one on the home page, in 院子, and there are no arrows");
   click(".home-pic");
@@ -127,7 +132,7 @@ const rewards = () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`
   click(".place-friend");
   check(await until(() => spoken.includes(baby.name)), "a tap on the baby says what it is");
   click('[data-act="room-map"]');
-  check(await until(() => q(".place-sheet")) && doc.querySelectorAll(".place-card").length === 12, "the map button opens 全部的家 with all twelve places");
+  check(await until(() => q(".place-sheet")) && doc.querySelectorAll(".place-card").length === 11 && !q('.place-card[data-id="hatch"]'), "換房間 opens 全部的家 with all eleven places; the egg is on the shelf");
   check(!!q('.place-card.here[data-id="yard"] .place-pet img[src*="dog"]') && doc.querySelectorAll(".place-card.shut").length === 9, "小狗 stands at 院子; the nine other places are locked");
   check(!!q('.place-card.shut[data-id="fair"] .thumb-lock') && q('.place-card.shut[data-id="fair"] .lock-price').textContent.includes("80"), "a locked place shows its lock and price (遊樂園 80)");
   check(await until(() => spoken.includes(w.BOBO.pets.lines.roomMap)), "「這是全部的家。點一個地方，就去那裡。」");
@@ -138,7 +143,10 @@ const rewards = () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`
   click('[data-act="buy-yes"]');
   check(await until(() => spoken.includes(w.BOBO.pets.roomLine("beach", "open"))) && rewards().rooms.includes("beach"), "打開海邊 for 80 coins");
   check(doc.querySelectorAll('.decor-card').length === 12, "the shop sells 12 things for 海邊");
-  click('[data-act="home"], .home-back');
+  check(!q(".shop-tabs") && /回海邊/.test(q(".home-back").textContent), "opened from a place the shop has no tabs, and leads to the place just opened");
+  click(".home-back");
+  check(!!q('[data-screen="place"] .room-beach'), "海邊");
+  click('[data-act="home"]');
   await until(() => q('[data-screen="home"]'));
   check(!!q(".home-pic.room-home .stand"), "back on the home page it is the other one's turn: the first friend in the 房間");
   click('[data-act="room-map"]');
@@ -151,9 +159,15 @@ const rewards = () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`
   check(await until(() => q(".room-yard .place-friend[data-act='baby-tap']")), "全部的家 → 院子, from inside a place");
   click('[data-act="room-map"]');
   await until(() => q(".place-sheet"));
+  click('[data-act="map-close"]');
+  click('[data-act="home"]');
+  await until(() => q('[data-screen="home"]'));
+  click('[data-act="room-map"]');
+  await until(() => q(".place-sheet"));
   click('[data-act="map-go"][data-id="hatch"]');
   await until(() => q('[data-screen="hatch"]'));
   check(!q('[data-act="baby-where"], .baby-card'), "no list of babies to move about: everybody lives in its own place");
+  check(q(".home-back").dataset.act === "home", "opened from the home page, the 孵蛋房間 leads back to it");
 
   // 海底 (TY 2026-12-23: 再多幾個房間 → 四個都做): open it from 全部的家, buy a piece.
   click('[data-act="home"], .home-back');

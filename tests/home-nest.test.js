@@ -8,8 +8,8 @@ test("the home screen can open the pet's home for feeding", () => {
   const home = src.slice(src.indexOf("function renderHome"), src.indexOf("function renderSession"));
   assert.match(home, /data-act="nest"/);
   assert.match(home, /aria-label="餵\$\{esc\(pet\.name\)\}/);
-  const place = src.slice(src.indexOf("function renderPlace("), src.indexOf("function renderHome"));
-  assert.match(place, /data-act="nest"/, "and so can the place that fills the screen");
+  const shelf = src.slice(src.indexOf("function placeShelf("), src.indexOf("function renderPlace("));
+  assert.match(shelf, /one\("go-feed", "nest"/, "and so can the place that fills the screen");
   const tap = src.slice(src.indexOf('act === "see-place"'), src.indexOf('act === "open-gift"'));
   // TY, 2026-12-24: 「拍拍我」 made children pat the phone, so the pet asks them in instead.
   assert.match(tap, /goPlace\(el\.dataset\.id, "來我家玩！"\)/);

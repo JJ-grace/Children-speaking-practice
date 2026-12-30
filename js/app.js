@@ -854,6 +854,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const view = views[S.route] || renderHome;
     if (S.route !== "shop" && S.route !== "hatch") S.buyAsk = null;
     if (S.route !== "collection") S.guideWho = "";
+    // The place the shop, the clothes, the feeding page and the egg were opened from; "" when from the home page.
+    if (S.route === "place") S.from = here();
+    else if (!FROM_PLACE.has(S.route)) S.from = "";
     try {
       app.dataset.voice = S.voiceStatus || "pending";
       const bare = SETUP.has(S.route) || S.route === "who" || S.route === "welcome" || S.route === "add-profile" || S.route === "pick-pet" || S.route === "family" || S.route === "break" || S.route === "place";
@@ -921,10 +924,21 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     return now.zy ? steps.map((step, i) => (step.type === "house" ? "" : `<i class="${i < one.at ? "on" : i === one.at ? "now" : ""}"></i>`)).join("") : row(steps.length, one.at);
   }
 
+  // Pages opened from a place lead back to that same place (TY, 2026-12-31: 「房間內擺法1 ok」), not to the home
+  // page, where another pet stands in another place. The button shows the place.
+  const FROM_PLACE = new Set(["shop", "collection", "nest", "hatch", "gacha"]);
+  const BACK_ARROW = `<svg class="back-arrow" viewBox="0 0 40 32" aria-hidden="true" focusable="false"><path d="M36 16 H9 M20 4 L8 16 L20 28"/><path d="M36 16 H9 M20 4 L8 16 L20 28"/></svg>`;
+
+  function backToPlace() {
+    return `<button type="button" class="icon-btn home-back to-place" data-act="back-place" aria-label="回${esc(placeName(S.from))}"><span class="back-pic"><img src="${placesApi.src(S.from, "wide")}" alt="" draggable="false">${BACK_ARROW}</span><span>回${esc(placeName(S.from))}</span></button>`;
+  }
+
   function topbar() {
     if (S.route === "home") return homeBar();
     const bar = flowApi.barFor(S.route);
-    const left = bar.left === "who"
+    const left = S.from
+      ? backToPlace()
+      : bar.left === "who"
       ? `<button type="button" class="icon-btn" data-act="who" aria-label="換人"><span class="btn-ico">${icons.svg("replay")}</span><span>換人</span></button>`
       : !bar.left
       ? `<span class="icon-btn" aria-hidden="true"></span>`
@@ -1078,8 +1092,53 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
             <span class="stand${hat}${mood ? "" : " waves"}">${mood ? art(mood) : `${art("happy")}${art("jump")}`}</span>`;
   }
 
-  // The whole screen is the place: everybody who lives there, everything the child put up, and three round
-  // buttons on top (home, 全部的家, feed). A tapped friend hops and says its name.
+  // Who gets dressed from a place: the friend tapped last, if it is there, else the first one.
+  function dresser() {
+    const list = dwellers(here());
+    return list.find((seat) => seat.egg === S.tapped) || list[0];
+  }
+
+  // The egg in its nest on the shelf of a place (TY, 2026-12-31: 「孵蛋功能好像不太顯著」). No egg: a dotted one with its
+  // price, or with a lock when a new place has to come first. On the way: as far as it is, and its bar. It glows
+  // only when it can hatch. Everybody met: no egg any more, so nothing.
+  const NO_EGG = `<svg class="shelf-noegg" viewBox="0 0 60 78" aria-hidden="true" focusable="false"><path d="M30 4 C46 4 56 28 56 46 C56 64 45 74 30 74 C15 74 4 64 4 46 C4 28 14 4 30 4Z"/></svg>`;
+
+  function shelfEgg() {
+    const egg = eggsApi.currentEgg(S.rewards);
+    const state = eggRoom();
+    if (!egg && state === "full") return "";
+    const pct = eggsApi.progress(S.rewards, egg);
+    const ready = Boolean(egg) && pct >= eggsApi.FULL;
+    const price = eggsApi.eggPrice(S.rewards);
+    const hat = egg && eggsApi.careCounts(S.rewards, egg).blanket;
+    const inside = egg
+      ? `<span class="shelf-shell">${eggArt.svg("egg", "")}${eggsApi.stagesAt(pct).map((id) => eggArt.svg(id, "")).join("")}${hat ? eggArt.svg("hat", "shelf-hat") : ""}</span>`
+      : NO_EGG;
+    const foot = egg
+      ? `<i class="shelf-bar"><u style="width:${pct}%"></u></i>`
+      : `<b class="shelf-tag">${state === "no" ? icons.svg("lock") : `${icons.svg("coin")}${price}`}</b>`;
+    const name = ready ? "蛋要孵出來了" : egg ? `蛋孵了百分之 ${pct}，去照顧蛋` : state === "no" ? "先打開新的地方，才能買蛋" : `買一顆蛋，${price} 枚金幣`;
+    return `<button type="button" class="shelf-egg${ready ? " ready" : ""}" data-act="hatch" aria-label="${name}">${eggArt.svg("nest", "shelf-nest")}${inside}${eggArt.svg("nest-front", "shelf-nest front")}${foot}</button>`;
+  }
+
+  // The shelf under a place: what a child can do there, each with its own picture and colour (TY, 2026-12-31: 「想切換房間
+  // 或是買東西 換衣服 都找不到」, picked drawing 1). The egg stands in the middle; the row fills itself, so one can go.
+  function placeShelf() {
+    const who = dresser();
+    const gift = dwellers(here()).some((seat) => giftsApi.pending(S.rewards, seat.egg));
+    const one = (cls, act, art, name, label) => `<button type="button" class="shelf-btn ${cls}" data-act="${act}" aria-label="${label || name}">${art}<b>${name}</b></button>`;
+    const all = [
+      one("go-map", "room-map", icons.svg("door"), "換房間"),
+      one("go-shop", "shop", icons.svg("shop"), "買東西"),
+      one("go-dress", "dress-here", dressPic(who.id, "head"), "換衣服", `幫${esc(who.name)}換衣服`),
+      one("go-feed", "nest", `${icons.svg("apple")}${gift ? `<span class="feed-gift">${icons.svg("gift")}</span>` : ""}`, "餵寵物"),
+    ];
+    all.splice(Math.ceil(all.length / 2), 0, shelfEgg());
+    return `<div class="place-shelf">${all.join("")}</div>`;
+  }
+
+  // The whole screen is the place: everybody who lives there, everything the child put up, the way home on top,
+  // and the shelf under it. A tapped friend hops and says its name.
   // With a toy of the 扭蛋機 out, one friend plays on it in the middle, and a tap starts it again with the
   // next one; the capsule button on top brings the next toy, or puts it away (js/toys.js).
   function renderPlace() {
@@ -1099,8 +1158,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         </div></div>
         <button type="button" class="place-btn go-home" data-act="home" aria-label="回首頁">${icons.svg("home")}</button>
         ${toy || next ? `<button type="button" class="place-btn go-toy" data-act="toy-next" aria-label="${next ? `拿出${esc(next.name)}` : `收起${esc(toy.name)}`}"><img src="img/capsule/cap-pink.webp" alt="" draggable="false">${next ? toyPlay.thumb(next.art) : ""}</button>` : ""}
-        <button type="button" class="place-btn go-map home-map" data-act="room-map" aria-label="全部的家">${mapIcons()}</button>
-        <button type="button" class="place-btn go-feed" data-act="nest" aria-label="餵寵物">${icons.svg("apple")}${list.some((who) => giftsApi.pending(S.rewards, who.egg)) ? `<span class="feed-gift">${icons.svg("gift")}</span>` : ""}</button>
+        ${placeShelf()}
       </div>
       ${S.roomMap ? renderRoomMap() : ""}
     `;
@@ -6856,7 +6914,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       speech.speak(petsApi.lines.spin);
       return;
     }
-    if (act === "shop") { S.route = "shop"; S.shopTab = "home"; S.shopRoom = ""; S.buyAsk = null; render(); speech.speak(shopLine()); return; }
+    if (act === "shop") { S.route = "shop"; S.shopTab = "home"; S.shopRoom = S.from || ""; S.buyAsk = null; render(); speech.speak(shopLine()); return; }
+    if (act === "back-place") { goPlace(S.from); return; }
+    if (act === "dress-here") { S.dressPet = dresser().egg; openCollection("dress"); return; }
     if (act === "collection") { openCollection(el.dataset.id); return; }
     if (act === "coll-tab") {
       const next = COLL_TABS.includes(el.dataset.id) ? el.dataset.id : "pets";
@@ -6899,8 +6959,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (act === "hatch-ok") {
       clearTimeout(S.hatchTimer);
       S.hatchTimer = null;
-      S.hatching = null;
-      render();
+      meetBaby();
       return;
     }
     if (act === "buy-yes") {
@@ -7867,9 +7926,10 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   //      嗎 這樣比較能直接看到買東西的影響」). It changes with ‹ ›, a swipe, or 「全部的家」, as on
   //      the home screen.
   // The coins are in the bar on top, so the page does not repeat them.
+  // Opened from a place it has no tabs: the egg is on the shelf there.
   // The friend also says where the child is (shopLine).
   function renderShop() {
-    const tab = S.shopTab === "egg" ? "egg" : "home";
+    const tab = S.shopTab === "egg" && !S.from ? "egg" : "home";
     const shopTab = (id, icon, label) => `
       <button type="button" class="shop-tab${tab === id ? " on" : ""}" data-act="shop-tab" data-id="${id}" role="tab" aria-selected="${tab === id}">
         ${id === "egg" ? eggArt.svg("egg", "ico egg-ico") : icons.svg(icon)}<b>${label}</b>
@@ -7878,10 +7938,10 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     return `
       <div data-screen="shop" class="view">
         <h1 class="sr-only">商店</h1>
-        <div class="shop-tabs" role="tablist">
+        ${S.from ? "" : `<div class="shop-tabs" role="tablist">
           ${shopTab("home", "home", "布置家")}
           ${shopTab("egg", "", "孵蛋")}
-        </div>
+        </div>`}
         <div class="shop-panel shop-panel-${tab}" role="tabpanel">
           ${tab === "egg" ? shopEggs() : shopRooms()}
         </div>
@@ -7917,15 +7977,17 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     return null;
   }
 
+  // What the child has not enough coins for is pale. A tap shows how far the coins go and where more come from.
+  function tooDear(price) {
+    return (Number(S.rewards.coins) || 0) < price;
+  }
+
   function askBuy(kind, id) {
     const thing = buyThing(kind, id);
     if (!thing) return;
-    if ((Number(S.rewards.coins) || 0) < thing.price) {
-      speech.speak(petsApi.lines.needCoins);
-      return;
-    }
     S.buyAsk = { kind, id };
     render();
+    if (tooDear(thing.price)) { speech.speak(petsApi.lines.needCoins); return; }
     speech.speak(kind === "room" ? petsApi.roomLine(id, "ask") : petsApi.lines.askBuy);
   }
 
@@ -7937,6 +7999,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const ask = S.buyAsk;
     const thing = buyThing(ask.kind, ask.id);
     if (!thing) return "";
+    if (tooDear(thing.price)) return renderNeedCoins(thing);
     const yes = ask.kind === "room" ? `打開${esc(thing.name)}` : "買";
     return `
       <div class="overlay buy-overlay">
@@ -7947,6 +8010,30 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
           <div class="buy-btns">
             <button type="button" class="buy-no" data-act="buy-no" aria-label="不要">${BUY_NO}<span>不要</span></button>
             <button type="button" class="buy-yes" data-act="buy-yes" aria-label="${yes}">${BUY_YES}<span>${yes}</span></button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // Coins come from every unit. 說話練習 gives them for what is said, so with the microphone off the button leads to
+  // 學數學, which needs none.
+  function coinUnit() {
+    return micOff() ? { act: "math", icon: "math", name: "學數學" } : { act: "start-day", icon: "say", name: "說話練習" };
+  }
+
+  function renderNeedCoins(thing) {
+    const have = Number(S.rewards.coins) || 0;
+    const unit = coinUnit();
+    return `
+      <div class="overlay buy-overlay">
+        <div class="sheet buy-sheet" role="dialog" aria-label="金幣還不夠，還差 ${thing.price - have} 枚">
+          <div class="buy-pic">${thing.art}</div>
+          <b class="buy-name">${esc(thing.name)}</b>
+          <div class="need-coins">${icons.svg("coin")}<span class="need-bar"><i style="width:${Math.round((have / thing.price) * 100)}%"></i></span><b>${have} / ${thing.price}</b></div>
+          <div class="buy-btns">
+            <button type="button" class="buy-no" data-act="buy-no" aria-label="不要">${BUY_NO}<span>不要</span></button>
+            <button type="button" class="buy-earn" data-act="${unit.act}" aria-label="去${unit.name}，拿金幣">${icons.svg(unit.icon)}<i aria-hidden="true">➜</i>${icons.svg("coin")}</button>
           </div>
         </div>
       </div>
@@ -8037,7 +8124,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
               const on = setup[spot.id] && setup[spot.id].id === item.id;
               const state = on ? (room.id === "home" ? "擺在家裡" : `擺在${esc(room.name)}`) : have ? "收起來了" : "";
               return `
-                <button type="button" class="decor-card${on ? " on" : ""}${have ? " owned" : ""}" data-act="decor" data-id="${esc(item.id)}" aria-pressed="${on ? "true" : "false"}" aria-label="${esc(item.name)}，${state || `${item.price} 枚金幣`}">
+                <button type="button" class="decor-card${on ? " on" : ""}${have ? " owned" : tooDear(item.price) ? " dear" : ""}" data-act="decor" data-id="${esc(item.id)}" aria-pressed="${on ? "true" : "false"}" aria-label="${esc(item.name)}，${state || `${item.price} 枚金幣`}">
                   <span class="decor-art">${spot.id === "wall" ? `<i class="swatch ${esc(item.art)}"></i>` : furnitureArt.pic(item.art, "thumb")}</span>
                   <b>${esc(item.name)}</b>
                   ${state ? `<small class="decor-state">${state}</small>` : `<small>${icons.svg("coin")}${item.price}</small>`}
@@ -8063,6 +8150,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     S.rewards = eggsApi.moveIn(result.rewards, id);
     const moved = seats().some((seat) => seat.egg && seat.where === id);
     S.shopRoom = id;
+    if (S.from) S.from = id; // 「我們去院子玩吧！」: the way back leads there now
     store.saveRewards(S.rewards);
     render();
     speech.speak(moved ? [petsApi.roomLine(id, "open"), eggsApi.moveLine(id)] : petsApi.roomLine(id, "open"));
@@ -8215,7 +8303,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     return `
       <div class="care-row" role="group" aria-label="照顧蛋">
         ${eggsApi.CARE.map((item) => `
-          <button type="button" class="care-btn${egg ? "" : " off"}${given[item.id] ? " given" : ""}" data-act="care" data-id="${esc(item.id)}" aria-label="${esc(item.name)}，${given[item.id] ? "已經給蛋了" : `${item.price} 枚金幣`}">
+          <button type="button" class="care-btn${egg ? "" : " off"}${given[item.id] ? " given" : egg && tooDear(item.price) ? " dear" : ""}" data-act="care" data-id="${esc(item.id)}" aria-label="${esc(item.name)}，${given[item.id] ? "已經給蛋了" : `${item.price} 枚金幣`}">
             ${eggArt.svg(item.art || item.id, "care-art")}
             ${given[item.id] ? `<i class="care-check" aria-hidden="true">${BUY_YES}</i>` : `<small>${icons.svg("coin")}${item.price}</small>`}
           </button>
@@ -8265,7 +8353,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       `;
     }
     return `
-      <button type="button" class="egg-buy${where ? ` ${where}` : ""}" data-act="buy-egg" aria-label="買一顆蛋，${price} 枚金幣">
+      <button type="button" class="egg-buy${where ? ` ${where}` : ""}${tooDear(price) ? " dear" : ""}" data-act="buy-egg" aria-label="買一顆蛋，${price} 枚金幣">
         ${eggArt.svg("egg", "egg-buy-art")}
         <b>${icons.svg("coin")}${price}</b>
       </button>
@@ -8273,12 +8361,13 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   }
 
   // 全部的家: every place, in order, with who lives there (up to three). A tap goes there; a shut place goes to
-  // the shop to open it. The place the child is in has a green frame. The shop opens it too, to
+  // the shop to open it. The place the child is in has a green frame. In a place the egg is on the shelf, so the
+  // 孵蛋房間 is only in the one of the home page. The shop opens it too, to
   // choose which place to decorate; there is nothing to buy for the 孵蛋房間 there.
   function renderRoomMap() {
     const shop = S.route === "shop";
     const now = shop ? shopRoomPicked() : here();
-    const ids = ["home"].concat(!shop && eggsApi.hatchOpen(S.rewards) ? ["hatch"] : []).concat(capsuleApi.ROOMS.filter((r) => r.id !== "home").map((r) => r.id));
+    const ids = ["home"].concat(!shop && S.route !== "place" && eggsApi.hatchOpen(S.rewards) ? ["hatch"] : []).concat(capsuleApi.ROOMS.filter((r) => r.id !== "home").map((r) => r.id));
     return `
       <div class="overlay place-overlay">
         <div class="sheet place-sheet" role="dialog" aria-label="全部的家">
@@ -8479,6 +8568,20 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     }, 1700);
   }
 
+  // The green ✓ after hatching: to the new friend, where it lives; it hops and says its name. The empty nest
+  // was all there was to see before.
+  function meetBaby() {
+    const show = S.hatching;
+    S.hatching = null;
+    const egg = show && show.baby && show.baby.egg;
+    const seat = egg && seats().find((one) => one.egg === egg);
+    if (!seat) { render(); return; }
+    // With a toy out only one friend is to be seen: this one.
+    S.toyTurn = Math.max(0, dwellers(seat.where).findIndex((one) => one.egg === egg));
+    enterPlace(seat.where);
+    tapPet(egg);
+  }
+
   // Where a friend lives, said out loud.
   function livesLine(friend, where) {
     if (where === friend.place || (where === "home" && friend.old)) return friendsApi.homeLine(friend, where);
@@ -8494,6 +8597,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const pet = seats().find((seat) => seat.egg === egg);
     if (!pet) return;
     S.babyJump = egg || "me";
+    S.tapped = egg;
     render();
     speech.speak(pet.name);
     chime("got");
