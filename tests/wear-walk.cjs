@@ -25,7 +25,7 @@ async function open(rewards) {
   // A child who had things before, with two more pets.
   let p = await open({ coins: 60, coinsEarned: 60, ownedOutfits: ["scarf", "hat", "bow", "cape"], capsules: ["cap-cloud", "room-sunny"], outfit: "cap-cloud", decor: "room-sunny",
     rooms: ["yard", "beach"], eggs: ["egg-1", "egg-2"], hatched: ["egg-1:dog", "egg-2:penguin"], petHome: { "egg-1": "yard", "egg-2": "beach" } });
-  p.click(".home-map");
+  p.click(".home-photos");
   p.click('[data-act="map-go"][data-id="home"]');
   check(p.q(".place-friend .wear-front") && !p.q(".pet-hat") && !/room-room-/.test(p.q(".place-room").className), "in the 房間 the pet wears the new thing for its old hat; the old wall colour is gone");
   p.click('[data-act="home"]');

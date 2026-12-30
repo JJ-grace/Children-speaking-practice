@@ -21,12 +21,12 @@ const parts = {
   async names() {
     const p = await ready(phone(saved()));
     check(!named(p).length && p.q(".who-mini").textContent.includes("安安"), `home: the child's name, no pet's (${named(p)})`);
-    check(p.all(".home-map .place-ico").length === 4, "four small places on the button of 全部的家");
+    check(p.all(".home-photos .photo").length === 2, "two photos of places on the button of 全部的家");
     p.shot("home");
-    p.click(".home-map");
+    p.click(".home-photos");
     check(p.all(".place-card").length > 5 && !named(p).length, "it opens 全部的家");
     p.click('[data-act="map-close"]');
-    p.click(".home-map");
+    p.click(".home-photos");
     p.click('[data-act="map-go"][data-id="yard"]');
     p.shot("home-baby");
     check(!named(p).length && p.screen() === "place" && !p.q(".place-screen").textContent.includes("小兔子"), "a baby's place has no name either");

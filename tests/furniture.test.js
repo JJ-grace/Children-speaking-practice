@@ -304,7 +304,7 @@ test("the shop sells no 點心 and opens on 布置家 (TY, 2026-12-24)", () => {
 });
 
 // TY, 2026-12-28: one big pet on the home page, nothing to press on the picture; the ＜ ＞ on it are gone.
-test("the home picture has no buttons on it: a tap opens the place, the map and the food are in the row under it", () => {
+test("the home picture has no buttons on it: a tap opens the place, the egg, the stamps and the way to the places are in the row under it", () => {
   const src = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
   const css = fs.readFileSync(path.join(__dirname, "..", "css", "app.css"), "utf8");
   const home = src.slice(src.indexOf("function renderHome()"), src.indexOf("function renderSession()"));
@@ -313,7 +313,8 @@ test("the home picture has no buttons on it: a tap opens the place, the map and 
   assert.match(wrap, /data-act="see-place"/);
   assert.doesNotMatch(src, /roomArrow|roomDots|room-dot|go-room/);
   const row = home.slice(home.indexOf('class="home-row"'), home.indexOf('class="home-learn"'));
-  assert.match(row, /data-act="room-map"[\s\S]*stampPill\(\)[\s\S]*data-act="nest"/);
+  assert.match(row, /shelfEgg\(\)[\s\S]*stampPill\(\)[\s\S]*data-act="room-map"/);
+  assert.doesNotMatch(row, /apple/, "feeding is in the place itself (TY, 2026-12-31: 「首頁的餵寵物拿掉」)");
   assert.match(src, /el\.dataset\.swipe\) \{ swipedAt = 0; return; \}/, "in the shop a swipe is not also a tap");
   assert.match(css, /\.shop-stage \{[^}]*touch-action: pan-y/);
 });
@@ -347,11 +348,8 @@ test("全部的家 is three to a row and a shut place shows its price on the pic
   const css = fs.readFileSync(path.join(__dirname, "..", "css", "app.css"), "utf8");
   const appJs = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
   assert.match(css, /\.place-grid \{[^}]*grid-template-columns: repeat\(3,/);
-  assert.match(appJs, /class="lock-price">\$\{icons\.svg\("coin"\)\}\$\{room\.price\}/);
-  // iPhone SE: 516px for the sheet. Eleven places = 4 rows of (4 + 54 + 4 + 20 + 4 + 3) + 3 gaps of 8,
-  // then 10 gap + 60 button + 36 padding.
-  const card = 4 + 54 + 4 + 20 + 4 + 3;
-  assert.ok(4 * card + 3 * 8 + 10 + 60 + 36 <= 516);
-  // iPhone 15 in Safari: 659 - 32.
-  assert.ok(4 * (card - 54 + 78) + 3 * 8 + 10 + 70 + 36 <= 627);
+  assert.match(appJs, /class="lock-price">\$\{icons\.svg\("coin"\)\}\$\{price\}/);
+  // The rows share the height of the page, so eleven places never scroll.
+  assert.match(css, /\.place-page \{[^}]*position: fixed; inset: 0;/);
+  assert.match(css, /\.place-grid \{[^}]*grid-template-rows: repeat\(4, minmax\(0, 1fr\)\)/);
 });

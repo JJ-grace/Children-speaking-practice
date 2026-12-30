@@ -3,13 +3,12 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const { barFor } = require("../js/flow.js");
 
-test("the home screen can open the pet's home for feeding", () => {
+test("the pet is fed in its place, which the home picture opens", () => {
   const src = fs.readFileSync(require("node:path").join(__dirname, "../js/app.js"), "utf8");
   const home = src.slice(src.indexOf("function renderHome"), src.indexOf("function renderSession"));
-  assert.match(home, /data-act="nest"/);
-  assert.match(home, /aria-label="餵\$\{esc\(pet\.name\)\}/);
+  assert.doesNotMatch(home, /data-act="nest"/, "no apple at home (TY, 2026-12-31: 「首頁的餵寵物拿掉」)");
   const shelf = src.slice(src.indexOf("function placeShelf("), src.indexOf("function renderPlace("));
-  assert.match(shelf, /one\("go-feed", "nest"/, "and so can the place that fills the screen");
+  assert.match(shelf, /one\("go-feed", "nest"/, "the apple is on the shelf of every place");
   const tap = src.slice(src.indexOf('act === "see-place"'), src.indexOf('act === "open-gift"'));
   // TY, 2026-12-24: 「拍拍我」 made children pat the phone, so the pet asks them in instead.
   assert.match(tap, /goPlace\(el\.dataset\.id, "來我家玩！"\)/);

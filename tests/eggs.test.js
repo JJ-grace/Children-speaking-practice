@@ -171,12 +171,13 @@ test("buying an egg or a thing for it goes through the shop's confirm card; butt
   assert.match(show, /class="buy-yes hatch-ok"[^>]*>\$\{BUY_YES\}/);
 });
 
-test("the 孵蛋房間 is in 全部的家 after the first egg, and opens its own page", () => {
+test("the egg is on the home page and on the shelf of every place, and opens the 孵蛋房間", () => {
   const src = read("js/app.js");
-  const map = src.slice(src.indexOf("function renderRoomMap("), src.indexOf("function renderHatch("));
-  assert.match(map, /eggsApi\.hatchOpen\(S\.rewards\) \? \["hatch"\]/);
-  const go = src.slice(src.indexOf("function goPlace("), src.indexOf("function enterPlace("));
-  assert.match(go, /if \(id === "hatch"\) \{\s*if \(eggsApi\.hatchOpen\(S\.rewards\)\) openHatch\(\);/);
+  const part = (from, to) => src.slice(src.indexOf(`function ${from}(`), src.indexOf(`function ${to}(`));
+  assert.match(part("shelfEgg", "placeShelf"), /data-act="hatch"/);
+  assert.match(part("placeShelf", "renderPlace"), /shelfEgg\(\)/);
+  assert.match(part("renderHome", "renderSession"), /\$\{shelfEgg\(\)\}/);
+  assert.match(src, /act === "hatch"\) \{ openHatch\(\)/);
   assert.match(read("index.html"), /js\/eggs\.js[\s\S]*js\/egg-art\.js[\s\S]*js\/app\.js/);
 });
 
