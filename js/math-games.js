@@ -5,16 +5,19 @@
   root.BOBO = root.BOBO || {};
   root.BOBO.mathGames = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function (base, friends) {
-  // js/math-moves.js with two games (TY, 2026-12-29: 「兩個都做」):
+  // js/math-moves.js with three games (TY, 2026-12-29: 「兩個都做」; 2026-12-31: 「數學增加訓練工作記憶的遊戲，記憶亮光的順序」):
   //   uncover  點數字: a board cut into cells; the numbers are tapped in order, each uncovers its part of a
   //            pet, and the last one the whole pet
   //   track    躲蛋裡: pets hide in eggs, the eggs change places, then the child taps where they are
+  //   wake     亮燈順序: at night the windows of a house light up one after another and wake the pet behind, then the
+  //            child taps them in the same order; twice in a question, the second time with one light more
   // They take longer than the other questions, so a round has at most one of each (ONCE), without the taught one that
-  // the other kinds have the first time. js/math-games-art.js draws them, js/app.js mtCell and mtTrack play them.
+  // the other kinds have the first time. js/math-games-art.js draws them, js/app.js mtCell, mtTrack and mtWake play them.
   const { zh, pickOne } = base;
   const IDEAS = [
     { key: "uncover", name: "點數字", deck: "hands", once: true },
     { key: "track", name: "躲蛋裡", deck: "look", once: true },
+    { key: "wake", name: "亮燈順序", deck: "think", once: true },
   ];
   const KEYS = IDEAS.map((idea) => idea.key);
   // Everything that sets how hard they are. By level: 簡單, 中等, 困難.
@@ -24,7 +27,11 @@
     uncover: { 1: { cells: 6, slips: 1, font: 54 }, 2: { cells: 10, slips: 1, font: 44 }, 3: { cells: 20, slips: 2, font: 33 } },
     // eggs, pets; turns: how often eggs change places; two: how many of these turns move two pairs at once; ms: how long a turn takes.
     track: { 1: { eggs: 4, pets: 1, turns: 4, two: 0, ms: 1700 }, 2: { eggs: 6, pets: 2, turns: 5, two: 2, ms: 1400 }, 3: { eggs: 8, pets: 2, turns: 6, two: 5, ms: 1150 } },
+    // windows; lights: how many light up the first and the second time; on: how long each is lit alone, gap: the dark after it (ms).
+    wake: { 1: { windows: 4, lights: [2, 3], on: 1000, gap: 450 }, 2: { windows: 6, lights: [3, 4], on: 850, gap: 400 }, 3: { windows: 9, lights: [4, 5], on: 750, gap: 350 } },
   };
+  // 亮燈順序: how often it may be watched again in a question that still counts as right at the first try. The coin comes always.
+  const PEEKS = 1;
   const SLOWER = 1.35; // the same turns once more in the explanation
   const GENTLE = 1.25; // and for a phone that is set to less motion, one pair at a time
   const WIDE = 340;
@@ -44,6 +51,11 @@
     oneMore: "找到了！還有一隻，躲在哪裡？",
     watchOne: "再看一次，眼睛跟著牠。",
     watchTwo: "再看一次，眼睛跟著牠們。",
+    wakeAsk: "燈會一盞一盞亮起來，記住誰先亮，再照順序點。",
+    wakeTurn: "換你了，照順序點。",
+    wakeMore: "你答對了，再看一次，這次多一盞燈。",
+    wakeWatch: "再看一次燈亮的順序。",
+    wakeIs: "燈是照這個順序亮的。",
     doneHands: "你好棒，動動手的題目做完了！",
   };
   const findLine = (n) => `現在找${zh(n)}。`;
@@ -249,8 +261,26 @@
   // The same question for a phone that is set to less motion: one pair at a time, and slower.
   const gentle = (step) => (step.type !== "track" || step.gentle ? step : Object.assign({}, step, { gentle: true, ms: Math.round(step.ms * GENTLE), moves: step.moves.flatMap((pairs) => pairs.map((pair) => [pair])) }));
 
+  // ---------- 亮燈順序 ----------
+  // The pets behind the windows, row by row from the top, and the order they light up in (the first few of it the first
+  // time). No window twice, and not simply from the first window to the last or back.
+  const COLS = { 4: 2, 6: 3, 9: 3 };
+  function makeWake(m, level, teach) {
+    const rule = RULES.wake[teach ? 1 : level.id];
+    const first = teach ? { row: "cat", name: "wake:cat" } : pickOne(m, PETS, (one) => `wake:${one}`);
+    const pets = m.shuffle([first.row].concat(m.shuffle(PETS.filter((one) => one !== first.row)).slice(0, rule.windows - 1)));
+    const start = pets.indexOf(first.row);
+    const order = [start].concat(m.shuffle(pets.map((_, i) => i).filter((i) => i !== start))).slice(0, rule.lights[1]);
+    const row = (way) => order.slice(0, Math.max(3, rule.lights[0])).every((at, i) => !i || (at - order[i - 1]) * way > 0);
+    if (row(1) || row(-1)) order.splice(1, 2, order[2], order[1]);
+    return { type: "wake", key: "wake", pets, order, lights: rule.lights, n: rule.lights[1], on: rule.on, gap: rule.gap, note: first.name, right: "yes" };
+  }
+  // The windows that light up in the time (0 or 1) that is played now; n is how many.
+  const wakeTime = (step, time) => Object.assign({}, step, { n: step.lights[time] });
+  const lit = (step) => step.order.slice(0, step.n);
+
   // ---------- all kinds ----------
-  const MAKERS = { uncover: makeUncover, track: makeTrack };
+  const MAKERS = { uncover: makeUncover, track: makeTrack, wake: makeWake };
   const isGame = (step) => Boolean(step && MAKERS[step.type]);
   function make(key, m, level, teach, which) {
     if (!MAKERS[key]) return base.make(key, m, level, teach, which);
@@ -262,21 +292,23 @@
   function ask(step) {
     if (step.key === "uncover") return [LINES.uncoverAsk];
     if (step.key === "track") return [hideLine(step.pets), LINES[`track${watched(step)}`]];
+    if (step.key === "wake") return [LINES.wakeAsk];
     return base.ask(step);
   }
   const prompt = ask;
   function askText(step) {
     if (step.key === "uncover") return "從 1 開始，照順序點。";
     if (step.key === "track") return `${both(step.pets)}躲在蛋裡。`;
+    if (step.key === "wake") return "記住燈亮的順序。";
     return base.askText(step);
   }
   // While the eggs move, and once they stand still.
   const followText = (step) => (step.pets.length > 1 ? "眼睛跟著牠們。" : "眼睛跟著牠。");
   const whereLine = (step) => LINES[`where${watched(step)}`];
-  const watchLine = (step) => LINES[`watch${watched(step)}`];
-  const answer = (step) => (step.key === "uncover" ? [wholeLine(step.pet)] : step.key === "track" ? [foundLine(step.pets)] : base.answer(step));
-  const miss = (step) => (step.key === "track" ? [watchLine(step)] : step.key === "uncover" ? ask(step) : base.miss(step));
-  const show = (step) => (step.key === "track" ? [watchLine(step)] : step.key === "uncover" ? [] : base.show(step));
+  const watchLine = (step) => (step.key === "wake" ? LINES.wakeWatch : LINES[`watch${watched(step)}`]);
+  const answer = (step) => (step.key === "uncover" ? [wholeLine(step.pet)] : step.key === "track" ? [foundLine(step.pets)] : step.key === "wake" ? [LINES.wakeIs] : base.answer(step));
+  const miss = (step) => (step.key === "track" || step.key === "wake" ? [watchLine(step)] : step.key === "uncover" ? ask(step) : base.miss(step));
+  const show = (step) => (step.key === "track" || step.key === "wake" ? [watchLine(step)] : step.key === "uncover" ? [] : base.show(step));
 
   function lines() {
     const out = base.lines().filter((line) => line !== base.HANDS_LINES.doneHands).concat(Object.values(LINES));
@@ -290,7 +322,7 @@
 
   return Object.assign({}, base, {
     GAMES: IDEAS, IDEAS: base.IDEAS.concat(IDEAS), KEYS: base.KEYS.concat(KEYS), GAME_KEYS: KEYS, GAME_LINES: LINES, WIDE_KEYS: base.WIDE_KEYS.concat(KEYS), ONCE: KEYS,
-    GAME_RULES: RULES, GAME_PETS: PETS, SLOWER, WIDE, HIGH, ROOM, TALL, nestOf, roomAt, digitWide, besides, turnsOf, standsAfter, eggsAt, gapOf, isGame, gentle,
+    GAME_RULES: RULES, GAME_PETS: PETS, PEEKS, COLS, SLOWER, WIDE, HIGH, ROOM, TALL, nestOf, roomAt, digitWide, besides, turnsOf, standsAfter, eggsAt, gapOf, isGame, gentle, wakeTime, lit,
     findLine, followText, whereLine, watchLine,
     make, ask, askText, prompt, answer, miss, show, lines,
   });

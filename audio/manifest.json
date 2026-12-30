@@ -14853,7 +14853,12 @@
     "這一盤，都有一個點。": "audio/clips/e102c2500567.mp3",
     "這一盤，都有兩個點。": "audio/clips/9afbe834b60f.mp3",
     "這一盤，都有三個點。": "audio/clips/8a30f5d1f6b9.mp3",
-    "這一盤，都有四個點。": "audio/clips/7fd962ae96ba.mp3"
+    "這一盤，都有四個點。": "audio/clips/7fd962ae96ba.mp3",
+    "燈會一盞一盞亮起來，記住誰先亮，再照順序點。": "audio/clips/43dd4d09cea4.mp3",
+    "換你了，照順序點。": "audio/clips/7f885f63f273.mp3",
+    "你答對了，再看一次，這次多一盞燈。": "audio/clips/ccf16890f54e.mp3",
+    "再看一次燈亮的順序。": "audio/clips/a152f5c2c9c6.mp3",
+    "燈是照這個順序亮的。": "audio/clips/cbc88980a307.mp3"
   },
   "gain": {
     "audio/taigi/529.mp3": 0.531,

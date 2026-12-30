@@ -230,7 +230,8 @@ test("at 簡單 three of them make a round, and who has met all the others gets 
   decks.forEach((deck) => {
     const keys = start.START.filter((idea) => idea.deck === deck && !idea.from).map((idea) => idea.key);
     const round = math.makeRound(1, { deck }, seeded(3));
-    assert.deepEqual(round.keys, keys);
+    // 放一起 and the two beside it have 亮燈順序 with them (js/math-games.js).
+    assert.deepEqual(round.keys.filter((key) => !math.IDEAS.find((idea) => idea.key === key).once), keys);
     assert.ok(round.steps.length >= 8 && round.steps.length <= 9);
     keys.forEach((_, i) => assert.ok(round.steps[2 * i].teach && !round.steps[2 * i + 1].teach));
     assert.equal(math.doneLine(round), math.LINES.doneMixed);
