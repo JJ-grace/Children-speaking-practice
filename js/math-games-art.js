@@ -43,6 +43,9 @@
   const NIGHT = `<svg class="wk-night" viewBox="0 0 ${WIDE} ${HIGH}" aria-hidden="true"><rect width="${WIDE}" height="${HIGH}" fill="#34407a"/><circle cx="312" cy="25" r="15" fill="#ffe9a8"/><circle cx="305" cy="20" r="13" fill="#34407a"/>${[[20, 18, 2.4], [38, 36, 1.8], [44, 12, 1.8], [284, 14, 1.8], [330, 50, 1.8], [8, 48, 1.6]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff6d8"/>`).join("")}<path d="M0 ${HOUSE.end - 4} H${WIDE} V${HIGH} H0Z" fill="#4f7a5e"/><rect x="${HOUSE.left - 6}" y="48" width="${HOUSE.wide + 12}" height="${HOUSE.end - 44}" rx="8" fill="#a897cf" stroke="#4a3a5e" stroke-width="3"/><path d="M2 54 L52 7 Q55 4 60 4 H280 Q285 4 288 7 L338 54 Q339 58 334 58 H6 Q1 58 2 54Z" fill="#b5617a" stroke="#4a3a5e" stroke-width="3" stroke-linejoin="round"/></svg>`;
   const EYE = `<svg class="wk-eye" viewBox="0 0 40 40"><path d="M3 20 Q20 2 37 20 Q20 38 3 20Z" fill="#fff" stroke="#4a3a2e" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="20" r="8" fill="#4a3a2e"/><circle cx="23" cy="17" r="2.8" fill="#fff"/></svg>`;
   const HAND = `<svg class="wk-hand" viewBox="0 0 40 40"><path d="M14 21 V7 A3.6 3.6 0 0 1 21.2 7 V17 L31 19 Q35 20 34.4 24 L32.6 33 Q32 37 28 37 H18.6 Q16 37 14.4 35 L6.4 25.4 Q4.6 23 6.8 21.2 Q9 19.6 11 21.4 L14 24Z" fill="#ffe3cc" stroke="#4a3a2e" stroke-width="3" stroke-linejoin="round"/></svg>`;
+  const EAR = `<svg class="wk-ear" viewBox="0 0 64 64"><path d="M14 27 A16 17 0 0 1 46 27 C46 37 37 39 35 46 C33.5 53 30 57 24.5 56 C19 55 17 50 17 45" fill="#ffe3cc" stroke="#4a3a2e" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M21.5 28 A8.5 9.5 0 0 1 38.5 28 C38.5 33 33 33.5 32 37.5 C31 41 27.5 41.5 26 39" fill="none" stroke="#4a3a2e" stroke-width="3.6" stroke-linecap="round"/><path d="M51.5 20 q4 7 0 14 M57 15 q7 12 0 24" fill="none" stroke="#3b8fb5" stroke-width="4" stroke-linecap="round"/></svg>`;
+  // Watch (or, with "hear", listen), and your turn: css shows the hand in the stage "turn".
+  const sign = (hear) => `<span class="wk-sign">${hear ? EAR : EYE}${HAND}</span>`;
   const part = (v, all) => `${Math.round((v / all) * 10000) / 100}%`;
   // stage: "look" while the lights are shown, "turn" while the child taps, "tell" on the page that explains it; on: the
   // windows that are lit; put: the pets in the round places; count: how many of the order have their number; ok, missed as above.
@@ -56,7 +59,7 @@
       return `<button type="button" class="wk-win${cls}" data-act="mt-window" data-value="${i}" aria-label="第 ${i + 1} 扇窗戶" style="left:${part(HOUSE.left + (i % cols) * w + 5, WIDE)};top:${part(HOUSE.top + Math.floor(i / cols) * h + 5, HIGH)};width:${part(w - 10, WIDE)};height:${part(h - 10, HIGH)}"><img class="wk-sleep" src="img/pets/${pet}-sleepy.webp" alt="" draggable="false">${face(pet, "wk-wake")}${no}</button>`;
     }).join("");
     const places = Array.from({ length: step.n }, (_, i) => `<i class="wk-put">${put > i ? face(step.pets[step.order[i]], "") : ""}</i>`).join("");
-    return `<div class="mt-game mt-wake ${stage}">${NIGHT}<span class="wk-sign">${EYE}${HAND}</span>${windows}<span class="wk-puts">${places}</span></div>`;
+    return `<div class="mt-game mt-wake ${stage}">${NIGHT}${sign()}${windows}<span class="wk-puts">${places}</span></div>`;
   }
 
   // On the page that explains it.
@@ -80,5 +83,5 @@
     if (key === "wake") return `<svg viewBox="0 0 100 100"><rect x="4" y="4" width="92" height="92" rx="14" fill="#34407a"/>${[[14, 14, 1], [54, 14, 0], [14, 54, 0], [54, 54, 2]].map(([x, y, n]) => `<rect x="${x}" y="${y}" width="32" height="32" rx="6" fill="${n ? "#ffd84d" : "#5d6b98"}" stroke="#fffdf8" stroke-width="3"/>${n ? `<text x="${x + 16}" y="${y + 25}" text-anchor="middle" font-size="26" font-weight="800" fill="#7b4a12">${n}</text>` : ""}`).join("")}</svg>`;
     return base.idea(key);
   }
-  return Object.assign({}, base, { uncoverBoard, trackBoard, wakeBoard, eggMove, board, scene, idea });
+  return Object.assign({}, base, { uncoverBoard, trackBoard, wakeBoard, eggMove, board, scene, idea, gameTools: { part, sign, face } });
 });

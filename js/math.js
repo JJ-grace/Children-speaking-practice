@@ -1,6 +1,6 @@
 (function (root, factory) {
   const inNode = typeof require === "function";
-  const api = factory(inNode ? require("./played.js") : root.BOBO.played, inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-sums.js") : root.BOBO.mathSums, inNode ? require("./math-games.js") : root.BOBO.mathGames);
+  const api = factory(inNode ? require("./played.js") : root.BOBO.played, inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-sums.js") : root.BOBO.mathSums, inNode ? require("./math-memory.js") : root.BOBO.mathMemory);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.math = api;
@@ -328,10 +328,11 @@
   }
 
   // How many of the five ideas of a mixed round are of the first kinds, of js/math-life.js and js/math-more.js, of
-  // js/math-space.js, of js/math-start.js, of js/math-wide.js with js/math-hands.js, of js/math-moves.js and of the harder logic ones. That is two more than there is
-  // room for: the first kinds are always there, and by lot two of the others wait for the next round.
-  const SHARE = ["basic", "hard", "life", "space", "start", "wide", "moves"];
-  const sortOf = (key) => (life.MOVE_KEYS.includes(key) ? "moves" : life.WIDE_KEYS.includes(key) ? "wide" : life.START_KEYS.includes(key) ? "start" : life.SPACE_KEYS.includes(key) ? "space" : isLife(key) ? "life" : HARD_KEYS.includes(key) ? "hard" : "basic");
+  // js/math-space.js, of js/math-start.js, of js/math-wide.js with js/math-hands.js, of js/math-moves.js, of the harder logic ones and of the memory games. That is three more than there is
+  // room for: the first kinds are always there, and by lot three of the others wait for the next round.
+  const SHARE = ["basic", "hard", "life", "space", "start", "wide", "moves", "memory"];
+  const isMemory = (key) => life.MEMORY_KEYS.includes(key);
+  const sortOf = (key) => (isMemory(key) ? "memory" : life.MOVE_KEYS.includes(key) ? "moves" : life.WIDE_KEYS.includes(key) ? "wide" : life.START_KEYS.includes(key) ? "start" : life.SPACE_KEYS.includes(key) ? "space" : isLife(key) ? "life" : HARD_KEYS.includes(key) ? "hard" : "basic");
 
   // Never the same thing twice in a row, when it can be helped.
   function spread(list) {
@@ -404,7 +405,9 @@
         steps = steps.concat([life.make("where", m, level)], spread(m.shuffle(two.map((name) => life.make("figure", m, level, false, name)).concat(life.make("where", m, level)))));
       } else if (["look", "fit", "place", "row", "hands", "think", "party", "walk"].includes(deck)) {
         const keys = kindsOf(deck).filter((key) => !isOnce(key));
-        const games = kindsOf(deck).filter(isOnce);
+        // A deck without a game of its own has a memory game: one that is new, or the one that waits longest.
+        const own = kindsOf(deck).filter((key) => isOnce(key) && !isMemory(key));
+        const games = own.length ? own : gameWaits(met).filter(isMemory).concat(life.MEMORY_KEYS.slice().sort((a, b) => played.when(st.times, a) - played.when(st.times, b))).slice(0, 1);
         keys.forEach((key) => { steps.push(life.make(key, m, level, true), life.make(key, m, level)); });
         const more = m.shuffle(keys.length > 2 ? keys : keys.concat(keys));
         steps = steps.concat(spread(m.shuffle(more.slice(games.length).concat(games)).map((key) => life.make(key, m, level))));
@@ -453,7 +456,9 @@
         const wait = played.latest(all, st.times, Math.ceil(all.length / 2));
         return all.filter((key) => !wait.includes(key)).slice(0, Math.max(0, room[sort]));
       });
-      const ideas = newIdeas.concat(due, old.filter((key) => !due.includes(key))).slice(0, 5);
+      // One memory game at most.
+      const ideas = newIdeas.concat(due, old.filter((key) => !due.includes(key)))
+        .filter((key, i, all) => !isMemory(key) || i === all.findIndex(isMemory)).slice(0, 5);
       const asks = ideas.concat(sumKeys).map((key) => ({ key }));
       const turn = m.int(0, 1);
       for (let i = 0; asks.length < 8; i += 1) {

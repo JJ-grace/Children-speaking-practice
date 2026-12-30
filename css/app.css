@@ -3512,7 +3512,7 @@ body {
   border-radius: 26px; box-shadow: 0 0 0 3px #7b5a45;
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
 }
-.mt:is([data-step="uncover"], [data-step="track"], [data-step="wake"]) .mt-stage { padding: 0 3px; }
+.mt:is([data-step="uncover"], [data-step="track"], [data-step="wake"], [data-step="follow"], [data-step="shop"]) .mt-stage { padding: 0 3px; }
 .mt-uncover { background: var(--tint); }
 .mt-uncover > i { position: absolute; width: 11%; aspect-ratio: 1; border-radius: 50%; background: rgba(255, 255, 255, 0.6); left: 7%; top: 12%; }
 .mt-uncover > i:nth-of-type(2) { width: 14%; left: 80%; top: 8%; }
@@ -3557,22 +3557,57 @@ body {
 /* An eye while the lights are shown, a hand when it is the child's turn. */
 .wk-sign { position: absolute; left: 50%; top: 1.6%; width: 13.4%; aspect-ratio: 1; margin-left: -6.7%; border-radius: 50%; background: #fffdf8; box-shadow: 0 0 0 3px #4a3a5e; }
 .wk-sign svg { position: absolute; inset: 14%; width: 72%; height: 72%; }
-.mt-wake.turn .wk-eye, .mt-wake:not(.turn) .wk-hand { display: none; }
-.mt-wake.turn .wk-sign { background: #ffd84d; animation: wk-turn 0.7s ease-in-out 4; }
+.mt-game.turn .wk-sign :is(.wk-eye, .wk-ear), .mt-game:not(.turn) .wk-hand { display: none; }
+.mt-game.turn .wk-sign { background: #ffd84d; animation: wk-turn 0.7s ease-in-out 4; }
 .wk-puts { position: absolute; left: 0; right: 0; bottom: 1.2%; height: 11.4%; display: flex; justify-content: center; gap: 2.4%; }
 .wk-put { height: 100%; aspect-ratio: 1; border-radius: 50%; background: rgba(255, 253, 248, 0.28); box-shadow: inset 0 0 0 2.5px #fffdf8; }
 .wk-put:has(img) { background: #ffd84d; }
 .wk-put img { width: 100%; height: 100%; object-fit: contain; display: block; }
+/* 聽指令做 and 幫忙買東西 (js/math-memory.js): the same sign and round places. While it is said the things are pale. */
+.wk-ear { inset: 12% 8% 12% 16% !important; }
+.mm-tile {
+  position: absolute; padding: 0; appearance: none; background: #dcebf6; border: 3px solid #fffdf8; border-radius: 16px;
+  transition: background 0.15s, border-color 0.15s, opacity 0.25s; touch-action: none; -webkit-tap-highlight-color: transparent;
+}
+.mm-pic { position: absolute; left: 6%; top: 5%; width: 88%; height: 90%; object-fit: contain; pointer-events: none; }
+.mt-follow-game.look .mm-tile { opacity: 0.55; }
+.mm-tile.on { background: #ffe07a; border-color: #e0862a; }
+.mm-tile.ok { background: #d9f1e2; border-color: #2f9478; }
+.mm-tile.missed { border: 4px dashed #d9583f; }
+.mm-tile .ex-no { left: -7px; top: -7px; z-index: 2; }
+.mm-tick { position: absolute; right: -6px; top: -6px; width: 28px; height: 28px; z-index: 2; }
+.mt-things-game .wk-put .mm-pic { position: static; width: 100%; height: 100%; display: block; padding: 6%; box-sizing: border-box; }
+.wk-put:has(.mm-pic) { background: #dcebf6; box-shadow: inset 0 0 0 2.5px #e0862a; }
+/* The shop: what is taken leaves its shelf; the door goes up once all was said. */
+.mt-shop-game .mm-tile { background: none; border-color: transparent; }
+.mt-shop-game .mm-tile.on { background: none; border-color: transparent; }
+.mt-shop-game.turn .mm-tile.on .mm-pic { opacity: 0.18; }
+.mt-shop-game.tell .mm-tile.on { background: #ffe07a; border-color: #e0862a; }
+.mt-shop-game.tell .mm-tile.ok { background: #d9f1e2; border-color: #2f9478; }
+.mt-shop-game .mm-tile.missed { border-color: #d9583f; background: rgba(255, 253, 248, 0.8); }
+.sh-shut { position: absolute; left: 0; right: 0; top: 0; height: 86.4%; overflow: hidden; pointer-events: none; }
+.sh-door { position: absolute; inset: 0; background: repeating-linear-gradient(#9fb6c9 0 14px, #8aa3b8 14px 17px); border-bottom: 8px solid #6d8499; transition: transform 0.6s ease-in-out; }
+.mt-shop-game:not(.look) .sh-door { transform: translateY(-101%); }
+.sh-roof { position: absolute; left: 0; top: 0; width: 100%; z-index: 1; }
+.mt-shop-game .wk-sign { z-index: 2; }
+.sh-who { position: absolute; left: 0; bottom: 14%; width: 100%; height: 56%; transition: opacity 0.3s; pointer-events: none; }
+.sh-who img { position: absolute; left: 13%; bottom: 0; width: 55%; height: 100%; object-fit: contain; object-position: bottom; }
+.sh-says { position: absolute; left: 60%; top: 0; width: 27%; }
+.sh-says circle { fill: #b94570; animation: sh-says 1.2s ease-in-out infinite; }
+.sh-says circle:nth-of-type(2) { animation-delay: 0.2s; }
+.sh-says circle:nth-of-type(3) { animation-delay: 0.4s; }
+.mt-shop-game:not(.look) .sh-who { opacity: 0; }
+@keyframes sh-says { 50% { opacity: 0.25; } }
 @keyframes wk-turn { 50% { transform: scale(1.22); } }
 @media (min-height: 640px) { .mt-game { margin-bottom: 14px; } }
 /* The page that explains it: the board stays where it is, and all fits on an iPhone SE. */
-.mt-explain:is([data-step="uncover"], [data-step="track"], [data-step="wake"]) .ex-now { font-size: 1.35rem; line-height: inherit; }
-.mt-explain:is([data-step="uncover"], [data-step="track"], [data-step="wake"]) .ex-row-go { margin-top: 0; }
-.mt-explain:is([data-step="uncover"], [data-step="track"], [data-step="wake"]) .ex-row-go .btn { min-height: min(76px, 10svh); }
+.mt-explain:is([data-step="uncover"], [data-step="track"], [data-step="wake"], [data-step="follow"], [data-step="shop"]) .ex-now { font-size: 1.35rem; line-height: inherit; }
+.mt-explain:is([data-step="uncover"], [data-step="track"], [data-step="wake"], [data-step="follow"], [data-step="shop"]) .ex-row-go { margin-top: 0; }
+.mt-explain:is([data-step="uncover"], [data-step="track"], [data-step="wake"], [data-step="follow"], [data-step="shop"]) .ex-row-go .btn { min-height: min(76px, 10svh); }
 .mt-idea-track .mt-idea-art { position: relative; }
 .mt-idea-art .tk-shell { position: static; width: auto; height: 44px; }
 .mt-idea-track .mt-idea-art img { position: absolute; left: calc(50% - 15px); top: 9px; width: 30px !important; height: 30px !important; }
-.mt-idea-uncover .mt-idea-art svg, .mt-idea-wake .mt-idea-art svg { width: 44px; height: 44px; }
+.mt-idea:is(.mt-idea-uncover, .mt-idea-wake, .mt-idea-follow, .mt-idea-shop) .mt-idea-art svg { width: 44px; height: 44px; }
 
 /* 找出來 (js/find.js): the pictures are in the friend's thought. No frame, no number and no edge under
    them, so nothing up here looks like a button; the microphone does. */
