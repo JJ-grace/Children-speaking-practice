@@ -1054,14 +1054,16 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     return ["home", "yard", "beach", last].map((id) => placeIcon(id)).join("");
   }
 
-  // Every pet this child has, with the place it is in: the first friend in the 房間, each baby where it lives.
+  // Every pet this child has, with the place it is in: its own place once that is open, the first friend too (TY,
+  // 2026-12-31: 「要，住院子」). Until then the first friend is in the 房間; for the others see eggs.js babies.
   function seats() {
     const first = currentPet();
-    const name = (friendsApi.byId(first.id) || {}).name || first.blurb;
-    return [{ egg: "", id: first.id, name, where: "home" }].concat(eggsApi.babies(S.rewards, openRooms()));
+    const open = openRooms();
+    const own = friendsApi.byId(first.id) || { name: first.blurb, place: "home" };
+    return [{ egg: "", id: first.id, name: own.name, where: open.includes(own.place) ? own.place : "home" }].concat(eggsApi.babies(S.rewards, open));
   }
 
-  // Who is in a place. A place where nobody lives yet has the first friend visiting.
+  // Who is in a place. A place where nobody lives, the 房間 too, has the first friend visiting.
   function dwellers(place) {
     const all = seats();
     const here = all.filter((seat) => seat.where === place);

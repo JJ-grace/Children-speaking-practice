@@ -87,8 +87,8 @@
   const guidePlaces = () => PLACES.filter((place) => inPlace(place.id).length);
   const placeName = (id) => (PLACES.find((place) => place.id === id) || {}).name || "";
 
-  // Said on a friend's page. where: the place it lives in now, for one that is not in its own place: a first
-  // friend lives in the 房間, and so may one whose place is still shut.
+  // Said on a friend's page. where: the place it lives in now, for one whose own
+  // place is still shut.
   const homeLine = (friend, where) => `${friend.name}住在${placeName(where || friend.place)}。`;
   const foodLine = (friend, food) => `${friend.name}愛吃${food}。`;
 

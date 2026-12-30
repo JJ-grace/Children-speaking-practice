@@ -127,7 +127,7 @@ test("everybody lives in its own place as soon as it is open; until then one fro
   const five = ["yard", "space", "candy", "fair", "castle"];
   assert.deepEqual(stand(theirs, five), { dino: "yard", dog: "yard", rabbit: "yard", panda: "castle" }, "小狗 and 小兔子 are in 院子; 恐龍谷 and 森林 are shut, so those two stay");
   assert.deepEqual(stand(theirs, [...five, "valley", "forest"]), { dino: "valley", dog: "yard", rabbit: "yard", panda: "forest" }, "both open: they go home");
-  // With 小兔子 as the first friend, as on that phone: it lives in the 房間 (js/app.js seats), and 小貓 comes back to it.
+  // With 小兔子 as the first friend, as on that phone: it is in 院子 too (js/app.js seats, tests/egg-room-walk.cjs).
   const first = child(["dino", "dog", "panda", "cat"], false, { petHome: { "egg-1": "yard", "egg-2": "candy", "egg-3": "fair", "egg-4": "castle" } });
   assert.deepEqual(stand(first, five), { dino: "yard", dog: "yard", panda: "fair", cat: "home" });
   assert.deepEqual(theirs.petHome, { "egg-1": "yard", "egg-2": "candy", "egg-3": "fair", "egg-4": "castle" }, "and nothing saved is changed by looking");

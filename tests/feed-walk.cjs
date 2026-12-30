@@ -21,7 +21,7 @@ function phone(rewards, who) {
   w.HTMLMediaElement.prototype.pause = () => {};
   w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder;
   w.localStorage.setItem("bobo.profiles.v1", JSON.stringify({ activeId: kid, profiles: [{ id: kid, name: "小安", avatar: "🍊", color: "#F4A261" }] }));
-  w.localStorage.setItem(`bobo.meta.v1.${kid}`, JSON.stringify({ helloSeen: true, petId: "rabbit", petChosen: true }));
+  w.localStorage.setItem(`bobo.meta.v1.${kid}`, JSON.stringify({ helloSeen: true, petId: "cat", petChosen: true }));
   w.localStorage.setItem(`bobo.rewards.v1.${kid}`, JSON.stringify(rewards));
   const spoken = [];
   for (const src of scripts) {
@@ -142,7 +142,7 @@ async function eachRoom(room) {
   const p = phone(family(room), room);
   await sleep(150);
   const at = ROOMS.indexOf(room);
-  const [id, name] = LIVES[room] || ["rabbit", "小兔子"];
+  const [id, name] = LIVES[room] || ["cat", "小貓"];
   if (room === "fair") { p.tap(".home-map"); p.tap('[data-act="map-go"][data-id="fair"]'); } // nobody lives there: the first friend visits
   const shown = p.doc.querySelector(".stand .pet-body > img").getAttribute("src");
   p.tap(room === "fair" ? ".go-feed" : ".feed-badge");

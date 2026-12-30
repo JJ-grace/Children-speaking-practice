@@ -301,7 +301,7 @@
 
   // Every baby, oldest first: { egg, id, name, stars, where }. Each lives in its own place as soon as that is open
   // (TY, 2026-12-31: 「為什麼我的院子裡沒有小狗小兔」). While it is shut, one that had another room before the guide (petHome)
-  // stays there, and the others are in the 房間 with the first friend.
+  // stays there, and the others are in the 房間.
   function babies(rewards, open) {
     const map = hatchedMap(rewards);
     const homes = (rewards && rewards.petHome) || {};
