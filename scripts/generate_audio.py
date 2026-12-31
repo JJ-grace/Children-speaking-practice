@@ -339,6 +339,8 @@ READ_AS = {
     "螺旋槳轉。": "螺旋槳賺。",
     "轉得好快": "賺得好快",
     "淋巴液": "淋巴葉",  # voice said ㄧˋ (compared with 葉 and 義 in the same line); ㄧㄝˋ (簡編本)
+    "紅色的液體": "紅色的葉體",  # the same in the two older lines
+    "黏液": "黏葉",
 
     # --- end
 }
