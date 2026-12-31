@@ -20,7 +20,8 @@ test("nothing is asked that another question asks already", () => {
 
 test("the explanation is short enough for an iPhone SE, and nobody is compared with 你", () => {
   body.QUESTIONS.forEach((row) => {
-    assert.ok(row.why.length <= 24, `${row.why} (${row.why.length})`);
+    // 轉圈圈頭暈 names the fluid, as TY asked (2026-12-31): the picture is smaller there (.ex-long in css/app.css).
+    assert.ok(row.why.length <= (row.id === "dizzy" ? 43 : 24), `${row.why} (${row.why.length})`);
     [row.say, row.ask, row.now, row.why].forEach((line) => assert.doesNotMatch(line, /你/, line));
   });
 });
@@ -40,4 +41,13 @@ test("what is only mostly so says so", () => {
   assert.match(said("noseaice"), /很多北極熊比較難找食物/);
   // Milk in a sealed carton keeps without a fridge; fresh milk does not.
   assert.match(said("nofridge"), /鮮奶.*鮮奶.*鮮奶/);
+});
+
+// TY (2026-12-31): 「耳朵裡的水」 sounds as if water got into the ear, so the tube comes first.
+test("the water that makes you dizzy is in a tube", () => {
+  const row = explore.byId("dizzy");
+  [explore.SAYS.dizzy.ear, row.now, row.why].forEach((line) => {
+    assert.ok(line.includes("水") && line.indexOf("管子") >= 0 && line.indexOf("管子") < line.indexOf("水"), line);
+  });
+  assert.match(row.why, /內淋巴液/);
 });

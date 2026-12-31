@@ -3356,6 +3356,8 @@ body {
 @media (max-height: 620px) {
   .ex-ask { font-size: 1.2rem; }
   .ex-why p { font-size: 1.05rem; padding: 8px 12px; }
+  /* A long explanation takes four lines: the picture gives up some of its height, so the arrow stays on the screen. */
+  .ex-long .ex-reveal { height: 29svh; }
   .ex-no { width: 30px; height: 30px; font-size: 1.15rem; line-height: 24px; }
 }
 
