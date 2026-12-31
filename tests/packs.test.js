@@ -3,15 +3,14 @@ const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
-const { plan, differences, groupsOf, questionsOf, PARTS, PACKS } = require("../scripts/pack_questions.js");
+const { plan, differences, groupsOf, PACKED, PACKS } = require("../scripts/pack_questions.js");
 const { uses } = require("../scripts/inventory.js");
 const explore = require("../js/explore.js");
 
 const repo = path.join(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(repo, file));
 const manifest = JSON.parse(read("audio/manifest.json").toString("utf8"));
-const rows = questionsOf(PARTS);
-const real = plan(manifest, groupsOf(rows), uses, read);
+const real = plan(manifest, groupsOf(PACKED), uses, read);
 const readNew = (file) => real.packs[file] || read(file);
 const sha = (bytes) => crypto.createHash("sha1").update(bytes).digest("hex");
 const fileOf = (text) => real.manifest.byText[text].split("#")[0];
@@ -39,19 +38,34 @@ test("every line, cut out of its pack, is its own recording to the byte", () => 
 });
 
 test("one question is one pack, and what others say too stays a file of its own", () => {
-  assert.equal(Object.keys(real.packs).length, rows.length);
+  assert.equal(PACKED.length, explore.QUESTIONS.length);
+  assert.equal(Object.keys(real.packs).length, PACKED.length);
   const packed = new Set(real.packed);
-  rows.forEach((row) => {
-    const files = new Set([row.say, row.now, row.why].filter((text) => packed.has(text)).map(fileOf));
-    assert.equal(files.size, 1, row.id);
+  const says = new Map();
+  PACKED.forEach((row) => {
+    const own = explore.lines([row]).filter((text) => packed.has(text));
+    assert.ok(own.length > 1, row.id);
+    assert.equal(new Set(own.map(fileOf)).size, 1, row.id);
+    explore.lines([row]).forEach((text) => says.set(text, (says.get(text) || 0) + 1));
   });
-  const others = new Set(explore.lines(explore.QUESTIONS.filter((row) => !rows.includes(row))));
   real.packed.forEach((text) => {
     assert.equal(uses.get(text), 1, text);
-    assert.ok(!others.has(text), text);
+    assert.equal(says.get(text), 1, text);
   });
   ["一，", "二，", "三，", "你答對了！", "沙子。", "停著不動。"].forEach((text) => assert.equal(real.manifest.byText[text], manifest.byText[text], text));
   assert.ok(real.spare.length === real.packed.length && real.spare.every((file) => file.startsWith("audio/clips/")));
+});
+
+test("the question lies first in its pack, however it is asked", () => {
+  const start = (text) => Number((/#(\d+)\+/.exec(real.manifest.byText[text]) || [])[1]);
+  let turned = 0;
+  PACKED.forEach((row) => {
+    const asks = [row.say, row.turn && row.turn.say].concat((row.ways || []).map((way) => way.say)).filter((text) => real.packed.includes(text));
+    const rest = explore.lines([row]).filter((text) => real.packed.includes(text) && !asks.includes(text));
+    if (row.turn || row.ways) turned += 1;
+    if (asks.length && rest.length) assert.ok(Math.max(...asks.map(start)) < Math.min(...rest.map(start)), row.id);
+  });
+  assert.ok(turned > 0);
 });
 
 const files = { "audio/clips/a.mp3": "aaa", "audio/clips/b.mp3": "bb", "audio/clips/c.mp3": "cccc", "audio/clips/d.mp3": "d", "audio/taigi/1.mp3": "tw" };

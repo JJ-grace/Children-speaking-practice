@@ -20,18 +20,23 @@ const path = require("path");
 const explore = require("../js/explore.js");
 const { uses } = require("./inventory.js");
 
-// What is packed: the parts of 小小探險家 (js/explore-parts/). TY, 2026-12-31: 「先試作看看部份的 確認影響」.
-const PARTS = ["daily"];
+// What is packed: every question of 小小探險家 (TY, 2026-12-31: 「先試作看看部份的 確認影響」, then 「其他也包」). To
+// go back to one file a line, give [] here. Single words, 注音 and 慢慢說 are not for packing: a child often hears
+// one of them, and would load the others for nothing.
+const PACKED = explore.QUESTIONS;
 const PACKS = "audio/packs/";
 const CLIPS = "audio/clips/";
 
-// The lines of each question, in the order they are said: question, cards, what happened, why.
-const questionsOf = (parts) => parts.flatMap((name) => require(`../js/explore-parts/${name}.js`).QUESTIONS);
+// The lines of each question in the order they are said: the question (in each way it can be asked), the cards,
+// what happened, why. A pack plays while it comes in, so the question must not lie behind the rest.
 function groupsOf(rows) {
   return rows.map((row) => {
     const all = explore.lines([row]);
-    const last = [row.now, row.why];
-    return all.filter((line) => !last.includes(line)).concat(last.filter((line) => all.includes(line)));
+    const ways = row.ways || [];
+    const first = [row.say, row.turn && row.turn.say, ...ways.map((way) => way.say)];
+    const last = [row.now, ...Object.values(row.nows || {}), row.why, ...ways.map((way) => way.why)];
+    const place = (line) => (first.includes(line) ? 0 : last.includes(line) ? 2 : 1);
+    return [0, 1, 2].flatMap((want) => all.filter((line) => place(line) === want));
   });
 }
 
@@ -77,12 +82,12 @@ function differences(before, after, read, readNew) {
   });
 }
 
-function packSite(site, { drop = false, parts = PARTS } = {}) {
+function packSite(site, { drop = false, rows = PACKED } = {}) {
   const file = path.join(site, "audio", "manifest.json");
   const read = (name) => fs.readFileSync(path.join(site, name));
   const before = JSON.parse(fs.readFileSync(file, "utf8"));
   if (Object.values(before.byText).some((src) => src.startsWith(PACKS))) throw new Error("this folder is packed already");
-  const out = plan(before, groupsOf(questionsOf(parts)), uses, read);
+  const out = plan(before, groupsOf(rows), uses, read);
   const wrong = differences(before, out.manifest, read, (name) => out.packs[name] || read(name));
   if (wrong.length) throw new Error(`not the same recording: ${wrong.slice(0, 10).join(" ")}`);
   fs.mkdirSync(path.join(site, PACKS), { recursive: true });
@@ -104,4 +109,4 @@ if (require.main === module) {
   console.log(`${lines} lines of ${questions} questions in ${questions} files; ${checked} lines compared, all the same; ${spare} single files ${drop ? "taken out" : "left for pages that are still open"}`);
 }
 
-module.exports = { plan, differences, packSite, groupsOf, questionsOf, PARTS, PACKS };
+module.exports = { plan, differences, packSite, groupsOf, PACKED, PACKS };
