@@ -36,7 +36,7 @@ test("the guide: own numbers, five to a place, three kinds of stars", () => {
   assert.equal(new Set(list.map((f) => f.name)).size, list.length);
   assert.deepEqual(list.map((f) => f.no), list.map((f) => f.no).sort((a, b) => a - b));
   list.forEach((f) => {
-    assert.ok(f.no >= 1 && f.no <= 55 && [1, 2, 3].includes(f.stars), f.name);
+    assert.ok(f.no >= 1 && f.no <= 60 && [1, 2, 3].includes(f.stars), f.name);
     assert.ok(pets.foodById(f.food), `${f.name} likes a food of the picnic`);
   });
   assert.equal(friends.byId("crab").place, "beach");
@@ -91,7 +91,7 @@ test("an egg is for sale while there is somebody left in the open places; no emp
   const has = (ids) => Object.assign(child([]), { eggs: ids.map((_, i) => `egg-${i + 1}`), friends: ids.map((id, i) => `egg-${i + 1}:${id}`) });
   assert.equal(eggs.buyEgg(has(["crab", ...home]), ["beach"], "dog").did, "bought", "four more on the beach");
   assert.equal(eggs.buyEgg(has([...beach, ...home]), ["beach"], "dog").did, "no-room", "a new place first");
-  assert.deepEqual(eggs.placesLeft(has([...beach, ...home]), "dog"), ["yard", "forest", "snow", "sea", "space", "candy", "fair", "castle", "valley"], "places with somebody new");
+  assert.deepEqual(eggs.placesLeft(has([...beach, ...home]), "dog"), ["yard", "forest", "snow", "sea", "space", "candy", "fair", "castle", "valley", "market"], "places with somebody new");
   assert.equal(eggs.buyEgg(has([...beach, ...home]), ["beach", "yard"], "dog").did, "bought");
   assert.equal(eggs.buyEgg(has(friends.FRIENDS.map((f) => f.id)), ALL).did, "full");
   assert.equal(eggs.buyEgg(has(friends.FRIENDS.map((f) => f.id).filter((id) => id !== "dog")), ["beach"], "dog").did, "full", "nobody is left, open or not");

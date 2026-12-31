@@ -16,7 +16,7 @@ function family(ids, rooms, coins, extra) {
     hatched: ids.map((id, i) => row(old(id) ? id : "rabbit", i)), friends: ids.map(row).filter((_, i) => !old(ids[i])), petHome: {},
   }, extra || {});
 }
-const ROOMS = ["yard", "beach", "forest", "snow", "sea", "space", "candy", "fair", "castle", "valley"];
+const ROOMS = ["yard", "beach", "forest", "snow", "sea", "space", "candy", "fair", "castle", "valley", "market"];
 const ALL = eggs.BABIES.map((b) => b.id).filter((id) => id !== "rabbit"); // 小兔子 is the first friend
 
 async function open(rewards) {
@@ -94,7 +94,7 @@ const toHatch = async (p) => { p.fresh(); p.click('.home-row [data-act="hatch"]'
   p.w.BOBO.eggs.hatch = (r, o) => hatch(r, Object.assign({}, o, { openRooms: ["beach"], rng: () => 0.999 }));
   p.click('[data-act="room-map"]');
   const met = JSON.stringify(Object.fromEntries(p.all(".place-card").map((el) => [el.dataset.id, el.querySelectorAll(".place-pet").length])));
-  check(met === JSON.stringify({ home: 1, yard: 3, beach: 0, forest: 3, snow: 1, sea: 1, space: 0, candy: 1, fair: 0, castle: 0, valley: 0 }), `all ten are in 全部的家, each in its own place; 恐龍谷 is shut, so 小恐龍 stays in 糖果屋 (${met})`);
+  check(met === JSON.stringify({ home: 1, yard: 3, beach: 0, forest: 3, snow: 1, sea: 1, space: 0, candy: 1, fair: 0, castle: 0, valley: 0, market: 0 }), `all ten are in 全部的家, each in its own place; 恐龍谷 is shut, so 小恐龍 stays in 糖果屋 (${met})`);
   p.click('[data-act="map-go"][data-id="candy"]');
   check(p.all(".place-friend").length === 1 && !!p.q('.place-friend img[src*="dino"]'), "恐龍谷 is shut: 小恐龍 still stands in 糖果屋");
   p.fresh();
@@ -160,7 +160,7 @@ const toHatch = async (p) => { p.fresh(); p.click('.home-row [data-act="hatch"]'
   check(!p.q(".care-row"), "the things for an egg are gone: there will be no egg");
   p.fresh();
   p.click('[data-act="buy-egg"]');
-  check(p.screen() === "home" && p.all(".place-card .place-pet").length === 11 * 3 && !p.q(".place-card.shut"), "a tap shows 全部的家, up to three in each place");
+  check(p.screen() === "home" && p.all(".place-card .place-pet").length === 12 * 3 && !p.q(".place-card.shut"), "a tap shows 全部的家, up to three in each place");
   check(await p.said(allHome) && p.saved().coins === 2000, "and spends nothing");
   p.click('[data-act="map-close"]');
   check(!p.q('.home-row [data-act="hatch"]') && !!p.q(".home-row .ds-pill") && !!p.q(".home-photos"), "no egg on the home page any more");
@@ -174,7 +174,7 @@ const toHatch = async (p) => { p.fresh(); p.click('.home-row [data-act="hatch"]'
   check(p.q(".guide-card").textContent.includes("011") && p.q(".guide-card").textContent.includes("水桶蟹") && !/球球龜|海星星/.test(p.q(".guide-cards").textContent), "number and name; a shadow gives no name");
   check(!!p.q(".guide-card.stars-2 .guide-fx i") && !!p.q(".guide-card.stars-3.missing"), "two stars have sparkles, three stars show on the shadow too");
   check(p.q(".guide-all").textContent.trim() === `5 / ${eggs.BABIES.length}`, "5 met, with the first friend");
-  check(p.all(".guide-places button").length === 11 && p.all(".guide-places .shut").length === 8, "eleven places with friends; eight are locked");
+  check(p.all(".guide-places button").length === 12 && p.all(".guide-places .shut").length === 9, "twelve places with friends; nine are locked");
   p.fresh();
   p.click(".guide-card.missing");
   check(await p.said(eggs.lines.album) && !!p.q(".guide"), "a shadow: 「灰灰的，還沒有孵出來。」");
