@@ -539,6 +539,60 @@
         lamps.forEach((lamp, n) => { lamp.style.opacity = k < 5.2 ? clamp((k - 0.8 - n * 0.75) * 6) : 0; });
       };
     },
+    // 搖搖車: the goldfish rocks and hops on its box as long as the lamps blink.
+    ride(box, [me]) {
+      plate(box);
+      toy(box, "ride-box", 52, 106, 196);
+      const fish = add(box, "span", "tp-group", { left: "40px", top: "22px", width: "220px", height: "220px", transformOrigin: "50% 72%" });
+      toy(fish, "ride-back", 0, 0, 220);
+      const a = pet(fish, me, 68, -4, 116);
+      toy(fish, "ride", 0, 0, 220);
+      const lamps = LIGHTS.slice(0, 5).map((color, i) => add(box, "i", "tp-lamp", { background: color, left: `${88 + i * 28}px`, top: `${[245, 249, 250, 249, 245][i]}px` }));
+      const notes = many(3, 5, (i) => ({ el: toy(box, `note${i}`, 0, 0, 26), side: i % 2 ? 1 : -1 }));
+      return (t) => {
+        const turn = 9 * Math.sin(t * 3.6);
+        const up = 8 * Math.abs(Math.sin(t * 3.6));
+        put(fish, 0, -up, 1, turn);
+        put(a, 0, -0.5 * up, 1, -turn * 0.4);
+        a.mood(t % 2.6 < 1.3 ? "jump" : "happy");
+        lamps.forEach((lamp, i) => { lamp.style.opacity = (Math.floor(t * 4) + i) % 3 ? 0.45 : 1; });
+        notes.forEach((n) => {
+          const k = (t / 2.7 + n.lag) % 1;
+          put(n.el, 137 + n.side * (62 + 46 * k), 70 - 84 * k, 0.6 + 0.4 * Math.sin(k * 3.1), 14 * Math.sin(k * 9));
+          n.el.style.opacity = clamp(k * 6) * clamp((1 - k) * 3);
+        });
+      };
+    },
+    // 走馬燈: paper pictures go round inside, and lights go round the dark place with them.
+    lantern(box, [me]) {
+      add(box, "span", "tp-night");
+      plate(box);
+      const spots = many(6, 9, (i, roll) => ({ el: add(box, "i", "tp-light"), high: 26 + roll() * 150, size: 0.8 + roll() * 0.8 }));
+      const lamp = add(box, "span", "tp-group", { left: "106px", top: "58px", width: "186px", height: "186px" });
+      toy(lamp, "lantern-back", 0, 0, 186);
+      const drum = add(lamp, "span", "tp-group", { left: "42px", top: "44px", width: "102px", height: "105px", overflow: "hidden" });
+      const cuts = ["rabbit", "fish", "horse", "bird"].map((name) => toy(drum, `cut-${name}`, 0, 0, 66));
+      toy(lamp, "lantern", 0, 0, 186);
+      const a = pet(box, me, 2, 126, 134);
+      return (t) => {
+        cuts.forEach((el, i) => {
+          // On the front half of the drum: narrow at the edges, wide in the middle.
+          const angle = (t * 0.9 + i * Math.PI / 2) % (2 * Math.PI);
+          const wide = Math.sin(angle);
+          el.style.opacity = wide > 0 ? 1 : 0;
+          el.style.transform = `translate(${(18 + 52 * Math.cos(angle)).toFixed(1)}px,${(24 + 3 * Math.sin(t * 3 + i)).toFixed(1)}px) scale(${Math.max(0.05, wide).toFixed(3)},1)`;
+        });
+        spots.forEach((s, i) => {
+          const angle = t * 0.9 + (i / spots.length) * 2 * Math.PI;
+          put(s.el, 133 - 150 * Math.cos(angle), s.high, s.size);
+          s.el.style.opacity = 0.35 + 0.35 * Math.sin(angle);
+        });
+        const k = t % 3.6;
+        const high = k > 2 ? hop(k - 2, 0.8, 16) : 0;
+        put(a, 0, -high, 1, 4 * Math.sin(t * 1.7));
+        a.mood(k > 2 ? "jump" : "happy");
+      };
+    },
     // Bang, and the paper comes down everywhere. A tap makes the sound with it (js/chimes.js, bang).
     cannon(box, [me]) {
       plate(box);
@@ -581,9 +635,10 @@
   const PARTS = { bubble: ["bub"], snow: ["flake"], candy: ["candy0", "candy1", "candy2", "candy3"], balloon: ["basket"], hat: ["hat-back"],
     pool: ["pool-back", "ball0", "ball1", "ball2", "ball3", "ball4", "ball5"], chick: ["chick-key"], surf: ["surf-front", "surf-board"], log: ["log-knot"], moto: ["flake"],
     shell: ["shell-top", "shell-in", "pearl", "note0", "note1", "note2"], disco: ["disco-ball"], bump: ["bump-back", "bump2", "bump2-back", "pow"], cannon: ["cannon-wheel", "pow"],
-    rex: ["rex-leg", "rex-leg2", "rex-arm", "rex-print"], lift: ["lift-neck", "lift-head"] };
+    rex: ["rex-leg", "rex-leg2", "rex-arm", "rex-print"], lift: ["lift-neck", "lift-head"],
+    ride: ["ride-box", "ride-back", "note0", "note1", "note2"], lantern: ["lantern-back", "cut-rabbit", "cut-fish", "cut-horse", "cut-bird"] };
   // Toys of several parts have one picture of the whole for their button.
-  const WHOLE = ["pool", "shell", "disco", "cannon", "chick", "surf", "bump", "rex", "lift"];
+  const WHOLE = ["pool", "shell", "disco", "cannon", "chick", "surf", "bump", "rex", "lift", "ride", "lantern"];
   function pictures(art, friends) {
     return ["base", art].concat(PARTS[art] || []).map((name) => `${IMG}${name}.webp`)
       .concat(...(friends || []).map((friend) => MOODS.map((mood) => mascot.petSrc(friend.id, mood))));

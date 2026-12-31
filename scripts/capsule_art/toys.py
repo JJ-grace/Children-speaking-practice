@@ -309,6 +309,46 @@ def lift():   # the long neck is a lift: it slides up out of the collar with the
     h='M150 78 C200 70 236 96 236 134 C236 172 208 190 168 190 C142 192 116 200 84 200 C44 200 18 186 18 160 C18 134 46 124 78 122 C98 118 110 84 150 78Z'
     m=A.shape(h,C,D,L,ink=I,rim=20,w=3.4); A.fill('M10 172 C60 196 130 184 176 176 L200 220 L10 220Z','#fff6e6','#e2d2b4',clip=m,rim=6); A.line(h,I,3.4)
     A.line('M22 166 C52 188 100 182 128 168',I,3.2); A.fill(ell(38,146,4,3.4),I); A.eye(142,122,14); A.cheek(168,154,16,12); out(A,'lift-head',260)
+def ride():   # 搖搖車: a goldfish to ride on, on the box with the coin slot
+    C='#ff9d80'; D='#e0644c'; L='#ffd8c2'; I='#a4483a'; A=Art()
+    A.shape('M98 70 L96 128 L160 128 L158 70Z','#cfd6e6','#98a4c0',ink='#66738f',rim=5,w=2)
+    A.shape('M36 122 C36 112 220 112 220 122 L228 186 C228 206 28 206 28 186Z','#8fcaee','#5596cc','#d6eefb',ink='#437aa4',rim=10,w=2.2)
+    A.line('M34 138 C90 150 166 150 222 138','#fff6dc',5,op=.95)
+    A.shape('M108 154 H148 V182 H108Z','#ffe08a','#eeb155','#fff6da',ink='#ab7b3a',rim=5,w=1.8); A.line('M128 160 V176','#7d5a45',4)
+    for x in (64,192): A.shape(star(x,168,.8),'#ffe08a','#eeb155',ink='#ab7b3a',rim=3,w=1.6)
+    out(A,'ride-box')
+    A=Art()   # the far side: tail, back fin, steering wheel
+    A.shape('M196 140 C214 110 236 92 252 94 C250 116 246 132 238 146 C248 162 252 180 248 196 C228 196 206 178 194 158Z',C,D,L,ink=I,rim=9,w=2.4)
+    for d in ('M206 142 Q224 122 242 110','M206 152 Q226 162 240 180'): A.line(d,'#fff0dc',3,taper=True)
+    A.line('M100 132 L88 92','#7d8aa6',9); A.line('M100 132 L88 92','#cfd6e6',5.4); A.line(ell(85,86,9,21,24),'#5d4a42',9); A.line(ell(85,86,9,21,24),'#8a7266',4.6); out(A,'ride-back')
+    A=Art()   # the near side of the fish; the pet sits behind it
+    b='M20 150 C22 116 46 96 76 100 C88 102 94 114 104 120 C126 130 156 128 176 116 C188 110 202 118 206 136 C208 168 184 210 118 210 C56 210 18 186 20 150Z'
+    m=A.shape(b,C,D,L,ink=I,rim=18,w=2.4); A.fill('M12 176 C60 200 150 204 208 166 L208 222 L12 222Z','#fff4e2','#ecd2b0',clip=m,rim=7)
+    for x,y in ((122,150),(146,146),(168,142),(134,166),(158,162),(180,156)): A.line(f'M{x} {y-9} q9 9 0 18','#e0644c',2.4,clip=m)
+    A.line(b,I,2.4); A.line('M106 122 C128 132 156 130 174 118','#ffe08a',6); A.line('M106 118 C128 128 156 126 174 114',I,1.8)
+    A.shape('M96 172 C100 196 126 210 146 202 C146 186 130 172 110 168Z',C,D,L,ink=I,rim=6,w=2.2); A.eye(56,142,12); A.cheek(80,164,13,10); A.openm(36,160,.9)
+    out(A,'ride')
+def lantern():   # 走馬燈: the pictures on the drum inside go round, and their light goes round the place
+    A=Art(); I='#8a4a34'
+    m=A.shape('M56 58 H200 L200 206 H56Z','#fff3c4','#ffd287','#fffdee',ink=I,rim=22,w=2.2); out(A,'lantern-back')
+    A=Art()
+    A.shape('M128 2 C134 10 138 14 138 22 H118 C118 14 122 10 128 2Z','#ffe08a','#eeb155',ink='#ab7b3a',rim=4,w=1.8)
+    A.shape('M118 20 H138 C150 34 190 38 226 44 C232 50 230 58 222 60 H34 C26 58 24 50 30 44 C66 38 106 34 118 20Z','#f4837c','#cf5553','#ffc6bc',ink='#9c4644',rim=8,w=2.2); A.line('M36 56 H220','#ffe08a',4)
+    for x in (52,103,153,204): A.shape(f'M{x-5} 58 H{x+5} V208 H{x-5}Z','#f4837c','#cf5553','#ffc6bc',ink='#9c4644',rim=3,w=1.8)
+    A.shape('M36 204 H220 C228 206 230 216 224 220 L212 236 H44 L32 220 C26 216 28 206 36 204Z','#f4837c','#cf5553','#ffc6bc',ink='#9c4644',rim=8,w=2.2); A.line('M40 216 H216','#ffe08a',4)
+    for x in (30,226):
+        A.line(f'M{x} 60 V74','#ab7b3a',2.4); A.shape(ell(x,82,9),'#ffe08a','#eeb155',ink='#ab7b3a',rim=4,w=1.6)
+        for k in (-4,0,4): A.line(f'M{x+k*.5} 90 L{x+k} 112','#cf5553',2.4)
+    out(A,'lantern')
+    INK='#a8513c'   # four pictures cut from paper
+    def cut(n,parts,eye):
+        A=Art()
+        for p in parts: A.fill(p,INK,'#8a3e30','#c8705a',rim=8)
+        A.fill(ell(*eye,8),'#ffe9b0','#ffe9b0',rim=1); A.im(150).save(f'{OUT}/cut-{n}.webp',quality=90)
+    cut('fish',['M20 128 C40 76 130 66 176 122 C196 96 224 82 242 82 C228 110 228 146 242 176 C222 176 194 160 176 136 C132 190 40 180 20 128Z','M92 78 C104 50 138 48 150 66 L150 92Z','M96 172 L128 206 L142 164Z'],(62,118))
+    cut('rabbit',[ell(150,166,66,50),ell(84,112,40,36),'M80 86 C60 44 62 14 78 12 C96 14 104 50 102 86Z','M96 88 C98 44 116 18 130 24 C142 34 128 70 116 94Z',ell(216,150,18,18),'M100 196 H190 L200 222 H92Z'],(68,108))
+    cut('horse',['M44 92 C54 58 92 44 112 60 C124 84 126 108 150 112 C186 106 214 116 218 146 L228 220 H204 L194 172 H146 L128 220 H104 L108 160 C94 146 88 128 86 110 L58 122 C44 118 38 104 44 92Z','M96 52 C120 34 146 62 142 104 L120 108 C122 84 114 66 96 62Z','M210 126 C240 126 246 160 238 190 C226 176 220 160 208 150Z','M80 60 L84 34 L102 54Z'],(76,82))
+    cut('bird',['M28 120 L56 108 C70 76 118 78 126 108 C150 134 192 130 232 108 C226 156 190 190 140 190 C92 190 66 160 62 130Z','M110 128 C130 84 170 54 206 52 C204 96 180 132 142 148Z','M124 186 L118 222 M150 186 L152 222'],(82,106))
 def pow():
     A=Art(); q=[]
     for i in range(20): a=i*math.pi/10; r=118 if i%2==0 else 66; q.append((128+r*math.cos(a),128+r*math.sin(a)))
@@ -320,7 +360,8 @@ def all_():   # the toys of several parts in one picture, for their button and a
         for f,x,y,w in parts: m=Image.open(f'{OUT}/{f}.webp').convert('RGBA'); m=m.resize((w*2,w*2),Image.LANCZOS); T=Image.new('RGBA',(512,512)); T.paste(m,(x*2,y*2)); S=Image.alpha_composite(S,T)
         S.resize((size,size),Image.LANCZOS).save(f'{OUT}/{n}-all.webp',quality=90)
     join('pool',[('pool-back',0,0,256),('pool',0,0,256)]); join('shell',[('shell-top',0,-16,256),('shell-in',0,0,256),('pearl',92,54,72),('shell',0,0,256)])
-    join('disco',[('disco',0,0,256),('disco-ball',82,50,92)]); join('cannon',[('cannon',0,0,256),('cannon-wheel',48,132,108)]); join('chick',[('chick-key',160,34,84),('chick',0,0,256)]); join('surf',[('surf',0,0,256),('surf-front',0,0,256)]); join('bump',[('bump-back',0,-10,256),('bump',0,-10,256)]); join('rex',[('rex-leg2',118,136,112),('rex-leg',86,140,112),('rex',0,-8,256),('rex-arm',50,104,60)]); join('lift',[('lift-neck',18,40,100),('lift',0,14,256),('lift-head',-2,-24,124)])
-SECOND=['pool','chick','surf','log','moto','shell','disco','jelly','bump','boom','pow','rex','lift','all_']
+    join('disco',[('disco',0,0,256),('disco-ball',82,50,92)]); join('cannon',[('cannon',0,0,256),('cannon-wheel',48,132,108)]); join('chick',[('chick-key',160,34,84),('chick',0,0,256)]); join('surf',[('surf',0,0,256),('surf-front',0,0,256)]); join('bump',[('bump-back',0,-10,256),('bump',0,-10,256)])
+    join('ride',[('ride-box',0,40,256),('ride-back',22,-30,212),('ride',22,-30,212)]); join('lantern',[('lantern-back',0,0,256),('cut-fish',58,94,84),('cut-rabbit',120,88,84),('lantern',0,0,256)]); join('rex',[('rex-leg2',118,136,112),('rex-leg',86,140,112),('rex',0,-8,256),('rex-arm',50,104,60)]); join('lift',[('lift-neck',18,40,100),('lift',0,14,256),('lift-head',-2,-24,124)])
+SECOND=['pool','chick','surf','log','moto','shell','disco','jelly','bump','boom','pow','rex','lift','ride','lantern','all_']
 ALL=['base','tramp','bubble','whale','fly','snow','horse','floaty','candy','balloon','hat']+SECOND
 for f in sys.argv[1:] or ALL: globals()[f]()

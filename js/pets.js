@@ -115,6 +115,12 @@
     shopValley: "這裡買東西，布置恐龍谷。",
     shopValleyShut: "恐龍谷還沒打開。按下面的金幣，就可以打開。",
     askOpenValley: "要用金幣打開恐龍谷嗎？",
+    goMarket: "我們去夜市玩。",
+    marketOpen: "夜市打開了，我們去夜市玩吧！",
+    marketShut: "夜市還沒打開。去商店，用金幣打開夜市。",
+    shopMarket: "這裡買東西，布置夜市。",
+    shopMarketShut: "夜市還沒打開。按下面的金幣，就可以打開。",
+    askOpenMarket: "要用金幣打開夜市嗎？",
     roomMap: "這是全部的家。點一個地方，就去那裡。",
     who: "是誰要玩呢？",
     welcome: "按橘色的大按鈕，我們一起玩。",
@@ -150,6 +156,7 @@
     fair: { go: "goFair", open: "fairOpen", shut: "fairShut", shop: "shopFair", shopShut: "shopFairShut", ask: "askOpenFair" },
     castle: { go: "goCastle", open: "castleOpen", shut: "castleShut", shop: "shopCastle", shopShut: "shopCastleShut", ask: "askOpenCastle" },
     valley: { go: "goValley", open: "valleyOpen", shut: "valleyShut", shop: "shopValley", shopShut: "shopValleyShut", ask: "askOpenValley" },
+    market: { go: "goMarket", open: "marketOpen", shut: "marketShut", shop: "shopMarket", shopShut: "shopMarketShut", ask: "askOpenMarket" },
   };
 
   // The words on the home buttons, said when one is tapped (TY, 2026-12-25: 「首頁點按鈕時講按鈕的文字」).

@@ -74,6 +74,7 @@
     toFair: "寶寶搬到遊樂園了。",
     toCastle: "寶寶搬到城堡了。",
     toValley: "寶寶搬到恐龍谷了。",
+    toMarket: "寶寶搬到夜市了。",
     album: "這是寵物圖鑑。灰灰的，還沒有孵出來。",
     careDone: "這個已經給蛋了，換別的吧。",
     needRoom: "先打開新房間，蛋寶寶才有地方住。",
@@ -268,7 +269,7 @@
     return pool[Math.min(pool.length - 1, Math.floor(roll() * pool.length))];
   }
 
-  const MOVE_LINE = { yard: "toYard", beach: "toBeach", forest: "toForest", snow: "toSnow", sea: "toSea", space: "toSpace", candy: "toCandy", fair: "toFair", castle: "toCastle", valley: "toValley" };
+  const MOVE_LINE = { yard: "toYard", beach: "toBeach", forest: "toForest", snow: "toSnow", sea: "toSea", space: "toSpace", candy: "toCandy", fair: "toFair", castle: "toCastle", valley: "toValley", market: "toMarket" };
 
   function moveLine(to) {
     return lines[MOVE_LINE[to]] || "";

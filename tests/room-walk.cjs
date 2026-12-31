@@ -54,7 +54,7 @@ const open = async (rewards, more) => {
   check(!!p.q(".home-photos .feed-gift"), "a gift waits: on the photos");
   p.click(".home-photos");
   check(p.all(".place-card .feed-gift").length === 1 && !!p.q('.place-card[data-id="beach"] .feed-gift') && !p.q(".place-card.here") && await p.said(lines.roomMap), "then on 海邊, where 小企鵝 is");
-  check(p.all(".place-card").map((el) => el.classList.contains("shut")).join() === "false,false,false,true,true,true,true,true,true,true,true", "the open places come first");
+  check(p.all(".place-card").map((el) => el.classList.contains("shut")).join() === "false,false,false,true,true,true,true,true,true,true,true,true", "the open places come first");
   p.click('[data-act="map-go"][data-id="beach"]');
   check(p.at("beach") && !!p.q(".go-feed .feed-gift") && p.all(".go-map .photo").length === 2, "one tap goes in; the gift is on the apple there, and 換房間 has the same two photos");
   p.click(".go-map");

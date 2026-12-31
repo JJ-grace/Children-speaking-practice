@@ -399,6 +399,60 @@ def valley():
     for bx,z in ((W*.02,1),(W*.98,-1)):
         for a,l,c,d in ((68,.8,'#9fcf8d','#77ad6c'),(38,1,'#b2da98','#86bb78'),(8,.92,'#a5d391','#7cb271')): leaf(bx,H+3,l*q*(1 if WIDE else .95),a*z,c,d)
     pebbles(A,8,HZ+GD*.4,'#d8cdbd','#b3a48f','#f2ebdf'); save(A,'valley')
+def market():
+    """夜市: a street at dusk, strings of lamps and red lanterns, small stalls with light in them on both sides."""
+    A=Art(); sky(A,'#4a4680','#7d6199','#d98f9b','#ffd9a8')
+    for x,y,a,b,c in ((.3,.55,.45,.13,'#f3a9a4'),(.78,.4,.4,.11,'#a779ab')): A.soft(ell(x*W,TOP+(HZ-TOP)*y,a*W,b*(HZ-TOP)*1.5,-8),c,.35,14,clip=full)
+    # the town far off, some windows lit
+    b=HZ+12*K; hs=((-.02,.1,52),(.075,.09,38),(.16,.11,60),(.265,.08,34),(.34,.1,44),(.435,.07,28),(.5,.09,36),(.585,.1,50),(.68,.08,34),(.755,.11,62),(.86,.08,42),(.935,.1,56))
+    for i,(x,w,h) in enumerate(hs):
+        x*=W; w*=W; h*=K*(1 if WIDE else 1.25); c=('#8f6f9c','#a07aa0','#86699a')[i%3]
+        A.fill([(np.array([[x,b],[x,b-h],[x+w,b-h],[x+w,b]],float),True)],c,mix(c,'#5a4a80',.4),mix(c,'#ffd9b0',.35),rim=8)
+        for r in range(int(h/(11*K))):
+            for q in range(2 if WIDE else 2):
+                if R.random()<.62: xx=x+w*(.24+.36*q); yy=b-h+(5+11*r)*K; A.put(A.mask([(np.array([[xx,yy],[xx+w*.17,yy],[xx+w*.17,yy+5*K],[xx,yy+5*K]],float),True)])*.85,hx('#ffe3a0'))
+    # stalls: striped roof, warm inside, a counter
+    def stall(x,s,c,d,sx=1):
+        t=lambda p: tf(p,x,b+5*K,s*K,at=(0,0),sx=sx)
+        A.put(np.clip(1-np.hypot((XX-x)/(56*s*K),(YY-(b-20*s*K))/(44*s*K)),0,1)**1.4*.75,hx('#ffe2a0'))
+        for z in (-27,27): A.line(t(f'M{z} 0 V-40'),'#a87a68',2.600*s)
+        A.fill(t('M-27 -2 V-38 H27 V-2Z'),'#fff0bf','#f6c27e','#fffbe6',rim=8)
+        for z,g in ((-17,'#f7a99c'),(-6,'#a9d9c4'),(5,'#f9d27e'),(16,'#b7c8f0')): A.fill(t(ell(z,-15,4.500,4)),g,mix(g,'#9a5a5a',.3),rim=2)
+        A.fill(t('M-30 -13 H30 V2 H-30Z'),'#e6b391','#c08a72','#f8d6b6',rim=5)
+        for z in (-20,-6,8): A.line(t(f'M{z} -11 V1'),'#c99a80',1.2,op=.6)
+        A.fill(t('M-26 -54 H26 L36 -34 H-36Z'),'#fff6e8','#ecd0bc',rim=5)
+        for i in range(0,6,2): A.fill(t(f'M{-26+i*8.67} -54 H{-26+(i+1)*8.67} L{-36+(i+1)*12} -34 H{-36+i*12}Z'),c,d,rim=4)
+        for i in range(6): A.fill(t(ell(-30+i*12,-34,6,4.6)),c if i%2==0 else '#fff6e8',d if i%2==0 else '#ecd0bc',rim=2)
+    if WIDE: rows=((.3,.8,'#a6d8c6','#74b29c',1),(.7,.8,'#fbd282','#e2a852',1),(.115,1.28,'#f79c92','#db6d68',1),(.885,1.28,'#b9b4ec','#8f88cc',1))
+    else: rows=((.36,.72,'#a6d8c6','#74b29c',1),(.66,.72,'#fbd282','#e2a852',1),(.12,1.15,'#f79c92','#db6d68',1),(.9,1.15,'#b9b4ec','#8f88cc',1))
+    for r in rows: stall(r[0]*W,*r[1:])
+    # the street, light on it
+    land(A,HZ+14*K,1.2*K,1.1,.4,'#f0c9a4','#c99c9a','#ffe6bf',soft=.6)
+    A.soft(ell(W/2,HZ+GD*(.34 if WIDE else .3),W*.42,GD*(.24 if WIDE else .2)),'#ffe9c0',.75,16,clip=full)
+    vy=HZ-(26 if WIDE else 60); st=(8 if WIDE else 15); ys=[HZ+15*K]
+    while ys[-1]<H+20: ys.append(ys[-1]+st); st*=1.34
+    for y in ys[1:]: A.line(f'M-5 {y} Q{W/2} {y-2} {W+5} {y}','#b58a8c',1.100 if WIDE else 1.500,op=.42)
+    for r in range(len(ys)-1):
+        for j in range(-9,10):
+            z=(j+.5*(r%2))*W/7; g=lambda yv:W/2+z*(yv-vy)/(H-vy)*1.35; A.line(f'M{g(ys[r])} {ys[r]} L{g(ys[r+1])} {ys[r+1]}','#b58a8c',1.100 if WIDE else 1.500,op=.36)
+            if R.random()<.12: A.put(A.mask([(np.array([[g(ys[r]),ys[r]],[g(ys[r])+W/7*(ys[r]-vy)/(H-vy)*1.35,ys[r]],[g(ys[r+1])+W/7*(ys[r+1]-vy)/(H-vy)*1.35,ys[r+1]],[g(ys[r+1]),ys[r+1]]],float),True)])*.3,hx('#ffe4c8' if j%2 else '#c79aa6'))
+    # strings with lamps and red lanterns
+    def light(x,y,r,c,op=.6): A.put(np.clip(1-np.hypot(XX-x,YY-y)/r,0,1)**1.6*op,hx(c))
+    def lantern(x,y,s):
+        light(x,y,30*s,'#ffcf86',.7); A.line(f'M{x} {y-19*s} V{y-10*s}','#8a5a4c',1.2*s**.5)
+        A.fill(ell(x,y,11.500*s,10*s),'#ff9078','#d9524c','#ffd9a0',rim=5*s,hi=(.5,.5),hk=.9)
+        for z in (-6,0,6): A.line(f'M{x+z*.4*s} {y-9.500*s} Q{x+z*1.4*s} {y} {x+z*.4*s} {y+9.500*s}','#c2483f',.9*s**.5,op=.6)
+        for yy in (-11,8.500): A.fill([(np.array([[x-5*s,y+yy*s],[x+5*s,y+yy*s],[x+5*s,y+(yy+2.800)*s],[x-5*s,y+(yy+2.800)*s]]),True)],'#ffd77c','#d99c3e',rim=1)
+        A.line(f'M{x} {y+11*s} V{y+18*s}','#d9524c',1.900*s**.6)
+    def string(y0,y1,sag,n,big,s):
+        q=[(t,y0+(y1-y0)*t+sag*4*t*(1-t)) for t in np.linspace(-.03,1.03,60)]; A.line([(np.array([[t*W,y] for t,y in q]),False)],'#6b5078',1.400*s**.5)
+        for i in range(n):
+            t=(i+.5)/n; y=y0+(y1-y0)*t+sag*4*t*(1-t)
+            if i in big: lantern(t*W,y+19*s,s)
+            else: light(t*W,y+4*s,11*s,'#ffe9a8',.8); c=['#ffe08a','#ffb9a8','#bfe6d2','#ffe08a','#cfc6ff'][i%5]; A.fill(ell(t*W,y+4*s,3.200*s,3.900*s),c,mix(c,'#c97a5a',.3),'#ffffff',rim=1.500*s)
+    if WIDE: string(14,6,20,13,(1,4,8,11),1.05)
+    else: string(TOP+62,TOP+40,46,11,(1,4,6,9),1.75); string(TOP-30,TOP+4,40,9,(2,6),1.5)
+    save(A,'market')
 def hatch():
     A=Art(); grad(A,full,[(0,'#fbe6c8'),(TOP,'#fdebd0'),(HZ+20,'#fbe0bb')],.06); pw=36*K
     for i in range(int(W/pw)+2):
@@ -433,7 +487,7 @@ def room():
     for i in range(34 if WIDE else 90): x=u(0,W-20); y=u(y1+4,H-4); w=u(12,42)*K; A.line(f'M{x} {y} q{w/2} {u(-1.5,1.5)} {w} 0','#e0b688',1.1*K,taper=True,op=.45)
     d=(H-y1)*(1 if WIDE else .55); A.soft(f'M{W*.57} {y1+4} L{W*.755} {y1+4} L{W*.68} {y1+d*.86} L{W*.43} {y1+d*.86}Z','#fff6d8',.6,3,clip=full)
     im=A.im(SZ); im.save(f'{OUT}/room-{MODE}.webp',quality=82 if WIDE else 78,method=6); print('room',MODE,os.path.getsize(f'{OUT}/room-{MODE}.webp')//1024,'KB')
-F=dict(room=room,yard=yard,beach=beach,forest=forest,snow=snow,sea=sea,space=space,candy=candy,fair=fair,castle=castle,valley=valley,hatch=hatch)
+F=dict(room=room,yard=yard,beach=beach,forest=forest,snow=snow,sea=sea,space=space,candy=candy,fair=fair,castle=castle,valley=valley,market=market,hatch=hatch)
 def prop(A,k):
     if k=='basket':
         # basket of wool, left; plant right
