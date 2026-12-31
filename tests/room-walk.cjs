@@ -63,7 +63,7 @@ const open = async (rewards, more) => {
   check(p.at("beach") && !p.q(".place-page"), "and does");
   p = await open({ rooms: [], eggs: [], hatched: [] });
   check(pics(".home-photos") === "yard:lock,room:cat", `one place only: the friend at home, and behind it 院子 with a lock (${pics(".home-photos")})`);
-  check(!!p.q(".home-row .shelf-noegg") && /50/.test(p.q(".home-row .shelf-tag").textContent), "no egg yet: a dotted one and its price");
+  check(!!p.q(".home-row .shelf-noegg") && /30/.test(p.q(".home-row .shelf-tag").textContent), "no egg yet: a dotted one and its price");
   p.click(".home-row .shelf-egg");
   check(p.screen() === "hatch" && p.q(".home-back").dataset.act === "home", "a tap: the egg's page, which leads home");
 
@@ -92,7 +92,7 @@ const open = async (rewards, more) => {
   // The egg on the shelf.
   p = await open();
   p.to("beach");
-  check(!!p.q(".shelf-noegg") && /150/.test(p.q(".shelf-tag").textContent) && !p.q(".shelf-bar"), "no egg: a dotted one and its price");
+  check(!!p.q(".shelf-noegg") && /50/.test(p.q(".shelf-tag").textContent) && !p.q(".shelf-bar"), "no egg: a dotted one and its price");
   const care = (ids) => Object.fromEntries(ids.map((id) => [`egg-3.${id}`, 1]));
   const three = { eggs: ["egg-1", "egg-2", "egg-3"] };
   p = await open(Object.assign({ eggCare: care(["nest", "lamp", "blanket"]) }, three));

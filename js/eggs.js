@@ -22,10 +22,11 @@
   //   petHome   lww   { "egg-1": "yard" } the place of a pet in versions from before the guide. It stays there
   //                   until its own place opens (babies).
 
-  // Each egg costs 50 more than the one before, up to 300 (TY, 2026-12-28: 「蛋價最貴就300元」).
-  const EGG_FIRST = 50;
-  const EGG_STEP = 50;
-  const EGG_MOST = 300;
+  // Each egg costs 10 more than the one before, up to 100 (TY, 2026-12-31). It was 50 more each time, up to 300:
+  // six or seven days of practice for one pet. Now two or three.
+  const EGG_FIRST = 30;
+  const EGG_STEP = 10;
+  const EGG_MOST = 100;
   const FULL = 100;
   // Of a hundred eggs, how many give one, two or three stars.
   const ODDS = { 1: 70, 2: 24, 3: 6 };

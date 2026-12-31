@@ -1690,7 +1690,7 @@ body {
 
 .hatch-screen { gap: 10px; min-height: calc(100dvh - 102px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
 .hatch-screen .hatch-stage { flex: 1; min-height: 210px; }
-.care-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.care-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .care-btn {
   position: relative;
   min-height: 64px; padding: 4px 6px;
@@ -1741,7 +1741,13 @@ body {
 .egg-buy.all-home { gap: 6px; }
 .egg-buy.all-home > .ico { width: 72px; height: 72px; }
 .egg-buy .home-face, .egg-buy .home-face .pet-art img { width: 62px; }
-.shop-eggs { display: grid; gap: 12px; }
+.shop-eggs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@media (max-width: 430px) {
+  .care-row .care-btn { padding-inline: 4px; gap: 3px; }
+  .care-row .care-btn .care-art { width: 38px; height: 36px; }
+  .care-row .care-btn small .ico { width: 18px; height: 18px; }
+}
+@media (max-width: 350px) { .care-row .care-btn .care-art { width: 30px; } }
 .go-hatch-btn .btn-ico { width: 34px; height: 34px; }
 
 /* The egg opens: it rocks, the shell flies off and the baby jumps out. */
