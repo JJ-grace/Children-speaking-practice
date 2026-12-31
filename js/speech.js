@@ -13,6 +13,7 @@
   let manifest = null;
   let manifestState = "loading";
   let manifestLoad = null;
+  let manifestUrl = "";
   let audioEl = null;
   let playToken = 0;
   let audioUnlocked = false;
@@ -297,6 +298,7 @@
       return Promise.resolve(false);
     }
     manifestState = "loading";
+    manifestUrl = url;
     manifestLoad = fetch(url).then((response) => (response.ok ? response.json() : null)).then((json) => {
       if (json && json.byText) {
         manifest = json;
@@ -387,32 +389,107 @@
 
   const partOf = (src) => /^(.+)#(\d+)\+(\d+)$/.exec(src);
   const packs = new Map();
+  // One pack is one question (about 65 KB) or ten lines (about 110 KB): this is a round and more, some 1 MB.
   const PACKS_MAX = 12;
-  function loadPack(url) {
-    if (packs.has(url)) return packs.get(url);
-    const job = fetch(url).then((response) => {
-      if (!response.ok) throw new Error("http");
-      return response.arrayBuffer();
+  const gone = new Set(); // files the server does not have
+  function fetchOk(url) {
+    return fetch(url).then((response) => {
+      if (response.ok) return response;
+      if (response.status === 404) gone.add(url);
+      throw new Error("http");
     });
-    job.catch(() => { packs.delete(url); });
-    packs.set(url, job);
-    if (packs.size > PACKS_MAX) packs.delete(packs.keys().next().value);
-    return job;
   }
 
-  // The bytes of one recording: a file of its own, or a part of a shared one.
+  // A shared file, while it is still coming in: each line can be had as soon as its own bytes are there. The
+  // question lies first in its pack, so on a slow net it does not wait for the answers behind it.
+  function openPack(url) {
+    const waiting = new Set();
+    let have = new Uint8Array(0);
+    let ended = null;
+    const serve = () => waiting.forEach((one) => {
+      const whole = have.length >= one.to;
+      if (!whole && !ended) return;
+      waiting.delete(one);
+      if (whole) one.resolve(have.slice(one.from, one.to).buffer);
+      else one.reject(ended);
+    });
+    const add = (bytes) => {
+      const longer = new Uint8Array(have.length + bytes.length);
+      longer.set(have);
+      longer.set(bytes, have.length);
+      have = longer;
+      serve();
+    };
+    const end = (err) => { ended = err || new Error("short"); serve(); };
+    const done = fetchOk(url).then((response) => {
+      const reader = response.body && typeof response.body.getReader === "function" ? response.body.getReader() : null;
+      if (!reader) return response.arrayBuffer().then((bytes) => add(new Uint8Array(bytes)));
+      const more = () => reader.read().then((piece) => {
+        if (piece.done) return null;
+        add(piece.value);
+        return more();
+      });
+      return more();
+    });
+    done.then(() => end(), end);
+    return { done, part: (from, length) => new Promise((resolve, reject) => { waiting.add({ from, to: from + length, resolve, reject }); serve(); }) };
+  }
+
+  function loadPack(url) {
+    if (packs.has(url)) return packs.get(url);
+    const pack = openPack(url);
+    pack.done.catch(() => { if (packs.get(url) === pack) packs.delete(url); });
+    packs.set(url, pack);
+    if (packs.size > PACKS_MAX) packs.delete(packs.keys().next().value);
+    return pack;
+  }
+
+  // The bytes of one recording: a file of its own, or a part of a shared one. A shared file that breaks off takes
+  // several lines with it, so it is asked for once more.
   function loadBytes(src) {
     const part = partOf(src);
-    if (part) return loadPack(part[1]).then((bytes) => bytes.slice(Number(part[2]), Number(part[2]) + Number(part[3])));
-    return fetch(src).then((response) => {
-      if (!response.ok) throw new Error("http");
-      return response.arrayBuffer();
-    });
+    if (part) {
+      const bytes = () => loadPack(part[1]).part(Number(part[2]), Number(part[3]));
+      return bytes().catch((err) => { if (gone.has(part[1])) throw err; return bytes(); });
+    }
+    return fetchOk(src).then((response) => response.arrayBuffer());
+  }
+
+  // A page that was open while a newer version went online still has the list of the old one, and a file it
+  // names may be gone: a pack is named after what is in it (scripts/pack_questions.js). When the server says
+  // so, and only then, the list is asked for again, at most once a minute, and the line is played from where it
+  // is now. Resolves "" when there is nothing newer.
+  const LIST_EVERY = 60000;
+  let listAsked = 0;
+  function movedTo(clip) {
+    const now = () => {
+      const src = hasBundled() ? manifest.byText[clip.text] : "";
+      return src && src !== clip.src && src !== clip.base ? src : "";
+    };
+    const file = (partOf(clip.src) || [])[1] || clip.src;
+    if (!gone.has(file)) return Promise.resolve("");
+    if (now() || Date.now() - listAsked < LIST_EVERY) return Promise.resolve(now());
+    listAsked = Date.now();
+    const asked = fetch(`${manifestUrl.split("?")[0]}?t=${listAsked}`, { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((json) => { if (json && json.byText) manifest = json; })
+      .catch(() => {});
+    return Promise.race([asked, new Promise((resolve) => { setTimeout(resolve, 5000); })]).then(now);
   }
 
   // Into the browser's cache (a shared file: into packs), before there is an audio context to decode it.
-  const fetchClip = (src) => { (partOf(src) ? loadPack(partOf(src)[1]) : fetch(src)).catch(() => {}); };
+  const fetchClip = (src) => { if (partOf(src)) loadPack(partOf(src)[1]); else fetch(src).catch(() => {}); };
   const fetchAhead = (lines) => clipsOf(lines).forEach((clip) => fetchClip(clip.src));
+
+  // The packs these lines are in, and nothing else: the next question's, while this one is being said, so that it
+  // starts at once. A line with a file of its own is left alone, since each would be a request more.
+  function packsAhead(lines) {
+    if (!hasBundled()) return;
+    lines.forEach((line) => {
+      const part = partOf(voiceSrc(line) || manifest.byText[line] || "");
+      if (part) loadPack(part[1]);
+    });
+  }
 
   // One recording by its address, for 聽聽看 in 家長角落.
   function playSample(src) {
@@ -848,7 +925,8 @@
       const join = joinAt(plan.clips, index, flow);
       // A recording of another voice that could not be played is said by 曉臻.
       const again = (ok) => (ok || !clip.base || clip.base === clip.src || token !== playToken ? ok : playClip(clip.base, token, join, begin));
-      if (clip.src) return playClip(clip.src, token, join, begin).then(again).then((ok) => {
+      const moved = (ok) => (ok || token !== playToken ? ok : movedTo(clip).then((src) => (src && token === playToken ? playClip(src, token, join, begin) : false)));
+      if (clip.src) return playClip(clip.src, token, join, begin).then(again).then(moved).then((ok) => {
         // A button's name that could not be played must not take the question with it.
         const skip = index === 0 && flow && flow.name && token === playToken;
         return ok || skip ? rest() : false;
@@ -1130,6 +1208,7 @@
     pickedVoice,
     clipsOf,
     fetchAhead,
+    packsAhead,
     playSample,
     hasBundled,
     planUtterance,

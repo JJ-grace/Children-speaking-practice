@@ -69,6 +69,8 @@ node --test tests/*.test.js
 3. 語音念錯的字，在 `generate_audio.py` 的 `READ_AS` 換成同音字，畫面不變。
 4. 執行上面的檢查。大部分單元少了錄音會不通過。
 
+上線時，有些題目的錄音會自動合成一個檔，專案裡不變，見 [docs/packs.md](docs/packs.md)。
+
 容易漏掉的事和新單元要加的地方，見 [docs/new-questions.md](docs/new-questions.md)。
 
 ## 資料和隱私
