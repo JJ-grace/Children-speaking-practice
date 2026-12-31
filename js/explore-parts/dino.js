@@ -16,7 +16,7 @@
     { id: "rexteeth", theme: "恐龍", name: "暴龍的牙齒", level: 2, layout: "three", say: "愛吃肉的暴龍，牙齒是什麼樣子？", ask: "暴龍的牙齒，是什麼樣子？", guesses: ["big", "thin", "none"], right: "big", now: "牙齒又粗又大！", why: "暴龍咬住肉，連硬硬的骨頭也咬得碎。" },
     { id: "rexarm", theme: "恐龍", name: "暴龍的手", level: 2, layout: "three", say: "暴龍好大一隻，身上哪裡小小的？", ask: "暴龍身上，哪裡小小的？", guesses: ["arm", "mouth", "tail"], right: "arm", now: "暴龍的手小小的！", why: "暴龍的頭好大，尾巴好長，手卻短短的。" },
     { id: "nopeople", theme: "恐龍", name: "那時候有沒有人", level: 2, layout: "two", say: "有暴龍的時候，地球上有沒有人？", ask: "有暴龍的時候，有沒有人？", guesses: ["no", "yes"], right: "no", now: "那時候沒有人！", why: "暴龍不見以後，又過了好久好久，地球上才有人。" },
-    { id: "bigrock", theme: "恐龍", name: "恐龍不見了", level: 3, layout: "three", say: "科學家說，恐龍為什麼不見了？", ask: "科學家說，恐龍為什麼不見了？", guesses: ["rock", "sleep", "song"], right: "rock", now: "大石頭從太空撞上地球！", why: "撞上以後天空變暗，植物長不好，很多恐龍活不下去。" },
+    { id: "bigrock", theme: "恐龍", name: "恐龍不見了", level: 3, layout: "three", say: "科學家說，恐龍為什麼不見了？", ask: "科學家說，恐龍為什麼不見了？", guesses: ["rock", "sleep", "song"], right: "rock", now: "大石頭從太空撞上地球！", why: "從太空掉下來的石頭，叫隕石。撞上以後天空變暗，植物長不好，很多恐龍活不下去。" },
     { id: "birdkin", theme: "恐龍", name: "恐龍變成誰", level: 3, layout: "tall", say: "現在的動物，誰是恐龍變來的？", ask: "現在的動物，誰是恐龍變來的？", guesses: ["bird", "dog", "fish"], right: "bird", now: "小鳥是恐龍變來的！", why: "有的小恐龍長著羽毛，過了好久好久，慢慢變成鳥。" },
     { id: "dinotrack", theme: "恐龍", name: "恐龍的腳印", level: 3, layout: "three", say: "看恐龍留下的腳印，可以知道什麼？", ask: "看恐龍的腳印，可以知道什麼？", guesses: ["walk", "song", "name"], right: "walk", now: "知道恐龍怎麼走路！", why: "看腳印的大小，和腳印離多遠，就能猜走得快不快。" },
     // 古時候
