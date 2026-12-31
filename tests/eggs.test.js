@@ -21,21 +21,21 @@ function careToFull(r) {
   return rewards;
 }
 
-test("eggs cost more each time: 50, 100, 150 (TY: 蛋要用買的 後面越來越貴), never more than 300 (TY: 蛋價最貴就300元)", () => {
+test("eggs cost more each time: 30, 40, 50 (TY: 蛋要用買的 後面越來越貴), never more than 100", () => {
   let r = rich();
-  assert.equal(eggs.eggPrice(r), 50);
+  assert.equal(eggs.eggPrice(r), 30);
   r = eggs.buyEgg(r).rewards;
-  assert.equal(r.coins, 950);
+  assert.equal(r.coins, 970);
   assert.equal(eggs.currentEgg(r), "egg-1");
   assert.equal(eggs.buyEgg(r).did, "busy", "one egg at a time");
   r = eggs.hatch(careToFull(r), { rng: () => 0.5 }).rewards;
-  assert.equal(eggs.eggPrice(r), 100);
+  assert.equal(eggs.eggPrice(r), 40);
   r = eggs.buyEgg(r).rewards;
   r = eggs.hatch(careToFull(r), { rng: () => 0.5 }).rewards;
-  assert.equal(eggs.eggPrice(r), 150);
-  assert.equal(eggs.buyEgg(rich({ coins: 49 })).did, "short");
+  assert.equal(eggs.eggPrice(r), 50);
+  assert.equal(eggs.buyEgg(rich({ coins: 29 })).did, "short");
   const with_ = (n) => eggs.eggPrice({ eggs: Array.from({ length: n }, (_, i) => `egg-${i + 1}`) });
-  assert.deepEqual([4, 5, 6, 40].map(with_), [250, 300, 300, 300]);
+  assert.deepEqual([5, 6, 7, 8, 54].map(with_), [80, 90, 100, 100, 100]);
 });
 
 test("the 孵蛋房間 opens with the first egg", () => {
@@ -61,7 +61,7 @@ test("six things for the egg, each once per egg, add up to exactly 100 % (TY: 1�
   const last = eggs.careEgg(r, "pillow");
   assert.equal(last.did, "ready", "giving all six hatches the egg");
   assert.equal(eggs.progress(last.rewards), 100);
-  assert.equal(last.rewards.coins, 1000 - 50 - 100);
+  assert.equal(last.rewards.coins, 1000 - 30 - 100);
   // The next egg can have all six again.
   const next = eggs.buyEgg(eggs.hatch(last.rewards, { rng: () => 0.5 }).rewards).rewards;
   assert.equal(eggs.careEgg(next, "lamp").did, "cared");

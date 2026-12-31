@@ -39,7 +39,7 @@ const toHatch = async (p) => { p.fresh(); p.click('.home-row [data-act="hatch"]'
   // Somebody left on the beach.
   let p = await open(family(["cat"], ["beach"], 300));
   p.eggTab();
-  check(await p.said(shopEgg) && !p.q(".need-room") && /100/.test(p.q(".egg-buy").textContent), "somebody left: the egg is for sale at its price");
+  check(await p.said(shopEgg) && !p.q(".need-room") && /40/.test(p.q(".egg-buy").textContent), "somebody left: the egg is for sale at its price");
   p.click('[data-act="buy-egg"]');
   check(!!p.q(".buy-sheet .egg-egg"), "and a tap asks 買 / 不要");
   p.click('[data-act="buy-yes"]');
@@ -51,7 +51,7 @@ const toHatch = async (p) => { p.fresh(); p.click('.home-row [data-act="hatch"]'
   // The very first egg needs no other place: 小貓 lives in the 房間.
   p = await open(family([], [], 60));
   p.eggTab();
-  check(!p.q(".need-room") && /50/.test(p.q(".egg-buy").textContent), "nothing open yet: the first egg can be bought");
+  check(!p.q(".need-room") && /30/.test(p.q(".egg-buy").textContent), "nothing open yet: the first egg can be bought");
 
   // Nobody left in the open places, enough coins.
   const known = eggs.BABIES.filter((b) => ["home", "yard"].includes(b.place)).map((b) => b.id).filter((id) => ALL.includes(id));

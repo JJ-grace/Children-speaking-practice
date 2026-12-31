@@ -74,11 +74,11 @@ const rewards = () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`
   click('[data-act="care"][data-id="lamp"]');
   check(await until(() => spoken.includes(eggs.lines.needEgg)) && !q(".buy-sheet"), "tapping one says 「先買一顆蛋，才能照顧蛋。」 and spends nothing");
   click('[data-act="buy-egg"]');
-  check(!!q(".buy-sheet .egg-egg") && /50/.test(q(".buy-sheet").textContent), "the confirm card shows the egg and 50 coins");
+  check(!!q(".buy-sheet .egg-egg") && /30/.test(q(".buy-sheet").textContent), "the confirm card shows the egg and 30 coins");
   check(!!q(".buy-sheet .buy-yes .buy-sym") && !!q(".buy-sheet .buy-no .buy-sym"), "買 is the green ✓ and 不要 the red ✗");
   click('[data-act="buy-yes"]');
   check(await until(() => q('[data-screen="hatch"]')), "after 買 the 孵蛋房間 opens");
-  check(rewards().coins === 450 && rewards().eggs.includes("egg-1"), "50 coins spent, egg-1 bought");
+  check(rewards().coins === 470 && rewards().eggs.includes("egg-1"), "30 coins spent, egg-1 bought");
   check(await until(() => spoken.includes(eggs.lines.eggBought)), "「買到蛋了，蛋放在孵蛋房間喔！」");
   check(!!q(".hatch-stage .hatch-egg") && !!q(".egg-bar") && q(".egg-bar").getAttribute("aria-valuenow") === "0", "the egg sits on straw and the bar is empty");
 
@@ -104,7 +104,7 @@ const rewards = () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`
   await give("stars");
   check(!q(".hatch-egg .egg-peek") && !!q(".hatch-stars") && q(".egg-bar").getAttribute("aria-valuenow") === "85", "星星吊飾 hangs over the egg; at 85 % no eyes yet (they come at 90 %)");
   await give("music");
-  check(rewards().coins === 450 - 100, "exactly 100 coins for one hatch: the six things once each");
+  check(rewards().coins === 470 - 100, "exactly 100 coins for one hatch: the six things once each");
   check(await until(() => q(".hatch-overlay .hatch-big-egg"), 4000), "a full bar: the egg shakes on a big card");
   check(await until(() => spoken.includes(eggs.lines.wiggle)), "「蛋在動了！」");
   check(await until(() => q(".hatch-overlay.stars-1 .hatch-light"), 4000) && rewards().hatched.length === 1, "warm yellow light comes through the cracks: one star; it is saved already");
@@ -118,9 +118,9 @@ const rewards = () => JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`
   click('[data-act="hatch-ok"]');
   check(!q(".hatch-overlay"), "the green ✓ closes the card");
   check(!!q('[data-screen="place"] .room-yard .place-friend img[src*="dog-jump"]') && await until(() => spoken[spoken.length - 1] === "小狗"), "and leads to the new friend: 小狗 hops in 院子 and says its name");
-  check(!!q(".place-shelf .shelf-egg .shelf-noegg") && /100/.test(q(".shelf-tag").textContent), "小鳥 and 小兔子 still live in 院子, so the next egg is for sale, 100: a dotted egg on the shelf");
+  check(!!q(".place-shelf .shelf-egg .shelf-noegg") && /40/.test(q(".shelf-tag").textContent), "小鳥 and 小兔子 still live in 院子, so the next egg is for sale, 40: a dotted egg on the shelf");
   click(".shelf-egg");
-  check(!!q('[data-screen="hatch"] .egg-buy.big:not(.need-room)') && /100/.test(q(".egg-buy").textContent), "a tap on it: the 孵蛋房間 with the egg to buy");
+  check(!!q('[data-screen="hatch"] .egg-buy.big:not(.need-room)') && /40/.test(q(".egg-buy").textContent), "a tap on it: the 孵蛋房間 with the egg to buy");
   check(q(".home-back").dataset.act === "back-place" && /回院子/.test(q(".home-back").textContent) && /yard-wide/.test(q(".back-pic img").getAttribute("src")), "the button on top shows 院子 and an arrow");
   click(".home-back");
   check(!!q('[data-screen="place"] .room-yard'), "and leads back to 院子");

@@ -8371,10 +8371,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     `;
   }
 
-  // 全部的家: every place, in order, with who lives there (up to three). A tap goes there; a shut place goes to
-  // the shop to open it. The place the child is in has a green frame. In a place the egg is on the shelf, so the
-  // 孵蛋房間 is only in the one of the home page. The shop opens it too, to
-  // choose which place to decorate; there is nothing to buy for the 孵蛋房間 there.
+  // 全部的家: every place, the open ones first, with who lives there (up to three). A tap goes there; a shut place
+  // goes to the shop to open it. The place the child is in has a green frame. The shop opens it too, to choose
+  // which place to decorate. The egg is on the home page and on every shelf, so the 孵蛋房間 is not here.
   function renderRoomMap() {
     const now = S.route === "shop" ? shopRoomPicked() : here();
     const ids = capsuleApi.ROOMS.map((room) => room.id);
