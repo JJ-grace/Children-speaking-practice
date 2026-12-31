@@ -69,6 +69,11 @@
     drum:    { head: [128, 82, 74, 0], eyes: [97, 118, 159, 118], neck: [128, 168, 55, 8], back: [88, 223] },
     sail:    { head: [110, 70, 78, 0], eyes: [82, 111, 143, 111], neck: [111, 167, 50, 9], back: [85, 215, 130, 148, 65] },
     ptero:   { head: [126, 72, 80, 0], eyes: [98, 106, 158, 106], neck: [128, 165, 49, 9], back: [98, 230] },
+    otter:   { head: [128, 53, 86, 0], eyes: [97, 90, 159, 90], neck: [128, 146, 50, 8], back: [87, 235, 128, 137, 67] },
+    capybara: { head: [128, 57, 82, 0], eyes: [92, 91, 164, 91], neck: [128, 153, 63, 9], back: [86, 237, 128, 136, 72] },
+    giraffe: { head: [128, 55, 64, 0], eyes: [101, 86, 155, 86], neck: [128, 179, 40, 8], back: [92, 236] },
+    pangolin: { head: [126, 58, 85, 0], eyes: [97, 131, 155, 131], neck: [126, 181, 50, 8], back: [73, 233, 126, 128, 85] },
+    sloth:   { head: [128, 57, 85, 0], eyes: [98, 102, 158, 102], neck: [128, 153, 54, 8], back: [96, 219] },
   };
   // How each other picture differs from the happy one: [scale, turn, dx, dy].
   const MOOD = {
@@ -127,6 +132,11 @@
     drum: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
     sail: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
     ptero: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    otter: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    capybara: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    giraffe: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    pangolin: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
+    sloth: { eat: [1, 0, 0, 0], sleepy: [1, 0, 0, 0], jump: [1, 0, 0, 0] },
   };
   // The strawberry and paw of the eating picture stay in front: [x, y, rx, ry]. The friends of the guide open
   // their mouth without one.
@@ -141,6 +151,7 @@
     raccoon: [], rhino: [], bat: [], pigeon: [], swan: [],
     pig: [], chick: [], snake: [], elephant: [], snail: [], butterfly: [], squirrel: [], deer: [], sheep: [], bear: [],
     fox: [], hamster: [], fish: [], ray: [], shrimp: [], octopus: [], slide: [], drum: [], sail: [], ptero: [],
+    otter: [], capybara: [], giraffe: [], pangolin: [], sloth: [],
   };
 
   const L = "#7a5643";

@@ -5,11 +5,10 @@
   root.BOBO.friends = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   // 寵物圖鑑 (TY, 2026-12-28: 「我比較想要像是寶可夢圖鑑的感覺」): every friend an egg can give, with its own
-  // number and the place it lives in. Fifty-five are planned, five in each of eleven places, so the numbers have
-  // gaps until the rest are drawn (list: docs/pet-guide.md). Only friends with pictures are in this file.
+  // number and the place it lives in: sixty, five in each of twelve places (list: docs/pet-guide.md).
   //
   //   no      number in the guide. 001–005 房間, 006–010 院子, 011–015 海邊, 016–020 森林, 021–025 雪地,
-  //           026–030 海底, 031–035 太空, 036–040 糖果屋, 041–045 遊樂園, 046–050 城堡, 051–055 恐龍谷
+  //           026–030 海底, 031–035 太空, 036–040 糖果屋, 041–045 遊樂園, 046–050 城堡, 051–055 恐龍谷, 056–060 夜市
   //   stars   how rare it is: 1, 2 or 3 (js/eggs.js has the odds)
   //   call    what it says in the guide; food: one of the foods in js/pets.js
   //   old     known to app versions from before the guide (js/eggs.js, hatch)
@@ -19,6 +18,7 @@
     { id: "home", name: "房間" }, { id: "yard", name: "院子" }, { id: "beach", name: "海邊" }, { id: "forest", name: "森林" },
     { id: "snow", name: "雪地" }, { id: "sea", name: "海底" }, { id: "space", name: "太空" }, { id: "candy", name: "糖果屋" },
     { id: "fair", name: "遊樂園" }, { id: "castle", name: "城堡" }, { id: "valley", name: "恐龍谷" },
+    { id: "market", name: "夜市" },
   ];
   const PER_PLACE = 5;
 
@@ -78,6 +78,11 @@
     { no: 53, id: "drum", name: "鼓槌龍", stars: 1, call: "咚隆咚隆！", food: "apple" },
     { no: 54, id: "sail", name: "帆船龍", stars: 2, call: "嘩啦嘩啦！", food: "melon" },
     { no: 55, id: "ptero", name: "彩翼龍", stars: 3, call: "呀呼！", food: "mango" },
+    { no: 56, id: "otter", name: "珍奶水獺", stars: 1, call: "啵啵啵！", food: "mango" },
+    { no: 57, id: "capybara", name: "撈魚水豚", stars: 1, call: "噗通噗通！", food: "melon" },
+    { no: 58, id: "giraffe", name: "套圈長頸鹿", stars: 1, call: "圈圈圈！", food: "apple" },
+    { no: 59, id: "pangolin", name: "章魚燒穿山甲", stars: 2, call: "燙燙燙！", food: "bun" },
+    { no: 60, id: "sloth", name: "燈籠樹懶", stars: 3, call: "亮亮亮！", food: "pineapple" },
   ].map((friend) => Object.assign(friend, { place: PLACES[Math.floor((friend.no - 1) / PER_PLACE)].id }));
 
   const byId = (id) => FRIENDS.find((friend) => friend.id === id) || null;
