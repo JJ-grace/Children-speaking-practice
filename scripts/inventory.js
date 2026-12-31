@@ -23,11 +23,14 @@ const lines = new Map();
 const slowOnly = new Set();
 // Said only in a story told by a voice of its own (js/voices.js, TELLERS), and by whom: 曉臻 has no need of it.
 const toldOnly = new Map();
+// How many places say a line: scripts/pack_questions.js packs only what a single question says.
+const uses = new Map();
 
 function add(text, spoken, slowPart) {
   const value = String(text || "").trim();
   if (value && slowPart && !lines.has(value)) slowOnly.add(value);
   if (!slowPart) slowOnly.delete(value);
+  uses.set(value, (uses.get(value) || 0) + 1);
   toldOnly.delete(value);
   if (!value || lines.has(value)) return;
   lines.set(value, spoken || value);
@@ -186,4 +189,4 @@ const list = Array.from(lines, ([text, spoken]) => (toldOnly.has(text) ? { text,
 if (require.main === module) {
   process.stdout.write(JSON.stringify(list, null, 2));
 }
-module.exports = { list, slowOnly };
+module.exports = { list, slowOnly, uses };

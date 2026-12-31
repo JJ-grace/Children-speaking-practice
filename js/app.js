@@ -5523,7 +5523,11 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       document.querySelectorAll(".ex-play").forEach((el) => el.classList.toggle("playing", Boolean(part.sound)));
     };
     light({});
-    speech.speakSeq(parts.map((part) => part.text), (index) => light(parts[index])).then(() => light({}));
+    const next = ex.round.steps[ex.at + 1];
+    speech.speakSeq(parts.map((part) => part.text), (index) => {
+      light(parts[index]);
+      if (index === 0 && next) speech.packsAhead([next.say, next.now, next.why]);
+    }).then(() => light({}));
   }
 
   // 聽聲音: the big button in the scene plays only the sound, as often as the child likes.

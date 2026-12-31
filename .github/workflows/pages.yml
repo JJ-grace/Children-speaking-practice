@@ -46,6 +46,11 @@ jobs:
           grep -q "css/app.css?v=${BUILD}" index.html
           grep -q "js/update-check.js?v=${BUILD}" index.html
 
+      # One file for all the recordings of a question (docs/packs.md). It writes nothing unless every line is the
+      # same to the byte; if it cannot pack, the site goes online with one file a line, as it always did.
+      - name: Pack the recordings of some questions
+        run: node scripts/pack_questions.js . || echo "::warning::the recordings are not packed"
+
       - name: Upload site
         uses: actions/upload-pages-artifact@v5
         with:
