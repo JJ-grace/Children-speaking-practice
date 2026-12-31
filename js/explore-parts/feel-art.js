@@ -19,8 +19,9 @@
   const CROSS = `<circle r="15" fill="#f7a08f" opacity=".45"/>` + DOTS + ink("M-11 -7 l7 3.500 M11 -7 l-7 3.500 M-5 8.500 q5 -3.500 10 0", 2.2);
   const YAWN = ink("M-10 0 q3.500 3 7 0 M3 0 q3.500 3 7 0") + `<ellipse cy="8.500" rx="4.600" ry="5.400" fill="#c9593a" stroke="#4a3a32" stroke-width="1.200"/>`;
   const WEEP = ink("M-10 -5 l6 -2 M10 -5 l-6 -2 M-9 0 q3 3 6 0 M3 0 q3 3 6 0 M-4 11 q4 -4 8 0") + `<path d="M-7 3 q-4 7 0 9 q4 -2 0 -9z M7 3 q-4 7 0 9 q4 -2 0 -9z" fill="#8fc9ee" stroke="#5aa9dc" stroke-width="1.200"/>`;
-  // Eyes red from crying, a mouth that tries to smile.
-  const REDEYES = `<ellipse cx="-6" cy="0" rx="4.300" ry="3.700" fill="#fbdcd6" stroke="#e8694a" stroke-width="1.300"/><ellipse cx="6" cy="0" rx="4.300" ry="3.700" fill="#fbdcd6" stroke="#e8694a" stroke-width="1.300"/><circle cx="-6" cy="0" r="1.900" fill="#4a3a32"/><circle cx="6" cy="0" r="1.900" fill="#4a3a32"/>` + ink("M-10 -6 l6 -2 M10 -6 l-6 -2 M-4 8 q4 2.400 8 0");
+  // Eyes red from crying: with a mouth that tries to smile, and with a sad one.
+  const redEyes = (mouth) => `<ellipse cx="-6" cy="0" rx="4.300" ry="3.700" fill="#fbdcd6" stroke="#e8694a" stroke-width="1.300"/><ellipse cx="6" cy="0" rx="4.300" ry="3.700" fill="#fbdcd6" stroke="#e8694a" stroke-width="1.300"/><circle cx="-6" cy="0" r="1.900" fill="#4a3a32"/><circle cx="6" cy="0" r="1.900" fill="#4a3a32"/>` + ink(`M-10 -6 l6 -2 M10 -6 l-6 -2 ${mouth}`);
+  const REDEYES = redEyes("M-4 8 q4 2.400 8 0"), REDSAD = redEyes("M-4.500 11 q4.500 -4.500 9 0");
   const darkRoom = (floor) => wash("#4a5580") + `<rect x="-400" y="${floor || 262}" width="1200" height="300" fill="#3b456d"/>`;
   const inBed = (x, y, s, mood) => at(x, y, s, `<rect x="-66" y="-30" width="12" height="78" rx="4" fill="#c98d5b" ${pen(2.6)}/><rect x="-54" y="14" width="124" height="24" rx="5" fill="#fff6e6" ${pen(2.6)}/><rect x="60" y="0" width="12" height="48" rx="4" fill="#c98d5b" ${pen(2.6)}/><ellipse cx="-34" cy="8" rx="20" ry="11" fill="#fff" ${pen(2.2)}/>${at(-32, -8, 0.96, headOf("bro", mood))}<path d="M-46 12 C-30 0 30 2 60 10 V32 H-46Z" fill="#8fc3ea" ${pen(2.6)}/>`);
   const winDark = (x, y, s) => at(x, y, s, `<rect x="-28" y="-32" width="56" height="64" rx="4" fill="#2c365c" ${pen(3)}/>${at(6, -8, 0.5, `<path d="M0 -20 A20 20 0 1 1 -14 14 A22 22 0 0 0 0 -20Z" fill="#ffe27a"/>`)}<path d="M0 -32 V32 M-28 0 H28" ${pen(2.4)}/>`);
@@ -87,7 +88,7 @@
     sayfine: {
       stage: () => wash("#e9f1f8") + faceOf("bro", 142, 206, 2.3, REDEYES) + says(256, 182, 84, 54, tick(0, 0, 1.5), -1),
       guess: { sad: () => pic("feel-sad", 0, 0, 104), happy: () => pic("feel-happy", 0, 0, 104), full: () => pic("feel-full", 0, 0, 104) },
-      reveal: () => wash("#fdf3e2") + faceOf("bro", 116, 58, 1.72, REDEYES) + move("ex-pop", at(116, 118, 1, `<path d="M0 14 C-26 -4 -14 -22 0 -8 C14 -22 26 -4 0 14Z" fill="#8fb8dc" ${pen(2.6)}/>`) + tear(142, 112), 0.3) + child("me", 264, 68, 1.1, { mood: "smile", l: [-34, 22] }) + move("ex-pop", says(306, 26, 66, 40, ask(0, 1, 1.1), -1), 1),
+      reveal: () => wash("#fdf3e2") + faceOf("bro", 116, 58, 1.72, REDSAD) + move("ex-pop", at(116, 118, 1, `<path d="M0 14 C-26 -4 -14 -22 0 -8 C14 -22 26 -4 0 14Z" fill="#8fb8dc" ${pen(2.6)}/>`) + tear(142, 112), 0.3) + child("me", 264, 68, 1.1, { mood: "smile", l: [-34, 22] }) + move("ex-pop", says(306, 26, 66, 40, ask(0, 1, 1.1), -1), 1),
     },
     jealous: {
       stage: () => room(272) + mumBaby(240, 202, 128) + child("bro", 100, 212, 1.06, { mood: "sad" }) + ask(150, 170, 2),

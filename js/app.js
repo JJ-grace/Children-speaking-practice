@@ -5724,7 +5724,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const again = `<button type="button" class="btn btn-ghost" data-act="ex-again">${shown ? ico("🔁", "再看一次") : ico("🔊", "再聽一次")}</button>`;
     const next = `<button type="button" class="btn ${shown ? `btn-primary ex-go${ex.told ? " told" : ""}` : "btn-ghost"} zy-skip${waitsCls(ex)}" data-act="ex-next"${waitsAttr(ex)}>${ico("➡️", "下一題")}</button>`;
     return `
-      <div data-screen="explore-play" class="view zy ex" data-phase="${esc(ex.phase)}" data-id="${esc(step.id)}">
+      <div data-screen="explore-play" class="view zy ex${step.why.length > 30 ? " ex-long" : ""}" data-phase="${esc(ex.phase)}" data-id="${esc(step.id)}">
         <p class="ex-ask${shown ? " ex-now" : ""}">${esc(shown ? step.now : step.ask)}</p>
         ${shown ? `
         ${exRevealArt(step, exPet())}

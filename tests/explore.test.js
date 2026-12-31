@@ -416,9 +416,10 @@ test("every card has a short name, said after its number in the order they lie (
     const said = names.map((name) => explore.SAYS[row.id][name]);
     assert.equal(new Set(said).size, said.length, row.id);
     if (TO_SAY[row.id] || TO_SAY_TOO[row.id]) return;
-    said.forEach((text) => assert.ok(text.length <= 7 && !/最安全|正確|答案/.test(text), text));
-    // As long as each other, so the long one does not give itself away.
-    assert.ok(Math.max(...said.map((t) => t.length)) - Math.min(...said.map((t) => t.length)) <= 3, said.join());
+    // 轉圈圈頭暈 says whose water it is, the tube's: as TY worded it (2026-12-31).
+    said.forEach((text) => assert.ok(text.length <= (row.id === "dizzy" ? 10 : 7) && !/最安全|正確|答案/.test(text), text));
+    // As long as each other, so the long one does not give itself away (轉圈圈頭暈: TY's wording goes first).
+    assert.ok(row.id === "dizzy" || Math.max(...said.map((t) => t.length)) - Math.min(...said.map((t) => t.length)) <= 3, said.join());
   });
   // Meant well, so a child may pick them with good reason (TY, 2026-12-25: 「這題1和3感覺都可以」).
   explore.QUESTIONS.filter((row) => row.guesses && /怎麼(做|辦)/.test(row.say)).forEach((row) => row.guesses.filter((name) => name !== row.right)
