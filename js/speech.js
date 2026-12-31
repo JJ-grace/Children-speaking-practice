@@ -95,6 +95,23 @@
   // where iOS lets it play.
   let ctxStale = false;
 
+  // That new context can fail as well: resume() refused or never answered, or "running" while its clock
+  // stands still and nothing is heard (WebKit bugs 263627, 276016). Whatever it says of itself, one that
+  // plays has a clock that moves, so one whose clock has not moved for STUCK ms does not play. Shorter
+  // would throw away a context that is only slow to start (Bluetooth) at every tap of an eager child.
+  const STUCK = 1000;
+  let look = null; // { ctx, clock, at }: the clock the last time it was seen to move
+
+  function stuck(ctx) {
+    const clock = ctx.currentTime;
+    if (typeof clock !== "number") return false;
+    if (!look || look.ctx !== ctx || look.clock !== clock) {
+      look = { ctx, clock, at: Date.now() };
+      return false;
+    }
+    return Date.now() - look.at >= STUCK;
+  }
+
   function markStale() {
     if (audioCtx) ctxStale = true;
   }
@@ -114,16 +131,20 @@
     return audioContext();
   }
 
-  // Inside a tap: make sure the audio context can play. A stale, interrupted or closed one is
-  // replaced; then resume() and a silent sample, which is what iOS needs to let it sound.
+  // Inside a tap: make sure the audio context can play. A stale, interrupted, closed or stuck one is
+  // replaced, at every tap until one plays; then resume() and a silent sample, which is what iOS
+  // needs to let it sound.
   function revive() {
     if (!useWebAudio()) return false;
     let ctx = audioCtx;
     if (!ctx) return false;
     const state = ctx.state;
-    if (!ctxStale && state === "running") return false;
-    if (ctxStale || state === "interrupted" || state === "closed") ctx = freshContext();
+    // Not while the phone records: what a new context plays first would go into the microphone.
+    const dead = !active && stuck(ctx);
+    if (!ctxStale && !dead && state === "running") return false;
+    if (ctxStale || dead || state === "interrupted" || state === "closed") ctx = freshContext();
     if (!ctx) return false;
+    stuck(ctx); // the new one's clock is watched from now on
     try {
       const pending = ctx.resume();
       if (pending && typeof pending.catch === "function") pending.catch(() => {});
@@ -509,21 +530,26 @@
     return job;
   }
 
+  // Before a line: is the context running? If not, resume() is asked again and again for a while, because
+  // right after another app iOS may refuse the first ones. A stuck one is stopped and started, which
+  // works without a tap. It is left alone once the phone records.
+  const WAKE_MOST = 1200;
+  const WAKE_EVERY = 200;
   function contextRunning(ctx) {
-    if (ctx.state === "running") return Promise.resolve(true);
-    return new Promise((resolve) => {
-      let done = false;
-      const finish = () => {
-        if (done) return;
-        done = true;
-        resolve(ctx.state === "running");
-      };
-      try {
-        const pending = ctx.resume();
-        if (pending && typeof pending.then === "function") pending.then(finish, finish);
-      } catch (err) { /* ignore */ }
-      setTimeout(finish, 400);
-    });
+    const dead = stuck(ctx);
+    if (ctx.state === "running" && !dead) return Promise.resolve(true);
+    const until = Date.now() + WAKE_MOST;
+    const call = (name) => {
+      try { return Promise.resolve(ctx[name]()).catch(() => {}); } catch (err) { return Promise.resolve(); }
+    };
+    const awake = () => ctx.state === "running" && !(dead && stuck(ctx));
+    const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+    const again = () => {
+      if (awake()) return true;
+      if (active || ctx !== audioCtx || Date.now() >= until) return false;
+      return Promise.race([call("resume"), pause(WAKE_EVERY)]).then(() => awake() || pause(WAKE_EVERY).then(again));
+    };
+    return dead && !active ? Promise.race([call("suspend"), pause(WAKE_EVERY)]).then(again) : Promise.resolve(again());
   }
 
   function stopSource() {

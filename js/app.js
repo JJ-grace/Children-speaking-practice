@@ -568,10 +568,14 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function ensureAudio() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    // Share the speech player's context, so the chime and the prompts use one audio path.
-    // After another app was open the player starts a new one and closes the old (speech.js).
-    if (!audioCtx || audioCtx.state === "closed") audioCtx = (speech.audioContext && speech.audioContext()) || new AC();
-    if (audioCtx.state === "suspended") audioCtx.resume();
+    // Share the speech player's context, so the chime and the prompts use one audio path. After another
+    // app was open the player starts a new one (speech.js), so it is asked for each time: the old one
+    // may take a while to say that it is closed, or never does.
+    audioCtx = (speech.audioContext && speech.audioContext()) || audioCtx || new AC();
+    if (audioCtx.state !== "running") {
+      const pending = audioCtx.resume();
+      if (pending && typeof pending.catch === "function") pending.catch(() => {});
+    }
   }
 
   // Peak gain of each chime note. 0.3 keeps the chime about 4 to 7 dB below the recorded
@@ -582,7 +586,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // "try" are for what the phone heard the child say, and for things that are not an answer.
   function chime(kind) {
     if (!audioCtx) return;
-    if (audioCtx.state === "closed") ensureAudio();
+    ensureAudio();
     if (chimesApi.has(kind)) {
       chimesApi.play(audioCtx, kind);
       speech.waitFor(chimesApi.voiceAfter(kind));
@@ -3233,6 +3237,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
 
   // A soft far-away pop, quieter than the voice.
   function hsPop(size, seconds) {
+    if (audioCtx) ensureAudio();
     if (!audioCtx || audioCtx.state !== "running" || !audioCtx.createBuffer) return;
     const rate = audioCtx.sampleRate;
     const long = seconds || { small: 0.16, big: 0.3, sky: 0.36 }[size] || 0.16;
