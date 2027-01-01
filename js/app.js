@@ -110,6 +110,7 @@
   const friendsApi = window.BOBO.friends;
   const giftsApi = window.BOBO.gifts;
   const stampApi = window.BOBO.dayStamps;
+  const napArt = window.BOBO.napArt;
   const eggArt = window.BOBO.eggArt;
   const storyTalk = window.BOBO.storyTalk;
   const zhuyinApi = window.BOBO.zhuyin;
@@ -857,6 +858,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       family: renderFamily,
       break: renderBreak,
       swap: renderSwap,
+      nap: renderNap,
     };
     const view = views[S.route] || renderHome;
     if (S.route !== "shop" && S.route !== "hatch") S.buyAsk = null;
@@ -1215,49 +1217,56 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const pet = homeSeat();
     const place = pet.where;
     const gift = seats().some((seat) => giftsApi.pending(S.rewards, seat.egg)); // somebody full has a present
+    const woke = S.woke; // it is drawn awake once, not again each time the page is drawn
+    S.woke = "";
     // TY, 2026-12-23: 「原本的兩個縮一半寬度 多放英文和台語」: 說話練習 and 認識注音 at half width,
     // with 學英文 and 台語 beside them (.home-learn). With 學數學 (TY, 2026-12-24, 「開始寫」 on the
     // mockup): 說話練習 and 學數學 in one row, 認識注音, 學英文 and 學台語 smaller in the next. With
     // 小小探險家 (TY, 2026-12-24, 「可以開發」 on the mockup): two rows of three, all the same size.
     // The order is scoreApi.SUBJECTS: 孩子的表現 and 題目難度 in 家長角落 go by the same one.
+    // A unit that sleeps, or has just woken up, shows it on its button (js/nap-art.js).
+    const nap = napping();
+    const mood = (unit) => (unit === nap ? " asleep" : unit === woke ? " woke" : "");
+    const told = (unit) => (unit === nap ? "，在睡覺，先玩一個別的" : unit === woke ? "，醒來了" : "");
+    const face = (unit) => (unit === nap ? napArt.asleep(unit) : unit === woke ? napArt.awake(unit) : icons.svg(UNIT_LOOK[unit].icon));
     const learn = {
-      // Always the same picture, and a tap always plays: no treasure box or round arrow once a round is
+      // The same picture whenever it is awake, and a tap plays: no treasure box or round arrow once a round is
       // done (TY, 2026-12-28: 「當天練習的是不是可以拿掉了」, 「可以，拿掉」, 「選1」 for the picture).
-      say: `<button type="button" class="home-cta" data-act="start-day" aria-label="說話練習">
-        ${icons.svg("say")}
+      say: `<button type="button" class="home-cta${mood("say")}" data-act="start-day" aria-label="說話練習${told("say")}">
+        ${face("say")}
         <span class="cta-text">
           <b>說話練習</b>
         </span>
       </button>`,
-      math: `<button type="button" class="home-math" data-act="math" aria-label="學數學">
-        ${icons.svg("math")}
+      math: `<button type="button" class="home-math${mood("math")}" data-act="math" aria-label="學數學${told("math")}">
+        ${face("math")}
         <span class="zy-cta-text">
           <b>學數學</b>
           <span class="zy-cta-syms" aria-hidden="true">1 2 3</span>
         </span>
       </button>`,
-      explore: `<button type="button" class="home-ex" data-act="explore" aria-label="小小探險家">
-        ${icons.svg("explore")}
+      explore: `<button type="button" class="home-ex${mood("explore")}" data-act="explore" aria-label="小小探險家${told("explore")}">
+        ${face("explore")}
         <span class="zy-cta-text">
           <b>小小探險家</b>
         </span>
       </button>`,
-      zhuyin: `<button type="button" class="home-zy" data-act="zhuyin" aria-label="認識注音">
-        ${icons.svg("zhuyin")}
+      zhuyin: `<button type="button" class="home-zy${mood("zhuyin")}" data-act="zhuyin" aria-label="認識注音${told("zhuyin")}">
+        ${face("zhuyin")}
         <span class="zy-cta-text">
           <b>認識注音</b>
           <span class="zy-cta-syms" aria-hidden="true">ㄅㄆㄇ</span>
         </span>
       </button>`,
-      english: `<button type="button" class="home-en" data-act="english" aria-label="學英文">
-        ${icons.svg("abc")}
+      english: `<button type="button" class="home-en${mood("english")}" data-act="english" aria-label="學英文${told("english")}">
+        ${face("english")}
         <span class="zy-cta-text">
           <b>學英文</b>
           <span class="zy-cta-syms" aria-hidden="true">ABC</span>
         </span>
       </button>`,
-      taigi: `<button type="button" class="home-tw" data-act="taigi" aria-label="學台語">
-        ${icons.svg("taigi")}
+      taigi: `<button type="button" class="home-tw${mood("taigi")}" data-act="taigi" aria-label="學台語${told("taigi")}">
+        ${face("taigi")}
         <span class="zy-cta-text">
           <b>學台語</b>
           <span class="zy-cta-syms" aria-hidden="true">Tâi-gí</span>
@@ -1646,7 +1655,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
           <h1>你好棒</h1>
           <p class="prompt">完成一個小任務了。</p>
           <p class="lead">我好開心。</p>
-          ${stampRow()}
+          ${stampRow(true)}
           <button type="button" class="btn btn-primary" data-act="continue-reward">繼續下一個</button>
         </section>
       </div>
@@ -1677,7 +1686,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         <div class="mt-done" aria-hidden="true">${icons.svg("say")}</div>
         <p class="lead">${esc(petsApi.lines.sayDone)}</p>
         ${stampRow()}
-        <button type="button" class="btn btn-primary" data-act="start-day">${ico("🔁", "再玩一次")}</button>
+        <button type="button" class="btn btn-primary" data-act="start-day">${againLabel("say")}</button>
         <div class="btn-row">
           <button type="button" class="btn btn-ghost" data-act="stories">${ico("📖", "聽故事")}</button>
           <button type="button" class="btn btn-ghost" data-act="home">${ico("🏠", "回首頁")}</button>
@@ -2087,7 +2096,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (task && !task.done) finishStoryTask(task);
     render();
     chime("task");
-    const played = lsSay(task ? withStamp(storyTalk.LINES.done) : storyTalk.LINES.done);
+    // A story with a voice of its own only shows that a unit is awake: that voice does not have the line.
+    const played = lsSay(task ? withStamp(storyTalk.LINES.done, Boolean(cur.story.voice)) : storyTalk.LINES.done);
     if (!task) return;
     // In 說話練習 the next small task starts by itself, as after any other task.
     const ticket = ls.ticket;
@@ -2227,7 +2237,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
           <div class="ls-strip">${story.panels.map((panel) => `<img src="${esc(panel.img)}" alt="">`).join("")}</div>
           <p class="lead">故事說完了，你是說故事高手！</p>
           <p class="ls-stars" aria-label="自己說到 ${res.own} 個">${Array.from({ length: res.total }, (_, index) => `<i class="${index < res.own ? "on" : ""}"></i>`).join("")}</p>
-          ${ls.taskId ? stampRow() : ""}
+          ${ls.taskId ? stampRow(true) : ""}
           ${ls.taskId ? `
             <button type="button" class="btn btn-primary" data-act="ls-continue">${ico("➡️", "繼續")}</button>
           ` : `
@@ -2358,6 +2368,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
 
   // A round mixes symbols from all 37 (TY: 不需要選注音，直接全部混著出題).
   function openZhuyin() {
+    if (sleeps("zhuyin", openZhuyin)) return;
     clearTimeout(zyTimer);
     const level = zyLevel();
     if (hsResume(level)) return;
@@ -2772,7 +2783,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
           <p class="lead">${esc(zhuyinApi.LINES.done)}</p>
           <p class="ls-stars" aria-label="自己說到 ${res.own} 個">${Array.from({ length: res.total }, (_, index) => `<i class="${index < res.own ? "on" : ""}"></i>`).join("")}</p>
           ${stampRow()}
-          <button type="button" class="btn btn-primary" data-act="zy-open">${ico("🔁", "再玩一次")}</button>
+          <button type="button" class="btn btn-primary" data-act="zy-open">${againLabel("zhuyin")}</button>
           <button type="button" class="btn btn-ghost" data-act="home">${ico("🏠", "回首頁")}</button>
         </div>
       `;
@@ -3557,6 +3568,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   }
 
   function openEnglish() {
+    if (sleeps("english", openEnglish)) return;
     clearTimeout(enTimer);
     S.enLook = null;
     const level = enLevel();
@@ -4332,7 +4344,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
           <p class="lead">${esc(englishApi.doneLine(round))}</p>
           <p class="ls-stars" aria-label="自己說到 ${res.own} 個">${Array.from({ length: res.total }, (_, index) => `<i class="${index < res.own ? "on" : ""}"></i>`).join("")}</p>
           ${stampRow()}
-          <button type="button" class="btn btn-primary" data-act="en-open">${ico("🔁", "再玩一次")}</button>
+          <button type="button" class="btn btn-primary" data-act="en-open">${againLabel("english")}</button>
           <button type="button" class="btn btn-ghost" data-act="home">${ico("🏠", "回首頁")}</button>
         </div>
       `;
@@ -4455,6 +4467,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   }
 
   function openTaigi() {
+    if (sleeps("taigi", openTaigi)) return;
     clearTimeout(twTimer);
     const progress = taigiApi.cleanProgress(S.meta && S.meta.taigi);
     const level = twLevel();
@@ -4765,7 +4778,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
           <p class="lead">${esc(twDone(tw.round))}</p>
           <p class="ls-stars" aria-label="自己做到 ${own} 個">${Array.from({ length: total }, (_, index) => `<i class="${index < own ? "on" : ""}"></i>`).join("")}</p>
           ${stampRow()}
-          <button type="button" class="btn btn-primary ls-big" data-act="tw-open">${ico("🔁", "再玩一次")}</button>
+          <button type="button" class="btn btn-primary ls-big" data-act="tw-open">${againLabel("taigi")}</button>
           <button type="button" class="btn btn-ghost" data-act="home">${ico("🏠", "回首頁")}</button>
         </div>
       `;
@@ -4863,6 +4876,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   }
 
   function openMath() {
+    if (sleeps("math", openMath)) return;
     clearTimeout(mtTimer);
     S.mtLook = null;
     const meta = S.meta || {};
@@ -5876,7 +5890,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
           <p class="lead">${esc(mathApi.doneLine(mt.round))}</p>
           <p class="ls-stars" aria-label="${res.own} 顆星">${Array.from({ length: res.total }, (_, index) => `<i class="${index < res.own ? "on" : ""}"></i>`).join("")}</p>
           ${stampRow()}
-          <button type="button" class="btn btn-primary" data-act="mt-open">${ico("🔁", "再玩一次")}</button>
+          <button type="button" class="btn btn-primary" data-act="mt-open">${againLabel("math")}</button>
           <button type="button" class="btn btn-ghost" data-act="home">${ico("🏠", "回首頁")}</button>
         </div>
       `;
@@ -5915,6 +5929,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   }
 
   function openExplore() {
+    if (sleeps("explore", openExplore)) return;
     S.exLook = null;
     const meta = S.meta || {};
     const round = exploreApi.makeRound(exLevel(), { met: meta.exploreMet, known: meta.exploreKnown, times: playedTimes("explore"), fixed: !exAuto() });
@@ -6150,7 +6165,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
           <p class="lead">${esc(exploreApi.LINES.done)}</p>
           <div class="ex-found" aria-hidden="true">${ex.log.map((row) => `<span class="ex-mini on">${exThumb(row.id)}</span>`).join("")}</div>
           ${stampRow()}
-          <button type="button" class="btn btn-primary" data-act="ex-open">${ico("🔁", "再玩一次")}</button>
+          <button type="button" class="btn btn-primary" data-act="ex-open">${againLabel("explore")}</button>
           <button type="button" class="btn btn-ghost" data-act="home">${ico("🏠", "回首頁")}</button>
         </div>
       `;
@@ -6961,6 +6976,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
 
   // 說話練習 goes on where it stopped, or starts another round. There is no end of the day.
   function onStartDay() {
+    if (sleeps("say", onStartDay)) return;
     // The page was left open over midnight: today's own practice.
     if (S.plan.date !== daily.taipeiToday()) S.plan = daily.loadToday(data, store, null, focusOptions());
     const index = S.plan.tasks.findIndex((task) => !task.done);
@@ -7175,7 +7191,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     S.session = null;
     const index = S.plan.tasks.findIndex((task) => !task.done);
     if (index === -1) {
-      S.stampNew = ""; // a story comes last: its own page has shown the stamp
+      S.stampNew = ""; // a story comes last: its own page has shown the stamp, and the unit
+      S.woke = "";
       endSay();
       return;
     }
@@ -10139,7 +10156,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // TY, 2026-12-25. The rules, the lines and what is saved where: js/play-time.js. Play is never cut in
   // the middle of a question: each unit asks pauseHere() before its next one, and a page without
   // questions (IDLE) stops once the child has been still for a moment.
-  const IDLE = new Set(["home", "shop", "nest", "hatch", "gacha", "collection", "stories", "groups", "language", "say-done", "swap"]);
+  const IDLE = new Set(["home", "shop", "nest", "hatch", "gacha", "collection", "stories", "groups", "language", "say-done", "swap", "nap"]);
   // The parents' pages, and the ones before a child is chosen: they are not play.
   const NOT_PLAY = new Set(["parent", "confirm-clear", "confirm-delete", "add-profile", "family", "who", "welcome", "pick-pet", "set-sound", "sound-help", "set-mic", "hello", "zhuyin", "english", "taigi", "math", "explore"]);
   const TICK_MS = 2000;
@@ -10513,6 +10530,14 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       goHome();
       return true;
     }
+    if (act === "nap-pick") {
+      const unit = el.dataset.id;
+      if (!stampApi.UNITS.includes(unit)) return true;
+      S.meta[stampApi.napKey(unit)] = !stampApi.napOn(S.meta, unit);
+      store.saveMeta(S.meta);
+      render();
+      return true;
+    }
     const field = { "rest-every": ["restEvery", playTime.EVERY], "rest-for": ["restFor", playTime.REST], "day-limit": ["dayLimit", playTime.LIMIT] }[act];
     if (!field) return false;
     const value = Number(el.dataset.id);
@@ -10548,6 +10573,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const said = (n, none) => (n ? `${n} 分` : none);
     const stop = parentStop(t);
     const played = Math.floor(t.total / 60);
+    const naps = stampApi.UNITS.filter((unit) => stampApi.napOn(S.meta, unit));
     return `
       <div class="folds time-card">
         <div class="folds-top">
@@ -10561,6 +10587,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         ${chips("day-limit", playTime.LIMIT, t.set.limit, "不限制")}
         ${t.set.limit && !stop && !S.fromStop ? `<button type="button" class="btn btn-ghost" data-act="time-more">今日延長 ${playTime.MORE} 分鐘</button>` : ""}
         <p class="whisper">時間到時，會在完成當前題目後停止。衛福部建議：每使用螢幕 30 分鐘休息 10 分鐘，每日不超過 1 小時。</p>`)}
+        ${fold("nap", "連玩三輪後休息", naps.length > 1 ? `${naps.length} 個單元` : naps.length ? UNIT_LOOK[naps[0]].name : "已關閉", () => `
+        <p>點選要套用的單元。連玩三輪後，要先玩一輪其他單元才能再玩。每天重新計算。</p>
+        <div class="filters nap-picks">${stampApi.UNITS.map((unit) => `<button type="button" class="chip ${naps.includes(unit) ? "on" : ""}" data-act="nap-pick" data-id="${unit}" aria-pressed="${naps.includes(unit)}">${UNIT_LOOK[unit].name}</button>`).join("")}</div>`)}
       </div>
     `;
   }
@@ -10604,27 +10633,39 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function unitDone(unit, whole) {
     const day = daily.taipeiToday();
     S.stampNew = "";
+    S.woke = "";
     if (!stampApi.played(S.rewards, day, unit)) {
       S.rewards = stampApi.mark(S.rewards, day, unit);
       store.saveRewards(S.rewards);
       if (stampApi.wanted(S.rewards, day).includes(unit)) S.stampNew = unit;
     }
     if (whole === false) return;
-    S.meta.roundRun = stampApi.addRound(S.meta.roundRun, day, unit);
+    setRun(stampApi.addRound(S.meta.roundRun, day, unit));
+  }
+
+  // S.woke: the unit that this round or task has woken up. Shown and said on the page it ends on, then at home.
+  function setRun(run) {
+    const was = napping();
+    S.meta.roundRun = run;
     store.saveMeta(S.meta);
+    S.woke = was && !napping() ? was : "";
   }
 
   // A small task of 說話練習 is finished (called once it is marked done).
   function sayTaskDone() {
     const left = S.plan.tasks.filter((task) => !task.done).length;
     S.stampNew = "";
+    S.woke = "";
     if (!left || (S.plan.round || 0) > 0 || S.plan.tasks.length - left >= stampApi.SAY_TASKS) unitDone("say", !left);
+    if (left) setRun(stampApi.addTask(S.meta, daily.taipeiToday()));
   }
 
-  // What is said when a round is finished, and then about the stamp it brought.
-  function withStamp(line) {
-    if (!S.stampNew) return line;
-    return [line, stampApi.lines[stampCard().gift === "ready" ? "full" : "stamp"]];
+  // What is said when a round is finished, then about the stamp it brought, and that a unit is awake.
+  function withStamp(line, stampOnly) {
+    const more = [];
+    if (S.stampNew) more.push(stampApi.lines[stampCard().gift === "ready" ? "full" : "stamp"]);
+    if (S.woke && !stampOnly) more.push(...napLines(S.woke, "awake"));
+    return more.length ? [line].concat(more) : line;
   }
 
   function stampSlots() {
@@ -10649,25 +10690,31 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   }
 
   // On the page of a finished round that brought a stamp: the new one comes down on the card.
-  function stampRow() {
-    if (!S.stampNew) return "";
-    const ready = stampCard().gift === "ready";
-    return `<div class="ds-row"><span class="ds-row-slots" role="img" aria-label="${esc(stampLabel())}">${stampSlots()}</span>${ready ? stampGift("ds-row-gift") : ""}</div>`;
+  // The unit it has woken up stands beside it: a button once the round is over, and a picture between two
+  // small tasks of 說話練習, which goes on by itself.
+  function stampRow(going) {
+    const ready = Boolean(S.stampNew) && stampCard().gift === "ready";
+    const stamps = S.stampNew ? `<span class="ds-row-slots" role="img" aria-label="${esc(stampLabel())}">${stampSlots()}</span>${ready ? stampGift("ds-row-gift") : ""}` : "";
+    const up = !S.woke ? "" : going
+      ? `<span class="nap-up" role="img" aria-label="${UNIT_LOOK[S.woke].name}醒來了">${napArt.sunny(S.woke)}</span>`
+      : `<button type="button" class="nap-up" data-act="${UNIT_LOOK[S.woke].act}" aria-label="${UNIT_LOOK[S.woke].name}醒來了，去玩">${napArt.sunny(S.woke)}</button>`;
+    return stamps || up ? `<div class="ds-row${ready && up ? " both" : ""}">${stamps}${up}</div>` : "";
   }
 
   // The unit as a big button in the colour of its home button. want: its stamp is still to come.
   function unitCard(unit, state) {
     const look = UNIT_LOOK[unit];
     return `<button type="button" class="ds-card u-${unit}${state === "on" ? " on" : ""}" data-act="${look.act}" data-unit="${unit}" aria-label="${look.name}${state === "on" ? "，章蓋好了" : ""}">
-      ${icons.svg(look.icon)}<b class="ds-name">${look.name}</b>${state ? `<span class="ds-mark">${state === "on" ? PAW : ""}</span>` : ""}
+      ${unit === napping() ? napArt.asleep(unit) : icons.svg(look.icon)}<b class="ds-name">${look.name}</b>${state ? `<span class="ds-mark">${state === "on" ? PAW : ""}</span>` : ""}
     </button>`;
   }
 
   // The line, then the name of each unit while its button is lit. A tap may come at any time.
   function sayUnits(line, units) {
+    const lead = [].concat(line);
     const light = (unit) => document.querySelectorAll(".ds-card").forEach((el) => el.classList.toggle("saying", Boolean(unit) && el.dataset.unit === unit));
     speech.sayFirst("");
-    speech.speak([line].concat(units.map((unit) => `${UNIT_LOOK[unit].name}，`)), (i) => light(i > 0 ? units[i - 1] : "")).then(() => light(""));
+    speech.speak(lead.concat(units.map((unit) => `${UNIT_LOOK[unit].name}，`)), (i) => light(units[i - lead.length] || "")).then(() => light(""));
   }
 
   function openStampCard() {
@@ -10758,6 +10805,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // for the round after it.
   function offerSwap(unit) {
     if (PARENT_SIDE.has(S.route) || !S.meta) return false;
+    if (stampApi.napOn(S.meta, unit)) return false; // it goes to sleep instead
     const day = daily.taipeiToday();
     const units = stampApi.offer(S.rewards, S.meta.roundRun, day, unit);
     if (!units.length) return false;
@@ -10791,6 +10839,57 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     `;
   }
 
+  // ---------- 單元睡覺 ----------
+  // After three rounds in a row a unit that a parent has picked sleeps until a round of another one is over
+  // (js/day-stamps.js). Every way into a unit comes through its open function, which asks sleeps() first.
+  const napping = () => stampApi.napping(S.meta, daily.taipeiToday());
+
+  // True: the unit sleeps, and its page is shown instead. open: the function that asks. A parent may look at a
+  // round from the list of the questions at any time.
+  function sleeps(unit, open) {
+    if (napping() !== unit || PARENT_SIDE.has(S.route)) return false;
+    openNap(unit, open);
+    return true;
+  }
+
+  // The button under a round that is over: no other round is promised when the unit has gone to sleep.
+  const againLabel = (unit) => (napping() === unit ? ico("➡️", "玩別的") : ico("🔁", "再玩一次"));
+
+  // what: "nap" or "awake". The explorer is spoken of by name; the others by the name of the unit first.
+  function napLines(unit, what) {
+    return unit === "explore" ? [stampApi.lines[what]] : [`${UNIT_LOOK[unit].name}，`, stampApi.lines[`${what}Any`]];
+  }
+
+  function openNap(unit, open) {
+    // A rest or the day's end that is due, or the word before it, comes first, and alone.
+    if (pauseHere(open)) return;
+    speech.stopListen();
+    speech.cancel();
+    S.nap = { unit, units: stampApi.napUnits(S.rewards, daily.taipeiToday(), unit), at: Date.now() };
+    S.route = "nap";
+    render();
+    window.scrollTo(0, 0);
+    sayNap();
+  }
+
+  const sayNap = () => sayUnits(napLines(S.nap.unit, "nap"), S.nap.units);
+
+  function renderNap() {
+    if (!S.nap) return renderHome();
+    speech.warm(petsApi.homeNames);
+    const { unit, units } = S.nap;
+    const { name } = UNIT_LOOK[unit];
+    const wants = stampCard().units.filter((row) => !row.on).map((row) => row.unit);
+    return `
+      <div data-screen="nap" class="view nap-page">
+        <button type="button" class="nap-pic" data-act="nap-again" aria-label="${name}在睡覺，再聽一次">${napArt.scene(unit)}</button>
+        <h1>先玩一個別的</h1>
+        <div class="ds-cards n3">${units.map((one) => unitCard(one, wants.includes(one) ? "want" : "")).join("")}</div>
+        <div class="nap-then" role="img" aria-label="玩完一輪，${name}就會醒來">${napArt.ONE}${napArt.ARROW}${napArt.sunny(unit)}</div>
+      </div>
+    `;
+  }
+
   function goOnSame(unit) {
     ({ say: onStartDay, math: openMath, explore: openExplore, zhuyin: openZhuyin, english: openEnglish, taigi: openTaigi })[unit]();
   }
@@ -10798,6 +10897,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // True when the tap was one of these.
   function onStampAct(act, el) {
     if (S.route === "swap" && (UNIT_OF_ACT[act] || act === "swap-stay") && Date.now() - S.swap.at < SWAP_GUARD) return true;
+    if (S.route === "nap" && UNIT_OF_ACT[act] && Date.now() - S.nap.at < SWAP_GUARD) return true;
+    if (act === "nap-again") { sayNap(); return true; }
     if (act === "swap-stay") { speech.cancel(); goOnSame(S.swap.unit); return true; }
     if (act === "stamp-card") { openStampCard(); return true; }
     if (act === "stamp-close") { S.stampCard = false; speech.cancel(); render(); return true; }
@@ -10805,7 +10906,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (act === "stamp-gift-ok") { closeDayGift(); return true; }
     if (!UNIT_OF_ACT[act]) return false;
     S.stampCard = false;
-    if (S.route !== "home") S.stampNew = "";
+    if (S.route !== "home") { S.stampNew = ""; S.woke = ""; }
     return S.route !== "swap" && offerSwap(UNIT_OF_ACT[act]);
   }
 

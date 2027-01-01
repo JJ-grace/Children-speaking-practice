@@ -6,7 +6,7 @@
   root.BOBO.dayStamps = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function (capsule, wear) {
   // 每日集章 and 換一個玩 (TY, 2026-12-26: 「如果不希望小朋友一直只玩少數單元」, then 「兩個都做」).
-  // This file only decides; the screens are in app.js. Nothing is ever locked and no coin is lost.
+  // This file only decides; the screens are in app.js. No coin is ever lost.
   //
   // 每日集章: each day the friend wants the stamps of three units. 說話練習 is always one. The second is a
   // unit the child has played on few days lately, the third goes round the rest, so a favourite comes up
@@ -15,10 +15,19 @@
   // 換一個玩: after RUN rounds of one unit in a row, the friend holds out two units not played today before
   // the next round. The child may go on with the same one, and is asked again RUN rounds later.
   //
+  // 單元睡覺: a favourite takes all the time (TY, 2027-01-01: 「小朋友總是只玩探險家怎麼辦」, and of three ways 「2」). After
+  // RUN rounds of it in a row a unit sleeps, and its next round waits for a finished round of another unit, or
+  // NAP_TASKS small tasks of 說話練習. A parent picks the units (TY, 2027-01-02: 「應該所有的單元都要可以設定同樣的功能」);
+  // 小小探險家 is picked from the start. 換一個玩 comes only for the others. The rounds are in a row, so one unit at
+  // most sleeps at a time, and all the others are open.
+  //
   // What is saved, per child:
   //   rewards.granted  "unit|<day>|<unit>" a unit played that day, "daygift|<day>" the gift is opened.
   //                    Family sync puts the marks of two phones together, and drops them after two weeks
-  //   meta.roundRun    { day, unit, n } the rounds in a row
+  //   meta.roundRun    { day, unit, n } the rounds in a row; say: the small tasks of 說話練習 since, for a unit that may sleep
+  //   meta.<unit>Nap   whether the unit may sleep. Written only when a parent taps it
+  // meta is shared by the family's phones, the last change wins: asleep on one phone is asleep on the other, and a
+  // round on either wakes the unit up.
   // The three of a day are worked out from the days before it, so every phone of the family has the same
   // ones and they do not change while the child plays.
   const UNITS = ["say", "math", "explore", "zhuyin", "english", "taigi"]; // as on the home page
@@ -26,6 +35,9 @@
   const RUN = 3;
   const SAY_TASKS = 2;
   const LOOK_BACK = 7;
+  const NAP_FIRST = ["explore"]; // may sleep until a parent says otherwise
+  const NAP_TASKS = SAY_TASKS;
+  const NAP_UNITS = 3; // held out on the page of the sleeping unit
   const PRICE = 20; // the gift is a thing of at most this price in the shop
   const COINS = 10;
 
@@ -36,6 +48,11 @@
     tomorrow: "今天的章都蓋好了，明天再來蓋。",
     coins: "送你十個金幣！",
     swap: "我們換一個玩，好不好？",
+    nap: "探險家累了，在睡覺。先玩一個別的，他就會醒來喔。",
+    awake: "探險家醒來了，可以去探險囉。",
+    // The other units: after the name of the unit, with its picture on the page.
+    napAny: "它累了，在睡覺。先玩一個別的，它就會醒來喔。",
+    awakeAny: "它醒來了，可以去玩囉。",
   };
 
   const marks = (rewards) => (rewards && rewards.granted) || {};
@@ -139,11 +156,42 @@
       .slice(0, 2);
   }
 
+  const napKey = (unit) => `${unit}Nap`;
+
+  function napOn(meta, unit) {
+    const picked = meta && meta[napKey(unit)];
+    return typeof picked === "boolean" ? picked : NAP_FIRST.includes(unit);
+  }
+
+  // The unit that sleeps now, or "".
+  function napping(meta, day) {
+    const run = meta && meta.roundRun;
+    return run && run.day === day && UNITS.includes(run.unit) && run.n >= RUN && napOn(meta, run.unit) ? run.unit : "";
+  }
+
+  // A small task of 說話練習 that is not the last of its round: with enough of them the rounds of a unit that may
+  // sleep are no longer in a row. The rounds of the units that do not sleep, and its own, go on as they are.
+  function addTask(meta, day) {
+    const run = meta && meta.roundRun;
+    if (!run || run.day !== day || run.unit === "say" || !napOn(meta, run.unit)) return run;
+    const say = Math.max(0, Math.floor(Number(run.say) || 0)) + 1;
+    return say >= NAP_TASKS ? { day, unit: "say", n: 0 } : Object.assign({}, run, { say });
+  }
+
+  // What to play while a unit sleeps: the stamps still wanted, 說話練習 in any case (unless it is the one asleep),
+  // then the units not played today, the least played first.
+  function napUnits(rewards, day, unit) {
+    const fresh = (list) => list.filter((id) => !played(rewards, day, id));
+    const rare = rarest(rewards, day);
+    return Array.from(new Set(fresh(wanted(rewards, day)).concat("say", fresh(rare), rare)))
+      .filter((id) => id !== unit).slice(0, NAP_UNITS);
+  }
+
   const thingLine = (item) => `你拿到${item.name}了！`;
 
   function allLines() {
     return Object.values(lines).concat(capsule.furniture.filter((item) => item.price <= PRICE).concat(wear.gifts({})).map(thingLine));
   }
 
-  return { UNITS, RUN, SAY_TASKS, PRICE, COINS, lines, played, mark, wanted, card, things, open, addRound, offer, thingLine, allLines };
+  return { UNITS, RUN, SAY_TASKS, PRICE, COINS, lines, played, mark, wanted, card, things, open, addRound, offer, napKey, napOn, napping, addTask, napUnits, thingLine, allLines };
 });
