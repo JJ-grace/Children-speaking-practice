@@ -352,4 +352,6 @@ test("全部的家 is three to a row and a shut place shows its price on the pic
   // The rows share the height of the page, so twelve places never scroll.
   assert.match(css, /\.place-page \{[^}]*position: fixed; inset: 0;/);
   assert.match(css, /\.place-grid \{[^}]*grid-template-rows: repeat\(4, minmax\(0, 1fr\)\)/);
+  // Without it the photos are 0 wide in Safari before 26 (TY: 「iPad在選房間時 都看不到圖片 只有字」).
+  assert.match(css, /^button \{[^}]*align-items: normal;/m);
 });

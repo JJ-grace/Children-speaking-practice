@@ -31,7 +31,9 @@ body {
 
 button, input { font: inherit; color: inherit; }
 
-button { cursor: pointer; }
+/* Safari before 26 (an iPad that has not been updated) gives every button align-items: flex-start: a photo in it that
+   takes its width from the button is then 0 wide, and only the words are left (全部的家, TY, 2027-01-01). */
+button { cursor: pointer; align-items: normal; }
 
 #app {
   width: min(480px, 100%);
