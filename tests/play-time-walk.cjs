@@ -533,7 +533,7 @@ const parts = {
     p.gate(true, ".gear");
     p.click('[data-act="parent-tab"][data-id="settings"]');
     p.shot("parent");
-    check(p.all(".time-card .fold-head span").map((el) => el.textContent).join() === "30 分,10 分,60 分" && !p.q(".time-card .fold.open"), "使用時間: three rows that say how it is set");
+    check(p.all(".time-card .fold-head span").map((el) => el.textContent).join() === "30 分,10 分,60 分,已開啟" && !p.q(".time-card .fold.open"), "使用時間: four rows that say how it is set");
     for (const id of ["every", "rest", "limit"]) p.click(`[data-act="fold"][data-id="${id}"]`);
     p.click('[data-act="day-limit"][data-id="20"]');
     p.click('[data-act="rest-every"][data-id="20"]');

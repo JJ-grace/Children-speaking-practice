@@ -110,6 +110,7 @@
   const friendsApi = window.BOBO.friends;
   const giftsApi = window.BOBO.gifts;
   const stampApi = window.BOBO.dayStamps;
+  const napArt = window.BOBO.napArt;
   const eggArt = window.BOBO.eggArt;
   const storyTalk = window.BOBO.storyTalk;
   const zhuyinApi = window.BOBO.zhuyin;
@@ -855,6 +856,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       family: renderFamily,
       break: renderBreak,
       swap: renderSwap,
+      nap: renderNap,
     };
     const view = views[S.route] || renderHome;
     if (S.route !== "shop" && S.route !== "hatch") S.buyAsk = null;
@@ -1211,6 +1213,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const pet = homeSeat();
     const place = pet.where;
     const gift = seats().some((seat) => giftsApi.pending(S.rewards, seat.egg)); // somebody full has a present
+    const woke = S.woke; // it is drawn awake once, not again each time the page is drawn
+    S.woke = false;
     // TY, 2026-12-23: 「原本的兩個縮一半寬度 多放英文和台語」: 說話練習 and 認識注音 at half width,
     // with 學英文 and 台語 beside them (.home-learn). With 學數學 (TY, 2026-12-24, 「開始寫」 on the
     // mockup): 說話練習 and 學數學 in one row, 認識注音, 學英文 and 學台語 smaller in the next. With
@@ -1232,8 +1236,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
           <span class="zy-cta-syms" aria-hidden="true">1 2 3</span>
         </span>
       </button>`,
-      explore: `<button type="button" class="home-ex" data-act="explore" aria-label="小小探險家">
-        ${icons.svg("explore")}
+      explore: `<button type="button" class="home-ex${napping() ? " asleep" : woke ? " woke" : ""}" data-act="explore" aria-label="小小探險家${napping() ? "，在睡覺，先玩一個別的" : woke ? "，醒來了" : ""}">
+        ${napping() ? napArt.asleep : woke ? napArt.awake : icons.svg("explore")}
         <span class="zy-cta-text">
           <b>小小探險家</b>
         </span>
@@ -1642,7 +1646,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
           <h1>你好棒</h1>
           <p class="prompt">完成一個小任務了。</p>
           <p class="lead">我好開心。</p>
-          ${stampRow()}
+          ${stampRow(true)}
           <button type="button" class="btn btn-primary" data-act="continue-reward">繼續下一個</button>
         </section>
       </div>
@@ -2083,7 +2087,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (task && !task.done) finishStoryTask(task);
     render();
     chime("task");
-    const played = lsSay(task ? withStamp(storyTalk.LINES.done) : storyTalk.LINES.done);
+    // A story with a voice of its own only shows that the explorer is awake: that voice does not have the line.
+    const played = lsSay(task ? withStamp(storyTalk.LINES.done, Boolean(cur.story.voice)) : storyTalk.LINES.done);
     if (!task) return;
     // In 說話練習 the next small task starts by itself, as after any other task.
     const ticket = ls.ticket;
@@ -2223,7 +2228,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
           <div class="ls-strip">${story.panels.map((panel) => `<img src="${esc(panel.img)}" alt="">`).join("")}</div>
           <p class="lead">故事說完了，你是說故事高手！</p>
           <p class="ls-stars" aria-label="自己說到 ${res.own} 個">${Array.from({ length: res.total }, (_, index) => `<i class="${index < res.own ? "on" : ""}"></i>`).join("")}</p>
-          ${ls.taskId ? stampRow() : ""}
+          ${ls.taskId ? stampRow(true) : ""}
           ${ls.taskId ? `
             <button type="button" class="btn btn-primary" data-act="ls-continue">${ico("➡️", "繼續")}</button>
           ` : `
@@ -5485,6 +5490,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   }
 
   function openExplore() {
+    // A parent may look at a round from the list of the questions at any time.
+    if (napping() && !PARENT_SIDE.has(S.route)) { openNap(); return; }
     S.exLook = null;
     const meta = S.meta || {};
     const round = exploreApi.makeRound(exLevel(), { met: meta.exploreMet, known: meta.exploreKnown, times: playedTimes("explore"), fixed: !exAuto() });
@@ -5720,7 +5727,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
           <p class="lead">${esc(exploreApi.LINES.done)}</p>
           <div class="ex-found" aria-hidden="true">${ex.log.map((row) => `<span class="ex-mini on">${exThumb(row.id)}</span>`).join("")}</div>
           ${stampRow()}
-          <button type="button" class="btn btn-primary" data-act="ex-open">${ico("🔁", "再玩一次")}</button>
+          <button type="button" class="btn btn-primary" data-act="ex-open">${napping() ? ico("➡️", "玩別的") : ico("🔁", "再玩一次")}</button>
           <button type="button" class="btn btn-ghost" data-act="home">${ico("🏠", "回首頁")}</button>
         </div>
       `;
@@ -6745,7 +6752,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     S.session = null;
     const index = S.plan.tasks.findIndex((task) => !task.done);
     if (index === -1) {
-      S.stampNew = ""; // a story comes last: its own page has shown the stamp
+      S.stampNew = ""; // a story comes last: its own page has shown the stamp, and the explorer
+      S.woke = false;
       endSay();
       return;
     }
@@ -9707,7 +9715,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // TY, 2026-12-25. The rules, the lines and what is saved where: js/play-time.js. Play is never cut in
   // the middle of a question: each unit asks pauseHere() before its next one, and a page without
   // questions (IDLE) stops once the child has been still for a moment.
-  const IDLE = new Set(["home", "shop", "nest", "hatch", "gacha", "collection", "stories", "groups", "language", "say-done", "swap"]);
+  const IDLE = new Set(["home", "shop", "nest", "hatch", "gacha", "collection", "stories", "groups", "language", "say-done", "swap", "nap"]);
   // The parents' pages, and the ones before a child is chosen: they are not play.
   const NOT_PLAY = new Set(["parent", "confirm-clear", "confirm-delete", "add-profile", "family", "who", "welcome", "pick-pet", "set-sound", "sound-help", "set-mic", "hello", "zhuyin", "english", "taigi", "math", "explore"]);
   const TICK_MS = 2000;
@@ -10081,6 +10089,12 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       goHome();
       return true;
     }
+    if (act === "nap-toggle") {
+      S.meta.exploreNap = !stampApi.napOn(S.meta);
+      store.saveMeta(S.meta);
+      render();
+      return true;
+    }
     const field = { "rest-every": ["restEvery", playTime.EVERY], "rest-for": ["restFor", playTime.REST], "day-limit": ["dayLimit", playTime.LIMIT] }[act];
     if (!field) return false;
     const value = Number(el.dataset.id);
@@ -10116,6 +10130,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const said = (n, none) => (n ? `${n} 分` : none);
     const stop = parentStop(t);
     const played = Math.floor(t.total / 60);
+    const napOn = stampApi.napOn(S.meta);
     return `
       <div class="folds time-card">
         <div class="folds-top">
@@ -10129,6 +10144,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         ${chips("day-limit", playTime.LIMIT, t.set.limit, "不限制")}
         ${t.set.limit && !stop && !S.fromStop ? `<button type="button" class="btn btn-ghost" data-act="time-more">今日延長 ${playTime.MORE} 分鐘</button>` : ""}
         <p class="whisper">時間到時，會在完成當前題目後停止。衛福部建議：每使用螢幕 30 分鐘休息 10 分鐘，每日不超過 1 小時。</p>`)}
+        ${fold("nap", "探險家連玩三輪後休息", napOn ? "已開啟" : "已關閉", () => `
+        <p>連續玩三輪小小探險家後，要先玩一輪其他單元才能再玩。每天重新計算。</p>
+        <button type="button" class="chip ${napOn ? "on" : ""}" data-act="nap-toggle">${napOn ? "已開啟，點按關閉" : "已關閉，點按開啟"}</button>`)}
       </div>
     `;
   }
@@ -10172,27 +10190,39 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function unitDone(unit, whole) {
     const day = daily.taipeiToday();
     S.stampNew = "";
+    S.woke = false;
     if (!stampApi.played(S.rewards, day, unit)) {
       S.rewards = stampApi.mark(S.rewards, day, unit);
       store.saveRewards(S.rewards);
       if (stampApi.wanted(S.rewards, day).includes(unit)) S.stampNew = unit;
     }
     if (whole === false) return;
-    S.meta.roundRun = stampApi.addRound(S.meta.roundRun, day, unit);
+    setRun(stampApi.addRound(S.meta.roundRun, day, unit));
+  }
+
+  // S.woke: this round or task has woken the explorer up. Shown and said on the page it ends on, then at home.
+  function setRun(run) {
+    const was = napping();
+    S.meta.roundRun = run;
     store.saveMeta(S.meta);
+    S.woke = was && !napping();
   }
 
   // A small task of 說話練習 is finished (called once it is marked done).
   function sayTaskDone() {
     const left = S.plan.tasks.filter((task) => !task.done).length;
     S.stampNew = "";
+    S.woke = false;
     if (!left || (S.plan.round || 0) > 0 || S.plan.tasks.length - left >= stampApi.SAY_TASKS) unitDone("say", !left);
+    if (left) setRun(stampApi.addTask(S.meta.roundRun, daily.taipeiToday()));
   }
 
-  // What is said when a round is finished, and then about the stamp it brought.
-  function withStamp(line) {
-    if (!S.stampNew) return line;
-    return [line, stampApi.lines[stampCard().gift === "ready" ? "full" : "stamp"]];
+  // What is said when a round is finished, then about the stamp it brought, and that the explorer is awake.
+  function withStamp(line, stampOnly) {
+    const more = [];
+    if (S.stampNew) more.push(stampApi.lines[stampCard().gift === "ready" ? "full" : "stamp"]);
+    if (S.woke && !stampOnly) more.push(stampApi.lines.awake);
+    return more.length ? [line].concat(more) : line;
   }
 
   function stampSlots() {
@@ -10217,17 +10247,22 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   }
 
   // On the page of a finished round that brought a stamp: the new one comes down on the card.
-  function stampRow() {
-    if (!S.stampNew) return "";
-    const ready = stampCard().gift === "ready";
-    return `<div class="ds-row"><span class="ds-row-slots" role="img" aria-label="${esc(stampLabel())}">${stampSlots()}</span>${ready ? stampGift("ds-row-gift") : ""}</div>`;
+  // The explorer it has woken up stands beside it: a button once the round is over, and a picture between two
+  // small tasks of 說話練習, which goes on by itself.
+  function stampRow(going) {
+    const ready = Boolean(S.stampNew) && stampCard().gift === "ready";
+    const stamps = S.stampNew ? `<span class="ds-row-slots" role="img" aria-label="${esc(stampLabel())}">${stampSlots()}</span>${ready ? stampGift("ds-row-gift") : ""}` : "";
+    const up = !S.woke ? "" : going
+      ? `<span class="nap-up" role="img" aria-label="探險家醒來了">${napArt.sunny}</span>`
+      : `<button type="button" class="nap-up" data-act="explore" aria-label="探險家醒來了，去探險">${napArt.sunny}</button>`;
+    return stamps || up ? `<div class="ds-row${ready && up ? " both" : ""}">${stamps}${up}</div>` : "";
   }
 
   // The unit as a big button in the colour of its home button. want: its stamp is still to come.
   function unitCard(unit, state) {
     const look = UNIT_LOOK[unit];
     return `<button type="button" class="ds-card u-${unit}${state === "on" ? " on" : ""}" data-act="${look.act}" data-unit="${unit}" aria-label="${look.name}${state === "on" ? "，章蓋好了" : ""}">
-      ${icons.svg(look.icon)}<b class="ds-name">${look.name}</b>${state ? `<span class="ds-mark">${state === "on" ? PAW : ""}</span>` : ""}
+      ${unit === "explore" && napping() ? napArt.asleep : icons.svg(look.icon)}<b class="ds-name">${look.name}</b>${state ? `<span class="ds-mark">${state === "on" ? PAW : ""}</span>` : ""}
     </button>`;
   }
 
@@ -10326,6 +10361,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // for the round after it.
   function offerSwap(unit) {
     if (PARENT_SIDE.has(S.route) || !S.meta) return false;
+    if (unit === "explore" && stampApi.napOn(S.meta)) return false; // the explorer goes to sleep instead
     const day = daily.taipeiToday();
     const units = stampApi.offer(S.rewards, S.meta.roundRun, day, unit);
     if (!units.length) return false;
@@ -10359,6 +10395,38 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     `;
   }
 
+  // ---------- 探險家睡覺 ----------
+  // After three rounds of 小小探險家 in a row the explorer sleeps until a round of another unit is over
+  // (js/day-stamps.js). Every way into 小小探險家 comes through openExplore, which opens this page meanwhile.
+  const napping = () => stampApi.napping(S.meta, daily.taipeiToday());
+
+  function openNap() {
+    // A rest or the day's end that is due, or the word before it, comes first, and alone.
+    if (pauseHere(openExplore)) return;
+    speech.stopListen();
+    speech.cancel();
+    S.ex = null;
+    S.nap = { units: stampApi.napUnits(S.rewards, daily.taipeiToday()), at: Date.now() };
+    S.route = "nap";
+    render();
+    window.scrollTo(0, 0);
+    sayUnits(stampApi.lines.nap, S.nap.units);
+  }
+
+  function renderNap() {
+    if (!S.nap) return renderHome();
+    speech.warm(petsApi.homeNames);
+    const wants = stampCard().units.filter((row) => !row.on).map((row) => row.unit);
+    return `
+      <div data-screen="nap" class="view nap-page">
+        <button type="button" class="nap-pic" data-act="nap-again" aria-label="探險家在睡覺，再聽一次">${napArt.scene}</button>
+        <h1>先玩一個別的</h1>
+        <div class="ds-cards n3">${S.nap.units.map((unit) => unitCard(unit, wants.includes(unit) ? "want" : "")).join("")}</div>
+        <div class="nap-then" role="img" aria-label="玩完一輪，探險家就會醒來">${napArt.ONE}${napArt.ARROW}${napArt.sunny}</div>
+      </div>
+    `;
+  }
+
   function goOnSame(unit) {
     ({ say: onStartDay, math: openMath, explore: openExplore, zhuyin: openZhuyin, english: openEnglish, taigi: openTaigi })[unit]();
   }
@@ -10366,6 +10434,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // True when the tap was one of these.
   function onStampAct(act, el) {
     if (S.route === "swap" && (UNIT_OF_ACT[act] || act === "swap-stay") && Date.now() - S.swap.at < SWAP_GUARD) return true;
+    if (S.route === "nap" && UNIT_OF_ACT[act] && Date.now() - S.nap.at < SWAP_GUARD) return true;
+    if (act === "nap-again") { sayUnits(stampApi.lines.nap, S.nap.units); return true; }
     if (act === "swap-stay") { speech.cancel(); goOnSame(S.swap.unit); return true; }
     if (act === "stamp-card") { openStampCard(); return true; }
     if (act === "stamp-close") { S.stampCard = false; speech.cancel(); render(); return true; }
@@ -10373,7 +10443,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (act === "stamp-gift-ok") { closeDayGift(); return true; }
     if (!UNIT_OF_ACT[act]) return false;
     S.stampCard = false;
-    if (S.route !== "home") S.stampNew = "";
+    if (S.route !== "home") { S.stampNew = ""; S.woke = false; }
     return S.route !== "swap" && offerSwap(UNIT_OF_ACT[act]);
   }
 

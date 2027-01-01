@@ -3537,8 +3537,46 @@ body {
   .ds-row .ds-slot .ico { width: 32px; height: 32px; }
   .view:has(.ds-row) > .mt-done .ico { width: 72px; height: 72px; margin: 2px auto; }
 }
+/* 探險家睡覺 (js/nap-art.js): the page while it sleeps, its button at home, and the one that is awake again. */
+.nap-page { align-items: center; justify-content: center; gap: 14px; }
+.nap-pic { width: 100%; max-width: 420px; padding: 0; border: 0; background: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.nap-pic:active { transform: scale(0.98); }
+.nap-scene { display: block; width: 100%; border-radius: 24px; }
+.nap-page h1 { margin: 0; font-size: 1.55rem; text-align: center; white-space: nowrap; }
+.nap-page .ds-card { padding: 16px 2px 13px; }
+.nap-page .ds-card > .ico { width: min(84px, 23vw); height: min(84px, 23vw); padding: 6px; }
+.nap-then { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.nap-one { width: 72px; height: 72px; }
+.nap-arrow { width: 48px; }
+.nap-sunny { display: block; width: 112px; height: 112px; }
+.nap-z { animation: nap-z 2.8s ease-in-out infinite; }
+.nap-z.z2 { animation-delay: 0.7s; }
+@keyframes nap-z { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+.home-ex.asleep { background: #cdd5f6; box-shadow: 0 6px 0 #a5b0e2; }
+.home-ex.asleep:active { box-shadow: 0 2px 0 #a5b0e2; }
+.home-ex.woke > .ico { animation: nap-up 0.7s 0.3s cubic-bezier(0.3, 1.5, 0.5, 1) 2 backwards; }
+.nap-up { flex: none; display: block; padding: 0; border: 0; background: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; animation: nap-up 0.7s 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+.nap-up .nap-sunny { width: 100px; height: 100px; }
+button.nap-up:active { transform: scale(0.93); }
+.ds-row:has(.nap-up) { gap: 14px; }
+.ds-row.both { gap: 8px; }
+.ds-row.both .ds-row-slots { gap: 8px; }
+.ds-row.both .ds-slot { width: 46px; height: 46px; }
+.ds-row.both .ds-slot .ico { width: 30px; height: 30px; }
+.ds-row.both .ds-row-gift { width: 66px; height: 66px; }
+.ds-row.both .nap-sunny { width: 84px; height: 84px; }
+@keyframes nap-up { 0% { transform: scale(0.6) rotate(-14deg); } 55% { transform: scale(1.12) rotate(8deg); } 100% { transform: none; } }
+@media (max-height: 620px) {
+  .nap-page { gap: 9px; }
+  .nap-pic { max-width: 290px; }
+  .nap-page .ds-card { padding: 11px 2px 9px; }
+  .nap-page .ds-card > .ico { width: 66px; height: 66px; }
+  .nap-one { width: 60px; height: 60px; }
+  .nap-sunny { width: 88px; height: 88px; }
+  .nap-up .nap-sunny { width: 82px; height: 82px; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .ds-slot.new .ds-paw { animation: none; }
+  .ds-slot.new .ds-paw, .nap-z, .nap-up, .home-ex.woke > .ico { animation: none; }
   .ds-card { transition: none; }
 }
 

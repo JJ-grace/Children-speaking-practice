@@ -134,6 +134,76 @@ test("換一個玩 comes after three rounds in a row, with units not played toda
   assert.deepEqual(stamps.offer(stamps.mark(most, TODAY, "taigi"), run, TODAY, "math"), []);
 });
 
+test("the explorer sleeps after three rounds in a row, until a round of another unit", () => {
+  const meta = {};
+  const play = (unit, day = TODAY) => { meta.roundRun = stamps.addRound(meta.roundRun, day, unit); };
+  assert.equal(stamps.napping({}, TODAY), false);
+  ["explore", "explore"].forEach((unit) => play(unit));
+  assert.equal(stamps.napping(meta, TODAY), false, "two are fine");
+  play("math");
+  ["explore", "explore"].forEach((unit) => play(unit));
+  assert.equal(stamps.napping(meta, TODAY), false, "only rounds in a row count");
+  play("explore");
+  assert.equal(stamps.napping(meta, TODAY), true);
+  assert.equal(stamps.napping(meta, dayAt(1)), false, "awake on a new day");
+  assert.equal(stamps.napping(Object.assign({ exploreNap: false }, meta), TODAY), false, "a parent has switched it off");
+  assert.equal(stamps.napping(Object.assign({ exploreNap: true }, meta), TODAY), true);
+  stamps.UNITS.filter((unit) => unit !== "explore").forEach((unit) => {
+    assert.equal(stamps.napping({ roundRun: stamps.addRound(meta.roundRun, TODAY, unit) }, TODAY), false, `${unit} wakes it up`);
+    assert.equal(stamps.napping({ roundRun: { day: TODAY, unit, n: 9 } }, TODAY), false, `${unit} itself never sleeps`);
+  });
+});
+
+test("two small tasks of 說話練習 wake the explorer up, and count for nothing else", () => {
+  const asleep = { day: TODAY, unit: "explore", n: 3 };
+  const one = stamps.addTask(asleep, TODAY);
+  assert.equal(stamps.napping({ roundRun: one }, TODAY), true, "one is not enough");
+  assert.deepEqual(asleep, { day: TODAY, unit: "explore", n: 3 });
+  const two = stamps.addTask(one, TODAY);
+  assert.equal(stamps.napping({ roundRun: two }, TODAY), false);
+  assert.equal(stamps.addRound(two, TODAY, "say").n, 1, "the round of 說話練習 is still counted as one");
+  assert.equal(stamps.addRound(one, TODAY, "explore").say, undefined, "a round in between: two tasks again");
+  const math = { day: TODAY, unit: "math", n: 2 };
+  assert.equal(stamps.addTask(math, TODAY), math);
+  assert.equal(stamps.addTask(null, TODAY), null);
+  assert.equal(stamps.addTask(asleep, dayAt(1)), asleep);
+});
+
+test("beside the sleeping explorer: three others, the stamps still wanted first, 說話練習 always", () => {
+  for (let n = 0; n < 12; n += 1) {
+    const day = dayAt(n);
+    for (let bits = 0; bits < 32; bits += 1) {
+      const done = ["say", "math", "zhuyin", "english", "taigi"].filter((_, i) => bits & (1 << i));
+      const rewards = markAll(base(), day, done.concat("explore"));
+      const three = stamps.napUnits(rewards, day);
+      assert.equal(new Set(three).size, 3);
+      assert.ok(three.includes("say") && !three.includes("explore"));
+      const missing = stamps.wanted(rewards, day).filter((unit) => !done.includes(unit) && unit !== "explore");
+      assert.deepEqual(three.slice(0, missing.length), missing);
+      const left = ["math", "zhuyin", "english", "taigi"].filter((unit) => !done.includes(unit)).length;
+      assert.equal(three.filter((unit) => unit !== "say" && !done.includes(unit)).length, Math.min(2, left), "not played today before played");
+    }
+  }
+});
+
+test("asleep on one phone is asleep on the other, and so is the parent's switch", () => {
+  const now = DAY0 + 3600000;
+  const a = sync.absorb("meta", null, { roundRun: { day: TODAY, unit: "explore", n: 3 } }, "a", now);
+  const b = sync.merge("meta", a, sync.absorb("meta", null, {}, "b", now), now);
+  assert.equal(stamps.napping(sync.value("meta", b), TODAY), true);
+  const played = sync.absorb("meta", b, Object.assign(sync.value("meta", b), { roundRun: { day: TODAY, unit: "math", n: 1 } }), "b", now + 1000);
+  assert.equal(stamps.napping(sync.value("meta", sync.merge("meta", a, played, now + 2000)), TODAY), false, "a round on the other phone wakes it");
+  const off = sync.absorb("meta", b, Object.assign(sync.value("meta", b), { exploreNap: false }), "b", now + 1000);
+  assert.equal(stamps.napOn(sync.value("meta", sync.merge("meta", a, off, now + 2000))), false);
+});
+
+test("every way into 小小探險家 goes past the sleeping explorer", () => {
+  const app = require("node:fs").readFileSync(require("node:path").join(__dirname, "../js/app.js"), "utf8");
+  assert.equal(app.split("exploreApi.makeRound(").length, 2, "rounds are made in one place");
+  const open = app.slice(app.indexOf("function openExplore()"));
+  assert.ok(open.indexOf("openNap()") > 0 && open.indexOf("openNap()") < open.indexOf("exploreApi.makeRound("));
+});
+
 test("the marks survive a reload, and family sync puts two phones together", () => {
   const bag = {};
   const store = createStore({ getItem: (k) => (k in bag ? bag[k] : null), setItem: (k, v) => { bag[k] = String(v); }, removeItem: (k) => { delete bag[k]; } });
