@@ -58,6 +58,26 @@
 .hk-waves { position: absolute; left: -1200px; bottom: -16px; width: 2400px; line-height: 0; }
 .hk-waves svg { width: 2400px; height: 44px; }
 
+/* Two windows (.duo in css/zy-house.css) in each building: the floor is 18 higher, and the cake is narrow
+   at the top. */
+.hk.tree.duo .hs-build { height: 152px; padding: 0 9px; }
+.hk.sea.duo .hs-build { height: 154px; padding: 0 16px; }
+.hk.cake.duo .hs-build, .hk.rocket.duo .hs-build { padding: 0 7px; }
+.hk.rocket.duo .hs-build { padding-top: 6px; }
+.hk.rocket.duo .hs-pane { height: 128px; }
+.hk.rocket.duo .hs-pane .n3 .hs-slot, .hk.rocket.duo .hs-pane .three .hs-slot { height: 38px; }
+.hk.cake.duo .hs-word { gap: 7px; }
+.hk.cake.duo[data-phase="prompt"] .hs-pane .hs-slot { width: 51px; }
+.hk.cake.duo[data-phase="prompt"] .hs-pane .hs-tone-in { width: 33px; height: 33px; margin-left: 3px; }
+.hk.cake.duo[data-phase="prompt"] .hs-pane .hs-spell:has(.hs-tone-in), .hk.cake.duo[data-phase="prompt"] .hs-pane.toned .hs-spell { margin-right: 36px; }
+.hk.cake.duo[data-phase="feedback"] .hs-word { gap: 4px; }
+.hk.cake.duo[data-phase="feedback"] .hs-pane { width: 78px; }
+.hk.cake.duo[data-phase="feedback"] .hs-pane .hs-slot { width: 38px; }
+.hk.cake.duo[data-phase="feedback"] .hs-tone-in { width: 25px; height: 25px; margin-left: 2px; }
+.hk.cake.duo[data-phase="feedback"] .hs-pane .hs-spell:has(.hs-tone-in) { margin-right: 27px; }
+.hk.cake.duo .hs-window { width: 58px; height: 84px; border-radius: 12px; }
+.hk.cake.duo .hs-window img { width: 50px; height: 50px; }
+
 /* Small lights: fireflies, and shining bubbles in the sea. */
 .hk-glow { position: absolute; left: 150px; bottom: 0; }
 .hk-glow i { position: absolute; width: 11px; height: 11px; border-radius: 50%; background: #fff7b0; box-shadow: 0 0 12px 7px rgba(255, 236, 110, 0.75); }

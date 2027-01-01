@@ -202,7 +202,7 @@ test("中等 and 困難 mix words, letters and numbers at random in one round; �
       steps.filter((s) => s.cards).forEach((s) => assert.equal(new Set(s.cards).size, level === 2 ? 3 : 4));
       assert.ok(steps.every((s) => ["meet", "find", "case", "count", "trace", "say"].includes(s.type)), "no 看圖找字母");
     }
-    assert.equal(all.size, 108, "every word, letter and number comes up");
+    assert.equal(all.size, 132, "every word, letter and number comes up");
   });
   const fresh = english.nextRound(3, "letters", [], []);
   assert.equal(english.steps(fresh, 3).filter((s) => s.type === "meet").length, 3, "none is asked before it is shown");
@@ -218,10 +218,10 @@ test("a mixed round's ending is its own, and recorded", () => {
 });
 
 // TY 2026-12-25: 「學英文增加簡單的英文 蘋果 香蕉 這種」.
-test("words: 72 in 9 groups, a clear picture and a recording each; threes, so a round stays in its group", () => {
-  assert.equal(english.WORDS.length, 72);
-  assert.equal(new Set(english.WORD_SYMS).size, 72);
-  assert.equal(new Set(english.WORDS.map((row) => row.pic)).size, 72);
+test("words: 96 in 10 groups, a clear picture and a recording each; threes, so a round stays in its group", () => {
+  assert.equal(english.WORDS.length, 96);
+  assert.equal(new Set(english.WORD_SYMS).size, 96);
+  assert.equal(new Set(english.WORDS.map((row) => row.pic)).size, 96);
   assert.deepEqual(english.WORD_SYMS.slice(0, 3), ["apple", "banana", "orange"]);
   english.WORD_GROUPS.forEach((group) => assert.equal(group.items.length % 3, 0, group.name));
   english.WORDS.forEach((row) => {
@@ -248,7 +248,7 @@ test("簡單: words every other round, from the first one, also for a child who 
 
 test("a word is met before it is asked, found among pictures that cannot be mixed up, then said", () => {
   let met = [];
-  while (met.length < 72) {
+  while (met.length < 96) {
     const round = english.nextRound(1, "words", met, []);
     const steps = english.steps(round, 1);
     assert.deepEqual(steps.map((s) => s.type), ["meet", "meet", "meet", "find", "find", "find", "say", "say", "say"]);
@@ -285,11 +285,11 @@ test("saying a word: near misses count, another word taught here never does", ()
   }));
 });
 
-test("progress on words fits the saved lists (72 words, 26 letters, 10 numbers) and syncs like the rest", () => {
+test("progress on words fits the saved lists (96 words, 26 letters, 10 numbers) and syncs like the rest", () => {
   const store = fs.readFileSync(path.join(repo, "js", "store.js"), "utf8");
   ["englishKnown", "englishMet"].forEach((key) => {
     const max = Number((store.match(new RegExp(`saved\\.${key}\\.filter\\(.*?slice\\(0, (\\d+)\\)`)) || [])[1]);
-    assert.ok(max >= 108, `${key} keeps ${max}`);
+    assert.ok(max >= 132, `${key} keeps ${max}`);
   });
   const page = app.slice(app.indexOf("function renderEnglish()"), app.indexOf("function enLook"));
   assert.match(page, /englishApi\.WORD_GROUPS\.map/, "every word has its card in 家長");

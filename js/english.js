@@ -55,6 +55,9 @@
       ["mango", "芒果", "mango", "mangoes|mangos|man go|men go"],
       ["pineapple", "鳳梨", "pineapple", "pineapples|fine apple|pine"],
       ["lemon", "檸檬", "lemon", "lemons|layman|lemme"],
+      ["peach", "桃子", "peach", "peaches|beach|pitch|speech|piece"],
+      ["pear", "梨子", "pear", "pears|pair|bare|bear|pay"],
+      ["kiwi", "奇異果", "kiwi-fruit", "kiwis|ki we|key we|qui|kevin"],
     ] },
     { id: "animals", name: "動物", items: [
       ["cat", "貓", "cat", "cats|kat|cap|cad|kate"],
@@ -91,6 +94,27 @@
       ["rice", "飯", "rice-bowl", "rise|lice|race|price|ice"],
       ["pizza", "披薩", "pizza", "pizzas|pisa|pita|peter"],
       ["candy", "糖果", "candy", "candies|kandy|andy"],
+      ["cookie", "餅乾", "cookie", "cookies|cooking|cook|kooky"],
+      ["chocolate", "巧克力", "chocolate", "chocolates|choco|chalk late|chocolat"],
+      ["honey", "蜂蜜", "honey", "honeys|hani|hunny|funny|hunting"],
+    ] },
+    // What goes on a burger (js/stack.js).
+    { id: "toppings", name: "食材", items: [
+      ["cheese", "起司", "cheese", "cheeses|she's|chess|jeez|keys"],
+      ["tomato", "番茄", "tomato", "tomatoes|tomorrow|to meadow|tomatillo"],
+      ["corn", "玉米", "corn", "corns|con|korn|call|cone"],
+      ["carrot", "紅蘿蔔", "carrot", "carrots|carat|karen|character"],
+      ["potato", "馬鈴薯", "potato", "potatoes|po tato|patato"],
+      ["cucumber", "小黃瓜", "cucumber", "cucumbers|q cumber|cumber"],
+      ["ham", "火腿", "ham", "hams|him|hum|hem"],
+      ["onion", "洋蔥", "onion", "onions|union|onyen|young"],
+      ["mushroom", "香菇", "shiitake", "mushrooms|mush room|mush|much room"],
+      ["bacon", "培根", "bacon", "bakon|baking|begin|beckon"],
+      ["lettuce", "生菜", "lettuce", "let us|let's|letters|letter"],
+      ["shrimp", "蝦子", "shrimp", "shrimps|swim|trim|shrink"],
+      ["meat", "肉", "meat", "meats|meet|mitt|me|neat"],
+      ["avocado", "酪梨", "avocado", "avocados|abogado|advocate|ava cado"],
+      ["ketchup", "番茄醬", "ketchup", "catch up|catsup|catch"],
     ] },
     { id: "colors", name: "顏色", items: [
       ["red", "紅色", "color-red", "read|wed|rad|ready"],
@@ -99,6 +123,9 @@
       ["green", "綠色", "color-green", "greene|grin|screen|clean|queen"],
       ["black", "黑色", "color-black", "blake|block|back"],
       ["white", "白色", "color-white", "why|wide|wait|right"],
+      ["pink", "粉紅色", "color-pink", "ping|pig|think|drink|bing"],
+      ["purple", "紫色", "color-purple", "people|papa|purpose|pupil"],
+      ["brown", "咖啡色", "color-brown", "browns|braun|bro|round|bronze"],
     ] },
     { id: "body", name: "身體", items: [
       ["eyes", "眼睛", "eyes", "eye|ice|highs|i"],
@@ -150,7 +177,11 @@
   // two pictures are close.
   const APART = ["duck bird", "chicken bird", "duck chicken", "monkey banana", "juice orange", "cake strawberry", "bear panda",
     "horse zebra", "mango lemon", "hat flower", "book sun", "shoes foot", "cup eyes", "cup mouth", "nose eyes",
-    "nose ear", "nose mouth", "nose hand", "milk cow", "bike apple", "bag book", "sun star"].map((pair) => pair.split(" "));
+    "nose ear", "nose mouth", "nose hand", "milk cow", "bike apple", "bag book", "sun star",
+    // The words of 疊漢堡 and 疊冰淇淋: close pictures (a chicken leg, a red bottle with a tomato on it), or close sounds.
+    "chicken meat", "cow meat", "pig meat", "pig ham", "pig bacon", "ham bacon", "ham meat", "bacon meat", "shrimp fish", "tomato ketchup",
+    "tomato apple", "carrot rabbit", "potato kiwi", "avocado kiwi", "avocado pear", "peach apple", "peach pear", "pear bear", "flower lettuce",
+    "cookie bread", "candy shrimp", "pink red", "purple blue", "brown black"].map((pair) => pair.split(" "));
   // Colours are asked only beside colours (an apple is red too). A part of the body is asked beside
   // the others and beside things with no body; it never stands beside an animal's question.
   function besides(sym, other) {
@@ -419,7 +450,7 @@
 
   // The line at the end of a round.
   function doneLine(round) {
-    if (round.deck === "mixed") return LINES.doneMixed;
+    if (round.deck === "mixed" || round.deck === "stack") return LINES.doneMixed;
     if (round.deck === "words") return LINES.doneWords;
     return round.deck === "numbers" ? LINES.doneNum : LINES.done;
   }
@@ -513,7 +544,7 @@
 
   // Stars at the end: one for each one the child said alone.
   function stars(log, round) {
-    const total = round ? round.syms.length : 0;
+    const total = round ? (round.say || round.syms).length : 0; // say: the words said after a game (js/stack.js)
     const own = (log || []).filter((row) => row.type === "say" && row.own).length;
     return { own: Math.min(own, total), total };
   }

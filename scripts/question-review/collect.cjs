@@ -16,6 +16,7 @@ const storyTalk = from("story-talk");
 const zhuyin = from("zhuyin");
 const house = from("zy-house");
 const english = from("english");
+const stack = from("stack");
 const taigi = from("taigi");
 const math = from("math");
 const explore = from("explore");
@@ -156,7 +157,7 @@ function wordItems() {
   data.gameWords.forEach((word) => add(word.text, `game/listen:${word.text}`));
   data.expression.filter((item) => item.speak === PLAIN).forEach((item) => add(item.keyword, `tell/${item.id}`));
   zhuyin.WORDS.forEach((entry) => add(entry.word, `zyword/${entry.key}`));
-  house.TWO.concat(house.THREE).forEach((row) => add(row.word, `house/${row.word}`));
+  house.TWO.concat(house.THREE, house.DUO).forEach((row) => add(row.word, `house/${row.word}`));
   const all = [...cards.keys()];
   const out = [];
   for (let i = 0; i < all.length; i += PER_WORDS) {
@@ -196,6 +197,7 @@ function cueItems() {
     lines("zhuyin", "認識注音", Object.values(zhuyin.LINES)),
     lines("house", "拼注音蓋房子", Object.values(house.LINES)),
     lines("english", "學英文", Object.values(english.LINES)),
+    lines("stack", "疊漢堡和疊冰淇淋", stack.lines()),
     lines("taigi", "學台語", Object.values(taigi.LINES)),
     lines("math", "學數學", Object.values(math.LINES)),
     lines("explore", "小小探險家", Object.values(explore.LINES)),

@@ -41,6 +41,7 @@ function boot(meta, more) {
   }, more);
   Object.keys(seed).forEach((key) => w.localStorage.setItem(key, JSON.stringify(seed[key])));
   scripts.forEach((code) => w.eval(code));
+  w.BOBO.stack.turn = () => false; // the usual rounds of 學英文; its games: tests/stack-walk.cjs
   w.BOBO.speech.recognitionSupported = () => true;
   // answer() null: the microphone heard nothing.
   w.BOBO.speech.listen = () => new Promise((resolve) => setTimeout(() => {
@@ -263,7 +264,7 @@ async function house() {
   p.click('[data-act="zhuyin"]');
   while (!p.q(".hs")) { p.click('[data-act="zy-next"]'); await sleep(10); }
   for (let i = 0; i < 10; i += 1) {
-    const row = p.w.BOBO.zyHouse.BY_WORD[p.q(".hs-ask").getAttribute("aria-label").split("，")[0]];
+    const row = p.w.BOBO.zyHouse.asked(p.q(".hs-ask").getAttribute("aria-label").split("，")[0], Number((p.q(".hs-word") || { dataset: {} }).dataset.at));
     const cards = p.all('.hs-card[data-slot="fin"]').map((el) => el.dataset.sym);
     const right = i % 3 !== 1;
     if (!right) p.click(`.hs-card[data-sym="${cards.find((sym) => sym !== row.fin)}"]`);

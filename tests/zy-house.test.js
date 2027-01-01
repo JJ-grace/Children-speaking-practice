@@ -38,6 +38,57 @@ test("a word that is also a picture word of 認識注音 is spelled the same the
   });
 });
 
+test("words of two characters: two spelled characters, one that can be asked at each level, a picture of their own", () => {
+  assert.ok(house.DUO.length >= 200);
+  const all = house.WORDS.concat(house.DUO);
+  assert.equal(new Set(all.map((row) => row.word)).size, all.length);
+  assert.equal(new Set(all.map((row) => row.pic)).size, all.length, "no picture twice");
+  house.DUO.forEach((row) => {
+    assert.equal(Array.from(row.word).length, 2, row.word);
+    assert.ok(fs.existsSync(path.join(repo, "img", "zhuyin", `${row.pic}.webp`)), row.pic);
+    assert.equal(row.spell, zhuyin.SPELL[row.word], row.word);
+    assert.ok(!/[一不]/.test(row.word) && !row.spell.includes("˙"), row.word);
+    row.chars.forEach((part) => assert.equal(part.ini + part.med + part.fin, part.base, row.word));
+    assert.equal(row.chars.map((part) => part.base + part.tone).join(" "), row.spell);
+    assert.ok(!row.chars.every((part) => part.tone === "ˇ"), `${row.word}: two third tones are said another way than they are spelled`);
+    assert.notEqual(row.chars[0].base, row.chars[1].base, `${row.word}: one window would give the other away`);
+    assert.ok(house.canAsk(row, 2).length || house.canAsk(row, 3, true).length, `${row.word} can be asked`);
+  });
+  assert.ok(house.DUO_TWO.length >= 150 && house.DUO_THREE.length >= 100 && house.DUO_TONE.length >= 40);
+  for (let seed = 1; seed <= 40; seed += 1) {
+    [[house.DUO_TWO, 1, 2], [house.DUO_TWO, 2, 2], [house.DUO_THREE, 3, 3], [house.DUO_TONE, 3, 2]].forEach(([rows, level, size]) => rows.forEach((row) => {
+      const step = house.question(row, level, seeded(seed), size);
+      const part = row.chars[step.at];
+      assert.deepEqual(step.mate, row.chars[1 - step.at], row.word);
+      assert.equal(step.ini + step.med + step.fin + step.tone, part.base + part.tone);
+      assert.equal(Boolean(step.med), size === 3);
+      assert.deepEqual(step.slots, level === 1 ? ["fin"] : size === 3 ? ["ini", "med", "fin"] : ["ini", "fin"]);
+      step.slots.forEach((slot) => {
+        assert.equal(new Set(step.cards[slot]).size, 3, row.word);
+        assert.ok(step.cards[slot].includes(step[slot]), row.word);
+      });
+      assert.deepEqual(house.wordLines(step), [row.word, part.base + part.tone]);
+    }));
+  }
+});
+
+test("a house has two words of one character, the first question among them, and words never asked come first", () => {
+  [1, 2, 3].forEach((level) => {
+    let book = {};
+    const seen = new Set();
+    for (let round = 1; round <= 15; round += 1) {
+      const steps = house.steps(level, seeded(round * 31 + level), played.times(book, "house")).slice(0, 10);
+      assert.equal(steps.filter((step) => !step.mate).length, 2);
+      assert.ok(!steps[0].mate);
+      steps.forEach((step, i) => {
+        assert.ok(!seen.has(step.word), `level ${level}, round ${round}: ${step.word} again`);
+        seen.add(step.word);
+        book = played.note(book, "house", [step.word], (round * 1000 + i) * 1000);
+      });
+    }
+  });
+});
+
 test("the choices: the right symbol once, never two that sound alike, and no other name of the picture", () => {
   for (let seed = 1; seed <= 60; seed += 1) {
     [1, 2, 3].forEach((level) => {
@@ -174,6 +225,13 @@ test("every line, symbol, word and tone of the house has a recording", () => {
     assert.ok(manifest[text], text);
     assert.ok(fs.existsSync(path.join(repo, manifest[text])), text);
   });
+  // Every character of a two-character word that can be asked is said alone too, never by a made tone.
+  house.DUO.forEach((row) => [[2, false], [2, true], [3, true]].forEach(([size, toned]) => house.canAsk(row, size, toned).forEach((at) => {
+    const part = row.chars[at];
+    assert.ok(manifest[part.base + part.tone], `${row.word}: ${part.base}${part.tone}`);
+    if (house.TONE_CHARS[part.base]) assert.notEqual(Array.from(house.TONE_CHARS[part.base])[house.TONES.indexOf(part.tone)], "~", row.word);
+    if (toned) house.TONES.forEach((tone) => assert.ok(manifest[part.base + tone], part.base + tone));
+  })));
   // The four tones of every word that asks for its tone, and the right one is the word itself.
   house.THREE.concat(house.TONE_TWO).forEach((row) => {
     const chars = Array.from(house.TONE_CHARS[row.base]);
@@ -192,6 +250,11 @@ test("no line keeps the child waiting or says it was wrong", () => {
   assert.deepEqual(house.askLines(null, step, true), ["馬", "怎麼拼？", "拼對了，就蓋一層樓！"], "the question first, the rule once");
   assert.deepEqual(house.askLines({ type: "house" }, step, false), ["馬"]);
   assert.deepEqual(house.spellLines(house.question(house.BY_WORD.熊, 3, seeded(1))), ["ㄒ", "ㄩ", "ㄥ", "熊"]);
+  const duo = house.question(house.BY_WORD.飛機, 2, () => 0, 2);
+  const alone = duo.at ? "ㄐㄧ" : "ㄈㄟ";
+  assert.deepEqual(house.askLines({ type: "house" }, duo, false, false), ["飛機", alone], "the word, then the one to spell");
+  assert.deepEqual(house.askLines({ type: "house" }, duo, false, true), ["飛機", alone, "拼白色窗戶裡的字。"]);
+  assert.deepEqual(house.spellLines(duo), Array.from(alone).concat(alone, "飛機"));
 });
 
 test("a round left halfway comes back the same day only, and only when it is whole", () => {

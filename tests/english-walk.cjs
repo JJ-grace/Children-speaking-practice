@@ -37,6 +37,7 @@ w.localStorage.setItem("bobo.profiles.v1", JSON.stringify({ activeId: kid, profi
 w.localStorage.setItem(`bobo.rewards.v1.${kid}`, require("./all-played.cjs"));
 w.localStorage.setItem(`bobo.meta.v1.${kid}`, JSON.stringify({ helloSeen: true, petChosen: true, petId: "bobo" }));
 for (const src of scripts) w.eval(fs.readFileSync(path.join(repo, src), "utf8"));
+w.BOBO.stack.turn = () => false; // the usual rounds of 學英文; its games: tests/stack-walk.cjs
 let answer = () => "";
 const langs = [];
 w.BOBO.speech.recognitionSupported = () => true;
@@ -230,7 +231,7 @@ const openCards = (unit) => {
   check(!!q(".en-look .en-big .en-letter") && q(".en-look .en-big img").getAttribute("src") === "img/zhuyin/zebra.webp", "a tap on Z opens its big card");
   check(await until(() => spoken.slice(-2).join("|") === "這是|en:Z"), "這是 Z (Jenny says only Z)");
   click('[data-act="en-look-close"]');
-  check(doc.querySelectorAll(".en-mini-word img").length === 72, "and a card for each of the 72 words");
+  check(doc.querySelectorAll(".en-mini-word img").length === 96, "and a card for each of the 96 words");
   click('.en-mini[data-sym="ice cream"]');
   check(await until(() => spoken.slice(-2).join("|") === "這是|en:ice cream") && q(".en-look .en-word").textContent === "ice cream冰淇淋", "a tap on a word opens it, with its Chinese for a parent");
   click('[data-act="en-look-close"]');
