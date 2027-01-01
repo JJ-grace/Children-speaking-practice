@@ -292,7 +292,7 @@ test("each level keeps its own stars; 簡單 keeps the box it always had", () =>
 
 test("the child picks no 玩法 or 難度; 家長 sets the 認識注音 level (TY: 難度改成家長控制)", () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "../audio/manifest.json"), "utf8")).byText;
-  [zy.LINES.think, zy.LINES.look, zy.LINES.askPic, zy.LINES.askSpell, zy.LINES.readPic].forEach((line) => assert.ok(manifest[line], line));
+  [zy.LINES.think, zy.LINES.look, zy.LINES.askSpell, zy.LINES.readPic].forEach((line) => assert.ok(manifest[line], line));
   const src = fs.readFileSync(path.join(__dirname, "../js/app.js"), "utf8");
   const screen = src.slice(src.indexOf("function renderZhuyin()"), src.indexOf("function zyPicture"));
   assert.doesNotMatch(screen, /zy-level|zy-mode/);
@@ -323,7 +323,7 @@ test("a round mixes every kind of question at random (TY: 注音的玩法，也�
         assert.equal(mine.length, level === 1 ? 1 : 2);
       });
       middle.forEach((s) => assert.ok(zy.KINDS[level].includes(s.type), `${level} ${s.type}`));
-      if (level === 1) assert.ok(middle.every((s) => s.type === "find" || s.type === "sym2pic"), "簡單 has no spelling to read");
+      if (level === 1) assert.ok(middle.every((s) => s.type === "find" || s.type === "sym2pic"), "簡單 picks cards and pictures, no spellings");
       else {
         assert.equal(new Set(middle.map((s) => s.type)).size, 4, "all four kinds");
       }
@@ -343,8 +343,8 @@ test("a round mixes every kind of question at random (TY: 注音的玩法，也�
   // A word alone does not say what to look for: a short cue after it when the kind changes.
   const word = zy.BY_SYM.ㄅ.word;
   const spell = { type: "spell", sym: "ㄅ", word };
-  assert.deepEqual(zy.stepLines({ type: "find", sym: "ㄆ" }, pic), [word, "是哪一張圖？"]);
-  assert.deepEqual(zy.stepLines(pic, pic), [word]);
+  assert.deepEqual(zy.stepLines({ type: "find", sym: "ㄆ" }, pic), ["看注音，是哪一張圖？"]);
+  assert.deepEqual(zy.stepLines(pic, pic), ["看注音，是哪一張圖？"], "the whole question every time");
   assert.deepEqual(zy.stepLines({ type: "find", sym: "ㄆ" }, spell), [word, "是哪一個注音？"]);
   assert.deepEqual(zy.stepLines(spell, { type: "pic2sym", sym: "ㄅ" }), [word], "the same cue is not said twice in a row");
   assert.deepEqual(zy.againLines(spell), [word, "是哪一個注音？"]);
@@ -456,14 +456,23 @@ test("玩法: 看注音選圖片 and 看圖片選注音 rounds", () => {
     assert.equal(step.cards.length, 3);
     assert.ok(step.cards.includes(step.key));
     assert.equal(z.WORDS_BY_KEY[step.key].sym, step.sym, "the answer is one of the symbol's picture words");
-    assert.equal(step.quiet, true, "中等 reads the spelling, the word is not said");
     assert.equal(step.spell, z.SPELL[step.word], "the whole word's spelling is shown");
   });
   assert.deepEqual(z.stepPrompt(pics[0]), ["看注音，是哪一張圖？"]);
   assert.deepEqual(z.againLines(pics[0]), ["看注音，是哪一張圖？"], "再聽一次 never says the word, which is the answer");
   assert.deepEqual(z.stepLines(pics[0], pics[1]), ["看注音，是哪一張圖？"], "never a silent question");
-  const easy = z.modeSteps(round, () => 0.3, 1, "sym2pic");
-  assert.deepEqual(z.stepPrompt(easy[0]), [easy[0].word], "簡單 hears the word");
+  // TY, 2027-01-01: 「注音題 看注音 猜圖片 不能念出注音本身」, at every level, in a round of its own
+  // and in a mixed one.
+  [1, 2, 3].forEach((level) => {
+    const own = z.modeSteps(z.pickRound(level, undefined, []), undefined, level, "sym2pic");
+    const mixed = z.randomSteps(z.pickRound(level, undefined, []), undefined, level, []);
+    own.concat(mixed.filter((step) => step.type === "sym2pic")).forEach((step) => {
+      const wrong = step.cards.find((key) => key !== step.key);
+      const said = [z.stepLines(null, step), z.stepLines({ type: "find", sym: step.sym }, step), z.againLines(step)];
+      said.forEach((lines) => assert.deepEqual(lines, ["看注音，是哪一張圖？"], `${level} ${step.word}`));
+      assert.deepEqual(z.pickPic(step, wrong, 0, level).lines, ["再看一看。"], `${level} ${step.word}: first miss`);
+    });
+  });
   const syms = z.modeSteps(round, () => 0.3, 3, "pic2sym");
   syms.forEach((step) => {
     assert.equal(step.cards.length, 4);
@@ -500,14 +509,14 @@ test("玩法: a tap in a picture question, and its stars", () => {
   assert.deepEqual(z.pickPic(step, "dad", 0, 2), { ok: true, lines: ["你答對了！", word], coin: true, then: "next" });
   assert.deepEqual(z.pickPic(step, "grapes", 0, 2).lines, ["我們再聽一次。", word]);
   assert.deepEqual(z.pickPic(step, "grapes", 1, 2), { ok: false, lines: ["是這一個，看看它的注音。"], hint: true, then: "wait" });
-  assert.deepEqual(z.pickPic(Object.assign({}, step, { type: "sym2pic" }), "hat", 0, 3).lines, ["我們再聽一次。", word]);
-  // 中等 and 困難 read the spelling: the word is said only when the right picture lights up.
-  const quiet = Object.assign({}, step, { type: "sym2pic", quiet: true });
-  assert.deepEqual(z.pickPic(quiet, "hat", 0, 2), { ok: false, lines: ["再看一看。"], hint: false, then: "wait" });
-  assert.deepEqual(z.pickPic(quiet, "hat", 1, 2), { ok: false, lines: [word], hint: true, then: "wait" });
-  assert.deepEqual(z.pickPic(quiet, "hat", 1, 3).lines, ["再看一看。"]);
-  assert.deepEqual(z.pickPic(quiet, "hat", 2, 3), { ok: false, lines: [word], hint: true, then: "wait" });
-  assert.equal(z.pickPic(Object.assign({}, step, { type: "sym2pic" }), "ㄅ", 0, 3).ok, false, "a symbol is not a picture");
+  // 看注音選圖片: the word is said only when the right picture lights up.
+  const read = Object.assign({}, step, { type: "sym2pic" });
+  assert.deepEqual(z.pickPic(read, "hat", 0, 1), { ok: false, lines: ["再看一看。"], hint: false, then: "wait" });
+  assert.deepEqual(z.pickPic(read, "hat", 0, 2), { ok: false, lines: ["再看一看。"], hint: false, then: "wait" });
+  assert.deepEqual(z.pickPic(read, "hat", 1, 2), { ok: false, lines: [word], hint: true, then: "wait" });
+  assert.deepEqual(z.pickPic(read, "hat", 1, 3).lines, ["再看一看。"]);
+  assert.deepEqual(z.pickPic(read, "hat", 2, 3), { ok: false, lines: [word], hint: true, then: "wait" });
+  assert.equal(z.pickPic(read, "ㄅ", 0, 3).ok, false, "a symbol is not a picture");
   const log = [{ type: "pic2sym", own: true }, { type: "pic2sym", own: false }, { type: "pic2sym", own: true }];
   assert.deepEqual(z.stars(log, { syms: ["ㄅ", "ㄆ", "ㄇ", "ㄈ"] }), { own: 2, total: 4 });
 });

@@ -126,6 +126,7 @@ const openCards = (unit) => {
   const seenTypes = new Set();
   let traces = 0;
   let againHeard = false;
+  let reads = 0;
   // Plays a whole round right; the first tap question gets two wrong taps first.
   async function playRound(opts) {
     const o = opts || {};
@@ -160,12 +161,25 @@ const openCards = (unit) => {
       const right = await rightChoice(mark);
       const buttons = () => Array.from(doc.querySelectorAll(sel[t]));
       if (o.check) o.check(t, buttons());
+      if (t === "sym2pic") {
+        // TY, 2027-01-01: 「看注音 猜圖片 不能念出注音本身」, at every level.
+        const ask = "看注音，是哪一張圖？";
+        await until(() => spoken.slice(mark).includes(ask), 8000);
+        await sleep(200);
+        const heard = spoken.slice(mark);
+        check(heard.includes(ask) && !heard.includes(zyApi.WORDS_BY_KEY[right].word), `看注音選圖片 (${meta().zhuyinLevelPick ? "困難" : "簡單"}): the question does not say the word (${heard})`);
+        reads += 1;
+      }
       if (o.wrongFirst && !tried) {
         tried = true;
         const wrong = buttons().map((el) => el.dataset.sym).filter((x) => x !== right);
         click(`${sel[t]}[data-sym="${wrong[0]}"]`);
         await sleep(30);
         check(!q(".hinted"), `${t}: first wrong tap, no hint yet`);
+        if (t === "sym2pic") {
+          await until(() => spoken[spoken.length - 1] === "再看一看。");
+          check(spoken[spoken.length - 1] === "再看一看。" && !spoken.slice(mark).includes(zyApi.WORDS_BY_KEY[right].word), "看注音選圖片: the first miss does not say the word");
+        }
         click(`${sel[t]}[data-sym="${wrong[1]}"]`);
         await sleep(30);
         const hinted = q(".hinted");
@@ -202,8 +216,8 @@ const openCards = (unit) => {
     }
   }
 
-  // 簡單 (自動 starts there): meet each symbol, one question each (選字卡 or 看注音選圖片, said
-  // aloud), then say each alone.
+  // 簡單 (自動 starts there): meet each symbol, one question each (選字卡 or 看注音選圖片),
+  // then say each alone.
   const first = bigSym();
   check(stepType() === "meet" && !!first, `簡單 starts by meeting a symbol (${first})`);
   check(!!q(".zy-pic-img"), "meeting shows the drawn picture word");
@@ -216,7 +230,7 @@ const openCards = (unit) => {
     if (t === "find") check(buttons.length === 4, "簡單 選字卡: four cards");
     if (t === "sym2pic") check(buttons.length === 3, "簡單 看注音選圖片: three pictures");
   } });
-  check(easyTypes.length === 3 && easyTypes.every((t) => t === "find" || t === "sym2pic"), `簡單 asks three tap questions, no spelling to read (${easyTypes})`);
+  check(easyTypes.length === 3 && easyTypes.every((t) => t === "find" || t === "sym2pic"), `簡單 asks three tap questions, cards and pictures (${easyTypes})`);
   check(phase() === "done", "the round ends with the done screen");
   check(doc.querySelectorAll(".ls-stars i.on").length === 2 && doc.querySelectorAll(".ls-stars i").length === 2, "two stars of two: each symbol said before the pet said it");
   check(meta().zhuyinKnown.length === 2, "the symbols said alone are kept for the child");
@@ -266,6 +280,7 @@ const openCards = (unit) => {
   check(levels === "1,1,1,3", `each round is counted at its own level, so 自動 can go on past 中等 (${levels})`);
   check(traces === 5, `one symbol traced in a 簡單 round, two in the others (${traces})`);
   check(againHeard, "再聽一次 was tried");
+  check(reads === 8, `two 看注音選圖片 in every round (${reads})`);
   const box = JSON.parse(w.localStorage.getItem("bobo.analytics.v1") || "{}");
   const day = Object.values(box.days || {})[0];
   check(!!day && day.counts.zhuyin > 0, "注音 answers count in today's anonymous summary");
