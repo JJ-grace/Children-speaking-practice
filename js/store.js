@@ -17,6 +17,9 @@
 
   function createStore(preferred) {
     let memoryMode = false;
+    // What the phone would not save (storage full, or refused later on): kept until the page is closed, so that
+    // what was just chosen is not read back as it was before.
+    const unsaved = new Map();
     let db = null;
     let activeId = "";
     const listeners = [];
@@ -60,7 +63,7 @@
 
     function read(key, fallback) {
       try {
-        const raw = backend().getItem(key);
+        const raw = unsaved.has(key) ? unsaved.get(key) : backend().getItem(key);
         if (!raw) return fallback;
         return JSON.parse(raw);
       } catch (err) {
@@ -70,15 +73,19 @@
     }
 
     function write(key, value) {
+      const text = JSON.stringify(value);
       try {
-        backend().setItem(key, JSON.stringify(value));
+        backend().setItem(key, text);
+        unsaved.delete(key);
       } catch (err) {
         memoryMode = true;
+        unsaved.set(key, text);
       }
       notify({ type: "write", key });
     }
 
     function remove(key) {
+      unsaved.delete(key);
       try { backend().removeItem(key); } catch (err) { memoryMode = true; }
       notify({ type: "remove", key });
     }

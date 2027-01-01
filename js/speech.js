@@ -43,7 +43,7 @@
   const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
 
   function synth() {
-    return typeof window !== "undefined" ? window.speechSynthesis : null;
+    try { return typeof window !== "undefined" ? window.speechSynthesis : null; } catch (err) { return null; }
   }
 
   function ttsAvailable() {
@@ -170,7 +170,7 @@
       window.addEventListener("pageshow", (event) => { if (event && event.persisted) markStale(); });
     }
     // Capture, so a new context is ready before the tap's own handler speaks.
-    const onTap = () => { revive(); };
+    const onTap = () => { try { revive(); } catch (err) { /* the tap goes on without it */ } };
     document.addEventListener("touchend", onTap, true);
     document.addEventListener("click", onTap, true);
   }
@@ -544,7 +544,12 @@
     return audioEl;
   }
 
+  // Called at every tap, before anything else: whatever the sound system answers, the tap goes on.
   function unlock() {
+    try { unlockSound(); } catch (err) { /* this tap has no sound */ }
+  }
+
+  function unlockSound() {
     revive();
     if (useWebAudio()) {
       const ctx = audioContext();
@@ -811,7 +816,7 @@
         finish(false);
       };
       setTimeout(() => finish(false), 15000);
-      engine.speak(utter);
+      try { engine.speak(utter); } catch (err) { finish(false); }
     });
   }
 
@@ -827,9 +832,11 @@
     quietUntil = Math.max(quietUntil, Date.now() + ms);
   }
 
+  // Whatever goes wrong with the sound is "not played to the end": what the callers do next waits for an answer.
   function afterSound(run) {
     const left = quietUntil - Date.now();
-    return left > 0 ? new Promise((resolve) => setTimeout(resolve, left)).then(run) : run();
+    const played = left > 0 ? new Promise((resolve) => setTimeout(resolve, left)).then(run) : new Promise((resolve) => resolve(run()));
+    return played.catch(() => false);
   }
 
   // The name of the home button that was just tapped, "學數學，". It is said at once and what the tap
