@@ -46,7 +46,7 @@ node --test tests/*.test.js
 | 扭蛋、玩具 | `js/capsule.js`、`js/toys.js`、`js/capsule-machine.js`、`js/toy-play.js` |
 | 眼睛休息、每天玩多久 | `js/play-time.js`、`js/play-time-art.js` |
 | iPad 放大、橫放左右兩欄 | `js/big-screen.js`、`css/big-screen.css` |
-| 每日集章、換一個玩、探險家睡覺 | `js/day-stamps.js`、`js/nap-art.js` |
+| 每日集章、換一個玩、單元睡覺 | `js/day-stamps.js`、`js/nap-art.js` |
 | 聲音和麥克風 | `js/speech.js`、`js/chimes.js`；哪個單元用哪個聲音在 `js/voices.js` 和 [docs/voices.md](docs/voices.md) |
 
 圖由 `scripts/*_art*.py` 畫，放在 `img/`。佈置由 `scripts/furniture_art/` 畫，怎麼重畫一樣寫在 `kit.py` 最上面。2026-12-28 之後的故事由 `scripts/story_paint/` 畫，怎麼重畫寫在 `paint.py` 最上面。

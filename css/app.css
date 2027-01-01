@@ -3537,7 +3537,7 @@ body {
   .ds-row .ds-slot .ico { width: 32px; height: 32px; }
   .view:has(.ds-row) > .mt-done .ico { width: 72px; height: 72px; margin: 2px auto; }
 }
-/* 探險家睡覺 (js/nap-art.js): the page while it sleeps, its button at home, and the one that is awake again. */
+/* 單元睡覺 (js/nap-art.js): the page while a unit sleeps, its button at home, and the one that is awake again. */
 .nap-page { align-items: center; justify-content: center; gap: 14px; }
 .nap-pic { width: 100%; max-width: 420px; padding: 0; border: 0; background: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .nap-pic:active { transform: scale(0.98); }
@@ -3552,9 +3552,12 @@ body {
 .nap-z { animation: nap-z 2.8s ease-in-out infinite; }
 .nap-z.z2 { animation-delay: 0.7s; }
 @keyframes nap-z { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
-.home-ex.asleep { background: #cdd5f6; box-shadow: 0 6px 0 #a5b0e2; }
-.home-ex.asleep:active { box-shadow: 0 2px 0 #a5b0e2; }
-.home-ex.woke > .ico { animation: nap-up 0.7s 0.3s cubic-bezier(0.3, 1.5, 0.5, 1) 2 backwards; }
+.home-learn > .asleep { background: #b9c3f2; box-shadow: 0 6px 0 #919ddb; }
+.home-learn > .asleep:active { box-shadow: 0 2px 0 #919ddb; }
+.home-learn > .asleep::after { /* a moon in the corner, whichever unit it is */
+  content: ""; position: absolute; right: 7px; top: 6px; width: 15px; height: 15px; border-radius: 50%; box-shadow: inset -4px 3px 0 0 #ffe08a; transform: rotate(-20deg);
+}
+.home-learn > .woke > .ico { animation: nap-up 0.7s 0.3s cubic-bezier(0.3, 1.5, 0.5, 1) 2 backwards; }
 .nap-up { flex: none; display: block; padding: 0; border: 0; background: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; animation: nap-up 0.7s 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
 .nap-up .nap-sunny { width: 100px; height: 100px; }
 button.nap-up:active { transform: scale(0.93); }
@@ -3576,7 +3579,7 @@ button.nap-up:active { transform: scale(0.93); }
   .nap-up .nap-sunny { width: 82px; height: 82px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ds-slot.new .ds-paw, .nap-z, .nap-up, .home-ex.woke > .ico { animation: none; }
+  .ds-slot.new .ds-paw, .nap-z, .nap-up, .home-learn > .woke > .ico { animation: none; }
   .ds-card { transition: none; }
 }
 

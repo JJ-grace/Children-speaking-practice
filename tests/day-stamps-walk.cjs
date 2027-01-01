@@ -205,7 +205,7 @@ const parts = {
     check(p4.screen() === "home", "回家 from the offer");
   },
 
-  // 探險家睡覺: after three rounds of 小小探險家 in a row, by every way in, until a round of another unit is over.
+  // 單元睡覺: after three rounds of 小小探險家 in a row, by every way in, until a round of another unit is over.
   async nap() {
     const p = await ready(phone(kid({ exploreLevelPick: 1 })));
     p.click(HOME.explore);
@@ -283,6 +283,46 @@ const parts = {
     check(p5.screen() === "explore-play", "and it goes");
   },
 
+  // Any unit that a parent has picked sleeps the same way.
+  async napEach() {
+    for (const unit of stamps.UNITS) {
+      const run = { [`${unit}Nap`]: true, roundRun: { day: DAY, unit, n: 3 } };
+      const button = { ...HOME, say: ".home-cta" }[unit];
+      const p = await ready(phone(withRewards(flags([unit]), run)));
+      check(p.all(".home-learn .asleep").length === 1 && Boolean(p.q(`${button}.asleep .ico-${unit}-nap`)), `${unit}: its button sleeps, and only that`);
+      let from = p.spoken.length;
+      p.click(button);
+      check(p.screen() === "nap", `${unit}: its page`);
+      const three = p.all(".ds-card").map((el) => el.dataset.unit);
+      check(three.length === 3 && !three.includes(unit), `${unit}: three others (${three})`);
+      const said = (unit === "explore" ? [lines.nap] : [`${NAMES[unit]}，`, lines.napAny]).concat(three.map((id) => `${NAMES[id]}，`)).join("");
+      check(await until(() => p.spoken.slice(from).join("") === said), `${unit}: said (${p.spoken.slice(from).join("")})`);
+      const other = three.find((id) => id !== "say");
+      p.click(`.ds-card[data-unit="${other}"]`);
+      check(p.screen() === view(other), `${unit}: ${other} starts`);
+      from = p.spoken.length;
+      await finish(p, other);
+      check(Boolean(p.q("button.nap-up")), `${unit}: awake`);
+      check(await until(() => p.spoken.slice(from).includes(unit === "explore" ? lines.awake : lines.awakeAny)), `${unit}: and it is said`);
+      p.click("button.nap-up");
+      check(unit === "say" ? await until(() => p.screen() === "item") : p.screen() === view(unit), `${unit}: a tap on it starts it`);
+      // Not picked: as before.
+      const p2 = await ready(phone(withRewards(flags([unit]), Object.assign({}, run, { [`${unit}Nap`]: false }))));
+      p2.click(button);
+      check(p2.screen() === "swap", `${unit}: switched off, 換一個玩`);
+    }
+  },
+
+  // The third round itself, of another unit than 小小探險家.
+  async napThird() {
+    const p = await ready(phone(withRewards(flags(stamps.UNITS), { taigiNap: true, roundRun: { day: DAY, unit: "taigi", n: 2 } })));
+    p.click(HOME.taigi);
+    await finish(p, "taigi");
+    check(p.q('[data-act="tw-open"]').textContent.includes("玩別的"), "its button does not promise another round");
+    p.click('[data-act="tw-open"]');
+    check(p.screen() === "nap" && p.all(".ds-card").length === 3, "it sleeps, and all having been played today there are still three");
+  },
+
   // Two small tasks of 說話練習, which has no short round.
   async napSay() {
     const p = await ready(phone(withRewards(flags(["explore"]), { roundRun: { day: DAY, unit: "explore", n: 3 } })));
@@ -317,10 +357,17 @@ const parts = {
     const p = await ready(phone(withRewards({}, run)));
     p.gate(true, ".gear");
     if (!p.q(".time-card")) p.click('[data-act="parent-tab"][data-id="settings"]');
+    const row = () => p.q('[data-fold="nap"] .fold-head span').textContent;
+    const pick = (unit) => p.q(`[data-act="nap-pick"][data-id="${unit}"]`);
+    check(row() === "小小探險家", "the row names the one that is picked");
     p.click('[data-act="fold"][data-id="nap"]');
-    check(p.q('[data-act="nap-toggle"]').textContent.includes("已開啟") && !("exploreNap" in p.get("meta")), "on for everybody, and not written down by itself");
-    p.click('[data-act="nap-toggle"]');
-    check(p.get("meta").exploreNap === false && p.q('[data-act="nap-toggle"]').textContent.includes("已關閉"), "a tap switches it off");
+    check(p.all('[data-act="nap-pick"].on').map((el) => el.dataset.id).join() === "explore" && p.all('[data-act="nap-pick"]').length === 6 && !("exploreNap" in p.get("meta")), "six units, 小小探險家 on, and not written down by itself");
+    p.shot("nap-settings");
+    p.tap(pick("math"));
+    check(pick("math").classList.contains("on") && p.get("meta").mathNap === true && row() === "2 個單元", "another one is picked");
+    p.tap(pick("math"));
+    p.tap(pick("explore"));
+    check(p.get("meta").exploreNap === false && !p.q('[data-act="nap-pick"].on') && row() === "已關閉", "a tap switches it off");
     home(p);
     check(!p.q(".home-ex.asleep"), "the explorer is awake at once");
     p.click(HOME.explore);

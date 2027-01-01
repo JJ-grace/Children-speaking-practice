@@ -145,7 +145,7 @@ const parts = {
     p.click('[data-act="name-cancel"]');
     for (const id of rows) p.click(`[data-act="fold"][data-id="${id}"]`);
     check(p.all(".fold.open .fold-body").length === 9, "each opens with a tap, and stays open");
-    ["rest-every", "rest-for", "day-limit", "nap-toggle", "speak-level", "mt-pick-level", "focus-toggle", "analytics-toggle", "confirm-clear"].forEach((act) => check(p.q(`[data-act="${act}"]`), `still there: ${act}`));
+    ["rest-every", "rest-for", "day-limit", "nap-pick", "speak-level", "mt-pick-level", "focus-toggle", "analytics-toggle", "confirm-clear"].forEach((act) => check(p.q(`[data-act="${act}"]`), `still there: ${act}`));
     check(!p.q('[data-act="rechoose-pet"], [data-act="play-limit"], [data-act="auto-listen"]'), "好朋友, 扭蛋次數 and 聲音 are gone");
     check(/不會收到或保存錄音/.test(p.q('[data-fold="privacy"]').textContent) && /Apple 或 Google/.test(p.q('[data-fold="privacy"]').textContent), "隱私: where a voice may go");
     const NOTE = "這是在家玩的練習，不能代替專業評估。";

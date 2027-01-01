@@ -286,10 +286,12 @@ test("home: two rows of three, 說話練習, 學數學 and 小小探險家 first
   const acts = [...home.matchAll(/<button type="button" class="home-(\w+)/g)].map((m) => m[1]);
   assert.deepEqual(acts, ["cta", "math", "ex", "zy", "en", "tw"]);
   assert.match(src, /<div class="home-learn">\s*\$\{scoreApi\.SUBJECTS\.map\(\(id\) => learn\[id\]\)/);
-  assert.match(home, /data-act="math" aria-label="學數學">\s*\$\{icons\.svg\("math"\)\}/);
+  // Its own picture, unless it sleeps or has just woken up (js/nap-art.js).
+  assert.match(home, /data-act="math" aria-label="學數學\$\{told\("math"\)\}">\s*\$\{face\("math"\)\}/);
+  assert.match(src, /: icons\.svg\(UNIT_LOOK\[unit\]\.icon\)\);/);
   assert.ok(require("../js/icons.js").names.includes("math"));
   const css = read("css/app.css");
-  assert.match(home, /data-act="explore" aria-label="小小探險家\$\{napping\(\)[^\n]*\n\s*\$\{napping\(\) \? napArt\.asleep : woke \? napArt\.awake : icons\.svg\("explore"\)\}/);
+  assert.match(home, /data-act="explore" aria-label="小小探險家\$\{told\("explore"\)\}">\s*\$\{face\("explore"\)\}/);
   assert.ok(require("../js/icons.js").names.includes("explore"));
   assert.match(css, /\.home-learn > button \{\s*grid-column: span 2;/);
 });

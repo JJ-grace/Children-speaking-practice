@@ -70,12 +70,12 @@ test("a question fits on one iPhone screen: 再聽一次 sits beside 下一題 a
 
 // TY, 2026-12-23: 「第一個按鈕 繼續練習 改成 說話練習」, 「第一個鈕字還是沒有固定」; 2026-12-28 on the box and the
 // picture that changed once the day was done: 「可以，拿掉」.
-test("the first home button is always 說話練習, with one picture, and always plays", () => {
+test("the first home button is always 說話練習, with one picture", () => {
   const fs = require("fs");
   const path = require("path");
   const src = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
   const icons = require("../js/icons.js");
-  assert.match(src, /say: `<button type="button" class="home-cta" data-act="start-day" aria-label="說話練習">\s*\$\{icons\.svg\("say"\)\}/);
+  assert.match(src, /say: `<button type="button" class="home-cta\$\{mood\("say"\)\}" data-act="start-day" aria-label="說話練習\$\{told\("say"\)\}">\s*\$\{face\("say"\)\}/);
   assert.match(src, /say: \{ act: "start-day", icon: "say", name: "說話練習" \}/, "集章 and 換一個玩 show the same picture");
   assert.match(icons.svg("say"), /^<svg class="ico ico-say"/);
   ["openTreasure", "day-done", "extra-round", "今天的練習做完了"].forEach((gone) => assert.ok(!src.includes(`${gone}"`) && !src.includes(`${gone}(`), gone));
@@ -86,7 +86,7 @@ test("the last page of a round of 說話練習 is like the other units', with �
   const path = require("path");
   const src = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
   const page = src.slice(src.indexOf("function renderSayDone()"), src.indexOf("function renderRest()"));
-  assert.deepEqual([...page.matchAll(/data-act="([^"]+)">\$\{ico\("[^"]+", "([^"]+)"\)\}/g)].map((m) => [m[1], m[2]]), [["start-day", "再玩一次"], ["stories", "聽故事"], ["home", "回首頁"]]);
+  assert.deepEqual([...page.matchAll(/data-act="([^"]+)">\$\{(?:ico\("[^"]+", |againLabel\()"([^"]+)"\)\}/g)].map((m) => [m[1], m[2]]), [["start-day", "say"], ["stories", "聽故事"], ["home", "回首頁"]]);
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "audio", "manifest.json"), "utf8"));
   const clip = manifest.byText[require("../js/pets.js").lines.sayDone];
   assert.ok(clip && fs.existsSync(path.join(__dirname, "..", clip)));
