@@ -1,0 +1,130 @@
+/* 疊漢堡 and 疊冰淇淋 in 學英文 (js/stack.js, js/stack-art.js). One screen, no scrolling: the scene takes what the
+   pictures and the two buttons leave. Everything here starts with .stk, so no other page changes. */
+.stk.view {
+  height: calc(100dvh - 102px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  min-height: 380px; gap: 9px;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.stk > * { flex: none; }
+
+/* ---------- meeting the words ---------- */
+.stk-meet {
+  position: relative; flex: 1 1 0 !important; min-height: 0; padding: 10px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  border: 3px solid #e6d6c1; border-radius: 26px; background: #fffefb; box-shadow: 0 5px 0 #e6d6c1;
+}
+.stk-meet > :is(img:not(.stk-by), svg) { display: block; width: min(74%, 250px); flex: 0 1 250px; min-height: 0; object-fit: contain; animation: stk-pop 0.35s ease-out; }
+.stk-meet .en-word { margin: 0; flex: none; }
+.stk-by { position: absolute; left: 8px; bottom: 6px; width: clamp(64px, 12dvh, 92px); }
+.stk-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+.stk-row i {
+  position: relative; display: grid; place-items: center; height: clamp(54px, 9.5dvh, 74px);
+  border: 2.5px solid #e6d6c1; border-radius: 16px; background: #fffefb;
+}
+.stk-row :is(img, svg):not(.stk-ok) { display: block; width: 88%; height: 88%; object-fit: contain; position: absolute; left: 6%; top: 6%; }
+.stk-row i.past { background: #e9f7ec; border-color: #9ad0ad; }
+.stk-row i.now { outline: 4px solid #ffc93c; outline-offset: 1px; }
+.stk-ok { position: absolute; right: -5px; top: -8px; width: 26px; height: 26px; }
+
+/* ---------- the stall ---------- */
+.stk-scene {
+  --stk-k: 1; --stk-down: 0px; --stk-x: 66%; --stk-who: 118px;
+  position: relative; flex: 1 1 0 !important; min-height: 0; isolation: isolate;
+  overflow: hidden; overflow: clip; border-radius: 26px; border: 3px solid #e6d6c1;
+  background: linear-gradient(#cfe9f6, #fff3dc);
+}
+.stk[data-game="ice"] .stk-scene { background: linear-gradient(#bfe6f5, #fdf0dc); }
+.stk-night {
+  position: absolute; inset: 0; z-index: 0; opacity: 0; transition: opacity 0.8s;
+  background:
+    radial-gradient(circle, #ffe89a 0 1.7px, transparent 2.3px) 8px 14px / 74px 82px,
+    radial-gradient(circle, #fff 0 1.1px, transparent 1.7px) 34px 8px / 53px 61px,
+    linear-gradient(#37407a, #7d83c9);
+}
+.stk[data-stage="end"] .stk-night { opacity: 1; }
+.stk-cloud { position: absolute; z-index: 1; color: #fff; width: 96px; animation: stk-drift 9s ease-in-out infinite alternate; }
+.stk-cloud.a { left: -18px; top: 38%; }
+.stk-cloud.b { right: -22px; top: 21%; width: 84px; animation-delay: -4s; }
+.stk[data-stage="end"] .stk-cloud { color: #8d92d6; }
+.stk-awning { position: absolute; z-index: 5; left: 0; top: 0; width: 100%; height: 50px; transition: transform 0.6s ease-in; pointer-events: none; }
+.stk[data-stage="end"] .stk-awning { transform: translateY(-60px); }
+.stk-rainbow { position: absolute; z-index: 1; left: 0; bottom: 30px; width: 100%; height: calc(100% - 48px); opacity: 0.9; animation: stk-show 1.4s ease-out; }
+.stk-show { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+
+/* A higher tower sinks with the counter, and the customer stays in the picture on a ladder. */
+.stk-world { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: 0; transform: translateY(var(--stk-down)); transition: transform 0.7s ease-in-out; }
+.stk-counter { position: absolute; left: 0; right: 0; bottom: -40px; height: 86px; border-top: 4px solid #7a5a48; }
+.stk[data-game="burger"] .stk-counter {
+  background: linear-gradient(rgba(255, 143, 134, 0.55) 50%, transparent 0) 0 0 / 40px 40px, linear-gradient(90deg, rgba(255, 143, 134, 0.55) 50%, transparent 0) 0 0 / 40px 40px, #fff;
+}
+.stk[data-game="ice"] .stk-counter { background: radial-gradient(circle, #ffb3c9 0 5px, transparent 5.6px) 4px 6px / 30px 30px, #ffe3ec; }
+.stk-stand { position: absolute; left: var(--stk-x); bottom: 36px; width: 0; height: 0; transform: scale(var(--stk-k)); transition: transform 0.7s ease-in-out, left 0.7s ease-in-out; }
+.stk-tower { position: absolute; left: 0; top: 0; overflow: visible; }
+.stk-ladder {
+  position: absolute; left: calc(2% + var(--stk-who) * 0.2); width: calc(var(--stk-who) * 0.6); bottom: 40px; height: var(--stk-down);
+  border: solid #7a5a48; border-width: 0 6px; transition: height 0.7s ease-in-out;
+  background: repeating-linear-gradient(#e0aa6a 0 9px, transparent 9px 27px);
+}
+.stk-scene.still :is(.stk-world, .stk-stand, .stk-ladder, .stk-awning, .stk-night) { transition: none; }
+.stk-who { position: absolute; z-index: 4; left: 2%; bottom: 32px; width: var(--stk-who); display: block; transform-origin: 50% 100%; }
+.stk-who.hop { animation: stk-hop 0.8s ease-in-out 2; }
+.stk[data-stage="end"]:not([data-n="0"]) .stk-who { animation: stk-chew 0.55s ease-in-out infinite; }
+.stk-friend { position: absolute; z-index: 4; display: block; bottom: 20px; width: 21%; max-width: 92px; transform-origin: 50% 100%; animation: stk-hop 1s ease-in-out infinite; }
+.stk-friend:nth-of-type(odd) { animation-delay: -0.5s; }
+.stk-friend.f1 { right: 1%; bottom: 32px; width: 25%; }
+.stk-friend.f2 { left: 15%; bottom: 14px; width: 17%; animation-delay: -0.3s; }
+.stk-friend.f3 { right: 17%; bottom: 14px; width: 17%; animation-delay: -0.7s; }
+.stk-friend.f4 { left: 50%; margin-left: -8.5%; width: 17%; bottom: var(--stk-top); z-index: 2; }
+
+.stk-ask {
+  position: absolute; z-index: 6; left: 10px; bottom: calc(38px + var(--stk-who)); max-width: calc(100% - 20px);
+  display: flex; align-items: center; gap: 4px; padding: 7px 12px;
+  border: 3px solid #e6d6c1; border-radius: 24px; background: #fff; box-shadow: 0 4px 0 #e6d6c1; color: #b9a48f;
+}
+.stk-ask::after {
+  content: ""; position: absolute; left: 32px; bottom: -15px; border: 8px solid transparent; border-top: 13px solid #fff; border-bottom: 0;
+  filter: drop-shadow(0 3px 0 #e6d6c1);
+}
+.stk-ask b { font-size: 1.7rem; line-height: 1; }
+.stk-ask :is(img, svg) { display: block; width: clamp(42px, 7.6dvh, 54px); height: clamp(42px, 7.6dvh, 54px); object-fit: contain; }
+.stk-ask .stk-wave { animation: stk-wave 1.2s ease-in-out infinite; }
+.stk-ask .got { animation: stk-pop 0.35s ease-out; }
+
+.stk-layer { animation: none; }
+.fresh > .stk-layer { animation: stk-fall 0.6s cubic-bezier(0.5, 0, 0.7, 1); }
+
+/* ---------- the choices ---------- */
+.stk-tray { display: grid; gap: 9px; padding-bottom: 5px; }
+.stk-tray:empty { display: none; }
+.stk-tray.n2 { grid-template-columns: 1fr 1fr; }
+.stk-tray.n3 { grid-template-columns: repeat(3, 1fr); }
+.stk-tray.n4 { grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.stk-card {
+  position: relative; display: block; width: 100%; height: clamp(84px, 17.5dvh, 138px); padding: 0;
+  border: 3px solid #e6d6c1; border-radius: 22px; background: #fffefb; box-shadow: 0 5px 0 #e6d6c1;
+}
+.stk-tray.n4 .stk-card { border-radius: 18px; height: clamp(80px, 14.5dvh, 112px); }
+.stk-card :is(img, svg):not(.stk-ok) { position: absolute; left: 4%; top: 5%; width: 92%; height: 90%; object-fit: contain; display: block; }
+.stk-card:active { transform: translateY(3px); box-shadow: 0 2px 0 #e6d6c1; }
+.stk-card:disabled { opacity: 1; }
+.stk-card.ok { background: #e9f7ec; border-color: #9ad0ad; box-shadow: 0 5px 0 #9ad0ad; }
+.stk-card.off { opacity: 0.3; box-shadow: none; }
+.stk-card.told { background: #fff6cf; border-color: #f0b429; box-shadow: 0 5px 0 #f0b429; animation: stk-hop 0.9s ease-in-out infinite; }
+
+/* An iPad on its side: the scene on the left, as high as the page (css/big-screen.css). */
+.two .stk { height: calc(var(--high) - 106px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+.two .stk :is(.stk-scene, .stk-meet) { align-self: stretch; }
+.two .stk > .stk-scene { align-self: stretch; }
+.two .stk > .stk-meet { align-self: stretch; }
+.two .stk-tray.n4 { grid-template-columns: 1fr 1fr; }
+
+@keyframes stk-pop { 0% { transform: scale(0.6); } 70% { transform: scale(1.06); } 100% { transform: none; } }
+@keyframes stk-fall { 0% { transform: translateY(-420px) rotate(-5deg); } 62% { transform: none; } 76% { transform: translateY(-13px); } 100% { transform: none; } }
+@keyframes stk-hop { 0%, 55%, 100% { transform: none; } 20% { transform: translateY(-11px); } 40% { transform: scale(1.05, 0.95); } }
+@keyframes stk-chew { 0%, 100% { transform: none; } 50% { transform: scale(1.05, 0.95) rotate(3deg); } }
+@keyframes stk-wave { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+@keyframes stk-drift { from { transform: translateX(-10px); } to { transform: translateX(14px); } }
+@keyframes stk-show { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .stk :is(.stk-cloud, .stk-wave, .stk-who, .stk-friend, .stk-card, .stk-layer, .stk-rainbow) { animation: none !important; }
+}

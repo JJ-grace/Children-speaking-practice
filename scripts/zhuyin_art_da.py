@@ -320,6 +320,21 @@ def color_green():
     return color_card("#3cb94a", "#26843a")
 
 
+def color_pink():
+    """粉紅色: a pink paint splat (學英文, pink)."""
+    return color_card("#ff97c2", "#d1608f", shine_op=".7")
+
+
+def color_purple():
+    """紫色: a purple paint splat (學英文, purple)."""
+    return color_card("#9b6fdc", "#6f45ae")
+
+
+def color_brown():
+    """咖啡色: a brown paint splat (學英文, brown)."""
+    return color_card("#95613f", "#694026")
+
+
 def color_white():
     """白色: a white paint splat with a grey-brown edge."""
     return color_card("#ffffff", "#a8968a", shine="#e4ecf4", shine_op="1")
@@ -343,6 +358,9 @@ ART = {
     "color-green": color_green,
     "color-white": color_white,
     "color-black": color_black,
+    "color-pink": color_pink,
+    "color-purple": color_purple,
+    "color-brown": color_brown,
 }
 
 
