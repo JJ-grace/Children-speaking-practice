@@ -255,7 +255,9 @@ READ_AS = {
     # --- grow
     "橘子剝開": "橘子波開",  # voice said ㄅㄠ; ㄅㄛ (簡編本)
     "弓夾在": "弓頰在",  # voice said ㄐㄧㄚ; ㄐㄧㄚˊ (簡編本)
-    "綠綠的花椰菜": "綠綠的花爺菜",  # voice said ㄧㄝ; ㄧㄝˊ (簡編本)
+    "椰子": "爺子",  # voice said ㄧㄝ, level and high, in every line; ㄧㄝˊ (簡編本)
+    "椰菜": "爺菜",
+    "椰肉": "爺肉",
     "遊隼": "遊準",  # voice said ㄙㄨㄣˇ; ㄓㄨㄣˇ (教育部國語辭典)
 
     # --- wild
