@@ -103,6 +103,7 @@ function boot(meta, more) {
   }, more);
   Object.keys(seed).filter((key) => seed[key] !== undefined).forEach((key) => w.localStorage.setItem(key, JSON.stringify(seed[key])));
   scripts.forEach((code) => w.eval(code));
+  w.BOBO.stack.turn = () => false; // the usual rounds of 學英文; its games: tests/stack-walk.cjs
   w.BOBO.zyHouse.turn = () => false;
   p.q = (sel) => w.document.querySelector(sel);
   p.tap = (el) => el.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));

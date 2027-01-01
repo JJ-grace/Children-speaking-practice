@@ -83,7 +83,7 @@ const parts = {
 
   // A step of every unit that is answered by a tap.
   async taps() {
-    for (const [unit, sel, meta] of [["math", ".home-math", { mathLevelPick: 2, mathMet: ["1", "2", "3", "4", "5"] }], ["zhuyin", ".home-zy", { zhuyinLevelPick: 3 }], ["english", ".home-en", { englishLevelPick: 2 }], ["taigi", ".home-tw", { taigiLevelPick: 3 }]]) {
+    for (const [unit, sel, meta] of [["math", ".home-math", { mathLevelPick: 2, mathMet: ["1", "2", "3", "4", "5"] }], ["zhuyin", ".home-zy", { zhuyinLevelPick: 3 }], ["english", ".home-en", { englishLevelPick: 2, englishStack: { last: "stack" } }], ["taigi", ".home-tw", { taigiLevelPick: 3 }]]) {
       const p = await ready(phone({ kids: [["k1", "安安", meta]] }));
       p.click(sel);
       await until(() => p.screen() === `${unit}-play`);

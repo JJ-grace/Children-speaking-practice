@@ -119,6 +119,8 @@
   const houseKinds = window.BOBO.houseKinds;
   const fireworksApi = window.BOBO.fireworks;
   const englishApi = window.BOBO.english;
+  const stackApi = window.BOBO.stack;
+  const stackArt = window.BOBO.stackArt;
   const taigiApi = window.BOBO.taigi;
   const mathApi = window.BOBO.math;
   const mathArt = window.BOBO.mathArt;
@@ -870,6 +872,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       slideBack(app, slid);
       bigApi.page(app);
       hsMount();
+      stMount();
       trMount();
       capMount();
       toyMount();
@@ -924,6 +927,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const one = now && (now.zy || now.en || now.tw || now.mt || now.ex);
     if (!one || !now.step || one.phase === "done") return "";
     if (now.zy && hsStep(now.step)) return hsDots(one);
+    if (now.en && one.stack) return stDots(one, row);
     const steps = one.steps || one.round.steps;
     // 蓋房子 has a page and dots of its own.
     return now.zy ? steps.map((step, i) => (step.type === "house" ? "" : `<i class="${i < one.at ? "on" : i === one.at ? "now" : ""}"></i>`)).join("") : row(steps.length, one.at);
@@ -3473,6 +3477,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   let windowWide = window.innerWidth;
   window.addEventListener("resize", () => {
     if (S.route === "zhuyin-play") hsCamera();
+    if (S.route === "english-play") stCamera();
     if (window.innerWidth === windowWide) return;
     windowWide = window.innerWidth;
     capMount();
@@ -3527,6 +3532,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     clearTimeout(enTimer);
     S.enLook = null;
     const level = enLevel();
+    if (stResume(level)) return;
+    if (stackApi.turn(stBox())) { stOpen(level); return; }
     // Every other round is words (TY, 2026-12-25: 增加簡單的英文 蘋果 香蕉 這種), then letters and numbers in turn.
     const deck = englishApi.deckNow(S.meta && S.meta.englishNext, S.meta && S.meta.englishWords);
     const round = englishApi.nextRound(level, deck, S.meta && S.meta.englishMet, S.meta && S.meta.englishKnown, null, S.enLast, playedTimes("english"));
@@ -3585,6 +3592,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       return;
     }
     if (pauseHere(runEnStep)) return;
+    if (en.stack) stSave(en);
+    if (stackApi.isStep(step)) { stBegin(en, step); return; }
     noteStep(en, "english", step.type === "trace" ? englishApi.traceKey(step.glyph) : step.sym);
     en.phase = "prompt";
     render();
@@ -3763,6 +3772,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const cur = currentEn();
     if (!cur || !cur.step) return;
     const { en, step } = cur;
+    if (stackApi.isStep(step)) { stAgain(en, step); return; }
     if (en.phase === "listening") return;
     clearTimeout(enTimer);
     en.ticket += 1;
@@ -3789,7 +3799,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     clearTimeout(enTimer);
     speech.stopListen();
     speech.cancel();
-    if (step && en.phase !== "feedback" && en.phase !== "wait") en.log.push({ type: step.type, own: false, sym: step.sym });
+    if (stackApi.isStep(step)) stSkip(en, step);
+    else if (step && en.phase !== "feedback" && en.phase !== "wait") en.log.push({ type: step.type, own: false, sym: step.sym });
     en.at += 1;
     runEnStep();
   }
@@ -3809,7 +3820,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     S.meta.englishMet = Array.from(met);
     S.meta.englishRounds = englishApi.addRound(S.meta.englishRounds, englishApi.roundScore(en.log, en.roundLevel));
     if (enAuto()) S.meta.englishAuto = englishApi.nextAutoLevel(en.roundLevel, S.meta.englishRounds);
-    if (round.deck !== "mixed") {
+    stRoundDone(en);
+    if (round.deck !== "mixed" && round.deck !== "stack") {
       S.meta.englishWords = round.deck !== "words";
       if (round.deck !== "words") S.meta.englishNext = englishApi.nextDeck(round.deck);
     }
@@ -3819,6 +3831,395 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     render();
     chime("task");
     speech.speak(withStamp(englishApi.doneLine(round)));
+  }
+
+  // ---------- 疊漢堡, 疊冰淇淋 ----------
+  // The games of 學英文, every second round (js/stack.js has the words and rules, js/stack-art.js the drawings). As in
+  // 蓋房子 the page is drawn once for a question and then only the parts that change are changed (stPaint).
+  const ST_MEET_GAP = 1700; // after 「跟我說 cheese」: time to say it; nobody listens here
+  const ST_NEXT = 900; // from the end of the word to the next wish
+  const ST_SHOWN = 1500; // the same after a second miss
+  const ST_ROOM = { floor: 36, awning: 50, over: 16 };
+  // The smallest and largest a tower gets while the child chooses. Higher than that it sinks with the counter.
+  const ST_SIZE = { burger: [0.5, 0.68], ice: [0.58, 0.9] };
+  let stBiteTimers = [];
+
+  const stBox = () => (S.meta && S.meta.englishStack && typeof S.meta.englishStack === "object" ? S.meta.englishStack : {});
+
+  function stStart(round, level, rest) {
+    S.en = Object.assign({ round: { id: "stack", deck: "stack", syms: round.syms, say: round.say }, roundLevel: level, steps: round.steps, at: 0, attempts: 0, wrongs: 0, phase: "prompt", heard: "", log: [], ticket: 0,
+      stack: { kind: round.kind, game: round.game, words: round.words, who: round.who, layers: [] } }, rest);
+    S.enLast = round.syms;
+    S.route = "english-play";
+    runEnStep();
+  }
+
+  function stOpen(level) {
+    stStart(stackApi.round(stBox(), level, S.meta && S.meta.englishMet, playedTimes("english")), level);
+  }
+
+  // The round is saved at each question: leaving halfway and coming back the same day goes on there.
+  function stSave(en) {
+    if (!S.meta) return;
+    const { kind, words, who, layers } = en.stack;
+    S.meta.englishStack = Object.assign({}, stBox(), {
+      round: { day: hsToday(), level: en.roundLevel, kind, words, who, layers, steps: en.steps, at: en.at, log: en.log, kept: en.kept || 0, noted: en.noted || [] },
+    });
+    store.saveMeta(S.meta);
+  }
+
+  function stResume(level) {
+    const saved = stBox();
+    if (!stackApi.canResume(saved, hsToday(), level)) return false;
+    const old = JSON.parse(JSON.stringify(saved.round));
+    const syms = old.words.filter(stackApi.isCard);
+    stStart({ kind: old.kind, game: stackApi.KINDS[old.kind].game, words: old.words, who: old.who, steps: old.steps, syms, say: old.steps.filter((step) => step.type === "say").map((step) => step.sym) }, level,
+      { at: old.at, log: Array.isArray(old.log) ? old.log : [], kept: old.kept || 0, noted: old.noted || [], stack: { kind: old.kind, game: stackApi.KINDS[old.kind].game, words: old.words, who: old.who, layers: old.layers } });
+    return true;
+  }
+
+  // Called at the end of every round of 學英文: a game and a usual round take turns.
+  function stRoundDone(en) {
+    const old = stBox();
+    S.meta.englishStack = en.stack
+      ? { last: "stack", count: (Number(old.count) || 0) + 1, who: en.stack.who[0] }
+      : { last: "", count: Number(old.count) || 0, who: old.who || "" };
+  }
+
+  // One dot for each word to meet, then one for each layer, then one for each word to say.
+  function stDots(en, row) {
+    const step = en.steps[en.at];
+    const same = (type) => en.steps.map((one, index) => (one.type === type ? index : -1)).filter((index) => index >= 0);
+    if (step.type === "st-meet" || step.type === "say") return row(same(step.type).length, same(step.type).indexOf(en.at));
+    const marks = en.log.filter((one) => one.type === "stack").map((one) => `<i class="${one.layer ? "on" : "past"}"></i>`);
+    const done = marks.length;
+    for (let i = done; i < stackApi.TOP; i += 1) marks.push(`<i class="${i === done && step.type === "st-order" ? "now" : ""}"></i>`);
+    return marks.slice(0, stackApi.TOP).join("");
+  }
+
+  const stKnows = () => ((S.meta && S.meta.gamesKnown) || []).includes("stack");
+
+  function stBegin(en, step) {
+    const ticket = en.ticket;
+    en.phase = "prompt";
+    en.st = { stage: { "st-meet": "meet", "st-order": "ask", "st-end": "end" }[step.type], left: (step.want || []).slice(), got: [], off: [], counted: {}, missed: false };
+    if (step.type === "st-meet") {
+      if (!stackApi.isCard(step.id)) notePlayed("english", [stackApi.playKey(step.id)]);
+      render();
+      stMeet(en, step, ticket);
+      return;
+    }
+    stShowPage();
+    if (step.type === "st-end") { stEnd(en); return; }
+    notePlayed("english", step.want.flatMap((id) => [stackApi.playKey(id)].concat(stackApi.isCard(id) ? id : [])));
+    // Have the next sounds ready, so a tap is answered at once.
+    speech.fetchAhead(step.cards.map(stackApi.line));
+    const first = !stKnows() && !en.stack.told;
+    en.stack.told = true;
+    speech.speakSeq(stackApi.askLines(step.want).concat(first ? stackApi.LINES.rule : []));
+  }
+
+  function stMeet(en, step, ticket) {
+    Promise.resolve(speech.speakSeq(stackApi.meetLines(step.id))).then(() => stGoOn(en, ticket, ST_MEET_GAP));
+  }
+
+  function stGoOn(en, ticket, wait) {
+    if (!enAlive(en, ticket)) return;
+    enTimer = setTimeout(() => {
+      if (!enAlive(en, ticket)) return;
+      en.at += 1;
+      runEnStep();
+    }, wait);
+  }
+
+  // The first tap on a wish counts for 答題正確率, once for each thing wanted.
+  function stCount(en, step, id, right) {
+    if (en.st.counted[id]) return;
+    en.st.counted[id] = true;
+    countAnswer(en, en.at + step.want.indexOf(id) / 10, [["english", `${stackApi.wordOf(id)}/stack`]], right);
+    eventsApi.record({ itemId: `stack-${id}`, category: "english", focus: id, attempt: right ? 1 : 2, level: right ? "got-it" : "try", date: S.plan ? S.plan.date : "", round: S.plan && S.plan.round ? S.plan.round : 0 });
+  }
+
+  function stPick(id) {
+    const cur = currentEn();
+    if (!cur || !cur.step || cur.step.type !== "st-order" || cur.en.phase !== "prompt") return;
+    const { en, step } = cur;
+    const st = en.st;
+    if (!step.cards.includes(id) || st.got.includes(id) || st.off.includes(id)) return;
+    clearTimeout(enTimer);
+    speech.cancel();
+    speech.unlock();
+    en.ticket += 1;
+    const ticket = en.ticket;
+    if (!st.left.includes(id)) { stWrong(en, step, id); return; }
+    const own = !st.counted[id];
+    stCount(en, step, id, true);
+    st.left = st.left.filter((one) => one !== id);
+    st.got.push(id);
+    en.stack.layers.push(id);
+    en.log.push({ type: "stack", own, layer: true, sym: stackApi.wordOf(id) });
+    if (own) giveCoins(1);
+    if (!st.left.length) { en.phase = "feedback"; st.stage = "built"; }
+    stKeep(en);
+    stPaint();
+    chime("right");
+    const said = speech.speakSeq(stackApi.rightLines(id, st.left));
+    if (!st.left.length) Promise.resolve(said).then(() => stGoOn(en, ticket, ST_NEXT));
+  }
+
+  // First miss: what that was, and the wish again. Second: the right one shines and is named, no layer.
+  function stWrong(en, step, id) {
+    const st = en.st;
+    st.left.forEach((one) => stCount(en, step, one, false));
+    st.off.push(id);
+    en.wrongs += 1;
+    if (en.wrongs < stackApi.TRIES) {
+      stPaint();
+      speech.speakSeq(missed(true, stackApi.missLines(id, st.left)));
+      return;
+    }
+    chime("wrong");
+    st.left.forEach((one) => en.log.push({ type: "stack", own: false, layer: false, sym: stackApi.wordOf(one) }));
+    en.phase = "feedback";
+    st.stage = "shown";
+    holdNext(en);
+    stKeep(en);
+    stPaint();
+    stTell(en, () => stGoOn(en, en.ticket, ST_SHOWN));
+  }
+
+  // 「cheese，在這裡。」, and again by 再聽一次: 下一題 opens when it was said.
+  function stTell(en, then) {
+    en.ticket += 1;
+    const ticket = en.ticket;
+    const lines = stackApi.showLines(en.st.left);
+    holdStep(en, 0);
+    Promise.resolve(speech.speakSeq(lines, (part) => holdStep(en, (part + 1) / lines.length))).then(() => {
+      if (!enAlive(en, ticket)) return;
+      freeNext(en);
+      if (then) then();
+    });
+  }
+
+  // Answered: a refresh now goes on with the next question.
+  function stKeep(en) {
+    if (en.phase !== "feedback") return;
+    en.at += 1;
+    stSave(en);
+    en.at -= 1;
+  }
+
+  // 下一題 before it is answered: no layer.
+  function stSkip(en, step) {
+    if (step.type !== "st-order" || en.phase !== "prompt") return;
+    en.st.left.forEach((id) => en.log.push({ type: "stack", own: false, layer: false, sym: stackApi.wordOf(id) }));
+  }
+
+  function stAgain(en, step) {
+    clearTimeout(enTimer);
+    speech.cancel();
+    speech.unlock();
+    if (en.phase === "feedback" && en.st.stage === "shown") { stTell(en); return; }
+    en.ticket += 1;
+    if (step.type === "st-meet") { stMeet(en, step, en.ticket); return; }
+    if (step.type === "st-end") { speech.speak(stackApi.endLine(en.stack.layers.length, en.stack.game)); return; }
+    speech.speakSeq(stackApi.askLines(en.phase === "feedback" ? step.want : en.st.left));
+  }
+
+  // The tenth wish is over: the lid or the cherry, and the customer eats. It stays until the child goes on.
+  function stEnd(en) {
+    if (!stKnows()) { S.meta.gamesKnown = (S.meta.gamesKnown || []).concat("stack"); store.saveMeta(S.meta); }
+    const n = en.stack.layers.length;
+    chime(n >= 7 ? "rare" : n ? "hatch" : "listen");
+    speech.speak(stackApi.endLine(n, en.stack.game));
+  }
+
+  function stEat() {
+    const cur = currentEn();
+    if (!cur || !cur.step || cur.step.type !== "st-end") return;
+    speech.cancel();
+    speech.unlock();
+    stFinish(cur.en);
+    stEnd(cur.en);
+  }
+
+  // The bites, one after the other, and the fireworks of 蓋房子 for the same height.
+  function stFinish(en) {
+    stStop();
+    const page = document.querySelector(".stk[data-stage=end]");
+    const n = en.stack.layers.length;
+    if (!page || !n) return;
+    const holes = Array.from(page.querySelectorAll("#stk-bites circle"));
+    holes.forEach((hole, index) => {
+      hole.setAttribute("r", "0");
+      stBiteTimers.push(setTimeout(() => {
+        hole.setAttribute("r", hole.dataset.r);
+        hsPop("small", 0.07);
+      }, hsStill() ? 0 : 1500 + index * 900));
+    });
+    const canvas = page.querySelector(".stk-show");
+    if (!canvas) return;
+    let pops = 0;
+    hsShow = fireworksApi.start(canvas, { tier: n < 4 ? "small" : houseApi.tierOf(n), floors: n, half: 90, still: hsStill(), onBurst: (size) => { pops += 1; if (pops < 26) hsPop(size); } });
+  }
+
+  function stStop() {
+    stBiteTimers.forEach(clearTimeout);
+    stBiteTimers = [];
+    if (hsShow) hsShow.stop();
+    hsShow = null;
+  }
+
+  const ST_OK = `<svg class="stk-ok" viewBox="0 0 26 26" aria-hidden="true" focusable="false"><circle cx="13" cy="13" r="11.5" fill="#49b58f" stroke="#fff" stroke-width="3"/><path d="M8 13.5l3.6 3.6L18.4 10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+  // Every changing part of the page, as HTML by name.
+  function stParts(en, step) {
+    const { st } = en;
+    const { game, layers, who } = en.stack;
+    const end = st.stage === "end";
+    const built = st.stage === "built";
+    const all = end && layers.length >= stackApi.TOP;
+    const pet = (id, mood) => mascot.petSrc(id, mood);
+    const parts = {};
+    parts.ask = end || st.stage === "shown" ? "" : `<button type="button" class="stk-ask" data-act="en-again" aria-label="客人要什麼？再聽一次">${step.want.map((id, index) => `${index ? "<b>+</b>" : ""}${st.got.includes(id) ? `<span class="got">${stackArt.big(game, id)}</span>` : stackArt.SPEAKER}`).join("")}</button>`;
+    parts.who = `<img class="stk-who${built ? " hop" : ""}" src="${pet(who[0], end && layers.length ? "eat" : built ? "jump" : "happy")}" alt="" draggable="false">${all
+      ? who.slice(1, game === "burger" ? 5 : 4).map((id, index) => `<img class="stk-friend f${index + 1}" src="${pet(id, index % 2 ? "happy" : "jump")}" alt="" draggable="false">`).join("") : ""}`;
+    parts.behind = all && game === "ice" ? stackArt.rainbow() : "";
+    parts.tray = end ? "" : `<div class="stk-tray n${step.cards.length}">${step.cards.map((id) => {
+      const cls = st.got.includes(id) ? " ok" : st.off.includes(id) ? " off" : st.stage === "shown" && st.left.includes(id) ? " told" : "";
+      return `<button type="button" class="stk-card${cls}" data-act="st-pick" data-value="${esc(id)}" aria-label="${esc(stackApi.wordOf(id))}"${cls || en.phase !== "prompt" ? " disabled" : ""}>${stackArt.card(game, id)}${cls === " ok" ? ST_OK : ""}</button>`;
+    }).join("")}</div>`;
+    const big = end || en.phase === "feedback";
+    const again = end && layers.length
+      ? `<button type="button" class="btn btn-ghost" data-act="st-eat">${ico("🎆", "再看一次")}</button>`
+      : `<button type="button" class="btn btn-ghost" data-act="en-again">${ico("🔊", "再聽一次")}</button>`;
+    parts.actions = `<div class="btn-row zy-row${big ? " zy-row-go" : ""}">${again}<button type="button" class="btn ${big ? "btn-primary ls-big" : "btn-ghost"} zy-skip${waitsCls(en)}" data-act="en-next"${waitsAttr(en)}>${ico("➡️", "下一題")}</button></div>`;
+    return parts;
+  }
+
+  function renderStack(en, step) {
+    const { game, layers } = en.stack;
+    const { stage } = en.st;
+    const open = `data-screen="english-play" class="view zy en stk" data-phase="${esc(en.phase)}" data-step="${esc(step.type)}" data-stage="${stage}" data-game="${game}" data-n="${layers.length}"`;
+    if (stage === "meet") {
+      const meets = en.steps.filter((one) => one.type === "st-meet");
+      const now = meets.indexOf(step);
+      return `
+      <div ${open}>
+        <button type="button" class="stk-meet" data-act="en-again" aria-label="${esc(stackApi.wordOf(step.id))}，再聽一次">${stackArt.big(game, step.id)}${enWord(stackApi.wordOf(step.id))}<img class="stk-by" src="${mascot.petSrc(en.stack.who[0], "happy")}" alt="" draggable="false"></button>
+        <div class="stk-row" aria-hidden="true">${meets.map((one, index) => `<i class="${index < now ? "past" : index === now ? "now" : ""}">${stackArt.card(game, one.id)}${index < now ? ST_OK : ""}</i>`).join("")}</div>
+        <div class="btn-row zy-row"><button type="button" class="btn btn-ghost" data-act="en-again">${ico("🔊", "再聽一次")}</button><button type="button" class="btn btn-ghost zy-skip" data-act="en-next">${ico("➡️", "下一題")}</button></div>
+      </div>`;
+    }
+    const parts = stParts(en, step);
+    const part = (name) => `<div data-st="${name}">${parts[name]}</div>`;
+    return `
+      <div ${open}>
+        <div class="stk-scene still">
+          <div class="stk-night"></div>${stackArt.cloud("a")}${stackArt.cloud("b")}${part("behind")}
+          <canvas class="stk-show" aria-hidden="true"></canvas>
+          <div class="stk-world"><div class="stk-ladder"></div><div class="stk-counter"></div><div class="stk-stand">${stTower(en)}</div></div>
+          ${stackArt.awning(game)}
+          ${part("who")}${part("ask")}
+        </div>
+        ${part("tray")}
+        ${part("actions")}
+      </div>`;
+  }
+
+  function stTower(en) {
+    const end = en.st.stage === "end";
+    return stackArt.tower(en.stack.game, en.stack.layers, end && en.stack.layers.length > 0, end);
+  }
+
+  // The page of a game stays in place from one wish to the next.
+  function stShowPage() {
+    if (document.querySelector('[data-screen="english-play"] .stk-scene')) stPaint();
+    else render();
+  }
+
+  // Changes only what is different from what the page shows.
+  function stPaint() {
+    const cur = currentEn();
+    const page = document.querySelector(".stk .stk-scene") && document.querySelector(".stk");
+    if (!cur || !stackApi.isStep(cur.step)) return;
+    if (!page) { render(); return; }
+    const { en, step } = cur;
+    const parts = stParts(en, step);
+    page.stShown = page.stShown || {};
+    Object.keys(parts).forEach((name) => {
+      if (page.stShown[name] === parts[name]) return;
+      page.stShown[name] = parts[name];
+      page.querySelector(`[data-st="${name}"]`).innerHTML = parts[name];
+    });
+    const was = page.dataset.stage;
+    page.dataset.phase = en.phase;
+    page.dataset.step = step.type;
+    page.dataset.stage = en.st.stage;
+    page.dataset.n = String(en.stack.layers.length);
+    const pile = page.querySelector(".stk-pile");
+    const { layers, game } = en.stack;
+    if (en.st.stage === "end") {
+      page.querySelector(".stk-stand").innerHTML = stTower(en);
+      const last = page.querySelector(".stk-pile > g:last-child");
+      if (last) last.classList.add("fresh");
+    } else {
+      pile.querySelectorAll(".fresh").forEach((one) => one.classList.remove("fresh"));
+      for (let index = pile.querySelectorAll("[data-layer]").length; index < layers.length; index += 1) {
+        // As part of an svg: what is put in by innerHTML of a div would not be drawn.
+        const box = document.createElement("div");
+        box.innerHTML = `<svg>${stackArt.layer(game, layers, index)}</svg>`;
+        const one = box.firstChild.firstChild;
+        one.classList.add("fresh");
+        pile.appendChild(one);
+      }
+    }
+    const bar = document.querySelector("header.top");
+    if (bar && S.coinPop) { bar.outerHTML = topbar(); S.coinPop = 0; }
+    const dots = document.querySelector(".bar-dots");
+    if (dots) dots.innerHTML = barDots();
+    const scene = page.querySelector(".stk-scene");
+    void scene.offsetWidth;
+    scene.classList.remove("still");
+    stCamera();
+    if (en.st.stage === "end" && was !== "end") stFinish(en);
+  }
+
+  // While the child chooses: as large as fits, and when that gets too small the lower part sinks out of the picture.
+  // At the end the whole tower.
+  function stCamera() {
+    const cur = currentEn();
+    const scene = document.querySelector(".stk-scene");
+    if (!cur || !cur.en.stack || !scene) return;
+    const { en } = cur;
+    const { game, layers } = en.stack;
+    const end = en.st.stage === "end";
+    const all = end && layers.length >= stackApi.TOP;
+    const w = scene.clientWidth || 355;
+    const h = scene.clientHeight || 340;
+    const high = stackArt.height(game, layers, end);
+    const room = h - ST_ROOM.floor - ST_ROOM.over - (end ? (all && game === "burger" ? w * 0.15 : 0) : ST_ROOM.awning);
+    const [least, most] = ST_SIZE[game];
+    const fit = room / high;
+    const k = end ? Math.min(fit, game === "burger" ? (w * (all ? 0.56 : 0.6)) / 300 : 0.95) : Math.max(least, Math.min(most, fit));
+    const set = (name, value) => scene.style.setProperty(name, value);
+    set("--stk-k", k.toFixed(4));
+    set("--stk-down", `${Math.max(0, end ? 0 : high * k - room).toFixed(1)}px`);
+    set("--stk-x", all ? "50%" : "66%");
+    set("--stk-who", `${Math.round(Math.min(all ? w * 0.25 : w * 0.34, h * (end ? 0.3 : 0.38), 150))}px`);
+    set("--stk-top", `${(ST_ROOM.floor + high * k - (game === "burger" ? 6 : 0)).toFixed(1)}px`);
+  }
+
+  // After a full draw of the page (render): everything already in its place.
+  function stMount() {
+    stBiteTimers.forEach(clearTimeout);
+    stBiteTimers = [];
+    const cur = currentEn();
+    const page = document.querySelector(".stk .stk-scene") && document.querySelector(".stk");
+    if (!page || !cur || !stackApi.isStep(cur.step)) return;
+    page.stShown = stParts(cur.en, cur.step);
+    stCamera();
+    if (cur.step.type === "st-end") stFinish(cur.en);
   }
 
   const enPic = (sym) => `<img class="en-pic" src="img/zhuyin/${esc(englishApi.BY_SYM[sym].pic)}.webp" alt="" draggable="false">`;
@@ -3893,12 +4294,13 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const cur = currentEn();
     if (!cur) return renderHome();
     const { en, round, step } = cur;
+    if (en.phase !== "done" && stackApi.isStep(step)) return renderStack(en, step);
     if (en.phase === "done" || !step) {
       const res = en.result || englishApi.stars(en.log, round);
       return `
         <div data-screen="english-play" class="view zy en" data-phase="done">
           ${confetti()}
-          <p class="zy-done-syms en-done-syms">${round.syms.map((sym) => (englishApi.isWord(sym) ? `<b class="en-done-word">${enPic(sym)}</b>` : `<b>${esc(sym)}</b>`)).join("")}</p>
+          <p class="zy-done-syms en-done-syms">${(round.say || round.syms).map((sym) => (englishApi.isWord(sym) ? `<b class="en-done-word">${enPic(sym)}</b>` : `<b>${esc(sym)}</b>`)).join("")}</p>
           <p class="lead">${esc(englishApi.doneLine(round))}</p>
           <p class="ls-stars" aria-label="自己說到 ${res.own} 個">${Array.from({ length: res.total }, (_, index) => `<i class="${index < res.own ? "on" : ""}"></i>`).join("")}</p>
           ${stampRow()}
@@ -7253,6 +7655,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (act === "en-again") { enAgain(); return; }
     if (act === "en-next") { enNext(); return; }
     if (act === "en-card") { enPick(el.dataset.value); return; }
+    if (act === "st-pick") { stPick(el.dataset.value); return; }
+    if (act === "st-eat") { stEat(); return; }
     if (act === "en-look") { enLook(el.dataset.sym); return; }
     if (act === "en-look-hear") { if (S.enLook) enLook(S.enLook); return; }
     if (act === "en-look-close") { lookClose("enLook"); return; }

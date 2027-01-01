@@ -1,0 +1,188 @@
+(function (root, factory) {
+  const inNode = typeof require === "function" && typeof module === "object";
+  const api = factory(inNode ? require("./played.js") : root.BOBO.played, inNode ? require("./english.js") : root.BOBO.english);
+  if (typeof module === "object" && module.exports) module.exports = api;
+  root.BOBO = root.BOBO || {};
+  root.BOBO.stack = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function (played, english) {
+  // 疊漢堡 and 疊冰淇淋, the games of 學英文 (TY, 2027-01-01: 「英文是不是能也有像是注音蓋大樓的單元
+  // 像是蓋漢堡 或是 疊冰淇淋」). An animal comes to the stall and orders by voice, 「我要」 (HsiaoChen) and the
+  // word (Jenny). The child taps what it is among 2 to 4 pictures, and it falls on top: one layer for every
+  // right one, ten at most, as in 拼注音蓋房子. At the end the customer eats it.
+  //
+  // The bubble shows a loudspeaker and no picture: the child has to listen. There is no spelling (TY,
+  // 2026-12-24: 「小朋友根本還沒學會單字」). A word is always met (這是 cheese，跟我說 cheese) before a customer wants it.
+  //
+  // This file has the words, the choices and the rules; js/stack-art.js draws.
+
+  // id: also the picture's name in js/stack-art.js. 顏色 and 口味 are never in one game, so there is never a pink
+  // ball beside a strawberry one; orange is the colour here and no flavour.
+  const KINDS = {
+    burger: { game: "burger", ids: "cheese tomato egg corn lettuce ham fish carrot onion bacon cucumber shrimp potato mushroom meat pineapple avocado ketchup".split(" ") },
+    color: { game: "ice", ids: "red blue yellow green pink orange-color white purple brown black".split(" ") },
+    flavor: { game: "ice", ids: "strawberry banana apple chocolate milk grapes watermelon cookie mango lemon candy honey peach kiwi pear".split(" ") },
+  };
+  // Whose turn it is: every second game is a burger. There are more flavours than colours, so they come twice as often.
+  const TURNS = ["burger", "flavor", "burger", "color", "burger", "flavor"];
+  const IDS = Object.values(KINDS).flatMap((kind) => kind.ids);
+
+  // The colour orange is no card of 學英文 (there orange is the fruit, with the same recording).
+  const wordOf = (id) => (id === "orange-color" ? "orange" : id);
+  const isCard = (id) => english.isWord(id);
+  const zhOf = (id) => (id === "orange-color" ? "橘色" : english.BY_SYM[id].zh);
+  // The egg on a burger is a fried one.
+  const picOf = (id) => (id === "egg" ? "fried-egg" : isCard(id) ? english.BY_SYM[id].pic : "");
+
+  const TOP = 10; // layers
+  const TRIES = 2; // a miss says it again; a second one shows it and adds no layer
+  const SAY = 2; // words the child says after the game
+  // words: how many different ones a game has, the rest of the ten are the same ones again. fresh: how many of them may
+  // be new. cards: the choices. want: how many things a customer asks for at once.
+  const RULES = {
+    1: { words: 5, fresh: 5, cards: 2, want: 1 },
+    2: { words: 7, fresh: 5, cards: 3, want: 1 },
+    3: { words: 10, fresh: 5, cards: 4, want: 2 },
+  };
+  const ruleOf = (level) => RULES[Number(level)] || RULES[1];
+
+  // Never side by side: close pictures, or words that sound close. Pairs of 學英文's own are in besides().
+  const APART = ["lemon banana", "mango peach", "mango honey", "lemon kiwi", "milk white"].map((pair) => pair.split(" "));
+  function besides(a, b) {
+    if (a === b || APART.some((pair) => pair.includes(a) && pair.includes(b))) return false;
+    return !isCard(a) || !isCard(b) || english.besides(a, b);
+  }
+
+  const LINES = {
+    want: "我要",
+    and: "還有",
+    rule: "聽聽看客人要什麼，選對了，就疊上去！",
+    none: "沒關係，下次再一起疊。",
+  };
+  const COUNT = ["", "一", "兩", "三", "四", "五", "六", "七", "八", "九", "十"];
+  function endLine(n, game) {
+    if (!n) return LINES.none;
+    const what = game === "ice" ? `你疊了${COUNT[n]}球冰淇淋` : `你疊了${COUNT[n]}層漢堡`;
+    return n >= TOP ? `${what}，大家一起來吃！` : `${what}，我要吃囉！`;
+  }
+
+  // Who comes to eat. At the burger stall nobody is there who could be the meat.
+  const GUESTS = ["dog", "rabbit", "panda", "cat", "penguin", "bear", "monkey", "squirrel", "fox", "koala", "elephant", "giraffe", "hamster", "otter", "raccoon", "capybara", "sloth", "owl", "lion", "dino"];
+
+  function shuffle(list, rng) {
+    const rand = typeof rng === "function" ? rng : Math.random;
+    const out = list.slice();
+    for (let i = out.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(rand() * (i + 1));
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  }
+
+  // When a word was last wanted is kept in 學英文's list of js/played.js, as stack-cheese.
+  const playKey = (id) => `stack-${id}`;
+  const isMet = (id, met, times) => (isCard(id) ? met.includes(id) : played.when(times, playKey(id)) > 0);
+
+  // The words of one game. Some new ones, in the order of KINDS, then ones met before, those wanted lately last.
+  function pickWords(kind, level, met, times, rng) {
+    const rule = ruleOf(level);
+    const list = Array.isArray(met) ? met : [];
+    const ids = KINDS[kind].ids;
+    const fresh = ids.filter((id) => !isMet(id, list, times));
+    const old = ids.filter((id) => !fresh.includes(id));
+    const order = played.order(old.map(playKey), times || {}, rng).map((key) => key.slice(playKey("").length));
+    const nNew = Math.min(fresh.length, rule.fresh);
+    const words = fresh.slice(0, nNew).concat(order.slice(0, rule.words - nNew));
+    return { words, fresh: fresh.slice(0, nNew) };
+  }
+
+  // Ten wishes of these words: each comes as often as the others, and never twice in a row.
+  function wishes(words, rng) {
+    let out = [];
+    while (out.length < TOP) {
+      let next = shuffle(words, rng);
+      if (out.length && next[0] === out[out.length - 1]) next = next.slice(1).concat(next[0]);
+      out = out.concat(next);
+    }
+    return out.slice(0, TOP);
+  }
+
+  // The pictures to choose from. want: what the customer wants. The others are words of this game first.
+  function cards(want, kind, words, n, rng) {
+    const out = want.slice();
+    shuffle(words, rng).concat(shuffle(KINDS[kind].ids, rng)).forEach((id) => {
+      if (out.length < n && out.every((have) => besides(have, id))) out.push(id);
+    });
+    return shuffle(out, rng);
+  }
+
+  // What is wanted together must be able to stand together too.
+  function orders(list, size, rng) {
+    if (size === 1) return list.map((id) => [id]);
+    const left = list.slice();
+    const out = [];
+    while (left.length) {
+      const first = left.shift();
+      const at = left.findIndex((id) => besides(first, id));
+      if (at < 0) return null;
+      out.push([first, left.splice(at, 1)[0]]);
+    }
+    return out;
+  }
+
+  function steps(kind, level, words, fresh, rng) {
+    const rule = ruleOf(level);
+    let asked = null;
+    for (let i = 0; i < 40 && !asked; i += 1) asked = orders(wishes(words, rng), rule.want, rng);
+    if (!asked) asked = wishes(words, rng).map((id) => [id]);
+    const say = shuffle(words.filter(isCard), rng).slice(0, SAY);
+    return fresh.map((id) => Object.assign({ type: "st-meet", id }, isCard(id) ? { sym: id } : {}))
+      .concat(asked.map((want) => ({ type: "st-order", want, cards: cards(want, kind, words, rule.cards, rng) })))
+      .concat([{ type: "st-end" }], say.map((sym) => ({ type: "say", sym })));
+  }
+
+  // A whole round of 學英文 with a game in it. saved: meta.englishStack.
+  function round(saved, level, met, times, rng) {
+    const count = Number(saved && saved.count) || 0;
+    const kind = TURNS[count % TURNS.length];
+    const { words, fresh } = pickWords(kind, level, met, times, rng);
+    const all = steps(kind, level, words, fresh, rng);
+    const last = saved && saved.who;
+    const who = shuffle(GUESTS.filter((id) => id !== last), rng).slice(0, 5);
+    return { kind, game: KINDS[kind].game, words, steps: all, who, syms: words.filter(isCard), say: all.filter((step) => step.type === "say").map((step) => step.sym) };
+  }
+
+  // Every second round of 學英文 is a game, the first one too.
+  const turn = (saved) => !(saved && saved.last === "stack");
+
+  // A game left halfway is kept for the day with the whole round, as 蓋房子 is.
+  function canResume(saved, today, level) {
+    const old = saved && saved.round;
+    return Boolean(old && old.day === today && old.level === level && KINDS[old.kind] && Array.isArray(old.steps) && old.at >= 0 && old.at < old.steps.length
+      && Array.isArray(old.layers) && old.layers.length <= TOP && old.layers.every((id) => KINDS[old.kind].ids.includes(id))
+      && Array.isArray(old.who) && old.who.length === 5 && old.who.every((id) => GUESTS.includes(id)) && Array.isArray(old.words)
+      && old.steps.every((step) => step && (step.type === "st-end" || (step.type === "say" && isCard(step.sym)) || (step.type === "st-meet" && IDS.includes(step.id))
+        || (step.type === "st-order" && [step.want, step.cards].every((list) => Array.isArray(list) && list.length && list.every((id) => KINDS[old.kind].ids.includes(id)))))));
+  }
+
+  const isStep = (step) => Boolean(step) && /^st-/.test(step.type);
+  const line = (id) => english.letterLine(wordOf(id));
+  const join = (ids) => ids.flatMap((id, index) => (index ? [LINES.and, line(id)] : [line(id)]));
+  // 「我要 cheese，還有 egg。」: what is still wanted.
+  const askLines = (left) => [LINES.want].concat(join(left));
+  const meetLines = (id) => [english.LINES.thisIs, line(id), english.LINES.repeat, line(id)];
+  // After a right one: the word once more, and what is still to come.
+  const rightLines = (id, left) => [line(id)].concat(left.length ? [LINES.and].concat(join(left)) : []);
+  const missLines = (id, left) => [english.LINES.thisIs, line(id)].concat(askLines(left));
+  const showLines = (left) => left.flatMap((id) => [line(id), english.LINES.here]);
+
+  function lines() {
+    const out = Object.values(LINES);
+    ["burger", "ice"].forEach((game) => { for (let n = 1; n <= TOP; n += 1) out.push(endLine(n, game)); });
+    return out;
+  }
+
+  return {
+    KINDS, TURNS, IDS, TOP, TRIES, SAY, RULES, LINES, GUESTS, wordOf, zhOf, picOf, isCard, besides, playKey, pickWords, wishes, cards, steps, round,
+    turn, canResume, isStep, line, askLines, meetLines, rightLines, missLines, showLines, endLine, lines,
+  };
+});

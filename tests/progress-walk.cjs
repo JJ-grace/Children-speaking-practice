@@ -35,6 +35,7 @@ function boot(saved) {
   w.console.error = (...a) => console.log("[page error]", ...a);
   Object.keys(saved).forEach((key) => w.localStorage.setItem(key, saved[key]));
   for (const src of scripts) w.eval(fs.readFileSync(path.join(repo, src), "utf8"));
+  w.BOBO.stack.turn = () => false; // the usual rounds of 學英文; its games: tests/stack-walk.cjs
   w.BOBO.speech.recognitionSupported = () => true;
   w.BOBO.speech.listen = () => new Promise((resolve) => setTimeout(() => resolve({ ok: true, transcript: page.answer(), alternatives: [] }), 30));
   page.q = (sel) => page.doc.querySelector(sel);
@@ -122,7 +123,7 @@ function boot(saved) {
   answerGate(p.doc);
   await sleep(50);
   const row = (id) => { p.click(`[data-act="fold"][data-id="score-${id}"]`); return p.q(`[data-fold="score-${id}"]`).textContent.replace(/\s+/g, " "); };
-  check(/認識 1 \/ 72 個單字、0 \/ 26 字母/.test(row("english")), "家長 shows 學英文");
+  check(/認識 1 \/ 96 個單字、0 \/ 26 字母/.test(row("english")), "家長 shows 學英文");
   check(/學過 4 \/ \d+ 個詞/.test(row("taigi")), "家長 shows 學台語");
   check(/會說 \d+ \/ 37 個注音/.test(row("zhuyin")), "家長 shows 認識注音");
   process.exit(process.exitCode || 0);

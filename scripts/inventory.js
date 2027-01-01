@@ -7,6 +7,7 @@ const storyTalk = require("../js/story-talk.js");
 const zhuyin = require("../js/zhuyin.js");
 const zyHouse = require("../js/zy-house.js");
 const english = require("../js/english.js");
+const stack = require("../js/stack.js");
 const taigi = require("../js/taigi.js");
 const math = require("../js/math.js");
 const explore = require("../js/explore.js");
@@ -168,6 +169,7 @@ explorePart("sea");
 // 學英文: the pet's Chinese lines, and the English ones (en:…, recorded in Jenny).
 english.lines().forEach((line) => add(line));
 english.englishLines().forEach((line) => add(line));
+stack.lines().forEach((line) => add(line));
 explorePart("listen");
 // 學台語: the pet's Chinese lines. The 台語 words (tw:…) are not recorded here: they are the
 // MOE dictionary's own recordings, kept as they are in audio/taigi/ (see js/taigi.js).
