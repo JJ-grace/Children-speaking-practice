@@ -47,6 +47,7 @@
     zhuyin.WORDS.forEach((entry) => add("zyword", entry.key, 0, "all"));
     house.TWO.forEach((row) => add("house", row.word, 1, "two"));
     house.THREE.forEach((row) => add("house", row.word, 3, "three"));
+    house.DUO.forEach((row) => add("house", row.word, house.canAsk(row, 2).length ? 1 : 3, "duo"));
     english.LETTERS.forEach((sym) => add("english", sym, 0, "letters"));
     english.NUMBER_SYMS.forEach((sym) => add("english", sym, 0, "numbers"));
     english.WORD_SYMS.forEach((sym) => add("english", sym, 0, "words"));

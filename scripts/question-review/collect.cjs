@@ -157,7 +157,7 @@ function wordItems() {
   data.gameWords.forEach((word) => add(word.text, `game/listen:${word.text}`));
   data.expression.filter((item) => item.speak === PLAIN).forEach((item) => add(item.keyword, `tell/${item.id}`));
   zhuyin.WORDS.forEach((entry) => add(entry.word, `zyword/${entry.key}`));
-  house.TWO.concat(house.THREE).forEach((row) => add(row.word, `house/${row.word}`));
+  house.TWO.concat(house.THREE, house.DUO).forEach((row) => add(row.word, `house/${row.word}`));
   const all = [...cards.keys()];
   const out = [];
   for (let i = 0; i < all.length; i += PER_WORDS) {
