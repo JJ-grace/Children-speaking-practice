@@ -252,5 +252,21 @@ async function playRound(p, right, stopAt, waits = {}) {
   p.click('[data-act="ex-look-close"]');
   p.click(".cards-back");
   check(!!p.q('[data-screen="parent"]'), "回家長 goes back to 家長");
+  // Nearly all 中等 and 困難 questions used up: 簡單 ones come in (TY, 2027-01-01), unless a parent picked 困難.
+  const harder = explore.KEYS.filter((id) => explore.byId(id).level > 1);
+  const met = harder.slice(0, harder.length - explore.levelOf(3).few + 1);
+  for (const pick of [0, 3]) {
+    const meta = { helloSeen: true, petChosen: true, petId: "bobo", exploreAuto: 3, exploreLevelPick: pick, exploreMet: met, exploreKnown: met, played: { explore: Object.fromEntries(met.map((id, i) => [id, i + 5])) } };
+    p = phone({ ...first, [`bobo.meta.v1.${kid}`]: JSON.stringify(meta) });
+    await sleep(300);
+    p.click('[data-act="explore"]');
+    const levels = (await playRound(p, () => true)).map((id) => explore.byId(id).level);
+    const easy = pick ? 0 : 2;
+    check(levels.filter((level) => level === 1).length === easy, `${pick ? "困難 picked by a parent" : "自動 at 困難"}, 99 left: ${levels.join()}`);
+    const score = JSON.parse(p.w.localStorage.getItem(`bobo.rewards.v1.${kid}`)).score;
+    const count = (level) => Object.keys(score).filter((key) => key.endsWith(`|explore|${level}|n`)).reduce((sum, key) => sum + score[key], 0);
+    check(count(1) === easy && count(3) === 5 - easy, `孩子的表現 counts ${easy} as 簡單 and ${5 - easy} as 困難`);
+    check(p.meta().exploreRounds[0].total === 5 - easy, `自動 goes by ${5 - easy} of them`);
+  }
   process.exit(process.exitCode || 0);
 })().catch((err) => { console.log("FAIL", err.stack); process.exit(1); });

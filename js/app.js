@@ -167,7 +167,8 @@
     const story = unit === "story" ? talkStory(id.split("/")[0]) : null;
     const level = unit === "zhuyin" || unit === "house" ? round.grade
       : unit === "english" || unit === "taigi" ? round.roundLevel
-        : unit === "math" || unit === "explore" ? round.round.level
+        // 小小探險家: a 簡單 question mixed into a harder round (js/explore.js, light) counts as 簡單.
+        : unit === "math" || unit === "explore" ? (step && step.light ? 1 : round.round.level)
           : unit === "game" ? wordGameOptions().level
             : story ? story.difficulty : daily.itemDifficulty(data, { itemId: id });
     // 說話練習's misses come from 練習紀錄, with what the phone heard.
@@ -5486,7 +5487,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function openExplore() {
     S.exLook = null;
     const meta = S.meta || {};
-    const round = exploreApi.makeRound(exLevel(), { met: meta.exploreMet, known: meta.exploreKnown, times: playedTimes("explore") });
+    const round = exploreApi.makeRound(exLevel(), { met: meta.exploreMet, known: meta.exploreKnown, times: playedTimes("explore"), fixed: !exAuto() });
     S.ex = { round, at: 0, phase: "guess", placed: [], own: false, log: [], ticket: 0 };
     S.route = "explore-play";
     runExStep();
@@ -5541,7 +5542,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
 
   // Kept as soon as the guess is made, so leaving halfway or a refresh loses nothing.
   function exKeep(ex, step) {
-    ex.log.push({ id: step.id, own: ex.own });
+    ex.log.push({ id: step.id, own: ex.own, light: Boolean(step.light) });
     countAnswer(ex, ex.at, [["explore", step.id]], ex.own);
     if (!S.meta) return;
     const add = (list, key) => Array.from(new Set((list || []).concat(key)));

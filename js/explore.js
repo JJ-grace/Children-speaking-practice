@@ -648,10 +648,11 @@
 
   // A round is five questions. slots: the levels they come from.
   // 簡單: two pictures to pick from. 中等 and 困難: all of them.
+  // few, mixed: with fewer new 中等 and 困難 questions than that left, the levels come from mixed (slotsFor).
   const LEVELS = [
     { id: 1, name: "簡單", slots: [1, 1, 1, 2, 2], guesses: 2, given: 1 },
-    { id: 2, name: "中等", slots: [1, 2, 2, 2, 3], guesses: 3, given: 1 },
-    { id: 3, name: "困難", slots: [2, 2, 3, 3, 3], guesses: 3, given: 0 },
+    { id: 2, name: "中等", slots: [1, 2, 2, 2, 3], guesses: 3, given: 1, few: 100, mixed: [1, 1, 2, 2, 3] },
+    { id: 3, name: "困難", slots: [2, 2, 3, 3, 3], guesses: 3, given: 0, few: 100, mixed: [1, 1, 2, 3, 3] },
   ];
   const ROUND = 5;
   function levelOf(id) {
@@ -717,14 +718,27 @@
   // Nothing on the screen or in the words says that it was missed. It counts for 自動 like the others:
   // a round scored on four would hardly ever go up a level.
   const BACK_AFTER = 20;
-  function missedBefore(level, state, order) {
+  function missedBefore(slots, state, order) {
     const known = new Set(listOf(state.known));
     // Without a record of what was right, nobody can say what was missed.
     if (!Array.isArray(state.known)) return "";
-    const missed = new Set(listOf(state.met).filter((id) => !known.has(id) && byId(id) && level.slots.includes(byId(id).level)));
+    const missed = new Set(listOf(state.met).filter((id) => !known.has(id) && byId(id) && slots.includes(byId(id).level)));
     const resting = new Set(played.latest(KEYS, state.times, BACK_AFTER));
     return order.filter((id) => missed.has(id) && !resting.has(id))
       .reduce((last, id) => (last && played.when(state.times, last) >= played.when(state.times, id) ? last : id), "");
+  }
+
+  // TY, 2027-01-01, 「好，混進簡單題」: a child who plays a lot at 中等 or 困難 runs out of them with 簡單 hardly
+  // touched. So when fewer than `few` new 中等 and 困難 ones are left, two of the five are 簡單 ones the child
+  // has never met. That makes the last hard ones last about twice as long; after them every new one is 簡單.
+  // Nothing changes while there are plenty, nor when no new 簡單 one is left.
+  // state.fixed: a parent picked the level. 困難 promises harder questions (家長角落 → 題目難度: 「題目較難」), so
+  // then it stays as it was; 中等 promises three pictures, which the 簡單 ones have there too.
+  function slotsFor(level, state, met) {
+    const fresh = QUESTIONS.filter((row) => !met.has(row.id));
+    const easy = fresh.filter((row) => row.level === 1).length;
+    const mix = level.mixed && !(state.fixed && level.id === 3) && easy > 0 && fresh.length - easy < level.few;
+    return { mix: Boolean(mix), slots: (mix ? level.mixed : level.slots).slice() };
   }
 
   // Which questions: ones never seen first, from the slot's own level and then from the levels
@@ -735,8 +749,8 @@
     const met = new Set(listOf(state.met));
     const order = played.order(KEYS, state.times, rand);
     const wait = played.held(KEYS, state.times);
-    const back = missedBefore(level, state, order);
-    const slots = level.slots.slice();
+    const { mix, slots } = slotsFor(level, state, met);
+    const back = missedBefore(slots, state, order);
     if (back) slots.splice(slots.indexOf(byId(back).level), 1);
     const picked = back ? [back] : [];
     slots.forEach((want) => {
@@ -750,7 +764,9 @@
         // Too many of one side, or the last place while 自然 or 社會 has none yet.
         const full = sides.filter((one) => one === side).length >= SIDE_MOST[side]
           || (picked.length === ROUND - 1 && ["nature", "society"].some((one) => one !== side && !sides.includes(one)));
-        return (far > 1 ? 40 : far * 2) + (met.has(id) ? 5 : 0) + (wait.has(id) ? 10 : 0) + (themes.includes(row.theme) ? 1 : 0) + (full ? 12 : 0) + (isSpace(id) && space >= SPACE_MOST ? 12 : 0);
+        // While 簡單 is mixed in, a new one is better than one seen before, however far its level.
+        const apart = far < 2 ? far * 2 : mix && !met.has(id) ? 3 : 40;
+        return apart + (met.has(id) ? 5 : 0) + (wait.has(id) ? 10 : 0) + (themes.includes(row.theme) ? 1 : 0) + (full ? 12 : 0) + (isSpace(id) && space >= SPACE_MOST ? 12 : 0);
       };
       let best = null;
       let least = Infinity;
@@ -760,6 +776,8 @@
       });
       picked.push(best);
     });
+    // The 簡單 ones lie among the others, not all in front.
+    if (mix) return shuffle(picked, rand);
     // It was picked first, so that the others keep to the sides beside it; it is asked anywhere in the round.
     if (back) picked.splice(Math.floor(rand() * ROUND), 0, picked.shift());
     return picked;
@@ -795,11 +813,20 @@
     return { id, theme: row.theme, ...told, layout: row.layout, say, ask, sound: soundOf(row), cards: row.fixed ? cards : shuffle(cards, rand), right, flip, places };
   }
 
-  // state: { met, known, times (played.times) }
+  // state: { met, known, times (played.times), fixed (the level was picked by a parent) }
+  // light: a 簡單 question beyond those the level always has. It does not count for 自動 (roundScore).
   function makeRound(levelId, state, rng) {
     const rand = typeof rng === "function" ? rng : Math.random;
     const level = levelOf(levelId);
-    const steps = pickQuestions(level, state || {}, rand).map((id) => makeStep(id, level, rand));
+    let own = level.slots.filter((slot) => slot === 1).length;
+    const steps = pickQuestions(level, state || {}, rand).map((id) => {
+      const step = makeStep(id, level, rand);
+      if (byId(id).level === 1) {
+        own -= 1;
+        if (own < 0) step.light = true;
+      }
+      return step;
+    });
     return { level: level.id, steps };
   }
 
@@ -835,25 +862,38 @@
   // Three stars for a finished round: guessing is the point, so they do not go by right answers.
   // The level does, the same rule as 學英文: two rounds in a row with 80% or more right guesses
   // move up a level, a round under 40% moves down.
+  // 簡單 ones mixed into a harder level (light) are left out, so they move nobody up. What is left of such a
+  // round is too little to go by: its answers are kept (more) and the next round's are added, until there are
+  // five as in any round.
   const AUTO_UP = 0.8;
   const AUTO_DOWN = 0.4;
   const AUTO_KEEP = 10;
+  function scoreOf(own, level, part) {
+    return { level, right: own.filter(Boolean).length, total: own.length, ...(part && own.length < ROUND ? { more: own } : {}) };
+  }
   function roundScore(log, levelId) {
     const rows = listOf(log);
-    return { level: levelOf(levelId).id, right: rows.filter((row) => row.own).length, total: rows.length };
+    const own = rows.filter((row) => !row.light).map((row) => Boolean(row.own));
+    return scoreOf(own, levelOf(levelId).id, own.length < rows.length);
   }
   function nextAutoLevel(current, rounds) {
     const level = levelOf(current).id;
     const list = listOf(rounds);
     const rate = (row) => (row && row.total ? row.right / row.total : 0);
     const latest = list[list.length - 1];
+    if (latest && latest.more) return level;
     if (latest && latest.level === level && level > 1 && rate(latest) < AUTO_DOWN) return level - 1;
     const lastTwo = list.slice(-2);
     if (level < 3 && lastTwo.length === 2 && lastTwo.every((row) => row.level === level && rate(row) >= AUTO_UP)) return level + 1;
     return level;
   }
   function addRound(rounds, score) {
-    return listOf(rounds).concat([score]).slice(-AUTO_KEEP);
+    const list = listOf(rounds).slice();
+    const open = list[list.length - 1];
+    // Not enough to go by, and now there is a whole round, or another level: it is dropped.
+    const more = open && open.more ? listOf(list.pop().more) : [];
+    const next = score.more && more.length && open.level === score.level ? scoreOf(more.concat(score.more).slice(0, ROUND), score.level, true) : score;
+    return list.concat([next]).slice(-AUTO_KEEP);
   }
 
   return { PARTS: ["dino", "sea", "listen", "body", "ride", "grow", "wild", "feel", "daily"], QUESTIONS, SAYS, isNature, isSteam, isSpace, NUMBERS, KEYS, LEVELS, ROUND, BACK_AFTER, LINES, byId, levelOf, lines, soundOf, soundClips, CREDIT, makeRound, makeStep, sizeOf, askParts, revealLines, isRight, roundScore, nextAutoLevel, addRound };
