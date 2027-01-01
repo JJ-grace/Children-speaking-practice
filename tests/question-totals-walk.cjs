@@ -263,7 +263,7 @@ async function house() {
   p.click('[data-act="zhuyin"]');
   while (!p.q(".hs")) { p.click('[data-act="zy-next"]'); await sleep(10); }
   for (let i = 0; i < 10; i += 1) {
-    const row = p.w.BOBO.zyHouse.BY_WORD[p.q(".hs-ask").getAttribute("aria-label").split("，")[0]];
+    const row = p.w.BOBO.zyHouse.asked(p.q(".hs-ask").getAttribute("aria-label").split("，")[0], Number((p.q(".hs-word") || { dataset: {} }).dataset.at));
     const cards = p.all('.hs-card[data-slot="fin"]').map((el) => el.dataset.sym);
     const right = i % 3 !== 1;
     if (!right) p.click(`.hs-card[data-sym="${cards.find((sym) => sym !== row.fin)}"]`);

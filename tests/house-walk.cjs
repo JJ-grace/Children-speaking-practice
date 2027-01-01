@@ -55,7 +55,11 @@ function boot(saved) {
     page: () => p.q('[data-screen="zhuyin-play"]'),
     stage: () => (p.page() ? p.page().dataset.hsStage || "" : ""),
     floors: () => p.all(".hs-room").length,
-    row: () => { const el = p.q(".hs-ask"); return el ? w.BOBO.zyHouse.BY_WORD[el.getAttribute("aria-label").split("，")[0]] : null; },
+    // The character that is asked: of a word of two, the one in the white window.
+    row: () => { const el = p.q(".hs-ask"); return el ? w.BOBO.zyHouse.asked(el.getAttribute("aria-label").split("，")[0], Number((p.q(".hs-word") || { dataset: {} }).dataset.at)) : null; },
+    slot: (name) => p.q(`.hs-pane.own .hs-slot.${name}`) || p.q(`.hs-slot.${name}`),
+    // What is said for it after the symbols, and before them the other way round.
+    said: (row) => (row.base && p.w.BOBO.zyHouse.BY_WORD[row.word].chars ? [row.base + row.tone, row.word] : [row.word]),
     word: () => (p.row() || {}).word,
   };
   return p;
@@ -178,7 +182,7 @@ async function someRight() {
       await sleep(4);
       if (i === 0) {
         check(p.page().dataset.phase === "prompt" && p.all(".hs-card.off").length === 1, "a miss: that choice is out, the question stays");
-        check(p.q(".hs-slot.ini").textContent === row.ini && !p.q(".hs-slot.fin.full"), "the right 聲母 stays in the house");
+        check(p.slot("ini").textContent === row.ini && !p.slot("fin").classList.contains("full"), "the right 聲母 stays in the house");
         check(await p.until(() => p.spoken.slice(said).join().endsWith(`答錯囉，沒關係。,${row.word}`)), "it is said again, kindly");
       }
       spell(p, row);
@@ -189,8 +193,8 @@ async function someRight() {
       const said = p.spoken.length;
       spell(p, row, true); await sleep(4); spell(p, row, true); await sleep(4);
       if (i === 1) {
-        check(p.stage() === "lit" && p.page().dataset.phase === "feedback" && p.q(".hs-slot.ini").textContent === row.ini && p.q(".hs-slot.fin").textContent === row.fin, "two misses: the pet shows how it is spelled");
-        check(await p.until(() => p.spoken.slice(said).join().includes(["我來拼給你看。", row.ini, row.fin, row.word].join())), "and says it");
+        check(p.stage() === "lit" && p.page().dataset.phase === "feedback" && p.slot("ini").textContent === row.ini && p.slot("fin").textContent === row.fin, "two misses: the pet shows how it is spelled");
+        check(await p.until(() => p.spoken.slice(said).join().includes(["我來拼給你看。", row.ini, row.fin].concat(p.said(row)).join())), "and says it");
       }
     } else { spell(p, row); floors += 1; }
     await sleep(4);
@@ -272,7 +276,7 @@ async function hard() {
     const row = p.row();
     if (row.med) three += 1;
     if (slotsOf(p).join() !== (row.med ? "ini,med,fin" : "ini,fin")) check(false, `困難 ${row.word}: ${slotsOf(p)}`);
-    if (p.q(".hs-tone-in")) check(false, "困難: the tone is not given away");
+    if (p.q(".hs-spell:not(.hs-pane.given *) .hs-tone-in")) check(false, "困難: the tone is not given away");
     spell(p, row);
     await sleep(4);
     if (p.stage() !== "tone" || p.all(".hs-tone").length !== 4) check(false, `困難 ${row.word}: four tone circles after the symbols`);
@@ -296,6 +300,51 @@ async function hard() {
   check(three === 7, `困難: seven words with ㄧㄨㄩ (${three})`);
   check(p.floors() === 10, "困難: ten floors");
   check((p.meta().gamesKnown || []).includes("house") && p.meta().gamesKnown.includes("house-tone"), "the rules are not said again");
+}
+
+// Words of two characters (js/zy-house.js, DUO): one window is spelled already, the child spells the other.
+async function twoWindows() {
+  const p = boot(start(2));
+  await toHouse(p);
+  check(!p.q(".hs-word") && !p.q(".hs.duo"), "the first question of a house has one character");
+  const H = p.w.BOBO.zyHouse;
+  let duo = 0;
+  let rule = 0;
+  for (let i = 0; i < 10; i += 1) {
+    const row = p.row();
+    const said = p.spoken.length;
+    const box = p.q(".hs-word");
+    if (box) {
+      duo += 1;
+      const word = H.BY_WORD[row.word];
+      const at = Number(box.dataset.at);
+      const panes = p.all(".hs-pane");
+      const other = word.chars[1 - at];
+      if (panes.length !== 2 || !panes[at].classList.contains("own") || !panes[1 - at].classList.contains("given")) check(false, `${row.word}: the windows stand in the order of the word`);
+      if (panes[1 - at].querySelectorAll(".hs-slot.full").length !== [other.ini, other.med, other.fin].filter(Boolean).length || Boolean(panes[1 - at].querySelector(".hs-tone-in")) !== Boolean(other.tone)) check(false, `${row.word}: the other character is spelled whole`);
+      if (panes[at].querySelector(".full") || !p.q(".hs.duo")) check(false, `${row.word}: the child's window is empty`);
+      if (duo === 1) {
+        check(await p.until(() => p.spoken.includes("拼白色窗戶裡的字。")), "the first time: which window is theirs");
+        const from = p.spoken.lastIndexOf(row.word);
+        check(p.spoken.slice(from, from + 3).join() === [row.word, row.base + row.tone, "拼白色窗戶裡的字。"].join(), `the word, then the character to spell, then the rule (${p.spoken.slice(from, from + 3)})`);
+        const wrong = p.spoken.length;
+        spell(p, row, true); await sleep(4);
+        check(await p.until(() => p.spoken.slice(wrong).join().endsWith(["答錯囉，沒關係。", row.word, row.base + row.tone].join())), "a miss: both are said again");
+      }
+    }
+    spell(p, row); await sleep(4);
+    if (box) {
+      if (p.page().dataset.phase !== "feedback" || !p.q(".hs-window.lit img")) check(false, `${row.word}: the picture lights up`);
+      if (duo === 1) {
+        check(await p.until(() => p.spoken.slice(said).join().includes([row.ini, row.fin, row.base + row.tone, row.word].join())), "right: the symbols, the character, the word");
+        check(await p.until(() => p.stage() === "built"), "and it becomes a room like the others");
+      }
+    }
+    next(p); await sleep(6);
+    rule = p.spoken.filter((line) => line === "拼白色窗戶裡的字。").length;
+  }
+  check(duo === 8 && p.floors() === 10, `eight words of two characters, ten floors (${duo}, ${p.floors()})`);
+  check(rule === 1 && p.meta().gamesKnown.includes("house-duo"), `the rule of the windows is said once (${rule})`);
 }
 
 // Each new kind, from the ground to its ending: how many are right of the ten.
@@ -336,7 +385,7 @@ async function kindWalk(kind, right) {
 
 (async () => {
   await Promise.all([["tree", 10], ["cake", 5], ["sea", 10], ["rocket", 6], ["rocket", 10], ["tree", 0], ["rocket", 0]].map(([kind, right]) => kindWalk(kind, right)));
-  await Promise.all([allRight(), someRight(), noneRight(), leaveAndComeBack(), hard()]);
+  await Promise.all([allRight(), someRight(), noneRight(), leaveAndComeBack(), hard(), twoWindows()]);
   console.log(bad ? `${bad} FAILED` : "all good");
   process.exit();
 })().catch((err) => { console.log("FAIL", err && err.stack); process.exit(1); });

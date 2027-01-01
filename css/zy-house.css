@@ -116,6 +116,37 @@
 .hs-window.lit { background: #fff4c4; box-shadow: 0 0 0 8px rgba(255, 224, 122, 0.55), 0 0 34px 16px rgba(255, 224, 122, 0.6); }
 .hs-window img { width: 100px; height: 100px; display: block; animation: hs-build 0.5s cubic-bezier(0.25, 1.6, 0.45, 1); }
 
+/* A word of two characters: two windows side by side, no dark one (js/app.js, hsPanes). Yellow: spelled
+   already. White in a bright frame: the child's. */
+.hs.duo .hs-build { height: 150px; padding: 0 8px; }
+.hs.duo[data-hs-stage="built"] .hs-build { height: 0; padding: 0; }
+.hs.duo[data-phase="prompt"] .hs-window { display: none; }
+.hs-word { display: flex; gap: 10px; width: 100%; }
+.hs-pane { flex: 1 1 0; min-width: 0; height: 134px; box-sizing: border-box; display: grid; place-items: center; border: 4px solid #6f5644; border-radius: 14px; background: #fff1b8; }
+.hs-pane.own { background: #fff; border-color: #f0a93a; box-shadow: 0 0 0 3px #ffe08a; }
+.hs-pane .hs-slot { box-sizing: border-box; width: 56px; height: 58px; }
+.hs-pane .hs-spell.n3, .hs-pane .hs-spell.three { gap: 2px; }
+.hs-pane .hs-spell.n3 .hs-slot, .hs-pane .hs-spell.three .hs-slot { width: 56px; height: 40px; font-size: 32px; }
+.hs-pane .hs-spell.n3 .hs-slot.ini { border-radius: 26px 26px 5px 5px; }
+.hs-pane.given .hs-slot { animation: none; }
+/* The tone stands at the right of the symbols: they move over for it. At 困難 the place is kept free. */
+.hs-pane .hs-tone-in { bottom: 8px; margin-left: 4px; }
+.hs-pane .hs-spell.n3 .hs-tone-in, .hs-pane .hs-spell.three .hs-tone-in { bottom: 2px; }
+.hs-pane .hs-spell:has(.hs-tone-in), .hs-pane.toned .hs-spell { margin-right: 40px; }
+/* Spelled: the windows move together and the picture lights up beside them. */
+.hs.duo[data-phase="feedback"] .hs-build { justify-content: space-evenly; }
+.hs.duo[data-phase="feedback"] .hs-word { gap: 6px; width: auto; }
+.hs.duo[data-phase="feedback"] .hs-pane { flex: none; width: 92px; height: 126px; background: #fff1b8; border-color: #6f5644; box-shadow: none; }
+.hs.duo[data-phase="feedback"] .hs-pane .hs-slot { width: 46px; height: 50px; font-size: 34px; }
+.hs.duo[data-phase="feedback"] .hs-pane .n3 .hs-slot, .hs.duo[data-phase="feedback"] .hs-pane .three .hs-slot { height: 36px; font-size: 28px; }
+.hs.duo[data-phase="feedback"] .hs-tone-in { width: 29px; height: 29px; margin-left: 3px; }
+.hs.duo[data-phase="feedback"] .hs-pane .hs-spell:has(.hs-tone-in) { margin-right: 32px; }
+.hs.duo[data-phase="feedback"] .hs-pane.toned .hs-spell:not(:has(.hs-tone-in)) { margin-right: 0; }
+.hs.duo .hs-window { width: 82px; height: 100px; }
+.hs.duo .hs-window img { width: 74px; height: 74px; }
+/* On a low screen the friend sits lower on the roof. */
+.hs-pet { margin-bottom: calc(0px - var(--hs-sink, 0px)); }
+
 /* will-change: always on a layer of its own. Without it Safari kept changing its mind while the seaweed
    of 海底大樓 swayed, and the picture jumped in front of the roof and behind it again. */
 .hs-ask {

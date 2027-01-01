@@ -64,7 +64,7 @@ async function answer(p, unit, own) {
     }
   } else {
     for (let miss = 0; miss < (own ? 1 : 2); miss += 1) {
-      const row = w.BOBO.zyHouse.BY_WORD[p.q(".hs-ask").getAttribute("aria-label").split("，")[0]];
+      const row = w.BOBO.zyHouse.asked(p.q(".hs-ask").getAttribute("aria-label").split("，")[0], Number((p.q(".hs-word") || { dataset: {} }).dataset.at));
       if (miss) check(!p.waits(), "house: after the first miss 下一題 stays as it was");
       ["ini", "fin"].forEach((slot) => {
         const free = p.all(`.hs-card[data-slot="${slot}"]`).filter((el) => !el.disabled);

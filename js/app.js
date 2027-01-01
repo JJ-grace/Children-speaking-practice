@@ -2902,7 +2902,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // there, also while a floor is still being built, but after a second miss the spelling comes first (holdNext).
   const HS_BUILD_DELAY = 250; // from the end of the spelling to the room appearing
   const HS_NEXT_DELAY = 2600; // time to look at the new room before going on alone
-  const HS_VIEW = { ground: 34, peek: 30, build: 132 };
+  const HS_VIEW = { ground: 34, peek: 30, build: 132, duo: 18 }; // duo: how much higher two windows are
   let hsShow = null;
 
   const hsStep = (step) => Boolean(step) && (step.type === "house" || step.type === "house-end");
@@ -2984,7 +2984,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     hsShowPage();
     // Have the next sounds ready, so a tap is answered at once.
     speech.fetchAhead(houseApi.spellLines(step));
-    speech.speakSeq(houseApi.askLines(prev, step, !hsKnows("house")));
+    const duo = Boolean(step.mate) && !hsKnows("house-duo") && !zy.house.duoTold;
+    if (duo) zy.house.duoTold = true;
+    speech.speakSeq(houseApi.askLines(prev, step, !hsKnows("house"), duo));
   }
 
   // The page of a house stays in place from one question to the next.
@@ -3033,7 +3035,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     hsPaint();
     const first = !zy.house.toneTold;
     zy.house.toneTold = true;
-    speech.speakSeq([step.word].concat(first ? houseApi.LINES.tone : [], first && !hsKnows("house-tone") ? houseApi.LINES.toneRule : []));
+    speech.speakSeq(houseApi.wordLines(step).slice(-1).concat(first ? houseApi.LINES.tone : [], first && !hsKnows("house-tone") ? houseApi.LINES.toneRule : []));
   }
 
   // A tone circle says the syllable in that tone; ✓ is what answers, so the child can compare.
@@ -3072,7 +3074,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (zy.wrongs < houseApi.TRIES) {
       drop();
       hsPaint();
-      speech.speakSeq(missed(true, step.word));
+      speech.speakSeq(missed(true, houseApi.wordLines(step)));
       return;
     }
     chime("wrong");
@@ -3156,13 +3158,14 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     speech.unlock();
     if (step.type === "house-end") { speech.speak(houseApi.endLine(zy.house.floors, zy.house.kind)); return; }
     if (zy.phase === "feedback") { hsTell(zy, houseApi.spellLines(step)); return; }
-    speech.speakSeq([step.word, zy.hs.stage === "tone" ? houseApi.LINES.tone : houseApi.LINES.ask]);
+    const more = zy.hs.stage === "tone" ? houseApi.LINES.tone : step.mate ? houseApi.LINES.duo : houseApi.LINES.ask;
+    speech.speakSeq(houseApi.wordLines(step).concat(more));
   }
 
   // The tenth question is over: the whole house, and the fireworks for its height. It stays until
   // the child goes on.
   function hsEnd(zy) {
-    ["house"].concat(zy.house.toneTold ? "house-tone" : []).forEach((id) => {
+    ["house"].concat(zy.house.toneTold ? "house-tone" : [], zy.house.duoTold ? "house-duo" : []).forEach((id) => {
       if (!hsKnows(id)) S.meta.gamesKnown = (S.meta.gamesKnown || []).concat(id);
     });
     store.saveMeta(S.meta);
@@ -3306,9 +3309,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       // first tone is not written.
       const tone = !step.askTone || done ? (step.tone ? `<span class="hs-tone-in">${hsToneArt(step.tone)}</span>` : "")
         : hs.stage === "tone" ? `<span class="hs-tone-in${hs.tone === null ? " wait" : ""}">${hs.tone === null ? "" : hsToneArt(hs.tone)}</span>` : "";
-      parts.build = `
-        <div class="hs-spell${step.med ? " three" : ""}">${slot("ini")}${step.med ? slot("med") : ""}${slot("fin")}${tone}</div>
-        <div class="hs-window${done ? " lit" : ""}">${done ? `<img src="img/zhuyin/${esc(step.pic)}.webp" alt="" draggable="false">` : "<b>?</b>"}</div>`;
+      const spell = `<div class="hs-spell${step.med ? " three" : ""}">${slot("ini")}${step.med ? slot("med") : ""}${slot("fin")}${tone}</div>`;
+      const pic = `<div class="hs-window${done ? " lit" : ""}">${done ? `<img src="img/zhuyin/${esc(step.pic)}.webp" alt="" draggable="false">` : "<b>?</b>"}</div>`;
+      parts.build = (step.mate ? hsPanes(step, spell) : spell) + pic;
     }
     parts.roof = end && floors === houseApi.ROUND ? art.crown() : end && !floors ? `<div class="hs-plot">${art.plot()}</div>` : art.roof(end ? floors : 0, wide);
     if (art.extra) {
@@ -3336,6 +3339,16 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     return parts;
   }
 
+  // A word of two characters: a window for each, in the order they are said. The yellow one is
+  // spelled already, the white one is the child's. The picture's window opens when it is right.
+  function hsPanes(step, spell) {
+    const { mate } = step;
+    const names = ["ini", "med", "fin"].filter((name) => mate[name]);
+    const given = `<div class="hs-pane given"><div class="hs-spell n${names.length}">${names.map((name) => `<span class="hs-slot ${name} full">${esc(mate[name])}</span>`).join("")}${mate.tone ? `<span class="hs-tone-in">${hsToneArt(mate.tone)}</span>` : ""}</div></div>`;
+    const own = `<div class="hs-pane own${step.askTone ? " toned" : ""}">${spell}</div>`;
+    return `<div class="hs-word" data-at="${step.at}">${step.at ? given + own : own + given}</div>`;
+  }
+
   // How many rooms stand now: a floor just earned shows as a room once the word has been said.
   function hsRooms(zy) {
     return zy.house.floors - (zy.hs.stage === "right" && !zy.hs.built ? 1 : 0);
@@ -3350,7 +3363,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const more = Boolean(art.extra);
     const part = (name, cls) => `<div class="${cls}" data-hs="${name}">${parts[name]}</div>`;
     return `
-      <div data-screen="zhuyin-play" class="view zy hs${more ? ` hk ${art.id}` : ""}" data-phase="${esc(zy.phase)}" data-step="${esc(step.type)}" data-hs-stage="${hsKind(zy)}" data-floors="${zy.house.floors}">
+      <div data-screen="zhuyin-play" class="view zy hs${more ? ` hk ${art.id}` : ""}${step.mate ? " duo" : ""}" data-phase="${esc(zy.phase)}" data-step="${esc(step.type)}" data-hs-stage="${hsKind(zy)}" data-floors="${zy.house.floors}">
         <div class="hs-scene still">
           <div class="hs-sky"><div class="hs-stars"></div></div>${art.chute ? `<div class="hk-space"><div class="hs-stars"></div></div><div class="hk-count" aria-hidden="true"></div>` : ""}
           <canvas class="hs-sky-show" aria-hidden="true"></canvas>
@@ -3388,6 +3401,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       page.hsShown[name] = parts[name];
       node.innerHTML = parts[name];
     });
+    page.classList.toggle("duo", Boolean(step.mate));
     page.dataset.phase = zy.phase;
     page.dataset.step = step.type;
     page.dataset.floors = String(zy.house.floors);
@@ -3428,6 +3442,20 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     // foot: from the grass to the first floor (a cake stands on a plate, a rocket on its engines).
     const V = Object.assign({ foot: HS_VIEW.ground + art.view.base }, HS_VIEW, art.view);
     const low = Math.min(V.foot, 74);
+    const asking = kind === "spell" || kind === "tone";
+    // Two windows: the floor is higher, and on a low screen the friend sits lower on the roof and less
+    // is seen of the floor below, so the symbols stay as large as they can (css/zy-house.css, .duo).
+    const duo = Boolean(cur.step.mate);
+    let sink = 0;
+    if (duo) {
+      V.build += HS_VIEW.duo;
+      if (asking && h < 300) {
+        sink = art.id === "rocket" ? 0 : 24;
+        V.pet -= art.id === "tree" ? 12 : sink;
+        V.peek = 12;
+        if (V.ask) V.ask -= 28;
+      }
+    }
     let base = rooms ? V.foot + top - V.peek : V.foot - low;
     let tall = V.build + (V.ask || V.roof) + V.pet + (rooms ? V.peek : low);
     let wide = 330;
@@ -3445,9 +3473,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const k = Math.min(h / tall, w / wide);
     // A low screen (iPhone SE) leaves room at the sides: the house moves over, so the picture
     // stands beside it and not in front of the symbols.
-    const asking = kind === "spell" || kind === "tone";
     const side = asking ? Math.max(0, Math.min(46, (w - 324 * k) / 2)) : 0;
     const beside = w / 2 + side - 150 * k - 16;
+    scene.style.setProperty("--hs-sink", `${sink}px`);
     scene.style.setProperty("--hs-side", `${side.toFixed(1)}px`);
     scene.style.setProperty("--hs-ask", `${Math.round(beside > 80 ? Math.min(104, beside) : Math.min(104, (V.pet + (V.ask || V.roof)) * k - 4))}px`);
     scene.style.setProperty("--hk-base", `${V.base}px`);
