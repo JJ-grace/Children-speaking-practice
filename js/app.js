@@ -137,9 +137,11 @@
   const bigApi = window.BOBO.big;
   const bankApi = window.BOBO.questionBank;
   const voicesApi = window.BOBO.voices;
+  // A browser that refuses storage may throw as soon as it is asked for: then nothing is kept, and the app still opens.
+  const phoneBox = (() => { try { return window.localStorage; } catch (err) { return null; } })();
   const analyticsApi = window.BOBO.analytics.createAnalytics({
     bank: bankApi.make({ data, zhuyin: zhuyinApi, house: houseApi, english: englishApi, taigi: taigiApi, math: mathApi, explore: exploreApi, moles: molesApi }),
-    storage: window.localStorage,
+    storage: phoneBox,
     fetch: (url, options) => window.fetch(url, options),
     family: () => (syncEngine ? syncEngine.usageFamily() : null),
   });
@@ -231,7 +233,7 @@
     if (!syncLib || syncEngine) return;
     syncEngine = syncLib.createSync({
       store,
-      storage: window.localStorage,
+      storage: phoneBox,
       fetch: (url, options) => window.fetch(url, options),
       crypto: window.crypto,
       busy: () => !SYNC_SAFE.has(S.route) && !(S.route === "break" && S.brk && !S.brk.go),
@@ -569,7 +571,15 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     `;
   }
 
-  function ensureAudio() {
+  // Sound comes along with a tap and never decides about it. Called before every tap is acted on, so an error of the
+  // sound system here would leave every button dead with nothing to see (TY, 2027-01-02, opened from LINE: 「無法換動物」).
+  function quietly(run) {
+    try { run(); } catch (err) { console.warn("sound", err); }
+  }
+
+  function ensureAudio() { quietly(wakeAudio); }
+
+  function wakeAudio() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     // Share the speech player's context, so the chime and the prompts use one audio path. After another
@@ -588,7 +598,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
 
   // "right" and "wrong" are for a picked answer (js/chimes.js); the voice waits for them. "got" and
   // "try" are for what the phone heard the child say, and for things that are not an answer.
-  function chime(kind) {
+  function chime(kind) { quietly(() => playChime(kind)); }
+
+  function playChime(kind) {
     if (!audioCtx) return;
     ensureAudio();
     if (chimesApi.has(kind)) {
@@ -3255,7 +3267,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   }
 
   // A soft far-away pop, quieter than the voice.
-  function hsPop(size, seconds) {
+  function hsPop(size, seconds) { quietly(() => playPop(size, seconds)); }
+
+  function playPop(size, seconds) {
     if (audioCtx) ensureAudio();
     if (!audioCtx || audioCtx.state !== "running" || !audioCtx.createBuffer) return;
     const rate = audioCtx.sampleRate;
@@ -7245,8 +7259,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     // It must not stop a question that is about to listen, or make a sound while the phone records.
     if (act === "find-nudge") { findNudge(); return; }
     ensureAudio();
-    if (speech.unlock) speech.unlock();
-    if (speech.refreshVoices) speech.refreshVoices();
+    quietly(speech.unlock);
+    quietly(speech.refreshVoices);
     // Any tap wins over a listen that was about to start by itself, except opening the
     // parent help box, which a parent may do while the child listens to the prompt.
     cancelAutoListen();
