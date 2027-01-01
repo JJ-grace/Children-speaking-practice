@@ -1070,7 +1070,6 @@
     effort: "你很努力喔，我們看下一個！",
     done: "你好棒，這一組注音練完了！",
     tap: "按下麥克風，說給我聽。",
-    askPic: "是哪一張圖？",
     askSpell: "是哪一個注音？",
     readPic: "看注音，是哪一張圖？",
     trace: "用手指描描看。",
@@ -1238,8 +1237,10 @@
   }
 
   // 看注音選圖片 (sym2pic): the picture word's whole spelling is shown (TY: 注音要是完整的,
-  // ㄊㄨˋ ㄗ˙ not just ㄊ), the child taps its picture. 簡單 also hears the word; 中等 and 困難
-  // read it (再聽一次 says it).
+  // ㄊㄨˋ ㄗ˙ not just ㄊ), the child taps its picture. At every level the word is only said with the
+  // right picture, never with the question, since it is the answer (TY, 2027-01-01: 「看注音 猜圖片
+  // 不能念出注音本身」). A 簡單 child can find it by the symbol they just met: no other choice has
+  // it in its first syllable.
   // 看圖片選注音 (pic2sym): a picture and its word are given, the child taps its whole
   // spelling among other words' spellings (TY: 看圖片選注音也是).
   // Each symbol has three picture words; recent (picture keys, oldest first) steers each
@@ -1258,15 +1259,14 @@
         word: target.word,
         pic: target.pic,
         spell: target.spell,
-        quiet: mode.id === "sym2pic" && level.id > 1,
         cards: shuffle([target].concat(otherWords(target, n, level, rng)), rng).map((entry) => entry.key),
       };
     });
   }
 
   // TY (2026-12-21): 「注音的玩法，也改成random出題，不自己選玩法」, (2026-12-29): 「一輪10題就好」.
-  // 簡單 meets each of the round's four symbols, asks three of them (選字卡 or 看注音選圖片, both said
-  // aloud, since a 簡單 child cannot read spellings yet), has the fourth traced, then two said alone.
+  // 簡單 meets each of the round's four symbols, asks three of them (選字卡 or 看注音選圖片), has the
+  // fourth traced, then two said alone.
   // 中等 and 困難 deal each symbol two different questions out of 選字卡, 聽詞語選注音, 看注音選圖片,
   // 看圖片選注音 and 描注音, then two are said alone. The same symbol never comes twice in a row.
   const KINDS = { 1: ["find", "sym2pic"], 2: ["find", "spell", "sym2pic", "pic2sym"], 3: ["find", "spell", "sym2pic", "pic2sym"] };
@@ -1292,7 +1292,6 @@
       word: target.word,
       pic: target.pic,
       spell: target.spell,
-      quiet: type === "sym2pic" && level.id > 1,
       cards: shuffle([target].concat(otherWords(target, n, level, rng)), rng).map((entry) => entry.key),
     };
   }
@@ -1410,8 +1409,8 @@
     return out.slice(-RECENT_WORDS);
   }
 
-  // A tap in a picture question. Right: say the symbol with its picture word. Wrong: say it
-  // again (or the word again); at showAt the right choice lights up with the symbol's line.
+  // A tap in a picture question. Right: say its picture word. Wrong: 看圖片選注音 says the word
+  // again, 看注音選圖片 asks to look again; at showAt the right choice lights up.
   function pickPic(step, tapped, wrongs, levelId) {
     const sym = step.key || step.sym;
     const showAt = levelOf(levelId).showAt;
@@ -1419,9 +1418,9 @@
     if (step.type === "sym2pic") {
       if (tapped === sym) return { ok: true, lines: [LINES.right, word], coin: wrongs === 0, then: "next" };
       if (wrongs + 1 >= showAt) return { ok: false, lines: [word], hint: true, then: "wait" };
-      // The word is what a quiet question asks the child to read, so it waits for the right picture
-      // to light up (TY, 2026-12-29).
-      return { ok: false, lines: step.quiet ? [LINES.look] : [LINES.again, word], hint: false, then: "wait" };
+      // The word is what the child has to read, so it waits for the right picture to light up
+      // (TY, 2026-12-29).
+      return { ok: false, lines: [LINES.look], hint: false, then: "wait" };
     }
     if (tapped === sym) return { ok: true, lines: [LINES.right, word], coin: wrongs === 0, then: "next" };
     if (wrongs + 1 >= showAt) return { ok: false, lines: [LINES.spellHere], hint: true, then: "wait" };
@@ -1429,8 +1428,8 @@
   }
 
   // What 再聽一次 says: the whole question, with what to look for, never the answer (TY,
-  // 2026-12-29: 「再聽一次應該是念題目 而不是念出答案」). A quiet 看注音 question stays quiet: the
-  // word is what the child has to read.
+  // 2026-12-29: 「再聽一次應該是念題目 而不是念出答案」). In 看注音選圖片 the word is what the
+  // child has to read, so it is not said.
   function againLines(step) {
     return step ? stepLines(null, step) : [];
   }
@@ -1467,7 +1466,7 @@
     if (step.type === "find") return [whereLine(step.sym)];
     if (step.type === "trace") return [isThis(step.sym), LINES.trace];
     if (step.type === "spell") return [step.word];
-    if (step.type === "sym2pic") return [step.quiet ? LINES.readPic : step.word || BY_SYM[step.sym].word];
+    if (step.type === "sym2pic") return [LINES.readPic];
     if (step.type === "pic2sym") return [step.word || BY_SYM[step.sym].word];
     return [LINES.sayAsk];
   }
@@ -1475,9 +1474,8 @@
   // Everything the pet says when a step starts. The question comes first, with no opening line
   // (TY, 2026-12-24: 「語音可以直接出題 現在前面會講一小段 小朋友會沒耐心」, 「其他單元也這樣改」).
   // A picture word alone does not say what to look for, so when the kind of question changes a
-  // short cue follows the word: 是哪一張圖？ or 是哪一個注音？.
+  // short cue follows the word: 是哪一個注音？.
   function askCue(step) {
-    if (step.type === "sym2pic") return step.quiet ? "" : LINES.askPic;
     if (step.type === "pic2sym" || step.type === "spell") return LINES.askSpell;
     return "";
   }
