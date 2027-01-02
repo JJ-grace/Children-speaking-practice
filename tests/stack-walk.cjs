@@ -12,8 +12,10 @@ const last = (p, n) => p.spoken.slice(-n).join("|");
 const box = (p) => p.get("meta").englishStack || {};
 const now = (p) => box(p).round.steps[box(p).round.at];
 const card = (p, id) => p.q(`.stk-card[data-value="${id}"]`);
+// 變身泡泡機 (tests/bubble-walk.cjs), which takes turns with these games, was there just now.
 const open = async (meta) => {
-  const p = await ready(phone({ kids: [["k1", "安安", meta]] }));
+  const old = meta.englishStack || {};
+  const p = await ready(phone({ kids: [["k1", "安安", { ...meta, englishStack: { ...old, bubble: { at: old.count || 0 } } }]] }));
   p.click('.home-learn [data-act="english"]');
   return p;
 };

@@ -328,7 +328,7 @@ test("the words count in 學英文: its bank, its levels; a game left halfway go
   assert.equal(stack.canResume(saved, "2027-01-01", 1), false);
   ["steps", "who", "layers", "words"].forEach((key) => assert.equal(stack.canResume({ round: Object.assign({}, saved.round, { [key]: ["gone"] }) }, "2027-01-01", 2), key === "words", key));
   assert.match(read("js", "store.js"), /englishStack:/);
-  assert.match(app, /if \(stResume\(level\)\) return;\s*if \(stackApi\.turn\(stBox\(\)\)\) \{ stOpen\(level\); return; \}/);
+  assert.match(app, /if \(stResume\(level\)\) return;\s*if \(stackApi\.turn\(stBox\(\)\)\) \{ if \(bubbleApi\.turn\(stBox\(\)\)\) bbOpen\(level\); else stOpen\(level\); return; \}/);
 });
 
 test("the bubble shows a loudspeaker and not what is wanted; a second miss is explained before 下一題 opens", () => {
