@@ -125,7 +125,7 @@ async function playRound(opts) {
       if (kind === "say" && !missedSay && o.missSay) {
         missedSay = true;
         answer = () => "telephone";
-        check(await until(() => spoken.slice(-2).join("|") === `跟我說|en:${here}` && !!q(E().isWord(here) ? ".en-word-card .en-pic" : ".en-big .en-letter"), 8000), `a miss: 跟我說 and ${here} again, with its card`);
+        check(await until(() => spoken.slice(-2).join("|") === `跟我說|en:${here}` && (!E().isWord(here) || spoken.slice(-4).join("|") === `${E().BY_SYM[here].zh}是|en:${here}|跟我說|en:${here}`) && !!q(E().isWord(here) ? ".en-word-card .en-pic" : ".en-big .en-letter"), 8000), `a miss: ${here} shown (a word with its Chinese first), 跟我說, with its card`);
         if (E().isWord(here)) check(q(".en-word").textContent.trim() === here, "and the word is written under its picture");
       }
       answer = () => (/^[0-9]+$/.test(here) ? E().BY_SYM[here].word : here.toLowerCase());
@@ -189,7 +189,7 @@ const openCards = (unit) => {
   // The first round is words (TY, 2026-12-25: 「學英文增加簡單的英文 蘋果 香蕉 這種」), the next one letters.
   click('.home-learn [data-act="english"]');
   check(await until(() => step() === "meet"), "簡單 starts by meeting the words");
-  check(await until(() => spoken.join("|").includes("這是|en:apple|跟我說|en:apple")), "這是 apple，跟我說 apple");
+  check(await until(() => spoken.join("|").includes("蘋果是|en:apple|跟我說|en:apple")), "蘋果是 apple，跟我說 apple");
   check(q(".en-word").textContent.trim() === "apple" && q(".en-word-card img").getAttribute("src") === "img/zhuyin/apple.webp", "its picture, with apple under it");
   const first = await playRound({ missSay: true });
   check(first.join() === "meet,find,say", `words: meet, find, say (${first.join(", ")})`);
@@ -233,7 +233,7 @@ const openCards = (unit) => {
   click('[data-act="en-look-close"]');
   check(doc.querySelectorAll(".en-mini-word img").length === 96, "and a card for each of the 96 words");
   click('.en-mini[data-sym="ice cream"]');
-  check(await until(() => spoken.slice(-2).join("|") === "這是|en:ice cream") && q(".en-look .en-word").textContent === "ice cream冰淇淋", "a tap on a word opens it, with its Chinese for a parent");
+  check(await until(() => spoken.slice(-2).join("|") === "冰淇淋是|en:ice cream") && q(".en-look .en-word").textContent === "ice cream冰淇淋", "a tap on a word opens it, with its Chinese for a parent");
   click('[data-act="en-look-close"]');
   check(!q(".en-look"), "關起來 closes it");
   click('.cards-back');
@@ -241,7 +241,7 @@ const openCards = (unit) => {
   doc.querySelector('[data-act="home"]') ? click('[data-act="home"]') : 0;
   click('[data-act="english"]');
   // 中等 mixes letters and numbers (TY: 難度變難後，題目可以混著出嗎).
-  check(await until(() => spoken.length > 1) && spoken[0] === "學英文，" && ["這是", "數一數，有幾個？"].concat(spoken[1].startsWith("en:") ? spoken[1] : []).includes(spoken[1]), `中等 starts with its first question (${spoken.slice(0, 2).join(" ")})`);
+  check(await until(() => spoken.length > 1) && spoken[0] === "學英文，" && (/^[^，]+是$/.test(spoken[1]) || ["數一數，有幾個？"].concat(spoken[1].startsWith("en:") ? spoken[1] : []).includes(spoken[1])), `中等 starts with its first question (${spoken.slice(0, 2).join(" ")})`);
   const mid = await playRound({});
   check(mid[0] === "meet" && mid.includes("find") && mid[mid.length - 1] === "say", `中等: meet, then 找一找 and 數一數 mixed, say (${mid.join(", ")})`);
   check(cardCounts.every((n) => n === 3), `中等 has 3 cards (${cardCounts.join(",")})`);
