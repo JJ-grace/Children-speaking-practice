@@ -3877,7 +3877,7 @@ button.nap-up:active { transform: scale(0.93); }
 .lf-stop.down { transform: translateY(5px); box-shadow: 0 1px 0 #7b5a45; filter: brightness(1.14); }
 .lf-stop.off { background: #cfdbe2; box-shadow: 0 6px 0 #b5c5ce; cursor: default; }
 .lf-stop.off svg { opacity: 0.85; }
-.lf-pips { position: absolute; left: 2.6%; top: 3%; display: flex; gap: 4px; pointer-events: none; }
+.lf-pips { position: absolute; left: 1.8%; top: 2%; display: flex; gap: 4px; padding: 3px 5px; border-radius: 10px; background: rgba(255, 253, 248, 0.82); pointer-events: none; }
 .lf-pips i { box-sizing: border-box; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #7b5a45; background: #fffdf8; }
 .lf-pips i.on { background: #ef7a4f; }
 .mt-lift.stop.right .lf-pet img { animation: lf-joy 0.5s ease-in-out infinite; }
