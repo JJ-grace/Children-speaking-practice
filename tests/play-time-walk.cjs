@@ -32,7 +32,7 @@ async function unit(name, meta, open, next, view) {
   p.click('[data-act="brk-go"]');
   check(await until(() => p.screen() === view && p.spoken.length > from), `${name}: ▶ goes on with the next question`);
 }
-const press = (act) => async (p) => { p.click(`[data-act="${act}"]`); };
+const press = (act) => async (p) => { p.skip(`[data-act="${act}"]`); };
 
 const parts = {
   // 60 minutes a day unless a parent chose something else (TY, 2026-12-29: 「每天最多玩多久 預設60分鐘」), also for
@@ -51,11 +51,11 @@ const parts = {
     p.pass(60);
     check(p.screen() === "math-play", "50 minutes, nobody chose: play goes on");
     p.pass(440);
-    p.click('[data-act="mt-next"]');
+    p.skip('[data-act="mt-next"]');
     check(await until(() => p.spoken.includes(lines.soonBye)), "near the hour: the day's notice");
     await until(() => !p.q(".brk-soon"));
     p.pass(140);
-    p.click('[data-act="mt-next"]');
+    p.skip('[data-act="mt-next"]');
     check(await until(() => p.screen() === "bye" && p.spoken.includes(lines.bye)), "at an hour: goodbye");
     p = await open({}, 4200);
     const end = async (q) => { q.pass(4); if (q.q(".brk-soon")) await until(() => !q.q(".brk-soon")); q.pass(4); };
@@ -85,7 +85,7 @@ const parts = {
       while (p.q('[data-act="ex-place"]')) p.click('[data-act="ex-place"]');
       if (p.q('[data-act="ex-guess"]')) p.click('[data-act="ex-guess"]');
       await until(() => !p.q(".zy-skip.waits"));
-      p.click('[data-act="ex-next"]');
+      p.skip('[data-act="ex-next"]');
     }, "explore-play");
   },
 
@@ -552,12 +552,12 @@ const parts = {
     p.click('[data-act="home"]');
     p.click(".home-math");
     p.pass(1120);
-    p.click('[data-act="mt-next"]');
+    p.skip('[data-act="mt-next"]');
     check(await until(() => p.spoken.includes(lines.soonBye)), "the day's notice");
     await until(() => !p.q(".brk-soon"));
     p.pass(100);
     check(p.screen() === "math-play", "the limit in the middle of a question: it stays");
-    p.click('[data-act="mt-next"]');
+    p.skip('[data-act="mt-next"]');
     check(await until(() => p.screen() === "bye" && p.spoken.includes(lines.bye)), "the pet says goodbye");
     p.shot("bye");
     p.away(30);

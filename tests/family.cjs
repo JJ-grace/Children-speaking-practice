@@ -80,7 +80,7 @@ async function family({ kids = [["k1", "安安", {}]], at = START } = {}) {
     d.used = () => { const { used } = d.parent(); p.click('[data-act="home"]'); return used; };
     d.home = async () => { p.click('[data-act="home"]'); await sleep(10); };
     // Through a notice, when there is one, to the next question of 學數學, or the next round.
-    d.next = async () => { if (p.screen() !== "math-play") return; if (p.q('[data-act="mt-next"]')) p.click('[data-act="mt-next"]'); else { await d.home(); p.click(".home-math"); } await sleep(10); if (p.q(".brk-soon")) await until(() => !p.q(".brk-soon")); await sleep(10); };
+    d.next = async () => { if (p.screen() !== "math-play") return; if (p.q('[data-act="mt-next"]')) p.skip('[data-act="mt-next"]'); else { await d.home(); p.click(".home-math"); } await sleep(10); if (p.q(".brk-soon")) await until(() => !p.q(".brk-soon")); await sleep(10); };
     d.math = async () => { p.click(".home-math"); await until(() => p.screen() === "math-play"); };
     world.open.push(d);
     await ready(p);

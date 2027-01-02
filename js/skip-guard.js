@@ -5,57 +5,58 @@
   root.BOBO.skipGuard = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   // 下一題 stands close under what the child taps (TY, 2027-01-02: 「按完就送出 不然很容易誤按下一題的鈕」, 「這個也是 很容易誤按
-  // 下一題」). Once a question is begun, the first tap on 下一題 skips nothing: what answers it lights up. A second tap
-  // skips. Before anything is put in, 下一題 skips at once.
-  const AGAIN = 700; // ms: the second of two quick taps is still the same slip
+  // 下一題」; 2027-01-03, on 走到哪算哪: 「這邊下一題很容易誤按」). In a game and in every question that takes more than one
+  // tap the first tap on 下一題 skips nothing, also before anything is done: what the child plays with lights up. A second
+  // tap skips. Right after a tap in the game 下一題 does nothing at all.
+  const AGAIN = 700; // ms: quick taps one after the other are still the same slip
+  const JUST = 700; // ms after a tap in the game
+  const FORGET = 8000; // ms: after that the next tap on 下一題 is a first one again
 
-  // begun(...) of a question says what is put in so far, "" for nothing. When that changes, the next tap on 下一題 is a
-  // first one again.
-  const MATH = {
-    dial: ({ enter }) => (enter && (enter.h !== null || enter.min !== null) ? [enter.h, enter.min] : null),
-    clocks: ({ enter }) => (enter && enter.on.length ? enter.on : null),
-    bridge: ({ bridge }) => (bridge && (bridge.at || bridge.tries || bridge.on.length || bridge.stage !== "play") ? [bridge.at, bridge.tries, bridge.stage, bridge.on] : null),
-    till: ({ shop }) => (shop && (shop.at > 0 || shop.tries || shop.on.length || (shop.at === 0 && shop.stage !== "play")) ? [shop.at, shop.tries, shop.stage, shop.on] : null),
-    rules: ({ sort }) => (sort && (sort.at || sort.to !== null) ? [sort.at] : null),
-    lift: ({ ride }) => (ride && (ride.at || ride.tries) ? [ride.at, ride.tries] : null),
-    uncover: (mt) => (mt.next > 1 ? [mt.next] : null),
-    track: ({ eggs }) => (eggs && eggs.found.length ? eggs.found : null),
+  // The kinds of questions that take more than one tap, by unit. A new kind comes in here, or in the list of
+  // tests/skip-guard.test.js when one tap answers it: that test fails for a kind that is in neither.
+  const SEVERAL = {
+    zhuyin: ["monster", "road", "pond", "link", "house", "trace"],
+    english: ["bubble", "st-order", "link", "trace"],
+    taigi: ["market", "st-order"],
+    math: ["bridge", "till", "rules", "lift", "wake", "follow", "shop", "track", "uncover", "dial", "clocks", "touch", "queue", "train", "stack", "join", "eat", "trace"],
+    explore: ["order", "rescue"],
+    story: ["order"],
   };
-  const RECALL = ({ recall }) => (recall && (recall.time || recall.on.length) ? [recall.time, recall.on] : null);
-  ["wake", "follow", "shop"].forEach((type) => { MATH[type] = RECALL; });
-  const TOUCH = ({ tapped }) => (tapped && tapped.length ? tapped : null);
-  const say = (what) => (what ? JSON.stringify(what) : "");
-  // mt: S.mt of js/app.js.
-  const math = (mt, step) => (mt.phase === "prompt" ? say((MATH[step.type] || TOUCH)(mt)) : "");
-  // zy: S.zy. 選聲調 after a miss, and a house whose symbols are being put in.
-  function zhuyin(zy, step) {
-    if (zy.phase !== "prompt") return "";
-    if (step.type === "tone" && zy.tn) return say(zy.tn.stage === "ask" && zy.tn.off.length ? zy.tn.off : null);
-    if (step.type === "house" && zy.hs) return say(zy.hs.stage === "tone" || Object.keys(zy.hs.picks).length ? [zy.hs.stage, zy.hs.picks, zy.hs.toneOff] : null);
-    return "";
-  }
-  // ex: S.ex. 排順序 of 小小探險家; the first ones may lie there already.
-  const explore = (ex, step) => (ex.phase === "guess" && step.order && ex.placed.length > step.given ? say(ex.placed) : "");
+  // The questions of 小小探險家 have no type: 排順序 has its order, 寵物救援隊 an ending for each tool.
+  const kind = (unit, step) => (unit !== "explore" ? step.type : step.order ? "order" : step.ends ? "rescue" : "one");
+  // 選聲調 is answered by one tap; after a miss the child is choosing among those that are left.
+  const missed = (unit, run, step) => unit === "zhuyin" && step.type === "tone" && Boolean(run.tn && run.tn.stage === "ask" && run.tn.off.length);
+  const takes = (unit, run, step) => Boolean(step) && (SEVERAL[unit].includes(kind(unit, step)) || missed(unit, run, step));
+  // Once it is answered or the game is over, 下一題 goes on at once.
+  const OPEN = { explore: "guess", story: "order" };
+  const open = (unit, run) => run.phase === (OPEN[unit] || "prompt");
 
-  // What is next to do, the first of these that is there. It gives nothing away: all the clocks and not one of them, the
-  // river and not its go button, which would only send the pet over a bridge that is too short.
-  const LOOK = [".clk-go.ready", ".clk-box.at", ".clk-row", ".mt-bridge", ".tl-go.ready", ".tn-cards", ".hs-tray", ".ex-order", ".mt-stage"];
+  // What lights up, the first of these that is there. It gives nothing away: all the signs or clocks and not one of them,
+  // the river and not its go button, which would only send the pet over a bridge that is too short.
+  const LOOK = [".clk-go.ready", ".clk-box.at", ".clk-row", ".mt-bridge", ".tl-go.ready", ".tn-cards", ".hs-tray", ".rd-sign", ".rd-stage", ".zm-stage", ".pd-stage", ".lk-stage", ".bb-cards", ".mk-bell.ready", ".mk-shelf", ".stk-tray", ".tr-spot", ".ls-pick", ".ex-cards", ".mt-stage"];
 
-  function create({ light, now }) {
+  function create({ light, calm, now }) {
     let last = null;
-    // true: this tap on 下一題 is not to skip.
-    return function holds(step, mark) {
-      if (!mark) { last = null; return false; }
+    let touch = -Infinity;
+    // true: this tap on 下一題 is not to skip. run: the round, S.zy and its like in js/app.js.
+    function holds(unit, run, step) {
       const time = now();
-      if (last && last.step === step && last.mark === mark) {
-        if (time - last.time < AGAIN) return true;
-        last = null;
-        return false;
+      if (!takes(unit, run, step)) { last = null; return false; }
+      if (time - touch < JUST) return true;
+      if (!open(unit, run)) { last = null; return false; }
+      if (last && last.step === step && time - last.time < FORGET) {
+        const quick = time - last.time < AGAIN;
+        last = quick ? { step, time } : null;
+        if (!quick) calm();
+        return quick;
       }
-      last = { step, mark, time };
+      last = { step, time };
       light();
       return true;
-    };
+    }
+    // Any other tap: the child plays on.
+    holds.touched = () => { if (last) calm(); last = null; touch = now(); };
+    return holds;
   }
-  return { AGAIN, LOOK, MATH_TYPES: Object.keys(MATH), math, zhuyin, explore, create };
+  return { AGAIN, JUST, FORGET, LOOK, SEVERAL, kind, takes, create };
 });

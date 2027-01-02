@@ -23,7 +23,7 @@ async function toRoad(p) {
   while (view(p).dataset.step !== "road" && kinds.length < 60) {
     const over = view(p).dataset.phase === "done";
     if (!over) kinds.push(view(p).dataset.step);
-    p.click(`[data-act="${over ? "zy-open" : "zy-next"}"]`);
+    p.skip(`[data-act="${over ? "zy-open" : "zy-next"}"]`);
     await sleep(10);
   }
   return kinds;
@@ -59,9 +59,9 @@ const parts = {
     check(await until(() => p.q(".rd-chest.open") && ends(p, [R.LINES.map]), 9000) && coins(p) === 2, "the chest: a coin for each word found at once");
     p.tap(p.all(".rd-stop")[0]);
     check(await until(() => ends(p, [wrong])), "a place on the map says its word");
-    p.click('[data-act="zy-next"]');
+    p.skip('[data-act="zy-next"]');
     check(!p.q(".rd") && p.get("meta").gamesKnown.includes("road") && coins(p) === 2, "the round goes on");
-    while (view(p).dataset.phase !== "done") { p.click('[data-act="zy-next"]'); await sleep(5); }
+    while (view(p).dataset.phase !== "done") { p.skip('[data-act="zy-next"]'); await sleep(5); }
     check(JSON.stringify(p.get("rewards").score || {}).includes("zhuyin"), "its answers count for 答題正確率");
   },
 
@@ -84,7 +84,7 @@ const parts = {
     p.away(1);
     aim = await word(p, aim);
     check(Boolean(aim), "put away in the middle of a walk: the next fork");
-    p.click('[data-act="zy-next"]');
+    p.skip('[data-act="zy-next"]');
     check(!p.q(".rd") && coins(p) === had, "下一題 leaves it at any time, without the chest");
   },
 
@@ -94,7 +94,7 @@ const parts = {
     const seen = [];
     for (let round = 0; round < 6; round += 1) {
       const kinds = new Set();
-      for (let i = 0; i < 60 && view(p) && view(p).dataset.phase !== "done"; i += 1) { kinds.add(view(p).dataset.step); p.click('[data-act="zy-next"]'); await sleep(2); }
+      for (let i = 0; i < 60 && view(p) && view(p).dataset.phase !== "done"; i += 1) { kinds.add(view(p).dataset.step); p.skip('[data-act="zy-next"]'); await sleep(2); }
       seen.push(["house", "monster", "road"].filter((one) => kinds.has(one)).join("+"));
       p.now += 5000;
       p.click('[data-act="zy-open"]');

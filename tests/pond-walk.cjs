@@ -17,7 +17,7 @@ const begin = async (meta) => {
   return p;
 };
 async function to(p, kind) {
-  for (let i = 0; i < 90 && view(p).dataset.step !== kind; i += 1) { p.click(`[data-act="${view(p).dataset.phase === "done" ? "zy-open" : "zy-next"}"]`); if (p.screen() === "swap") p.click('[data-act="swap-stay"]'); await sleep(8); }
+  for (let i = 0; i < 90 && view(p).dataset.step !== kind; i += 1) { p.skip(`[data-act="${view(p).dataset.phase === "done" ? "zy-open" : "zy-next"}"]`); if (p.screen() === "swap") p.click('[data-act="swap-stay"]'); await sleep(8); }
   return view(p).dataset.step === kind;
 }
 // jsdom lays nothing out: one unit of the board is one pixel.
@@ -83,7 +83,7 @@ const parts = {
     check(await to(p, "pond"), "it comes again");
     p.q(".pd-stone").dispatchEvent(scroll);
     check(scroll.defaultPrevented && !p.q(".pd-hand") && !p.spoken.slice(-2).includes(P.LINES.how), "the page does not move under the finger; no rule and no hand any more");
-    p.click('[data-act="zy-next"]');
+    p.skip('[data-act="zy-next"]');
     check(!p.q(".pd"), "下一題 leaves it at any time");
   },
 
@@ -92,7 +92,7 @@ const parts = {
     const seen = [];
     for (let round = 0; round < 6; round += 1) {
       const kinds = [];
-      for (let i = 0; i < 60 && view(p) && view(p).dataset.phase !== "done"; i += 1) { kinds.push(view(p).dataset.step); p.click('[data-act="zy-next"]'); await sleep(2); }
+      for (let i = 0; i < 60 && view(p) && view(p).dataset.phase !== "done"; i += 1) { kinds.push(view(p).dataset.step); p.skip('[data-act="zy-next"]'); await sleep(2); }
       if (!kinds.some((kind) => kind.startsWith("house"))) { seen.push(kinds.find((kind) => K.KINDS.includes(kind))); check(kinds.length === 10, `ten questions, the game too: ${kinds.join(" ")}`); }
       p.now += 5000;
       p.click('[data-act="zy-open"]');

@@ -95,6 +95,7 @@ function boot(saved) {
     await p.until(() => !!p.q('[data-act="zy-next"]'), 4000);
     if (!p.q('[data-act="zy-next"]')) break;
     p.click('[data-act="zy-next"]');
+    if (p.q(".look-here")) { await sleep(720); p.click('[data-act="zy-next"]'); }
     await sleep(60);
     grew = (p.meta().zhuyinWords || []).length > before;
   }

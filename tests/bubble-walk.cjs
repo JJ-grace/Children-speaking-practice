@@ -10,7 +10,7 @@ const step = (p) => (view(p) ? view(p).dataset.step : "");
 const stage = (p) => (view(p) ? view(p).dataset.stage : "");
 const ends = (p, lines) => p.spoken.join("|").endsWith(lines.join("|"));
 const card = (p, word) => p.q(`.bb-card[data-key="${word}"]`);
-const next = (p) => p.click('[data-act="en-next"]');
+const next = (p) => p.skip('[data-act="en-next"]');
 const met = (p) => p.get("meta").englishMet || [];
 const open = async (meta) => {
   const p = await ready(phone({ kids: [["k1", "安安", meta]] }));

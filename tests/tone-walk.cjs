@@ -26,7 +26,7 @@ async function walk(p, whole) {
   const kinds = [];
   while (kinds.length < 40 && view(p).dataset.phase !== "done" && (whole || view(p).dataset.step !== "tone")) {
     kinds.push(view(p).dataset.step);
-    p.click('[data-act="zy-next"]');
+    p.skip('[data-act="zy-next"]');
     await sleep(6);
   }
   return kinds;

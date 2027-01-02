@@ -37,9 +37,11 @@ function phone(meta) {
   const q = (sel) => w.document.querySelector(sel);
   const all = (sel) => [...w.document.querySelectorAll(sel)];
   const click = (sel) => { if (!q(sel)) throw new Error(`no ${sel}`); q(sel).dispatchEvent(new w.MouseEvent("click", { bubbles: true })); };
+  // 下一題: in a game not right after another tap, and the first one only lights up what to play with (js/skip-guard.js).
+  const skip = async (sel) => { if (q("[data-taps]")) await sleep(720); click(sel); if (q(".look-here")) { await sleep(720); click(sel); } };
   const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await sleep(8); } return false; };
   const get = (name) => JSON.parse(w.localStorage.getItem(`bobo.${name}.v1.${kid}`) || "{}");
-  const p = { w, q, all, click, until, spoken, meta: () => get("meta"), coins: () => get("rewards").coins || 0,
+  const p = { w, q, all, click, skip, until, spoken, meta: () => get("meta"), coins: () => get("rewards").coins || 0,
     stage: () => (q(".zm-stage") ? q(".zm-stage").className.split(" ")[1] : ""),
     now: () => { const el = q(".zm-thing.now"); return el ? M.THINGS.find((one) => one.word === el.getAttribute("aria-label")) : null; },
     at: () => Number((q(".zm-thing.now") || { dataset: {} }).dataset.value),
@@ -52,7 +54,7 @@ async function toMonster(p) {
   await sleep(60);
   p.click('.home-zy[data-act="zhuyin"]');
   const kinds = [];
-  while (!p.q(".zm-stage")) { kinds.push(p.q('[data-screen="zhuyin-play"]').dataset.step); if (kinds.length > 12) throw new Error(`no monster: ${kinds}`); p.click('[data-act="zy-next"]'); await sleep(10); }
+  while (!p.q(".zm-stage")) { kinds.push(p.q('[data-screen="zhuyin-play"]').dataset.step); if (kinds.length > 12) throw new Error(`no monster: ${kinds}`); await p.skip('[data-act="zy-next"]'); await sleep(10); }
   return kinds;
 }
 const here = (p, i) => p.until(() => p.stage() === "here" && (i === undefined || p.at() === i), 9000);
@@ -112,7 +114,7 @@ async function one() {
   check(await p.until(() => p.spoken.includes(M.LINES.thanks), 12000) && p.all(".zm-bubble").length === M.RULES[1].good && eaten.every((word) => p.spoken.includes(word)), `everything comes out again: ${p.spoken.join(" ")}`);
   p.click('[data-act="zy-again"]');
   check(p.stage() === "full" && p.coins() === coins + 1, "再看一次, without another coin");
-  p.click('[data-act="zy-next"]');
+  await p.skip('[data-act="zy-next"]');
   check(!p.q(".zm-stage") && p.meta().gamesKnown.includes("monster") && p.meta().played.monster[sym] > 0, "the round goes on, and it is known now");
 }
 
