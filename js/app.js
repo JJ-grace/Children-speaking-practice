@@ -902,9 +902,10 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       app.dataset.voice = S.voiceStatus || "pending";
       const bare = SETUP.has(S.route) || S.route === "who" || S.route === "welcome" || S.route === "add-profile" || S.route === "pick-pet" || S.route === "family" || S.route === "break" || S.route === "place";
       const slid = slidRows(app);
-      app.innerHTML = `${bare ? "" : topbar()}${banner()}${view()}${S.gate ? renderGate() : ""}`;
+      app.innerHTML = `${S.route === "home" ? NAME_LINE : ""}${bare ? "" : topbar()}${banner()}${view()}${S.gate ? renderGate() : ""}`;
       slideBack(app, slid);
       bigApi.page(app);
+      tintTop(app);
       hsMount();
       stMount();
       trMount();
@@ -997,6 +998,20 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         <button type="button" class="coin-chip" data-act="shop" aria-label="金幣 ${S.rewards.coins || 0}">${icons.svg("coin")}<strong>${S.rewards.coins || 0}</strong></button>
       </header>
     `;
+  }
+
+  // The name of the app, only on the home page and on the first page (TY, 2027-01-03: 「不能在首頁最上面加一行寫字嗎」,
+  // 「首頁那一行換個底色 高度增加一點」, 「用 1」). No button: nothing happens on a tap. The letters are
+  // outlines in img/name/, so they look the same on every phone; name-sky.svg has a pale edge for the sky.
+  const NAME_LINE = `<p class="name-line"><img src="img/name/name.svg" alt="大瓜小瓜" width="482" height="150" draggable="false"></p>`;
+
+  // The strip with the clock on a phone goes on in the colour of the page below it: that of the name line at home.
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  const PAGE_TINT = themeMeta ? themeMeta.content : "";
+  function tintTop(app) {
+    if (!themeMeta) return;
+    const line = app.querySelector(".name-line");
+    themeMeta.content = (line && getComputedStyle(line).backgroundColor) || PAGE_TINT;
   }
 
   function homeBar() {
@@ -9111,7 +9126,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const friend = (id) => `<span class="wel-friend wel-${id}"><i></i>${mascot.petHtml(id, "happy")}</span>`;
     return `
       <div data-screen="welcome" class="view welcome">
-        <h1 class="wel-say">嗨！一起來玩吧！</h1>
+        <h1 class="wel-name"><img src="img/name/name-sky.svg" alt="大瓜小瓜" width="482" height="150" draggable="false"></h1>
         <div class="wel-friends" aria-hidden="true"><span class="wel-yard"></span>${friend("rabbit")}${friend("dino")}${friend("bobo")}</div>
         <button type="button" class="btn btn-primary btn-start" data-act="guest-start" aria-label="開始玩">${icoBtn(PLAY_ICON, "開始玩")}</button>
         ${familyBtn()}
