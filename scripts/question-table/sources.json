@@ -206,7 +206,6 @@
       ]
     },
     "balloon": {
-      "doubt": "氣噴完以後，氣球最後也會掉下來。題目沒有說「先」。",
       "sources": [
         {"name": "美國太空總署噴射推進實驗室（NASA JPL）", "url": "https://www.jpl.nasa.gov/edu/resources/lesson-plan/simple-rocket-science/"},
         {"name": "美國國家航空太空博物館", "url": "https://airandspace.si.edu/learn/learning-resources/balloon-rockets"}
@@ -831,7 +830,9 @@
     "dipper": {
       "others": "形狀不像剪刀，也不像雨傘",
       "sources": [
-        {"name": "天文教育辦公室 北斗七星", "url": "https://astro4edu.org/zh-hant/resources/glossary/term/39"}
+        {"name": "天文教育辦公室 北斗七星", "url": "https://astro4edu.org/zh-hant/resources/glossary/term/39"},
+        {"name": "臺北市立天文科學教育館《天文館期刊》51 期（春天的夜晚，北方天空）", "url": "https://www-ws.gov.taipei/001/Upload/439/relfile/21708/3425241/112715542870.pdf"},
+        {"name": "Star Walk（春天最容易看到）", "url": "https://starwalk.space/zh-Hant/news/constellations-northern-hemisphere"}
       ]
     },
     "parachute": {
@@ -911,9 +912,11 @@
       ]
     },
     "hottest": {
-      "others": "水星離太陽最近，但是沒有厚厚的雲留住熱。海王星最遠，很冷",
+      "others": "水星離太陽最近，但是沒有厚厚的空氣留住熱。海王星最遠，很冷",
       "sources": [
-        {"name": "NASA 金星", "url": "https://spaceplace.nasa.gov/all-about-venus/en/"}
+        {"name": "NASA 金星", "url": "https://spaceplace.nasa.gov/all-about-venus/en/"},
+        {"name": "NASA 金星（厚厚的空氣留住熱）", "url": "https://science.nasa.gov/venus/facts"},
+        {"name": "英國自然史博物館", "url": "https://wifi.nhm.ac.uk/discover/planet-venus.html"}
       ]
     },
     "bluestar": {
@@ -944,9 +947,9 @@
     },
     "quake": {
       "textbook": "康軒二上〈防震小達人〉",
-      "changed": "查的是人在教室裡，現在沒說在哪裡。",
       "sources": [
-        {"name": "臺中市教育局轉載消防署說明", "url": "https://tc.edu.tw/page/eba0fe24-e3d1-4d56-9953-5fe5796f71d1/unit-doc-content?id=4580"}
+        {"name": "臺中市教育局轉載消防署說明", "url": "https://tc.edu.tw/page/eba0fe24-e3d1-4d56-9953-5fe5796f71d1/unit-doc-content?id=4580"},
+        {"name": "學校地震避難掩護應變參考程序（參考內政部、教育部資料，學校網站）", "url": "https://www.phvs.tn.edu.tw/upload/file/附件2_地震避難掩護應變參考程序.pdf"}
       ]
     },
     "hurt": {
@@ -971,9 +974,10 @@
     "lost": {
       "textbook": "沒有專門的單元，最接近的是〈電話〉裡的求助",
       "doubt": "來源寫留在原地、找人幫忙，沒有寫「不跟著陌生人走」。",
-      "changed": "查的答案是「站在原地，請店員幫忙」，現在只說找店員。",
       "sources": [
-        {"name": "兒福聯盟", "url": "https://www.children.org.tw/news/news_detail/1583"}
+        {"name": "兒福聯盟", "url": "https://www.children.org.tw/news/news_detail/1583"},
+        {"name": "伊利諾大學推廣中心（找店裡的人幫忙）", "url": "https://extension.illinois.edu/blogs/family-files/2024-11-27-strategies-children-lost-or-separated-their-caregivers"},
+        {"name": "Kidpower（先站在原地）", "url": "https://kidpower.org/library/article/getting-lost"}
       ]
     },
     "rice": {
@@ -1041,7 +1045,6 @@
       ]
     },
     "smoke": {
-      "doubt": "消防署說，開門看到煙，有另一個方向可以走就走那邊，沒有別的路才關門等人來救。解釋只說了等人來救。",
       "sources": [
         {"name": "內政部消防署", "url": "https://orgws.kcg.gov.tw/001/KcgOrgUploadFiles/326/relfile/70446/213632/87961f15-a329-4f82-8e85-225c02930036.pdf"},
         {"name": "臺南市政府消防局", "url": "https://119.tainan.gov.tw/News_Content.aspx?n=25521&s=7694568"},
@@ -1049,10 +1052,10 @@
       ]
     },
     "stairs": {
-      "doubt": "消防署說，確認樓梯裡沒有煙才可以走樓梯。解釋沒有說「樓梯有煙就不要進去」。",
       "sources": [
         {"name": "內政部消防署（虎尾科技大學轉載）", "url": "https://house.nfu.edu.tw/index.php/download/announce/3670"},
-        {"name": "基隆市消防局", "url": "https://www.klfd.klcg.gov.tw/tw/klfd1/2037-106268.html"}
+        {"name": "基隆市消防局", "url": "https://www.klfd.klcg.gov.tw/tw/klfd1/2037-106268.html"},
+        {"name": "內政部國土管理署（消防署、臺南市消防局資料）", "url": "https://www.nlma.gov.tw/uploads/files/445e5763c074ad17ec303cdf49d194d6.pdf"}
       ]
     },
     "carseat": {
@@ -1244,7 +1247,8 @@
       "others": "蝴蝶和瓢蟲不做蜂蜜",
       "sources": [
         {"name": "苗栗區農改場", "url": "https://kmweb.moa.gov.tw/redirect_files.php?id=309845"},
-        {"name": "衛福部 一歲以下不可吃", "url": "https://mohw.gov.tw/cp-16-54698-1.html"}
+        {"name": "衛福部 一歲以下不可吃", "url": "https://mohw.gov.tw/cp-16-54698-1.html"},
+        {"name": "美國加州公共衛生部（第一年不可以吃）", "url": "https://www.cdph.ca.gov/Programs/cls/idld/ibtpp/Pages/When-to-Avoid-Honey.aspx"}
       ]
     },
     "raincoat": {
@@ -4273,7 +4277,9 @@
       "sources": [
         {"name": "文化部 國家文化記憶庫", "url": "https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Object&id=2188569"},
         {"name": "內政部 臺灣宗教文化地圖", "url": "https://taiwangods.moi.gov.tw/html/cultural/3_0011.aspx?i=111"},
-        {"name": "公視新聞網", "url": "https://news.pts.org.tw/article/633249"}
+        {"name": "公視新聞網", "url": "https://news.pts.org.tw/article/633249"},
+        {"name": "TVBS（沿路準備點心、飲料、水果）", "url": "https://news.tvbs.com.tw/life/904139?from=local_extend"},
+        {"name": "報導者（沿路居民準備茶水食物）", "url": "https://www.twreporter.org/a/data-reporter-baishatun-mazu-pilgrimage"}
       ]
     },
     "stonelions": {

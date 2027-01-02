@@ -41,7 +41,7 @@
     // 動物寶寶
     { id: "ducklings", theme: "動物寶寶", name: "小鴨子散步", level: 1, layout: "three", say: "小鴨子出去走走，會跟在誰後面？", ask: "小鴨子會跟在誰後面？", guesses: ["mom", "cat", "car"], right: "mom", now: "跟在鴨媽媽後面！", why: "小鴨子孵出來不久，就認得媽媽，會一直跟著走。" },
     { id: "koalaback", theme: "動物寶寶", name: "無尾熊寶寶", level: 1, layout: "three", say: "無尾熊寶寶長大一點，坐在媽媽的哪裡？", ask: "無尾熊寶寶坐在媽媽哪裡？", guesses: ["back", "foot", "nose"], right: "back", now: "坐在媽媽的背上！", why: "寶寶先住在媽媽肚子的袋子裡，長大一點才出來讓媽媽背。" },
-    { id: "brood", theme: "動物寶寶", name: "坐在蛋上面", level: 1, layout: "three", say: "母雞坐在蛋上面，是在做什麼？", ask: "母雞坐在蛋上面，做什麼？", guesses: ["warm", "chair", "ball"], right: "warm", now: "讓蛋暖暖的！", why: "蛋要一直暖暖的，小雞才會長大，大約二十一天孵出來。" },
+    { id: "brood", theme: "動物寶寶", name: "坐在蛋上面", level: 1, layout: "three", say: "母雞坐在蛋上面，是在做什麼？", ask: "母雞坐在蛋上面，做什麼？", guesses: ["warm", "wash", "ball"], right: "warm", now: "讓蛋暖暖的！", why: "蛋要一直暖暖的，小雞才會長大，大約二十一天孵出來。" },
     { id: "cygnet", theme: "動物寶寶", name: "灰灰的小天鵝", level: 2, layout: "three", say: "很多天鵝寶寶灰灰的，長大變什麼顏色？", ask: "灰灰的小天鵝長大變什麼色？", guesses: ["white", "green", "purple"], right: "white", now: "變成白色了！", why: "灰灰的羽毛慢慢換掉，長出白白的新羽毛。" },
     { id: "pandababy", theme: "動物寶寶", name: "剛出生的熊貓", level: 2, layout: "three", say: "剛出生的熊貓寶寶，大概有多大？", ask: "剛出生的熊貓，有多大？", guesses: ["phone", "chair", "fridge"], right: "phone", now: "像手機一樣小！", why: "剛出生粉紅粉紅的，沒有什麼毛。媽媽比寶寶重好幾百倍。" },
     { id: "frogspawn", theme: "動物寶寶", name: "像果凍的蛋", level: 2, layout: "three", say: "水裡一顆一顆像果凍的，是誰的蛋？", ask: "水裡像果凍的，是誰的蛋？", guesses: ["frog", "hen", "ostrich"], right: "frog", now: "是青蛙的蛋！", why: "果凍裡包著小黑點，小黑點會變成蝌蚪，游出來。" },
@@ -100,7 +100,7 @@
     // 動物寶寶
     ducklings: { mom: "鴨媽媽", cat: "貓咪", car: "一輛汽車" },
     koalaback: { back: "背上", foot: "腳底下", nose: "鼻子上" },
-    brood: { warm: "讓蛋暖暖的", chair: "把蛋當椅子", ball: "和蛋玩球" },
+    brood: { warm: "讓蛋暖暖的", wash: "幫蛋洗澡", ball: "和蛋玩球" },
     cygnet: { white: "白色", green: "綠色", purple: "紫色" },
     pandababy: { phone: "像手機一樣小", chair: "像椅子一樣大", fridge: "像冰箱一樣大" },
     frogspawn: { frog: "青蛙", hen: "母雞", ostrich: "鴕鳥" },

@@ -19,9 +19,9 @@
     { id: "quietwait", theme: "心情", name: "同學想靜一靜", level: 3, layout: "three", say: "同學好生氣，說想靜一靜，怎麼做？", ask: "同學說想靜一靜，怎麼做？", guesses: ["wait", "tickle", "laugh"], right: "wait", now: "在旁邊等一等！", why: "生氣要一點時間才會好，等同學不氣了，再和同學說話。" },
     { id: "petfish", theme: "心情", name: "小魚死掉了", level: 3, layout: "three", say: "姐姐的小魚死掉了，好難過，怎麼說？", ask: "小魚死掉了，和姐姐怎麼說？", guesses: ["miss", "laugh", "song"], right: "miss", now: "說，我也想念小魚！", why: "說一說小魚以前的樣子，或畫一張圖，一起想念小魚。" },
     { id: "sayfine", theme: "心情", name: "弟弟說沒事", level: 3, layout: "three", say: "弟弟說沒事，眼睛卻紅紅的，怎麼了？", ask: "說沒事，眼睛紅紅，怎麼了？", guesses: ["sad", "happy", "full"], right: "sad", now: "可能心裡還在難過！", why: "對方看起來很難過的時候，可以問：要不要我陪你？" },
-    { id: "jealous", theme: "心情", name: "媽媽抱小寶寶", level: 3, layout: "three", say: "媽媽一直抱小寶寶，我也想抱，怎麼辦？", ask: "我也想要媽媽抱，怎麼辦？", guesses: ["tell", "push", "grab"], right: "tell", now: "和媽媽說，我也想抱抱！", why: "很多哥哥姐姐都會這樣想。說出來，媽媽就知道了。" },
+    { id: "jealous", theme: "心情", name: "媽媽抱小寶寶", level: 3, layout: "three", say: "媽媽抱著寶寶，我也要媽媽抱，怎麼辦？", ask: "我也想要媽媽抱，怎麼辦？", guesses: ["tell", "push", "grab"], right: "tell", now: "和媽媽說，我也想抱抱！", why: "很多哥哥姐姐都會這樣想。說出來，媽媽就知道了。" },
     { id: "twofeel", theme: "心情", name: "又開心又害怕", level: 3, layout: "two", say: "第一天上學，又開心又害怕，很奇怪嗎？", ask: "又開心又害怕，很奇怪嗎？", guesses: ["fine", "odd"], right: "fine", now: "一點都不奇怪！", why: "心裡可以同時有兩種心情，很多人都會這樣。" },
-    { id: "dogdiffer", theme: "心情", name: "看到大狗", level: 3, layout: "two", say: "看到大狗，哥哥笑弟弟哭，心情一樣嗎？", ask: "哥哥笑弟弟哭，心情一樣嗎？", guesses: ["differ", "same"], right: "differ", now: "兩個人的心情不一樣！", why: "同一件事，每個人的心情可以不一樣，兩種心情都可以。" },
+    { id: "dogdiffer", theme: "心情", name: "看到大狗", level: 3, layout: "two", say: "看到狗，哥哥笑，弟弟哭，心情一樣嗎？", ask: "哥哥笑，弟弟哭，心情一樣嗎？", guesses: ["differ", "same"], right: "differ", now: "兩個人的心情不一樣！", why: "同一件事，每個人的心情可以不一樣，兩種心情都可以。" },
     { id: "leftout", theme: "心情", name: "好朋友和別人玩", level: 3, layout: "three", say: "好朋友和別人玩，我有點難過，怎麼說？", ask: "好朋友和別人玩，怎麼說？", guesses: ["ask", "never", "snatch"], right: "ask", now: "說，我也想一起玩！", why: "好朋友也可以和別人玩。難過的時候，也能找老師說。" },
   ];
   // What each card is called while it lights up.

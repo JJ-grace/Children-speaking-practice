@@ -7,7 +7,7 @@
   const {
     LINE, GOLD, RED, YELLOW, round, pen, at, pic, move, arrow, no, same, question, ground, drops, twice,
     ice, paint, SKIN, night, twinkle, sandHeap, cloudOf, gusts, headOf, child, says, heart, ask, bang, loud,
-    dash, runner, wash, seaAt, breeze, airOf, wavesOf, zzz, puffy, sunBall, strongKid, zap, lane, rail,
+    dash, runner, wash, seaAt, breeze, airOf, wavesOf, zzz, puffy, sunBall, strongKid, zap, foamTub, bubblesAt, lane, rail,
     flame, waterLine, room, tick, powerOf, hill, noteOf,
   } = kit;
 
@@ -308,7 +308,7 @@
     },
     brood: {
       stage: () => room(262) + strawBed(170, 244, 1.24, EGG(-28, -4, 1, "#fff6e6") + EGG(28, -4, 1, "#fff6e6") + hen(0, -35, 88)) + ask(284, 184, 2),
-      guess: { warm: () => strawBed(0, 36, 0.94, EGG(-22, -2, 1, "#fff6e6") + EGG(0, -4, 1, "#fff6e6") + EGG(22, -2, 1, "#fff6e6")) + heatUp(0, -10, 1) + heart(0, -44, 1.3), chair: () => hen(0, -16, 72) + EGG(0, 34, 1.9, "#fff6e6"), ball: () => hen(-20, 10, 68) + EGG(30, -14, 1.3, "#fff6e6") + hops("M8 34 Q18 0 28 4") },
+      guess: { warm: () => strawBed(0, 36, 0.94, EGG(-22, -2, 1, "#fff6e6") + EGG(0, -4, 1, "#fff6e6") + EGG(22, -2, 1, "#fff6e6")) + heatUp(0, -10, 1) + heart(0, -44, 1.3), wash: () => hen(-30, -28, 58) + EGG(16, -8, 1.9, "#fff6e6") + at(16, -28, 1, [[-10, 1, 7], [0, -4, 9], [10, 1, 7]].map(([a, b, r]) => `<circle cx="${a}" cy="${b}" r="${r}" fill="#fff" stroke="#a9c6dc" stroke-width="2"/>`).join("")) + foamTub(6, 24, 0.94) + bubblesAt([[42, -46, 6], [48, -26, 4]]), ball: () => hen(-20, 10, 68) + EGG(30, -14, 1.3, "#fff6e6") + hops("M8 34 Q18 0 28 4") },
       reveal: () => room(124) + strawBed(98, 98, 1.08, EGG(-26, -4, 1, "#fff6e6") + EGG(26, -4, 1, "#fff6e6") + hen(0, -40, 92)) + move("ex-show", heatUp(42, 60, 0.9) + heatUp(154, 60, 0.9), 0.4) + arrow(178, 78, 202, 78) + move("ex-pop", pic("chick", 248, 84, 66) + pic("chick", 312, 88, 60), 0.9),
     },
     cygnet: {

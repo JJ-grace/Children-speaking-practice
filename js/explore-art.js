@@ -466,6 +466,9 @@
   const haha = (x, y) => `<path d="M${x - 9} ${y - 8} q5 4 0 8 M${x} ${y - 11} q6 5 0 11 M${x + 10} ${y - 13} q7 6 0 13" stroke="#e8694a" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
   const PLAYS = () => child("an", -10, -8, 1.02, { mood: "happy", l: [-24, 8], r: [24, 8] }) + football(31, 36, 38);
 
+  // A doll, not a live animal: a bow under the chin.
+  const plush = (animal, x, y, s) => animal + at(x, y, s, `<path d="M0 0 L-14 -8 Q-17 0 -14 8Z M0 0 L14 -8 Q17 0 14 8Z" fill="${RED}" ${pen(2.2)}/><circle r="4.5" fill="${RED}" ${pen(2.2)}/>`);
+
   const ART = {
     melon: {
       stage: () => tank(70, 206, 235, 68, 0.3) + melon(140, 176, 0.78) + stone(240, 180, 0.9) + arrow(140, 212, 140, 228, 4) + arrow(240, 212, 240, 228, 4),
@@ -944,8 +947,8 @@
     },
     likes: {
       stage: () => child("me", 62, 212, 1.12) + says(112, 172, 62, 50, pic("dino", 0, 0, 44), -1, true) + child("mei", 312, 212, 1.12) + says(262, 172, 62, 50, pic("rabbit", 0, 0, 44), 1, true) + pic("gift", 187, 246, 66) + ask(187, 192, 1.4),
-      guess: { rabbit: () => pic("rabbit", 0, 0, 100), dino: () => pic("dino", 0, 0, 100), car: () => toyCar(0, 0, 100) },
-      reveal: () => child("me", 86, 52, 1.25, { r: [28, 24] }) + child("mei", 290, 52, 1.25, { mood: "happy", l: [-28, 24], r: [26, 8] }) + move("ex-slide", pic("rabbit", 200, 88, 78), 0.4, -64) + move("ex-pop", heart(236, 28, 1.2), 1.4),
+      guess: { rabbit: () => plush(pic("rabbit", 0, 0, 100), 0, 19, 1), dino: () => pic("dino", 0, 0, 100), car: () => toyCar(0, 0, 100) },
+      reveal: () => child("me", 86, 52, 1.25, { r: [28, 24] }) + child("mei", 290, 52, 1.25, { mood: "happy", l: [-28, 24], r: [26, 8] }) + move("ex-slide", plush(pic("rabbit", 200, 88, 78), 200, 103, 0.78), 0.4, -64) + move("ex-pop", heart(236, 28, 1.2), 1.4),
     },
     miss: {
       stage: () => child("an", 142, 196, 1.35, { mood: "cry" }) + says(238, 186, 84, 70, pic("mom", 0, 0, 62), -1, true),
@@ -1881,6 +1884,9 @@
   const tapOf = (x, y, s, on) => at(x, y, s, `<path d="M-40 -18 H8 a14 14 0 0 1 14 14 V4 H8 V-2 H-40Z" fill="#c9d3dd" ${pen(2.6)}/><rect x="-46" y="-26" width="9" height="32" rx="3" fill="#aeb9c6" ${pen(2.2)}/><path d="M-10 -18 V-29" ${pen(6)}/><path d="M-22 -31 H2" stroke="${LINE}" stroke-width="9" stroke-linecap="round"/><path d="M-22 -31 H2" stroke="#8fc3ea" stroke-width="4.600" stroke-linecap="round"/>${on ? `<path d="M9 5 H21 V44 H9Z" fill="#8fc9ee" stroke="#5aa9dc" stroke-width="2"/><path d="M13 9 V40" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M-6 47 q21 -12 42 0" stroke="#5aa9dc" stroke-width="4" fill="none" stroke-linecap="round"/>${drops([[0, 40], [30, 40]])}` : ""}`);
   // Two hands rubbed together.
   const handsOf = (x, y, s, how) => at(x, y, s, `${twice("M-46 14 L-12 4", "#f6c453", 20, 14)}${twice("M46 14 L12 4", "#f6c453", 20, 14)}<path d="M-24 -4 C-18 -15 0 -16 14 -10 C22 -6 22 8 12 12 C-2 17 -22 14 -26 6Z" fill="${SKIN}" ${pen(2.4)}/><path d="M26 2 C22 -10 8 -13 -4 -9 C-14 -5 -15 4 -8 9 C2 15 22 14 26 8Z" fill="#fbd3b2" ${pen(2.4)}/><path d="M-6 -3 q8 -3 16 -1 M-9 2 q9 -2 18 0 M-7 7 q8 -2 15 0" ${pen(1.8)} fill="none"/>${how === "foam" ? [[-22, -8, 9], [-10, -17, 10], [5, -19, 11], [19, -12, 9], [-2, 4, 8], [14, 6, 7], [-16, 9, 7]].map(([a, b, r]) => `<circle cx="${a}" cy="${b}" r="${r}" fill="#fff" stroke="#a9c6dc" stroke-width="2"/>`).join("") : how === "wet" ? drops([[-16, 26], [0, 30], [16, 26]]) : how === "rinse" ? [[-28, 20, 9], [-14, 32, 10], [4, 34, 9], [20, 30, 10], [32, 18, 7], [-2, 22, 7]].map(([a, b, r]) => `<circle cx="${a}" cy="${b}" r="${r}" fill="#fff" stroke="#a9c6dc" stroke-width="2"/>`).join("") + drops([[-2, 24], [32, 14]]) : ""}`);
+  // A tub full of foam, drawn in front of who sits in it.
+  const foamTub = (x, y, s) => at(x, y, s, `${[[-34, -4, 9], [-20, -8, 11], [-4, -5, 9], [10, -9, 11], [26, -6, 10], [37, -2, 7]].map(([a, b, r]) => `<circle cx="${a}" cy="${b}" r="${r}" fill="#fff" stroke="#a9c6dc" stroke-width="2"/>`).join("")}<path d="M-42 4 C-42 30 -32 38 -18 38 H18 C32 38 42 30 42 4Z" fill="#bfe3f4" ${pen(2.6)}/><rect x="-47" y="-1" width="94" height="9" rx="4.5" fill="#fff" ${pen(2.6)}/>`);
+  const bubblesAt = (list) => list.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#e9f6fd" stroke="#8fc3ea" stroke-width="2"/><path d="M${x - r * 0.5} ${y - r * 0.1} q${r * 0.1} ${-r * 0.4} ${r * 0.5} ${-r * 0.45}" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>`).join("");
   const soapBar = (x, y, s) => at(x, y, s, `<rect x="-20" y="-10" width="40" height="21" rx="9" fill="#f7a1bd" ${pen(2.4)}/><path d="M-10 -3 h12" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>`);
   const washes = {
     wet: (x, y, s) => at(x, y, s, tapOf(-8, -20, 0.9, true) + handsOf(4, 30, 0.86, "wet")),
@@ -2651,7 +2657,7 @@
     paperBridge, poleOf, TWISTED, bandPlane, bearChute, glassCup, WRAPS, wrapOf, soilOf, GARDEN, doorAuto,
     seeing, BARS, codeOf, snackBox, scanner, sunHouse, turbine, starPath, paperOf, BLUEWASH, flap, flipBook,
     sproutSt, standRuler, vinegarOf, powderSpoon, froth, leverOf, hill, bricksOf, tower, goldBall, footOf,
-    loopOf, burr, strapShoe, beakTrain, longBars, oneBar, mallet, noteOf, tumbler, lineAt, sidecar, potOf,
+    loopOf, burr, strapShoe, foamTub, bubblesAt, beakTrain, longBars, oneBar, mallet, noteOf, tumbler, lineAt, sidecar, potOf,
     inDark, shaded, sunny, GRAINS, pepperIn, soapDrop,
   };
   parts.forEach((part) => Object.assign(ART, part(KIT)));

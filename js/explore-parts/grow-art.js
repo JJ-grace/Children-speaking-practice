@@ -7,7 +7,7 @@
   const {
     LINE, GOLD, RED, YELLOW, round, pen, at, pic, move, arrow, no, same, question, ground, drops, steam,
     stone, twice, sprout, HAIR, SKIN, zebra, label, NIGHT, night, twinkle, sandHeap, gusts, ink, tear,
-    child, ask, bang, loud, dash, wash, oilBottle, zzz, sunBall, flame, waterLine, room, tower, noteOf,
+    child, ask, bang, loud, dash, wash, seaAt, oilBottle, zzz, sunBall, flame, waterLine, room, tower, noteOf,
   } = kit;
 
   // ---------- 水果, 蔬菜 ----------
@@ -154,7 +154,7 @@
     },
     pineplant: {
       stage: () => wash("#fdf3e2") + pineOne(150, 214, 132) + ask(262, 214, 2.2),
-      guess: { leaf: () => ground(34) + pineBush(0, 24, 0.94, true), tree: () => ground(52) + fruitTree(0, 2, 0.88, pic("pineapple", -14, -12, 34) + pic("pineapple", 16, -6, 34)), soil: () => inSoil(pic("pineapple", 0, 30, 58)) },
+      guess: { leaf: () => ground(34) + pineBush(0, 24, 0.94, true), tree: () => ground(52) + fruitTree(0, 2, 0.88, pic("pineapple", -14, -12, 34) + pic("pineapple", 16, -6, 34)), sea: () => wash("#dff1fb") + seaAt(-34) + ground(50, "#edcf92") + pic("pineapple", 0, 20, 74) + bubblesAt([[-34, 4, 6], [-28, -12, 4], [36, 12, 5], [32, -8, 7]]) },
       reveal: () => day(112, "#d9b48c") + move("ex-show", pineBush(78, 104, 0.9, false), 0.1) + arrow(138, 78, 162, 78) + move("ex-rise", pineBush(252, 104, 1.02, true), 0.6),
     },
     canesugar: {

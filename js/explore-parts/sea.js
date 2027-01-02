@@ -31,8 +31,8 @@
     { id: "glide", theme: "台灣動物", name: "飛鼠滑翔", level: 3, layout: "three", say: "飛鼠怎麼從這棵樹，滑到那棵樹？", ask: "飛鼠怎麼滑到另一棵樹？", guesses: ["wings", "skin", "umbrella"], right: "skin", now: "張開身上的皮！", why: "手和腳中間有一大片皮，張開來，像一張小毯子。" },
     { id: "coldsalmon", theme: "台灣動物", name: "櫻花鉤吻鮭", level: 3, layout: "three", say: "櫻花鉤吻鮭這種魚，住在台灣哪裡？", ask: "櫻花鉤吻鮭這種魚，住哪裡？", guesses: ["stream", "spring", "sea"], right: "stream", now: "住在山上冷冷的溪水裡！", why: "以前剩很少，大家保護牠們，現在慢慢變多了。" },
     // 廚房
-    { id: "boiledegg", theme: "廚房", name: "煮雞蛋", level: 1, layout: "three", say: "雞蛋煮熟了，蛋白變成什麼顏色？", ask: "雞蛋煮熟，蛋白變什麼顏色？", guesses: ["white", "blue", "green"], right: "white", now: "變成白色了！", why: "生的蛋白透明、水水的，煮熟就變白，也變硬。" },
-    { id: "popcorn", theme: "廚房", name: "砰，爆米花", level: 1, layout: "three", say: "有一種乾玉米粒，加熱後會變成什麼？", ask: "乾玉米粒加熱後，變成什麼？", guesses: ["lolly", "popcorn", "noodles"], right: "popcorn", now: "變成爆米花了！", why: "裡面的水變熱，變成水蒸氣，把硬硬的殼撐破。" },
+    { id: "boiledegg", theme: "廚房", name: "煮雞蛋", level: 1, layout: "three", say: "雞蛋煮熟了，蛋白變成什麼顏色？", ask: "雞蛋煮熟，蛋白變什麼顏色？", guesses: ["white", "blue", "green"], right: "white", now: "變成白色了！", why: "生的蛋白透明水水的，煮熟就變白變硬。請大人煮。" },
+    { id: "popcorn", theme: "廚房", name: "砰，爆米花", level: 1, layout: "three", say: "有一種乾玉米粒，加熱後會變成什麼？", ask: "乾玉米粒加熱後，變成什麼？", guesses: ["lolly", "popcorn", "noodles"], right: "popcorn", now: "變成爆米花了！", why: "裡面的水變成水蒸氣，把硬硬的殼撐破。請大人做。" },
     { id: "noodles", theme: "廚房", name: "煮麵條", level: 1, layout: "two", say: "硬硬的麵條放進熱水煮，會怎麼樣？", ask: "麵條放進熱水煮，會怎麼樣？", guesses: ["soft", "hard"], right: "soft", now: "麵條變軟了！", why: "麵條在熱水裡吸了水，就變軟。要請大人煮。" },
     { id: "ricewater", theme: "廚房", name: "煮白飯", level: 1, layout: "three", say: "把米煮成白飯，要加什麼？", ask: "把米煮成白飯，要加什麼？", guesses: ["water", "mud", "sand"], right: "water", now: "要加水！", why: "米一邊煮，一邊吸水，就變得又胖又軟。" },
     { id: "icepop", theme: "廚房", name: "做冰棒", level: 1, layout: "three", say: "果汁放進冷凍庫，會變成什麼？", ask: "果汁放進冷凍庫，會變成什麼？", guesses: ["soup", "ice", "cookie"], right: "ice", now: "變成硬硬的冰！", why: "果汁裡有很多水，變得很冷很冷，就會結成冰。" },
