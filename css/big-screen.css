@@ -29,6 +29,14 @@ html.two #app { width: min(880px, 100%); min-height: var(--high); }
 .two :is(.mt-bridge, .mt-rules, .mt-lift) { width: min(100%, (var(--high) - 124px) * 340 / 372); }
 .two .mt-till { width: min(100%, (var(--high) - 124px) * 340 / 350); }
 .two .home-screen .pet-stage { height: 300px; }
+/* No height to spare for the name: it stands between the child and the coins, its colour behind the whole bar. */
+.two .home-screen { --name-high: 0px; }
+.two .name-line { height: calc(64px + env(safe-area-inset-top)); margin-left: calc(50% - 100vw); margin-right: calc(50% - 100vw); } /* 100vw is half the screen here */
+.two .home-top {
+  z-index: 6; top: 0; min-height: calc(64px + env(safe-area-inset-top)); margin-top: calc(-64px - env(safe-area-inset-top)); padding-top: env(safe-area-inset-top);
+  background: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.two .home-top::after { content: none; }
 /* The small pictures of a story under the large one, which is 4 : 3. */
 .two .ls .ls-scene { width: 100%; margin: 0 0 56px; }
 .two .ls .ls-strip { grid-column: 1; grid-row: 1 / -1; align-self: center; margin-top: calc(75% + 8px); }
