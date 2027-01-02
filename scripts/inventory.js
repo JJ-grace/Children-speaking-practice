@@ -6,6 +6,7 @@ const eggs = require("../js/eggs.js");
 const storyTalk = require("../js/story-talk.js");
 const zhuyin = require("../js/zhuyin.js");
 const zyHouse = require("../js/zy-house.js");
+const zyMonster = require("../js/zy-monster.js");
 const english = require("../js/english.js");
 const stack = require("../js/stack.js");
 const taigi = require("../js/taigi.js");
@@ -159,6 +160,7 @@ explorePart("roam");
 zhuyin.lines().forEach((line) => add(line, zhuyin.spoken(line)));
 // 拼注音蓋房子: each symbol alone, the words, and each syllable in the four tones.
 zyHouse.lines().forEach((line) => add(line.text, line.spoken));
+zyMonster.lines().forEach((line) => add(line.text, line.spoken));
 // 小小探險家, the later batches (js/explore-parts). Each has a place of its own, with the lines of another unit
 // between them, so two branches that both record do not change the same spot of audio/manifest.json.
 function explorePart(name) {

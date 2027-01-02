@@ -1,0 +1,82 @@
+/* 挑食怪獸 of 認識注音 (js/zy-monster-play.js, js/zy-monster-art.js). Everything stands in parts of the board, 340 by 400. */
+.zm-stage {
+  position: relative; width: min(100%, calc((var(--vh, 1svh) * 100 - 204px) * 0.85)); max-width: 440px; aspect-ratio: 340 / 400; margin: 0 auto; overflow: hidden; overflow: clip;
+  border-radius: 26px; box-shadow: 0 0 0 3px #7a5a48; background: #fcead0;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+.zm-stage > * { position: absolute; }
+.zm-stage svg { display: block; width: 100%; height: 100%; }
+.zm-back, .zm-sky, .zm-bubbles { inset: 0; pointer-events: none; }
+.zm-sky { opacity: 0; transition: opacity 0.5s; }
+.zm-stage.sky .zm-sky { opacity: 1; }
+.zm-belt { overflow: hidden; box-sizing: border-box; border: 3.5px solid #7a5a48; border-width: 3.5px 0; background: #7f8aa3; }
+.zm-stage .zm-belt svg { width: 112.94%; }
+.zm-stage.come .zm-belt svg { animation: zm-belt 0.31s linear 2; }
+@keyframes zm-belt { to { transform: translateX(-11.46%); } }
+
+.zm-mon, .zm-thing { display: block; margin: 0; padding: 0; border: 0; background: none; appearance: none; -webkit-appearance: none; cursor: pointer; }
+.zm-mon { transition: left 0.9s, top 0.9s cubic-bezier(0.3, 0, 0.3, 1), transform 0.5s; transform: scale(var(--puff)); transform-origin: 50% 90%; }
+.zm-mon > span { display: block; width: 100%; height: 100%; animation: zm-breathe 2.6s ease-in-out infinite; transform-origin: 50% 90%; }
+.zm-mon.m1 > span { animation-delay: -1.2s; }
+@keyframes zm-breathe { 50% { transform: scale(1.015, 0.975); } }
+.zm-chew { animation: zm-chew 0.3s ease-in-out infinite; }
+@keyframes zm-chew { 50% { transform: translateY(5px); } }
+.zm-stage.yuck .zm-mon > span { animation: zm-shake 0.4s; }
+@keyframes zm-shake { 25% { transform: rotate(-4deg); } 60% { transform: rotate(4deg); } }
+/* Full: up into the sky. Then down on the hill, everything comes out again. */
+.zm-stage.full .zm-mon { transform: scale(1.3); transform-origin: 50% 50%; }
+.zm-stage.full .zm-mon.n1 { left: 6.2% !important; top: 8% !important; }
+.zm-stage.full .zm-mon.n2 { transform: scale(1.12); }
+.zm-stage.full .zm-mon > span { animation: zm-float 2.2s ease-in-out infinite; }
+@keyframes zm-float { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-7%) rotate(3deg); } }
+.zm-stage.burp .zm-mon { transform: scale(0.8); }
+.zm-stage.burp .zm-mon.n1 { left: 9% !important; top: 41.5% !important; }
+.zm-stage.burp .zm-mon.n2 { top: 54% !important; }
+.zm-stage.burp .zm-mon > span { animation: zm-burp 0.7s ease-in-out infinite; }
+@keyframes zm-burp { 40% { transform: scale(1.05, 0.94); } }
+.zm-stage.sky .zm-mon { pointer-events: none; }
+
+.zm-pet { left: 1%; top: 50.5%; width: 28%; aspect-ratio: 1; transition: left 0.9s, top 0.9s; pointer-events: none; }
+.zm-pet img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.zm-stage.eat .zm-pet img { animation: zm-hop 0.45s ease-in-out 2; }
+@keyframes zm-hop { 50% { transform: translateY(-12%); } }
+.zm-stage.full .zm-pet { left: 22%; top: 66%; animation: zm-swing 2.2s ease-in-out infinite; }
+@keyframes zm-swing { 0%, 100% { transform: translateX(-4%) rotate(-5deg); } 50% { transform: translate(4%, -14%) rotate(5deg); } }
+.zm-stage.burp .zm-pet { left: 0; top: 70%; }
+.zm-stage.n2:is(.full, .burp) .zm-pet { left: 36%; }
+
+.zm-thing { transition: left 0.6s cubic-bezier(0.4, 0, 0.4, 1), top 0.42s cubic-bezier(0.3, 0, 0.5, 1), width 0.42s, height 0.42s, opacity 0.2s, rotate 0.4s; pointer-events: none; }
+.zm-thing img { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; }
+.zm-thing i { position: absolute; left: 4%; right: 4%; bottom: -3%; height: 15%; border-radius: 50%; background: #fff; border: 3px solid #7a5a48; box-sizing: border-box; transition: opacity 0.15s; }
+.zm-thing.now { z-index: 1; pointer-events: auto; }
+.zm-thing.now::before { content: ""; position: absolute; inset: -9% -9% -6%; border-radius: 50%; background: #fff8d0; box-shadow: 0 0 0 4px #f5bd3c; opacity: 0; transition: opacity 0.2s; }
+.zm-stage.here .zm-thing.now::before { opacity: 1; }
+.zm-stage.here .zm-thing.now img { animation: zm-ring 0.5s; }
+@keyframes zm-ring { 40% { transform: scale(1.12); } }
+.zm-thing.off { opacity: 0; }
+.zm-thing:is(.gone, .hat) { transition-duration: 0.42s; z-index: 2; }
+.zm-thing:is(.gone, .hat) i, .zm-stage.sky :is(.zm-thing, .zm-belt) { opacity: 0; }
+.zm-thing.gone { opacity: 0; transition: left 0.42s, top 0.42s cubic-bezier(0.2, 0.7, 0.4, 1), width 0.42s, height 0.42s, opacity 0.1s 0.34s; }
+.zm-thing.hat { rotate: -9deg; }
+.zm-thing.held { z-index: 3; transition: none; }
+.zm-stage .zm-thing.held::before, .zm-thing.held i { opacity: 0; }
+.zm-stage.n2 .zm-thing.now { touch-action: none; }
+.zm-spit { opacity: 0; pointer-events: none; }
+.zm-spit.on { animation: zm-spit 0.9s; }
+@keyframes zm-spit { 20%, 60% { opacity: 1; } from { transform: translateX(40%); } }
+.zm-hand { z-index: 4; pointer-events: none; animation: zm-hand 1s ease-in-out infinite; }
+@keyframes zm-hand { 50% { transform: translateY(-14%) scale(0.92); } }
+.zm-bubble { position: absolute; }
+.zm-bubble > span { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; box-sizing: border-box; border-radius: 50%; border: 3px solid #6fb9dd; background: rgba(255, 255, 255, 0.74); animation: zm-pop 0.4s cubic-bezier(0.3, 1.5, 0.6, 1); }
+.zm-bubble img { width: 72%; height: 72%; object-fit: contain; }
+@keyframes zm-pop { from { transform: translateY(140%) scale(0.1); } }
+.zm-dots { display: flex; justify-content: center; gap: 6px; margin: 8px 0 0; height: 12px; }
+.zm-dots i { box-sizing: border-box; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #7a5a48; background: #fffdf8; }
+.zm-dots i.on { background: #f0785c; }
+.zm .zy-row { margin-top: 10px; }
+@media (prefers-reduced-motion: reduce) {
+  .zm-stage *, .zm-stage *::before { transition-duration: 0.01s !important; animation: none !important; }
+}
+/* iPad (css/big-screen.css): on its side the board has the left half to itself. */
+.big .zm-stage { width: min(100%, calc((var(--vh, 1svh) * 100 - 220px) * 0.85)); }
+.two .zm-stage { width: min(100%, calc((var(--high) - 124px) * 0.85)); }
