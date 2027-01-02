@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const math = require("../js/math.js");
-const life = require("../js/math-lift.js");
+const life = require("../js/math-till.js");
 const art = require("../js/math-art.js");
 const played = require("../js/played.js");
 const { createStore } = require("../js/store.js");
@@ -212,7 +212,7 @@ test("every kind asks its whole question, also the first time, and no line only 
       seen.add(`${step.key}${step.teach ? " first" : ""}`);
       const said = math.stepPrompt(step);
       // The games have nothing to ask, only to do.
-      assert.match(said[said.length - 1], { uncover: /先點一，再點二。$/, wake: /記住誰先亮，再照順序點。$/, dial: /^現在是幾點幾分？把時間按出來。$/, follow: /^最?[再後]點.+。$/, shop: /^和.+。$/, lift: /^(到[二三四五六七八九]樓|要[兩三四五六七八九]顆珍珠，夠了|數到零)，?按一下！$/, bridge: /^這條河有[三四五六七八九十]格。$/, clocks: /^[早下][上午]的時鐘，從最早的時間開始，一個一個按。$/ }[step.key] || /？$/, `${step.key}: ${said}`);
+      assert.match(said[said.length - 1], { uncover: /先點一，再點二。$/, wake: /記住誰先亮，再照順序點。$/, dial: /^現在是幾點幾分？把時間按出來。$/, follow: /^最?[再後]點.+。$/, shop: /^和.+。$/, lift: /^(到[二三四五六七八九]樓|要[兩三四五六七八九]顆珍珠，夠了|數到零)，?按一下！$/, bridge: /^這條河有[三四五六七八九十]格。$/, clocks: /^[早下][上午]的時鐘，從最早的時間開始，一個一個按。$/, till: /^今天要賣什麼？$/ }[step.key] || /？$/, `${step.key}: ${said}`);
       assert.deepEqual(math.stepPrompt(Object.assign({}, step, { teach: !step.teach })), said, "the first time as any other time");
       assert.ok(said.concat(math.answerLines(step)).every((line) => !/你看|這樣|樣子|亮亮/.test(line)), said.concat(math.answerLines(step)).join(""));
       if (step.key === "chart") assert.match(math.answerLines(step)[0], /喜歡(蘋果|香蕉|葡萄|甜甜圈)/);

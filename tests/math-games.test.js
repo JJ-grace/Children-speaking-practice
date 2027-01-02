@@ -8,7 +8,7 @@ const math = require("../js/math.js");
 const games = require("../js/math-games.js");
 const art = require("../js/math-games-art.js");
 const show = require("../js/math-show.js");
-const { ONCE, TURN, MEMORY_KEYS } = require("../js/math-lift.js"); // all games, also those of js/math-memory.js, js/math-bridge.js and js/math-rules.js
+const { ONCE, TURN, MEMORY_KEYS } = require("../js/math-till.js"); // all games, also those of js/math-memory.js, js/math-bridge.js and js/math-rules.js
 
 const root = path.join(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
@@ -191,7 +191,7 @@ test("亮燈順序: a miss shows the same lights again, slower, each with its nu
 
 test("a game comes at most once a round, without a taught one before it, and a round gets no longer", () => {
   const seen = new Set();
-  for (let i = 0; i < 900; i += 1) {
+  for (let i = 0; i < 1500; i += 1) {
     const level = 1 + (i % 3);
     const round = math.makeRound(level, { met: i % 2 ? math.KEYS : [], deck: math.DECKS[i % math.DECKS.length], times: level > 1 ? {} : Object.fromEntries(MEMORY_KEYS.map((key, k) => [key, ((i * 7 + k * 3) % 5) + 1])) }, seeded(i));
     assert.ok(round.steps.filter((step) => MEMORY_KEYS.includes(step.key)).length <= 1, "one memory game a round");
@@ -241,7 +241,7 @@ test("all games come in the first rounds, one a round, however many rounds the c
 });
 
 test("中等 and 困難 bring three new kinds a round while there are any, still 8 questions, and all are met in good time", () => {
-  [[2, 29], [3, 34]].forEach(([level, most]) => {
+  [[2, 30], [3, 35]].forEach(([level, most]) => {
     const st = { met: [], known: [], times: {} };
     const open = math.IDEAS.filter((idea) => !(idea.from > level) && !(idea.to < level) && !math.isSum(idea.key)).map((idea) => idea.key);
     let rounds = 0;

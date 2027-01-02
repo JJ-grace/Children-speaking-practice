@@ -134,8 +134,8 @@
   const twGames = window.BOBO.taigiGames;
   const mathApi = window.BOBO.math;
   const mathArt = window.BOBO.mathArt;
-  const lifeArt = window.BOBO.mathLiftArt;
-  const mathGames = window.BOBO.mathLift;
+  const lifeArt = window.BOBO.mathTillArt;
+  const mathGames = window.BOBO.mathTill;
   const mathShow = window.BOBO.mathShow;
   const exploreApi = window.BOBO.explore;
   const exploreArt = window.BOBO.exploreArt;
@@ -5471,6 +5471,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (step.type === "bridge") { mtBridge(mt); return; }
     if (step.type === "rules") { rulesPlay.start(mt, step); return; }
     if (step.type === "lift") { liftPlay.start(mt, step, fresh); return; }
+    if (step.type === "till") { tillPlay.start(mt, step); return; }
     render();
     mtLight(mt, []);
     // Counted from when the question starts to sound: the button's name may come before it.
@@ -5621,7 +5622,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     render();
     // The eggs of 躲蛋裡 move also with less motion (gently, mathGames.gentle), and what had to be remembered
     // comes one by one: that is what is explained.
-    if (lessMotion() && step.type !== "track" && !mathGames.isMemory(step)) {
+    if (lessMotion() && !["track", "till"].includes(step.type) && !mathGames.isMemory(step)) {
       draw(mathShow.last(step, says), true);
       const lines = (lead || []).concat(says.answer);
       await say(lines, null, (part) => { if (alive()) holdStep(mt, (part + 1) / lines.length); });
@@ -5640,7 +5641,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       if (scene.set && index) draw(scene.set, true);
       const words = index === 0 && !soothe && lead && lead.length ? lead : scene.say;
       // 缺哪一塊 and 都不一樣 give their reason step by step: the line on the screen is the one that is said.
-      if (words && words.length && words !== lead && (step.type === "gap" || step.type === "sudo" || ["clock", "half", "where", "gear", "track", "follow", "shop", "pointer", "alarm", "dial", "clocks"].includes(step.type) || (step.type === "wake" && scene.set.count === undefined))) caption(words.join(""));
+      if (words && words.length && words !== lead && (step.type === "gap" || step.type === "sudo" || ["clock", "half", "where", "gear", "track", "follow", "shop", "till", "pointer", "alarm", "dial", "clocks"].includes(step.type) || (step.type === "wake" && scene.set.count === undefined))) caption(words.join(""));
       const flow = { after: index > 0 || soothe, more: true, tight: scene.tight };
       const heard = (i) => holdStep(mt, (index + (i + 1) / Math.max(1, (words || []).length)) / scenes.length);
       heard(0);
@@ -5661,11 +5662,12 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   const mtGameBoard = (step, mt) => (step.type === "bridge" ? lifeArt.bridgeBoard(step, mt.bridge)
     : step.type === "rules" ? lifeArt.rulesBoard(step, mt.sort)
     : step.type === "lift" ? lifeArt.liftBoard(step, mt.ride)
+    : step.type === "till" ? lifeArt.tillBoard(step, mt.shop)
     : step.type === "uncover"
     ? lifeArt.uncoverBoard(step, { next: mt.next, hint: mt.wrongs >= mathApi.levelOf(mt.round.level).showAt })
     : mathGames.isMemory(step) ? lifeArt.recallBoard(step, mt.recall)
     : lifeArt.trackBoard(step, { go: mt.eggs.go, open: mt.eggs.stage === "show" ? step.homes : mt.eggs.found }));
-  const mtGameText = (step, mt) => (step.type === "bridge" ? mathGames.BRIDGE.text(step, mt.bridge) : step.type === "rules" ? mathGames.SORTING.text(step, mt.sort) : step.type === "lift" ? mathGames.WAITING.text(step, mt.ride) : mathGames.isMemory(step) ? (mt.recall.stage === "turn" ? mathGames.turnLine(step) : mathApi.askText(step)) : step.type === "uncover" || mt.eggs.stage === "show" ? mathApi.askText(step) : mt.eggs.stage === "pick" ? mathGames.whereLine(step) : mathGames.followText(step));
+  const mtGameText = (step, mt) => (step.type === "bridge" ? mathGames.BRIDGE.text(step, mt.bridge) : step.type === "rules" ? mathGames.SORTING.text(step, mt.sort) : step.type === "lift" ? mathGames.WAITING.text(step, mt.ride) : step.type === "till" ? mathGames.SHOP.text(step, mt.shop) : mathGames.isMemory(step) ? (mt.recall.stage === "turn" ? mathGames.turnLine(step) : mathApi.askText(step)) : step.type === "uncover" || mt.eggs.stage === "show" ? mathApi.askText(step) : mt.eggs.stage === "pick" ? mathGames.whereLine(step) : mathGames.followText(step));
   // 點數字: a right tap says its number and opens its cell, a wrong one shakes and says which number to find; at
   // the level's limit of wrong taps the right one glows. By hand, without a render, so quick taps lose nothing.
   function mtCell(value, el) {
@@ -5971,6 +5973,32 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     draw: (step, mt) => { const stage = document.querySelector(".mt-stage"); if (stage) mtPatch(stage, mtBody(step, mt)); },
     reveal: (...args) => mtReveal(...args),
   });
+  // 寵物開店 (js/math-till.js): five customers, and a green button that says it is so much.
+  const tillPlay = window.BOBO.mathTillPlay.create({
+    S,
+    shop: mathGames.SHOP,
+    speech,
+    chime,
+    missed,
+    current: () => currentMt(),
+    pet: () => currentPet().id,
+    met: (note) => Boolean(playedApi.when(playedApi.times(S.meta && S.meta.played, "math"), note)),
+    note: (mt, note) => noteStep(mt, "math", note),
+    render: () => render(),
+    draw: (step, mt) => {
+      const stage = document.querySelector(".mt-stage");
+      if (stage) mtPatch(stage, mtBody(step, mt));
+      const button = document.querySelector(".tl-go");
+      if (button) button.className = mtGoClass(step, mt);
+    },
+    reveal: (...args) => mtReveal(...args),
+  });
+  // The green button of 寵物開店: lit once something lies there, away where it is not needed.
+  function mtGoClass(step, mt) {
+    const { at, stage, on } = mt.shop;
+    const need = at >= 0 && mathGames.SHOP.customerOf(step, at).kind !== "total";
+    return `btn tl-go${need ? "" : " off"}${need && stage === "play" && mathGames.SHOP.isReady(step, at, on) ? " ready" : ""}`;
+  }
   // The moment the finger comes down counts, not the one when it leaves.
   document.addEventListener("pointerdown", (event) => {
     if (event.target.closest && event.target.closest('[data-act="lf-stop"]')) liftPlay.tap(event.timeStamp, true);
@@ -5986,6 +6014,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     }
     if (mt && currentMt().step && currentMt().step.type === "rules") { rulesPlay.away(document.visibilityState === "hidden"); return; }
     if (mt && currentMt().step && currentMt().step.type === "lift") { liftPlay.away(document.visibilityState === "hidden"); return; }
+    if (mt && currentMt().step && currentMt().step.type === "till") { tillPlay.away(document.visibilityState === "hidden"); return; }
     if (mt && mt.phase === "prompt" && mt.recall && mathGames.isMemory(currentMt().step)) {
       if (document.visibilityState === "hidden") mt.run += 1;
       else mtRecall(mt, mt.recall.time, mathApi.stepPrompt(currentMt().step));
@@ -6041,7 +6070,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (mt.right) chime("right");
     else holdNext(mt);
     // 答錯囉，沒關係。 only at the first miss: in a memory game it was said before the second try.
-    mtPlay(mt, ["uncover", "bridge", "rules", "lift"].includes(step.type) ? [] : mt.right ? [mathApi.LINES.right] : missed(!mt.wrongs, []));
+    mtPlay(mt, ["uncover", "bridge", "rules", "lift", "till"].includes(step.type) ? [] : mt.right ? [mathApi.LINES.right] : missed(!mt.wrongs, []));
   }
 
   // 點一點，一起數: each thing counts once. Things lying about count in any order; the queue and
@@ -6121,6 +6150,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (step.type === "bridge") { if (mt.bridge.stage === "play") speech.speakSeq(mathGames.BRIDGE.riverLines(step, mt.bridge.at)); return; }
     if (step.type === "rules") { rulesPlay.again(); return; }
     if (step.type === "lift") { liftPlay.again(); return; }
+    if (step.type === "till") { tillPlay.again(); return; }
     mtLight(mt, mathShow.lights(step));
     const ask = mtAsked(mt);
     // 點數字: the question, then where the child is.
@@ -6647,7 +6677,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       <div data-screen="math-play" class="view zy mt" data-phase="${esc(mt.phase)}" data-step="${esc(step.type)}">
         <div class="mt-stage">${mtBody(Object.assign({}, step, { teach: false }), mt)}</div>
         ${answered && !mathApi.isTouch(step) ? `<div class="feedback ls-feedback" data-level="got-it">${confetti()}${mathApi.isTrace(step) ? `<span class="feedback-say">${mathApi.LINES.traced}</span>` : ""}</div>` : ""}
-        <div class="btn-row zy-row${answered ? " zy-row-go" : ""}">${again}${next}</div>
+        <div class="btn-row zy-row${answered ? " zy-row-go" : ""}${step.type === "till" ? " tl-row" : ""}">${again}${step.type === "till" ? `<button type="button" class="${mtGoClass(step, mt)}" data-act="tl-go" aria-label="好了">${lifeArt.tillGo}</button>` : ""}${next}</div>
       </div>
     `;
   }
@@ -8480,6 +8510,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (act === "ck-pet") { rulesPlay.give(Number(el.dataset.value)); return; }
     if (act === "ck-sign") { rulesPlay.again(); return; }
     if (act === "lf-stop") { liftPlay.tap(event.timeStamp, false); return; }
+    if (act.startsWith("tl-")) { tillPlay.tap(act, el.dataset.value); return; }
     if (act === "mt-again") { mtAgain(); return; }
     if (act === "mt-next") { mtNext(); return; }
     if (act === "mt-look") { mtLook(el.dataset.key); return; }

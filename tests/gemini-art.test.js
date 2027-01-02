@@ -14,6 +14,7 @@ const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), "gemini-art-"));
 const reply = (status, body) => ({ ok: status === 200, status, json: async () => body });
 const drawn = (text) => reply(200, { candidates: [{ content: { parts: [{ text: "好的" }, { thought: true, inlineData: { mimeType: "image/png", data: "c2tldGNo" } }, { inlineData: { mimeType: "image/png", data: Buffer.from(text).toString("base64") } }] } }] });
 const none = async () => {};
+const jpeg = (text) => reply(200, { candidates: [{ content: { parts: [{ inlineData: { mimeType: "image/jpeg", data: Buffer.from(text).toString("base64") } }] } }] });
 
 test("every list names pictures the app has, once each, and fits in a run", () => {
   assert.ok(LISTS.length > 0);
@@ -103,6 +104,28 @@ test("busy: asked again; a wrong key: stops at once and is never printed", async
   assert.equal(turns, 1);
   assert.ok(!said.join("").includes(KEY) && !fs.readFileSync(path.join(out, "run.json"), "utf8").includes(KEY));
   await assert.rejects(run({ LIST: "trial-1", OUT: temp() }, none, none, () => {}), /GEMINI_API_KEY is empty/);
+});
+
+test("a paid picture is always kept: an icon comes back as a JPEG, a word picture that does is kept and reported", async () => {
+  const icon = readList("icon-1").pictures[0].name;
+  const env = { GEMINI_API_KEY: KEY, DO: "draw", LIST: "icon-1", ONLY: icon, OUT: temp() };
+  assert.equal(await run(env, async () => jpeg("icon"), none, () => {}), true);
+  assert.equal(fs.readFileSync(path.join(env.OUT, `${icon}.jpg`), "utf8"), "icon");
+
+  const word = { GEMINI_API_KEY: KEY, DO: "draw", LIST: "trial-1", ONLY: "bun", OUT: temp() };
+  assert.equal(await run(word, async () => jpeg("bun"), none, () => {}), false);
+  assert.equal(fs.readFileSync(path.join(word.OUT, "bun.jpg"), "utf8"), "bun");
+
+  const before = temp();
+  fs.mkdirSync(path.join(before, "runs/7"), { recursive: true });
+  fs.writeFileSync(path.join(before, `runs/7/${icon}.jpg`), "old");
+  let body;
+  await run({ ...env, FIX: "臉再大一點", FROM_RUN: "7", DRAWINGS: before, OUT: temp() }, async (url, what) => { body = JSON.parse(what.body); return jpeg("new"); }, none, () => {});
+  assert.equal(body.contents[0].parts.at(-2).inlineData.mimeType, "image/jpeg");
+
+  // The job that saves them takes every ending the script can write.
+  const yml = fs.readFileSync(path.join(ROOT, ".github/workflows/gemini-art.yml"), "utf8");
+  ["*.png", "*.jpg", "*.webp", "*.bin", "run.json"].forEach((file) => assert.ok(yml.includes(`-name '${file}'`) || yml.includes(`-name ${file} `), file));
 });
 
 test("an answer without a picture says why", () => {
