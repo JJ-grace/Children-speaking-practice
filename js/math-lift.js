@@ -88,8 +88,8 @@
     teaNone: "還沒有珍珠，太早了。",
     rocketAsk: "數到零，按一下！",
     rocketRight: "火箭起飛囉！",
-    rocketEarly: "還沒有數到零，太早了。",
-    rocketLate: "太晚了，火箭睡著了。",
+    rocketEarly: "還沒到零，太早了。",
+    rocketLate: "太晚了，火箭去睡覺了。",
   };
   const HOW = { lift: LINES.howLift, tea: LINES.howTea, rocket: LINES.howRocket };
   const DONE = { lift: LINES.doneLift, tea: LINES.doneTea, rocket: LINES.doneRocket };

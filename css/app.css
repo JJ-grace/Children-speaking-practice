@@ -3873,7 +3873,7 @@ button.nap-up:active { transform: scale(0.93); }
 .lf-stop { position: absolute; left: 1%; top: 80.4%; width: 98%; height: 17.6%; margin: 0; padding: 0; border: 0; border-radius: 26px; appearance: none; -webkit-appearance: none; display: grid; place-items: center; cursor: pointer; touch-action: manipulation; background: #3f9fd0; box-shadow: 0 6px 0 #2b7ba6; }
 .lf-stop.tea { background: #e88a4c; box-shadow: 0 6px 0 #bd6930; }
 .lf-stop.rocket { background: #8a6fc9; box-shadow: 0 6px 0 #664ea0; }
-.lf-stop svg { height: 82%; pointer-events: none; }
+.lf-stop svg { width: 60%; height: 82%; pointer-events: none; }
 .lf-stop.down { transform: translateY(5px); box-shadow: 0 1px 0 #7b5a45; filter: brightness(1.14); }
 .lf-stop.off { background: #cfdbe2; box-shadow: 0 6px 0 #b5c5ce; cursor: default; }
 .lf-stop.off svg { opacity: 0.85; }

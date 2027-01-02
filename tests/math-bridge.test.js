@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const math = require("../js/math.js");
-const game = require("../js/math-rules.js");
+const game = require("../js/math-lift.js");
 const art = require("../js/math-bridge-art.js");
 const show = require("../js/math-show.js");
 

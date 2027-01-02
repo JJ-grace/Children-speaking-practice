@@ -15,8 +15,8 @@ const manifest = JSON.parse(fs.readFileSync(path.join(repo, "audio/manifest.json
 const math = require("../js/math.js");
 const logic = require(path.join(repo, "js/logic-hard.js"));
 const art = require(path.join(repo, "js/math-art.js"));
-const life = require(path.join(repo, "js/math-rules.js"));
-const lifeArt = require(path.join(repo, "js/math-rules-art.js"));
+const life = require(path.join(repo, "js/math-lift.js"));
+const lifeArt = require(path.join(repo, "js/math-lift-art.js"));
 const movies = require(path.join(repo, "js/math-show.js"));
 const textOf = Object.fromEntries(Object.keys(manifest.byText).map((text) => [manifest.byText[text], text]));
 const kid = "k1abc-mat001";
@@ -44,7 +44,9 @@ function phone(saved) {
   w.console.error = (...a) => check(false, `[page error] ${a.join(" ")}`);
   Object.keys(saved).forEach((key) => w.localStorage.setItem(key, saved[key]));
   for (const src of scripts) w.eval(fs.readFileSync(path.join(repo, src), "utf8"));
-  w.BOBO.mathRules.TURN.CHANCE.fill(0); // the games with a turn of their own come by chance once they were met, and would take the place of what is looked for here
+  w.BOBO.mathLift.TURN.CHANCE.fill(0); // the games with a turn of their own come by chance once they were met, and would take the place of what is looked for here
+  // 停在 7 takes half a minute at its own pace; here it runs faster (tests/math-lift.test.js has the clock).
+  Object.assign(w.BOBO.mathLift.WAITING.CLOCK, { PACE: { 1: 420, 2: 400, 3: 380 }, ASK: 200, DOORS: 150, RIGHT: 250, WRONG: 250 });
   const doc = w.document;
   const q = (sel) => doc.querySelector(sel);
   const all = (sel) => [...doc.querySelectorAll(sel)];
@@ -927,6 +929,43 @@ async function playRound(p, stopAt, sumsRight) {
       check(swaps >= 1 && clash === swaps, `rules: ${swaps} changes, and each time the old rule would be wrong`);
       check(await until(() => p.q(".mt-explain .mt-rules.party"), 15000) && p.all(".ck-guest").length === 2, "rules: the cookies became something");
       check(p.coins() === before + 1, `rules: a coin, also with one miss (${wrong})`);
+    } else if (kind === "lift") {
+      const board = () => p.q(".mt-lift");
+      const stage = (name) => board() && board().classList.contains(name);
+      const at = () => Number(board().dataset.at);
+      const count = () => Number(board().dataset.i);
+      const dress = ["lift", "tea", "rocket"].find((name) => stage(name) && p.q(`.lf-stop.${name}`));
+      const press = () => { const el = p.q(".lf-stop"); el.dispatchEvent(new p.w.MouseEvent("pointerdown", { bubbles: true })); p.tap(el); };
+      const before = p.coins();
+      check(p.all(".lf-pips i").length === 3 && p.q(".lf-stop.off"), `lift: ${dress}, three times, and the button waits`);
+      press();
+      check(stage("ask"), "lift: a tap while it is asked does nothing");
+      const miss = !acted.has(`lift-${dress}`);
+      acted.add(`lift-${dress}`);
+      if (miss) check(await until(() => p.spoken.some((line) => line.includes("先等一等")), 3000), "lift: how it goes is said the first time");
+      for (let n = 0; n < 3; n += 1) {
+        check(await until(() => board() && at() === n && stage("go"), 15000), `lift: number ${n + 1} of 3 goes`);
+        // What a child sees: the number that is asked for, and how far it has come.
+        const goal = Number(p.q(".lf-tag b").textContent);
+        if (miss && n === 0) {
+          p.spoken.length = 0;
+          press();
+          check(stage("stop") && stage("early"), "lift: pressed at once it is too soon, and the click after the finger does nothing");
+          check(await until(() => stage("scene"), 2000) && !/jump|eat/.test(p.q(".lf-view").innerHTML), "lift: nobody cheers");
+          check(await until(() => p.spoken.length >= 2, 2000) && p.spoken[0] === "答錯囉，沒關係。" && /太早了|太少了/.test(p.spoken[1]), `lift: ${p.spoken.slice(0, 2).join("")}`);
+          check(await until(() => stage("go"), 5000) && at() === 0, "lift: the same one once more");
+          p.click('[data-act="mt-again"]');
+          check(stage("ask"), "lift: 再聽一次 starts it again");
+          check(await until(() => stage("go"), 5000) && at() === 0, "lift: and it goes");
+        }
+        const aim = dress === "lift" ? goal - 1 : dress === "tea" ? goal : Number((p.q(".lf-layer text") || {}).textContent) + count();
+        check(await until(() => count() === aim, 8000) && stage("go"), `lift: it comes to ${goal}`);
+        press();
+        check(stage("stop") && stage("right"), "lift: pressed in time it stops there");
+        check(await until(() => stage("scene"), 2000) && /-(jump|eat)\.webp/.test(p.q(".lf-view").innerHTML), "lift: and the friend is glad");
+      }
+      check(await until(() => p.q(".mt-explain .mt-lift.party"), 8000) && p.all(".lf-pet").length === 4, "lift: at the end all of them are there");
+      check(p.coins() === before + 1, `lift: a coin, also with one miss (${miss})`);
     } else if (kind === "follow" || kind === "shop") {
       const tiles = () => p.all(".mm-tile");
       const on = () => p.all(".mm-tile.on").map((el) => el.dataset.value);
@@ -1149,13 +1188,17 @@ async function eachKind(keys) {
   const p = phone(first);
   await sleep(300);
   const api = p.w.BOBO.math;
-  const home = (key) => (logic.KEYS.includes(key) ? p.w.BOBO.logicHard : p.w.BOBO.mathRules);
+  const home = (key) => (logic.KEYS.includes(key) ? p.w.BOBO.logicHard : p.w.BOBO.mathLift);
   const steps = keys.flatMap((key) => math.LEVELS.filter((level) => level.id >= (life.IDEAS.concat(logic.IDEAS).find((idea) => idea.key === key).from || 1)).flatMap((level) => [true, false, false, false].map((teach) => [key, level.id, teach])));
   const seen = new Set();
   for (let i = 0; i < steps.length; i += 8) {
     const part = steps.slice(i, i + 8);
     const m = api.maker(Math.random, {});
-    api.makeRound = () => ({ level: 3, deck: "mixed", keys: part.map(([key]) => key), steps: part.map(([key, id, teach]) => home(key).make(key, m, api.levelOf(id), teach)) });
+    api.makeRound = () => ({ level: 3, deck: "mixed", keys: part.map(([key]) => key), steps: part.map(([key, id, teach], at) => {
+      // The lift comes first; its two others only once it was played.
+      const one = key === "lift" ? api.maker(Math.random, [{}, { "lift:lift": 2, "lift:tea": 1, "lift:rocket": 3 }, { "lift:lift": 2, "lift:tea": 3, "lift:rocket": 1 }, {}][at % 4]) : m;
+      return home(key).make(key, one, api.levelOf(id), teach);
+    }) });
     p.click(i ? '[data-act="mt-open"]' : '[data-act="math"]');
     (await playRound(p)).kinds.forEach((kind) => seen.add(kind));
   }
@@ -1189,7 +1232,7 @@ else (async () => {
     const round = await playRound(p);
     // A round without a game of its own has one of the memory games.
     const games = round.kinds.filter((kind) => life.MEMORY_KEYS.includes(kind));
-    check(games.length === (kinds.some((kind) => ["uncover", "track", "bridge", "rules"].includes(kind)) ? 0 : 1), `${name}: ${games.join(", ") || "no"} memory game`);
+    check(games.length === (kinds.some((kind) => ["uncover", "track", "bridge", "rules", "lift"].includes(kind)) ? 0 : 1), `${name}: ${games.join(", ") || "no"} memory game`);
     check([...new Set(round.kinds)].filter((kind) => !games.includes(kind) || kinds.includes(kind)).sort().join() === kinds.slice().sort().join() && round.kinds.length >= 8, `${name}: ${round.kinds.join(", ")}`);
     return round;
   };
@@ -1271,7 +1314,7 @@ else (async () => {
   answerGate(p.doc);
   p.click('[data-act="fold"][data-id="cards"]');
   p.click('[data-act="unit-cards"][data-id="math"]');
-  check(p.all(".mt-mini").length === 109 && !p.q('[data-screen="math"] [data-act="mt-open"]'), "家長: 10 number cards and 99 idea cards, no 開始");
+  check(p.all(".mt-mini").length === 110 && !p.q('[data-screen="math"] [data-act="mt-open"]'), "家長: 10 number cards and 100 idea cards, no 開始");
   for (const key of ["7", "long", "tall", "more", "nth", "next", "blocks", "gap", "turn", "pattern", "odd", "who", "view", "fill", "over", "fold", "grow", "weigh", "line", "sudo", "add", "addten", "sub", "subten"].concat(life.KEYS)) {
     p.click(`[data-act="mt-look"][data-key="${key}"]`);
     check(!!p.q(".mt-look") && !!p.q(key === "7" ? ".mt-look .en-num-pic" : ".mt-look .mt-still"), `card ${key} opens big`);
@@ -1281,6 +1324,6 @@ else (async () => {
   check(!!p.q('[data-screen="parent"]'), "回家長 goes back to 家長");
   p.click('[data-act="fold"][data-id="score-math"]');
   const card = p.q('[data-fold="score-math"]').textContent.replace(/\s+/g, " ");
-  check(/\d+% ?\d+ \/ \d+.*答對過 \d+ \/ 109 種題目/.test(card), `家長 shows 學數學 (${card.slice(0, 120)})`);
+  check(/\d+% ?\d+ \/ \d+.*答對過 \d+ \/ 110 種題目/.test(card), `家長 shows 學數學 (${card.slice(0, 120)})`);
   process.exit(process.exitCode || 0);
 })().catch((err) => { console.log("FAIL", err.stack); process.exit(1); });
