@@ -477,6 +477,13 @@
     return [LINES.sayAsk];
   }
 
+  // What 找一找 writes above its cards, [what it asks for, the words]. What to find is only said, as in 認識注音 and 學台語:
+  // written here, M is found by its shape (TY, 2027-01-02: 「英文 M在哪裡 題目文字把M打出來了」). It is written once the answer
+  // is shown (told), which leaves out the words when it is answered, or when the phone could not say it.
+  function findAsk(step, { told, answered } = {}) {
+    return answered ? [step.sym, ""] : [told ? step.sym : "", LINES.where];
+  }
+
   // The line at the end of a round.
   function doneLine(round) {
     if (round.deck === "mixed" || round.deck === "stack") return LINES.doneMixed;
@@ -608,7 +615,7 @@
   return {
     EN, en, LETTERS, SYMBOLS, NUMBERS, NUMBER_SYMS, COUNT_ITEMS, BY_SYM, CARD_PICS, ALIKE, LOWER_ALIKE,
     LEVELS, levelOf, LINES, ROUND, WORD_GROUPS, WORDS, WORD_SYMS, isWord, besides, wordCards, deckNow, isNumber, sayOf, letterLine, isLine, SPOKEN, named, shown, lines, englishLines, shuffle,
-    pickRound, pickMixed, nextRound, pickTrace, traceKey, doneLine, nextDeck, nearNumbers, findCards, caseCards, countCards, steps, stepPrompt,
+    pickRound, pickMixed, nextRound, pickTrace, traceKey, doneLine, nextDeck, nearNumbers, findCards, caseCards, countCards, steps, stepPrompt, findAsk,
     againLines, judgeSay, respond, pick, pickCase, pickCount, stars, roundScore, nextAutoLevel, addRound, words,
   };
 });

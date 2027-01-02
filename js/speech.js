@@ -955,6 +955,9 @@
     return speak(lines, onPart, flow);
   }
 
+  // Changes with every new line and every cancel(): a line that answers false in its own turn could not be played.
+  const turn = () => playToken;
+
   function cancel() {
     playToken += 1;
     stopSource();
@@ -1243,6 +1246,7 @@
     markStale,
     speak,
     speakSeq,
+    turn,
     sayFirst,
     sayLeft,
     ready,
