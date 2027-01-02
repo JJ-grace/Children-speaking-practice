@@ -1218,7 +1218,8 @@
     "bikehat": {
       "others": "草帽和棒球帽保護不了頭",
       "sources": [
-        {"name": "168 交通安全入口網", "url": "https://168.motc.gov.tw/theme/package/post/1906121100754"}
+        {"name": "168 交通安全入口網", "url": "https://168.motc.gov.tw/theme/package/post/1906121100754"},
+        {"name": "美國兒科學會", "url": "https://www.healthychildren.org/English/safety-prevention/at-play/Pages/Bicycle-Safety-Myths-and-Facts.aspx"}
       ]
     },
     "couplet": {
