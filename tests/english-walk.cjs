@@ -81,7 +81,7 @@ const traced = [];
 async function trace() {
   const glyph = q(".tr-board").getAttribute("aria-label").slice(-1);
   const line = `en:${glyph.toUpperCase()}`;
-  const ask = [glyph === glyph.toUpperCase() ? "這是大寫的" : "這是小寫的", line, "用手指描描看。"].join("|");
+  const ask = (glyph === glyph.toUpperCase() ? ["這是大寫的", line, "用手指描描看。"] : ["這是小寫的", line, "自己寫寫看。"]).join("|"); // small letters come at 困難
   check(await until(() => spoken.slice(-3).join("|") === ask), `描 ${glyph}: ${ask}`);
   check((meta().englishMet || []).includes(glyph.toUpperCase()) && !q('[data-act="en-mic"]'), `${glyph} was met before, no microphone`);
   if (!traced.length) {

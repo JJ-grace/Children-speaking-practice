@@ -180,6 +180,8 @@ function explorePart(name) {
 }
 explorePart.all = new Set(explore.PARTS.flatMap((name) => require(`../js/explore-parts/${name}.js`).QUESTIONS));
 explorePart("sea");
+// 描注音, 描字母 and 描數字 at 困難: how the right order is shown.
+require("../js/trace-judge.js").lines().forEach((line) => add(line));
 // 學英文: the pet's Chinese lines, and the English ones (en:…, recorded in Jenny).
 english.lines().forEach((line) => add(line, english.SPOKEN[line]));
 english.englishLines().forEach((line) => add(line));

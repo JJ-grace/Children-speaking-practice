@@ -323,7 +323,7 @@ test("描數字: one digit to trace in every round once a number was met, never 
   assert.deepEqual([...seen].sort(), math.DIGITS);
 });
 
-test("描數字: the digits traced lately wait, the whole question is said, and it counts neither as right nor as wrong", () => {
+test("描數字: the digits traced lately wait, the whole question is said, and it counts only when written alone", () => {
   let times = {};
   const got = [];
   for (let i = 0; i < 10; i += 1) {
@@ -339,6 +339,6 @@ test("描數字: the digits traced lately wait, the whole question is said, and 
   const done = app.slice(app.indexOf("function mtTraced("), app.indexOf("// A kind with an animation"));
   assert.match(done, /LINES\.traced/);
   assert.doesNotMatch(done, /countAnswer/);
-  assert.match(app, /teach: Boolean\(step\.teach\) \|\| mathApi\.isTrace\(step\)/);
+  assert.match(app, /teach: Boolean\(step\.teach\) \|\| \(mathApi\.isTrace\(step\) && !step\.free\)/);
   assert.match(app, /if \(!mathApi\.isTrace\(step\)\) met\.add/, "to trace a 7 does not mean that seven was met");
 });
