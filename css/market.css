@@ -1,0 +1,130 @@
+/* 夜市小老闆 of 學台語 (js/taigi-market-play.js, js/taigi-market-art.js). The board at the foot of the picture is 340 by 330; at
+   the end the picture grows upwards by 96 and takes the place of the shelf. */
+.mk-stage {
+  position: relative; width: min(100%, calc((var(--vh, 1svh) * 100 - var(--mk-rest)) * 1.0303)); max-width: 440px; aspect-ratio: 340 / 330; margin: 0 auto; overflow: hidden; overflow: clip;
+  border-radius: 26px; box-shadow: 0 0 0 3px #7a5a48; background: #4a4388;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+.mk { --mk-rest: calc(148px + min(98px, 14svh) + min(60px, 9.5svh)); }
+.mk-n6 { --mk-rest: calc(157px + 2 * min(80px, 11svh) + min(60px, 9.5svh)); }
+.mk-stage.full { aspect-ratio: 340 / 426; }
+.mk-stage svg { display: block; width: 100%; height: 100%; }
+.mk-stage .mk-back, .mk-sky { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; aspect-ratio: 340 / 426; pointer-events: none; }
+.mk-board { position: absolute; left: 0; bottom: 0; width: 100%; aspect-ratio: 340 / 330; pointer-events: none; }
+.mk-board > * { position: absolute; }
+.mk-lamps { position: absolute; left: 0; right: 0; top: 0; aspect-ratio: 340 / 84; pointer-events: none; }
+.mk-glow, .mk-lit { opacity: 0; transition: opacity 0.4s; }
+.mk-lamp.on .mk-glow { opacity: 0.38; }
+.mk-lamp.on .mk-lit { opacity: 1; }
+.mk-lamp.on { animation: mk-lamp 0.6s ease-out; }
+@keyframes mk-lamp { 30% { transform: scale(1.35); } 60% { transform: scale(0.94); } }
+
+/* ---------- customers ---------- */
+.mk-pet { transition: left 0.65s ease-in-out, top 0.65s ease-in-out, width 0.65s, height 0.65s; }
+.mk-stage.full .mk-pet { transition-duration: 0.01s; }
+.mk-body, .mk-body img, .mk-pet i img { display: block; width: 100%; height: 100%; }
+.mk-pet img { object-fit: contain; }
+.mk-body { transform-origin: 50% 100%; }
+.mk-stage.come .mk-body { animation: mk-walk 0.33s ease-in-out 2; }
+@keyframes mk-walk { 50% { transform: translateY(-5%) rotate(-3deg); } }
+.mk-stage.want .mk-pet.now .mk-body { animation: mk-breathe 2.4s ease-in-out infinite; }
+@keyframes mk-breathe { 50% { transform: scale(1.015, 0.98); } }
+.mk-pet.now.eats .mk-body, .mk-pet.now.eats .mk-held { animation: mk-jump 0.5s ease-in-out 3; }
+@keyframes mk-jump { 50% { transform: translateY(-9%); } }
+.mk-pet i { position: absolute; display: block; width: 46%; height: 46%; }
+.mk-held.h0 { left: 66%; top: 12%; rotate: 8deg; }
+.mk-held.h1 { left: -11%; top: 14%; rotate: -8deg; }
+.mk-held.h2 { left: 27%; top: -30%; }
+.mk-held.h2 ~ *, .mk-pet.end .mk-held { width: 44%; height: 44%; }
+.mk-pet.end .mk-held { left: 63%; top: 42%; }
+.mk-pet.end .mk-body { animation: mk-jump 0.9s ease-in-out infinite; animation-delay: calc(var(--i) * -0.23s); }
+.mk-pet.end.said { z-index: 1; }
+.mk-pet.end.said .mk-held { animation: mk-said 0.6s ease-in-out 2; }
+@keyframes mk-said { 50% { transform: scale(1.5) rotate(-8deg); } }
+
+/* ---------- the wrong thing ---------- */
+.mk-toy { z-index: 1; }
+.mk-extra { pointer-events: none; }
+.mk-pet .mk-extra svg { position: absolute; width: 50%; height: 50%; }
+.gag-tune .mk-toy { left: 25%; top: 38%; width: 50%; height: 50%; animation: mk-tune 0.5s ease-in-out infinite; }
+@keyframes mk-tune { 0%, 100% { transform: translateX(-9%) rotate(78deg); } 50% { transform: translateX(9%) rotate(78deg); } }
+.gag-tune .mk-body { animation: mk-sway 0.6s ease-in-out infinite; }
+@keyframes mk-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+.gag-tune .mk-extra { left: 10%; top: -8%; width: 90%; height: 40%; }
+.gag-tune .mk-extra svg { animation: mk-note 1s ease-in infinite; }
+.mk-extra svg:first-child { left: 0; top: 20%; }
+.mk-extra svg:last-child { right: 0; top: 0; animation-delay: -0.5s; }
+@keyframes mk-note { from { transform: translateY(30%) scale(0.6); opacity: 0; } 40% { opacity: 1; } to { transform: translateY(-40%); opacity: 0; } }
+.gag-hat .mk-toy { left: 25%; top: -24%; width: 50%; height: 50%; animation: mk-hat 0.7s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes mk-hat { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
+.gag-hat .mk-body { animation: mk-sway 0.7s ease-in-out infinite reverse; }
+.gag-ball .mk-toy { left: 28%; top: -22%; width: 44%; height: 44%; animation: mk-ball 0.62s cubic-bezier(0.3, 0, 0.7, 1) infinite; }
+@keyframes mk-ball { 0%, 100% { transform: translateY(18%) rotate(0); } 50% { transform: translateY(-46%) rotate(180deg); } }
+.gag-ball .mk-body { animation: mk-walk 0.62s ease-in-out infinite; }
+.gag-fizz .mk-toy { left: 60%; top: 14%; animation: mk-fizz 0.16s linear infinite; }
+@keyframes mk-fizz { 50% { transform: translate(5%, -7%) rotate(5deg); } }
+.gag-fizz .mk-extra { left: 52%; top: -22%; width: 66%; height: 44%; }
+.gag-fizz .mk-extra svg { animation: mk-note 0.7s ease-out infinite; }
+.gag-hat .mk-extra, .gag-ball .mk-extra { left: 5%; top: -20%; width: 90%; height: 30%; }
+:is(.gag-hat, .gag-ball) .mk-extra svg { width: 18%; height: 60%; animation: mk-note 1s ease-in-out infinite; }
+
+/* ---------- the stall ---------- */
+.mk-front { left: 0; right: 0; bottom: 0; height: 29.7%; transition: transform 0.6s; }
+.mk-stage.full :is(.mk-front, .mk-dish, .mk-bubble, .mk-tags, .mk-heart) { display: none; }
+.mk-dish { inset: 0; }
+.mk-dish > * { position: absolute; }
+.mk-slot, .mk-food, .mk-bubble { margin: 0; padding: 0; border: 0; background: none; appearance: none; -webkit-appearance: none; font: inherit; color: inherit; cursor: pointer; }
+.mk-slot { box-sizing: border-box; display: block; border-radius: 50%; }
+.mk-slot:not(.on) { background: rgba(255, 255, 255, 0.55); border: 3px dashed #f0785c; box-shadow: 0 0 0 3px #fff; transform: scale(0.84); }
+.mk-stage:not(.want, .ring, .no) .mk-slot:not(.on) { opacity: 0; }
+.mk-slot.on { pointer-events: auto; }
+.mk-slot img { display: block; width: 128%; height: 128%; margin: -22% -14%; object-fit: contain; animation: mk-put 0.28s ease-out; }
+@keyframes mk-put { from { transform: translateY(70%) scale(0.5); } 70% { transform: translateY(-9%) scale(1.06); } }
+.mk-stage.ring .mk-slot.on img { animation: mk-hop 0.36s ease-in-out; }
+@keyframes mk-hop { 50% { transform: translateY(-16%); } }
+.mk-slot.kept { pointer-events: none; }
+.mk-slot.kept::after { content: ""; position: absolute; right: -8%; bottom: -12%; width: 38%; height: 38%; border-radius: 50%; background: #4fbd8f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23fff' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 92% no-repeat; box-shadow: 0 0 0 2.5px #fff; }
+.mk-bubble { opacity: 0; transition: opacity 0.2s; }
+.mk-bubble.on { opacity: 1; pointer-events: auto; }
+.mk-bubble.talk .mk-speak { animation: mk-talk 0.5s ease-in-out infinite; }
+.mk-speak { transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes mk-talk { 50% { transform: scale(1.16); } }
+.mk-tags text { font-family: inherit; font-weight: 700; }
+.mk-heart { left: 3%; top: 28%; width: 11%; height: 10%; opacity: 0; }
+.mk-stage.yum .mk-heart { animation: mk-heart 1.8s ease-out; }
+@keyframes mk-heart { 20%, 70% { opacity: 1; } from { transform: translateY(60%) scale(0.4); } to { transform: translateY(-50%); opacity: 0; } }
+
+/* ---------- what is sold, and the bell ---------- */
+.mk-shelf { display: grid; width: 100%; box-sizing: border-box; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; max-width: 480px; margin: 12px auto 0; }
+.mk-shelf.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mk-food { position: relative; display: block; box-sizing: border-box; width: 100%; height: min(98px, 14svh); border: 3px solid #e6d6c1; border-radius: 20px; background: #fffefb; box-shadow: 0 5px 0 #e6d6c1; transition: transform 0.1s, background 0.2s; touch-action: manipulation; }
+.mk-shelf.n6 .mk-food { height: min(80px, 11svh); }
+.mk-food > img { position: absolute; left: 4%; top: 4%; width: 92%; height: 92%; object-fit: contain; transition: opacity 0.2s; }
+.mk-food:active { transform: translateY(3px); }
+.mk-food.used { border-color: #f0a92e; box-shadow: 0 5px 0 #f0a92e; background: #fff8dc; }
+.mk-food.used > img { opacity: 0.35; }
+.mk-food.hinted { border-color: #f0a92e; box-shadow: 0 5px 0 #f0a92e, 0 0 0 5px rgba(245, 189, 60, 0.45); animation: mk-hint 0.9s ease-in-out infinite; }
+@keyframes mk-hint { 50% { transform: scale(1.05); } }
+.mk .mk-row { grid-template-columns: 1fr 1.05fr 1fr; gap: 8px; margin-top: 13px; }
+.mk .mk-row .btn { padding: 4px 3px; gap: 3px; font-size: 1rem; white-space: nowrap; }
+.mk .mk-row .mk-bell { position: relative; display: flex; align-items: center; justify-content: center; border-color: #4fbd8f; background: #4fbd8f; box-shadow: 0 5px 0 #35936c; opacity: 0.5; }
+.mk .mk-row .mk-bell.ready { opacity: 1; animation: mk-ready 0.9s ease-in-out infinite; }
+@keyframes mk-ready { 50% { transform: scale(1.06); } }
+.mk-bell svg { display: block; width: 56px; height: 45px; }
+.mk-hand { position: absolute; z-index: 3; left: 52%; top: 46%; width: 46px; height: 55px; pointer-events: none; animation: mk-hand 1s ease-in-out infinite; }
+.mk-hand svg { display: block; width: 100%; height: 100%; }
+@keyframes mk-hand { 50% { transform: translateY(-14%) scale(0.92); } }
+
+/* ---------- the end ---------- */
+.mk-burst { animation: mk-burst 1.9s ease-out infinite; }
+.mk-burst.b1 { animation-delay: -0.7s; }
+.mk-burst.b2 { animation-delay: -1.3s; }
+@keyframes mk-burst { from { transform: scale(0.15); opacity: 0; } 25% { opacity: 1; } 60% { transform: scale(1); opacity: 1; } to { transform: scale(1.1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .mk *, .mk *::before { transition-duration: 0.01s !important; animation: none !important; }
+  .mk-stage.yum .mk-heart { opacity: 1; }
+  .gag-tune .mk-toy { transform: rotate(78deg); }
+}
+/* iPad (css/big-screen.css): on its side the picture has the left half to itself. */
+.two .mk-stage { width: min(100%, calc((var(--high) - 124px) * 1.0303)); }
+.two .mk-stage.full { width: min(100%, calc((var(--high) - 124px) * 0.798)); }

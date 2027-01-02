@@ -27,7 +27,7 @@ test("學台語 has 水果, 動物, 家人 and 數字, each card with a drawn pi
 
 test("every 台語 word is the MOE dictionary's own recording, played quieter instead of re-levelled (CC BY-ND)", () => {
   const clips = taigi.taigiClips();
-  assert.equal(clips.length, all().length);
+  assert.equal(clips.length, all().length + 1); // and 多謝, which a customer says in 夜市小老闆
   clips.forEach((clip) => {
     assert.ok(clip.text.startsWith("tw:"));
     assert.equal(manifest.byText[clip.text], clip.src);

@@ -72,12 +72,12 @@ const parts = {
     check(!box(p).round && p.get("meta").taigiRounds.length === 1 && p.get("meta").taigiRounds[0].total === 10, "nothing is left over; ten answers for the level");
     check(fresh.every((id) => p.get("meta").played.taigi[tower.entryOf(id).key] > 0), "the usual rounds know what was just asked");
     p.click('[data-act="tw-open"]');
-    check(!p.q(".stk") && step(p) === "meet", "the next round is a usual one");
+    check(!p.q(".stk") && step(p) === "meet" && p.get("meta").gamesKnown.includes("tower"), "the next round is a usual one");
   },
 
   // 困難, all met: two at once, ten right.
   async two() {
-    const p = await open({ petId: "dog", taigiLevelPick: 3, taigi: all, gamesKnown: ["stack-zoo"] });
+    const p = await open({ petId: "dog", taigiLevelPick: 3, taigi: all, gamesKnown: ["tower"] });
     check(await until(() => step(p) === "st-order") && p.all(".stk-card").length === 4 && p.all(".stk-ask .stk-speaker").length === 2, "nothing new: two wishes at once, 4 pictures");
     const { want } = now(p);
     check(await until(() => ends(p, tower.askLines(want))) && !p.spoken.includes(tower.LINES.ruleZoo), `no rule again: ${tower.askLines(want).join(" ")}`);
@@ -89,6 +89,29 @@ const parts = {
     check(await until(() => p.spoken.includes(tower.endLine(10, "zoo"))), tower.endLine(10, "zoo"));
     p.click('[data-act="st-eat"]');
     check(await until(() => p.spoken.filter((line) => line === tower.endLine(10, "zoo")).length === 2), "再看一次");
+  },
+
+  // With 夜市小老闆: one that is new comes at once, then every second round has a game, by turns. Somebody quite new: first a usual round.
+  async turns() {
+    const food = ["弓蕉", "蘋果", "西瓜", "王梨", "葡萄", "檨仔"].reduce((progress, key) => taigi.meetCard(progress, "fruits", key), all);
+    const p = await open({ taigiLevelPick: 1, taigi: food });
+    const round = async () => {
+      let kind = "usual";
+      for (let i = 0; i < 40 && view(p).dataset.phase !== "done"; i += 1) {
+        if (p.q(".stk-scene")) kind = "tower";
+        else if (!["meet", "find", "say"].includes(step(p))) kind = step(p) || "market";
+        next(p);
+      }
+      p.click('[data-act="tw-open"]');
+      if (p.screen() === "swap") p.click('[data-act="swap-stay"]');
+      return kind;
+    };
+    const seen = [await round(), await round()];
+    check(seen.includes("tower") && new Set(seen).size === 2 && !seen.includes("usual"), `two games it never played, one after the other: ${seen}`);
+    const meta = p.get("meta");
+    check(meta.taigiGames.tower > 0 && meta.taigiGames.market > 0, "and when each was there is kept");
+    const q = await open({ taigiLevelPick: 1 });
+    check(step(q) === "meet" && !q.q(".stk"), "the very first round is a usual one");
   },
 };
 
