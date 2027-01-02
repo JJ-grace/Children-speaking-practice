@@ -25,6 +25,7 @@ html.two #app { width: min(880px, 100%); min-height: var(--high); }
 .two .view > .zy-hero { zoom: 1.12; }
 .two .view > .zy-pic { zoom: 2; }
 .two :is(.tr-board, .mt-game) { width: min(100%, var(--high) - 124px); }
+.two .pd-stage { width: min(100%, (var(--high) - 124px) * 0.85); max-width: none; }
 .two :is(.mt-bridge, .mt-rules, .mt-lift) { width: min(100%, (var(--high) - 124px) * 340 / 372); }
 .two .mt-till { width: min(100%, (var(--high) - 124px) * 340 / 350); }
 .two .home-screen .pet-stage { height: 300px; }
