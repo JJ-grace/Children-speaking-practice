@@ -1,4 +1,4 @@
-# 波波說話小練習
+# 大瓜小瓜星球
 
 給 4 到 6 歲孩子在家練習說話的網頁，用手機打開就能玩：<https://jj-grace.github.io/Children-speaking-practice/>
 
