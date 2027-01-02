@@ -207,49 +207,55 @@ def peach_blossom():
 
 
 def chinese_checkers():
-    """跳棋: a six-pointed star board with holes and coloured marbles in the points."""
-    cx, cy, s = 200, 204, 36
+    """跳棋: a round pale board with a six-pointed star, each point and the one across from it in one colour, glass
+    marbles filling three of the points, and a red marble hopping over a yellow one in the middle."""
+    cx, cy, s = 200, 196, 31
     h = s * math.sqrt(3) / 2
-    y0 = cy - 4 * h
-    pts = {}
-    for r in range(7):
-        for k in range(r + 1):
-            pts[(round(cx + (k - r / 2) * s, 1), r)] = 1
-    for t in range(7):
-        for k in range(7 - t):
-            pts[(round(cx + (k - (6 - t) / 2) * s, 1), 2 + t)] = 1
 
-    def tri(up, sc):
-        if up:
-            v = [(cx, y0), (cx - 3 * s, y0 + 6 * h), (cx + 3 * s, y0 + 6 * h)]
-        else:
-            v = [(cx, y0 + 8 * h), (cx - 3 * s, y0 + 2 * h), (cx + 3 * s, y0 + 2 * h)]
-        return " ".join(f'{cx + (x - cx) * sc:.1f},{cy + (y - cy) * sc:.1f}' for x, y in v)
-    out = [shadow(200, 366, 140, 9)]
-    for sc, fill in [(1.42, "#d9a877")]:
-        out.append(f'<polygon points="{tri(True, sc)}" fill="{fill}" {LINE}/><polygon points="{tri(False, sc)}" fill="{fill}" {LINE}/>')
-        out.append(f'<polygon points="{tri(True, sc)}" fill="{fill}"/><polygon points="{tri(False, sc)}" fill="{fill}"/>')
-    out.append(f'<polygon points="{tri(True, 1.3)}" fill="#e8c095"/><polygon points="{tri(False, 1.3)}" fill="#e8c095"/>')
-    colors = {}
-    for (x, r) in pts:
-        y = y0 + r * h
-        if r <= 1:
-            colors[(x, r)] = "#ec5b56"
-        elif r >= 7:
-            colors[(x, r)] = "#5b93d3"
-        elif r in (5, 6) and abs(x - cx) > (6 - r) / 2 * s + 1 + s * 1.5 - 0.1:
-            colors[(x, r)] = "#7cc36c" if x < cx else "#f6c453"
-        elif r in (2, 3) and abs(x - cx) > s * 1.5 + (r - 2) * s / 2 - 0.1 + 0.5:
-            colors[(x, r)] = "#b18be0" if x < cx else "#f39a4e"
-    for (x, r) in pts:
-        y = y0 + r * h
-        c = colors.get((x, r))
-        if c:
-            out.append(f'<circle cx="{x}" cy="{y:.1f}" r="13" fill="{c}" {THIN}/>'
-                       f'<circle cx="{x - 4}" cy="{y - 4:.1f}" r="4" fill="#fff" opacity=".85"/>')
-        else:
-            out.append(f'<circle cx="{x}" cy="{y:.1f}" r="7" fill="#b88458"/>')
-    return "".join(out) + sparkle(56, 70, 0.8) + sparkle(348, 330, 0.7, "#f9b7c6")
+    def at(col, row):
+        """A hole: row counts down from the middle line, col is in hole widths from the middle."""
+        return cx + col * s, cy + row * h
+
+    def glass(x, y, c, dark, r=13.5):
+        return (f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{c}" stroke="{dark}" stroke-width="3.5"/>'
+                f'<circle cx="{x - r * 0.32:.1f}" cy="{y - r * 0.36:.1f}" r="{r * 0.3:.1f}" fill="#fff" opacity=".95"/>')
+    red, yellow, green = ("#f2564f", "#a8322e"), ("#ffc93c", "#b97a12"), ("#4fb562", "#2c7540")
+    pale = {red: "#f9b4ae", yellow: "#ffe39a", green: "#b4e0b4"}
+    out = [shadow(200, 378, 150, 10),
+           f'<circle cx="{cx}" cy="{cy + 9}" r="184" fill="#d9a877" {LINE}/>',
+           f'<circle cx="{cx}" cy="{cy}" r="184" fill="#fbe9c6" {LINE}/>',
+           f'<circle cx="{cx}" cy="{cy}" r="172" fill="none" stroke="#edd09a" stroke-width="5"/>']
+    # the star: a white middle and six points, drawn as turned copies of the top one
+    inner, outer = 5.75 * s / math.sqrt(3), 5.75 * s
+    corner = [(cx + inner * math.sin(math.radians(a)), cy - inner * math.cos(math.radians(a))) for a in range(30, 390, 60)]
+    out.append('<polygon points="' + " ".join(f"{x:.1f},{y:.1f}" for x, y in corner) + f'" fill="#fffdf5" {THIN}/>')
+    turn = [red, green, yellow, red, green, yellow]
+    for i, a in enumerate(range(0, 360, 60)):
+        (x1, y1), (x2, y2) = corner[i - 1], corner[i]
+        tip = (cx + outer * math.sin(math.radians(a)), cy - outer * math.cos(math.radians(a)))
+        out.append(f'<polygon points="{x1:.1f},{y1:.1f} {tip[0]:.1f},{tip[1]:.1f} {x2:.1f},{y2:.1f}" fill="{pale[turn[i]]}" {THIN}/>')
+
+    def point(a):
+        """The six holes of the point at angle a."""
+        rad = math.radians(a)
+        for row, n in ((6, 1), (5, 2), (4, 3)):
+            for k in range(n):
+                x, y = (k - (n - 1) / 2) * s, -row * h + 5
+                yield cx + x * math.cos(rad) - y * math.sin(rad), cy + x * math.sin(rad) + y * math.cos(rad)
+    for i, a in enumerate(range(0, 360, 60)):
+        for x, y in point(a):
+            out.append(glass(x, y, *turn[i]) if a in (0, 120, 240) else f'<circle cx="{x:.1f}" cy="{y:.1f}" r="7" fill="#8a6a55" opacity=".55"/>')
+    # the middle: holes, and the hop
+    for row in range(-3, 4):
+        n = 7 - abs(row)
+        for k in range(n):
+            x, y = at(k - (n - 1) / 2, row)
+            out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5.5" fill="#e6d6b8"/>')
+    (x0, y0), (x1, y1), (x2, y2) = at(-1.6, 2), at(0, 2), at(1.6, 2)
+    out.append(f'<path d="M{x0:.1f} {y0 - 6:.1f} C{x0 + 8:.1f} {y0 - 120:.1f} {x2 - 8:.1f} {y0 - 120:.1f} {x2:.1f} {y2 - 16:.1f}" fill="none" stroke="#f2564f" stroke-width="8" stroke-linecap="round"/>'
+               f'<path d="M{x2 - 19:.1f} {y2 - 28:.1f} L{x2 + 1:.1f} {y2 - 8:.1f} L{x2 + 15:.1f} {y2 - 32:.1f}" fill="none" stroke="#f2564f" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>')
+    out.append(glass(x1, y1, *yellow, r=16) + glass(x1, y0 - 92, *red, r=18))
+    return "".join(out)
 
 
 # ---------- ㄋ ----------
