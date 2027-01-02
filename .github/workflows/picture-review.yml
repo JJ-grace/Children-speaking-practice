@@ -1,0 +1,121 @@
+# Shows the pictures of img/zhuyin to Claude without their names and lists the ones a child may not recognise (what
+# it does: scripts/picture-review/review.cjs). It changes no picture.
+#
+# Built like question-review.yml: started by hand only, three jobs so that the key and the right to write are never
+# together, the list goes to the public branch question-review (pictures/<number of the run>/), paid from the same key.
+# If a run breaks off: open it and press "Re-run failed jobs". What has been answered is not paid again.
+name: Show the pictures to Claude
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: dry 只估價，不花錢；trial 試 40 張；full 全部
+        type: choice
+        options:
+          - dry
+          - trial
+          - full
+        default: dry
+      cap:
+        description: 最多花多少美元，估起來會超過就不送
+        default: "1"
+
+permissions: {}
+
+jobs:
+  estimate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: What it would cost
+        env:
+          MODE: dry
+        run: node scripts/picture-review/review.cjs
+
+  ask:
+    needs: estimate
+    if: (inputs.mode == 'trial' || inputs.mode == 'full') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    # One at a time: a second run started meanwhile finds the answers of the first.
+    concurrency:
+      group: picture-review
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Before the key is there, exactly the versions of package-lock.json, and none of their scripts are run.
+      - name: Get Anthropic's own package
+        run: npm ci --ignore-scripts --no-audit --no-fund --prefix scripts/question-review
+
+      - name: Make them as a phone shows them
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet --no-deps --only-binary=:all: --require-hashes -r scripts/picture-review/requirements.txt
+          "$RUNNER_TEMP/venv/bin/python" scripts/picture-review/prepare.py "$RUNNER_TEMP/pictures"
+
+      - name: Ask Claude
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MODE: ${{ inputs.mode }}
+          CAP: ${{ inputs.cap }}
+          PICTURES: ${{ runner.temp }}/pictures
+          OUT: ${{ runner.temp }}/picture-review
+        run: node scripts/picture-review/review.cjs
+
+      - name: Hand over the list
+        uses: actions/upload-artifact@v7
+        with:
+          name: picture-review
+          path: ${{ runner.temp }}/picture-review
+          if-no-files-found: error
+          retention-days: 30
+
+  save:
+    needs: ask
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Get the list
+        uses: actions/download-artifact@v8
+        with:
+          name: picture-review
+          path: list
+
+      # A push made with this token starts no other workflow, and the site is only made from main.
+      - name: Put it on the branch question-review
+        env:
+          TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git init -q -b lists branch
+          cd branch
+          git remote add origin "https://github.com/${REPO}.git"
+          git config "http.https://github.com/.extraheader" "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          if [ -n "$(git ls-remote --heads origin refs/heads/question-review)" ]; then
+            git fetch -q --depth 1 origin refs/heads/question-review
+            git reset -q --hard FETCH_HEAD
+          fi
+          mkdir -p "pictures/${RUN}"
+          cp ../list/list.md ../list/list.json "pictures/${RUN}/"
+          git add "pictures/${RUN}"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "List of run ${RUN}"
+          git push origin HEAD:refs/heads/question-review
+          echo "[看清單](https://github.com/${REPO}/blob/question-review/pictures/${RUN}/list.md)" >> "$GITHUB_STEP_SUMMARY"
