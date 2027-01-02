@@ -1265,18 +1265,20 @@
   }
 
   // TY (2026-12-21): 「注音的玩法，也改成random出題，不自己選玩法」, (2026-12-29): 「一輪10題就好」.
-  // 簡單 meets each of the round's four symbols, asks three of them (選字卡 or 看注音選圖片), has the
-  // fourth traced, then two said alone.
+  // 簡單 meets each of the round's four symbols, asks three of them (two places for the kinds that are about
+  // what a symbol looks like, js/zy-look.js, and 選字卡 or 看注音選圖片), has the fourth traced, then two said alone.
   // 中等 and 困難 deal each symbol two different questions out of 選字卡, 聽詞語選注音, 看注音選圖片,
   // 看圖片選注音 and 描注音, then two are said alone. The same symbol never comes twice in a row.
   const KINDS = { 1: ["find", "sym2pic"], 2: ["find", "spell", "sym2pic", "pic2sym"], 3: ["find", "spell", "sym2pic", "pic2sym"] };
   // What the four symbols of a round are asked. Picture questions come up most (TY: 增加選圖片 或是
   // 圖片選注音的出現率); 描注音 since TY, 2026-12-29: 「開始做描注音」.
   const DEAL = {
-    1: [["find"], ["sym2pic"], ["sym2pic"], ["trace"]],
+    1: [["look"], ["look"], ["any"], ["trace"]],
     2: [["sym2pic", "pic2sym"], ["sym2pic", "find"], ["pic2sym", "trace"], ["spell", "trace"]],
   };
   const SAYS = 2; // symbols said alone at the end of a round
+  // Found by the eye alone: they say nothing about knowing the sounds, so the level does not follow them.
+  const BY_EYE = ["twin"];
 
   function oneStep(type, sym, round, level, rng, recent) {
     if (type === "trace") return { type, sym };
@@ -1314,15 +1316,28 @@
     return out;
   }
 
-  function randomSteps(round, rng, levelId, recent) {
+  // look: makes the questions of js/zy-look.js, look(n, sym, round, rng), n: 0 or 1; null: none, then a 選字卡 and a 看注音選圖片
+  // stand there. The first one stays when a game takes a question's place (must, js/zy-monster.js).
+  function randomSteps(round, rng, levelId, recent, look) {
     const level = levelOf(levelId);
     const seen = (Array.isArray(recent) ? recent : []).slice();
     const meet = level.meet ? round.syms.map((sym) => ({ type: "meet", sym })) : [];
     const deal = shuffle((DEAL[level.id] || DEAL[2]).map((kinds) => shuffle(kinds, rng)), rng);
     const asked = [];
-    round.syms.forEach((sym, index) => {
-      deal[index % deal.length].forEach((type) => asked.push(oneStep(type, sym, round, level, rng, seen)));
-    });
+    let looks = 0;
+    let none = 0;
+    const plain = (type, sym) => {
+      if (type === "look") {
+        const step = look ? look(looks, sym, round, rng) : null;
+        if (step) { looks += 1; return looks === 1 ? Object.assign(step, { must: true }) : step; }
+        none += 1;
+        return oneStep(none === 1 ? "find" : "sym2pic", sym, round, level, rng, seen);
+      }
+      return oneStep(type === "any" ? (none ? "sym2pic" : shuffle(["find", "sym2pic"], rng)[0]) : type, sym, round, level, rng, seen);
+    };
+    // The places for the looks are dealt first, so that "any" knows what there is already.
+    round.syms.map((sym, index) => [sym, deal[index % deal.length]]).sort((a, b) => Number(b[1][0] === "look") - Number(a[1][0] === "look"))
+      .forEach(([sym, types]) => types.forEach((type) => asked.push(plain(type, sym))));
     const middle = spread(asked, rng, meet[meet.length - 1]);
     // pickRound puts the symbols not yet said alone first.
     const say = spread(round.syms.slice(0, SAYS).map((sym) => ({ type: "say", sym })), rng, middle[middle.length - 1]);
@@ -1345,19 +1360,21 @@
   }
 
   // TY (2026-12-21): 「難度改成家長控制，預設是自動根據答題狀況升級難度」. In 自動, each round
-  // counts the questions right on the first try (meeting or tracing a symbol does not count). Rounds
+  // counts the questions right on the first try (meeting or tracing a symbol and BY_EYE do not count). Rounds
   // in a row at a level with 80% or more each move it up one; under 40% moves it down one, so a
-  // child who is stuck is not left there. A round of ten counts only five questions at 簡單 and
+  // child who is stuck is not left there. A round of ten counts only three or four questions at 簡單 and
   // eight at 中等/困難, so a level changes only after enough of them, not by a few lucky or
-  // unlucky taps: up after 15 (three rounds at 簡單, two at 中等), down after 12.
+  // unlucky taps: up after 15 (two rounds at 中等) or three rounds at 簡單, down after 12.
   const AUTO_UP = 0.8;
   const AUTO_DOWN = 0.4;
   const AUTO_UP_AFTER = 15;
+  // With so few questions one miss must not spoil a round: 80% over the three together, and none of them under each.
+  const AUTO_UP_EASY = { rounds: 3, total: 9, each: 0.65 };
   const AUTO_DOWN_AFTER = 12;
   const AUTO_KEEP = 10;
 
   function roundScore(log, levelId) {
-    const rows = (log || []).filter((row) => row && row.type !== "meet" && row.type !== "trace");
+    const rows = (log || []).filter((row) => row && !["meet", "trace"].concat(BY_EYE).includes(row.type));
     return { level: levelOf(levelId).id, right: rows.filter((row) => row.own).length, total: rows.length };
   }
 
@@ -1386,6 +1403,8 @@
     if (level < 3) {
       const good = run((row) => rate(row) >= AUTO_UP, AUTO_UP_AFTER, 2);
       if (good.rounds >= 2 && good.total >= AUTO_UP_AFTER) return level + 1;
+      const easy = run((row) => rate(row) >= AUTO_UP_EASY.each, AUTO_UP_EASY.total, AUTO_UP_EASY.rounds);
+      if (level === 1 && easy.rounds >= AUTO_UP_EASY.rounds && easy.total >= AUTO_UP_EASY.total && rate(easy) >= AUTO_UP) return level + 1;
     }
     return level;
   }
@@ -1462,6 +1481,7 @@
   // The words the pet says before the child's turn.
   function stepPrompt(step) {
     if (!step) return [];
+    if (step.ask) return step.ask;
     if (step.type === "meet") return [isThis(step.sym), keyLine(step.sym), repeatLine(step.sym)];
     if (step.type === "find") return [whereLine(step.sym)];
     if (step.type === "trace") return [isThis(step.sym), LINES.trace];
