@@ -22,8 +22,8 @@ const id = (step) => JSON.stringify(step);
 // Every question of a kind, at every level it has, taught ones too.
 function many(key, fn) {
   const rng = seeded(11);
-  const from = life.IDEAS.find((idea) => idea.key === key).from || 1;
-  math.LEVELS.filter((level) => level.id >= from).forEach((level) => {
+  const { from = 1, to = 3 } = life.IDEAS.find((idea) => idea.key === key);
+  math.LEVELS.filter((level) => level.id >= from && level.id <= to).forEach((level) => {
     for (let i = 0; i < 400; i += 1) {
       const m = math.maker(rng, {});
       const teach = i % 8 === 0;
@@ -65,24 +65,17 @@ test("認形狀: one card is that shape; a square never stands beside the questi
   });
 });
 
-test("幾點鐘: one clock shows it, with the hour hand where it belongs; no hour is the number of a card", () => {
+test("這是幾點: the clock is shown on the hour, and the 12 the long hand points at is a real choice, sometimes the right one", () => {
+  const seen = { 1: new Set(), 2: new Set() };
   many("clock", (step, level, teach) => {
-    if (step.read) {
-      assert.equal(step.right, String(step.h));
-      assert.ok(step.cards.includes("12"), "the number the long hand points at is a real choice");
-      return;
-    }
-    const times = step.options.map((spec) => `${spec.h}:${spec.min}`);
-    assert.equal(times[Number(step.right)], `${step.h}:${step.half ? 30 : 0}`);
-    assert.equal(new Set(times).size, times.length);
+    assert.equal(step.right, String(step.h));
     if (teach) return;
-    assert.ok(step.h > step.options.length, "五點 while a card carries a 5 would mislead");
-    // Two cards never look alike: some hand is at least an hour's step away.
-    const hands = (spec) => [(spec.h % 12) * 30 + spec.min / 2, spec.min * 6];
-    const apart = (a, b) => Math.min(Math.abs(a - b) % 360, 360 - (Math.abs(a - b) % 360));
-    wrong(step).forEach((spec) => assert.ok(Math.max(...hands(spec).map((turn, i) => apart(turn, hands(right(step))[i]))) >= 60, id(step)));
-    assert.equal(Boolean(step.half), level === 3);
+    seen[level].add(step.h);
+    if (level === 2) assert.ok(step.cards.includes("12"), id(step));
+    assert.deepEqual(life.answer(step).slice(-1), [step.h === 12 ? "長針和短針都指著十二，就是十二點。" : `短針指著${life.zh(step.h)}，就是${life.hourOf(step.h)}。`]);
   });
+  assert.deepEqual([...seen[1]].sort(), [1, 2, 3, 4, 5]);
+  assert.equal(seen[2].size, 12);
   // The short hand is a good deal shorter, also on a phone.
   const drawn = [...art.spec({ k: "clock", h: 3, min: 0 }).matchAll(/M0 0 L(-?[\d.]+) (-?[\d.]+)" stroke="(#\w+)"/g)].map((m) => [m[3], Math.hypot(Number(m[1]), Number(m[2]))]);
   assert.equal(drawn.length, 2);
@@ -202,7 +195,7 @@ test("認形狀 takes its turn at 簡單; the others start at 中等, and no sor
     let now = 0;
     const count = {};
     let numbers = 0;
-    const rounds = 480; // there are more kinds than there were: longer until each had its turn several times
+    const rounds = 600; // there are more kinds than there were: longer until each had its turn several times
     for (let i = 0; i < rounds; i += 1) {
       const round = math.makeRound(level, { met: math.KEYS, known: ["add-ok1", "add-ok2", "sub-ok1", "sub-ok2"], times }, rng);
       now += 60;
@@ -216,7 +209,7 @@ test("認形狀 takes its turn at 簡單; the others start at 中等, and no sor
       round.keys.forEach((key) => { count[key] = (count[key] || 0) + 1; });
     }
     assert.equal(numbers, rounds, "a number from 1 to 10 in every round");
-    math.IDEAS.filter((idea) => !(idea.from > level) && !math.isSum(idea.key)).forEach((idea) => assert.ok(count[idea.key] >= 9, `${idea.key}: ${count[idea.key]} of ${rounds} rounds at ${level}`));
+    math.IDEAS.filter((idea) => !(idea.from > level) && !(idea.to < level) && !math.isSum(idea.key)).forEach((idea) => assert.ok(count[idea.key] >= 9, `${idea.key}: ${count[idea.key]} of ${rounds} rounds at ${level}`));
   });
 });
 

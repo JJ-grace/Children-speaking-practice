@@ -5316,12 +5316,14 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     }
     if (pauseHere(runMtStep)) return;
     noteStep(mt, "math", step.key);
+    const first = !(S.meta && (S.meta.mathMet || []).includes(step.key));
     const fresh = Boolean(step.note) && !playedApi.when(playedApi.times(S.meta && S.meta.played, "math"), step.note);
     noteStep(mt, "math", step.note);
     mt.phase = "prompt";
     mt.next = 1;
     mt.slips = [];
     mt.wrongs = 0;
+    mt.enter = mathGames.ENTRY.types.includes(step.type) ? mathGames.ENTRY.start(step) : null;
     if (step.type === "track") { mtTrack(mt); return; }
     if (mathGames.isMemory(step)) { mtRecall(mt, 0); return; }
     if (step.type === "bridge") { mtBridge(mt); return; }
@@ -5331,7 +5333,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     mtLight(mt, []);
     // Counted from when the question starts to sound: the button's name may come before it.
     const ask = mtAsked(mt);
-    speech.speakSeq(mathApi.stepPrompt(step), (part) => { if (part === 0) mtLight(mt, mathShow.lights(step)); mtSaid(mt, step, ask, part); }).then(() => { mtSaid(mt, step, ask); mtRow(mt, step, ask); });
+    speech.speakSeq(mathApi.stepPrompt(step).concat(mt.enter && first ? mathGames.ENTRY.HOW[step.type] : []), (part) => { if (part === 0) mtLight(mt, mathShow.lights(step)); mtSaid(mt, step, ask, part); }).then(() => { mtSaid(mt, step, ask); mtRow(mt, step, ask); });
   }
 
   // A question that is said in parts (sayParts of js/math-wide.js): what the part is about lights up while it is said.
@@ -5374,7 +5376,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // 要有標示123」).
   // Not where a card shows an amount (a 1 on three frogs would mislead): there the pictures of the
   // question only lose their card (css .mt-plain).
-  const MT_NUMBERED = ["weigh", "line", "sudo", "gap", "pattern", "grow", "turn", "view", "over", "fold", "odd", "who", "figure", "clock", "half", "route", "where", "solid", "both", "chart", "land", "patch", "same", "shadow", "top", "mirror", "string", "maze", "front", "cup", "change", "pair", "net", "gear", "hole", "rest", "hide", "fence", "sizes", "stage", "basket", "water", "boxes", "topple", "spin", "roll", "photo", "meet", "hoops", "link", "cave", "twos", "grab", "build", "every", "stars", "fist", "seats", "lamps", "ferris", "park", "pipe", "sorted"];
+  const MT_NUMBERED = ["weigh", "line", "sudo", "gap", "pattern", "grow", "turn", "view", "over", "fold", "odd", "who", "figure", "clock", "half", "route", "where", "solid", "both", "chart", "land", "patch", "same", "shadow", "top", "mirror", "string", "maze", "front", "cup", "change", "pair", "net", "gear", "hole", "rest", "hide", "fence", "sizes", "stage", "basket", "water", "boxes", "topple", "spin", "roll", "photo", "meet", "hoops", "link", "cave", "twos", "grab", "build", "every", "stars", "fist", "seats", "lamps", "ferris", "park", "pipe", "sorted", "pointer", "alarm"];
   const mtAmounts = (step) => step.options.some((spec) => spec.k === "bars" || spec.n > 1);
   const mtNumbered = (step) => MT_NUMBERED.includes(step.type) && !mtAmounts(step);
   const mtNo = (index) => `<b class="ex-no">${index + 1}</b>`;
@@ -5496,7 +5498,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       if (scene.set && index) draw(scene.set, true);
       const words = index === 0 && !soothe && lead && lead.length ? lead : scene.say;
       // 缺哪一塊 and 都不一樣 give their reason step by step: the line on the screen is the one that is said.
-      if (words && words.length && words !== lead && (step.type === "gap" || step.type === "sudo" || ["clock", "half", "where", "gear", "track", "follow", "shop"].includes(step.type) || (step.type === "wake" && scene.set.count === undefined))) caption(words.join(""));
+      if (words && words.length && words !== lead && (step.type === "gap" || step.type === "sudo" || ["clock", "half", "where", "gear", "track", "follow", "shop", "pointer", "alarm", "dial", "clocks"].includes(step.type) || (step.type === "wake" && scene.set.count === undefined))) caption(words.join(""));
       const flow = { after: index > 0 || soothe, more: true, tight: scene.tight };
       const heard = (i) => holdStep(mt, (index + (i + 1) / Math.max(1, (words || []).length)) / scenes.length);
       heard(0);
@@ -5921,6 +5923,28 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     mtReveal(mt, step, value, Boolean(res.ok && res.coin));
   }
 
+  // 輸入時間 and 排時鐘 (js/math-clock.js ENTRY): what is put in can be changed as often as the child likes; only the
+  // green button gives the answer, and it does nothing before all is there.
+  function mtPut(value) {
+    const cur = currentMt();
+    if (!cur || !cur.step || !cur.mt.enter || cur.mt.phase !== "prompt") return;
+    const { mt, step } = cur;
+    const entry = mathGames.ENTRY;
+    const was = mt.enter;
+    mt.enter = entry.put(step, was, value);
+    speech.cancel();
+    speech.unlock();
+    const stage = document.querySelector(".mt-stage");
+    if (stage) mtPatch(stage, mtBody(Object.assign({}, step, { teach: false }), mt));
+    if (step.type === "dial" && typeof value === "number") speech.speakSeq([entry.echo(was, value)]);
+    else chime("dot");
+  }
+  function mtPutGo() {
+    const cur = currentMt();
+    if (!cur || !cur.step || !cur.mt.enter || cur.mt.phase !== "prompt" || !mathGames.ENTRY.ready(cur.step, cur.mt.enter)) return;
+    mtPick(mathGames.ENTRY.valueOf(cur.step, cur.mt.enter));
+  }
+
   function mtAgain() {
     const cur = currentMt();
     if (!cur || !cur.step) return;
@@ -6154,9 +6178,10 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
 
   // Clocks, money, shapes and more (js/math-life.js, js/math-more.js): one drawing, then the cards. Where the cards are all
   // there is to look at they are larger.
-  function mtLife(step, mark, ask, digits) {
+  function mtLife(step, mt, mark, ask, digits) {
     const art = lifeArt.board(step);
     const board = art ? `<div class="mt-board mt-life-board mt-life-${esc(step.type)}">${art}</div>` : "";
+    if (mathGames.ENTRY.types.includes(step.type)) return `${ask}${board}${lifeArt.entry(step, mt.enter)}`;
     if (step.cards) return `${ask}${board}<div class="mt-life-cards${art ? "" : " alone"}">${digits()}</div>`;
     return `${ask}${board}<div class="mt-options n${step.options.length} mt-options-${esc(step.type)}">${step.options.map((spec, index) => `
       <button type="button" class="zy-card mt-pick mt-option ${mark(String(index))}" data-act="mt-pick" data-value="${index}" aria-label="第 ${index + 1} 個">${mtNumbered(step) ? mtNo(index) : ""}${mtSpec(spec)}</button>`).join("")}</div>`;
@@ -6171,7 +6196,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const digits = () => `<div class="zy-cards mt-digits n${step.cards.length}">${step.cards.map((value) => `
       <button type="button" class="zy-card mt-digit ${mark(value)}" data-act="mt-pick" data-value="${esc(value)}" aria-label="${esc(value)}">${esc(value)}</button>`).join("")}</div>`;
     if (mathApi.isSum(step.key)) return mtSum(step, mt, ask, digits);
-    if (mathApi.isLife(step.key)) return mtLife(step, mark, ask, digits);
+    if (mathApi.isLife(step.key)) return mtLife(step, mt, mark, ask, digits);
     if (mathApi.isLogic(step.key)) return mtLogic(step, mt, mark, ask, digits);
     if (step.type === "touch") {
       return `${ask}
@@ -6409,6 +6434,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     return `<div class="ex-scene ex-reveal mt-scene mt-scene-${esc(step.type)}" aria-hidden="true">${mtSceneArt(step, show)}</div>${under}`;
   }
   function mtRightArt(step) {
+    if (step.type === "clocks") return lifeArt.rowArt(step);
     if (step.options) return mtSpec(step.options[Number(step.right)], mtBox(step));
     if (step.items) return mtItem(step, step.items[Number(step.right)]);
     if (step.type === "match") return mtThings(step.n, step.pic);
@@ -8278,6 +8304,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (act === "mt-open") { openMath(); return; }
     if (act === "mt-touch") { mtTouch(Number(el.dataset.value)); return; }
     if (act === "mt-pick") { mtPick(el.dataset.value); return; }
+    if (act === "mt-put") { const { value } = el.dataset; mtPut(Number.isNaN(Number(value)) ? value : Number(value)); return; }
+    if (act === "mt-put-go") { mtPutGo(); return; }
     if (act === "mt-cell") { mtCell(Number(el.dataset.value), el); return; }
     if (act === "mt-window") { mtWindow(Number(el.dataset.value)); return; }
     if (act === "mt-egg") { mtEgg(Number(el.dataset.value)); return; }
