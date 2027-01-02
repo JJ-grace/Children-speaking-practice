@@ -236,7 +236,8 @@ function cueItems() {
     lines("zhuyin", "認識注音", Object.values(zhuyin.LINES)),
     lines("house", "拼注音蓋房子", Object.values(house.LINES)),
     lines("road", "走到哪算哪", road.lines().map((line) => line.text)),
-    lines("tone", "認識注音，選聲調（念完題目，從同一個音的四個聲調裡選一個）", Object.values(tone.LINES).concat(tone.ASKED.map((row) => `${tone.askLine(row)}（${row.base}${row.tone}）`))),
+    ...[0, 1, 2].map((part) => lines(`tone-${part + 1}`, "認識注音，選聲調（念完題目，從同一個音的四個聲調裡選一個）", Object.values(tone.LINES)
+      .concat(tone.ASKED.filter((_, i) => i % 3 === part).map((row) => `${tone.askLine(row)}（${row.base}${row.tone}）`)))),
     lines("english", "學英文", Object.values(english.LINES)),
     lines("stack", "疊漢堡、疊冰淇淋、動物疊羅漢和做小怪獸", stack.lines()),
     lines("bubble", "變身泡泡機", bubble.lines()),
