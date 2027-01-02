@@ -1248,6 +1248,7 @@ else (async () => {
     check(again.kinds.includes("count") && p.meta().mathNext === next, `數一數 once more: ${again.kinds.join(", ")}`);
   };
   await trio("踩星星、換位子、停得剛好", ["stars", "seats", "lift"], "math");
+  check(p.spoken.includes("你好棒，踩星星和換位子的題目做完了！"), "踩星星和換位子 has its own last line");
   await trio("洞、一半、躲起來、換規則", ["hole", "rest", "hide", "rules"]);
   await trio("圍牆、幾樓、還少幾個、搭橋", ["fence", "floor", "lack", "bridge"]);
   await trio("連連看、過山洞、點數字", ["link", "cave", "uncover"]);
@@ -1259,7 +1260,6 @@ else (async () => {
   await more("reason");
   await named("動動腦", ["pattern", "odd", "who"]);
   await named("都有嗎和猜拳", ["every", "fist"]);
-  await named("踩星星和換位子", ["stars", "seats"]);
   await named("加法", ["join", "sum"]);
   p.click('[data-act="mt-open"]');
   const c = await playRound(p);
