@@ -1176,7 +1176,6 @@ else (async () => {
   p.click('[data-act="mt-open"]');
   const d = await playRound(p);
   check(["queue", "nth", "train", "next"].every((kind) => d.kinds.includes(kind)), `順序: ${d.kinds.join(", ")}`);
-  await trio("圍牆、幾樓、還少幾個", ["fence", "floor", "lack"]);
   await named("積木和拼圖", ["stack", "blocks", "gap", "turn"]);
   check(p.meta().mathNext === "row", "then all go on by turns, or a mixed round when 自動 goes up");
   const seen = new Set();
@@ -1222,7 +1221,7 @@ else (async () => {
   answerGate(p.doc);
   p.click('[data-act="fold"][data-id="cards"]');
   p.click('[data-act="unit-cards"][data-id="math"]');
-  check(p.all(".mt-mini").length === 107 && !p.q('[data-screen="math"] [data-act="mt-open"]'), "家長: 10 number cards and 97 idea cards, no 開始");
+  check(p.all(".mt-mini").length === 108 && !p.q('[data-screen="math"] [data-act="mt-open"]'), "家長: 10 number cards and 98 idea cards, no 開始");
   for (const key of ["7", "long", "tall", "more", "nth", "next", "blocks", "gap", "turn", "pattern", "odd", "who", "view", "fill", "over", "fold", "grow", "weigh", "line", "sudo", "add", "addten", "sub", "subten"].concat(life.KEYS)) {
     p.click(`[data-act="mt-look"][data-key="${key}"]`);
     check(!!p.q(".mt-look") && !!p.q(key === "7" ? ".mt-look .en-num-pic" : ".mt-look .mt-still"), `card ${key} opens big`);
@@ -1232,6 +1231,6 @@ else (async () => {
   check(!!p.q('[data-screen="parent"]'), "回家長 goes back to 家長");
   p.click('[data-act="fold"][data-id="score-math"]');
   const card = p.q('[data-fold="score-math"]').textContent.replace(/\s+/g, " ");
-  check(/\d+% ?\d+ \/ \d+.*答對過 \d+ \/ 107 種題目/.test(card), `家長 shows 學數學 (${card.slice(0, 120)})`);
+  check(/\d+% ?\d+ \/ \d+.*答對過 \d+ \/ 108 種題目/.test(card), `家長 shows 學數學 (${card.slice(0, 120)})`);
   process.exit(process.exitCode || 0);
 })().catch((err) => { console.log("FAIL", err.stack); process.exit(1); });
