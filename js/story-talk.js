@@ -140,6 +140,7 @@
   // The child's own day, not the picture: one matching word is then a chance (「我的車車壞掉了」).
   const OWN_DAY = /(^|[^說])我(的|家|有|還沒)|換我|昨天|今天|手機|電視|^(媽媽|爸爸|老師|阿嬤|阿公)/;
   const FAMILY = /媽媽|爸爸|阿嬤|阿公|哥哥|弟弟|姊姊|妹妹|老師/g;
+  const FETCH = "叫找喊去跟給說的他她牠小大兔子熊波雞幫忙先看一下或是還有媽爸阿嬤公啊喔了";
   const FILLER = /^(嗯|恩|啊|喔|哦|呃|欸|ㄟ|那個|然後|就是|因為)+|(嗯|啊|喔|哦|欸|耶|啦|呢|吧|ㄟ)+$/g;
   // 「我要去尿尿」, 「媽媽我想看電視」: the child speaks of himself.
   const OWN_WISH = /^(媽媽|爸爸|阿嬤|阿公|老師|媽咪|把拔|馬麻)?我(們)?(也)?(要|想|不想|不要|可以|可不可以|肚子|好想)/;
@@ -253,15 +254,24 @@
   // that the question did not already say (「小狗不小心撞到桌子，蛋糕怎麼樣了？」 → 歪掉). panel.also: the
   // other ways children say it, and other answers that are true, written picture by picture. Giving the
   // question's own words back is not an answer (try); other words are unsure, as the phone may be wrong.
+  // 「=草」 in also: right only when it is all the child says.
   // panel.even: a word that is the answer although the question has it in it (「在麵包店買了什麼？」 麵包).
   function judgeQuiz(panel, transcript, opts) {
     const o = opts || {};
     const asked = strip(panel.hint || "");
     const groups = (panel.keys || []).filter((group) => !group.some((word) => asked.includes(strip(word))));
     const pool = (groups.length ? groups : (panel.keys || [])).map(wider).flat();
+    const only = (panel.also || []).filter((word) => word[0] === "=").map((word) => strip(word.slice(1)));
+    const family = (panel.also || []).filter((word) => /^(媽媽|爸爸|阿嬤|阿公)$/.test(word));
     const inQuestion = (word) => asked.includes(strip(word)) || (strip(word).length > 1 && hasWord(asked, word, o.phones));
-    const words = Array.from(new Set(pool.concat(panel.also || []))).filter((word) => !inQuestion(word));
+    const words = Array.from(new Set(pool.concat(panel.also || []))).filter((word) => word[0] !== "=" && !inQuestion(word));
     return best(transcript, o, (heard) => {
+      if (only.some((word) => word === heard.replace(FILLER, "").replace(FILLER, ""))) return { level: "got-it" };
+      // 「再請誰來開門？」: who in the family it is, with little more than the question's own words around it.
+      if (family.length && !OWN_WISH.test(heard)) {
+        const named = family.find((word) => heard.includes(word));
+        if (named && Array.from(heard.replace(named, "")).filter((ch) => !(asked + FETCH).includes(ch)).length <= 1) return { level: "got-it" };
+      }
       // 「不會」, 「不知道」 may be just the answer (「氣球還會飛走嗎？」).
       if (words.some((word) => strip(word) === heard)) return { level: "got-it" };
       const said = content(heard);

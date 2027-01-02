@@ -51,6 +51,7 @@
     lampsAsk: "亮的關掉，暗的打開，會變成哪一個？",
     lampsIs: "亮的變暗了，暗的變亮了。",
     parkAsk: "紅色車子要開出去，哪一台車要先開走？",
+    parkFirst: "紅色車子要開出去，哪一台車要第一個開走？", // 困難: two cars may have to go before the red one
     pipeAsk: "水管不能換方向，放哪一塊，水才會流到水桶？",
     pipeIs: "接好了，水流到水桶裡了。",
     sortedAsk: "同一盤裡面，都有一樣的地方。",
@@ -332,7 +333,7 @@
     const { cars, moves } = teach ? known() : tried(() => parkLot(g, count, twice), null) || known();
     const card = (color) => ({ k: "auto", color });
     const it = moves[0].color;
-    return choose(m, { type: "park", key: "park", cars, moves, flip: !teach && m.rand() < 0.5, note: `park:${moves.length}-${it}` }, card(it), cars.map((car) => car.color).filter((color) => color !== it && color !== "red").map(card));
+    return choose(m, { type: "park", key: "park", cars, moves, hard: level.id === 3 && !teach, flip: !teach && m.rand() < 0.5, note: `park:${moves.length}-${it}` }, card(it), cars.map((car) => car.color).filter((color) => color !== it && color !== "red").map(card));
   }
 
   // ---------- 接水管 ----------
@@ -426,7 +427,7 @@
       case "seats": return swapLines(step).concat(LINES.seatsAsk);
       case "lamps": return [LINES.lampsAsk];
       case "ferris": return [ferrisAsk(step.by)];
-      case "park": return [LINES.parkAsk];
+      case "park": return [step.hard ? LINES.parkFirst : LINES.parkAsk];
       case "pipe": return [LINES.pipeAsk];
       case "sorted": return [LINES.sortedAsk, LINES.sortedAsk2];
       default: return base.ask(step);
@@ -440,7 +441,7 @@
       case "seats": return LINES.seatsAsk;
       case "lamps": return "亮的關掉，暗的打開，是哪個？";
       case "ferris": return `轉${zhOf(step.by)}格，誰會到最下面？`;
-      case "park": return "哪一台車要先開走？";
+      case "park": return step.hard ? "哪一台車要第一個開走？" : "哪一台車要先開走？";
       case "pipe": return "放哪一塊，水才會流到水桶？";
       case "sorted": return "這一個，要放哪一盤？";
       default: return base.askText(step);
