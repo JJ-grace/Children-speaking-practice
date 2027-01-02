@@ -118,6 +118,7 @@
   const monsterApi = window.BOBO.zyMonster;
   const roadApi = window.BOBO.zyRoad;
   const traceApi = window.BOBO.trace;
+  const lookApi = window.BOBO.zyLook;
   const houseArt = window.BOBO.houseArt;
   const houseKinds = window.BOBO.houseKinds;
   const fireworksApi = window.BOBO.fireworks;
@@ -2367,7 +2368,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   }
 
   // Questions answered by a tap (no microphone).
-  const ZY_TAP = ["find", "spell", "sym2pic", "pic2sym", "trace"];
+  const ZY_TAP = ["find", "spell", "sym2pic", "pic2sym", "trace", "twin"];
   const zyTap = (step) => !!step && ZY_TAP.includes(step.type);
 
   function currentZy() {
@@ -2419,7 +2420,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     }
     const group = zhuyinApi.pickRound(level, undefined, S.meta && S.meta.zhuyinKnown, playedTimes("zhuyin"));
     // grade: the round's level (1–3); zy.level is how the last answer went.
-    const plain = zhuyinApi.randomSteps(group, undefined, level, S.meta && S.meta.zhuyinWords);
+    const plain = zhuyinApi.randomSteps(group, undefined, level, S.meta && S.meta.zhuyinWords, lookApi.maker(playedTimes("look")));
     const steps = ready ? monsterApi.into(plain, (game === "road" ? roadApi : monsterApi).make(level, group.syms, playedTimes(game), undefined, fresh), fresh) : plain;
     S.zy = { id: group.id, group, grade: level, steps, at: 0, attempts: 0, wrongs: 0, phase: "prompt", say: "", heard: "", log: [], ticket: 0 };
     S.route = "zhuyin-play";
@@ -2479,6 +2480,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       return;
     }
     noteStep(zy, "zhuyin", step.sym);
+    if (lookApi.KINDS.includes(step.type)) notePlayed("look", [step.type]);
     zy.phase = "prompt";
     zy.say = zhuyinApi.stepPrompt(step).join("");
     render();
@@ -2611,10 +2613,11 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     speech.unlock();
     const res = step.type === "spell" ? zhuyinApi.pickSpell(step, sym, zy.wrongs, zy.grade)
       : step.type === "find" ? zhuyinApi.pick(step, sym, zy.wrongs, zy.grade)
+      : step.type === "twin" ? lookApi.pick(step, sym, zy.wrongs)
         : zhuyinApi.pickPic(step, sym, zy.wrongs, zy.grade);
     countAnswer(zy, zy.at, [["zhuyin", `${step.sym}/${step.type}`]].concat(step.key ? [["zyword", step.key]] : []), res.ok);
     zy.tapped = sym;
-    zy.say = res.lines.join("");
+    zy.say = res.say || res.lines.join("");
     zy.ticket += 1;
     const ticket = zy.ticket;
     if (!res.ok) {
@@ -2628,7 +2631,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     }
     zy.phase = "feedback";
     zy.level = "got-it";
-    const kind = step.type === "sym2pic" || step.type === "pic2sym" ? step.type : "find";
+    const kind = ["sym2pic", "pic2sym", "twin"].includes(step.type) ? step.type : "find";
     zy.log.push({ type: kind, own: res.coin, sym: step.sym });
     eventsApi.record({
       itemId: `${group.id}-${kind}-${step.sym}`,
@@ -2904,6 +2907,15 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
             return `<button type="button" class="zy-spell ${mark(key)}" data-act="zy-card" data-sym="${esc(key)}" aria-label="注音 ${esc(spell)}">${spell.split(" ").map((syl) => `<span>${esc(syl)}</span>`).join("")}</button>`;
           }).join("")}
         </div>
+      `;
+    } else if (step.type === "twin") {
+      // 找一樣的積木: a wrong block lies on the hole for a moment, and what does not fit is red.
+      const state = zy.phase === "feedback" ? "in" : zy.tapped ? "try" : "";
+      body = `
+        ${lookApi.box(step, state, zy.tapped, zhuyinApi.BY_SYM[step.sym].pic)}
+        ${state === "in" ? "" : `<div class="tw-tray">
+          ${step.cards.map((sym, i) => `<button type="button" class="tw-block ${mark(sym)}" data-act="zy-card" data-sym="${esc(sym)}" aria-label="第 ${i + 1} 塊積木">${lookApi.card(sym, i)}</button>`).join("")}
+        </div>`}
       `;
     } else if (step.type === "trace") {
       body = gotIt
