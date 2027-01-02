@@ -51,6 +51,10 @@
 - 沒玩過的中等和困難題剩不到 100 題，每輪會混進 2 題沒玩過的簡單題（`js/explore.js` 的 `LEVELS` 的 `few`、`mixed`）。混進來的不影響自動升降難度；家長自己選「困難」時不混。
 - 看過的題目最多記 4000 題（`js/store.js` 的 `exploreMet`、`exploreKnown`）。題庫快到 4000 題時，要先把這個數字加大。
 
+## 探險家的來源和題目表
+
+查過的網頁寫進 `scripts/question-table/sources.json`，一題一筆，每個答案至少兩個來源；沒有查的寫 `kind`（`none`、`common`、`clue`），少寫一題測試不會過。改了題目的意思，也要看來源還對不對，不對就寫在 `changed`。題目表用 `node scripts/question-table/build.cjs <資料夾>` 從 app 產生，題目、選項、答案和解釋不用另外抄。
+
 ## 學數學
 
 - 「在哪裡」不問左邊右邊，因為小朋友看的方向和圖裡的動物相反。
