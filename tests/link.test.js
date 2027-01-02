@@ -113,8 +113,8 @@ test("學英文: it takes the place of one tapped question, every second round o
 test("學英文: every small letter is drawn in the middle of its basket; its lines are recorded", () => {
   ABC.forEach((sym) => {
     assert.doesNotMatch(art.small(low(sym)) + art.symbol(sym), /NaN|undefined/);
-    E.letterLine(sym);
   });
+  ["i", "j"].forEach((sym) => assert.match(art.small(sym), /M\d+ \d+h\.1/, "its dot"));
   assert.deepEqual(L.letters(1, [], ABC, {}).ask, ["大寫和小寫，連連看！"]);
   assert.equal(E.roundScore([{ type: "link", own: true }], 1).total, 1);
 });
