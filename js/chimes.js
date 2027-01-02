@@ -57,6 +57,8 @@
     floor: bell(0, 0.42, 1318.51, 0.13),
     drip: [].concat(bell(0, 0.16, 587.33, 0.17), bell(0.06, 0.16, 783.99, 0.1)),
     tick: bell(0, 0.2, 880, 0.15),
+    // 走迷宮 of 認識注音 (js/zy-pond-play.js): somebody dives, each note lower than the one before. The stones have the notes of wake0 to wake8.
+    splash: [[0, 0.09, 523.25, 0.16], [0.06, 0.1, 392, 0.16], [0.13, 0.18, 293.66, 0.15]],
     bang: [].concat(reed(0.35, 0.09, 196, 0.07, HORN), [[0.35, 0.12, 392, 0.12]], ...[1046.5, 1318.51, 1567.98, 1318.51, 2093].map((hz, i) => bell(0.5 + i * 0.09, 0.22, hz, 0.06))),
   };
 

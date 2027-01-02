@@ -8,7 +8,8 @@
 //             there, draws nothing and costs nothing; it cannot tell whether money has been paid in
 //             draw: draws
 //   LIST      a file beside this one, without .json: the style, the pictures to copy it from, and one row
-//             per picture (name = the file in img/zhuyin, looks = what the old picture is taken for)
+//             per picture (name = the file in img/zhuyin, looks = what the old picture is taken for).
+//             "icon": true = trials for the app's icon: filled to the edges instead of see-through
 //   ONLY      names from the list, with commas; empty = all of it
 //   FIX       what to change, for one picture of an earlier run (FROM_RUN), which is sent along; DRAWINGS
 //             is where that branch is, runs/<number of the run>/<name>.png
@@ -57,7 +58,7 @@ function request(list, row, fix, previous) {
     contents: [{ role: "user", parts }],
     generationConfig: {
       responseModalities: ["TEXT", "IMAGE"],
-      imageConfig: { aspectRatio: "1:1", imageSize: "1K", background: "TRANSPARENT" },
+      imageConfig: Object.assign({ aspectRatio: "1:1", imageSize: "1K" }, list.icon ? {} : { background: "TRANSPARENT" }),
     },
   };
 }

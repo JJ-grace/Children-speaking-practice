@@ -708,31 +708,27 @@ def rake():
 
 
 def century_egg():
-    """皮蛋: peeled century eggs cut in half, dark amber jelly-like white and a grey-green yolk, on a small plate."""
-    out = [f'<ellipse cx="200" cy="300" rx="176" ry="56" fill="#ffffff" {LINE}/>',
-           '<ellipse cx="200" cy="296" rx="134" ry="36" fill="none" stroke="#bcd7f5" stroke-width="5"/>']
-    # a whole peeled egg at the back
-    out.append(f'<ellipse cx="292" cy="196" rx="62" ry="80" fill="#6b4a2e" transform="rotate(16 292 196)" {LINE}/>'
-               '<path d="M270 140 q12 -20 34 -22" fill="none" stroke="#c99a6a" stroke-width="9" stroke-linecap="round" opacity=".8"/>'
-               + "".join(f'<path transform="translate({x},{y})" d="M-8 0 H8 M0 -8 V8 M-5 -5 L5 5 M-5 5 L5 -5" stroke="#d8c2a0" stroke-width="2.5" opacity=".8"/>'
-                         for x, y in [(304, 180), (282, 226), (316, 234)]))
+    """皮蛋: a peeled black century egg, one cut open with a big dark green yolk, and one still in its grey speckled shell."""
+    plate = (f'<ellipse cx="200" cy="284" rx="186" ry="76" fill="#ffffff" {LINE}/>'
+             '<ellipse cx="200" cy="280" rx="150" ry="52" fill="none" stroke="#bcd7f5" stroke-width="5"/>')
+    shell = (f'<g transform="translate(276,140) rotate(16)"><path d="M0 -96 C42 -96 70 -36 70 8 C70 54 38 82 0 82 C-38 82 -70 54 -70 8 C-70 -36 -42 -96 0 -96 Z" fill="#c6d3d6" {LINE}/>'
+             '<path d="M-42 4 C-42 -26 -28 -60 -12 -72" fill="none" stroke="#eef4f5" stroke-width="10" stroke-linecap="round"/>'
+             + "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="#7f9196"/>' for x, y, r in [(10, -50, 4), (34, -20, 5), (8, -10, 3.5), (44, 20, 4), (16, 24, 5), (-18, 36, 4), (24, 54, 3.5), (-36, 50, 3.5), (-14, 4, 3)])
+             + '</g>')
+    whole = (f'<g transform="translate(118,182) rotate(-16)"><path d="M0 -92 C40 -92 66 -34 66 8 C66 52 36 78 0 78 C-36 78 -66 52 -66 8 C-66 -34 -40 -92 0 -92 Z" fill="#3a2418" {LINE}/>'
+             '<path d="M40 40 C52 20 52 -6 44 -30" fill="none" stroke="#7a4b28" stroke-width="12" stroke-linecap="round"/>'
+             '<path d="M-40 4 C-40 -26 -26 -58 -10 -68" fill="none" stroke="#d9a878" stroke-width="9" stroke-linecap="round"/>'
+             + "".join(f'<path transform="translate({x},{y})" d="M-9 0 H9 M0 -9 V9 M-6 -6 L6 6 M-6 6 L6 -6" stroke="#b08a63" stroke-width="2.5" stroke-linecap="round"/>' for x, y in [(6, -24), (-22, 30), (18, 34)])
+             + '</g>')
 
-    def half(x, y, a):
-        return (f'<g transform="translate({x},{y}) rotate({a})">'
-                f'<ellipse cx="0" cy="0" rx="82" ry="56" fill="#4e321e" {LINE}/>'
-                '<ellipse cx="0" cy="0" rx="72" ry="47" fill="#8a5a2e" opacity=".9"/>'
-                '<path d="M-60 -14 q16 -24 50 -28" fill="none" stroke="#e0b07a" stroke-width="7" stroke-linecap="round" opacity=".85"/>'
-                + "".join(f'<path transform="translate({px},{py})" d="M-6 0 H6 M0 -6 V6 M-4 -4 L4 4 M-4 4 L4 -4" stroke="#e6d2b0" stroke-width="2" opacity=".8"/>'
-                          for px, py in [(-56, 10), (50, -24), (52, 22)]) +
-                f'<circle cx="2" cy="4" r="40" fill="#b9a456" {THIN}/>'
-                '<circle cx="2" cy="4" r="32" fill="#7d8a5c"/>'
-                '<circle cx="4" cy="6" r="20" fill="#4f5a40"/>'
-                '<circle cx="5" cy="7" r="9" fill="#363d2c"/>'
-                '<path d="M-16 -12 q8 -8 18 -8" fill="none" stroke="#a9b787" stroke-width="4" stroke-linecap="round"/>'
-                '</g>')
-    out.append(half(132, 262, -8) + half(236, 300, 10))
-    out.append(f'<path d="M50 300 q-6 -14 6 -22 q8 12 -6 22 Z M64 298 q4 -14 18 -14 q-2 14 -18 14 Z" fill="#7cc36c" {THIN}/>')
-    return shadow(200, 352, 150, 8) + "".join(out) + sparkle(70, 90, 0.8) + sparkle(200, 120, 0.6, "#8fc3ea")
+    half = ('<g transform="translate(222,276) rotate(-8)">'
+            f'<path d="M-112 6 C-112 -38 -44 -62 14 -58 C66 -54 98 -26 98 6 C98 42 58 66 8 66 C-50 66 -112 48 -112 6 Z" fill="#3a2418" {LINE}/>'
+            '<path d="M-98 0 C-98 -34 -40 -52 14 -48 C58 -44 86 -22 86 2 C86 30 52 50 8 50 C-46 50 -98 34 -98 0 Z" fill="#8a5530"/>'
+            '<path d="M-82 -6 C-74 -24 -46 -34 -20 -38" fill="none" stroke="#d9a878" stroke-width="7" stroke-linecap="round"/>'
+            '<path d="M-26 -6 C-18 -30 18 -36 44 -30 C70 -22 76 6 60 24 C42 40 4 40 -14 30 C-30 22 -32 8 -26 -6 Z" fill="#55624a"/>'
+            '<path d="M30 38 C52 34 68 18 66 0" fill="none" stroke="#3a4433" stroke-width="7" stroke-linecap="round"/>'
+            '<path d="M-10 -8 C-2 -18 14 -22 28 -20" fill="none" stroke="#94a37a" stroke-width="8" stroke-linecap="round"/></g>')
+    return shadow(200, 364, 160, 8) + plate + shell + whole + half + sparkle(44, 76, 0.8) + sparkle(182, 50, 0.6, "#8fc3ea")
 
 
 def running_track():
@@ -832,26 +828,28 @@ def grapefruit():
 
 
 def pork_ribs():
-    """排骨: a plate of glazed pork rib pieces with white bone ends sticking out, sesame and spring onion."""
-    out = [shadow(200, 340, 170, 10),
-           f'<ellipse cx="200" cy="262" rx="182" ry="86" fill="#ffffff" {LINE}/>',
-           '<ellipse cx="200" cy="258" rx="140" ry="58" fill="none" stroke="#bcd7f5" stroke-width="5"/>']
-
-    def rib(x, y, a, ln=150):
-        return (f'<g transform="translate({x},{y}) rotate({a})">'
-                f'<rect x="{ln / 2 - 10}" y="-13" width="56" height="26" rx="13" fill="#fff6e8" {LINE}/>'
-                f'<circle cx="{ln / 2 + 46}" cy="-10" r="13" fill="#fff6e8" {LINE}/><circle cx="{ln / 2 + 46}" cy="10" r="13" fill="#fff6e8" {LINE}/>'
-                f'<rect x="{ln / 2 + 26}" y="-11" width="22" height="22" fill="#fff6e8"/>'
-                f'<rect x="{-ln / 2}" y="-34" width="{ln}" height="68" rx="28" fill="#b5643c" {LINE}/>'
-                f'<path d="M{-ln / 2 + 18} -18 q30 -10 70 -6" fill="none" stroke="#d98a5a" stroke-width="9" stroke-linecap="round"/>'
-                f'<path d="M{-ln / 2 + 30} 12 h60" stroke="#8e4a2a" stroke-width="5" stroke-linecap="round" opacity=".6"/>'
-                '</g>')
-    out.append(rib(150, 290, -12) + rib(200, 230, -18) + rib(140, 210, 10, 130))
-    out.append("".join(f'<ellipse cx="{x}" cy="{y}" rx="4" ry="2.5" fill="#fff4dc" transform="rotate(30 {x} {y})"/>' for x, y in
-                       [(110, 206), (150, 200), (170, 224), (130, 284), (180, 296), (220, 226), (90, 296), (160, 276)]))
-    out.append("".join(f'<circle cx="{x}" cy="{y}" r="5" fill="#7cc36c" {THIN}/>' for x, y in [(120, 230), (200, 280), (96, 270)]))
-    out.append('<path d="M160 120 q-10 -20 6 -36 q12 -16 0 -34 M210 116 q-10 -20 6 -36 q12 -16 0 -34" fill="none" stroke="#d6d0c2" stroke-width="6" stroke-linecap="round"/>')
-    return "".join(out) + sparkle(330, 90, 0.8)
+    """排骨: a rack of glazed ribs side by side, the bones sticking out at the top, on a plate."""
+    out = [shadow(200, 346, 166, 10),
+           f'<ellipse cx="200" cy="284" rx="182" ry="62" fill="#ffffff" {LINE}/>',
+           '<ellipse cx="200" cy="280" rx="146" ry="42" fill="none" stroke="#bcd7f5" stroke-width="5"/>']
+    xs = (84, 142, 200, 258, 316)
+    for i, x in enumerate(xs):
+        y = 74 + (10 if i in (0, 4) else 0)
+        # a flat bone end, two small knobs, and the same again below the meat
+        out.append(f'<path d="M{x - 11} 190 V{y + 20} C{x - 24} {y + 14} {x - 18} {y - 8} {x - 2} {y + 2} C{x + 14} {y - 10} {x + 24} {y + 12} {x + 11} {y + 20} V190 Z" fill="#fff6e8" {LINE}/>')
+        out.append(f'<path d="M{x - 11} 250 V306 Q{x} 322 {x + 11} 306 V250 Z" fill="#fff6e8" {LINE}/>')
+    meat = ('M52 156 Q52 128 84 130 Q113 120 142 130 Q171 120 200 130 Q229 120 258 130 Q287 120 316 130 Q350 128 348 158 '
+            'V256 Q350 288 316 284 Q287 294 258 284 Q229 294 200 284 Q171 294 142 284 Q113 294 84 284 Q52 288 52 256 Z')
+    out.append(f'<path d="{meat}" fill="#a8532f" {LINE}/>')
+    for x in xs:
+        out.append(f'<rect x="{x - 21}" y="144" width="42" height="126" rx="20" fill="#c26a3e"/>'
+                   f'<path d="M{x - 9} 162 V214" stroke="#eba577" stroke-width="9" stroke-linecap="round"/>')
+    for x in (113, 171, 229, 287):
+        out.append(f'<path d="M{x} 142 V272" stroke="#7c3a20" stroke-width="6" stroke-linecap="round"/>')
+    out.append("".join(f'<ellipse cx="{x}" cy="{y}" rx="5" ry="3" fill="#fff4dc" transform="rotate({a} {x} {y})"/>' for x, y, a in
+                       [(92, 236, 30), (76, 200, -20), (150, 246, 10), (134, 232, 60), (206, 236, -30), (214, 196, 20), (264, 244, 40), (250, 226, 0), (322, 232, 20), (310, 250, -30)]))
+    out.append('<path d="M152 52 q-9 -12 0 -24 q9 -12 0 -22 M248 52 q-9 -12 0 -24 q9 -12 0 -22" fill="none" stroke="#d6d0c2" stroke-width="6" stroke-linecap="round"/>')
+    return "".join(out) + sparkle(36, 96, 0.8) + sparkle(368, 90, 0.7, "#f9b7c6")
 
 
 def tape_measure():

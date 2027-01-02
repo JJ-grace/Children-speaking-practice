@@ -1,0 +1,51 @@
+/* 選聲調 of 認識注音 (js/zy-tone-play.js): the picture, four cards, the ✓. Each tone has a colour and a line of its own. */
+.tn-pic {
+  display: flex; align-items: center; justify-content: center; gap: 14px; margin: 2px auto 0; padding: 4px 20px 4px 8px;
+  border: 1.5px solid #eadbc6; border-radius: 28px; background: #fffdf8; color: #4a3a2e; font: inherit;
+}
+.tn-pic img { display: block; width: min(138px, 20svh); height: min(138px, 20svh); object-fit: contain; }
+.tn-word { font-size: 2rem; font-weight: 800; letter-spacing: 0.06em; white-space: nowrap; color: #a58f7b; }
+.tn-word b { padding: 2px 6px; border-radius: 12px; background: #ffe08a; color: #4a3a2e; font-weight: 800; letter-spacing: 0; }
+.tn-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 6px 0 2px; }
+.tn-card {
+  --ink: #2f7fb8; --pale: #e3f1fb;
+  display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; min-width: 0; height: min(184px, 29svh); padding: 4px 4px 5px;
+  border: 3px solid #e2d3bd; border-radius: 20px; background: #fffdf8; box-shadow: 0 5px 0 #e2d3bd; font: inherit; color: #4a3a2e;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.tn-card.t2 { --ink: #2f8f5b; --pale: #e2f4e6; }
+.tn-card.t3 { --ink: #b8740c; --pale: #fdf0d3; }
+.tn-card.t4 { --ink: #c2497a; --pale: #fce6ee; }
+.tn-card:disabled { opacity: 1; color: #4a3a2e; }
+.tn-card:active { transform: translateY(3px); box-shadow: 0 2px 0 #e2d3bd; }
+/* The mark stands at the right of the symbols, which stand in the same place with and without it. */
+.tn-spell { position: relative; flex: 1; display: grid; place-items: center; transform: translateX(-9px); }
+.tn-syms { display: grid; justify-items: center; line-height: 1; }
+.tn-syms b { font-weight: 800; font-size: min(56px, 9svh); line-height: 1.08; }
+.tn-spell.n2 .tn-syms b { font-size: min(46px, 7.4svh); }
+.tn-spell.n3 .tn-syms b { font-size: min(36px, 5.7svh); }
+.tn-mark { position: absolute; left: calc(50% + min(25px, 4.2svh)); top: 50%; width: min(20px, 3.3svh); height: min(20px, 3.3svh); transform: translateY(-70%); overflow: visible; }
+.tn-spell.n3 .tn-mark { left: calc(50% + min(18px, 3svh)); transform: translateY(-10%); }
+.tn-mark path { fill: none; stroke: #4a3a2e; stroke-width: 7.5; stroke-linecap: round; stroke-linejoin: round; }
+.tn-way { flex: none; display: block; width: 100%; height: min(42px, 6.6svh); border-radius: 12px; background: var(--pale); }
+.tn-way path { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.tn-way .over { stroke-width: 7; stroke-dasharray: 1 2; stroke-dashoffset: 1.1; opacity: 0; }
+.tn-card.say { border-color: var(--ink); background: var(--pale); }
+.tn-card.say .under { opacity: 0.25; }
+.tn-card.say .over { opacity: 1; }
+.tn-card.say.a .over { animation: tn-draw-a 0.5s ease-out forwards; }
+.tn-card.say.b .over { animation: tn-draw-b 0.5s ease-out forwards; }
+@keyframes tn-draw-a { to { stroke-dashoffset: 0; } }
+@keyframes tn-draw-b { to { stroke-dashoffset: 0; } }
+.tn-card.on { border-color: #ffb400; box-shadow: 0 0 0 4px #ffe08a, 0 6px 0 3px #ffb400; }
+.tn-card.ok { border-color: #3fa583; background: #e7f6f1; box-shadow: 0 0 0 4px #bfe8da, 0 5px 0 3px #a9dcc8; }
+.tn-card.off { opacity: 0.3; box-shadow: none; }
+.tn-ok {
+  display: block; width: min(190px, 56%); height: min(64px, 9.6svh); margin: 8px auto 4px; padding: 0; border: 3px solid #cfc4b6; border-radius: 22px; background: #eee6da; box-shadow: 0 4px 0 #cfc4b6;
+}
+.tn-ok svg { display: block; width: 46px; height: 46px; margin: 0 auto; }
+.tn-ok path { fill: none; stroke: #b9ab9a; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.tn-ok.ready { animation: hs-wait 1.1s ease-in-out infinite; border-color: #2f7d5d; background: #5dbb8f; box-shadow: 0 4px 0 #2f7d5d; }
+.tn-ok.ready path { stroke: #fff; }
+.tn .feedback { margin: 8px 0 4px; }
+@media (prefers-reduced-motion: reduce) { .tn-ok.ready { animation: none; } .tn-card.say .over { animation: none !important; stroke-dashoffset: 0; } }

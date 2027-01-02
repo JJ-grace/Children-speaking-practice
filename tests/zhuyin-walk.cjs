@@ -115,6 +115,7 @@ const openCards = (unit) => {
       if (!row) return false;
       return t === "spell" ? choices().includes(zyApi.SPELL[line]) : choices().includes(row.key);
     };
+    if (t === "twin") return q(".tw-box").dataset.sym;
     if (t === "sym2pic") return (zyApi.WORDS.find((row) => row.spell === spellShown()) || {}).key;
     await until(() => said().some(fits), 8000);
     const line = said().filter(fits).pop();
@@ -122,7 +123,9 @@ const openCards = (unit) => {
     if (t === "spell") return zyApi.SPELL[line];
     return zyApi.WORDS.find((row) => row.word === line).key;
   }
-  const sel = { find: ".zy-card", spell: ".zy-spell", sym2pic: ".zy-pic-pick", pic2sym: ".zy-spell" };
+  const sel = { twin: ".tw-block", find: ".zy-card", spell: ".zy-spell", sym2pic: ".zy-pic-pick", pic2sym: ".zy-spell" };
+  const pond = require("../js/zy-pond.js");
+  const pondArt = require("../js/zy-pond-art.js");
   const seenTypes = new Set();
   let traces = 0;
   let againHeard = false;
@@ -151,6 +154,23 @@ const openCards = (unit) => {
         traces += 1;
         mark = spoken.length;
         await until(() => phase() === "done" || nowIdx() !== last, 20000);
+        continue;
+      }
+      if (t === "pond") {
+        // 走迷宮: tap the stones of the one way, one after the other (tests/pond-walk.cjs has the rest).
+        const board = q(".pd-stage");
+        const names = Array.from(board.querySelectorAll(".pd-stone")).map((el) => el.getAttribute("aria-label"));
+        const way = pond.WAYS.find((stones) => stones.every((at) => names[at] === board.dataset.sym));
+        if (o.check) o.check(t, names);
+        way.forEach((at) => ["pointerdown", "pointerup"].forEach((kind) => {
+          const [clientX, clientY] = pondArt.spot(at);
+          const e = new w.MouseEvent(kind, { bubbles: true, cancelable: true, clientX, clientY });
+          Object.defineProperty(e, "pointerId", { value: 1 });
+          q(".pd-stage").dispatchEvent(e);
+        }));
+        check(await until(() => phase() === "feedback" && !!q('.btn-primary[data-act="zy-next"]')), "pond: over there, with a big 下一題");
+        mark = spoken.length;
+        if (o.tapNext) click('.btn-primary[data-act="zy-next"]');
         continue;
       }
       if (!sel[t]) {
@@ -209,14 +229,14 @@ const openCards = (unit) => {
       }
       click(`${sel[t]}[data-sym="${right}"]`);
       await sleep(30);
-      check(phase() === "feedback" && !!q(".ok"), `${t}: the right one is marked`);
+      check(phase() === "feedback" && !!q(t === "twin" ? ".tw-box.in .tw-out" : ".ok"), `${t}: the right one is marked`);
       check(!!q('.btn-primary[data-act="zy-next"]'), `${t}: a right answer shows a big 下一題 at once (TY: 答對的時候沒有下一題可以按)`);
       mark = spoken.length;
       if (o.tapNext) click('.btn-primary[data-act="zy-next"]');
     }
   }
 
-  // 簡單 (自動 starts there): meet each symbol, one question each (選字卡 or 看注音選圖片),
+  // 簡單 (自動 starts there): meet each symbol, three questions (找一樣的積木, 走迷宮, and 選字卡 or 看注音選圖片),
   // then say each alone.
   const first = bigSym();
   check(stepType() === "meet" && !!first, `簡單 starts by meeting a symbol (${first})`);
@@ -230,7 +250,7 @@ const openCards = (unit) => {
     if (t === "find") check(buttons.length === 4, "簡單 選字卡: four cards");
     if (t === "sym2pic") check(buttons.length === 3, "簡單 看注音選圖片: three pictures");
   } });
-  check(easyTypes.length === 3 && easyTypes.every((t) => t === "find" || t === "sym2pic"), `簡單 asks three tap questions, cards and pictures (${easyTypes})`);
+  check(["find,pond,twin", "pond,sym2pic,twin"].includes(easyTypes.slice().sort().join()), `簡單 asks by the eye twice, 找一樣的 and 走迷宮, and once by the ear or with pictures (${easyTypes})`);
   check(phase() === "done", "the round ends with the done screen");
   check(doc.querySelectorAll(".ls-stars i.on").length === 2 && doc.querySelectorAll(".ls-stars i").length === 2, "two stars of two: each symbol said before the pet said it");
   check(meta().zhuyinKnown.length === 2, "the symbols said alone are kept for the child");
@@ -238,7 +258,7 @@ const openCards = (unit) => {
   click('[data-act="zy-open"]');
   await sleep(50);
   await playRound({ tapNext: true });
-  check((meta().zhuyinAuto || 1) === 1, "two good rounds of five counted questions: still 簡單");
+  check((meta().zhuyinAuto || 1) === 1, "two good rounds of three counted questions: still 簡單");
   click('[data-act="zy-open"]');
   await sleep(50);
   await playRound({ tapNext: true });
@@ -280,7 +300,7 @@ const openCards = (unit) => {
   check(levels === "1,1,1,3", `each round is counted at its own level, so 自動 can go on past 中等 (${levels})`);
   check(traces === 5, `one symbol traced in a 簡單 round, two in the others (${traces})`);
   check(againHeard, "再聽一次 was tried");
-  check(reads === 8, `two 看注音選圖片 in every round (${reads})`);
+  check(reads >= 2 && reads <= 5, `看注音選圖片: at most one in a 簡單 round, two in the others (${reads})`);
   const box = JSON.parse(w.localStorage.getItem("bobo.analytics.v1") || "{}");
   const day = Object.values(box.days || {})[0];
   check(!!day && day.counts.zhuyin > 0, "注音 answers count in today's anonymous summary");

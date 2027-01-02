@@ -494,27 +494,22 @@ def desk_lamp():
 
 
 def typhoon():
-    """颱風: a big swirling grey-blue typhoon cloud with a calm eye, wind lines, rain, and a palm tree bending in the wind."""
-    tails = (f'<path d="M190 60 C110 40 40 90 44 170 C70 120 120 96 190 104 Z" fill="#b8c8e2" {LINE}/>'
-             f'<path d="M190 292 C270 312 340 262 336 182 C310 232 260 256 190 248 Z" fill="#b8c8e2" {LINE}/>')
-    disk = f'<circle cx="190" cy="176" r="96" fill="#c9d6ec" {LINE}/>'
-    pts = []
-    for i in range(0, 181):
-        t = i / 180 * 3.4 * math.pi
-        r = 18 + t * 7.2
-        pts.append(f"{190 + r * math.cos(t):.1f},{176 + r * math.sin(t):.1f}")
-    spiral = f'<path d="M{" L".join(pts)}" fill="none" stroke="#8ea4c8" stroke-width="11" stroke-linecap="round"/>'
-    eye = f'<circle cx="190" cy="176" r="15" fill="#ffffff" {THIN}/>'
-    wind = "".join(f'<path d="M{x} {y} h{w} q22 0 18 -18 q-4 -14 -18 -8" fill="none" stroke="#6aa9dc" stroke-width="6" stroke-linecap="round"/>'
-                   for x, y, w in [(26, 336, 80), (170, 354, 70), (250, 44, 50)])
-    rain = "".join(f'<path d="M{x} {y} l-12 22" stroke="#6aa9dc" stroke-width="5" stroke-linecap="round"/>'
-                   for x, y in [(130, 300), (240, 316), (80, 290), (60, 240)])
-    palm = (f'<path d="M336 364 C334 310 344 278 366 248" fill="none" stroke="{INK}" stroke-width="18" stroke-linecap="round"/>'
-            f'<path d="M336 364 C334 310 344 278 366 248" fill="none" stroke="#b07a4f" stroke-width="9" stroke-linecap="round"/>'
-            + "".join(f'<path d="M366 248 q{dx} {dy} {ex} {ey}" fill="none" stroke="{INK}" stroke-width="18" stroke-linecap="round"/>'
-                      f'<path d="M366 248 q{dx} {dy} {ex} {ey}" fill="none" stroke="#7cc36c" stroke-width="10" stroke-linecap="round"/>'
-                      for dx, dy, ex, ey in [(-30, -30, -64, -18), (-36, 2, -66, 22), (-20, -36, -36, -56)]))
-    return shadow(200, 366, 160, 8) + tails + disk + spiral + eye + wind + rain + palm + sparkle(56, 60, 0.6, "#8fc3ea")
+    """颱風: a dark storm cloud, driving rain and strong wind; a palm tree bent right over and an umbrella blown inside out."""
+    cloud = (f'<path d="M62 128 C22 126 20 74 62 72 C66 30 126 18 152 46 C178 12 246 18 254 56 C292 34 342 62 326 100 C346 122 322 142 298 134 Z" fill="#7f8ba3" {LINE}/>'
+             '<path d="M84 74 C92 54 116 48 132 56 M186 54 C200 42 222 42 232 54" fill="none" stroke="#aab4c8" stroke-width="8" stroke-linecap="round"/>')
+    rain = "".join(f'<path d="M{x} {y} l-26 20" stroke="#5b9fd8" stroke-width="6" stroke-linecap="round"/>' for x, y in
+                   [(70, 160), (124, 152), (180, 158), (92, 206), (40, 236), (310, 162), (366, 150), (350, 300), (136, 250), (60, 300), (376, 226)])
+    wind = "".join(f'<path d="M{x} {y} h-{w} q-26 0 -20 -20 q6 -15 20 -7" fill="none" stroke="#8fb9dc" stroke-width="7" stroke-linecap="round"/>' for x, y, w in [(372, 190, 92), (236, 226, 90), (378, 264, 70)])
+    d = "M318 364 C326 276 286 206 212 208"
+    trunk = f'<path d="{d}" fill="none" stroke="{INK}" stroke-width="27" stroke-linecap="round"/><path d="{d}" fill="none" stroke="#b07a4f" stroke-width="18" stroke-linecap="round"/>'
+    leaves = "".join(f'<path transform="translate(214,207) rotate({a})" d="M0 0 Q-50 -34 -{w} -6 Q-60 16 0 0 Z" fill="{c}" {THIN}/>' for a, w, c in
+                     [(-56, 104, "#6cb85e"), (-38, 124, "#6cb85e"), (2, 150, "#8fcf72"), (-20, 142, "#7cc36c"), (-9, 158, "#8fcf72")])
+    brolly = ('<g transform="translate(94,330) rotate(-52)">'
+              f'<path d="M0 -20 V62 q0 14 -14 14 q-12 0 -12 -12" fill="none" stroke="{INK}" stroke-width="8" stroke-linecap="round"/>'
+              f'<path d="M0 -4 C-26 -10 -56 -34 -62 -66 L-36 -50 L-18 -74 L0 -52 L18 -74 L36 -50 L62 -66 C56 -34 26 -10 0 -4 Z" fill="#ec5b56" {LINE}/>'
+              f'<path d="M0 -6 L-18 -72 M0 -6 L18 -72 M0 -6 V-50" {THIN} fill="none"/></g>')
+    ground = f'<path d="M232 372 Q312 342 388 372 Z" fill="#a9cd86" {LINE}/>'
+    return rain + wind + cloud + ground + trunk + leaves + brolly
 
 
 def egret():

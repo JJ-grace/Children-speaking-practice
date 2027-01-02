@@ -24,7 +24,7 @@ test("every list names pictures the app has, once each, and fits in a run", () =
     assert.equal(new Set(names).size, names.length);
     assert.ok(names.length <= MOST, name);
     list.pictures.forEach((row) => {
-      assert.ok(zhuyin.WORDS.some((entry) => entry.pic === row.name && entry.word === row.word), `${row.name} ${row.word}`);
+      if (!list.icon) assert.ok(zhuyin.WORDS.some((entry) => entry.pic === row.name && entry.word === row.word), `${row.name} ${row.word}`);
       assert.ok(row.prompt.includes("主角"), row.name);
     });
   });
@@ -51,6 +51,12 @@ test("the request: style pictures first, words last, a square 1K picture without
   assert.equal(parts[0].inlineData.mimeType, "image/webp");
   assert.ok(parts.at(-1).text.includes(list.pictures[0].prompt));
   assert.deepEqual(body.generationConfig.imageConfig, { aspectRatio: "1:1", imageSize: "1K", background: "TRANSPARENT" });
+});
+
+test("an icon is filled to the edges: nothing see-through is asked for", () => {
+  const list = readList("icon-1");
+  const { imageConfig } = request(list, list.pictures[0], "", "").generationConfig;
+  assert.deepEqual(imageConfig, { aspectRatio: "1:1", imageSize: "1K" });
 });
 
 test("the finished drawing is kept, not a sketch, and the key is only in the header", async () => {

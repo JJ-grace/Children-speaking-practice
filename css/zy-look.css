@@ -1,0 +1,28 @@
+/* The kinds of 認識注音, 簡單, about what a symbol looks like (js/zy-look.js). */
+
+/* ---------- 找一樣的積木 ---------- */
+.tw-box { position: relative; width: min(100%, (var(--vh, 1svh) * 100 - 268px) * 1.19); max-width: 420px; margin: 2px auto 4px; }
+.tw-box svg { display: block; width: 100%; height: auto; overflow: visible; }
+.tw-tray { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; margin: 4px 0 10px; }
+.tw-block {
+  margin: 0; padding: 5px; border: 2px solid #eadbc6; border-radius: 20px; background: #fffdf8; box-shadow: 0 5px 0 #eadbc6;
+  appearance: none; -webkit-appearance: none; cursor: pointer; transition: transform 0.12s; touch-action: manipulation;
+}
+.tw-block:active { transform: translateY(3px); }
+.tw-block svg { display: block; width: 100%; height: auto; }
+.tw-block.miss { opacity: 0.45; }
+.tw-block.hinted { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(246, 196, 83, 0.5), 0 5px 0 #eadbc6; animation: soft-bounce 0.9s ease infinite; }
+/* A wrong block comes up from the tray, lies on the hole, and slides off again. */
+.tw-try { animation: tw-try 4.6s ease-in-out both; }
+@keyframes tw-try { 0% { transform: translateY(190px); opacity: 0; } 9%, 84% { transform: none; opacity: 1; } 12% { transform: translateY(-5px); } 15% { transform: none; } 100% { transform: translateY(190px); opacity: 0; } }
+.tw-off { animation: tw-off 4.6s linear both; }
+@keyframes tw-off { 0%, 14% { opacity: 0; } 18%, 30%, 42%, 84% { opacity: 1; } 24%, 36% { opacity: 0.25; } 100% { opacity: 1; } }
+.tw-in { animation: tw-in 0.42s ease-out both; }
+@keyframes tw-in { from { transform: translateY(190px); } }
+.tw-fall { transform-box: fill-box; transform-origin: center; animation: tw-fall 0.4s ease-in 0.55s both; }
+@keyframes tw-fall { to { transform: scale(0.72); opacity: 0; } }
+.tw-box.in .tw-lid { transform-box: fill-box; transform-origin: 0 100%; animation: tw-lid 0.3s ease-out 0.95s both; }
+@keyframes tw-lid { to { transform: rotate(-19deg); } }
+.tw-out { transform-box: fill-box; transform-origin: 50% 100%; animation: tw-out 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) 1s both; }
+@keyframes tw-out { from { transform: translateY(90%) scale(0.5); opacity: 0; } 20% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .tw-box *, .tw-block.hinted { animation-duration: 0.01s !important; animation-delay: 0s !important; } .tw-try, .tw-off { animation: none !important; } }

@@ -463,41 +463,28 @@ def fingernail():
 
 
 def sesame():
-    """芝麻: a bowl heaped with tiny black and white sesame seeds, a wooden scoop of seeds and an opened sesame pod."""
-    out = [shadow(170, 356, 140, 12)]
-    seed = 'M0 -5 Q4 0 0 6 Q-4 0 0 -5 Z'
-    # heap in bowl
-    out.append(f'<path d="M50 220 Q60 120 170 116 Q280 120 290 220 Z" fill="#f6ead2" {LINE}/>')
+    """芝麻: a small white dish heaped with black sesame, tiny seeds scattered in front of it and a wooden spoon of them, so that their size shows."""
     import random
     rnd = random.Random(7)
-    seeds = []
-    for _ in range(150):
-        x = rnd.uniform(66, 274)
-        top = 220 - (100 * (1 - ((x - 170) / 106) ** 2))
-        y = rnd.uniform(top + 6, 214)
-        c = "#3c3633" if rnd.random() < 0.45 else "#fff8ec"
-        seeds.append(f'<path transform="translate({x:.1f},{y:.1f}) rotate({rnd.randint(0, 180)}) scale(1.8)" d="{seed}" fill="{c}" stroke="#b39a80" stroke-width="0.8"/>')
-    out.append("".join(seeds))
-    # bowl
-    out.append(f'<path d="M36 214 H304 Q300 330 170 340 Q40 330 36 214 Z" fill="#8fc3ea" {LINE}/>'
-               '<path d="M60 250 Q170 270 280 250" fill="none" stroke="#ffffff" stroke-width="6" opacity=".8"/>'
-               f'<rect x="130" y="334" width="80" height="18" rx="6" fill="#7ab0db" {THIN}/>')
-    # scoop
-    out.append(f'<g transform="translate(300,300) rotate(-24)">'
-               f'<rect x="-6" y="-8" width="80" height="16" rx="7" fill="#d9a877" {THIN}/>'
-               f'<path d="M-6 -22 Q-60 -22 -60 0 Q-60 22 -6 22 Z" fill="#e8c48d" {LINE}/></g>')
-    for i in range(14):
-        x, y = 262 + rnd.uniform(-14, 14), 320 + rnd.uniform(-8, 8)
-        out.append(f'<path transform="translate({x:.1f},{y:.1f}) rotate({rnd.randint(0, 180)}) scale(1.3)" d="{seed}" fill="{"#3c3633" if i % 2 else "#fff8ec"}" stroke="#b39a80" stroke-width="0.8"/>')
-    # sesame pod
-    out.append(f'<g transform="translate(320,120) rotate(20)">'
-               f'<path d="M0 -70 Q30 -40 26 30 Q20 64 0 70 Q-20 64 -26 30 Q-30 -40 0 -70 Z" fill="#a9cd86" {LINE}/>'
-               f'<path d="M0 -60 V64" stroke="{INK}" stroke-width="3"/>'
-               f'<path d="M-6 -20 Q-14 10 -4 40 H6 Q14 10 6 -20 Z" fill="#f6ead2" {THIN}/>'
-               + "".join(f'<path transform="translate(0,{yy}) scale(1.3)" d="{seed}" fill="#fff8ec" stroke="#b39a80" stroke-width="0.8"/>' for yy in (-8, 8, 24))
-               + f'<path d="M0 -70 v-14" stroke="#6aa85c" stroke-width="5" stroke-linecap="round"/></g>')
-    out.append(sparkle(70, 80, 0.7) + sparkle(220, 60, 0.6, "#f48f9b"))
-    return "".join(out)
+    seed = 'M0 -6 C4 -2 5 3 0 6 C-5 3 -4 -2 0 -6 Z'
+    out = [shadow(200, 250, 170, 10), shadow(200, 352, 150, 8)]
+    out.append(f'<path d="M36 170 Q60 246 200 248 Q340 246 364 170 Z" fill="#ffffff" {LINE}/>'
+               f'<ellipse cx="200" cy="170" rx="164" ry="44" fill="#ffffff" {LINE}/>')
+    out.append(f'<path d="M70 176 Q110 66 200 62 Q290 66 330 176 Q280 200 200 200 Q120 200 70 176 Z" fill="#3a3432" {LINE}/>')
+    for _ in range(230):
+        x = rnd.uniform(78, 322)
+        k = 1 - ((x - 200) / 128) ** 2
+        y = rnd.uniform(182 - 112 * k, 176 + 18 * k)
+        out.append(f'<path transform="translate({x:.1f},{y:.1f}) rotate({rnd.randint(0, 180)}) scale(1.35)" d="{seed}" '
+                   f'fill="{rnd.choice(["#57504c", "#6a625d", "#2b2624", "#46403d"])}" stroke="#1f1b1a" stroke-width="0.7"/>')
+    for _ in range(26):
+        x, y = rnd.uniform(40, 250), rnd.uniform(284, 344)
+        c, edge = ("#3a3432", "#1f1b1a") if rnd.random() < 0.7 else ("#fff3d8", INK)
+        out.append(f'<path transform="translate({x:.0f},{y:.0f}) rotate({rnd.randint(0, 360)})" d="M0 -12 C5 -5 7 2 4 8 C2 11 -2 11 -4 8 C-7 2 -5 -5 0 -12 Z" fill="{c}" stroke="{edge}" stroke-width="2" stroke-linejoin="round"/>')
+    # a wooden spoon full of them: how small they are
+    out.append(f'<g transform="translate(300,312) rotate(-28)"><path d="M30 -7 H104 Q114 0 104 9 H30 Z" fill="#d9a877" {LINE}/><ellipse cx="0" cy="0" rx="42" ry="27" fill="#e8c48d" {LINE}/><ellipse cx="0" cy="-3" rx="31" ry="18" fill="#3a3432"/>'
+               + "".join(f'<path transform="translate({rnd.uniform(-22, 22):.1f},{rnd.uniform(-14, 8):.1f}) rotate({rnd.randint(0, 180)}) scale(1.2)" d="{seed}" fill="#6a625d"/>' for _ in range(16)) + '</g>')
+    return "".join(out) + sparkle(52, 90, 0.8) + sparkle(352, 84, 0.7, "#f9b7c6")
 
 
 def drawer():
