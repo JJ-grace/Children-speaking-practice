@@ -33,7 +33,7 @@
   const reeds = svg(WIDE, HIGH, `${reed(6, 50)}${reed(322, 352)}`, "pd-back");
 
   // A stone with its symbol. done: the pet was on it, it blooms.
-  const sign = (sym, colour) => `<g transform="translate(12 2) scale(.161)">${look.line(sym, colour, 44)}</g>`;
+  const sign = (sym, colour) => `<g transform="translate(15 7) scale(.144)">${look.line(sym, colour, 44)}</g>`;
   function stone(sym, done) {
     return done
       ? svg(82, 68, `<path d="M41 64C14 64 5 52 5 36S17 7 41 7 77 20 77 36 68 64 41 64Z" fill="#7cc47a" stroke="${INK}" stroke-width="3.5"/><path d="M41 59C20 59 11 48 11 37" fill="none" stroke="#a9e0a0" stroke-width="3" stroke-linecap="round"/>${sign(sym, "#fff")}<g class="pd-flower" transform="translate(69 12)">${[0, 72, 144, 216, 288].map((turn) => `<ellipse cx="0" cy="-6" rx="4.4" ry="6" fill="#ff9ec0" stroke="${INK}" stroke-width="1.6" transform="rotate(${turn})"/>`).join("")}<circle r="4" fill="#ffd95e" stroke="${INK}" stroke-width="1.6"/></g>`)

@@ -126,6 +126,12 @@ const openCards = (unit) => {
   const sel = { twin: ".tw-block", find: ".zy-card", spell: ".zy-spell", sym2pic: ".zy-pic-pick", pic2sym: ".zy-spell" };
   const pond = require("../js/zy-pond.js");
   const pondArt = require("../js/zy-pond-art.js");
+  const linkArt = require("../js/link-art.js");
+  const press = (board, [clientX, clientY]) => ["pointerdown", "pointerup"].forEach((kind) => {
+    const e = new w.MouseEvent(kind, { bubbles: true, cancelable: true, clientX, clientY });
+    Object.defineProperty(e, "pointerId", { value: 1 });
+    q(board).dispatchEvent(e);
+  });
   const seenTypes = new Set();
   let traces = 0;
   let againHeard = false;
@@ -162,13 +168,19 @@ const openCards = (unit) => {
         const names = Array.from(board.querySelectorAll(".pd-stone")).map((el) => el.getAttribute("aria-label"));
         const way = pond.WAYS.find((stones) => stones.every((at) => names[at] === board.dataset.sym));
         if (o.check) o.check(t, names);
-        way.forEach((at) => ["pointerdown", "pointerup"].forEach((kind) => {
-          const [clientX, clientY] = pondArt.spot(at);
-          const e = new w.MouseEvent(kind, { bubbles: true, cancelable: true, clientX, clientY });
-          Object.defineProperty(e, "pointerId", { value: 1 });
-          q(".pd-stage").dispatchEvent(e);
-        }));
+        way.forEach((at) => press(".pd-stage", pondArt.spot(at)));
         check(await until(() => phase() === "feedback" && !!q('.btn-primary[data-act="zy-next"]')), "pond: over there, with a big 下一題");
+        mark = spoken.length;
+        if (o.tapNext) click('.btn-primary[data-act="zy-next"]');
+        continue;
+      }
+      if (t === "link") {
+        // 連連看: tap each balloon and then its picture (tests/link-walk.cjs has the rest).
+        const syms = Array.from(doc.querySelectorAll(".lk-top")).map((el) => el.dataset.top);
+        const lows = Array.from(doc.querySelectorAll(".lk-low")).map((el) => el.dataset.low);
+        if (o.check) o.check(t, syms);
+        syms.forEach((sym, i) => [linkArt.topSpot(i, syms.length), linkArt.lowSpot(lows.indexOf(sym), syms.length)].forEach((at) => press(".lk-stage", at)));
+        check(await until(() => phase() === "feedback" && !!q('.btn-primary[data-act="zy-next"]')), "link: all linked, with a big 下一題");
         mark = spoken.length;
         if (o.tapNext) click('.btn-primary[data-act="zy-next"]');
         continue;
