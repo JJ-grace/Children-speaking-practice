@@ -626,3 +626,20 @@ test("the play time is shared while the child is in a unit, and sent in the mome
   await b.sync.syncNow();
   assert.equal(b.box.getItem(`bobo.sync.v1.doc.p.${kid.id}.play`), null);
 });
+
+test("a browser that refuses to send while it closes still shares the time, and the rest of the sync goes on", async () => {
+  const server = fakeServer();
+  const real = server.fetch;
+  server.fetch = async (url, opts) => { if (opts.keepalive) throw new TypeError("not allowed"); return real(url, opts); };
+  const a = device(server);
+  const kid = addKid(a, "小明", 10);
+  await a.sync.create();
+  const day = new Date(clock + 8 * 3600000).toISOString().slice(0, 10);
+  a.sync.sharePlay(kid.id, { day, sec: 60, spans: [[clock / 1000 - 60, clock / 1000]], at: 0, rest: {} });
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  a.sync.partWith(kid.id);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.equal(Object.values(server.rows).filter((row) => row.doc_key.endsWith(".play")).length, 1);
+  assert.equal(await a.sync.syncNow(), true);
+  assert.equal(a.sync.status().lastError, "");
+});

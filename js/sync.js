@@ -802,6 +802,7 @@
       return job;
     }
 
+    // first: the app is being put away, and this was sent already ({ answer, text }).
     async function doPlay(key, row, first) {
       const { code } = state;
       const gone = () => state.code !== code || (state.docs[key] && state.docs[key].dead);
@@ -824,7 +825,10 @@
         if (res && res.blob) await take(res.blob, res.version);
         return Boolean(res && res.full);
       };
-      if (first) await heard(await first.answer, first.text);
+      if (first) {
+        const res = await first.answer.catch(() => null);
+        if (res) await heard(res, first.text);
+      }
       if (row && !gone()) await take(row.blob, row.version);
       for (let tries = 0; tries < 4 && !gone(); tries += 1) {
         const doc = loadDoc(key);
@@ -839,7 +843,9 @@
         const before = playSent[key];
         playSent[key] = now();
         try {
-          if (await heard(await rpc("family_push", body, true), text)) break;
+          // A browser that will not send it that way sends it the usual way.
+          const res = first ? await rpc("family_push", body, true).catch(() => rpc("family_push", body)) : await rpc("family_push", body);
+          if (await heard(res, text)) break;
           playHurry[key] = true;
         } catch (err) {
           playSent[key] = before;
@@ -885,10 +891,10 @@
     function partWith(pid) {
       if (!state.code || !pid) return;
       const key = docKey(PLAY, pid);
-      let first = null;
+      const first = { text: "", answer: Promise.resolve(null) };
       const last = sealed[key];
       if (last && last.text !== (state.docs[key] || {}).sent) {
-        first = { text: last.text, answer: rpc("family_push", last.body, true) };
+        Object.assign(first, { text: last.text, answer: rpc("family_push", last.body, true) });
         first.answer.catch(() => {});
       }
       delete sealed[key];
