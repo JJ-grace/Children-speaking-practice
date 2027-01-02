@@ -1,0 +1,123 @@
+{
+  "model": "gemini-nano-banana-3",
+  "list": "icon-1",
+  "fix": "",
+  "report": [
+    {
+      "name": "hand-in-hand",
+      "word": "牽手上學",
+      "usage": {
+        "promptTokenCount": 2587,
+        "candidatesTokenCount": 1120,
+        "totalTokenCount": 6638,
+        "promptTokensDetails": [
+          {
+            "modality": "IMAGE",
+            "tokenCount": 2240
+          },
+          {
+            "modality": "TEXT",
+            "tokenCount": 347
+          }
+        ],
+        "candidatesTokensDetails": [
+          {
+            "modality": "IMAGE",
+            "tokenCount": 1120
+          }
+        ],
+        "thoughtsTokenCount": 2931,
+        "serviceTier": "standard"
+      },
+      "ok": false,
+      "why": "expected a PNG, got image/jpeg"
+    },
+    {
+      "name": "off-to-school",
+      "word": "背書包出發",
+      "usage": {
+        "promptTokenCount": 2595,
+        "candidatesTokenCount": 1120,
+        "totalTokenCount": 5998,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 355
+          },
+          {
+            "modality": "IMAGE",
+            "tokenCount": 2240
+          }
+        ],
+        "candidatesTokensDetails": [
+          {
+            "modality": "IMAGE",
+            "tokenCount": 1120
+          }
+        ],
+        "thoughtsTokenCount": 2283,
+        "serviceTier": "standard"
+      },
+      "ok": false,
+      "why": "expected a PNG, got image/jpeg"
+    },
+    {
+      "name": "half-melon-ride",
+      "word": "載地瓜上學",
+      "usage": {
+        "promptTokenCount": 2615,
+        "candidatesTokenCount": 1120,
+        "totalTokenCount": 6090,
+        "promptTokensDetails": [
+          {
+            "modality": "IMAGE",
+            "tokenCount": 2240
+          },
+          {
+            "modality": "TEXT",
+            "tokenCount": 375
+          }
+        ],
+        "candidatesTokensDetails": [
+          {
+            "modality": "IMAGE",
+            "tokenCount": 1120
+          }
+        ],
+        "thoughtsTokenCount": 2355,
+        "serviceTier": "standard"
+      },
+      "ok": false,
+      "why": "expected a PNG, got image/jpeg"
+    },
+    {
+      "name": "close-up",
+      "word": "上半身",
+      "usage": {
+        "promptTokenCount": 2597,
+        "candidatesTokenCount": 1120,
+        "totalTokenCount": 5913,
+        "promptTokensDetails": [
+          {
+            "modality": "IMAGE",
+            "tokenCount": 2240
+          },
+          {
+            "modality": "TEXT",
+            "tokenCount": 357
+          }
+        ],
+        "candidatesTokensDetails": [
+          {
+            "modality": "IMAGE",
+            "tokenCount": 1120
+          }
+        ],
+        "thoughtsTokenCount": 2196,
+        "serviceTier": "standard"
+      },
+      "ok": false,
+      "why": "expected a PNG, got image/jpeg"
+    }
+  ]
+}
