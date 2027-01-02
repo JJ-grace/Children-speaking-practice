@@ -238,10 +238,11 @@ test("疊漢堡, 疊冰淇淋: ten different layers at every level once enough w
           assert.equal(step.cards.length, level + 1);
           step.cards.forEach((id) => assert.ok(knows(id) || meets.includes(id), `${id} is among the cards and was never met`));
           const there = asked.slice(0, k).flatMap((one) => one.want);
-          // Of the 15 flavours only five are left at the end, and close ones are never side by side: one of three wrong ones
-          // may lie there then, but never all of them.
+          // Of the 15 flavours only five are left at the end, and close ones are never side by side: a wrong one may lie
+          // there then, but one that does not is always among them if there is any.
           const wrong = step.cards.filter((id) => !step.want.includes(id));
-          if (before >= 15) assert.ok(wrong.some((id) => !there.includes(id)), `only ${step.want} does not lie there yet`);
+          const free = ids.filter((id) => (knows(id) || meets.includes(id)) && !there.includes(id) && step.want.every((want) => stack.besides(want, id)));
+          if (before >= 10 && free.length) assert.ok(wrong.some((id) => !there.includes(id)), `only ${step.want} does not lie there yet`);
           if (before >= 25) assert.ok(!wrong.some((id) => there.includes(id)), `${wrong}: one lies there already`);
         });
         // Of 15 flavours ten are in a game: the five left out come next time.
