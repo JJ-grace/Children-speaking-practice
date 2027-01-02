@@ -116,6 +116,7 @@
   const zhuyinApi = window.BOBO.zhuyin;
   const houseApi = window.BOBO.zyHouse;
   const monsterApi = window.BOBO.zyMonster;
+  const roadApi = window.BOBO.zyRoad;
   const traceApi = window.BOBO.trace;
   const houseArt = window.BOBO.houseArt;
   const houseKinds = window.BOBO.houseKinds;
@@ -2400,9 +2401,10 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     clearTimeout(zyTimer);
     const level = zyLevel();
     if (hsResume(level)) return;
-    // 挑食怪獸 is in every round without a house; a child who never met it has it in the very next one.
-    const monster = monsterApi.ready(S.meta);
-    const fresh = monster && !hsKnows("monster");
+    // A round without a house has one game, 挑食怪獸 and 走到哪算哪 by turns; one that a child never met comes in the very next round.
+    const ready = monsterApi.ready(S.meta);
+    const game = roadApi.next(playedTimes("monster"), playedTimes("road"), !hsKnows("monster"), !hsKnows("road"));
+    const fresh = ready && !hsKnows(game);
     if (hsTurn() && !fresh) {
       hsOpen(level);
       return;
@@ -2410,7 +2412,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const group = zhuyinApi.pickRound(level, undefined, S.meta && S.meta.zhuyinKnown, playedTimes("zhuyin"));
     // grade: the round's level (1–3); zy.level is how the last answer went.
     const plain = zhuyinApi.randomSteps(group, undefined, level, S.meta && S.meta.zhuyinWords);
-    const steps = monster ? monsterApi.into(plain, monsterApi.make(level, group.syms, playedTimes("monster"), undefined, fresh), fresh) : plain;
+    const steps = ready ? monsterApi.into(plain, (game === "road" ? roadApi : monsterApi).make(level, group.syms, playedTimes(game), undefined, fresh), fresh) : plain;
     S.zy = { id: group.id, group, grade: level, steps, at: 0, attempts: 0, wrongs: 0, phase: "prompt", say: "", heard: "", log: [], ticket: 0 };
     S.route = "zhuyin-play";
     runZyStep();
@@ -2459,8 +2461,13 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       return;
     }
     if (step.type === "monster") {
-      notePlayed("monster", step.syms.concat(step.things.map((one) => one.word)));
+      notePlayed("monster", ["#"].concat(step.syms, step.things.map((one) => one.word)));
       monsterPlay.start(zy, step);
+      return;
+    }
+    if (step.type === "road") {
+      notePlayed("road", ["#"].concat(step.forks.flatMap((fork) => fork.signs), step.free));
+      roadPlay.start(zy, step);
       return;
     }
     noteStep(zy, "zhuyin", step.sym);
@@ -2743,8 +2750,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       hsAgain(zy, step);
       return;
     }
-    if (step.type === "monster") {
-      monsterPlay.again();
+    if (step.type === "monster" || step.type === "road") {
+      (step.type === "road" ? roadPlay : monsterPlay).again();
       return;
     }
     clearTimeout(zyTimer);
@@ -2787,7 +2794,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     clearTimeout(zyTimer);
     speech.stopListen();
     speech.cancel();
-    if (step && step.type !== "house-end" && zy.phase !== "feedback" && zy.phase !== "wait") zy.log.push({ type: step.type, own: false, sym: step.sym });
+    if (step && step.type === "road") roadPlay.skip();
+    else if (step && step.type !== "house-end" && zy.phase !== "feedback" && zy.phase !== "wait") zy.log.push({ type: step.type, own: false, sym: step.sym });
     zy.at += 1;
     runZyStep();
   }
@@ -2832,6 +2840,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     }
     if (hsStep(step)) return renderHouse(zy, step);
     if (step.type === "monster") return monsterPlay.render(zy, step);
+    if (step.type === "road") return roadPlay.render(zy, step);
     const tapStep = zyTap(step);
     // A picture question's answer is its picture word (key); a card question's, its symbol.
     const answer = step.key || step.sym;
@@ -2975,6 +2984,27 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       ["monster"].concat(step.syms.length > 1 ? "monster-two" : []).forEach((id) => {
         if (!hsKnows(id)) S.meta.gamesKnown = (S.meta.gamesKnown || []).concat(id);
       });
+      store.saveMeta(S.meta);
+    },
+  });
+
+  // 走到哪算哪 (js/zy-road.js), another one (js/zy-road-play.js).
+  const roadPlay = window.BOBO.zyRoadPlay.create({
+    S, rules: roadApi, art: window.BOBO.zyRoadArt, speech, esc, ico, render: () => render(), patch: (el, html) => mtPatch(el, html), chime: (kind) => chime(kind),
+    missed: (first, lines) => missed(first, lines),
+    petSrc: (pose) => mascot.petSrc(currentPet().id, pose),
+    knows: (id) => hsKnows(id),
+    // The first road taken at a fork: at is its own place in the round.
+    count: (zy, at, step, word, own) => {
+      const { sym } = roadApi.stopOf(word);
+      countAnswer(zy, at, [["zhuyin", `${sym}/road`]], own);
+      zy.log.push({ type: "road", own, sym });
+      eventsApi.record({ itemId: `${zy.id}-road-${sym}`, category: "zhuyin", focus: sym, attempt: own ? 1 : 2, level: own ? "got-it" : "try", date: S.plan ? S.plan.date : "", round: S.plan && S.plan.round ? S.plan.round : 0 });
+    },
+    // The chest: a coin for each word found at once, and always one.
+    done: (zy, step, { own }) => {
+      giveCoins(Math.max(1, own));
+      if (!hsKnows("road")) S.meta.gamesKnown = (S.meta.gamesKnown || []).concat("road");
       store.saveMeta(S.meta);
     },
   });
@@ -8120,6 +8150,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (act === "zy-card") { zyPick(el.dataset.sym); return; }
     if (act === "zy-word") { zySayWord(); return; }
     if (act.startsWith("zm-")) { monsterPlay.tap(act, el); return; }
+    if (act.startsWith("rd-")) { roadPlay.tap(act, el); return; }
     if (act.startsWith("mk-")) { marketPlay.tap(act, el); return; }
     if (act.startsWith("bb-")) { bubblePlay.tap(act, el); return; }
     if (act === "hs-pick") { hsPick(el.dataset.slot, el.dataset.sym); return; }
