@@ -42,6 +42,7 @@
     shopAsk: "記住要買什麼，先拿哪一個都可以。",
     shopTurn: "開門了，幫我拿。",
     shopIs: "要買的就是這些。",
+    again: "再聽一次。",
   };
   // The parts of an instruction, by how many steps it has. Each part is a recording of its own.
   const FIRST = { 2: ["先", "再"], 3: ["先", "再", "最後"], 4: ["先", "再", "然後", "最後"] };
@@ -88,6 +89,8 @@
   // Never what has to be remembered.
   const askText = (step) => (step.key === "follow" ? "仔細聽要點什麼。" : step.key === "shop" ? "仔細聽要買什麼。" : base.askText(step));
   const turnLine = (step) => (step.key === "shop" ? LINES.shopTurn : base.GAME_LINES.wakeTurn);
+  // Before the second try, after the first miss (js/app.js mtSecondTry).
+  const againLines = (step) => (mine(step) ? [LINES.again].concat(parts(step)) : [base.GAME_LINES.wakeWatch]);
   const watchLine = (step) => (mine(step) ? parts(step)[0] : base.watchLine(step));
   const answer = (step) => (mine(step) ? [LINES[`${step.key}Is`]] : base.answer(step));
   const miss = (step) => (mine(step) ? ask(step) : base.miss(step));
@@ -111,6 +114,6 @@
   return Object.assign({}, base, {
     IDEAS: base.IDEAS.concat(IDEAS), KEYS: base.KEYS.concat(KEYS), GAME_KEYS: base.GAME_KEYS.concat(KEYS), ONCE: base.ONCE.concat(KEYS), WIDE_KEYS: base.WIDE_KEYS.filter((key) => !MEMORY_KEYS.includes(key)),
     MEMORY_KEYS, MEMORY_RULES: RULES, MEMORY_LINES: LINES, ANIMALS, TOYS, COLORS, FOODS, thingName: nameOf, parts, fits, isMemory, isGame,
-    make, ask, prompt, askText, turnLine, watchLine, answer, miss, show, lines,
+    make, ask, prompt, askText, turnLine, againLines, watchLine, answer, miss, show, lines,
   });
 });
