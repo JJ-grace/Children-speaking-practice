@@ -19,6 +19,7 @@ const zhuyin = from("zhuyin");
 const road = from("zy-road");
 const look = from("zy-look");
 const pond = from("zy-pond");
+const link = from("link");
 const house = from("zy-house");
 const english = from("english");
 const stack = from("stack");
@@ -239,6 +240,7 @@ function cueItems() {
     lines("road", "走到哪算哪", road.lines().map((line) => line.text)),
     lines("look", "認識注音簡單：找一樣的", look.lines().map((line) => line.text)),
     lines("pond", "認識注音簡單：走迷宮", Object.values(pond.LINES).concat(pond.askLine("ㄅ"), pond.wrongLines("ㄅ", "ㄋ"))),
+    lines("link", "連連看", link.lines().map((line) => line.text)),
     lines("english", "學英文", Object.values(english.LINES)),
     lines("stack", "疊漢堡、疊冰淇淋、動物疊羅漢和做小怪獸", stack.lines()),
     lines("bubble", "變身泡泡機", bubble.lines()),
