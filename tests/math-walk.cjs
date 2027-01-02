@@ -68,7 +68,7 @@ const unsized = new Set();
 // TY, 2026-12-25: 「這頁壞了」).
 function checkPictures(p, kind) {
   p.all('[data-screen="math-play"] img, [data-screen="math-play"] .mt-stage svg').forEach((el) => {
-    if (!el.hasAttribute("width") && !widths.some((names) => el.matches(names))) unsized.add(`${kind}: ${el.parentElement.className || el.parentElement.nodeName} > ${el.nodeName} ${el.getAttribute("class") || ""}`);
+    if (!el.hasAttribute("width") && !el.style.width && !widths.some((names) => el.matches(names))) unsized.add(`${kind}: ${el.parentElement.className || el.parentElement.nodeName} > ${el.nodeName} ${el.getAttribute("class") || ""}`);
   });
 }
 // The door from which the house can be reached without going through a wall, found in the drawing itself.
@@ -1271,7 +1271,7 @@ else (async () => {
   answerGate(p.doc);
   p.click('[data-act="fold"][data-id="cards"]');
   p.click('[data-act="unit-cards"][data-id="math"]');
-  check(p.all(".mt-mini").length === 108 && !p.q('[data-screen="math"] [data-act="mt-open"]'), "家長: 10 number cards and 98 idea cards, no 開始");
+  check(p.all(".mt-mini").length === 109 && !p.q('[data-screen="math"] [data-act="mt-open"]'), "家長: 10 number cards and 99 idea cards, no 開始");
   for (const key of ["7", "long", "tall", "more", "nth", "next", "blocks", "gap", "turn", "pattern", "odd", "who", "view", "fill", "over", "fold", "grow", "weigh", "line", "sudo", "add", "addten", "sub", "subten"].concat(life.KEYS)) {
     p.click(`[data-act="mt-look"][data-key="${key}"]`);
     check(!!p.q(".mt-look") && !!p.q(key === "7" ? ".mt-look .en-num-pic" : ".mt-look .mt-still"), `card ${key} opens big`);
@@ -1281,6 +1281,6 @@ else (async () => {
   check(!!p.q('[data-screen="parent"]'), "回家長 goes back to 家長");
   p.click('[data-act="fold"][data-id="score-math"]');
   const card = p.q('[data-fold="score-math"]').textContent.replace(/\s+/g, " ");
-  check(/\d+% ?\d+ \/ \d+.*答對過 \d+ \/ 108 種題目/.test(card), `家長 shows 學數學 (${card.slice(0, 120)})`);
+  check(/\d+% ?\d+ \/ \d+.*答對過 \d+ \/ 109 種題目/.test(card), `家長 shows 學數學 (${card.slice(0, 120)})`);
   process.exit(process.exitCode || 0);
 })().catch((err) => { console.log("FAIL", err.stack); process.exit(1); });
