@@ -48,6 +48,8 @@ function boot(saved) {
       if (!el) throw new Error(`no ${sel}`);
       if (!el.disabled) el.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
     },
+    // 下一題: in a game the first tap only lights up what to play with (js/skip-guard.js).
+    skip(sel) { p.click(sel); if (p.q(".look-here") && p.q(sel)) { add += 1100; p.click(sel); } },
     async until(fn, ms = 6000) {
       const end = Date.now() + ms;
       while (Date.now() < end) { if (fn()) return true; await sleep(8); }
@@ -79,7 +81,7 @@ async function toHouse(p) {
   await sleep(60);
   p.click('.home-zy[data-act="zhuyin"]');
   let before = 0;
-  while (!p.q(".hs")) { p.click('[data-act="zy-next"]'); before += 1; if (before > 5) throw new Error("no house"); await sleep(10); }
+  while (!p.q(".hs")) { p.skip('[data-act="zy-next"]'); before += 1; if (before > 5) throw new Error("no house"); await sleep(10); }
   return before;
 }
 
@@ -98,7 +100,7 @@ function tone(p, row, wrong) {
   p.click(`.hs-tone[data-tone="${mark}"]`);
   return mark;
 }
-const next = (p) => { p.later(1100); p.click('[data-act="zy-next"]'); };
+const next = (p) => { p.later(1100); p.skip('[data-act="zy-next"]'); };
 const told = (p) => p.until(() => !p.q(".zy-skip.waits")); // after a second miss 下一題 waits for the spelling
 
 async function allRight() {

@@ -73,7 +73,7 @@
 .zm-dots { display: flex; justify-content: center; gap: 6px; margin: 8px 0 0; height: 12px; }
 .zm-dots i { box-sizing: border-box; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #7a5a48; background: #fffdf8; }
 .zm-dots i.on { background: #f0785c; }
-.zm .zy-row { margin-top: 10px; }
+.zm { --near: 10px; }
 @media (prefers-reduced-motion: reduce) {
   .zm-stage *, .zm-stage *::before { transition-duration: 0.01s !important; animation: none !important; }
 }

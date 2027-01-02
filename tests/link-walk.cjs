@@ -15,7 +15,7 @@ const begin = async (meta) => {
   return p;
 };
 async function to(p, kind) {
-  for (let i = 0; i < 120 && view(p).dataset.step !== kind; i += 1) { p.click(`[data-act="${view(p).dataset.phase === "done" ? "zy-open" : "zy-next"}"]`); if (p.screen() === "swap") p.click('[data-act="swap-stay"]'); await sleep(8); }
+  for (let i = 0; i < 120 && view(p).dataset.step !== kind; i += 1) { p.skip(`[data-act="${view(p).dataset.phase === "done" ? "zy-open" : "zy-next"}"]`); if (p.screen() === "swap") p.click('[data-act="swap-stay"]'); await sleep(8); }
   return view(p).dataset.step === kind;
 }
 // jsdom lays nothing out: one unit of the board is one pixel.
@@ -70,7 +70,7 @@ const parts = {
     const scroll = new p.w.Event("touchmove", { bubbles: true, cancelable: true });
     p.q(".lk-top").dispatchEvent(scroll);
     check(await until(() => p.spoken[p.spoken.length - 1] === L.LINES.zhuyin) && scroll.defaultPrevented && !p.q(".lk-hand"), "the page does not move under the finger; no rule and no hand any more");
-    p.click('[data-act="zy-next"]');
+    p.skip('[data-act="zy-next"]');
     check(!p.q(".lk"), "下一題 leaves it at any time");
   },
 
@@ -81,7 +81,7 @@ const parts = {
     p.w.BOBO.stack.turn = () => false;
     p.click('.home-learn [data-act="english"]');
     const page = () => p.q('[data-screen="english-play"]');
-    for (let i = 0; i < 30 && page() && page().dataset.step !== "link"; i += 1) { p.click('[data-act="en-next"]'); await sleep(8); }
+    for (let i = 0; i < 30 && page() && page().dataset.step !== "link"; i += 1) { p.skip('[data-act="en-next"]'); await sleep(8); }
     check(page().dataset.step === "link" && tops(p).length === 3 && !p.q(".lk-hand"), `大小寫連連看 comes in the first round that can have it (${tops(p).join("")})`);
     check(await until(() => p.spoken[p.spoken.length - 1] === L.LINES.letters), L.LINES.letters);
     const had = coins(p);

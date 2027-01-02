@@ -146,6 +146,7 @@ Object.keys(UNITS).forEach((name) => {
       if (p.q('[data-phase="done"]')) break;
       const go = p.q(steps[name]);
       if (go) p.tap(go);
+      if (go && p.q(".look-here")) { await sleep(720); p.tap(p.q(steps[name])); } // a game: js/skip-guard.js
       await sleep(40);
     }
     check(seen > 0, `${name}: ${seen} questions said alone`);

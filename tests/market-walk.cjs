@@ -41,9 +41,11 @@ function phone(meta) {
   const q = (sel) => w.document.querySelector(sel);
   const all = (sel) => [...w.document.querySelectorAll(sel)];
   const click = (sel) => { if (!q(sel)) throw new Error(`no ${sel}`); q(sel).dispatchEvent(new w.MouseEvent("click", { bubbles: true })); };
+  // 下一題: in a game not right after another tap, and the first one only lights up what to play with (js/skip-guard.js).
+  const skip = async (sel) => { if (q("[data-taps]")) await sleep(720); click(sel); if (q(".look-here")) { await sleep(720); click(sel); } };
   const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await sleep(8); } return false; };
   const get = (name) => JSON.parse(w.localStorage.getItem(`bobo.${name}.v1.${kid}`) || "{}");
-  const p = { w, q, all, click, until, spoken, get, meta: () => get("meta"), coins: () => get("rewards").coins || 0,
+  const p = { w, q, all, click, skip, until, spoken, get, meta: () => get("meta"), coins: () => get("rewards").coins || 0,
     stage: () => (q(".mk-stage") ? q(".mk-stage").className.split(" ")[1] : ""),
     lit: () => all(".mk-lamp.on").length,
     shelf: () => all(".mk-food").map((el) => el.dataset.key),
@@ -63,7 +65,7 @@ async function toMarket(p) {
     if (!page || page.dataset.phase === "done") return null;
     kinds.push(page.dataset.step);
     p.spoken.length = 0;
-    p.click('[data-act="tw-next"]');
+    await p.skip('[data-act="tw-next"]');
     await sleep(10);
   }
   return kinds;
@@ -139,9 +141,9 @@ async function one() {
   p.click('[data-act="tw-again"]');
   await sleep(50);
   check(p.stage() === "full" && p.coins() === coins + 1, "再看一次, without another coin");
-  p.click('[data-act="tw-next"]');
+  await p.skip('[data-act="tw-next"]');
   check(!p.q(".mk-stage") && p.meta().gamesKnown.includes("market") && p.meta().taigiGames.market === 1 && Object.keys(p.meta().played.taigi).length >= 5, "the round goes on, and it is known now");
-  while (p.q('[data-act="tw-next"]')) { p.click('[data-act="tw-next"]'); await sleep(10); }
+  while (p.q('[data-act="tw-next"]')) { await p.skip('[data-act="tw-next"]'); await sleep(10); }
   check(!!p.q('[data-phase="done"]'), "the round ends as always");
   const score = p.get("rewards").score;
   check(JSON.stringify(score).includes("taigi"), "the answers count for 學台語");

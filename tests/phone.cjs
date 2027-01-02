@@ -74,6 +74,8 @@ function phone({ kids = [["k1", "安安", {}]], saved, at = START, voices = [], 
     all: (sel) => [...doc.querySelectorAll(sel)],
     tap: (el) => { p.now += 1100; el.dispatchEvent(new w.MouseEvent("click", { bubbles: true })); },
     click: (sel) => { if (!p.q(sel)) throw new Error(`no ${sel}: ${doc.body.textContent.replace(/\s+/g, " ").slice(0, 200)}`); p.tap(p.q(sel)); },
+    // 下一題: in a game the first tap only lights up what to play with (js/skip-guard.js).
+    skip: (sel) => { p.click(sel); if (p.q(".look-here") && p.q(sel)) { p.now -= 300; p.click(sel); } },
     screen: () => { const el = p.q("[data-screen]"); return el ? el.dataset.screen : ""; },
     get: (kind, id = "k1") => JSON.parse(w.localStorage.getItem(`bobo.${kind}.v1.${id}`) || "{}"),
     // The page is open in front for sec seconds and nobody taps.

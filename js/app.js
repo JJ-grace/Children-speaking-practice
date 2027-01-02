@@ -905,6 +905,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       app.innerHTML = `${bare ? "" : topbar()}${banner()}${view()}${S.gate ? renderGate() : ""}`;
       slideBack(app, slid);
       bigApi.page(app);
+      gameMount();
       hsMount();
       stMount();
       trMount();
@@ -2217,6 +2218,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const cur = currentLs();
     if (!cur) return;
     const { ls, step } = cur;
+    if (skipHeld("story", ls, step)) return;
     clearTimeout(lsTimer);
     speech.stopListen();
     speech.cancel();
@@ -2901,7 +2903,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const cur = currentZy();
     if (!cur) return;
     const { zy, step } = cur;
-    if (step && skipHeld(step, skipGuard.zhuyin(zy, step))) return;
+    if (skipHeld("zhuyin", zy, step)) return;
     clearTimeout(zyTimer);
     speech.stopListen();
     speech.cancel();
@@ -4160,6 +4162,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const cur = currentEn();
     if (!cur) return;
     const { en, step } = cur;
+    if (skipHeld("english", en, step)) return;
     clearTimeout(enTimer);
     speech.stopListen();
     speech.cancel();
@@ -5260,6 +5263,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const cur = currentTw();
     if (!cur) return;
     const { tw, step } = cur;
+    if (skipHeld("taigi", tw, step)) return;
     clearTimeout(twTimer);
     speech.stopListen();
     speech.cancel();
@@ -5631,7 +5635,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         else if (old.nodeType !== node.nodeType || old.nodeName !== node.nodeName) from.replaceChild(node, old);
         else if (node.nodeType !== 1) { if (old.data !== node.data) old.data = node.data; } else {
           [...old.attributes].forEach(({ name }) => { if (!node.hasAttribute(name)) old.removeAttribute(name); });
-          [...node.attributes].forEach(({ name, value }) => { if (old.getAttribute(name) !== value) old.setAttribute(name, value); });
+          [...node.attributes].forEach(({ name, value }) => { const all = name === "class" && old.classList.contains("look-here") ? `${value} look-here` : value; if (old.getAttribute(name) !== all) old.setAttribute(name, all); });
           same(old, node);
         }
       });
@@ -6256,22 +6260,36 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     speech.speakSeq(mathApi.stepPrompt(step), (part) => mtSaid(mt, step, ask, part)).then(() => { mtSaid(mt, step, ask); mtRow(mt, step, ask); });
   }
 
-  // 下一題 of a question that is begun already (js/skip-guard.js): the first tap only shows what is next to do.
+  // 下一題 in a game or a question of several taps (js/skip-guard.js): the first tap only lights up what the child plays with.
   const skipGuard = window.BOBO.skipGuard;
+  const calm = () => document.querySelectorAll(".look-here").forEach((el) => el.classList.remove("look-here"));
+  let calmer = 0;
   const skipHeld = skipGuard.create({
     now: () => Date.now(),
+    calm,
     light: () => {
       speech.unlock();
       chime("dot");
-      const el = skipGuard.LOOK.map((sel) => document.querySelector(sel)).find(Boolean);
-      if (!el) return;
-      el.classList.remove("look-here");
-      void el.offsetWidth; // so that it starts over
-      el.classList.add("look-here");
-      clearTimeout(el.calmed);
-      el.calmed = setTimeout(() => el.classList.remove("look-here"), 2400);
+      calm();
+      void document.body.offsetWidth; // so that it starts over
+      const all = skipGuard.LOOK.map((sel) => document.querySelectorAll(sel)).find((list) => list.length) || [];
+      all.forEach((el) => el.classList.add("look-here"));
+      clearTimeout(calmer);
+      calmer = setTimeout(calm, 2400);
     },
   });
+  // The page says so too (data-taps), so that 下一題 stands further from the play there (css/app.css).
+  const PLAYED = { "zhuyin-play": ["zhuyin", currentZy, "zy"], "english-play": ["english", currentEn, "en"], "taigi-play": ["taigi", currentTw, "tw"], "math-play": ["math", currentMt, "mt"], "explore-play": ["explore", currentEx, "ex"], "listen-story": ["story", currentLs, "ls"] };
+  function gameMount() {
+    const [unit, current, name] = PLAYED[S.route] || [];
+    const cur = unit && current();
+    const page = document.querySelector(`[data-screen="${S.route}"]`);
+    if (cur && page && page.dataset.phase !== "reveal" && skipGuard.takes(unit, cur[name], cur.step)) page.dataset.taps = "many";
+  }
+  // A finger anywhere else plays on. pointerup too: one that drew a line is only now lifted.
+  ["pointerdown", "pointerup", "click"].forEach((event) => document.addEventListener(event, ({ target }) => {
+    if (!(target.closest && target.closest('.zy-skip, [data-act="ls-next"]'))) skipHeld.touched();
+  }, true));
 
   function mtNext() {
     const cur = currentMt();
@@ -6279,7 +6297,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const { mt, step } = cur;
     // A second quick tap must not skip the page that just came.
     if (Date.now() - mt.since < EX_DOUBLE_TAP || (mt.phase === "prompt" && mt.sent)) return;
-    if (step && skipHeld(step, skipGuard.math(mt, step))) return;
+    if (skipHeld("math", mt, step)) return;
     clearTimeout(mtTimer);
     speech.cancel();
     if (step && mt.phase === "whole") return;
@@ -7018,7 +7036,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function exNext() {
     const cur = currentEx();
     if (!cur || Date.now() - cur.ex.since < EX_DOUBLE_TAP) return;
-    if (cur.step && skipHeld(cur.step, skipGuard.explore(cur.ex, cur.step))) return;
+    if (skipHeld("explore", cur.ex, cur.step)) return;
     speech.cancel();
     speech.unlock();
     cur.ex.at += 1;

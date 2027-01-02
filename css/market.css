@@ -105,7 +105,9 @@
 .mk-food.used > img { opacity: 0.35; }
 .mk-food.hinted { border-color: #f0a92e; box-shadow: 0 5px 0 #f0a92e, 0 0 0 5px rgba(245, 189, 60, 0.45); animation: mk-hint 0.9s ease-in-out infinite; }
 @keyframes mk-hint { 50% { transform: scale(1.05); } }
-.mk .mk-row { grid-template-columns: 1fr 1.05fr 1fr; gap: 8px; margin-top: 13px; }
+.mk .mk-row { grid-template-columns: 1fr 1.05fr 1fr; gap: 8px; }
+.mk { --near: 13px; }
+.mk-n6[data-taps] { --far: clamp(0px, calc((var(--vh, 1svh) * 100 - 600px) * 0.2), 18px); } /* two rows of food: less room */
 .mk .mk-row .btn { padding: 4px 3px; gap: 3px; font-size: 1rem; white-space: nowrap; }
 .mk .mk-row .mk-bell { position: relative; display: flex; align-items: center; justify-content: center; border-color: #4fbd8f; background: #4fbd8f; box-shadow: 0 5px 0 #35936c; opacity: 0.5; }
 .mk .mk-row .mk-bell.ready { opacity: 1; animation: mk-ready 0.9s ease-in-out infinite; }

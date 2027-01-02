@@ -65,7 +65,7 @@
 .rd-chest.open { animation: rd-open 0.6s ease-out; }
 @keyframes rd-open { from { transform: scale(0.8); } 50% { transform: scale(1.18); } }
 
-.rd .zy-row { margin-top: 12px; }
+.rd { --near: 12px; }
 .two .rd-stage { max-width: 318px; }
 @media (prefers-reduced-motion: reduce) {
   .rd-stage * { animation: none !important; }
