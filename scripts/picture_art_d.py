@@ -288,16 +288,28 @@ def trash_bag(x, y, s=1.0, angle=0, color="#9fd3f5"):
             '</g>')
 
 
+KERB = 482
+
+
 def street_bg():
-    houses = (house(110, 420, 0.75, "#ffe3c2") + house(300, 420, 0.65, "#e8f0ff"))
+    """Houses, the far pavement and the road. The near pavement (near_pavement) goes over the truck's wheels."""
+    houses = (house(110, 380, 0.75, "#ffe3c2") + house(300, 380, 0.65, "#e8f0ff"))
     return (sky() + cloud(560, 90, 0.8) + sun(720, 80, 36) + houses
-            + '<rect x="0" y="420" width="800" height="40" fill="#e9e1d4" stroke="#cdbb9f" stroke-width="3"/>'
-            + '<rect x="0" y="460" width="800" height="140" fill="#b9b3ad"/>'
-            + "".join(f'<rect x="{x}" y="520" width="60" height="10" rx="4" fill="#f6f2ea"/>' for x in range(20, 800, 110)))
+            + '<rect x="0" y="380" width="800" height="26" fill="#e9e1d4" stroke="#cdbb9f" stroke-width="3"/>'
+            + f'<rect x="0" y="406" width="800" height="{KERB - 406}" fill="#b9b3ad"/>'
+            + "".join(f'<rect x="{x}" y="440" width="60" height="9" rx="4" fill="#f6f2ea"/>' for x in range(20, 800, 110)))
+
+
+def near_pavement():
+    """The pavement in front, where the friends walk: light tiles and a kerb, so it cannot be taken for the road."""
+    lines = "".join(f'<path d="M{x} {KERB + 16} L{x - 34} 600" stroke="#dcc39a" stroke-width="3"/>' for x in range(60, 900, 92))
+    return (f'<rect x="0" y="{KERB}" width="800" height="{H - KERB}" fill="#f6e6c8"/>' + lines
+            + f'<path d="M0 548 H800" stroke="#dcc39a" stroke-width="3"/>'
+            + f'<rect x="-4" y="{KERB - 4}" width="808" height="18" fill="#fffaf0" stroke="{INK}" stroke-width="3"/>')
 
 
 def crossing():
-    return "".join(f'<rect x="{x}" y="462" width="26" height="136" fill="#f6f2ea"/>' for x in range(452, 620, 44))
+    return f'<rect x="440" y="409" width="196" height="{KERB - 411}" fill="#b9b3ad"/>' + "".join(f'<path d="M{x} 408 h22 l8 {KERB - 410} h-26 Z" fill="#f6f2ea"/>' for x in range(452, 620, 42))
 
 
 def street_sign(x, y):
@@ -314,20 +326,23 @@ def story_garbage():
           + note(420, 200, 1.0) + note(360, 150, 0.9, "#f08a8a") + note(300, 230, 0.9, "#6fb2dc")
           + pet("dog-jump", 260, 580, 230) + trash_bag(430, 560, 1.15)
           + bang(160, 300))
-    p2 = (street_bg() + crossing() + street_sign(400, 460)
-          + garbage_truck(720, 520, 0.42) + motion(600, 430, 3, 60, 22)
-          + pet("dog-sad", 200, 590, 230) + trash_bag(320, 585, 0.9)
+    # The dog is on the pavement in all of them, and the truck stands still when he gets there.
+    p2 = (street_bg() + crossing()
+          + garbage_truck(725, 462, 0.42) + motion(618, 392, 3, 56, 20)
+          + near_pavement() + street_sign(400, 512)
+          + pet("dog-sad", 200, 592, 230) + trash_bag(325, 588, 0.9)
           + question(250, 150, 1.0) + question(140, 170, 0.8))
     p3 = (street_bg()
-          + garbage_truck(560, 560, 0.9, notes=True)
-          + motion(110, 450, 4, 70, 26) + dust(90, 580)
-          + pet("dog-jump", 210, 590, 210) + trash_bag(300, 560, 0.75, -20)
-          + sparkle(330, 470, 0.8))
+          + garbage_truck(570, 489, 0.9, notes=True)
+          + near_pavement()
+          + motion(84, 500, 4, 62, 24) + dust(66, 590)
+          + pet("dog-jump", 200, 594, 215) + trash_bag(296, 574, 0.75, -20))
     p4 = (street_bg()
-          + garbage_truck(560, 560, 0.9, notes=True)
-          + '<path d="M300 470 Q320 340 355 420" fill="none" stroke="#c3b39f" stroke-width="5" stroke-dasharray="10 10" stroke-linecap="round"/>'
-          + trash_bag(375, 470, 0.55, 30)
-          + pet("dog-happy", 200, 590, 230)
+          + garbage_truck(570, 489, 0.9, notes=True)
+          + near_pavement()
+          + '<path d="M292 440 Q312 296 352 358" fill="none" stroke="#c3b39f" stroke-width="5" stroke-dasharray="10 10" stroke-linecap="round"/>'
+          + trash_bag(384, 404, 0.55, 30)
+          + pet("dog-happy", 190, 594, 230)
           + star(200, 190, 40) + sparkle(130, 220) + sparkle(270, 170, 0.9) + sparkle(250, 250, 0.7))
     return [p1, p2, p3, p4]
 

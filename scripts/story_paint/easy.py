@@ -107,32 +107,38 @@ def doorbell():
 
     def two(A):
         home(A)
-        door(A, 610, 470, 200, 350)
-        A.shape(ell(560, 318, 12), GREY, rim=4, w=2.4)
-        Pet(A, "rabbit", "happy", 170, 545, 250)
-        A.shape(rr(388, 470, 120, 24, 8), WOOD, rim=8)
-        for q in (400, 480):
-            A.shape(rr(q, 492, 16, 56, 5), WOOD, rim=6)
-        Pet(A, "bobo", "happy", 446, 474, 240, flip=True)
+        door(A, 640, 470, 190, 350)
+        A.shape(ell(592, 318, 12), GREY, rim=4, w=2.4)
+        grown_up(A, "rabbit", 138, 545, 330)
+        Pet(A, "rabbit", "happy", 292, 585, 180)
+        A.shape(rr(428, 478, 116, 24, 8), WOOD, rim=8)
+        for q in (440, 516):
+            A.shape(rr(q, 500, 16, 52, 5), WOOD, rim=6)
+        b = Pet(A, "bobo", "happy", 486, 482, 210)
+        # he has looked, and now he calls her
+        for w0, w1 in ((26, 8), (30, 0), (26, -8)):
+            x, y = b.p(38, 104 - w1 * 2)
+            A.line(seg((x - 12, y - w1), (x - 12 - w0, y - w1 * 2.4)), "#e8a13d", 6, op=1)
         # what he sees through the little hole
-        A.line(seg((556, 306), (606, 180)), INK, 3, dash=7)
-        A.line(seg((572, 316), (712, 216)), INK, 3, dash=7)
-        m = A.region(ell(682, 128, 92))
-        A.flat(ell(682, 128, 92), "#cfe8f8")
-        A.flat(rr(580, 170, 210, 70), "#bfe0a8", clip=m)
-        Pet(A, "dog", "happy", 682, 268, 215, clip=m, shadow=False)
-        A.line(ell(682, 128, 92), INK, 6, op=1)
+        A.line(seg((588, 306), (622, 190)), INK, 3, dash=7)
+        A.line(seg((604, 314), (728, 206)), INK, 3, dash=7)
+        m = A.region(ell(694, 122, 88))
+        A.flat(ell(694, 122, 88), "#cfe8f8")
+        A.flat(rr(596, 164, 200, 64), "#bfe0a8", clip=m)
+        Pet(A, "dog", "happy", 694, 256, 206, clip=m, shadow=False)
+        A.line(ell(694, 122, 88), INK, 6, op=1)
 
     def three(A):
         room(A, "#e6f1ea", pattern="#9ccbb0")
 
         def out(m):
-            A.pic(load("places/yard-wide"), 430, -60, h=640, anchor=(.5, 0), clip=m)
-        m = door(A, 470, 520, 330, 440, inside=out, open_=True)
-        d = Pet(A, "dog", "happy", 470, 524, 300, clip=m)
+            A.pic(load("places/yard-wide"), 400, -60, h=640, anchor=(.5, 0), clip=m)
+        m = door(A, 390, 510, 290, 420, inside=out, open_=True)
+        d = Pet(A, "dog", "happy", 390, 514, 280, clip=m)
         x, y = d.p(114, 206)
-        gift(A, x, y + 14, 1.35)
-        Pet(A, "rabbit", "happy", 150, 575, 240)
+        gift(A, x, y + 14, 1.25)
+        Pet(A, "rabbit", "happy", 128, 580, 200)
+        grown_up(A, "rabbit", 686, 575, 340, flip=True)
 
     def four(A):
         home(A)

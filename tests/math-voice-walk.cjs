@@ -15,7 +15,7 @@ const html = fs.readFileSync(path.join(repo, "index.html"), "utf8");
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
 const manifest = JSON.parse(fs.readFileSync(path.join(repo, "audio/manifest.json"), "utf8"));
 const math = require(path.join(repo, "js/math.js"));
-const games = require(path.join(repo, "js/math-memory.js"));
+const games = require(path.join(repo, "js/math-bridge.js"));
 const movies = require(path.join(repo, "js/math-show.js"));
 const chimes = require(path.join(repo, "js/chimes.js"));
 const textOf = Object.fromEntries(Object.keys(manifest.byText).map((text) => [manifest.byText[text], text]));
@@ -150,7 +150,7 @@ function pickSteps() {
       said = [];
       tap(q('[data-act="mt-again"]'));
       const second = await until(done, 6000) && good();
-      check(first && second && (/[？?]$/.test(want[want.length - 1]) || ["uncover", "wake", "follow", "shop"].includes(step.type)), `${name}: ${want.join("")}${first ? "" : ` / not on entry: ${early}`}${second ? "" : ` / not on 再聽一次: ${said.map((one) => one.text).join("")}`}`);
+      check(first && second && (/[？?]$/.test(want[want.length - 1]) || ["uncover", "wake", "follow", "shop", "bridge"].includes(step.type)), `${name}: ${want.join("")}${first ? "" : ` / not on entry: ${early}`}${second ? "" : ` / not on 再聽一次: ${said.map((one) => one.text).join("")}`}`);
       await sleep(700 / FASTER);
       said = [];
       tap(q('[data-act="mt-next"]'));
@@ -160,7 +160,7 @@ function pickSteps() {
     process.exit(process.exitCode || 0);
   }
   for (const [name, step, how] of picked) {
-    const right = how || step.type === "uncover"; // a board always ends with the whole pet
+    const right = how || ["uncover", "bridge"].includes(step.type); // a board always ends with the whole pet, and every bridge gets built
     await sleep(1100 / FASTER);
     said = [];
     const tapped = w.Date.now();
@@ -169,6 +169,17 @@ function pickSteps() {
     if (step.type === "uncover") {
       step.cells.forEach(({ n }) => tap(q(`.un-cell[data-value="${n}"]`)));
       await until(() => q(".mt-explain"), 4000);
+    } else if (step.type === "bridge") {
+      for (let at = 0; at < step.rivers.length; at += 1) {
+        await until(() => q(".mt-bridge.play") && q(".mt-bridge").dataset.river === String(at), 30000);
+        games.BRIDGE.waysOf(step.rivers[at])[0].forEach((i) => tap(q(`.br-tile[data-value="${i}"]`)));
+        if (at === step.rivers.length - 1) said = [];
+        tap(q('[data-act="mt-go"]'));
+      }
+      const sum = games.BRIDGE.sumLines(step.rivers[2], games.BRIDGE.waysOf(step.rivers[2])[0]);
+      await until(() => q(".mt-explain"), 30000);
+      const heard = said.slice(0, sum.length);
+      check(heard.map((one) => one.text).join("|") === sum.join("|") && heard.every(whole), `${name}: ${heard.map((one) => `${one.text}${whole(one) ? "" : " (cut)"}`).join("")}`);
     } else if (step.type === "track") {
       // The eggs move by the frames of the real clock.
       await until(() => q(".mt-ask").textContent === games.whereLine(step), 30000);
@@ -215,7 +226,7 @@ function pickSteps() {
     check(held && !q(".zy-skip.waits"), `${name} ${right ? "right" : "wrong"}: 下一題 ${right ? "can be tapped at once" : "opens when all was said"}`);
     const says = { answer: math.answerLines(step), show: math.showLines(step), why: math.whyLines(step), clash: math.clash(step, value) };
     // In a memory game 答錯囉，沒關係。 was said before the second try.
-    const lines = (step.type === "uncover" || tried ? [] : [right ? math.LINES.right : chimes.MISSED]).concat(movies.movie(step, says, !right || Boolean(step.teach)).slice(right && step.type !== "uncover" ? 1 : 0).flatMap((scene) => scene.say || []));
+    const lines = (["uncover", "bridge"].includes(step.type) || tried ? [] : [right ? math.LINES.right : chimes.MISSED]).concat(movies.movie(step, says, !right || Boolean(step.teach)).slice(right && !["uncover", "bridge"].includes(step.type) ? 1 : 0).flatMap((scene) => scene.say || []));
     const missing = lines.filter((line) => !manifest.byText[line]);
     const stopped = said.filter((one) => !whole(one));
     const took = (w.Date.now() - tapped) / 1000;

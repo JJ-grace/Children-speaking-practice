@@ -82,6 +82,8 @@ def friend(kind, mood):
     return big.resize(im.size, Image.LANCZOS)
 
 
+EYES = {"rabbit": ((83, 138), (132.5, 138.5))}     # the middle of the eyes in the happy picture
+APRON = {"rabbit": (171, 226, 112, 44)}       # top, bottom, middle and half the width
 EAT_MOUTH = {"dog": (111, 126), "cat": (102, 124), "dino": (94, 122), "leopard": (104, 128)}
 
 
@@ -167,6 +169,28 @@ class Pet:
 
 
 # ---------- places ----------
+
+def grown_up(A, kind, x, y, size=330, flip=False, c=BLUE):
+    """The same friend as a grown-up: big, with glasses and an apron."""
+    f = Pet(A, kind, "happy", x, y, size, flip=flip)
+    (lx, ly), (rx, ry) = EYES[kind]
+    with f.on(0, 0):
+        # apron: straps, bib, the tie around the waist, the skirt with a pocket
+        top, low, mid, half = APRON[kind]
+        waist = top + 22
+        for q in (-1, 1):
+            A.line(curve((mid + q * 17, top + 3), (mid + q * 24, top - 5), (mid + q * 34, top - 10)), c[0], 6, op=1)
+            A.line(curve((mid + q * 17, top + 3), (mid + q * 24, top - 5), (mid + q * 34, top - 10)), c[3], 1.2, op=.5)
+        A.shape(f"M{mid - 20} {top} H{mid + 20} L{mid + 23} {waist + 2} H{mid - 23} Z", c, rim=5, w=1.8)
+        A.shape(f"M{mid - 30} {waist} H{mid + 30} C{mid + half} {waist + 6} {mid + half + 2} {low - 10} {mid + half - 2} {low - 2} Q{mid} {low + 7} {mid - half + 2} {low - 2} C{mid - half - 2} {low - 10} {mid - half} {waist + 6} {mid - 30} {waist} Z", c, rim=7, w=1.8)
+        A.line(curve((mid - half - 9, waist - 3), (mid, waist + 4), (mid + half + 9, waist - 3)), c[3], 3, op=.9)
+        A.shape(rr(mid - 13, waist + 8, 26, 17, 4), CREAM, rim=3, w=1.3)
+        A.flat(heart(mid, waist + 16, .36), "#ef8f96")
+        for ex, ey in ((lx, ly), (rx, ry)):
+            A.line(ell(ex, ey, 13.5), "#8a6350", 2.6, op=1)
+        A.line(curve((lx + 13, ly - 3), ((lx + rx) / 2, ly - 7), (rx - 13, ry - 3)), "#8a6350", 2.4, op=1)
+    return f
+
 
 def place(A, name, ox=.5, scale=1.0, up=0):
     """one of the painted places behind the scene; ox 0..1 chooses the part"""

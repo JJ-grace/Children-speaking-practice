@@ -63,7 +63,8 @@ const PER_KIND = 6;   // examples of one kind of math question, at most
 const MANY = { pair: 20, stage: 20, basket: 20, odd: 20 };   // kinds whose questions differ in words, not only in numbers
 const ROUNDS = 700;
 
-const uniq = (list) => [...new Set(list.filter(Boolean))];
+// 「=回家」: right only as the whole answer (js/judge.js); here it is just one of the words.
+const uniq = (list) => [...new Set(list.filter(Boolean).map((one) => String(one).replace(/^=/, "")))];
 const rowsOf = (rows) => rows.filter(Boolean).join("\n");
 const numbered = (list) => list.map((one, i) => `${i + 1}「${one}」`).join(" ");
 
