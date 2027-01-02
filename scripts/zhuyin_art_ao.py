@@ -508,22 +508,17 @@ def chameleon():
 
 
 def shoulder():
-    """肩膀: a child hugging across to pat their own shoulder, which shines inside a dashed red ring."""
-    out = []
-    # torso, cut off at the bottom
-    out.append(f'<path d="M60 400 Q58 290 120 262 Q160 248 200 248 Q240 248 280 262 Q342 290 340 400 Z" fill="#f6c453" {LINE}/>')
-    out.append('<path d="M86 330 Q200 350 314 330" stroke="#ec8a5a" stroke-width="10" fill="none"/>')
-    out.append(f'<rect x="180" y="214" width="40" height="40" rx="12" fill="{SKIN}" {THIN}/>')
-    out.append(f'<path d="M170 252 Q200 272 230 252" fill="none" {THIN}/>')
-    # highlight on the viewer-left shoulder
-    out.append('<circle cx="118" cy="272" r="56" fill="#fff3b0" opacity=".85"/>')
-    out.append(_head(200, 140, 1.15, "girl"))
-    # arm across the chest, hand on the shoulder
-    out.append(_arm("M290 300 Q250 380 196 340 Q160 310 132 282", "#f6c453", 30, None))
-    out.append(f'<path d="M112 290 Q104 262 128 258 Q150 256 158 276 Q160 296 140 300 Z" fill="{SKIN}" {LINE}/>'
-               f'<path d="M118 264 q-8 -10 2 -16 M132 258 q-4 -12 8 -14 M146 262 q2 -12 12 -10" fill="none" {THIN}/>')
-    out.append('<circle cx="118" cy="272" r="62" fill="none" stroke="#e8504a" stroke-width="8" stroke-dasharray="15 10" stroke-linecap="round"/>')
-    return "".join(out) + sparkle(46, 190, 0.8) + sparkle(64, 356, 0.6) + sparkle(352, 80, 0.7, "#f48f9b")
+    """肩膀: a child seen close from the front, both arms hanging down; a red ring and an arrow show one bare shoulder."""
+    out = [f'<path d="M66 400 C50 330 54 286 96 264 Q150 244 200 244 Q250 244 304 264 C346 286 350 330 334 400 Z" fill="{SKIN}" {LINE}/>',
+           f'<path d="M112 400 V318 Q128 300 134 252 H158 Q164 300 200 300 Q236 300 242 252 H266 Q272 300 288 318 V400 Z" fill="#f6c453" {LINE}/>',
+           f'<path d="M106 400 Q112 360 110 322 M294 400 Q288 360 290 322" fill="none" {THIN}/>',
+           f'<rect x="178" y="206" width="44" height="48" rx="12" fill="{SKIN}"/>',
+           f'<path d="M178 216 V246 M222 216 V246" {THIN}/>',
+           _head(200, 136, 1.2, "boy"),
+           '<circle cx="108" cy="276" r="46" fill="#fff3b0" opacity=".55"/>',
+           '<circle cx="108" cy="276" r="48" fill="none" stroke="#e8504a" stroke-width="8" stroke-dasharray="15 10" stroke-linecap="round"/>',
+           f'<path d="M38 134 L52 128 L80 180 L96 172 L88 214 L50 196 L66 188 Z" fill="#e8504a" {THIN}/>']
+    return "".join(out) + sparkle(346, 90, 0.8) + sparkle(352, 210, 0.6, "#f48f9b")
 
 
 def chimney():
