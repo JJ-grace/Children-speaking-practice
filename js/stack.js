@@ -28,10 +28,10 @@
     burger: { game: "burger", odd: ODD, ids: "cheese tomato egg corn lettuce ham fish carrot onion bacon cucumber shrimp potato mushroom meat pineapple avocado ketchup sausage crab fries broccoli".split(" ").concat(ODD) },
     color: { game: "ice", ids: "red blue yellow green pink orange-color white purple brown black".split(" ") },
     flavor: { game: "ice", ids: "strawberry banana apple chocolate milk grapes watermelon cookie mango lemon candy honey peach kiwi pear".split(" ") },
-    animal: { game: "zoo", ids: "cat dog pig lion elephant duck fish rabbit monkey tiger cow horse bear giraffe sheep chicken frog panda bird zebra snake".split(" ") },
+    animal: { game: "zoo", all: true, ids: "cat dog pig lion elephant duck fish rabbit monkey tiger cow horse bear giraffe sheep chicken frog panda bird zebra snake".split(" ") },
     // The same tower in 學台語 (js/taigi-tower.js), without the panda: the dictionary has no word for it. apart: words that
     // sound alike there (狗 káu 猴 kâu, 熊 hîm 魚 hî, 雞 in 水雞, 馬 in 斑馬).
-    taigi: { game: "zoo", apart: ["dog monkey", "bear fish", "chicken frog", "horse zebra"], ids: "dog cat chicken duck pig cow fish bird rabbit monkey sheep horse bear tiger elephant frog lion giraffe zebra snake".split(" ") },
+    taigi: { game: "zoo", all: true, apart: ["dog monkey", "bear fish", "chicken frog", "horse zebra"], ids: "dog cat chicken duck pig cow fish bird rabbit monkey sheep horse bear tiger elephant frog lion giraffe zebra snake".split(" ") },
     monster: { game: "monster", ids: monster.COLORS.concat(monster.PARTS) },
   };
   // Whose turn it is. There are more flavours than colours, so they come twice as often.
@@ -53,12 +53,15 @@
   const SAY = 2; // words the child says after the game
   // words: how many different ones a game has, the rest of the ten are the same ones again. fresh: how many of them may
   // be new. cards: the choices. want: how many things a customer asks for at once.
+  // all: a tower of animals has ten different ones at every level, as soon as the child knows enough (TY, 2027-01-02:
+  // 「動物重複率有點高」).
   const RULES = {
     1: { words: 5, fresh: 5, cards: 2, want: 1 },
     2: { words: 7, fresh: 5, cards: 3, want: 1 },
     3: { words: 10, fresh: 5, cards: 4, want: 2 },
   };
   const ruleOf = (level) => RULES[Number(level)] || RULES[1];
+  const AGAIN = 3; // animals of the last tower in the next one
 
   // Never side by side: close pictures, or words that sound close. Pairs of 學英文's own are in besides().
   const APART = ["lemon banana", "mango peach", "mango honey", "lemon kiwi", "milk white"];
@@ -125,6 +128,9 @@
   // of KINDS, then ones met before: of those wanted longest ago (or never) twice as many as it takes, mixed, so that all
   // come round and no two games are alike. What the last game of this kind had (had, kept by js/app.js in
   // meta.englishStack) comes only when nothing else is left.
+  // Animals: a tower takes half of them, so with none of the last one the same two tens would come by turns for ever.
+  // Once all are met, AGAIN of the last tower are in the next, beside the ones wanted longest ago: none waits for more
+  // than two towers.
   function pickWords(kind, level, met, times, rng, had, pet) {
     const rule = ruleOf(level);
     const list = Array.isArray(met) ? met : [];
@@ -133,16 +139,20 @@
     const ids = KINDS[kind].ids.filter((id) => id !== own);
     const last = had && Array.isArray(had[kind]) ? had[kind] : [];
     const sets = odd ? [odd, ids.filter((id) => !odd.includes(id))] : [ids];
-    const near = Math.ceil(rule.words / sets.length) * 2;
+    const { all } = KINDS[kind];
+    const size = all ? TOP : rule.words;
+    const near = all ? TOP - AGAIN : Math.ceil(size / sets.length) * 2;
     const since = (id) => (last.includes(id) ? Infinity : played.when(times, playKey(id, kind)));
     const parts = sets.map((some) => {
       const old = shuffle(some.filter((id) => isMet(id, list, times)), rng).sort((a, b) => (since(a) < since(b) ? -1 : since(a) > since(b) ? 1 : 0));
       const ready = old.filter((id) => !last.includes(id)).slice(0, near);
-      return { fresh: some.filter((id) => !old.includes(id)), old: shuffle(ready, rng).concat(old.filter((id) => !ready.includes(id))) };
+      const rest = old.filter((id) => !ready.includes(id));
+      const more = all && old.length === some.length ? rest.filter((id) => last.includes(id)).concat(rest.filter((id) => !last.includes(id))) : rest;
+      return { fresh: some.filter((id) => !old.includes(id)), old: shuffle(ready, rng).concat(more) };
     });
     const words = [];
     const fresh = [];
-    for (let turn = 0, none = 0; words.length < rule.words && none < parts.length; turn += 1) {
+    for (let turn = 0, none = 0; words.length < size && none < parts.length; turn += 1) {
       const part = parts[turn % parts.length];
       const isNew = fresh.length < rule.fresh && part.fresh.length > 0;
       const id = (isNew ? part.fresh : part.old).shift();
@@ -164,10 +174,11 @@
     return out.slice(0, TOP);
   }
 
-  // The pictures to choose from. want: what the customer wants. The others are words of this game first.
-  function cards(want, kind, words, n, rng) {
+  // The pictures to choose from. want: what the customer wants. The others are words of this game first, or before those
+  // the ones in first.
+  function cards(want, kind, words, n, rng, first) {
     const out = want.slice();
-    shuffle(words, rng).concat(shuffle(KINDS[kind].ids, rng)).forEach((id) => {
+    shuffle(first || [], rng).concat(shuffle(words, rng), shuffle(KINDS[kind].ids, rng)).forEach((id) => {
       if (out.length < n && out.every((have) => besides(have, id, kind))) out.push(id);
     });
     return shuffle(out, rng);
@@ -190,13 +201,18 @@
   const around = (fresh, asked, say) => fresh.map((id) => Object.assign({ type: "st-meet", id }, isCard(id) ? { sym: id } : {}))
     .concat(asked, [{ type: "st-end" }], say.map((sym) => ({ type: "say", sym })));
 
-  function steps(kind, level, words, fresh, rng) {
+  // known: every animal the child knows. With ten different ones in a tower, an animal that lies there is not looked for
+  // again. Beside the right one stand others that could still come, or the child would not have to listen.
+  function steps(kind, level, words, fresh, rng, known) {
     const rule = ruleOf(level);
     let asked = null;
     for (let i = 0; i < 40 && !asked; i += 1) asked = orders(wishes(words, rng), rule.want, kind);
     if (!asked) asked = wishes(words, rng).map((id) => [id]);
     const say = shuffle(words.filter(isCard), rng).slice(0, SAY);
-    return around(fresh, asked.map((want) => ({ type: "st-order", want, cards: cards(want, kind, words, rule.cards, rng) })), say);
+    return around(fresh, asked.map((want, at) => {
+      const open = known && known.filter((id) => !asked.slice(0, at).flat().includes(id) || asked.slice(at).flat().includes(id));
+      return { type: "st-order", want, cards: cards(want, kind, words, rule.cards, rng, open) };
+    }), say);
   }
 
   // A whole round of 學英文 with a game in it. saved: meta.englishStack. pet: the child's own, who asks in 動物疊羅漢 and 做小怪獸.
@@ -219,7 +235,8 @@
       return { kind, game: "monster", words: made.words, steps: around(made.fresh, made.steps, say), who, looks: made.looks, syms: made.words.filter(isCard), say };
     }
     const { words, fresh } = pickWords(kind, level, met, times, rng, saved && saved.had, pet);
-    const all = steps(kind, level, words, fresh, rng);
+    const known = KINDS[kind].all && KINDS[kind].ids.filter((id) => words.includes(id) || (isMet(id, met || [], times) && id !== (OUT_OF[pet] || pet)));
+    const all = steps(kind, level, words, fresh, rng, known);
     return { kind, game: KINDS[kind].game, words, steps: all, who, syms: words.filter(isCard), say: all.filter((step) => step.type === "say").map((step) => step.sym) };
   }
 

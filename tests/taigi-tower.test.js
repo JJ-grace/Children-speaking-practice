@@ -53,12 +53,14 @@ test("a round: unknown animals are met first, five at most; what sounds alike is
       assert.ok(meets.length <= 5 && meets.every((id) => !met.includes(id)));
       if (i % 3 === 2) assert.equal(meets.length, 0);
       assert.equal(asks.flatMap((step) => step.want).length, 10);
+      if (i % 3 === 2) assert.equal(new Set(asks.flatMap((step) => step.want)).size, 10, "ten different ones, as in 學英文 (js/stack.js, all)");
       assert.equal(round.who[0], pet);
       assert.ok(!round.words.includes(pet === "chick" ? "chicken" : pet));
       asks.forEach((step) => {
         assert.equal(step.cards.length, level + 1);
         step.want.forEach((id) => assert.ok(step.cards.includes(id) && (met.includes(id) || meets.includes(id)), id));
         assert.ok(step.cards.every((id) => tower.IDS.includes(id)), "no panda");
+        step.cards.forEach((id) => assert.ok(met.includes(id) || meets.includes(id), `${id} is among the cards and was never met`));
         const keys = step.cards.map((id) => tower.entryOf(id).key);
         ALIKE.forEach((pair) => assert.ok(!pair.every((key) => keys.includes(key)), pair.join()));
         keys.forEach((a) => keys.forEach((b) => assert.ok(!taigi.clash(a, b), `${a} ${b}`)));

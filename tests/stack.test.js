@@ -171,6 +171,52 @@ test("動物疊羅漢: the child's own pet asks and is not in the tower; any ani
   for (let n = 1; n <= 10; n += 1) { const to = zoo.fallen(n); assert.equal(to.each.length, n); assert.ok(to.high > 150 && to.high < 560 && !/NaN|undefined/.test(to.top + to.each.join(""))); }
 });
 
+// TY, 2027-01-02: 「動物重複率有點高」.
+test("動物疊羅漢: ten different animals at every level once enough are known; towers mix, and no animal stays away long", () => {
+  const { ids } = stack.KINDS.animal;
+  const rest = stack.IDS.filter((id) => stack.isCard(id) && !ids.includes(id));
+  [1, 2, 3].forEach((level) => [0, 3, 5, 10, 21].forEach((known) => ["bobo", "cat"].forEach((pet) => {
+    for (let i = 0; i < 5; i += 1) {
+      const met = new Set(rest.concat(ids.slice().sort(() => Math.random() - 0.5).slice(0, known)));
+      const times = {};
+      const towers = [];
+      let saved = { count: 0 };
+      for (let game = 0, at = 0; game < 48; game += 1) {
+        const before = ids.filter((id) => id !== pet && met.has(id)).length;
+        const round = stack.round(saved, level, [...met], times, null, pet);
+        const meets = round.steps.filter((step) => step.type === "st-meet").map((step) => step.id);
+        const asked = round.steps.filter((step) => step.type === "st-order");
+        const wants = asked.flatMap((step) => step.want);
+        if (round.kind === "animal") {
+          assert.equal(wants.length, 10);
+          assert.equal(new Set(wants).size, Math.min(10, before + 5), `${before} known: ${wants}`);
+          assert.ok(meets.length <= 5);
+          asked.forEach((step) => { assert.equal(step.cards.length, level + 1); step.cards.forEach((id) => assert.ok(met.has(id) || meets.includes(id), `${id} is among the cards and was never met`)); });
+          // Nobody can tell the right one by what lies in the tower already.
+          if (before >= 15) asked.forEach((step, at) => { const there = asked.slice(0, at).flatMap((one) => one.want); step.cards.forEach((id) => assert.ok(!there.includes(id), `${id} lies there already`)); });
+          const same = (back) => wants.filter((id) => towers[towers.length - back].includes(id)).length;
+          if (before === ids.filter((id) => id !== pet).length && towers.length > 5) {
+            assert.equal(same(1), 3, "three of the last tower");
+            assert.ok(same(2) <= 7, "and not the tower before it again");
+            const lately = towers.slice(-2).concat([wants]).flat();
+            ids.filter((id) => id !== pet).forEach((id) => assert.ok(lately.includes(id), `${id} in one of three towers`));
+          }
+          towers.push(wants);
+        }
+        meets.forEach((id) => met.add(id));
+        wants.forEach((id) => { at += 1; times[stack.playKey(id, round.kind)] = at; });
+        saved = { count: game + 1, had: Object.assign({}, saved.had, { [round.kind]: round.words }) };
+      }
+    }
+  })));
+  // A tower of five animals, each twice, that was left halfway before this change goes on.
+  const five = ids.slice(0, 5);
+  const steps = five.concat(five).map((id, i) => ({ type: "st-order", want: [id], cards: [id, five[(i + 1) % 5]] })).concat([{ type: "st-end" }, { type: "say", sym: five[0] }]);
+  assert.equal(stack.canResume({ round: { day: "2027-01-02", level: 1, kind: "animal", words: five, who: ["bobo", "dog", "cat", "bear", "fox"], layers: five.concat(five.slice(0, 2)), steps, at: 7 } }, "2027-01-02", 1), true);
+  // The burger and the ice cream are as before.
+  [1, 2, 3].forEach((level) => STACKED.forEach((kind) => assert.equal(stack.pickWords(kind, level, stack.IDS, {}).words.length, stack.RULES[level].words)));
+});
+
 test("做小怪獸: ten wishes, about colours only or parts only; every word was met; one right card; the monster is always whole", () => {
   const { isColor, partOf, colorOf, PARTS, COLORS } = monster;
   const ids = stack.KINDS.monster.ids;
