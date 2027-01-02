@@ -1,0 +1,645 @@
+{
+ "mode": "trial",
+ "model": "claude-opus-5-6",
+ "pictures": 40,
+ "unread": [],
+ "stopped": false,
+ "spent": 0.0486,
+ "used": {
+  "pictures": {
+   "items": 40,
+   "input": 10196,
+   "write": 0,
+   "read": 0,
+   "output": 2822
+  }
+ },
+ "answers": [
+  {
+   "id": "bok-choy",
+   "words": [
+    "白菜"
+   ],
+   "child": "青菜",
+   "name": "白菜",
+   "others": [
+    "大白菜",
+    "青江菜",
+    "小白菜",
+    "青菜"
+   ],
+   "clear": "maybe",
+   "why": "看得出是青菜，但白梗綠葉的樣子會和青江菜、小白菜搞混。",
+   "how": "name"
+  },
+  {
+   "id": "bow",
+   "words": [
+    "蝴蝶結"
+   ],
+   "child": "蝴蝶結",
+   "name": "蝴蝶結",
+   "others": [
+    "緞帶",
+    "髮飾"
+   ],
+   "clear": "yes",
+   "why": "",
+   "how": "child"
+  },
+  {
+   "id": "bowl",
+   "words": [
+    "碗"
+   ],
+   "child": "飯",
+   "name": "白飯",
+   "others": [
+    "飯",
+    "米飯",
+    "碗"
+   ],
+   "clear": "yes",
+   "why": "",
+   "how": "others"
+  },
+  {
+   "id": "bread",
+   "words": [
+    "麵包"
+   ],
+   "child": "麵包",
+   "name": "麵包",
+   "others": [
+    "法國麵包"
+   ],
+   "clear": "yes",
+   "why": "",
+   "how": "child"
+  },
+  {
+   "id": "broccoli",
+   "words": [
+    "綠花椰菜"
+   ],
+   "child": "花椰菜",
+   "name": "花椰菜",
+   "others": [
+    "青花菜",
+    "綠花椰菜",
+    "蔬菜"
+   ],
+   "clear": "yes",
+   "why": "",
+   "how": "child"
+  },
+  {
+   "id": "can",
+   "words": [
+    "罐頭"
+   ],
+   "child": "罐頭",
+   "name": "罐頭",
+   "others": [
+    "魚罐頭",
+    "鮪魚罐頭"
+   ],
+   "clear": "yes",
+   "why": "",
+   "how": "child"
+  },
+  {
+   "id": "chili",
+   "words": [
+    "辣椒"
+   ],
+   "child": "辣椒",
+   "name": "辣椒",
+   "others": [
+    "紅辣椒",
+    "辣"
+   ],
+   "clear": "yes",
+   "why": "",
+   "how": "child"
+  },
+  {
+   "id": "convenience-store",
+   "words": [
+    "便利商店"
+   ],
+   "child": "便利商店",
+   "name": "便利商店",
+   "others": [
+    "超商",
+    "商店",
+    "超市"
+   ],
+   "clear": "yes",
+   "why": "",
+   "how": "child"
+  },
+  {
+   "id": "corridor",
+   "words": [
+    "走廊"
+   ],
+   "child": "門",
+   "name": "走廊",
+   "others": [
+    "門",
+    "房間",
+    "通道"
+   ],
+   "clear": "maybe",
+   "why": "看得出是兩邊有門的長走道，但彩色的門很顯眼，不知道是在問走廊還是門。",
+   "how": "name"
+  },
+  {
+   "id": "daikon",
+   "words": [
+    "白蘿蔔"
+   ],
+   "child": "蘿蔔",
+   "name": "白蘿蔔",
+   "others": [
+    "蘿蔔",
+    "菜頭"
+   ],
+   "clear": "yes",
+   "why": "",
+   "how": "child"
+  },
+  {
+   "id": "dog",
+   "words": [
+    "狗"
+   ],
+   "child": "狗狗",
+   "name": "狗",
+   "others": [
+    "小狗",
+    "狗狗"
+   ],
+   "clear": "yes",
+   "why": "",
+   "how": "child"
+  },
+  {
+   "id": "egg-crepe",
+   "words": [
+    "蛋餅"
+   ],
+   "child": "餅乾",
+   "name": "蛋餅",
+   "others": [
+    "蛋捲",
+    "餅乾",
+    "壽司",
+    "點心"
+   ],
+   "clear": "maybe",
+   "why": "一片片圓圓的有漩渦，像蛋餅淋醬油膏，但也會看成餅乾、蛋捲或壽司。",
+   "how": "name"
+  },
+  {
+   "id": "elbow",
+   "words": [
+    "手肘"
+   ],
+   "child": "手",
+   "name": "手肘",
+   "others": [
+    "手臂",
+    "關節"
+   ],
+   "clear": "maybe",
+   "why": "圈和箭頭指著手肘，但手臂直直彎成L形，手掌又小，乍看會像腳和腳跟。",
+   "how": "child"
+  },
+  {
+   "id": "fluorescent-lamp",
+   "words": [
+    "日光燈"
+   ],
+   "child": "燈",
+   "name": "日光燈",
+   "others": [
+    "電燈",
+    "燈管",
+    "燈"
+   ],
+   "clear": "maybe",
+   "why": "看得出是會發光的長條燈，但燈管畫得又粗又短還有臉，也可能看成冷氣或一般電燈。",
+   "how": "child"
+  },
+  {
+   "id": "footbridge",
+   "words": [
+    "天橋"
+   ],
+   "child": "天橋",
+   "name": "天橋",
+   "others": [
+    "陸橋",
+    "橋",
+    "人行天橋"
+   ],
+   "clear": "yes",
+   "why": "",
+   "how": "child"
+  },
+  {
+   "id": "lawn",
+   "words": [
+    "草地"
+   ],
+   "child": "草地",
+   "name": "草地",
+   "others": [
+    "草原",
+    "花園",
+    "草皮"
+   ],
+   "clear": "yes",
+   "why": "",
+   "how": "child"
+  },
+  {
+   "id": "magazine",
+   "words": [
+    "雜誌"
+   ],
+   "child": "書",
+   "name": "雜誌",
+   "others": [
+    "書",
+    "漫畫",
+    "故事書",
+    "課本"
+   ],
+   "clear": "maybe",
+   "why": "有封面人物和條碼，像雜誌，但封面畫著可愛的臉，很容易看成一般的書或故事書。",
+   "how": "name"
+  },
+  {
+   "id": "markers",
+   "words": [
+    "彩色筆"
+   ],
+   "child": "彩色筆",
+   "name": "彩色筆",
+   "others": [
+    "麥克筆",
+    "筆",
+    "螢光筆"
+   ],
+   "clear": "yes",
+   "why": "",
+   "how": "child"
+  },
+  {
+   "id": "microwave",
+   "words": [
+    "微波爐"
+   ],
+   "child": "微波爐",
+   "name": "微波爐",
+   "others": [
+    "烤箱"
+   ],
+   "clear": "yes",
+   "why": "",
+   "how": "child"
+  },
+  {
+   "id": "milk-tea",
+   "words": [
+    "奶茶"
+   ],
+   "child": "奶茶",
+   "name": "奶茶",
+   "others": [
+    "咖啡",
+    "拿鐵",
+    "冰咖啡",
+    "咖啡牛奶"
+   ],
+   "clear": "maybe",
+   "why": "咖啡色飲料加冰塊和牛奶，看不出是奶茶還是咖啡拿鐵。",
+   "how": "child"
+  },
+  {
+   "id": "miso-soup",
+   "words": [
+    "味噌湯"
+   ],
+   "child": "湯",
+   "name": "味噌湯",
+   "others": [
+    "豆腐湯",
+    "湯"
+   ],
+   "clear": "yes",
+   "why": "",
+   "how": "child"
+  },
+  {
+   "id": "museum",
+   "words": [
+    "博物館"
+   ],
+   "child": "恐龍",
+   "name": "博物館",
+   "others": [
+    "恐龍",
+    "化石",
+    "恐龍骨頭"
+   ],
+   "clear": "maybe",
+   "why": "中間的恐龍骨頭很搶眼，不知道是在問房子還是恐龍化石。",
+   "how": "name"
+  },
+  {
+   "id": "one",
+   "words": [
+    "一",
+    "1"
+   ],
+   "child": "1",
+   "name": "一",
+   "others": [
+    "1",
+    "數字",
+    "一個"
+   ],
+   "clear": "yes",
+   "why": "",
+   "how": "child"
+  },
+  {
+   "id": "oyster",
+   "words": [
+    "牡蠣"
+   ],
+   "child": "貝殼",
+   "name": "生蠔",
+   "others": [
+    "牡蠣",
+    "蚵仔",
+    "貝殼",
+    "蛤蜊"
+   ],
+   "clear": "maybe",
+   "why": "紫色外殼和橢圓形的肉在小圖上不容易認出是生蠔，會看成貝殼、蛤蜊或石頭。",
+   "how": "others"
+  },
+  {
+   "id": "pavilion",
+   "words": [
+    "亭子"
+   ],
+   "child": "房子",
+   "name": "涼亭",
+   "others": [
+    "亭子",
+    "廟"
+   ],
+   "clear": "yes",
+   "why": "",
+   "how": "name"
+  },
+  {
+   "id": "peach",
+   "words": [
+    "桃子"
+   ],
+   "child": "桃子",
+   "name": "桃子",
+   "others": [
+    "水蜜桃"
+   ],
+   "clear": "yes",
+   "why": "",
+   "how": "child"
+  },
+  {
+   "id": "plaza",
+   "words": [
+    "廣場"
+   ],
+   "child": "鴿子",
+   "name": "廣場",
+   "others": [
+    "鴿子",
+    "鐘樓",
+    "學校",
+    "公園"
+   ],
+   "clear": "maybe",
+   "why": "廣場空地不明顯，鐘樓和前面的鴿子比較搶眼，會看成學校、鐘樓或鴿子。",
+   "how": "name"
+  },
+  {
+   "id": "pudding",
+   "words": [
+    "布丁"
+   ],
+   "child": "布丁",
+   "name": "布丁",
+   "others": [],
+   "clear": "yes",
+   "why": "",
+   "how": "child"
+  },
+  {
+   "id": "ribbon",
+   "words": [
+    "緞帶"
+   ],
+   "child": "線",
+   "name": "緞帶",
+   "others": [
+    "線",
+    "絲帶",
+    "彩帶",
+    "布"
+   ],
+   "clear": "maybe",
+   "why": "粉紅色的帶子捲在木軸上，軸上又有一條條橫線，縮小看容易看成一捲線。",
+   "how": "name"
+  },
+  {
+   "id": "roast-chicken",
+   "words": [
+    "烤雞"
+   ],
+   "child": "雞腿",
+   "name": "烤雞",
+   "others": [
+    "火雞",
+    "雞肉",
+    "全雞"
+   ],
+   "clear": "maybe",
+   "why": "兩隻腿分開貼在圓圓的身體上，骨頭末端又像小皇冠，小圖可能看成麵包或有蓋子的菜。",
+   "how": "name"
+  },
+  {
+   "id": "saxophone",
+   "words": [
+    "薩克斯風"
+   ],
+   "child": "喇叭",
+   "name": "薩克斯風",
+   "others": [
+    "樂器",
+    "喇叭"
+   ],
+   "clear": "yes",
+   "why": "",
+   "how": "name"
+  },
+  {
+   "id": "silkworm",
+   "words": [
+    "蠶寶寶"
+   ],
+   "child": "毛毛蟲",
+   "name": "蠶寶寶",
+   "others": [
+    "蠶",
+    "毛毛蟲",
+    "蟲"
+   ],
+   "clear": "maybe",
+   "why": "白色身體趴在葉子上像蠶寶寶，但圓圓的頭和一節一節的身體也很像一般的毛毛蟲。",
+   "how": "name"
+  },
+  {
+   "id": "sleeve",
+   "words": [
+    "袖子"
+   ],
+   "child": "衣服",
+   "name": "袖子",
+   "others": [
+    "長袖",
+    "衣服",
+    "拉"
+   ],
+   "clear": "maybe",
+   "why": "有一隻手拉著發亮的條紋袖子，但整件衣服都有顏色，會看成衣服或拉衣服的動作。",
+   "how": "name"
+  },
+  {
+   "id": "stove-fire",
+   "words": [
+    "火爐"
+   ],
+   "child": "火爐",
+   "name": "火爐",
+   "others": [
+    "暖爐",
+    "壁爐",
+    "爐子",
+    "柴爐"
+   ],
+   "clear": "yes",
+   "why": "",
+   "how": "child"
+  },
+  {
+   "id": "sword",
+   "words": [
+    "劍"
+   ],
+   "child": "劍",
+   "name": "劍",
+   "others": [
+    "寶劍",
+    "刀"
+   ],
+   "clear": "yes",
+   "why": "",
+   "how": "child"
+  },
+  {
+   "id": "swordfish",
+   "words": [
+    "旗魚"
+   ],
+   "child": "魚",
+   "name": "旗魚",
+   "others": [
+    "劍旗魚",
+    "雨傘旗魚"
+   ],
+   "clear": "yes",
+   "why": "",
+   "how": "child"
+  },
+  {
+   "id": "train",
+   "words": [
+    "火車"
+   ],
+   "child": "火車",
+   "name": "火車",
+   "others": [
+    "蒸汽火車",
+    "小火車"
+   ],
+   "clear": "yes",
+   "why": "",
+   "how": "child"
+  },
+  {
+   "id": "typewriter",
+   "words": [
+    "打字機"
+   ],
+   "child": "電腦",
+   "name": "打字機",
+   "others": [
+    "印表機"
+   ],
+   "clear": "yes",
+   "why": "",
+   "how": "name"
+  },
+  {
+   "id": "typhoon",
+   "words": [
+    "颱風"
+   ],
+   "child": "蝸牛",
+   "name": "颱風",
+   "others": [
+    "風",
+    "龍捲風",
+    "刮風"
+   ],
+   "clear": "maybe",
+   "why": "漩渦加上風雨和吹彎的樹像颱風，但大大的圓形漩渦容易看成蝸牛殼，樹也不太像樹。",
+   "how": "name"
+  },
+  {
+   "id": "water-weed",
+   "words": [
+    "水草"
+   ],
+   "child": "魚",
+   "name": "水草",
+   "others": [
+    "魚缸",
+    "水族箱",
+    "海草",
+    "魚"
+   ],
+   "clear": "maybe",
+   "why": "水草畫得最大，但有外框、水和一條橘色的魚，會看成魚缸或魚。",
+   "how": "name"
+  }
+ ]
+}
