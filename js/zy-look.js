@@ -32,7 +32,7 @@
 
   const LINES = {
     // The symbol is not said: a child who knows its sound could find it without looking.
-    twin: "找一樣的積木，放進洞裡。",
+    twin: "哪一塊積木和洞一樣？放進去。",
     twinNo: "不一樣，看看紅色的地方。",
     twinHere: "是這一塊，一模一樣。",
   };
