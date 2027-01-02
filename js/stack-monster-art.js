@@ -112,7 +112,7 @@
   function party(ready, dance, album) {
     const two = ready.length > 1;
     const back = two ? [[-62, -216, 0.5], [62, -216, 0.5], [-176, -190, 0.5], [176, -190, 0.5]] : [[-160, -186, 0.56], [160, -186, 0.56], [0, -268, 0.54], [-172, 6, 0.56], [172, 6, 0.56]];
-    const front = two ? [[-102, 0, 0.7], [102, 0, 0.7]] : [[0, 0, 1]];
+    const front = two ? [[-112, 0, 0.7], [112, 0, 0.7]] : [[0, 0, 1]];
     const all = (dance ? album.slice(0, back.length).map((one, i) => [one, back[i], i + 1]).sort((a, b) => a[1][1] - b[1][1]) : []).concat(front.map((spot, i) => [ready[i], spot, i * 2]));
     return all.map(([one, [x, y, k], i], index) => {
       const disc = y < 0 || index >= all.length - front.length ? TOWER(`<g transform="translate(${x} ${y - 6 * k}) scale(${k})">${DISC(y < 0 ? 96 : 112, true)}</g>`) : "";

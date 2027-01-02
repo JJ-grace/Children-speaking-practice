@@ -101,7 +101,7 @@
 .stk[data-game="zoo"] .stk-stand { bottom: 24px; }
 .stk[data-game="zoo"] .stk-cloud.a { top: 24%; }
 .stk[data-game="zoo"] .stk-cloud.b { top: 9%; }
-.zoo-hills { position: absolute; left: 0; bottom: 45px; width: 100%; height: 130px; display: block; }
+.zoo-hills { overflow: visible; position: absolute; left: 0; bottom: 45px; width: 100%; height: 130px; display: block; }
 /* The tower got too high: its lower part sinks out of the picture, and the pet goes up with balloons. */
 .zoo-balloons { display: none; position: absolute; left: 22%; bottom: 68%; width: 92%; overflow: visible; }
 .stk-scene.up .zoo-balloons { display: block; }
@@ -115,7 +115,7 @@
 .stk[data-fall="down"] .zoo-one { transition: transform 0.75s cubic-bezier(0.45, 0.05, 0.6, 1.25); transition-delay: calc(var(--i) * 0.06s); }
 .stk[data-fall="down"] .zoo-one > .stk-layer { animation: zoo-giggle 0.7s ease-in-out calc(1.4s + var(--i) * 0.11s) 8 alternate; }
 .stk[data-game="zoo"][data-fall="down"] .stk-night { opacity: 0; }
-.stk[data-game="zoo"][data-fall="down"] .stk-cloud { color: #fff; }
+.stk[data-game="zoo"]:is([data-fall="down"], [data-n="0"]) .stk-cloud { color: #fff; }
 .stk[data-game="zoo"][data-stage="end"] .stk-stand { bottom: 46px; }
 .stk[data-game="zoo"][data-stage="end"][data-n="0"] .stk-night { opacity: 0; }
 .zoo-star { animation: zoo-twinkle 1.1s ease-in-out 12 alternate; }
@@ -124,6 +124,7 @@
 .stk[data-game="monster"] .stk-scene { --stk-x: 61%; background: linear-gradient(#e2daf8, #fdf3ea); }
 .stk[data-game="monster"] .stk-counter { border-top-width: 3px; background: #f2d9bd; transition: background 0.8s; }
 .stk[data-game="monster"] .stk-cloud { display: none; }
+.stk-scene.two .stk-who { left: calc(50% - var(--stk-who) * 0.4); width: calc(var(--stk-who) * 0.8); bottom: 12px; }
 .stk[data-game="monster"] .stk-stand { bottom: 30px; }
 .stk[data-game="monster"] .stk-night {
   background:

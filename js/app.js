@@ -4345,8 +4345,10 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       const n = layers.length;
       const { HIGH } = stackArt.monster;
       const party = end && n > 0 && stackApi.monster.album(stBox().album).length > 0;
+      const two = end && game === "monster" && en.stack.looks.length > 1;
+      scene.classList.toggle("two", two); // the pet stands between them
       // How wide and high the picture is, in its own units, and where its middle is.
-      const [wide, high, x] = game === "monster" ? [!end ? 330 : party ? 470 : 420, !end ? HIGH.making : party ? HIGH.party : HIGH.alone, end ? 50 : 61]
+      const [wide, high, x] = game === "monster" ? [!end ? 400 : two ? 500 : party ? 470 : 420, !end ? HIGH.making : party ? HIGH.party : HIGH.alone, end ? 50 : 60]
         : !n ? [400, 300, 62] : down ? [680, stackArt.zoo.fallen(n).high, 50] : [460, stackArt.zoo.height(layers) + 150, 46];
       const top = end ? 14 : 46;
       const k = Math.min((h - ST_ROOM.floor - top) / high, (w * (end ? 1 : 0.8)) / wide, end ? 1.05 : 0.88);
