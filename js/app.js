@@ -3941,9 +3941,10 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // Called at the end of every round of 學英文: a game and a usual round take turns.
   function stRoundDone(en) {
     const old = stBox();
+    const had = old.had && typeof old.had === "object" ? old.had : {};
     S.meta.englishStack = en.stack
-      ? { last: "stack", count: (Number(old.count) || 0) + 1, who: en.stack.who[0] }
-      : { last: "", count: Number(old.count) || 0, who: old.who || "" };
+      ? { last: "stack", count: (Number(old.count) || 0) + 1, who: en.stack.who[0], had: Object.assign({}, had, { [en.stack.kind]: en.stack.words }) }
+      : { last: "", count: Number(old.count) || 0, who: old.who || "", had };
   }
 
   // One dot for each word to meet, then one for each layer, then one for each word to say.
@@ -3971,7 +3972,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     }
     stShowPage();
     if (step.type === "st-end") { stEnd(en); return; }
-    notePlayed("english", step.want.flatMap((id) => [stackApi.playKey(id)].concat(stackApi.isCard(id) ? id : [])));
+    notePlayed("english", step.want.flatMap((id) => [stackApi.playKey(id, en.stack.kind)].concat(stackApi.isCard(id) ? id : [])));
     // Have the next sounds ready, so a tap is answered at once.
     speech.fetchAhead(step.cards.flatMap(stackApi.named));
     const first = !stKnows() && !en.stack.told;

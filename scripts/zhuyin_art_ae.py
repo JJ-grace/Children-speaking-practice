@@ -819,6 +819,23 @@ def cauliflower():
     return "".join(out) + sparkle(64, 80, 0.9) + sparkle(340, 70, 0.7, "#8fc3ea")
 
 
+def broccoli():
+    """綠花椰菜: one green broccoli tree with a pale thick stalk (the word broccoli of 學英文)."""
+    stalk = (f'<path d="M160 214 C166 260 164 300 150 334 Q200 362 250 334 C236 300 234 260 240 214 Z" fill="#c4e29a" {LINE}/>'
+             f'<path d="M176 262 C150 250 126 236 112 212 L146 196 L182 226 Z" fill="#c4e29a" {LINE}/>'
+             f'<path d="M224 262 C250 250 274 236 288 212 L254 196 L218 226 Z" fill="#c4e29a" {LINE}/>'
+             '<path d="M184 246 C186 280 184 304 178 326 M212 250 C214 280 216 300 220 318" stroke="#a5cc78" stroke-width="6" fill="none" stroke-linecap="round"/>')
+    back = "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="#3f8a3c" {LINE}/>' for x, y, r in [(150, 92, 44), (250, 92, 44), (200, 78, 46), (84, 160, 42), (316, 160, 42)])
+    front = "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{c}" {LINE}/>' for x, y, r, c in [
+        (116, 130, 42, "#4f9f48"), (284, 130, 42, "#4f9f48"), (160, 132, 46, "#57ab4f"), (240, 132, 46, "#57ab4f"),
+        (120, 184, 40, "#57ab4f"), (280, 184, 40, "#57ab4f"), (200, 172, 50, "#62b858")])
+    # One head, not single balls: the lines inside it go, small bumps stay.
+    fill = '<path d="M112 172 C104 130 130 104 164 100 C190 88 214 88 238 100 C272 104 296 130 288 172 C280 196 120 196 112 172 Z" fill="#57ab4f"/>'
+    bumps = "".join(f'<path d="M{x} {y} q12 -16 28 -6" stroke="#8fd07d" stroke-width="7" fill="none" stroke-linecap="round"/>' for x, y in
+                    [(122, 124), (168, 98), (222, 106), (262, 138), (88, 172), (150, 148), (204, 140), (128, 186), (252, 182), (296, 168), (186, 184)])
+    return shadow(200, 352, 96, 9) + stalk + back + front + fill + bumps + face(200, 292, 0.72) + sparkle(54, 90, 0.9) + sparkle(346, 76, 0.8, "#8fc3ea")
+
+
 def sponge():
     """海綿: a yellow kitchen sponge with a green scrubbing layer, covered in soap bubbles."""
     out = [shadow(200, 330, 160, 10)]
@@ -1074,6 +1091,7 @@ ART = {
     "sea-turtle": sea_turtle,
     "turkey": turkey,
     "cauliflower": cauliflower,
+    "broccoli": broccoli,
     "sponge": sponge,
     "pirate": pirate,
     "nurse": nurse,

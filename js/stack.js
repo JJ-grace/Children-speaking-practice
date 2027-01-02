@@ -16,15 +16,18 @@
   // This file has the words, the choices and the rules; js/stack-art.js draws.
 
   // id: also the picture's name in js/stack-art.js. 顏色 and 口味 are never in one game, so there is never a pink
-  // ball beside a strawberry one; orange is the colour here and no flavour.
+  // ball beside a strawberry one; orange-color is the colour, orange the fruit, and that is no flavour.
+  // Every food of 學英文 goes on a burger, fruit and cake too (TY, 2027-01-02: 「水果也都可以加 不用管漢堡能不能吃
+  // 食物都可以加」). odd: the ones nobody puts there; each game has some of both.
+  const ODD = "apple banana orange grapes watermelon strawberry cake mango lemon peach pear kiwi octopus candy cookie chocolate pizza milk bread juice rice honey pumpkin".split(" ").concat("ice cream");
   const KINDS = {
-    burger: { game: "burger", ids: "cheese tomato egg corn lettuce ham fish carrot onion bacon cucumber shrimp potato mushroom meat pineapple avocado ketchup".split(" ") },
+    burger: { game: "burger", odd: ODD, ids: "cheese tomato egg corn lettuce ham fish carrot onion bacon cucumber shrimp potato mushroom meat pineapple avocado ketchup sausage crab fries broccoli".split(" ").concat(ODD) },
     color: { game: "ice", ids: "red blue yellow green pink orange-color white purple brown black".split(" ") },
     flavor: { game: "ice", ids: "strawberry banana apple chocolate milk grapes watermelon cookie mango lemon candy honey peach kiwi pear".split(" ") },
   };
   // Whose turn it is: every second game is a burger. There are more flavours than colours, so they come twice as often.
   const TURNS = ["burger", "flavor", "burger", "color", "burger", "flavor"];
-  const IDS = Object.values(KINDS).flatMap((kind) => kind.ids);
+  const IDS = [...new Set(Object.values(KINDS).flatMap((kind) => kind.ids))];
 
   // The colour orange is no card of 學英文 (there orange is the fruit, with the same recording).
   const wordOf = (id) => (id === "orange-color" ? "orange" : id);
@@ -78,21 +81,39 @@
     return out;
   }
 
-  // When a word was last wanted is kept in 學英文's list of js/played.js, as stack-cheese.
-  const playKey = (id) => `stack-${id}`;
+  // When a word was last wanted is kept in 學英文's list of js/played.js, as stack-cheese. An apple on a burger is not the
+  // flavour: that one is burger-apple, so that a burger and an ice cream do not hold up each other's words.
+  const playKey = (id, kind) => `${kind === "burger" && KINDS.flavor.ids.includes(id) ? "burger" : "stack"}-${id}`;
   const isMet = (id, met, times) => (isCard(id) ? met.includes(id) : played.when(times, playKey(id)) > 0);
 
-  // The words of one game. Some new ones, in the order of KINDS, then ones met before, those wanted lately last.
-  function pickWords(kind, level, met, times, rng) {
+  // The words of one game: the odd foods of a burger and the usual ones by turns. Of each, new ones first, in the order
+  // of KINDS, then ones met before: of those wanted longest ago (or never) twice as many as it takes, mixed, so that all
+  // come round and no two games are alike. What the last game of this kind had (had, kept by js/app.js in
+  // meta.englishStack) comes only when nothing else is left.
+  function pickWords(kind, level, met, times, rng, had) {
     const rule = ruleOf(level);
     const list = Array.isArray(met) ? met : [];
-    const ids = KINDS[kind].ids;
-    const fresh = ids.filter((id) => !isMet(id, list, times));
-    const old = ids.filter((id) => !fresh.includes(id));
-    const order = played.order(old.map(playKey), times || {}, rng).map((key) => key.slice(playKey("").length));
-    const nNew = Math.min(fresh.length, rule.fresh);
-    const words = fresh.slice(0, nNew).concat(order.slice(0, rule.words - nNew));
-    return { words, fresh: fresh.slice(0, nNew) };
+    const { ids, odd } = KINDS[kind];
+    const last = had && Array.isArray(had[kind]) ? had[kind] : [];
+    const sets = odd ? [odd, ids.filter((id) => !odd.includes(id))] : [ids];
+    const near = Math.ceil(rule.words / sets.length) * 2;
+    const since = (id) => (last.includes(id) ? Infinity : played.when(times, playKey(id, kind)));
+    const parts = sets.map((some) => {
+      const old = shuffle(some.filter((id) => isMet(id, list, times)), rng).sort((a, b) => (since(a) < since(b) ? -1 : since(a) > since(b) ? 1 : 0));
+      const ready = old.filter((id) => !last.includes(id)).slice(0, near);
+      return { fresh: some.filter((id) => !old.includes(id)), old: shuffle(ready, rng).concat(old.filter((id) => !ready.includes(id))) };
+    });
+    const words = [];
+    const fresh = [];
+    for (let turn = 0, none = 0; words.length < rule.words && none < parts.length; turn += 1) {
+      const part = parts[turn % parts.length];
+      const isNew = fresh.length < rule.fresh && part.fresh.length > 0;
+      const id = (isNew ? part.fresh : part.old).shift();
+      if (id) words.push(id);
+      if (isNew) fresh.push(id);
+      none = id ? 0 : none + 1;
+    }
+    return { words, fresh };
   }
 
   // Ten wishes of these words: each comes as often as the others, and never twice in a row.
@@ -144,7 +165,7 @@
   function round(saved, level, met, times, rng) {
     const count = Number(saved && saved.count) || 0;
     const kind = TURNS[count % TURNS.length];
-    const { words, fresh } = pickWords(kind, level, met, times, rng);
+    const { words, fresh } = pickWords(kind, level, met, times, rng, saved && saved.had);
     const all = steps(kind, level, words, fresh, rng);
     const last = saved && saved.who;
     const who = shuffle(GUESTS.filter((id) => id !== last), rng).slice(0, 5);
