@@ -125,9 +125,10 @@
   const ready = (meta) => ((meta && meta.zhuyinWords) || []).length >= 4;
 
   // A round of 認識注音 with the monster: it takes the place of two questions, the traced symbol stays. New to the child: it comes first.
+  // At 簡單 only three are asked, and one of them is about what a symbol looks like (must, js/zy-look.js): that one stays, and only one goes.
   function into(steps, step, fresh, rng) {
     const asked = steps.map((one, i) => i).filter((i) => !["meet", "say", "trace"].includes(steps[i].type));
-    const gone = shuffled(asked, rng).slice(0, 2);
+    const gone = shuffled(asked.filter((i) => !steps[i].must), rng).slice(0, steps.some((one) => one.must) ? 1 : 2);
     const left = steps.filter((_, i) => !gone.includes(i));
     const from = left.findIndex((one) => one.type !== "meet");
     const to = left.findIndex((one) => one.type === "say");

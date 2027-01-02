@@ -52,3 +52,5 @@ html.two #app { width: min(880px, 100%); min-height: var(--high); }
 /* Upright there is room below a story: its picture is larger. */
 .big:not(.two) .ls-scene { width: min(100%, calc(37svh * 4 / 3)); }
 .big:not(.two) .ls-slots { width: min(100%, calc(32svh * 4 / 3)); }
+.two .view > .tw-box { width: min(100%, (var(--high) - 124px) * 1.19); max-width: none; }
+.two .tw-tray { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 250px); margin: 0 auto 10px; }
