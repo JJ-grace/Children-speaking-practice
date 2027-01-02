@@ -15,9 +15,11 @@ const app = read("js", "app.js");
 const said = (line) => manifest.byText[line] && fs.existsSync(path.join(repo, manifest.byText[line]));
 const KINDS = Object.keys(stack.KINDS);
 
-test("43 words, none in two games; each has a drawing, a picture and both recordings", () => {
-  assert.equal(stack.IDS.length, 43);
-  assert.equal(new Set(stack.IDS.map(stack.wordOf)).size, 43);
+test("46 foods on a burger, 10 colours, 15 flavours; each has a drawing, a picture and both recordings", () => {
+  assert.deepEqual(KINDS.map((kind) => stack.KINDS[kind].ids.length), [46, 10, 15]);
+  KINDS.forEach((kind) => assert.equal(new Set(stack.KINDS[kind].ids.map(stack.wordOf)).size, stack.KINDS[kind].ids.length));
+  assert.equal(stack.IDS.length, 56);
+  assert.equal(new Set(stack.IDS).size, 56);
   stack.IDS.forEach((id) => {
     assert.ok(said(stack.line(id)), id);
     assert.ok(stack.isCard(id) || id === "orange-color", `${id} has a card in 學英文`);
@@ -84,12 +86,44 @@ test("a word is met before it is wanted, at most five new ones a game; ten layer
 
 test("colours and flavours are never in one game; close pictures and sounds never side by side", () => {
   const { color, flavor, burger } = stack.KINDS;
-  assert.ok(!color.ids.some((id) => flavor.ids.includes(id) || burger.ids.includes(id)) && !flavor.ids.some((id) => burger.ids.includes(id)));
-  assert.ok(!flavor.ids.includes("orange"), "orange is only a colour here");
-  [["peach", "pear"], ["ham", "bacon"], ["ham", "meat"], ["tomato", "ketchup"], ["pink", "red"], ["lemon", "banana"]].forEach(([a, b]) => assert.ok(!stack.besides(a, b) && !stack.besides(b, a), `${a} beside ${b}`));
+  assert.ok(!color.ids.some((id) => flavor.ids.includes(id) || burger.ids.includes(id)));
+  assert.ok(!flavor.ids.includes("orange"), "with ice cream orange is only a colour");
+  [["apple", "tomato"], ["avocado", "pear"], ["orange", "peach"], ["mango", "lemon"], ["milk", "juice"], ["rice", "ice cream"], ["sausage", "meat"], ["crab", "shrimp"], ["fries", "potato"],
+    ["pizza", "cheese"], ["octopus", "fish"], ["apple", "pineapple"], ["tomato", "potato"], ["peach", "pear"], ["ham", "bacon"], ["ham", "meat"], ["tomato", "ketchup"], ["pink", "red"], ["lemon", "banana"]].forEach(([a, b]) => assert.ok(!stack.besides(a, b) && !stack.besides(b, a), `${a} beside ${b}`));
 });
 
-test("every second round of 學英文 is a game; burger and ice cream take turns; every word has come after ten games", () => {
+// TY, 2027-01-02: 「水果也都可以加 不用管漢堡能不能吃 食物都可以加」.
+test("every fruit and every food may be on a burger; a game has odd and usual ones, and none of the burger before", () => {
+  const { ids, odd } = stack.KINDS.burger;
+  english.WORD_GROUPS.filter((group) => ["fruits", "food", "toppings"].includes(group.id)).forEach((group) => group.items.forEach(([word]) => assert.ok(ids.includes(word), word)));
+  assert.ok(odd.every((id) => ids.includes(id)) && odd.length === 24);
+  [english.WORD_SYMS, english.WORD_SYMS.filter((sym) => !["food", "toppings"].includes(english.BY_SYM[sym].group)).concat(ids.slice(0, 18))].forEach((known) => [1, 2, 3].forEach((level) => {
+    for (let i = 0; i < 20; i += 1) {
+      const met = new Set(known);
+      const times = {};
+      const seen = new Set();
+      let saved = { count: 0 };
+      for (let game = 0; game < 50; game += 1) {
+        const round = stack.round(saved, level, [...met], times);
+        const before = (saved.had || {})[round.kind] || [];
+        if (round.kind === "burger") {
+          const strange = round.words.filter((id) => odd.includes(id)).length;
+          assert.equal(round.words.length, stack.RULES[level].words);
+          assert.ok(Math.abs(strange - (round.words.length - strange)) <= 1, `${round.words}`);
+          assert.ok(!round.words.some((id) => before.includes(id)), `${before} then ${round.words}`);
+          round.words.forEach((id) => seen.add(id));
+        }
+        round.words.forEach((id) => { met.add(id); times[stack.playKey(id, round.kind)] = game + 1; });
+        saved = { count: game + 1, had: Object.assign({}, saved.had, { [round.kind]: round.words }) };
+      }
+      assert.ok(seen.size >= 44, `${seen.size} foods in 25 burgers`);
+    }
+  }));
+  assert.notEqual(stack.playKey("apple", "burger"), stack.playKey("apple", "flavor"));
+  assert.match(app, /had: Object\.assign\(\{\}, had, \{ \[en\.stack\.kind\]: en\.stack\.words \}\)/);
+});
+
+test("every second round of 學英文 is a game; burger and ice cream take turns; every word comes", () => {
   assert.equal(stack.turn(undefined), true);
   assert.equal(stack.turn({ last: "stack" }), false);
   assert.equal(stack.turn({ last: "" }), true);
@@ -98,10 +132,11 @@ test("every second round of 學英文 is a game; burger and ice cream take turns
     const met = [];
     const times = {};
     const seen = new Set();
-    for (let count = 0; count < 10; count += 1) {
-      stack.round({ count }, level, met, times).words.forEach((id) => { seen.add(id); met.push(id); times[stack.playKey(id)] = count + 1; });
+    for (let count = 0; count < 26; count += 1) {
+      const { kind, words } = stack.round({ count }, level, met, times);
+      words.forEach((id) => { seen.add(id); met.push(id); times[stack.playKey(id, kind)] = count + 1; });
     }
-    assert.equal(seen.size, 43, `level ${level}`);
+    assert.equal(seen.size, 56, `level ${level}`);
   });
 });
 

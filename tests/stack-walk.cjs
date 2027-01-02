@@ -35,7 +35,7 @@ const parts = {
     let p = await open({ englishLevelPick: 1 });
     check(await until(() => step(p) === "st-meet") && view(p).dataset.game === "burger", "the first round is a burger");
     check(await meetAll(p) === 5, "five new words are met");
-    check(stack.KINDS.burger.ids.slice(0, 5).every((id) => p.get("meta").englishMet.includes(id)), "and kept as met");
+    check(["apple", "cheese", "banana", "tomato", "orange"].every((id) => p.get("meta").englishMet.includes(id)), "fruit and usual ones, and kept as met");
     let wish = now(p);
     check(await until(() => p.spoken.includes(stack.LINES.rule)) && p.spoken.join("|").includes(stack.askLines(wish.want).join("|")), "the customer orders, and the rule is said once");
     check(p.all(".stk-card").length === 2 && p.all(".stk-ask .stk-speaker").length === 1 && !p.q(".stk-ask img"), "2 pictures, and the bubble shows a loudspeaker only");
@@ -85,7 +85,7 @@ const parts = {
     p.click('[data-act="en-next"]');
     p.click('[data-act="en-next"]');
     check(view(p).dataset.phase === "done" && p.all(".en-done-word").length === 2 && p.all(".ls-stars i").length === 2, "the end of the round shows the two");
-    check(box(p).last === "stack" && box(p).count === 1 && !box(p).round && p.get("meta").gamesKnown.includes("stack"), "kept: a game was played");
+    check(box(p).last === "stack" && box(p).count === 1 && box(p).had.burger.length === 5 && !box(p).round && p.get("meta").gamesKnown.includes("stack"), "kept: a game was played");
     check(Object.keys(p.get("rewards").score).some((key) => key.split("|").includes("english")), "the first taps count for 答題正確率");
     p.click('[data-act="en-open"]');
     check(step(p) === "meet" && !p.q(".stk"), "the next round is a usual one");
