@@ -11,7 +11,7 @@ const all = () => taigi.DECK_ORDER.flatMap((id) => taigi.DECKS[id].items);
 
 test("學台語 has 水果, 動物, 家人 and 數字, each card with a drawn picture (TY: 新增台語學習)", () => {
   assert.deepEqual(taigi.DECK_ORDER.slice(0, 15), ["fruits", "animals", "family", "numbers", "moods", "opposites", "feels", "body", "colors", "vehicles", "zoo", "food", "home", "clothes", "nature"]);
-  assert.ok(taigi.FRUITS.length >= 8 && taigi.ANIMALS.length >= 10 && taigi.FAMILY.length === 4);
+  assert.ok(taigi.FRUITS.length >= 7 && taigi.ANIMALS.length >= 10 && taigi.FAMILY.length === 4);
   // TY: 「學英文 加上數字1-10的英文 台語也是」: 1 to 10, said the way one counts.
   assert.deepEqual(taigi.NUMBERS.map((row) => row.hua), ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]);
   assert.deepEqual(taigi.NUMBERS.map((row) => row.zh), ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"]);
@@ -27,7 +27,7 @@ test("學台語 has 水果, 動物, 家人 and 數字, each card with a drawn pi
 
 test("every 台語 word is the MOE dictionary's own recording, played quieter instead of re-levelled (CC BY-ND)", () => {
   const clips = taigi.taigiClips();
-  assert.equal(clips.length, all().length + 1); // and 多謝, which a customer says in 夜市小老闆
+  assert.equal(clips.length, all().length);
   clips.forEach((clip) => {
     assert.ok(clip.text.startsWith("tw:"));
     assert.equal(manifest.byText[clip.text], clip.src);
@@ -87,7 +87,7 @@ test("rounds take turns: 水果, then 動物, then 家人; three new cards in li
 test("8 more decks (TY: 「台語的題目好少」「全部 8 組」): 61 words, each with a picture and its own recording", () => {
   const added = ["body", "colors", "vehicles", "zoo", "food", "home", "clothes", "nature"].flatMap((id) => taigi.DECKS[id].items);
   assert.equal(added.length, 61);
-  assert.equal(all().length, 364);
+  assert.equal(all().length, 363);
   added.forEach((row) => {
     assert.ok(fs.existsSync(path.join(repo, "img", "zhuyin", `${row.pic}.webp`)), row.pic);
     assert.ok(fs.existsSync(path.join(repo, "audio", "taigi", `${row.audio}.mp3`)), row.key);
@@ -366,4 +366,20 @@ test("相反詞 are shown and asked two by two, and never beside another word", 
 
 test("雷 and 閃電 look the same, so they are never in one question", () => {
   for (let i = 0; i < 100; i += 1) assert.ok(!taigi.findChoices("nature2", "雷", ["雷", "爍爁", "水"], []).includes("爍爁"));
+});
+
+// TY, 2027-01-02: 「拿掉台語 芭樂 的題目 發音很怪」. A phone that met it before goes on without it.
+test("芭樂 is gone from 學台語, also for a child who met it", () => {
+  assert.ok(!all().some((row) => row.hua === "芭樂" || row.pic === "guava"));
+  assert.equal(manifest.byText["tw:菝仔"], undefined);
+  const market = require("../js/taigi-market.js");
+  assert.ok(!market.GOODS.includes("菝仔"));
+  const old = { next: "fruits", fruits: ["弓蕉", "蘋果", "西瓜", "王梨", "葡萄", "檨仔", "菝仔", "柑仔"] };
+  const times = { 菝仔: 1 }; // asked longest ago
+  assert.ok(!taigi.cleanProgress(old).fruits.includes("菝仔"));
+  assert.ok(!market.known(old, []).includes("菝仔"));
+  [1, 2, 3].forEach((level) => {
+    for (let i = 0; i < 100; i += 1) assert.ok(!taigi.nextRound(old, level, null, ["菝仔"], times).keys.includes("菝仔"));
+  });
+  assert.ok(!taigi.finishRound(old, { deck: "mixed", keys: ["菝仔", "狗"] }).fruits.includes("菝仔"));
 });

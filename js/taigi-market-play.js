@@ -10,7 +10,7 @@
   //        want   the order is said; the child puts things on the plate, and rings when it is full
   //        ring   the bell sounds
   //        no     something else than wanted: the customer plays with it, and the order is said again
-  //        yum    right: it is eaten, said once more, and the next lantern is lit
+  //        yum    right: told so while it is eaten, then it is said once more, and the next lantern is lit
   //        full   all five eat under the fireworks
   const COME_MS = 720;
   const RING_MS = 420;
@@ -161,7 +161,7 @@
       mk.each[mk.at] = mk.each[mk.at] || { right: true, key: order.keys[0] };
       draw({ stage: "yum", lit: mk.at + 1, hand: false, hint: false });
       chime("right");
-      await Promise.all([say(rules.thankLines(order)), wait(YUM_MS)]);
+      await Promise.all([say(rules.rightLines(order)), wait(YUM_MS)]);
       if (!alive()) return;
       if (mk.at + 1 < step.orders.length) come(mk.at + 1);
       else full();
