@@ -8,7 +8,7 @@ const math = require("../js/math.js");
 const games = require("../js/math-games.js");
 const art = require("../js/math-games-art.js");
 const show = require("../js/math-show.js");
-const { ONCE, MEMORY_KEYS } = require("../js/math-memory.js"); // all games, also the two of js/math-memory.js
+const { ONCE, MEMORY_KEYS } = require("../js/math-bridge.js"); // all games, also those of js/math-memory.js and js/math-bridge.js
 
 const root = path.join(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
@@ -207,7 +207,7 @@ test("a game comes at most once a round, without a taught one before it, and a r
 });
 
 test("all games come in the first rounds, one a round, however many rounds the child played before they were there", () => {
-  const GAMES = ONCE;
+  const GAMES = ["bridge"].concat(ONCE.filter((key) => key !== "bridge")); // the newest one first
   [1, 2, 3].forEach((level) => {
     // A child who played `past` rounds with the app before the games: what was met and known then, and whose turn it is.
     const st = { met: [], known: [], times: {}, deck: "count" };
@@ -276,7 +276,7 @@ test("a child who has only just begun gets the first kinds first, then the games
       });
       if (round.deck !== "mixed") st.deck = math.nextDeck(round.deck, st.known, st.met);
     }
-    assert.ok(at.uncover > 1 && ONCE.every((key, i, all) => !i || at[key] > at[all[i - 1]]), `level ${level}: ${JSON.stringify(at)}`);
+    assert.ok(at.bridge > 1 && ["bridge"].concat(ONCE.filter((key) => key !== "bridge")).every((key, i, all) => !i || at[key] > at[all[i - 1]]), `level ${level}: ${JSON.stringify(at)}`);
   });
 });
 
