@@ -345,12 +345,14 @@ READ_AS = {
     "黏液": "黏葉",
     "啵啵啵": "波波波",  # voice fell on every one; three level ㄅㄛ, as the straw in the milk tea sounds
     "沒有乾": "沒有甘",  # voice said ㄑㄧㄢˊ; ㄍㄢ
+    "怎麼樣": "怎么樣",  # voice said 「怎模樣」 (ㄇㄛˊ), only in these two words; ˙ㄇㄜ (簡編本)
+    "怎麼辦": "怎么辦",
 
     # --- end
 }
 
 # A line that was in READ_AS already and got one more stand-in: its clip needs a third name.
-READ_AS_AGAIN = {"滴答響": 2}
+READ_AS_AGAIN = {"滴答響": 2, "怎麼樣": 2, "怎麼辦": 2}
 
 
 def read_as(spoken: str) -> str:
