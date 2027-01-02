@@ -983,8 +983,37 @@
     try { active.stop(); } catch (err) { /* ignore */ }
   }
 
+  const STILL_TALKING = 3000;
+  // Is the earlier text still in the later one? The phone keeps correcting what it wrote, so half of its
+  // characters are enough.
+  function stillIn(earlier, later) {
+    const left = Array.from(later);
+    const chars = Array.from(earlier.replace(/\s/g, ""));
+    const kept = chars.filter((ch) => { const at = left.indexOf(ch); if (at < 0) return false; left.splice(at, 1); return true; });
+    return kept.length * 2 >= chars.length;
+  }
+
+  // pieces: what has been said and is over, { text, final }. before: the unfinished text until now, fixed: the
+  // texts that have just become final, now: the unfinished text from here on.
+  function keepPieces(pieces, before, fixed, now) {
+    const after = fixed.concat(now || []).filter(Boolean);
+    if (after.length && Array.from(before.trim()).length > 1 && !after.some((text) => stillIn(before, text))) pieces.push({ text: before, final: false });
+    fixed.forEach((text) => {
+      // A final text that has an earlier piece in it takes its place.
+      for (let i = pieces.length - 1; i >= 0; i -= 1) if (!pieces[i].final && stillIn(pieces[i].text, text)) pieces.splice(i, 1);
+      if (text.trim()) pieces.push({ text, final: true });
+    });
+  }
+
+  function joinPieces(pieces, now) {
+    const open = pieces.filter((piece) => piece.final || !now || !stillIn(piece.text, now));
+    return open.map((piece) => piece.text.trim()).concat(now ? now.trim() : []).filter(Boolean).join("");
+  }
+
   // options.onOpen: called once, when the phone is really recording. options.onVoice: called once,
   // at the first of the child's voice.
+  // options.long: a whole story may be told, with pauses. options.max: when the child is still talking at ms,
+  // the microphone stays open until he has been quiet for a moment, at most this long.
   function listen(options) {
     const onPartial = options && options.onPartial;
     return new Promise((resolve) => {
@@ -1063,22 +1092,38 @@
         }
         let finalText = "";
         let interim = "";
+        // long: everything said so far, in order. After a pause of a second or two an iPhone (iOS 18,
+        // Apple developer forum 762952) starts its text again and the words before the pause are gone; and
+        // words that were not final yet when it ended were dropped here. heardText puts them together.
+        const long = Boolean(options && options.long);
+        const pieces = [];
+        const heardText = () => (long ? joinPieces(pieces, interim) : (finalText || interim)).trim();
+        let changedAt = Date.now();
         const alts = [];
         let attemptOpen = true;
         const listenMs = Math.min(30000, Math.max(4000, Number(options && options.ms) || 8000));
-        if (options && options.long) {
+        if (long) {
           try { rec.continuous = true; } catch (err) { /* some browsers only hear one phrase */ }
         }
-        const timer = setTimeout(() => {
+        const mostMs = Math.min(30000, Math.max(listenMs, Number(options && options.max) || 0));
+        const began = Date.now();
+        const timeUp = () => {
+          if (Date.now() - began < mostMs && heardText() && Date.now() - changedAt < STILL_TALKING) {
+            timer = setTimeout(timeUp, 500);
+            clearTimeout(watchdog);
+            watchdog = setTimeout(stuck, 500 + 3000);
+            return;
+          }
           try { rec.stop(); } catch (err) { /* ignore */ }
-        }, listenMs);
+        };
+        let timer = setTimeout(timeUp, listenMs);
         // Safari on newer iPhones can stop without ever sending onend. Without this the
         // app would wait on 「在聽」 forever.
-        const watchdog = setTimeout(() => {
+        const stuck = () => {
           if (!attemptOpen || settled) return;
           attemptOpen = false;
           try { rec.abort(); } catch (err) { /* ignore */ }
-          const text = (finalText || interim).trim();
+          const text = heardText();
           if (text) {
             finish({
               ok: true,
@@ -1089,7 +1134,8 @@
             return;
           }
           finish({ ok: false, reason: "no-speech", path: attempt.local ? "on-device" : "vendor-service" });
-        }, listenMs + 3000);
+        };
+        let watchdog = setTimeout(stuck, listenMs + 3000);
         const close = () => {
           attemptOpen = false;
           clearTimeout(timer);
@@ -1105,17 +1151,22 @@
 
         rec.onresult = (event) => {
           sound = true;
+          const before = interim;
           interim = "";
+          const fixed = [];
           for (let i = event.resultIndex; i < event.results.length; i += 1) {
             const row = event.results[i];
             if (row.isFinal) {
               finalText += row[0].transcript;
+              fixed.push(row[0].transcript);
               for (let alt = 0; alt < row.length; alt += 1) alts.push(row[alt].transcript);
             } else {
               interim += row[0].transcript;
             }
           }
-          const soFar = (finalText || interim).trim();
+          if (long) keepPieces(pieces, before, fixed, interim);
+          const soFar = heardText();
+          changedAt = Date.now();
           if (soFar) voice();
           if (onPartial) onPartial(soFar);
         };
@@ -1149,7 +1200,7 @@
           clearTimeout(timer);
           if (!attemptOpen || settled) return;
           close();
-          const text = (finalText || interim).trim();
+          const text = heardText();
           if (text) {
             finish({
               ok: true,

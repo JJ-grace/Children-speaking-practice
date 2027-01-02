@@ -191,9 +191,9 @@
   // The same for a spoken answer. When the phone heard nothing it is not an answer (the microphone
   // may be the reason): the next try can still be the first. If the question ends that way (over)
   // it was met, without a count.
-  function countSpoken(round, at, what, level, heard, over) {
+  function countSpoken(round, at, what, level, heard, over, unsure) {
     if (level === "got-it" || heard) putScore(scoreApi.spoke);
-    if (level === "got-it" || heard) countAnswer(round, at, what, level === "got-it");
+    if ((level === "got-it" || heard) && !unsure) countAnswer(round, at, what, level === "got-it");
     else if (over && round.countedAt !== at) what.forEach(([unit, id]) => analyticsApi.met({ [unit]: [id] }));
   }
 
@@ -2004,7 +2004,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     ls.heard = "";
     ls.micNote = "";
     const long = step.type === "tell" || step.type === "share" || step.type === "quiz";
-    openMic(auto, () => lsAlive(ls, ticket), long ? { ms: 15000, long: true } : {}).then((result) => {
+    openMic(auto, () => lsAlive(ls, ticket), long ? { ms: 15000, max: 30000, long: true } : {}).then((result) => {
       if (!lsAlive(ls, ticket)) return;
       onLsHeard(result, auto);
     });
@@ -2033,20 +2033,25 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       judgeLs("", reason);
       return;
     }
-    judgeLs(result.transcript, null);
+    judgeLs(result.transcript, null, result.alternatives);
   }
 
-  function judgeLs(transcript, reason) {
+  // also: what else the phone may have heard (speech.listen, alternatives).
+  function lsJudge({ ls, story, step }, transcript, also) {
+    const opts = { phones: judgeApi.SOUNDS, normalize: judgeApi.normalizeHeard, also, story };
+    if (step.type === "ask") return storyTalk.judgeAnswer(story.questions[step.index], transcript, opts);
+    if (step.type === "fill") return storyTalk.judgeAnswer(story.fills[step.index], transcript, opts);
+    if (step.type === "share") return storyTalk.judgeShare(transcript, opts);
+    if (step.type === "quiz") return storyTalk.judgeQuiz(story.panels[step.panel], transcript, opts);
+    // After a miss the picture's question was asked: an answer to that is enough.
+    return storyTalk.judgeTell(story.panels[step.panel], transcript, Object.assign(opts, { asked: ls.attempts > 0 }));
+  }
+
+  function judgeLs(transcript, reason, also) {
     const cur = currentLs();
     if (!cur) return;
     const { ls, story, step } = cur;
-    const opts = { phones: judgeApi.PHONES, normalize: judgeApi.normalizeHeard };
-    let judged;
-    if (step.type === "ask") judged = storyTalk.judgeAnswer(story.questions[step.index], transcript, opts);
-    else if (step.type === "fill") judged = storyTalk.judgeAnswer(story.fills[step.index], transcript, opts);
-    else if (step.type === "share") judged = storyTalk.judgeShare(transcript, opts);
-    else if (step.type === "quiz") judged = storyTalk.judgeQuiz(story.panels[step.panel], transcript, opts);
-    else judged = storyTalk.judgeTell(story.panels[step.panel], transcript, opts);
+    const judged = lsJudge(cur, transcript, also);
     if (step.type === "tell") ls.hit = judged.hit || [];
     if (judged.level !== "got-it") ls.attempts += 1;
     // A story never waits on a grown-up: when the microphone only needs a tap, the child
@@ -2063,7 +2068,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     ls.phase = reply.then === "wait" ? "wait" : "feedback";
     ls.level = judged.level;
     const place = step.type === "ask" || step.type === "fill" ? step.index + 1 : step.panel + 1;
-    countSpoken(ls, ls.at, [["story", `${story.id}/${step.type}-${place}`]], judged.level, judged.heard, reply.then !== "listen");
+    // unsure: the phone did not make out the answer, so it is neither right nor wrong in 答題正確率.
+    countSpoken(ls, ls.at, [["story", `${story.id}/${step.type}-${place}`]], judged.level, judged.heard, reply.then !== "listen", judged.level === "unsure");
     if (reply.then !== "listen") {
       ls.log.push({ type: step.type, own: reply.own });
       ls.stepLogged = true;
@@ -2077,7 +2083,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         round: S.plan && S.plan.round ? S.plan.round : 0,
       });
     }
-    if (judged.level === "got-it") giveCoins(1);
+    if (judged.level === "got-it" || (judged.level === "unsure" && reply.then !== "listen")) giveCoins(1);
     render();
     chime(judged.level === "got-it" ? "got" : "try");
     ls.ticket += 1;

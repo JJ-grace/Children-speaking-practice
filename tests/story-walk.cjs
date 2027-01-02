@@ -107,10 +107,19 @@ const oneVoice = () => check(speakers.length > 4 && speakers.every((by) => by ==
     check(await until(() => spoken.length > 1) && spoken[0] === "說話練習，" && spoken[1] === dataNode.listenStoriesById[STORY].panels[0].text, "after the button's name, the first thing heard is the story's first sentence");
     // 聽完回答問題: each picture is read, then one question about it; 8 steps in all.
     const ls = dataNode.listenStoriesById[STORY];
+    // By the picture on the screen: the answer to one is still on its way when the next turn of this loop begins.
+    const texts = [ls.panels[0].text, "歐拉拉比布吧", "嗯", ls.panels[3].text];
+    answer = () => texts[ls.panels.findIndex((panel) => panel.img === q(".ls-scene").getAttribute("src"))];
     for (let i = 0; i < 4; i += 1) {
-      answer = () => (i === 2 ? "嗯" : ls.panels[i].text);
       check(await until(() => stepType() === "quiz" && phase() === "listening" && q(".ls-scene").getAttribute("src") === ls.panels[i].img, 20000), `picture ${i + 1}: read, then its question`);
       check(spoken.includes(ls.panels[i].hint), `picture ${i + 1} asks: ${ls.panels[i].hint}`);
+      if (i === 1) {
+        // TY, 2027-01-02: 「小朋友已經講得很好 但還是判斷錯」: the phone heard words it cannot place.
+        check(await until(() => spoken.includes(ls.panels[2].text), 25000) && spoken.includes("再多說一點。")
+          && spoken[spoken.indexOf("謝謝你告訴我！") + 1] === ls.panels[1].text && !spoken.some((line) => /錯|再想一想|沒關係/.test(line)), "an answer the phone could not make out is never called wrong: 再多說一點。, then 謝謝你告訴我！ and the sentence");
+        const score = JSON.parse(w.localStorage.getItem(`bobo.rewards.v1.${kid}`) || "{}").score || {};
+        check(Object.keys(score).filter((key) => /\|say\|\d\|n$/.test(key)).reduce((sum, key) => sum + score[key], 0) === 1, "and it is not in 答題正確率");
+      }
       if (i === 2) {
         check(await until(() => spoken.includes(ls.panels[3].text), 25000) && spoken.includes(ls.panels[2].text), "a question missed twice is said together, then the story goes on");
       }
