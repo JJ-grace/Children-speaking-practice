@@ -3946,9 +3946,10 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     // The monsters of this child, the newest first: they dance along with the next one.
     const made = en.stack && en.stack.game === "monster" ? stMonsters(en, en.steps.length) : [];
     const album = stackApi.monster.album(made.concat(old.album || []));
+    const had = old.had && typeof old.had === "object" ? old.had : {};
     S.meta.englishStack = Object.assign(en.stack
-      ? { last: "stack", count: (Number(old.count) || 0) + 1, who: en.stack.who[0] }
-      : { last: "", count: Number(old.count) || 0, who: old.who || "" }, album.length ? { album } : {});
+      ? { last: "stack", count: (Number(old.count) || 0) + 1, who: en.stack.who[0], had: Object.assign({}, had, { [en.stack.kind]: en.stack.words }) }
+      : { last: "", count: Number(old.count) || 0, who: old.who || "", had }, album.length ? { album } : {});
   }
 
   // One dot for each word to meet, then one for each layer, then one for each word to say.
@@ -3989,7 +3990,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     }
     stShowPage();
     if (step.type === "st-end") { stEnd(en); return; }
-    notePlayed("english", step.want.flatMap(stackApi.keysOf).flatMap((id) => [stackApi.playKey(id)].concat(stackApi.isCard(id) ? id : [])));
+    notePlayed("english", step.want.flatMap(stackApi.keysOf).flatMap((id) => [stackApi.playKey(id, en.stack.kind)].concat(stackApi.isCard(id) ? id : [])));
     // Have the next sounds ready, so a tap is answered at once.
     speech.fetchAhead(step.cards.flatMap(stackApi.named));
     const first = !stKnows(en) && !en.stack.told;
@@ -5391,7 +5392,13 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (recall.stage !== "turn" || recall.on.includes(value)) return;
     speech.cancel();
     speech.unlock();
-    if (!mathGames.fits(step, recall.on, value)) { recall.missed = value; mtReveal(mt, step, "no", false); return; }
+    if (!mathGames.fits(step, recall.on, value)) {
+      recall.missed = value;
+      if (mt.wrongs) { mtReveal(mt, step, "no", false); return; }
+      mt.wrongs = 1;
+      mtSecondTry(mt);
+      return;
+    }
     recall.on = recall.on.concat(value);
     mtPatch(document.querySelector(".mt-stage"), mtBody(step, mt));
     // A window has a note of its own; else each one that is right sounds higher than the last.
@@ -5402,11 +5409,25 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     mt.phase = "whole";
     setTimeout(() => {
       if (S.mt !== mt || mt.at !== at || mt.phase !== "whole" || S.route !== "math-play") return;
-      if (step.n === step.order.length) { mtReveal(mt, step, step.right, recall.peeks <= mathGames.PEEKS, true); return; }
+      if (step.n === step.order.length) { mtReveal(mt, step, step.right, !mt.wrongs && recall.peeks <= mathGames.PEEKS, true); return; }
       mt.phase = "prompt";
       chime("right");
       mtRecall(mt, recall.time + 1, [mathGames.GAME_LINES.wakeMore]);
     }, 650);
+  }
+  // The first miss of a question (TY, 2027-01-02: 「答錯再給一次機會 再顯示一次光的順序」): for a moment the child sees
+  // what was tapped wrongly, then this time starts over from its first light or word. The second miss is explained.
+  // It is no peek of the child's own.
+  async function mtSecondTry(mt) {
+    const { step } = currentMt();
+    const at = mt.at;
+    mt.run += 1;
+    const run = mt.run;
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    mt.recall.stage = "miss";
+    mtPatch(document.querySelector(".mt-stage"), mtBody(step, mt));
+    await Promise.all([Promise.race([speech.speakSeq(missed(true, [])), wait(9000)]), wait(1200)]);
+    if (S.mt === mt && mt.at === at && mt.run === run && mt.phase === "prompt" && S.route === "math-play") mtRecall(mt, mt.recall.time, mathGames.againLines(step));
   }
   // Once more while the child taps is a peek; before that there was nothing to remember yet.
   function mtPeek(mt) {
@@ -5461,7 +5482,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     mt.since = Date.now();
     if (mt.right) chime("right");
     else holdNext(mt);
-    mtPlay(mt, step.type === "uncover" ? [] : mt.right ? [mathApi.LINES.right] : missed(true, []));
+    // 答錯囉，沒關係。 only at the first miss: in a memory game it was said before the second try.
+    mtPlay(mt, step.type === "uncover" ? [] : mt.right ? [mathApi.LINES.right] : missed(!mt.wrongs, []));
   }
 
   // 點一點，一起數: each thing counts once. Things lying about count in any order; the queue and

@@ -9,6 +9,8 @@
 //
 // The same questions always give the same items, in the same order: a run that goes on after a break knows
 // by that what has been paid for (review.cjs).
+const fs = require("fs");
+const path = require("path");
 const from = (name) => require(`../../js/${name}.js`);
 const data = from("data");
 const find = from("find");
@@ -27,9 +29,10 @@ const LEVEL = { 1: "簡單", 2: "中等", 3: "困難" };
 
 // "question": is there one answer, is it clear, right and natural. "wording": only whether it sounds natural.
 // size: how many items go into one request. think: tokens written for one item, thoughts included. That is a
-// guess until a trial has been run, which prints the real number.
+// guess until a trial has been run, which prints the real number. 小小探險家: the trial of 2027-01-02 comes to
+// 335 at most, and the notes of the table give it more to say.
 const UNITS = [
-  { id: "explore", name: "小小探險家", check: "question", size: 8, think: 500 },
+  { id: "explore", name: "小小探險家", check: "question", size: 8, think: 400 },
   { id: "math", name: "學數學", check: "question", size: 8, think: 500 },
   { id: "find", name: "說話練習・找出來", check: "question", size: 8, think: 500 },
   { id: "tell", name: "說話練習・說一說", check: "question", size: 8, think: 500 },
@@ -64,7 +67,26 @@ const uniq = (list) => [...new Set(list.filter(Boolean))];
 const rowsOf = (rows) => rows.filter(Boolean).join("\n");
 const numbered = (list) => list.map((one, i) => `${i + 1}「${one}」`).join(" ");
 
-function exploreItems() {
+// What the 題目表 knows about a question of 小小探險家 and the app does not, if there is such a file:
+//   { "<id of the question>": { "sources": ["農業部", { "name": "臺灣大百科" }], "others": "...", "doubt": "..." } }
+//   sources  who says so. An empty list: looked for, none found. Only the names are sent, as Claude opens no page
+//   others   why the other choices are wrong
+//   doubt    what whoever made the question was not sure of
+const NOTES = path.join(__dirname, "../../docs/explore-sources.json");
+const readNotes = (file = NOTES) => (fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : null);
+
+function notesOf(notes, id) {
+  if (!notes) return [];
+  const own = Object.hasOwn(notes, id) ? notes[id] : {};
+  const names = uniq((own.sources || []).map((one) => (typeof one === "string" ? one : one.name)));
+  return [
+    `備註・來源：${names.length ? names.join("、") : "沒有"}`,
+    own.others && `備註・其他選項為什麼不對：${own.others}`,
+    own.doubt && `備註・還不確定的地方：${own.doubt}`,
+  ];
+}
+
+function exploreItems(notes) {
   return explore.QUESTIONS.map((row) => {
     const said = (name) => explore.SAYS[row.id][name];
     const cards = row.guesses || row.order;
@@ -83,6 +105,7 @@ function exploreItems() {
         row.turn && `接著換問：${row.turn.say} 答案：「${said(row.turn.right)}」`,
         row.ways && `也會這樣問：${row.ways.map((way) => `${way.say}（說明：${way.why}）`).join(" ")}`,
         row.nows && `答完說的話：${Object.values(row.nows).join(" ")}`,
+        ...notesOf(notes, row.id),
       ]),
     };
   });
@@ -124,6 +147,20 @@ function tellItems() {
   }));
 }
 
+// The words that are right for a picture's question, as the app itself judges them (js/story-talk.js).
+const answersOf = (panel) => uniq(panel.keys.flat().concat(panel.also, panel.even)).filter((word) => storyTalk.judgeQuiz(panel, word).level === "got-it");
+
+// 看圖說故事 asks for the child's own sentence first, and only after a miss the question about the picture.
+function panelRows(story, panel, i) {
+  const right = answersOf(panel).join("、");
+  if (story.kind === "listen") return [`第${i + 1}張：${panel.text}`, panel.hint && `　問：${panel.hint}　說到其中一個就算對：${right}`];
+  return [
+    `第${i + 1}張，示範的句子：${panel.text}`,
+    `　問：${storyTalk.stepPrompt(story, { type: "tell", panel: i })}　一句話裡說到其中一樣，或說到故事裡的人，就算對：${uniq(panel.keys.flat().concat(panel.also)).join("、")}`,
+    panel.hint && `　沒說到才改問：${panel.hint}　這時候說到其中一個也算對：${right}`,
+  ];
+}
+
 function storyItems() {
   const told = data.listenStories.concat(data.pictureStories).map((story) => ({
     id: `story:${story.id}`,
@@ -132,10 +169,7 @@ function storyItems() {
     text: rowsOf([
       `${story.kind === "listen" ? "聽故事，每張圖念完問一題" : "看圖說故事，先把圖排好再自己說，說不出來才問"}（${LEVEL[story.difficulty]}）`,
       `故事：${story.title}`,
-      ...story.panels.flatMap((panel, i) => [
-        `第${i + 1}張：${panel.text}`,
-        panel.hint && `　問：${panel.hint}　聽到這些就算對：${uniq(panel.keys.filter((group) => !group.some((word) => panel.hint.includes(word))).flat()).join("、") || uniq(panel.keys.flat()).join("、")}`,
-      ]),
+      ...story.panels.flatMap((panel, i) => panelRows(story, panel, i)),
     ]),
   }));
   return told.concat(data.stories.map((story) => ({
@@ -253,8 +287,8 @@ function mathItems() {
 
 const MAKERS = { explore: exploreItems, math: mathItems, find: findItems, tell: tellItems, story: storyItems, sentence: sentenceItems, words: wordItems, english: englishItems, taigi: taigiItems, cues: cueItems };
 
-function collect() {
-  return UNITS.flatMap((unit) => MAKERS[unit.id]().map((item) => ({ ...item, unit: unit.id })));
+function collect({ notes = readNotes() } = {}) {
+  return UNITS.flatMap((unit) => MAKERS[unit.id](unit.id === "explore" ? notes : undefined).map((item) => ({ ...item, unit: unit.id })));
 }
 
-module.exports = { UNITS, LEFT_OUT, isLeftOut, collect };
+module.exports = { NOTES, UNITS, LEFT_OUT, isLeftOut, collect };

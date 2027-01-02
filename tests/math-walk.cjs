@@ -838,7 +838,9 @@ async function playRound(p, stopAt, sumsRight) {
       p.tap(tiles()[0]);
       check(!on().length && !p.q(".mt-explain") && !!p.q(".mt-game.look"), `${kind}: a tap while it is said does nothing`);
       const before = p.coins();
+      // The first time missed twice, the second time missed once and then right, later right at once.
       const wrong = !acted.has(`${kind}-miss`);
+      const second = !wrong && !acted.has(`${kind}-second`);
       let order = await heard();
       const names = order.map((at) => nameAt(tile(at)));
       check(!names.some((name) => p.q('[data-screen="math-play"]').textContent.includes(name)), `${kind}: what to remember is not on the screen`);
@@ -853,9 +855,24 @@ async function playRound(p, stopAt, sumsRight) {
       acted.add(`${kind}-miss`);
       // In the shop from the last to the first: the order does not matter there.
       if (kind === "shop") order = order.reverse();
-      if (wrong) p.tap(kind === "follow" ? tile(order[1]) : tiles().find((el) => !order.includes(el.dataset.value)));
+      const slip = () => p.tap(kind === "follow" ? tile(order[1]) : tiles().find((el) => !order.includes(el.dataset.value)));
+      if (wrong || second) {
+        if (second) acted.add(`${kind}-second`);
+        if (kind === "shop") p.tap(tile(order[0]));
+        p.spoken.length = 0;
+        slip();
+        check(!p.q(".mt-explain") && p.all(".mt-game.miss .mm-tile.missed").length === 1, `${kind}: the first miss is shown and not explained yet`);
+        const marked = on().join();
+        p.tap(tile(order[order.length - 1]));
+        check(on().join() === marked && !p.q(".mt-explain"), `${kind}: a tap then does nothing`);
+        const again = await heard();
+        check(again.slice().sort().join() === order.slice().sort().join() && (kind === "shop" || again.join() === order.join()) && p.spoken.slice(0, 2).join("") === "答錯囉，沒關係。再聽一次。", `${kind}: the same is said once more, ${p.spoken.join("")}`);
+        check(!on().length && !p.q(".mm-tile.missed") && !p.all(".wk-put svg, .wk-put img").length, `${kind}: and it starts over`);
+        p.spoken.length = 0;
+      }
+      if (wrong) slip();
       else order.forEach((at) => p.tap(tile(at)));
-      if (wrong) check(!!p.q(".mt-explain .mm-tile.missed") && !!p.q(".zy-skip.waits"), `${kind}: after a miss it is explained at once and 下一題 waits`);
+      if (wrong) check(!!p.q(".mt-explain .mm-tile.missed") && !!p.q(".zy-skip.waits") && !p.spoken.includes("答錯囉，沒關係。"), `${kind}: the second miss is explained at once and 下一題 waits`);
       check(await until(() => p.q(".mt-explain.told"), 40000), `${kind}: explained to the end`);
       check(p.all(".mm-tile.ok").length === order.length && order.every((at) => tile(at).classList.contains("ok")), `${kind}: the ones that were said are marked`);
       if (kind === "follow") check(order.every((at, i) => tile(at).querySelector(".ex-no").textContent === String(i + 1)), "follow: with their numbers");
@@ -873,7 +890,19 @@ async function playRound(p, stopAt, sumsRight) {
       const before = p.coins();
       p.tap(win(0));
       check(!on().length && !p.q(".mt-explain"), "wake: a tap before the lights does nothing");
+      // The first time missed twice, the second time missed once and then right, later right at once.
       const wrong = !acted.has("wake-miss");
+      const second = !wrong && !acted.has("wake-second");
+      const tryAgain = async (order) => {
+        p.spoken.length = 0;
+        const lit = on().join();
+        p.tap(p.all(".wk-win").find((el) => !order.includes(el.dataset.value)));
+        check(!p.q(".mt-explain") && p.all(".mt-wake.miss .wk-win.missed").length === 1 && on().join() === lit, "wake: the first miss is shown and not explained yet");
+        p.tap(win(order[0]));
+        check(on().join() === lit, "wake: a tap then does nothing");
+        check(await until(() => p.q(".mt-wake.look"), 15000) && !on().length && !p.q(".wk-win.missed"), "wake: and it starts over");
+        check((await watch()).join() === order.join() && p.spoken.slice(0, 2).join("") === "答錯囉，沒關係。再看一次燈亮的順序。", `wake: the same lights once more, ${p.spoken.join("")}`);
+      };
       let order = await watch();
       if (!acted.has("wake-again")) {
         acted.add("wake-again");
@@ -886,6 +915,8 @@ async function playRound(p, stopAt, sumsRight) {
         check((await watch()).join() === order.join(), "wake: with the same lights");
       }
       check(!on().length && order.length === p.all(".wk-put").length, `wake: ${order.length} lights, a round place for each`);
+      // Once in the first time, and once in the second.
+      if (second) { acted.add("wake-second"); p.tap(win(order[0])); await tryAgain(order); }
       order.forEach((at) => p.tap(win(at)));
       check(await until(() => !turn() && p.all(".wk-put").length === order.length + 1, 4000), "wake: then once more with one light more");
       check(p.coins() === before, "wake: no coin yet");
@@ -895,8 +926,11 @@ async function playRound(p, stopAt, sumsRight) {
       acted.add("wake-miss");
       if (wrong) {
         p.tap(win(order[0]));
+        await tryAgain(order);
+        p.spoken.length = 0;
         p.tap(p.all(".wk-win").find((el) => !order.includes(el.dataset.value)));
-        check(!!p.q(".mt-explain .wk-win.missed") && !!p.q(".zy-skip.waits"), "wake: after a miss it is explained at once and 下一題 waits");
+        check(!!p.q(".mt-explain .wk-win.missed") && !!p.q(".zy-skip.waits"), "wake: the second miss is explained at once and 下一題 waits");
+        check(!p.spoken.includes("答錯囉，沒關係。"), "wake: 答錯囉，沒關係。 is said only at the first miss");
       } else order.forEach((at) => p.tap(win(at)));
       check(await until(() => p.q(".mt-explain.told"), 40000), "wake: explained to the end");
       check(order.every((at, i) => win(at).querySelector(".ex-no").textContent === String(i + 1) && win(at).classList.contains("ok")) && p.all(".wk-win .ex-no").length === order.length, "wake: the windows have their numbers");

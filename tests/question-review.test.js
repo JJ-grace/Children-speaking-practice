@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { UNITS, LEFT_OUT, isLeftOut, collect } = require("../scripts/question-review/collect.cjs");
+const { NOTES, UNITS, LEFT_OUT, isLeftOut, collect } = require("../scripts/question-review/collect.cjs");
 const { MODELS, trialOf, requestsOf, estimate, dollars, run } = require("../scripts/question-review/review.cjs");
 
 const KEY = "sk-ant-made-up-key-123";
@@ -79,13 +79,48 @@ test("each item stands once, with something to read in it", () => {
     assert.match(item.id, /^[a-z]+:[A-Za-z0-9-]+$/);
     // In what the program has of a picture, null is an empty square.
     assert.ok(!/undefined|null|\[object/.test(item.text.replace(/\n程式裡的題目：.*/, "")), `${item.id}: ${item.text}`);
-    assert.ok(item.text.length > 3 && item.text.length < 2000, `${item.id}: ${item.text.length}`);
+    assert.ok(item.text.length > 3 && item.text.length < 3000, `${item.id}: ${item.text.length}`);
   });
 });
 
 test("the choices are the words that are said aloud, with the right one named", () => {
   const melon = items.find((item) => item.id === "explore:melon").text;
   assert.match(melon, /1「西瓜浮起來」 2「石頭浮起來」 3「兩個都沉下去」\n答案：「西瓜浮起來」/);
+});
+
+test("小小探險家: the sources go along by name, with what its maker noted, and the other units stay as they are", () => {
+  const plain = collect({ notes: null });
+  const noted = collect({ notes: { melon: { sources: ["農業部", { name: "臺灣大百科", url: "https://x.test/a" }], others: "石頭比水重", doubt: "小西瓜也會浮嗎" }, toString: { sources: [] } } });
+  const textOf = (list, id) => list.find((item) => item.id === id).text;
+  assert.equal(textOf(noted, "explore:melon"), `${textOf(plain, "explore:melon")}\n備註・來源：農業部、臺灣大百科\n備註・其他選項為什麼不對：石頭比水重\n備註・還不確定的地方：小西瓜也會浮嗎`);
+  const other = plain.find((item) => item.unit === "explore" && item.id !== "explore:melon");
+  assert.equal(textOf(noted, other.id), `${other.text}\n備註・來源：沒有`);
+  assert.deepEqual(noted.filter((item) => item.unit !== "explore"), plain.filter((item) => item.unit !== "explore"));
+  assert.ok(!/備註/.test(plain.map((item) => item.text).join("")));
+});
+
+test("the notes of 小小探險家 belong to questions it has", { skip: !fs.existsSync(NOTES) }, () => {
+  const known = new Set(from("explore").QUESTIONS.map((row) => row.id));
+  assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(NOTES, "utf8"))).filter((id) => !known.has(id)), []);
+});
+
+test("the words shown as right for a story are the ones the app takes", () => {
+  const talk = from("story-talk");
+  const { listenStories, pictureStories } = from("data");
+  listenStories.concat(pictureStories).forEach((story) => {
+    const { text } = items.find((item) => item.id === `story:${story.id}`);
+    const shown = [...text.matchAll(/說到其中一個(?:也|就)算對：(.*)/g)].map((found) => found[1].split("、"));
+    const asked = story.panels.filter((panel) => panel.hint);
+    assert.equal(shown.length, asked.length, story.id);
+    asked.forEach((panel, i) => {
+      assert.ok(shown[i].length > 1, `${story.id} ${i + 1}`);
+      shown[i].forEach((word) => assert.equal(talk.judgeQuiz(panel, word).level, "got-it", `${story.id} ${i + 1} ${word}`));
+    });
+  });
+  // 看圖說故事: one thing of the picture in a sentence is enough, and the question comes only after a miss.
+  const told = items.find((item) => item.id === `story:${pictureStories[0].id}`).text;
+  assert.match(told, /第一張，發生什麼事？　一句話裡說到其中一樣/);
+  assert.match(told, /沒說到才改問/);
 });
 
 test("the same questions are asked in the same words each time, so that nothing is paid twice", () => {
@@ -155,6 +190,32 @@ test("words that came back can't become Markdown, a command of GitHub Actions or
   assert.ok(list.includes("\\[按我\\]") && list.includes("\\<b\\>"));
   assert.ok(!/^::/m.test(list + logs + summary));
   assert.ok(!(list + JSON.stringify(json) + logs + summary).includes(KEY));
+});
+
+test("one unit alone: only its questions are estimated, tried and asked", async () => {
+  const own = items.filter((item) => item.unit === "explore");
+  const dry = await go({ MODE: "dry", UNIT: "explore" });
+  assert.match(dry.summary, /小小探險家約 \*\*US\$/);
+  assert.ok(!/學數學/.test(dry.summary));
+  const claude = madeUpClaude();
+  const { error, json } = await go({ MODE: "full", UNIT: "explore", CAP: "5" }, claude);
+  assert.equal(error, null);
+  assert.deepEqual(new Set(claude.sent.flatMap((batch) => batch.requests.flatMap(idsIn))), new Set(own.map((item) => item.id)));
+  assert.deepEqual([json.unit, json.items, json.stopped, json.unread.length], ["explore", own.length, false, 0]);
+  assert.equal(json.used.explore.items, own.length);
+  assert.ok(json.spent <= 5);
+  const trial = await go({ UNIT: "story" });
+  assert.equal(trial.json.items, 20);
+});
+
+test("when the questions would probably cost more than the cap, nothing is sent", async () => {
+  const claude = madeUpClaude();
+  const { error, json, logs } = await go({ MODE: "full", UNIT: "explore", CAP: "2" }, claude);
+  assert.equal(error, null);
+  assert.equal(claude.sent.length, 0);
+  assert.equal(json.stopped, true);
+  assert.equal(json.spent, 0);
+  assert.match(logs, /沒有送出/);
 });
 
 test("nothing is sent that could pass the cap, and the rest follows with what is left", async () => {
@@ -228,7 +289,7 @@ test("an error says what helps, without the key or the account", async () => {
 });
 
 test("wrong settings stop before anything is asked", async () => {
-  for (const env of [{ MODE: "all" }, { MODEL: "claude-of-tomorrow" }, { MODEL: "toString" }, { CAP: "" }, { CAP: "1000" }, { CAP: "-1" }, { ANTHROPIC_API_KEY: "" }]) {
+  for (const env of [{ MODE: "all" }, { UNIT: "nothing" }, { UNIT: "toString" }, { MODEL: "claude-of-tomorrow" }, { MODEL: "toString" }, { CAP: "" }, { CAP: "1000" }, { CAP: "-1" }, { ANTHROPIC_API_KEY: "" }]) {
     const claude = madeUpClaude();
     const { error } = await go(env, claude);
     assert.ok(error, JSON.stringify(env));
@@ -252,6 +313,13 @@ test("the workflow starts by hand only, and the key and the right to write are n
 
 test("what is typed in goes through the environment, never into the shell", () => {
   workflow.split(/\n\s+run: /).slice(1).forEach((step) => assert.ok(!step.split(/\n {6}- |\n {2}\w/)[0].includes("${{"), step));
+});
+
+test("every unit can be chosen", () => {
+  const unit = workflow.slice(workflow.indexOf("\n      unit:"), workflow.indexOf("\n      model:"));
+  assert.deepEqual([...unit.matchAll(/^ {10}- (\w+)$/gm)].map((found) => found[1]), ["all", ...UNITS.map((one) => one.id)]);
+  assert.match(unit, /default: all/);
+  ["estimate", "ask"].forEach((job) => assert.match(jobOf(job), /UNIT: \$\{\{ inputs\.unit \}\}/));
 });
 
 test("the models to choose from have a price", () => {

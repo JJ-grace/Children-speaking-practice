@@ -231,7 +231,7 @@ const openCards = (unit) => {
   check(!!q(".en-look .en-big .en-letter") && q(".en-look .en-big img").getAttribute("src") === "img/zhuyin/zebra.webp", "a tap on Z opens its big card");
   check(await until(() => spoken.slice(-2).join("|") === "這是|en:Z"), "這是 Z (Jenny says only Z)");
   click('[data-act="en-look-close"]');
-  check(doc.querySelectorAll(".en-mini-word img").length === 99, "and a card for each of the 99 words");
+  check(doc.querySelectorAll(".en-mini-word img").length === 105, "and a card for each of the 105 words");
   click('.en-mini[data-sym="ice cream"]');
   check(await until(() => spoken.slice(-2).join("|") === "冰淇淋是|en:ice cream") && q(".en-look .en-word").textContent === "ice cream冰淇淋", "a tap on a word opens it, with its Chinese for a parent");
   click('[data-act="en-look-close"]');

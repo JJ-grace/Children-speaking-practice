@@ -101,7 +101,7 @@
       ["chocolate", "巧克力", "chocolate", "chocolates|choco|chalk late|chocolat"],
       ["honey", "蜂蜜", "honey", "honeys|hani|hunny|funny|hunting"],
     ] },
-    // What goes on a burger (js/stack.js).
+    // With the fruit and 好吃的 above: what goes on a burger (js/stack.js).
     { id: "toppings", name: "食材", items: [
       ["cheese", "起司", "cheese", "cheeses|she's|chess|jeez|keys"],
       ["tomato", "番茄", "tomato", "tomatoes|tomorrow|to meadow|tomatillo"],
@@ -118,6 +118,13 @@
       ["meat", "肉", "meat", "meats|meet|mitt|me|neat"],
       ["avocado", "酪梨", "avocado", "avocados|abogado|advocate|ava cado"],
       ["ketchup", "番茄醬", "ketchup", "catch up|catsup|catch"],
+      ["sausage", "香腸", "sausage", "sausages|saucer|sauce|so sage"],
+      ["crab", "螃蟹", "crab", "crabs|crap|grab|cab"],
+      ["fries", "薯條", "french-fries", "fry|fried|flies|prize|freeze"],
+      ["octopus", "章魚", "octopus", "octopuses|octopi|october|octo"],
+      ["pumpkin", "南瓜", "pumpkin", "pumpkins|pumping|pump king|bumpkin"],
+      // Green: the other 花椰菜 of this app is the white one.
+      ["broccoli", "綠花椰菜", "broccoli", "brocoli|brockley|rock lee|broccolis"],
     ] },
     { id: "colors", name: "顏色", items: [
       ["red", "紅色", "color-red", "read|wed|rad|ready"],
@@ -187,7 +194,14 @@
     // The words of 疊漢堡 and 疊冰淇淋: close pictures (a chicken leg, a red bottle with a tomato on it), or close sounds.
     "chicken meat", "cow meat", "pig meat", "pig ham", "pig bacon", "ham bacon", "ham meat", "bacon meat", "shrimp fish", "tomato ketchup",
     "tomato apple", "carrot rabbit", "potato kiwi", "avocado kiwi", "avocado pear", "peach apple", "peach pear", "pear bear", "flower lettuce",
-    "cookie bread", "candy shrimp", "pink red", "purple blue", "brown black"].map((pair) => pair.split(" "));
+    "cookie bread", "candy shrimp", "pink red", "purple blue", "brown black",
+    // Every food may be on a burger (TY, 2027-01-02). One has the other in it, or is made of it, or the pictures are close.
+    "orange peach", "orange pumpkin", "milk juice", "fries potato", "pizza cheese", "pizza tomato", "chocolate cookie", "chocolate candy",
+    "sausage ham", "sausage bacon", "sausage meat", "sausage pig", "crab shrimp", "crab octopus", "octopus shrimp", "octopus fish",
+    "broccoli lettuce", "broccoli tree",
+    // Close sounds.
+    "apple pineapple", "lemon watermelon", "tomato potato", "rice fries", "cake cookie", "cookie kiwi", "cheese juice",
+    "milk meat", "crab grapes"].map((pair) => pair.split(" ")).concat([["rice", "ice cream"]]);
   // Colours are asked only beside colours (an apple is red too). A part of the body is asked beside
   // the others and beside things with no body; it never stands beside an animal's question.
   function besides(sym, other) {

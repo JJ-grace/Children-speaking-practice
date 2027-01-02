@@ -61,6 +61,7 @@
 - 點數字、躲蛋裡、亮燈順序（`js/math-games.js`）比別的題目久，一輪最多各一題，也沒有先教一次的那題。顆數、速度、可以點錯幾次都在最上面的 `RULES`。蛋的路線由程式先試走：不出框，也不躲到別顆後面。
 - 記憶遊戲（亮燈順序，和 `js/math-memory.js` 的聽指令做、幫忙買東西）輪流出，一輪最多一個。難度都在各檔最上面的 `RULES`。
   - 小朋友點的時候，畫面上不能看得出要記的是什麼，字也不能寫出來。
+  - 第一次點錯：搖一下、說「答錯囉，沒關係。」，燈或句子從頭再來一次，再點一次（`js/app.js` 的 `mtSecondTry`）。第二次點錯才到說明。一題只有一次機會，用過就不算第一次答對，點對了一樣有金幣。
   - 多看或多聽一次還算第一次就答對，再多就只給金幣（`PEEKS`）。
   - 亮燈順序關掉聲音也要能玩：亮的窗戶不能只差顏色（會變大，寵物會醒）。
   - 聽指令做和幫忙買東西的句子是一段一段錄的，加東西時每一段都要錄。東西的名字和顏色合起來只能指到一個。
@@ -69,7 +70,7 @@
 ## 學英文
 
 - 示範和說明先講中文：「玉米是 corn」「三是 three」（`named`）。問問題時不講中文，不然就說出答案了。字母沒有中文，照樣說「這是 A」。加新的字時，「○○是」會自動加進要錄的句子，錄完要聽中文有沒有念對。
-- 疊漢堡和疊冰淇淋（`js/stack.js`）要加字時：先在 `js/english.js` 的 `WORD_GROUPS` 加這個字，再加到 `KINDS`，最後在 `js/stack-art.js` 畫它疊起來的樣子。
+- 疊漢堡和疊冰淇淋（`js/stack.js`）要加字時：先在 `js/english.js` 的 `WORD_GROUPS` 加這個字，再加到 `KINDS`，最後在 `js/stack-art.js` 畫它疊起來的樣子。所有食物都能上漢堡，不用管能不能夾：平常不會夾的放 `ODD`，每場平常的和好笑的各一半。
 - 動物疊羅漢加動物：加到 `js/stack.js` 的 `KINDS.animal`，在 `js/stack-zoo.js` 畫牠趴著的身體和頭，要能讓別隻疊上去。
 - 做小怪獸加部位或顏色：加到 `js/stack-monster.js` 的 `PARTS`、`STYLES` 或 `COLORS`，在 `js/stack-monster-art.js` 畫。「yellow tail」這種顏色加部位的句子（`PHRASES`）整句錄，不用兩個字接起來。一題只問顏色或只問部位，才不會兩個答案都對。
 - 圖太像或聽起來太像的兩個字，加進 `APART`，就不會同時出現。
@@ -79,7 +80,7 @@
 - `index.html` 載入新的檔案，`scripts/inventory.js` 加要錄的句子。
 - `js/store.js` 的進度欄位（沒列的不會留下來）、`js/sync.js` 的 `META_LISTS`、`js/played.js` 的 `LISTS`。
 - `js/question-bank.js` 的題庫總表。
-- 審題要讀的題目：`scripts/question-review/collect.cjs`。
+- 審題要讀的題目：`scripts/question-review/collect.cjs`。小小探險家的來源和備註放在 `docs/explore-sources.json` 的話，會一起送去看（格式寫在那個檔）。
 - 孩子的表現的正確率（`js/score.js`）：`SUBJECTS`（首頁、孩子的表現、題目難度都照這個順序）和 `SUBJECT_OF`；第一次作答要經過 `js/app.js` 的 `countAnswer` 或 `countSpoken`，難度在 `noteScore` 加一行。
 - 出下一題以前問 `js/app.js` 的 `pauseHere`，眼睛休息和每天上限才會在這個單元停下來；做完一輪的 `phase` 要叫 `done`。
 - 每日集章：`js/day-stamps.js` 的 `UNITS`、`js/app.js` 的 `UNIT_LOOK` 和 `UNIT_OF_ACT`；做完一輪要叫 `unitDone`，完成的話用 `withStamp` 包起來。

@@ -16,7 +16,10 @@
   const FACE = ["eyes", "mouth"]; // there from the start when they are not asked for: no monster without a face
   const isColor = (id) => COLORS.includes(id);
   // 「yellow tail」 is one wish with two words in it.
-  const words = (id) => String(id).split(" ");
+  const words = (id) => {
+    const at = String(id).indexOf(" "); // 「ice cream」 is one word
+    return at > 0 && COLORS.includes(id.slice(0, at)) && PARTS.includes(id.slice(at + 1)) ? [id.slice(0, at), id.slice(at + 1)] : [String(id)];
+  };
   const partOf = (id) => words(id).find((word) => PARTS.includes(word)) || "";
   const colorOf = (id) => words(id).find(isColor) || "";
 
