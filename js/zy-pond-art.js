@@ -10,14 +10,14 @@
   const HIGH = 400;
   const COLS = 4;
   const TOP = 50; // where the water begins, and how high a row of stones is
-  const ROW = 57;
+  const ROW = 71;
   const SIDE = 7;
   const COL = (WIDE - 2 * SIDE) / COLS;
   const INK = "#7a5a48";
   const { at } = roadArt;
   const svg = (w, h, inner, cls = "") => `<svg${cls ? ` class="${cls}"` : ""} viewBox="0 0 ${w} ${h}" aria-hidden="true" focusable="false">${inner}</svg>`;
 
-  // The middle of a stone; -1: the bank below column col; 20 and more: the far bank.
+  // The middle of a stone.
   const spot = (stone) => [SIDE + COL * (stone % COLS + 0.5), TOP + ROW * (Math.floor(stone / COLS) + 0.5)];
   const startSpot = (way) => [spot(way[0])[0], HIGH - 30];
   const endSpot = (way) => [spot(way[way.length - 1])[0], 25];
@@ -33,14 +33,14 @@
   const reeds = svg(WIDE, HIGH, `${reed(6, 50)}${reed(322, 352)}`, "pd-back");
 
   // A stone with its symbol. done: the pet was on it, it blooms.
-  const sign = (sym, colour) => `<g transform="translate(18.5 4) scale(.128)">${look.line(sym, colour, 44)}</g>`;
+  const sign = (sym, colour) => `<g transform="translate(12 2) scale(.161)">${look.line(sym, colour, 44)}</g>`;
   function stone(sym, done) {
     return done
-      ? svg(82, 57, `<path d="M41 52C14 52 5 42 5 29S17 7 41 7 77 16 77 29 68 52 41 52Z" fill="#7cc47a" stroke="${INK}" stroke-width="3.5"/><path d="M41 47C20 47 11 39 11 29" fill="none" stroke="#a9e0a0" stroke-width="3" stroke-linecap="round"/>${sign(sym, "#fff")}<g class="pd-flower" transform="translate(68 12)">${[0, 72, 144, 216, 288].map((turn) => `<ellipse cx="0" cy="-6" rx="4.4" ry="6" fill="#ff9ec0" stroke="${INK}" stroke-width="1.6" transform="rotate(${turn})"/>`).join("")}<circle r="4" fill="#ffd95e" stroke="${INK}" stroke-width="1.6"/></g>`)
-      : svg(82, 57, `<path d="M41 54C14 54 4 45 4 33S15 12 41 12 78 21 78 33 68 54 41 54Z" fill="#8fa3ad" stroke="${INK}" stroke-width="3.5"/><path d="M41 47C16 47 6 39 6 27S17 6 41 6 76 15 76 27 66 47 41 47Z" fill="#f1ede4" stroke="${INK}" stroke-width="3.5"/>${sign(sym, "#4a3a2e")}`);
+      ? svg(82, 68, `<path d="M41 64C14 64 5 52 5 36S17 7 41 7 77 20 77 36 68 64 41 64Z" fill="#7cc47a" stroke="${INK}" stroke-width="3.5"/><path d="M41 59C20 59 11 48 11 37" fill="none" stroke="#a9e0a0" stroke-width="3" stroke-linecap="round"/>${sign(sym, "#fff")}<g class="pd-flower" transform="translate(69 12)">${[0, 72, 144, 216, 288].map((turn) => `<ellipse cx="0" cy="-6" rx="4.4" ry="6" fill="#ff9ec0" stroke="${INK}" stroke-width="1.6" transform="rotate(${turn})"/>`).join("")}<circle r="4" fill="#ffd95e" stroke="${INK}" stroke-width="1.6"/></g>`)
+      : svg(82, 68, `<path d="M41 66C14 66 4 55 4 40S15 14 41 14 78 25 78 40 68 66 41 66Z" fill="#8fa3ad" stroke="${INK}" stroke-width="3.5"/><path d="M41 59C16 59 6 48 6 33S17 7 41 7 76 18 76 33 66 59 41 59Z" fill="#f1ede4" stroke="${INK}" stroke-width="3.5"/>${sign(sym, "#4a3a2e")}`);
   }
-  const ring = svg(82, 57, `<ellipse cx="41" cy="33" rx="26" ry="13" fill="none" stroke="#fff" stroke-width="3.5"/><ellipse cx="41" cy="33" rx="37" ry="20" fill="none" stroke="#fff" stroke-width="2.5" opacity=".7"/>`);
-  const drops = svg(82, 57, [[20, 22], [32, 10], [50, 9], [63, 21], [41, 4]].map(([x, y]) => `<path d="M${x} ${y}q-5 7 0 10t0-10Z" fill="#fff" stroke="#5fb2d6" stroke-width="2"/>`).join(""));
+  const ring = svg(82, 68, `<ellipse cx="41" cy="38" rx="26" ry="15" fill="none" stroke="#fff" stroke-width="3.5"/><ellipse cx="41" cy="38" rx="37" ry="24" fill="none" stroke="#fff" stroke-width="2.5" opacity=".7"/>`);
+  const drops = svg(82, 68, [[20, 22], [32, 10], [50, 9], [63, 21], [41, 4]].map(([x, y]) => `<path d="M${x} ${y}q-5 7 0 10t0-10Z" fill="#fff" stroke="#5fb2d6" stroke-width="2"/>`).join(""));
 
   // The flag beside the pet: what it follows.
   const flag = (sym) => svg(92, 66, `<path d="M8 4V64" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><path d="M8 4V64" stroke="#d9a066" stroke-width="3" stroke-linecap="round"/><path d="M10 5H86Q80 28 86 52H10Z" fill="#fff6d8" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><g transform="translate(22 4) scale(.138)">${look.line(sym, "#d4552f", 46)}</g>`);

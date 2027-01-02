@@ -25,9 +25,9 @@
         const gone = pd.gone.includes(i);
         const done = way.indexOf(i) >= 0 && way.indexOf(i) <= pd.at;
         const cls = [done ? "done" : "", gone ? "gone" : "", pd.hint && i === next ? "hinted" : ""].filter(Boolean).join(" ");
-        return `<span class="pd-stone ${cls}" data-stone="${i}" role="img" aria-label="${esc(one)}" style="${box(art.spot(i), 80, 56)}">${gone ? art.ring : art.stone(one, done)}</span>`;
+        return `<span class="pd-stone ${cls}" data-stone="${i}" role="img" aria-label="${esc(one)}" style="${box(art.spot(i), 82, 68)}">${gone ? art.ring : art.stone(one, done)}</span>`;
       }).join("");
-      const animal = pd.animal === null ? "" : `<span class="pd-animal ${pd.animal % art.COLS < 2 ? "left" : "right"}" style="${box(art.spot(pd.animal), 74, 74, -8)}"><img src="img/zhuyin/${step.animals[stones[pd.animal]]}.webp" alt="" draggable="false">${art.drops}</span>`;
+      const animal = pd.animal === null ? "" : `<span class="pd-animal ${pd.animal % art.COLS < 2 ? "left" : "right"}" style="${box(art.spot(pd.animal), 78, 78, -8)}"><img src="img/zhuyin/${step.animals[stones[pd.animal]]}.webp" alt="" draggable="false">${art.drops}</span>`;
       const end = art.endSpot(way);
       const from = art.startSpot(way);
       const beside = from[0] < art.WIDE / 2 ? 1 : -1;
@@ -37,7 +37,7 @@
         <span class="pd-flag" style="${art.at(from[0] + (beside > 0 ? 34 : -126), 332, 92, 66)}">${art.flag(sym)}</span>
         <span class="pd-chest${over ? " open" : ""}" style="${box(chestAt, 58, 52)}">${over ? art.chest.open : art.chest.shut}</span>
         ${animal}
-        <span class="pd-me${pd.to !== null ? " out" : ""}${pd.wiggle ? " wiggle" : ""}" style="${box(where, 62, 62, over || pd.at < 0 ? -4 : -14)}"><img src="${esc(app.petSrc(over ? "jump" : "happy"))}" alt="" draggable="false"></span>
+        <span class="pd-me${pd.to !== null ? " out" : ""}${pd.wiggle ? " wiggle" : ""}" style="${box(where, over ? 56 : 62, over ? 56 : 62, over ? 4 : pd.at < 0 ? -4 : -12)}"><img src="${esc(app.petSrc(over ? "jump" : "happy"))}" alt="" draggable="false"></span>
         ${pd.hand && !over ? `<span class="pd-hand" style="${box(art.spot(next), 46, 54, 30)}">${art.HAND}</span>` : ""}
       </div>${app.foot(zy)}`;
     }
