@@ -521,5 +521,5 @@
     return `<svg class="tr-glyph" viewBox="${r1(x0)} ${mid - edge} ${r1(x1 - x0)} ${base - mid + heavy}" aria-hidden="true">${strokesOf(sym).map((_, i) => line(sym, i, "currentColor", heavy)).join("")}</svg>`;
   }
 
-  return { SHAPES, LETTERS, DIGITS, SIZE, FEEL, feelOf, rows, glyph, points, strokesOf, rules, marks, finished, play };
+  return { SHAPES, LETTERS, DIGITS, SIZE, FEEL, feelOf, rows, glyph, points, strokesOf, rules, marks, finished, play, COLOURS, line, board };
 });

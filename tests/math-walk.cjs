@@ -779,7 +779,7 @@ async function playRound(p, stopAt, sumsRight) {
       // 描數字: the finger goes along every stroke. jsdom lays nothing out, so one unit of the board is one pixel.
       const digit = p.q(".tr-board").getAttribute("aria-label").slice(-1);
       const name = math.digitName(digit);
-      check(await until(() => p.spoken.slice(-2).join("") === `這是${name}。用手指描描看。`), `描 ${digit}: ${p.spoken.slice(-2).join("")}`);
+      check(await until(() => [`這是${name}。用手指描描看。`, `這是${name}。自己寫寫看。`].includes(p.spoken.slice(-2).join(""))), `描 ${digit}: ${p.spoken.slice(-2).join("")}`);
       const before = p.coins();
       const finger = (type, [x, y]) => {
         const e = new p.w.MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y });

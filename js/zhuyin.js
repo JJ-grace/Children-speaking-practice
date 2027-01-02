@@ -9,7 +9,8 @@
   //                          the child says the symbol after it
   //   find  聽注音，選字卡   the pet says a symbol, the child taps its card (no microphone)
   //   say   看注音，自己說   the child sees a symbol alone and says its sound
-  //   trace 描注音           the child traces the symbol with a finger (js/trace.js)
+  //   trace 描注音           the child traces the symbol with a finger (js/trace.js); at 困難 (free) without being
+  //                          shown the order, which is judged then (js/trace-judge.js)
   // The child goes on alone, like 聽故事再說: a miss gets a hint (the picture word), then the
   // pet says the symbol to repeat, then praise and the next one.
 
@@ -1073,6 +1074,7 @@
     askSpell: "是哪一個注音？",
     readPic: "看注音，是哪一張圖？",
     trace: "用手指描描看。",
+    write: "自己寫寫看。",
     traced: "你寫得好棒！",
     traceHelp: "看看小手，跟著描。",
   };
@@ -1279,7 +1281,7 @@
   const SAYS = 2; // symbols said alone at the end of a round
 
   function oneStep(type, sym, round, level, rng, recent) {
-    if (type === "trace") return { type, sym };
+    if (type === "trace") return level.id === 3 ? { type, sym, free: true } : { type, sym };
     if (type === "find") return { type, sym, cards: mixedCards(sym, round, level, rng) };
     if (type === "spell") return Object.assign({ type, sym, word: BY_SYM[sym].word }, spellChoices(sym, rng));
     const n = (PIC_CHOICES[level.id] || 3) - 1;
@@ -1345,7 +1347,7 @@
   }
 
   // TY (2026-12-21): 「難度改成家長控制，預設是自動根據答題狀況升級難度」. In 自動, each round
-  // counts the questions right on the first try (meeting or tracing a symbol does not count). Rounds
+  // counts the questions right on the first try (meeting or tracing a symbol does not count, but writing it alone at 困難 does). Rounds
   // in a row at a level with 80% or more each move it up one; under 40% moves it down one, so a
   // child who is stuck is not left there. A round of ten counts only five questions at 簡單 and
   // eight at 中等/困難, so a level changes only after enough of them, not by a few lucky or
@@ -1357,7 +1359,7 @@
   const AUTO_KEEP = 10;
 
   function roundScore(log, levelId) {
-    const rows = (log || []).filter((row) => row && row.type !== "meet" && row.type !== "trace");
+    const rows = (log || []).filter((row) => row && row.type !== "meet" && (row.type !== "trace" || row.free));
     return { level: levelOf(levelId).id, right: rows.filter((row) => row.own).length, total: rows.length };
   }
 
@@ -1464,7 +1466,7 @@
     if (!step) return [];
     if (step.type === "meet") return [isThis(step.sym), keyLine(step.sym), repeatLine(step.sym)];
     if (step.type === "find") return [whereLine(step.sym)];
-    if (step.type === "trace") return [isThis(step.sym), LINES.trace];
+    if (step.type === "trace") return [isThis(step.sym), step.free ? LINES.write : LINES.trace];
     if (step.type === "spell") return [step.word];
     if (step.type === "sym2pic") return [LINES.readPic];
     if (step.type === "pic2sym") return [step.word || BY_SYM[step.sym].word];

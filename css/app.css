@@ -1506,6 +1506,12 @@ body {
 .tr-start.call > g { animation: tr-call 0.32s ease-in-out 3; }
 @keyframes tr-beat { 50% { transform: scale(1.1); } }
 @keyframes tr-call { 50% { transform: scale(1.45); } }
+/* 困難 (js/trace-judge.js): the child's own line, one that was nothing of the shape, and what is still missing. */
+.tr-ink path { transition: opacity 0.35s; }
+.tr-ink .gone { opacity: 0; }
+.tr-board path.left { animation: tr-left 1.1s ease-in-out infinite; }
+@keyframes tr-left { 50% { stroke: #f0b429; } }
+.tr-start.still > g { animation: none; }
 .tr-done { display: grid; grid-template-columns: 1.35fr 1fr; align-items: center; gap: 12px; margin: 4px 0 8px; }
 .tr-done .tr-board { width: min(100%, 34svh); border-color: var(--teal); }
 .tr-done .zy-pic { flex-direction: column; gap: 2px; padding: 6px 12px; margin: 0; }

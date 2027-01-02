@@ -108,6 +108,7 @@
     whatNext: "下一個是幾？",
     whatMissing: "問號那裡是幾？",
     trace: "用手指描描看。",
+    write: "自己寫寫看。",
     traced: "你寫得好棒！",
     doneCount: "你好棒，數一數的題目做完了！",
     doneCompare: "你好棒，比一比的題目做完了！",
@@ -554,7 +555,7 @@
   }
   // The round as the child plays it: makeRound with a digit to trace. It comes on top of the questions, never first or
   // last and never between a new thing and its question. In a round that is long already (LONG) it takes the place of a
-  // question whose kind is asked again in the same round.
+  // question whose kind is asked again in the same round. free (困難): the order is not shown, and judged (js/trace-judge.js).
   const LONG = 10;
   function playRound(levelId, state, rng) {
     const round = makeRound(levelId, state, rng);
@@ -566,7 +567,7 @@
     const spots = steps.map((_, i) => i).filter((i) => i > 0 && i < steps.length - 1 && (asked(steps[i - 1]) || steps[i - 1].key !== steps[i].key));
     const twice = spots.filter((i) => asked(steps[i]) && !isSum(steps[i].key) && steps.some((step, j) => j !== i && asked(step) && step.key === steps[i].key));
     const full = steps.length >= LONG && twice.length > 0;
-    steps.splice(m.shuffle(full ? twice : spots)[0], full ? 1 : 0, { type: "trace", key: traceKey(digit), digit });
+    steps.splice(m.shuffle(full ? twice : spots)[0], full ? 1 : 0, Object.assign({ type: "trace", key: traceKey(digit), digit }, levelOf(levelId).id === 3 ? { free: true } : {}));
     return round;
   }
 
@@ -582,7 +583,7 @@
   // showed the answer). How it is done comes on the page after the tap.
   function stepPrompt(step) {
     if (!step) return [];
-    if (isTrace(step)) return [digitLine(step.digit), LINES.trace];
+    if (isTrace(step)) return [digitLine(step.digit), step.free ? LINES.write : LINES.trace];
     if (sideOf(step.key)) return sideOf(step.key).prompt(step);
     if (step.type === "touch") return [LINES.touch];
     if (step.type === "queue") return [LINES.busCome];
@@ -599,7 +600,7 @@
 
   // What the screen shows as the question (the same words).
   function askText(step) {
-    if (isTrace(step)) return LINES.trace;
+    if (isTrace(step)) return step.free ? LINES.write : LINES.trace;
     if (step.type === "stack") return LINES.touch;
     if (isSum(step.key)) return sums.ask(step)[0];
     if (isLife(step.key)) return life.askText(step);

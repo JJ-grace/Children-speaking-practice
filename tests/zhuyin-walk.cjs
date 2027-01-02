@@ -143,7 +143,7 @@ const openCards = (unit) => {
       if (t === "trace") {
         const sym = q(".tr-board").getAttribute("aria-label").slice(-1);
         await until(() => spoken.slice(-2).join() === `這是${sym}。,用手指描描看。`);
-        check(spoken.slice(-2).join() === `這是${sym}。,用手指描描看。`, `描${sym}: the pet names it and says to trace it`);
+        check(spoken.slice(-2).join() === `這是${sym}。,${meta().zhuyinLevelPick === 3 ? "自己寫寫看" : "用手指描描看"}。`, `描${sym}: the pet names it and says to trace it, or at 困難 to write it alone`);
         check(!q(".mic-slot"), "no microphone while tracing");
         trace(sym);
         check(phase() === "feedback" && !!q(".tr-done .tr-board") && !!q('.btn-primary[data-act="zy-next"]'), `描${sym}: traced to the end, with its picture and a big 下一題`);

@@ -118,6 +118,7 @@
   const monsterApi = window.BOBO.zyMonster;
   const roadApi = window.BOBO.zyRoad;
   const traceApi = window.BOBO.trace;
+  const traceJudge = window.BOBO.traceJudge;
   const houseArt = window.BOBO.houseArt;
   const houseKinds = window.BOBO.houseKinds;
   const fireworksApi = window.BOBO.fireworks;
@@ -657,13 +658,13 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // ---------- 答錯先聽說明 ----------
   // TY, 2026-12-28: 「小朋友答錯後 會快速按下一題 數學和探險家有說明的 答錯要說明完才能按」, 「蓋房子也要改」.
   // one is the round (S.mt, S.ex, S.zy). While one.held is set its 下一題 is grey and does nothing (onClick);
-  // it fills up as the lines are said (one.heard, 0 to 1) and becomes the usual button at the end.
+  // it fills up as the lines are said (one.toldPart, 0 to 1) and becomes the usual button at the end.
   // A phone that gives no sound must not keep the child there: with no new line for HOLD_MOST it opens
   // by itself. The longest recording is 11 seconds.
   const HOLD_MOST = 15000;
   let holdTimer = null;
   const waitsCls = (one) => (one.held ? " waits" : "");
-  const waitsAttr = (one) => (one.held ? ` aria-disabled="true" style="--heard:${one.heard}"` : "");
+  const waitsAttr = (one) => (one.held ? ` aria-disabled="true" style="--heard:${one.toldPart}"` : "");
 
   function holdNext(one) {
     one.held = true;
@@ -674,11 +675,11 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // is changed by hand, since a render would start a drawing over.
   function holdStep(one, heard) {
     if (!one.held) return;
-    one.heard = Math.min(1, heard).toFixed(2);
+    one.toldPart = Math.min(1, heard).toFixed(2);
     clearTimeout(holdTimer);
     holdTimer = setTimeout(() => freeNext(one), HOLD_MOST);
     const next = document.querySelector(".zy-skip.waits");
-    if (next) next.style.setProperty("--heard", one.heard);
+    if (next) next.style.setProperty("--heard", one.toldPart);
   }
 
   function freeNext(one) {
@@ -2658,6 +2659,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   const TRACE_HELP_AT = 3; // so many times back to the start before the pet says to watch the hand
   let tracing = null;
 
+  // At 困難 (step.free) three things follow each other on the same board (tracing.stage): "free", the child writes alone
+  // and is judged (js/trace-judge.js); after a wrong order "show", the hand writes it; then "guide", the child writes it
+  // along the dots. Any right one is done at once.
   function trMount() {
     const spot = document.querySelector(".tr-spot");
     const unit = S.route.split("-")[0];
@@ -2674,20 +2678,90 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       return;
     }
     const one = cur.zy || cur.en || cur.mt;
-    tracing = { step, box: spot, game: null };
-    tracing.game = traceApi.play(spot, step.digit || step.glyph || step.sym, {
+    const sym = step.digit || step.glyph || step.sym;
+    tracing = { step, box: spot, game: null, unit, one, sym, stage: "" };
+    one.wroteOwn = true;
+    if (step.free) trFree(tracing);
+    else trGuide(tracing);
+  }
+
+  const trOver = (now) => ({ zhuyin: trDone, math: mtTraced }[now.unit] || enTraced)(now.one, now.step);
+
+  function trGuide(now) {
+    now.stage = "guide";
+    let backs = 0;
+    now.game = traceApi.play(now.box, now.sym, {
       dot: () => chime("dot"),
       stroke: () => chime("stroke"),
       back: () => {
         chime("back");
-        one.wrongs += 1;
-        if (one.wrongs === TRACE_HELP_AT) speech.speak(zhuyinApi.LINES.traceHelp);
+        now.one.wrongs += 1;
+        backs += 1;
+        if (backs === TRACE_HELP_AT) speech.speak(zhuyinApi.LINES.traceHelp);
       },
-      end: () => ({ zhuyin: trDone, math: mtTraced }[unit] || enTraced)(one, step),
+      end: () => trOver(now),
     });
   }
 
-  // Not a right or wrong answer: it does not count for 答題正確率 or the level.
+  function trFree(now) {
+    now.stage = "free";
+    let strays = 0;
+    now.game = traceJudge.play(now.box, now.sym, {
+      line: () => chime("stroke"),
+      back: () => {
+        chime("back");
+        strays += 1;
+        if (strays % TRACE_HELP_AT === 0) speech.speak(traceJudge.LINES.onLine);
+      },
+      // Counts like any other question: right at the first try or not.
+      end: ({ ok }) => {
+        const unit = { zhuyin: "zhuyin", math: "math" }[now.unit] || "english";
+        countAnswer(now.one, now.one.at, [[unit, `${now.step.digit || now.step.sym}/trace`]], ok);
+        now.one.wroteOwn = ok;
+        if (ok) { trOver(now); return; }
+        now.game.stop();
+        holdNext(now.one);
+        render();
+        trShow(now, missed(true, [traceJudge.LINES.watch]));
+      },
+    });
+  }
+
+  // The right order, seen and heard, before the child goes on.
+  function trShow(now, lines) {
+    now.stage = "show";
+    now.run = (now.run || 0) + 1;
+    const { run } = now;
+    const alive = () => tracing === now && now.run === run && now.stage === "show";
+    now.game.stop();
+    now.game = { stop() {}, release() {} };
+    speech.ready(lines.concat(traceApi.strokesOf(now.sym).map((_, i, all) => traceJudge.strokeLine(i, all.length))));
+    Promise.resolve(speech.speakSeq(lines)).then(() => {
+      if (!alive()) return;
+      now.game = traceJudge.show(now.box, now.sym, {
+        say: (i, n) => Promise.resolve(alive() ? speech.speakSeq([traceJudge.strokeLine(i, n)]) : null),
+        step: (part) => { if (alive()) holdStep(now.one, 0.2 + part * 0.8); },
+        end: () => {
+          if (!alive()) return;
+          freeNext(now.one);
+          trGuide(now);
+          speech.speak(zhuyinApi.LINES.trace);
+        },
+      });
+    });
+  }
+
+  // 再聽一次 while the hand shows the order: from its beginning. Else the question is said (false).
+  function trAgain() {
+    if (!tracing || tracing.stage !== "show") return false;
+    speech.cancel();
+    speech.unlock();
+    trShow(tracing, [traceJudge.LINES.watch]);
+    return true;
+  }
+
+  // Traced along the dots it is never right or wrong and does not count for 答題正確率 or the level. Written alone at 困難
+  // (step.free) it does: wroteOwn, right at the first try. One coin in any case, for the writing.
   function trDone(zy, step) {
     if (S.route !== "zhuyin-play" || S.zy !== zy || zy.steps[zy.at] !== step || zy0Done(zy)) return;
     clearTimeout(zyTimer);
@@ -2696,7 +2770,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     zy.phase = "feedback";
     zy.level = "got-it";
     zy.say = zhuyinApi.LINES.traced;
-    zy.log.push({ type: "trace", own: true, sym: step.sym });
+    zy.log.push({ type: "trace", own: zy.wroteOwn, free: Boolean(step.free), sym: step.sym });
     zy.ticket += 1;
     const ticket = zy.ticket;
     eventsApi.record({
@@ -2704,7 +2778,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       category: "zhuyin",
       focus: step.sym,
       attempt: zy.wrongs + 1,
-      level: "got-it",
+      level: zy.wroteOwn ? "got-it" : "try",
       date: S.plan ? S.plan.date : "",
       round: S.plan && S.plan.round ? S.plan.round : 0,
     });
@@ -2753,7 +2827,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const cur = currentZy();
     if (!cur || !cur.step) return;
     const { zy, step } = cur;
-    if (zy.phase === "listening") return;
+    if (zy.phase === "listening" || trAgain()) return;
     if (hsStep(step)) {
       hsAgain(zy, step);
       return;
@@ -2803,7 +2877,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     speech.stopListen();
     speech.cancel();
     if (step && step.type === "road") roadPlay.skip();
-    else if (step && step.type !== "house-end" && zy.phase !== "feedback" && zy.phase !== "wait") zy.log.push({ type: step.type, own: false, sym: step.sym });
+    else if (step && step.type !== "house-end" && zy.phase !== "feedback" && zy.phase !== "wait") zy.log.push({ type: step.type, own: false, free: Boolean(step.free), sym: step.sym });
     zy.at += 1;
     runZyStep();
   }
@@ -2956,7 +3030,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const again = `<button type="button" class="btn btn-ghost" data-act="zy-again">${ico("🔊", "再聽一次")}</button>`;
     const next = (big) => (gotIt
       ? `<button type="button" class="btn btn-primary ls-big zy-skip" data-act="zy-next">${ico("➡️", "下一題")}</button>`
-      : `<button type="button" class="btn ${big ? "btn-primary ls-big" : "btn-ghost"} zy-skip" data-act="zy-next">${ico("➡️", "下一題")}</button>`);
+      : `<button type="button" class="btn ${big ? "btn-primary ls-big" : "btn-ghost"} zy-skip${waitsCls(zy)}" data-act="zy-next"${waitsAttr(zy)}>${ico("➡️", "下一題")}</button>`);
     const row = (inner, wide) => `<div class="btn-row zy-row${wide ? " zy-row-go" : ""}">${inner}</div>`;
     if (tapStep || zy.phase === "wait") return row(again + next(gotIt || zy.phase === "wait"), gotIt || zy.phase === "wait");
     if (listening) {
@@ -3894,7 +3968,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     });
   }
 
-  // A traced letter, as in 描注音 (trDone): never right or wrong, one coin, and Jenny says the letter.
+  // A traced letter, as in 描注音 (trDone): one coin, and Jenny says the letter.
   function enTraced(en, step) {
     if (S.route !== "english-play" || S.en !== en || en.steps[en.at] !== step || en.phase === "feedback" || en.phase === "done") return;
     clearTimeout(enTimer);
@@ -3902,7 +3976,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     speech.unlock();
     en.phase = "feedback";
     en.level = "got-it";
-    en.log.push({ type: "trace", own: true, sym: step.sym });
+    en.log.push({ type: "trace", own: en.wroteOwn, free: Boolean(step.free), sym: step.sym });
     en.ticket += 1;
     const ticket = en.ticket;
     giveCoins(1);
@@ -3924,7 +3998,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const { en, step } = cur;
     if (stackApi.isStep(step)) { stAgain(en, step); return; }
     if (step.type === "bubble") { bubblePlay.again(); return; }
-    if (en.phase === "listening") return;
+    if (en.phase === "listening" || trAgain()) return;
     clearTimeout(enTimer);
     en.ticket += 1;
     const ticket = en.ticket;
@@ -3952,7 +4026,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     speech.cancel();
     if (stackApi.isStep(step)) stSkip(en, step);
     else if (step && step.type === "bubble") bubblePlay.skip();
-    else if (step && en.phase !== "feedback" && en.phase !== "wait") en.log.push({ type: step.type, own: false, sym: step.sym });
+    else if (step && en.phase !== "feedback" && en.phase !== "wait") en.log.push({ type: step.type, own: false, free: Boolean(step.free), sym: step.sym });
     en.at += 1;
     runEnStep();
   }
@@ -4708,7 +4782,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     return `
       <div data-screen="english-play" class="view zy en" data-phase="${esc(phase)}" data-step="${esc(step.type)}">
         ${body}
-        ${gotIt ? `<div class="feedback ls-feedback" data-level="got-it">${confetti()}</div>` : ""}
+        ${gotIt ? `<div class="feedback ls-feedback" data-level="got-it">${confetti()}${step.type === "trace" ? `<span class="feedback-say">${englishApi.LINES.traced}</span>` : ""}</div>` : ""}
         ${answered && en.micNote ? `<p class="caption">${esc(petText(en.micNote))}</p>` : ""}
         ${en.heard ? `<p class="heard">我聽到：「${esc(en.heard)}」</p>` : ""}
         ${enActions(en, enTap(step), gotIt, listening)}
@@ -4722,7 +4796,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const again = `<button type="button" class="btn btn-ghost" data-act="en-again">${ico("🔊", "再聽一次")}</button>`;
     const next = (big) => (gotIt
       ? `<button type="button" class="btn btn-primary ls-big zy-skip" data-act="en-next">${ico("➡️", "下一題")}</button>`
-      : `<button type="button" class="btn ${big ? "btn-primary ls-big" : "btn-ghost"} zy-skip" data-act="en-next">${ico("➡️", "下一題")}</button>`);
+      : `<button type="button" class="btn ${big ? "btn-primary ls-big" : "btn-ghost"} zy-skip${waitsCls(en)}" data-act="en-next"${waitsAttr(en)}>${ico("➡️", "下一題")}</button>`);
     const row = (inner, wide) => `<div class="btn-row zy-row${wide ? " zy-row-go" : ""}">${inner}</div>`;
     if (tapStep || en.phase === "wait") return row(again + next(gotIt || en.phase === "wait"), gotIt || en.phase === "wait");
     if (listening) {
@@ -5267,7 +5341,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const from = mt.kept || 0;
     if (!S.meta || upto <= from) return;
     const known = new Set(S.meta.mathKnown || []);
-    mt.log.forEach((row) => { if (row.own && !row.teach) known.add(row.key); });
+    mt.log.forEach((row) => { if (row.own && !row.teach && row.type !== "trace") known.add(row.key); });
     noteLearned("math", S.meta.mathKnown, Array.from(known));
     S.meta.mathKnown = Array.from(known);
     const met = new Set(S.meta.mathMet || []);
@@ -5845,7 +5919,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // The answer was given (or everything was counted): say it, then go on by itself.
   function mtPass(mt, step, own, lines) {
     mt.phase = "feedback";
-    mt.log.push({ type: step.type, key: step.key, own, teach: Boolean(step.teach) || mathApi.isTrace(step) });
+    mt.log.push({ type: step.type, key: step.key, own, teach: Boolean(step.teach) || (mathApi.isTrace(step) && !step.free) });
     if (own) giveCoins(1);
     mt.ticket += 1;
     const ticket = mt.ticket;
@@ -5861,12 +5935,13 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     });
   }
 
-  // A traced digit, as in 描注音 (trDone): never right or wrong, one coin, and its name is said.
+  // A traced digit, as in 描注音 (trDone): one coin, and its name is said.
   function mtTraced(mt, step) {
     if (S.route !== "math-play" || S.mt !== mt || currentMt().step !== step || mt.phase !== "prompt") return;
     speech.cancel();
     speech.unlock();
-    mtPass(mt, step, true, [mathApi.LINES.traced, mathApi.digitName(step.digit)]);
+    if (!mt.wroteOwn) giveCoins(1);
+    mtPass(mt, step, mt.wroteOwn, [mathApi.LINES.traced, mathApi.digitName(step.digit)]);
   }
 
   // A kind with an animation works like 小小探險家 (TY, 2026-12-25: 「數學有動畫的，做成和自然一樣的
@@ -5945,6 +6020,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const cur = currentMt();
     if (!cur || !cur.step) return;
     const { mt, step } = cur;
+    if (trAgain()) return;
     // Traced already: the name of the digit, and the page stays until 下一題.
     if (mathApi.isTrace(step) && mt.phase === "feedback") {
       clearTimeout(mtTimer);
@@ -5982,7 +6058,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     clearTimeout(mtTimer);
     speech.cancel();
     if (step && mt.phase === "whole") return;
-    if (step && mt.phase === "prompt") mt.log.push({ type: step.type, key: step.key, own: false, teach: Boolean(step.teach) || mathApi.isTrace(step) });
+    if (step && mt.phase === "prompt") mt.log.push({ type: step.type, key: step.key, own: false, teach: Boolean(step.teach) || (mathApi.isTrace(step) && !step.free) });
     mt.at += 1;
     runMtStep();
   }
@@ -6486,7 +6562,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (mt.phase === "reveal") return mtExplain(step, mt);
     const answered = mt.phase === "feedback";
     const again = `<button type="button" class="btn btn-ghost" data-act="mt-again">${["track", "wake"].includes(step.type) ? ico("🔁", "再看一次") : ico("🔊", "再聽一次")}</button>`;
-    const next = `<button type="button" class="btn ${answered ? "btn-primary ls-big" : "btn-ghost"} zy-skip" data-act="mt-next">${ico("➡️", "下一題")}</button>`;
+    const next = `<button type="button" class="btn ${answered ? "btn-primary ls-big" : "btn-ghost"} zy-skip${waitsCls(mt)}" data-act="mt-next"${waitsAttr(mt)}>${ico("➡️", "下一題")}</button>`;
     return `
       <div data-screen="math-play" class="view zy mt" data-phase="${esc(mt.phase)}" data-step="${esc(step.type)}">
         <div class="mt-stage">${mtBody(Object.assign({}, step, { teach: false }), mt)}</div>
@@ -6931,7 +7007,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       if (one) Object.assign(row, { name: one.ask || name, note: one.right && exploreApi.SAYS[id] ? `答案：${esc(exploreApi.SAYS[id][one.right])}` : "" });
     }
     if (subject === "taigi" && name) row.name = `聽台語，找${name}`;
-    if (name && (subject !== "zhuyin")) row.button = tiny("看", `data-act="miss-look" data-unit="${subject}" data-id="${esc(id)}" aria-label="看${esc(name)}"`);
+    if (name && subject !== "zhuyin" && !(subject === "math" && id === "0")) row.button = tiny("看", `data-act="miss-look" data-unit="${subject}" data-id="${esc(id)}" aria-label="看${esc(name)}"`);
     return row;
   }
 
