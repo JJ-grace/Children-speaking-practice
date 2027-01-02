@@ -166,6 +166,7 @@ test("自然 is doubled and does not crowd out the others: at most three of five
   });
 });
 
+// (The scenes of 寵物救援隊 are a game and do come again: tests/explore-rescue.test.js.)
 // TY, 2026-12-25: 「計算目前各區域小朋友答題coverage rate，要判斷題目是否不足」, then 「先加探險家」.
 test("a child who keeps playing meets no question twice in the first 180, on every level", () => {
   explore.LEVELS.forEach((level) => {
@@ -175,7 +176,7 @@ test("a child who keeps playing meets no question twice in the first 180, on eve
       let times = {};
       for (let round = 0; round < 36; round += 1) {
         const ids = explore.makeRound(level.id, { met, times }, rng).steps.map((step) => step.id);
-        ids.forEach((id) => assert.ok(!times[id], `${id} again in round ${round} (level ${level.id})`));
+        ids.forEach((id) => assert.ok(!times[id] || explore.isRescue(id), `${id} again in round ${round} (level ${level.id})`));
         ids.forEach((id, i) => { times = Object.assign({}, times, { [id]: 1000 + round * 10 + i }); });
         met = met.concat(ids);
       }
@@ -194,7 +195,7 @@ test("a round has four new questions and one that was missed before", () => {
     for (let round = 0; round < rounds; round += 1) {
       const ids = explore.makeRound(levelId, state, rng).steps.map((step) => step.id);
       const missed = ids.filter((id) => state.met.includes(id) && !state.known.includes(id));
-      each({ round, ids, missed, state, asked, repeats: ids.filter((id) => state.met.includes(id)) });
+      each({ round, ids, missed, state, asked, repeats: ids.filter((id) => state.met.includes(id) && !(explore.isRescue(id) && state.known.includes(id))) });
       ids.forEach((id) => {
         asked[id] = (asked[id] || []).concat(round);
         state.times[id] = at += 1;

@@ -125,6 +125,11 @@ async function playRound(p, right, stopAt, waits = {}) {
     check(view().dataset.phase === "reveal" && view().dataset.id === id, `${id}: a second tap that lands on the arrow does not skip the reveal`);
     if (!seen.has(id)) shot(p, `${id}-2`);
     seen.add(id);
+    // 寵物救援隊: first what the tool that was picked does, then the right one (tests/rescue-walk.cjs).
+    if (row.ends && !own) {
+      check(Object.values(row.ends).some((line) => view().textContent.includes(line)), `${id}: the ending of that tool`);
+      for (let i = 0; i < 80 && !view().textContent.includes(row.why); i += 1) await new Promise((ok) => setTimeout(ok, 50));
+    }
     check(texts(row).now.some((line) => view().textContent.includes(line)) && texts(row).why.some((line) => view().textContent.includes(line)) && !!p.q(".ex-reveal svg"), `${id}: it shows what happened and why`);
     check(p.coins() === before + (own ? 1 : 0), `${id}: ${own ? "a coin" : "no coin"}`);
     await until(() => texts(row).why.some((line) => p.spoken.slice(said).includes(line)));
@@ -180,6 +185,7 @@ async function playRound(p, right, stopAt, waits = {}) {
   check(p.q('[data-screen="explore-play"]').dataset.phase === "done" && p.all(".ex-found .ex-mini").length === 5, "the end shows the five found pictures");
   shot(p, "done");
   check(p.meta().exploreRounds.length === 1 && p.meta().exploreRounds[0].right === 2, "2 of 5 guessed right is kept for 自動");
+  // (寵物救援隊 comes again as a game, missed or not: tests/explore-rescue.test.js.)
   // One question a round is guessed wrong (the third), and one that was missed before comes back.
   const missedAt = new Map(b.filter((_, i) => i % 2 === 0).map((id) => [id, -1]));
   const waited = [];
@@ -192,7 +198,7 @@ async function playRound(p, right, stopAt, waits = {}) {
     p.click('[data-act="ex-open"]');
     const fresh = seen.size < 300;
     const ids = await playRound(p, (n) => n !== 3);
-    if (fresh) waited.push(ids.filter((id) => missedAt.has(id)).map((id) => i - missedAt.get(id)));
+    if (fresh) waited.push(ids.filter((id) => missedAt.has(id) && !explore.isRescue(id)).map((id) => i - missedAt.get(id)));
     ids.forEach((id, n) => { if (n === 2) missedAt.set(id, i); else missedAt.delete(id); });
     if (seen.size === explore.KEYS.length) break;
   }

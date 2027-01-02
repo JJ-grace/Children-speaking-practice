@@ -105,6 +105,7 @@ function exploreItems(notes) {
         row.right && `答案：「${said(row.right)}」`,
         `答完先說：${row.now}`,
         `再說明：${row.why}`,
+        row.ends && `選別的會先演、先說：${Object.entries(row.ends).map(([name, end]) => `${said(name)}：${end}`).join(" ")}`,
         row.turn && `接著換問：${row.turn.say} 答案：「${said(row.turn.right)}」`,
         row.ways && `也會這樣問：${row.ways.map((way) => `${way.say}（說明：${way.why}）`).join(" ")}`,
         row.nows && `答完說的話：${Object.values(row.nows).join(" ")}`,

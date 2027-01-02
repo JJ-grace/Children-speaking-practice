@@ -52,7 +52,9 @@ async function answer(p, unit, own) {
       while (!p.q('[data-act="mt-pick"]')) { p.click(p.q('[data-act="mt-open"]') ? '[data-act="mt-open"]' : NEXT); await sleep(10); }
     }
   } else if (unit === "explore") {
-    while (!p.q('[data-act="ex-guess"]')) { p.click(NEXT); await sleep(10); }
+    // 寵物救援隊 explains on two pages, the tool that was picked and then the right one: tests/rescue-walk.cjs.
+    const game = () => w.BOBO.explore.isRescue(p.q('[data-screen="explore-play"]').dataset.id);
+    while (!p.q('[data-act="ex-guess"]') || game()) { p.click(NEXT); await sleep(10); }
     const { id } = p.q('[data-screen="explore-play"]').dataset;
     const coins = p.get("rewards").coins || 0;
     const row = w.BOBO.explore.byId(id);

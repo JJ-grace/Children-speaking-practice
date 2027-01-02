@@ -159,6 +159,7 @@ explorePart("wild");
 explorePart("feel");
 explorePart("daily");
 explorePart("roam");
+explorePart("rescue");
 zhuyin.lines().forEach((line) => add(line, zhuyin.spoken(line)));
 // 拼注音蓋房子: each symbol alone, the words, and each syllable in the four tones.
 zyHouse.lines().forEach((line) => add(line.text, line.spoken));

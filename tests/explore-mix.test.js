@@ -27,6 +27,9 @@ function nearlyDone(left, seed) {
   return { met, known: met.slice(), times: Object.fromEntries(met.map((id, i) => [id, i + 1])) };
 }
 
+// 寵物救援隊 is a game: its scenes come again sooner than other questions (tests/explore-rescue.test.js).
+const gameAgain = (id, state) => explore.isRescue(id) && state.met.includes(id) && state.known.includes(id);
+
 // Plays round after round. each({ round, steps, left, easy, state }): left and easy are the new ones before it.
 function play(levelId, state, rounds, seed, each, right = () => true) {
   const rng = seeded(seed);
@@ -66,7 +69,7 @@ test("nearly used up: two new 簡單 ones a round, and nothing comes back while 
         if (left >= FEW) assert.deepEqual(ids.map(levelOf), explore.levelOf(levelId).slots, where);
         else if (left > 10 && levelId === 3) assert.ok(light.length >= 2 && light.length <= 4, where);
         else assert.ok(light.length >= 2, where);
-        if (left + easy >= 40) assert.ok(ids.every((id) => !state.met.includes(id)), where);
+        if (left + easy >= 40) assert.ok(ids.every((id) => !state.met.includes(id) || gameAgain(id, state)), where);
         if (left < FEW) ids.forEach((id, i) => { if (levelOf(id) === 1) places.add(i); });
         if (left < FEW && left > 10) hardest += ids.length - light.length;
         // The rules of any round.
@@ -88,7 +91,7 @@ test("a question missed before still comes back, one a round, also a 簡單 one"
   let easy = 0;
   let harder = 0;
   play(3, nearlyDone(90, 7), 40, 7, ({ ids, state, left }) => {
-    const back = ids.filter((id) => state.met.includes(id));
+    const back = ids.filter((id) => state.met.includes(id) && !gameAgain(id, state));
     if (left > 15) assert.ok(back.length <= 1 && back.every((id) => !state.known.includes(id)), `${back}`);
     back.forEach((id) => { if (levelOf(id) === 1) easy += 1; else harder += 1; });
   }, miss);

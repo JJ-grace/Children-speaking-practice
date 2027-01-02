@@ -1,5 +1,5 @@
 (function (root, factory) {
-  const names = ["dino", "sea", "listen", "body", "ride", "grow", "wild", "feel", "daily", "roam"];
+  const names = ["dino", "sea", "listen", "body", "ride", "grow", "wild", "feel", "daily", "roam", "rescue"];
   const parts = names.map((name) => (typeof require === "function" ? require(`./explore-parts/${name}-art.js`) : root.BOBO.exploreArtParts[name]));
   const api = factory(parts);
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -2677,15 +2677,16 @@
     const [w, h] = SIZES[layout] || SIZES.three;
     return svg(`${-w / 2} ${-h / 2} ${w} ${h}`, ART[id].guess[name](), "");
   }
-  function reveal(id, pet, step) {
-    return svg("16 0 343 150", ART[id].reveal(pet || PET, step), step && step.flip ? "flip" : "");
+  // end: 寵物救援隊, the ending of another tool than the right one.
+  function reveal(id, pet, step, end) {
+    return svg("16 0 343 150", ART[id].reveal(pet || PET, step, end), step && step.flip ? "flip" : "");
   }
   // The pictures of the app that the drawings use (a test looks for each file).
   function pictures() {
     const out = new Set();
     Object.keys(ART).forEach((id) => {
       const row = ART[id];
-      const all = [row.stage ? row.stage(PET) : "", row.reveal(PET)].concat(Object.keys(row.guess).map((name) => row.guess[name]()));
+      const all = [row.stage ? row.stage(PET) : "", row.reveal(PET)].concat((row.ends || []).map((end) => row.reveal(PET, null, end)), Object.keys(row.guess).map((name) => row.guess[name]()));
       all.join("").replace(/href="([^"]+)"/g, (_, file) => out.add(file));
     });
     return Array.from(out);
