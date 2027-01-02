@@ -758,6 +758,7 @@ function rightAnswer(p, kind) {
 
 const rowed = new Set();
 const acted = new Set();
+const traced = []; // 描數字, not among the kinds of a round
 // sumsRight: the wrong tap of the round is not at a sum.
 async function playRound(p, stopAt, sumsRight) {
   const kinds = [];
@@ -770,11 +771,32 @@ async function playRound(p, stopAt, sumsRight) {
     if (view.dataset.phase === "feedback") { await sleep(10); continue; }
     if (stopAt && kinds.length === stopAt) return { kinds, counts };
     const kind = view.dataset.step;
-    kinds.push(kind);
+    if (kind === "trace") traced.push(p.q(".tr-board").getAttribute("aria-label").slice(-1));
+    else kinds.push(kind);
     const title = p.q(".bar-dots").innerHTML;
     let right = "";
     checkPictures(p, kind);
-    if (["touch", "queue", "train", "stack", "join"].includes(kind)) {
+    if (kind === "trace") {
+      // 描數字: the finger goes along every stroke. jsdom lays nothing out, so one unit of the board is one pixel.
+      const digit = p.q(".tr-board").getAttribute("aria-label").slice(-1);
+      const name = math.digitName(digit);
+      check(await until(() => p.spoken.slice(-2).join("") === `這是${name}。用手指描描看。`), `描 ${digit}: ${p.spoken.slice(-2).join("")}`);
+      const before = p.coins();
+      const finger = (type, [x, y]) => {
+        const e = new p.w.MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y });
+        Object.defineProperty(e, "pointerId", { value: 1 });
+        (p.q(".tr-spot") || p.doc.body).dispatchEvent(e);
+      };
+      p.w.BOBO.trace.strokesOf(digit).forEach(({ pts, long }) => {
+        finger("pointerdown", pts[0]);
+        for (let i = 6; i < long; i += 6) finger("pointermove", pts[i]);
+        finger("pointermove", pts[long]);
+        finger("pointerup", pts[long]);
+      });
+      check(p.q('[data-screen="math-play"]').dataset.phase === "feedback" && !!p.q(".tr-done .tr-board") && p.coins() === before + 1, `描 ${digit}: traced to the end, one coin`);
+      check(await until(() => p.spoken.slice(-2).join("") === `你寫得好棒！${name}`), `描 ${digit}: 你寫得好棒！ and its name`);
+      check(!(p.meta().mathMet || []).some((key) => key.startsWith("trace")), "描數字 is not one of the kinds that were met");
+    } else if (["touch", "queue", "train", "stack", "join"].includes(kind)) {
       const n = p.all('[data-act="mt-touch"]').length;
       if (kind === "queue" || kind === "train") {
         p.tap(p.all('[data-act="mt-touch"]')[2]);
@@ -1324,7 +1346,7 @@ async function eachKind(keys) {
   for (let i = 0; i < steps.length; i += 8) {
     const part = steps.slice(i, i + 8);
     const m = api.maker(Math.random, {});
-    api.makeRound = () => ({ level: 3, deck: "mixed", keys: part.map(([key]) => key), steps: part.map(([key, id, teach], at) => {
+    api.playRound = () => ({ level: 3, deck: "mixed", keys: part.map(([key]) => key), steps: part.map(([key, id, teach], at) => {
       // The lift comes first; its two others only once it was played.
       const one = key === "lift" ? api.maker(Math.random, [{}, { "lift:lift": 2, "lift:tea": 1, "lift:rocket": 3 }, { "lift:lift": 2, "lift:tea": 3, "lift:rocket": 1 }, {}][at % 4]) : m;
       return home(key).make(key, one, api.levelOf(id), teach);

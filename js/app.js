@@ -2672,16 +2672,16 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     });
   }
 
-  // ---------- 描注音, 描字母 ----------
-  // The board of js/trace.js in a round of 認識注音 or 學英文. The page may be drawn again while the child
+  // ---------- 描注音, 描字母, 描數字 ----------
+  // The board of js/trace.js in a round of 認識注音, 學英文 or 學數學. The page may be drawn again while the child
   // traces, so the board itself is kept (tracing.box) and put back into the new page.
   const TRACE_HELP_AT = 3; // so many times back to the start before the pet says to watch the hand
   let tracing = null;
 
   function trMount() {
     const spot = document.querySelector(".tr-spot");
-    const inZy = S.route === "zhuyin-play";
-    const cur = !spot ? null : inZy ? currentZy() : currentEn();
+    const unit = S.route.split("-")[0];
+    const cur = !spot ? null : unit === "zhuyin" ? currentZy() : unit === "math" ? currentMt() : currentEn();
     const step = cur && cur.step;
     if (tracing && tracing.step !== step) {
       tracing.game.stop();
@@ -2693,9 +2693,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       tracing.game.release();
       return;
     }
-    const one = inZy ? cur.zy : cur.en;
+    const one = cur.zy || cur.en || cur.mt;
     tracing = { step, box: spot, game: null };
-    tracing.game = traceApi.play(spot, inZy ? step.sym : step.glyph, {
+    tracing.game = traceApi.play(spot, step.digit || step.glyph || step.sym, {
       dot: () => chime("dot"),
       stroke: () => chime("stroke"),
       back: () => {
@@ -2703,7 +2703,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         one.wrongs += 1;
         if (one.wrongs === TRACE_HELP_AT) speech.speak(zhuyinApi.LINES.traceHelp);
       },
-      end: () => (inZy ? trDone(one, step) : enTraced(one, step)),
+      end: () => ({ zhuyin: trDone, math: mtTraced }[unit] || enTraced)(one, step),
     });
   }
 
@@ -5335,7 +5335,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     clearTimeout(mtTimer);
     S.mtLook = null;
     const meta = S.meta || {};
-    const round = mathApi.makeRound(mtLevel(), { met: meta.mathMet, known: meta.mathKnown, deck: meta.mathNext, times: playedTimes("math") });
+    const round = mathApi.playRound(mtLevel(), { met: meta.mathMet, known: meta.mathKnown, deck: meta.mathNext, times: playedTimes("math") });
     S.mt = { round, at: 0, phase: "prompt", tapped: [], hint: false, log: [], ticket: 0 };
     S.route = "math-play";
     runMtStep();
@@ -5352,9 +5352,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     S.meta.mathKnown = Array.from(known);
     const met = new Set(S.meta.mathMet || []);
     mt.round.steps.slice(from, upto).forEach((step) => {
-      met.add(step.key);
+      if (!mathApi.isTrace(step)) met.add(step.key);
       eventsApi.record({
-        itemId: `${step.type}-${mathApi.isSum(step.key) ? step.note : step.key}`,
+        itemId: mathApi.isTrace(step) ? step.key : `${step.type}-${mathApi.isSum(step.key) ? step.note : step.key}`,
         category: "math",
         focus: step.key,
         attempt: 1,
@@ -5954,12 +5954,12 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // The answer was given (or everything was counted): say it, then go on by itself.
   function mtPass(mt, step, own, lines) {
     mt.phase = "feedback";
-    mt.log.push({ type: step.type, key: step.key, own, teach: Boolean(step.teach) });
+    mt.log.push({ type: step.type, key: step.key, own, teach: Boolean(step.teach) || mathApi.isTrace(step) });
     if (own) giveCoins(1);
     mt.ticket += 1;
     const ticket = mt.ticket;
     render();
-    chime("got");
+    chime(mathApi.isTrace(step) ? "right" : "got");
     Promise.resolve(speech.speakSeq(lines)).then(() => {
       if (!mtAlive(mt, ticket)) return;
       mtTimer = setTimeout(() => {
@@ -5968,6 +5968,14 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         runMtStep();
       }, ZY_ADVANCE_DELAY);
     });
+  }
+
+  // A traced digit, as in 描注音 (trDone): never right or wrong, one coin, and its name is said.
+  function mtTraced(mt, step) {
+    if (S.route !== "math-play" || S.mt !== mt || currentMt().step !== step || mt.phase !== "prompt") return;
+    speech.cancel();
+    speech.unlock();
+    mtPass(mt, step, true, [mathApi.LINES.traced, mathApi.digitName(step.digit)]);
   }
 
   // A kind with an animation works like 小小探險家 (TY, 2026-12-25: 「數學有動畫的，做成和自然一樣的
@@ -6046,6 +6054,14 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const cur = currentMt();
     if (!cur || !cur.step) return;
     const { mt, step } = cur;
+    // Traced already: the name of the digit, and the page stays until 下一題.
+    if (mathApi.isTrace(step) && mt.phase === "feedback") {
+      clearTimeout(mtTimer);
+      mt.ticket += 1;
+      speech.cancel();
+      speech.speak(mathApi.digitName(step.digit));
+      return;
+    }
     if (mt.phase !== "prompt" && mt.phase !== "reveal") return;
     speech.cancel();
     speech.unlock();
@@ -6076,7 +6092,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     clearTimeout(mtTimer);
     speech.cancel();
     if (step && mt.phase === "whole") return;
-    if (step && mt.phase === "prompt") mt.log.push({ type: step.type, key: step.key, own: false, teach: Boolean(step.teach) });
+    if (step && mt.phase === "prompt") mt.log.push({ type: step.type, key: step.key, own: false, teach: Boolean(step.teach) || mathApi.isTrace(step) });
     mt.at += 1;
     runMtStep();
   }
@@ -6288,6 +6304,11 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function mtBody(step, mt) {
     // On the card of the 學數學 page the right one glows.
     const mark = (value) => (mt.hint && value === step.right ? "hinted" : "");
+    if (mathApi.isTrace(step)) {
+      return mt.phase === "feedback"
+        ? `<div class="tr-done">${traceApi.finished(step.digit)}<div class="zy-pic mt-traced">${step.digit === "0" ? `<b>0</b>` : mtPic(mathApi.NUMBER_PICS[Number(step.digit)])}</div></div>`
+        : `<div class="tr-spot"></div>`;
+    }
     if (mathGames.isGame(step) && mt.phase !== "look") return `<p class="lead mt-ask mt-ask-${esc(step.type)}">${esc(mtGameText(step, mt))}</p>${mtGameBoard(step, mt)}`;
     const ask = `<p class="lead mt-ask mt-ask-${esc(step.type)}">${esc(mathApi.askText(step))}</p>`;
     if (mathGames.isGame(step)) return ask + lifeArt.board(step);
@@ -6579,7 +6600,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     return `
       <div data-screen="math-play" class="view zy mt" data-phase="${esc(mt.phase)}" data-step="${esc(step.type)}">
         <div class="mt-stage">${mtBody(Object.assign({}, step, { teach: false }), mt)}</div>
-        ${answered && !mathApi.isTouch(step) ? `<div class="feedback ls-feedback" data-level="got-it">${confetti()}</div>` : ""}
+        ${answered && !mathApi.isTouch(step) ? `<div class="feedback ls-feedback" data-level="got-it">${confetti()}${mathApi.isTrace(step) ? `<span class="feedback-say">${mathApi.LINES.traced}</span>` : ""}</div>` : ""}
         <div class="btn-row zy-row${answered ? " zy-row-go" : ""}${step.type === "till" ? " tl-row" : ""}">${again}${step.type === "till" ? `<button type="button" class="${mtGoClass(step, mt)}" data-act="tl-go" aria-label="好了">${lifeArt.tillGo}</button>` : ""}${next}</div>
       </div>
     `;

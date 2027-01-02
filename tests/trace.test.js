@@ -7,7 +7,8 @@ const zhuyin = require("../js/zhuyin.js");
 const syms = zhuyin.SYMBOLS.map((row) => row.sym);
 const capitals = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
 const letters = capitals.concat(capitals.map((sym) => sym.toLowerCase()));
-const all = syms.concat(letters);
+const digits = Array.from("0123456789");
+const all = syms.concat(letters, digits);
 const units = [0.75, 0.95, 1.2]; // iPhone SE, a large iPhone, a tablet
 
 // 教育部《國語注音符號手冊》, 聲符說明表 and 韻符說明表 (read 2026-12-29).
@@ -33,6 +34,31 @@ test("all 26 capitals and 26 small letters, each with the strokes the charts agr
   run.next();
   assert.ok(run.begin(run.at(0), 1));
   assert.match(trace.finished("i"), /h\.01"/, "Safari draws a dot only when it has a length");
+});
+
+// 翰林 and 南一, grade 1 (the numbered arrows of the textbook pages in 教育部 教育大市集, seen 2027-01-02), and zeroegg.tw.
+// [strokes, where the first one starts, which way it goes first].
+const DIGIT_WAYS = { 0: [1, "top", "left"], 1: [1, "top", "down"], 2: [1, "left", "right"], 3: [1, "left", "right"], 4: [2, "top", "down"],
+  5: [2, "left", "down"], 6: [1, "right", "left"], 7: [2, "left", "down"], 8: [1, "right", "left"], 9: [1, "right", "left"] };
+
+test("the ten digits are written as in the school books: strokes, first point and first direction", () => {
+  assert.deepEqual(Object.keys(trace.DIGITS), digits);
+  digits.forEach((sym) => {
+    const [n, from, way] = DIGIT_WAYS[sym];
+    const strokes = trace.strokesOf(sym);
+    assert.equal(strokes.length, n, sym);
+    const { pts } = strokes[0];
+    const xs = strokes.flatMap((s) => s.pts.map((p) => p[0]));
+    const mid = (Math.min(...xs) + Math.max(...xs)) / 2;
+    if (from === "top") assert.ok(pts[0][1] <= 50, sym);
+    if (from === "left") assert.ok(pts[0][0] < mid - 50, sym);
+    if (from === "right") assert.ok(pts[0][0] > mid + 50, sym);
+    assert.ok({ left: pts[60][0] < pts[0][0] - 20, right: pts[60][0] > pts[0][0] + 20, down: pts[60][1] > pts[0][1] + 20 }[way], `${sym} goes ${way} first`);
+  });
+  // The bar of the 5 and the upright of the 4 come last; the 7 has its short line first.
+  assert.ok(trace.strokesOf("5")[1].pts.every((p) => p[1] === 50));
+  assert.ok(trace.strokesOf("4")[1].pts.every((p) => p[0] === 222));
+  assert.ok(trace.strokesOf("7")[0].long < 100);
 });
 
 test("small letters stand on writing lines at one size: a ends on the line, d reaches the top, g and p hang under it", () => {
