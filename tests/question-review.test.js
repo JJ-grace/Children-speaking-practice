@@ -295,6 +295,47 @@ test("an error says what helps, without the key or the account", async () => {
   assert.equal(list, null);
 });
 
+const NEW_ROWS = [{ id: "new:clock-easy", text: "畫面：一個時鐘\n題目：這是幾點？" }, { id: "new:clock-hard", text: "畫面：兩個時鐘\n題目：過了幾個小時？" }, { id: "new:tone", text: "畫面：四張卡片\n題目：獅子的獅" }];
+const fileOf = (rows) => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "new-questions-")), "new-questions.json");
+  fs.writeFileSync(file, typeof rows === "string" ? rows : JSON.stringify(rows));
+  return file;
+};
+
+test("questions that are not in the app yet are read from a file, with their own rules, and nothing else is asked", async () => {
+  const claude = madeUpClaude({ say: (ids) => ({ findings: [finding(ids[0])], fine: ids.slice(1) }) });
+  const { error, json, list } = await go({ MODE: "full", UNIT: "new", FILE: fileOf(NEW_ROWS) }, claude);
+  assert.equal(error, null);
+  const { requests } = claude.sent[0];
+  assert.deepEqual(requests.flatMap(idsIn), NEW_ROWS.map((row) => row.id));
+  requests.forEach((request) => assert.match(request.params.system[0].text, /還沒上線的新題/));
+  assert.ok(!/還沒上線的新題/.test(requestsOf(items, "claude-opus-5-6")[0].params.system[0].text));
+  assert.equal(json.items, 3);
+  assert.match(list, /## 新題（還沒上線）（2）/);
+  const dry = await go({ MODE: "dry", UNIT: "new", FILE: fileOf(NEW_ROWS) });
+  assert.match(dry.summary, /新題（還沒上線） \| 答案和講法 \| 3 \|/);
+});
+
+test("new questions do not wait for what another program left running", async () => {
+  const running = { id: "other", created_at: new Date().toISOString(), processing_status: "in_progress", left: 1e9, results: [] };
+  const claude = madeUpClaude({ before: [running] });
+  const { error, json } = await go({ MODE: "full", UNIT: "new", FILE: fileOf(NEW_ROWS) }, claude);
+  assert.equal(error, null);
+  assert.equal(json.unread.length, 0);
+  assert.equal(running.left, 1e9);
+});
+
+test("a file of new questions that is not one stops before anything is asked", async () => {
+  const [row] = NEW_ROWS;
+  for (const rows of ["no", "{}", [], [row, row], [{ ...row, id: "math:add" }], [{ ...row, id: "new:A b" }], [{ ...row, text: "" }], [{ ...row, text: 5 }], [{ ...row, text: "長".repeat(6001) }]]) {
+    const claude = madeUpClaude();
+    const { error } = await go({ MODE: "full", UNIT: "new", FILE: fileOf(rows) }, claude);
+    assert.ok(error, JSON.stringify(rows).slice(0, 80));
+    assert.equal(claude.sent.length + claude.client.counted, 0);
+  }
+  assert.ok((await go({ MODE: "full", UNIT: "new", FILE: "" })).error);
+});
+
 test("wrong settings stop before anything is asked", async () => {
   for (const env of [{ MODE: "all" }, { UNIT: "nothing" }, { UNIT: "toString" }, { MODEL: "claude-of-tomorrow" }, { MODEL: "toString" }, { CAP: "" }, { CAP: "1000" }, { CAP: "-1" }, { ANTHROPIC_API_KEY: "" }]) {
     const claude = madeUpClaude();
@@ -318,13 +359,23 @@ test("the workflow starts by hand only, and the key and the right to write are n
   assert.ok(!/actions\/checkout/.test(jobOf("save")));
 });
 
+test("of the branch with new questions only the one file is fetched, and never kept with a key to it", () => {
+  ["estimate", "ask"].forEach((job) => {
+    const step = jobOf(job).split(/\n {6}- /).find((part) => part.includes("inputs.from"));
+    assert.match(step, /if: inputs\.unit == 'new'/);
+    assert.match(step, /path: new\n\s+sparse-checkout: new-questions\.json\n\s+sparse-checkout-cone-mode: false\n\s+persist-credentials: false/);
+    assert.match(jobOf(job), /FILE: new\/new-questions\.json/);
+  });
+  assert.equal(workflow.match(/inputs\.from/g).length, 2);
+});
+
 test("what is typed in goes through the environment, never into the shell", () => {
   workflow.split(/\n\s+run: /).slice(1).forEach((step) => assert.ok(!step.split(/\n {6}- |\n {2}\w/)[0].includes("${{"), step));
 });
 
 test("every unit can be chosen", () => {
   const unit = workflow.slice(workflow.indexOf("\n      unit:"), workflow.indexOf("\n      model:"));
-  assert.deepEqual([...unit.matchAll(/^ {10}- (\w+)$/gm)].map((found) => found[1]), ["all", ...UNITS.map((one) => one.id)]);
+  assert.deepEqual([...unit.matchAll(/^ {10}- (\w+)$/gm)].map((found) => found[1]), ["all", ...UNITS.map((one) => one.id), "new"]);
   assert.match(unit, /default: all/);
   ["estimate", "ask"].forEach((job) => assert.match(jobOf(job), /UNIT: \$\{\{ inputs\.unit \}\}/));
 });
