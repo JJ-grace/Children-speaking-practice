@@ -119,6 +119,13 @@
     return [{ set: { count: 0, extra: false }, ms: 100 }].concat(counted("count", 0, most, slow, number, 140), { set: { extra: true }, ms: 300, say: says.answer });
   };
 
+  // The long hand, then the short one, with what it points at; at twelve both at once.
+  const handByHand = (said) => (said.length < 2 ? [{ set: { long: true, short: true }, ms: 400, say: said }]
+    : [{ set: { long: true }, ms: 400, say: said.slice(0, 1) }, { set: { long: false, short: true }, ms: 400, say: said.slice(1) }]);
+  // The short hand, then the long one: times with minutes.
+  const shortFirst = (said) => [{ set: { short: true }, ms: 400, say: said.slice(0, 1) }, { set: { short: false, long: true }, ms: 400, say: said.slice(1, 2) }, { set: { long: false }, ms: 200, say: said.slice(2) }];
+  const handsTurn = [{ ms: 0, rest: 150, at: () => ({ turn: 0, long: false, short: false }) }, { ms: 1100, rest: 100, at: (p) => ({ turn: smooth(p) }) }];
+
   const MOVIES = {
     // The pile tilts until it is seen from above.
     view: (step, says) => [
@@ -245,9 +252,7 @@
     clock: (step, says) => [
       { ms: 0, rest: 150, at: () => ({ turn: 0, long: false, short: false }) },
       { ms: 1100, rest: 100, at: (p) => ({ turn: smooth(p) }) },
-      { set: { long: true }, ms: 400, say: says.answer.slice(0, 1) },
-      { set: { long: false, short: true }, ms: 400, say: says.answer.slice(1) },
-    ],
+    ].concat(handByHand(says.answer)),
     // Coin by coin, how much it is by then.
     money: (step, says, slow) => [{ set: { count: 0, in: false }, ms: 150 }].concat(counted("count", 0, step.coins.length, slow, (i) => says.show[i - 1], 260), { set: { in: true }, ms: 200, say: says.answer }),
     // By tens, then one by one; then how many each are.
@@ -500,6 +505,44 @@
     // ---------- js/math-rules.js ----------
     // What the cookies became stands there already.
     rules: (step, says) => [{ set: { ok: true }, ms: 200, say: says.answer }],
+
+    // ---------- js/math-clock.js ----------
+    // Both hands beside each other, and how far each reaches; then what this one does on the clock: the long one goes
+    // round once, while the short one gets to the next number.
+    pointer: (step, says) => [
+      { ms: 0, rest: 300, at: () => ({ part: 0, line: 0, lit: false }) },
+      { ms: 800, rest: 100, at: (p) => ({ line: smooth(p) }) },
+      { set: { lit: true }, ms: 500, say: says.answer.slice(0, 1) },
+      step.long ? { ms: 3000, rest: 100, at: (p) => ({ part: 1, turn: smooth(p) }), say: says.answer.slice(1) } : { set: { part: 1, turn: 0 }, ms: 800, say: says.answer.slice(1) },
+    ],
+    alarm: (step, says) => handsTurn.concat(says.answer.length > 2 ? shortFirst(says.answer) : handByHand(says.answer)),
+    // The hour goes into the red box, then the minutes into the blue one, as they are put in. For minutes the long hand
+    // goes there from twelve, by fives.
+    dial: (step, says) => {
+      const five = step.min / 5;
+      const clear = { turn: 0, sweep: 1, five: 0, hour: false, minutes: false, long: false, short: false };
+      const begin = [{ ms: 0, rest: 150, at: () => clear }, { ms: 1100, rest: 100, at: (p) => ({ turn: smooth(p) }) }];
+      if (says.answer.length < 2) return begin.concat({ set: { long: true, short: true, hour: true, minutes: true }, ms: 400, say: says.answer });
+      return begin.concat(
+        { set: { short: true, hour: true }, ms: 400, say: says.answer.slice(0, 1) },
+        five ? { ms: 400 + five * 190, rest: 150, at: (p) => ({ short: false, five: part(p, five), sweep: part(p, five) / five }) } : [],
+        { set: { short: false, long: true, five, minutes: true }, ms: 400, say: says.answer.slice(1, 2) },
+        says.answer.length > 2 ? { set: { long: false }, ms: 200, say: says.answer.slice(2) } : [],
+      );
+    },
+    // The hands go on from the first clock to the second; every hour (or five minutes) gets its number.
+    lasts: (step, says, slow) => {
+      const all = says.show.length;
+      return [{ ms: 0, rest: 500, at: () => ({ go: 0 }) }].concat(
+        Array.from({ length: all }, (_, i) => ({ ms: step.unit === "min" ? 420 : 1100, rest: 60, at: (p) => ({ go: p < 1 ? i + smooth(p) : i + 1 }), say: slow ? [says.show[i]] : null, tight: true })),
+        { set: { go: all }, ms: 200, say: says.answer },
+      );
+    },
+    // They go to their places; then each is named, from the earliest on.
+    clocks: (step, says) => {
+      const n = step.clocks.length;
+      return [{ ms: 0, rest: 400, at: () => ({ go: 0, lit: 0 }) }, { ms: 1400, rest: 150, at: (p) => ({ go: smooth(p) }) }, { set: { go: 1 }, say: says.answer.slice(0, n), parts: (i) => ({ lit: i + 1 }) }, { set: { lit: n }, ms: 200, say: says.answer.slice(n) }];
+    },
 
     // ---------- js/math-lift.js ----------
     // All of them are there already.

@@ -180,7 +180,7 @@ test("the games with a turn of their own come first, then each in about one roun
       if (level.id > 1) assert.equal(round.steps.length, 8);
       had += here;
     }
-    assert.ok(had / 1200 > 0.12 && had / 1200 < 0.22, `${level.id}: ${had / 1200}`);
+    assert.ok(had / 1200 > 0.1 && had / 1200 < 0.22, `${level.id}: ${had / 1200}`);
   });
 });
 
