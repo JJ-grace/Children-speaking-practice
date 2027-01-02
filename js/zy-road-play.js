@@ -87,6 +87,9 @@
       zy.phase = "prompt";
       zy.rd = { stage: "pick", at: 0, level: zy.grade, here: rules.START, signs: step.forks[0].signs, to: "", walk: [], misses: 0, own: 0, run: 0, hand: !app.knows("road"), first: !app.knows("road"), hint: false, shake: "", lost: false, talk: false, open: false, said: -1 };
       speech.fetchAhead(step.forks.flatMap((fork) => [rules.askLine(fork.word)].concat(rules.rightLines(fork.word))));
+      // The places ahead, so that a road does not lead into an empty picture.
+      const ahead = step.forks.flatMap((fork) => fork.signs.concat(fork.more)).concat(step.free).map(rules.stopOf);
+      new Set(ahead.flatMap((stop) => [`img/zhuyin/${stop.pic}.webp`].concat(art.files(stop.place)))).forEach((src) => { new Image().src = src; });
       app.render();
       ask(rules.askLines(step.forks[0].word, zy.rd.first));
     }

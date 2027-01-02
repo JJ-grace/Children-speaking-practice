@@ -68,6 +68,7 @@
     sea: { pic: "submarine", on: [-0.04, 0.52, 0.5] },
     castle: { pic: "horse-carriage", on: [-0.06, 0.52, 0.5] },
   };
+  const files = (place) => [`img/places/${place}-tall.webp`].concat(RIDES[place] ? `img/zhuyin/${RIDES[place].pic}.webp` : []);
   const pct = (n) => `${r1(n * 100)}%`;
   function ride(place, pet) {
     const one = RIDES[place];
@@ -100,7 +101,7 @@
   }
   function map(places) {
     const spots = mapSpots(places.length);
-    const r = spots.length > 6 ? 47 : 58;
+    const r = spots.length > 6 ? 46 : 54;
     const way = spots.map(([x, y], i) => `${i ? "L" : "M"}${r1(x)} ${r1(y)}`).join("");
     const paper = svg(WIDE, HIGH, `<rect width="340" height="400" fill="#fbe9c4"/><path d="M85 0V400M170 0V400M255 0V400M0 100H340M0 200H340M0 300H340" stroke="#f1dbaa" stroke-width="3"/><path d="${way}" fill="none" stroke="#e0602f" stroke-width="7" stroke-dasharray="1 15" stroke-linecap="round" stroke-linejoin="round"/>`, "rd-paper");
     return { paper, r, spots: spots.map(([x, y]) => at(x - r, y - r, r * 2, r * 2)) };
@@ -112,5 +113,5 @@
     open: svg(120, 120, `<path d="M60 52L30-6M60 52L60-14M60 52L92-6M60 52L8 18M60 52L112 18" stroke="#ffe27a" stroke-width="9" stroke-linecap="round"/><path d="M16 46Q14 18 38 16H82Q106 18 104 46Z" fill="#a9652f" ${LINE}/>${coin(34, 56)}${coin(56, 50)}${coin(80, 54)}${coin(46, 62)}${coin(68, 62)}${body}`),
   };
 
-  return { WIDE, HIGH, RIDES, at, back, column, sign, spotsOf, post, roads, fog, ride, label, map, mapSpots, chest, SPEAKER: bubbleArt.SPEAKER, HAND: bubbleArt.HAND };
+  return { WIDE, HIGH, RIDES, at, back, column, sign, spotsOf, post, roads, fog, files, ride, label, map, mapSpots, chest, SPEAKER: bubbleArt.SPEAKER, HAND: bubbleArt.HAND };
 });

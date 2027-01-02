@@ -141,7 +141,7 @@ async function two() {
 }
 
 async function lazy() {
-  const p = phone({ zhuyinLevelPick: 2, gamesKnown: ["house", "monster"], zhuyinHouse: { last: "house" } });
+  const p = phone({ zhuyinLevelPick: 2, gamesKnown: ["house", "monster", "road"], zhuyinHouse: { last: "house" } });
   const kinds = await toMonster(p);
   check(kinds.length >= 1, `later it comes among the questions (after ${kinds.join(", ")})`);
   check(await here(p, 0) && p.spoken.includes(M.LINES.bib) && !p.spoken.includes(M.LINES.how) && !p.q(".zm-hand"), "no rules any more, and the symbol is not said");
