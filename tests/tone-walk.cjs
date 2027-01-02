@@ -53,6 +53,8 @@ const parts = {
       check(await until(() => ends(p, [say(p, i)])) && p.all(".tn-card.on").length === 1 && p.q(".tn-card.on").dataset.value === String(i) && stage(p) === "ask", `a tap only says ${say(p, i)}`);
     }
     const had = coins(p);
+    p.click('[data-act="zy-next"]');
+    check(stage(p) === "ask" && !!p.q(".tn-ok.look-here"), "a card was heard: a tap on 下一題 only lights up the ✓");
     p.click(".tn-ok");
     check(stage(p) === "right" && p.q(".tn-card.ok").dataset.value === String(right(p)) && coins(p) === had + 1, "✓: right, a coin");
     const lines = T.rightLines(row(p));

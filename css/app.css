@@ -3012,6 +3012,14 @@ body {
 .mt-options.n4.mt-options-link { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .mt-options-link, .mt-options-cave, .mt-options-twos, .mt-options-grab, .mt-options-build { gap: 16px 10px; margin-top: 16px; }
 .mt-life-measure + .mt-life-cards, .mt-life-snip + .mt-life-cards { margin-top: 10px; }
+/* js/skip-guard.js: what is next to do, after a tap on 下一題 that did not skip. */
+.look-here { outline: 5px solid #f0b429; outline-offset: 3px; animation: look-here 0.8s ease-in-out 3 !important; }
+.mt-stage.look-here, .clk-row.look-here { border-radius: 24px; outline-offset: 0; }
+.clk-row.look-here { outline-offset: 4px; }
+@keyframes look-here { 0%, 100% { transform: scale(1); outline-color: #f0b429; } 50% { transform: scale(1.06); outline-color: #ffe08a; } }
+.mt-stage.look-here, .clk-row.look-here, .mt-bridge.look-here { animation-name: look-here-still !important; }
+@keyframes look-here-still { 50% { outline-color: #ffe08a; } }
+@media (prefers-reduced-motion: reduce) { .look-here { animation: none !important; } }
 /* js/math-clock.js: the hands by themselves, alarm clocks, two boxes with a pad of numbers, clocks to put in order. */
 .mt-life-board.mt-life-pointer { height: min(230px, 32svh); }
 .mt-options-pointer .mt-option { height: min(190px, 28svh); padding: 8px; }

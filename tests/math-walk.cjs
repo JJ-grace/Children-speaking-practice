@@ -760,6 +760,13 @@ const rowed = new Set();
 const acted = new Set();
 const traced = []; // 描數字, not among the kinds of a round
 // sumsRight: the wrong tap of the round is not at a sum.
+// 下一題 of a question that is begun does not skip at the first tap (js/skip-guard.js): sel lights up.
+async function held(p, kind, sel) {
+  const dots = p.q(".bar-dots").innerHTML;
+  // In the first second of a question 下一題 does nothing at all.
+  const lit = await until(() => { p.click('[data-act="mt-next"]'); return !!p.q(`${sel}.look-here`); }, 2000);
+  check(p.q(".bar-dots").innerHTML === dots && lit, `${kind}: begun, a tap on 下一題 only lights up ${sel}`);
+}
 async function playRound(p, stopAt, sumsRight) {
   const kinds = [];
   const counts = new Set();
@@ -900,6 +907,7 @@ async function playRound(p, stopAt, sumsRight) {
           // Down and back again, then too short, then too long: it is shown.
           p.tap(now.short.el());
           check(p.all(".br-tile.used").length === 1 && p.all(".br-take").length === 1, "bridge: a plank lies on the river");
+          await held(p, "bridge", ".mt-bridge");
           p.click(".br-take");
           check(!p.all(".br-tile.used").length, "bridge: and can be taken back");
           p.tap(now.short.el());
@@ -1054,6 +1062,7 @@ async function playRound(p, stopAt, sumsRight) {
             p.spoken.length = 0;
             pick([0, 1, 2, 3, 4, 5].slice(0, good.length === 1 ? 2 : 1));
             check(p.q(".tl-go.ready") && p.all(".tl-piece.on").length >= 1, "till: something lies there, and the button is ready");
+            await held(p, "till", ".tl-go");
             press();
             check(stage("no") && at() === 0, "till: a wrong one");
             check(await until(() => p.spoken.includes("答錯囉，沒關係。") && p.spoken.some((line) => /^(還少|多拿了|拿太多了)/.test(line)), 3000), `till: ${p.spoken.join("")}`);
@@ -1209,6 +1218,7 @@ async function playRound(p, stopAt, sumsRight) {
         check(await until(() => p.spoken.includes(`${life.timeOf(other, 0)}。`), 1000), `dial: ${life.timeOf(other, 0)} is said back`);
         go();
         check(asks(), "dial: the green button waits for the minutes too");
+        await held(p, "dial", ".clk-box.at");
         put(min);
         check(box("min") === String(min).padStart(2, "0") && !!p.q(".clk-go.ready") && asks(), "dial: nothing counts before the green button");
         if (!wrong) {

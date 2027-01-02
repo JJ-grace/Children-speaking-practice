@@ -2900,6 +2900,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const cur = currentZy();
     if (!cur) return;
     const { zy, step } = cur;
+    if (step && skipHeld(step, skipGuard.zhuyin(zy, step))) return;
     clearTimeout(zyTimer);
     speech.stopListen();
     speech.cancel();
@@ -6224,12 +6225,30 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     speech.speakSeq(mathApi.stepPrompt(step), (part) => mtSaid(mt, step, ask, part)).then(() => { mtSaid(mt, step, ask); mtRow(mt, step, ask); });
   }
 
+  // 下一題 of a question that is begun already (js/skip-guard.js): the first tap only shows what is next to do.
+  const skipGuard = window.BOBO.skipGuard;
+  const skipHeld = skipGuard.create({
+    now: () => Date.now(),
+    light: () => {
+      speech.unlock();
+      chime("dot");
+      const el = skipGuard.LOOK.map((sel) => document.querySelector(sel)).find(Boolean);
+      if (!el) return;
+      el.classList.remove("look-here");
+      el.getBoundingClientRect(); // so that it starts over
+      el.classList.add("look-here");
+      clearTimeout(el.calmed);
+      el.calmed = setTimeout(() => el.classList.remove("look-here"), 2400);
+    },
+  });
+
   function mtNext() {
     const cur = currentMt();
     if (!cur) return;
     const { mt, step } = cur;
     // A second quick tap must not skip the page that just came.
     if (Date.now() - mt.since < EX_DOUBLE_TAP || (mt.phase === "prompt" && mt.sent)) return;
+    if (step && skipHeld(step, skipGuard.math(mt, step))) return;
     clearTimeout(mtTimer);
     speech.cancel();
     if (step && mt.phase === "whole") return;
@@ -6968,6 +6987,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function exNext() {
     const cur = currentEx();
     if (!cur || Date.now() - cur.ex.since < EX_DOUBLE_TAP) return;
+    if (cur.step && skipHeld(cur.step, skipGuard.explore(cur.ex, cur.step))) return;
     speech.cancel();
     speech.unlock();
     cur.ex.at += 1;
