@@ -64,7 +64,7 @@
     function row(tw, mk, order) {
       if (tw.phase === "feedback") return `<div class="btn-row zy-row zy-row-go"><button type="button" class="btn btn-ghost" data-act="tw-again">${app.ico("🔁", "再看一次")}</button><button type="button" class="btn btn-primary ls-big zy-skip" data-act="tw-next">${app.ico("➡️", "下一題")}</button></div>`;
       const ready = mk.stage === "want" && mk.plate.length === order.keys.length;
-      return `<div class="btn-row zy-row mk-row"><button type="button" class="btn btn-ghost" data-act="tw-again">${app.ico("🔊", "再聽一次")}</button><button type="button" class="btn mk-bell${ready ? " ready" : ""}" data-act="mk-bell" aria-label="按鈴">${art.bell}${mk.hand && ready ? `<span class="mk-hand">${art.HAND}</span>` : ""}</button><button type="button" class="btn btn-ghost zy-skip" data-act="tw-next">${app.ico("➡️", "下一題")}</button></div>`;
+      return `<div class="btn-row zy-row mk-row"><button type="button" class="btn btn-ghost" data-act="tw-again">${app.ico("🔊", "再聽一次")}</button><button type="button" class="btn mk-bell${ready ? " ready" : ""}" data-act="mk-bell" aria-label="按鈴">${art.bell}${mk.hand && ready && rules.judge(order, mk.plate).ok ? `<span class="mk-hand">${art.HAND}</span>` : ""}</button><button type="button" class="btn btn-ghost zy-skip" data-act="tw-next">${app.ico("➡️", "下一題")}</button></div>`;
     }
     const inside = (tw, step) => { const { mk } = tw; const order = step.orders[mk.at]; return `${scene(step, mk, order)}${mk.stage === "full" ? "" : shelf(step, mk, order)}${row(tw, mk, order)}`; };
     const render = (tw, step) => `<div data-screen="taigi-play" class="view zy tw mk mk-n${step.orders[0].shelf.length}" data-phase="${esc(tw.phase)}" data-step="market">${inside(tw, step)}</div>`;
