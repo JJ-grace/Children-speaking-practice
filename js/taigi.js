@@ -372,6 +372,9 @@
       ["水牛", "tsuí-gû", "水牛", "water-buffalo", 863],
       ["蛇", "tsuâ", "蛇", "snake", 7818],
       ["鱷魚", "kho̍k-hî", "鱷魚", "crocodile", 13407],
+      // For 動物疊羅漢 (js/taigi-tower.js). 麒麟鹿 is the dictionary's main word of its three for 長頸鹿; it has none for 貓熊.
+      ["獅", "sai", "獅子", "lion", 9721],
+      ["麒麟鹿", "kî-lîn-lo̍k", "長頸鹿", "giraffe", 14531],
     ].map(row("wild")),
     body2: [
       ["尻川", "kha-tshng", "屁股", "bottom", 1665],
@@ -837,7 +840,7 @@
   const AUTO_DOWN = 0.4;
   const AUTO_KEEP = 10;
   function roundScore(log, levelId) {
-    const rows = (log || []).filter((row) => row && row.type === "find");
+    const rows = (log || []).filter((row) => row && (row.type === "find" || row.type === "stack"));
     return { level: levelOf(levelId).id, right: rows.filter((row) => row.own).length, total: rows.length };
   }
   function nextAutoLevel(current, rounds) {

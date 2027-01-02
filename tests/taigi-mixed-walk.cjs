@@ -32,6 +32,7 @@ w.console.error = (...a) => console.log("[page error]", ...a);
 w.localStorage.setItem("bobo.profiles.v1", JSON.stringify({ activeId: kid, profiles: [{ id: kid, name: "小明", avatar: "🍊", color: "#F4A261" }] }));
 w.localStorage.setItem(`bobo.meta.v1.${kid}`, JSON.stringify({ helloSeen: true, petChosen: true, petId: "bobo", taigi: { next: "animals", fruits: ["弓蕉", "蘋果", "西瓜"] }, taigiRounds: [{ level: 1, right: 3, total: 3 }] }));
 for (const src of scripts) w.eval(fs.readFileSync(path.join(repo, src), "utf8"));
+w.BOBO.taigiGames.pick = () => ""; // the usual rounds; the games: tests/market-walk.cjs, tests/taigi-tower-walk.cjs
 let answer = () => ({ ok: true, transcript: "講" });
 w.BOBO.speech.recognitionSupported = () => true;
 w.BOBO.speech.listen = () => new Promise((resolve) => setTimeout(() => resolve(answer()), 30));

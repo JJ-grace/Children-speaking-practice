@@ -42,6 +42,7 @@ function boot(meta, more) {
   Object.keys(seed).forEach((key) => w.localStorage.setItem(key, JSON.stringify(seed[key])));
   scripts.forEach((code) => w.eval(code));
   w.BOBO.stack.turn = () => false; // the usual rounds of 學英文; its games: tests/stack-walk.cjs
+  w.BOBO.taigiGames.pick = () => ""; // nor those of 學台語: tests/market-walk.cjs, tests/taigi-tower-walk.cjs
   w.BOBO.speech.recognitionSupported = () => true;
   // answer() null: the microphone heard nothing.
   w.BOBO.speech.listen = () => new Promise((resolve) => setTimeout(() => {
