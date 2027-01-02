@@ -10,6 +10,7 @@ const fs = require("fs");
 const path = require("path");
 const { JSDOM } = require(process.env.JSDOM_PATH || "/tmp/jsd/node_modules/jsdom");
 const answerGate = require("./parent-gate.cjs");
+const linkArt = require("../js/link-art.js");
 const repo = process.argv[2] || path.join(__dirname, "..");
 const html = fs.readFileSync(path.join(repo, "index.html"), "utf8");
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
@@ -140,6 +141,21 @@ async function playRound(opts) {
       await until(() => !q(".tr-done"), 8000);
       continue;
     }
+    if (kind === "link") {
+      // 大小寫連連看: tap each balloon and then its basket.
+      if (!kinds.includes(kind)) kinds.push(kind);
+      const [tops, lows] = ["top", "low"].map((side) => [...doc.querySelectorAll(`.lk-${side}`)].map((el) => el.dataset[side]));
+      check(await until(() => spoken.includes("大寫和小寫，連連看！")), `link: 大寫和小寫，連連看！ (${tops.join("")})`);
+      tops.forEach((sym, i) => [linkArt.topSpot(i, tops.length), linkArt.lowSpot(lows.indexOf(sym), tops.length)].forEach(([clientX, clientY]) => ["pointerdown", "pointerup"].forEach((name) => {
+        const e = new w.MouseEvent(name, { bubbles: true, cancelable: true, clientX, clientY });
+        Object.defineProperty(e, "pointerId", { value: 1 });
+        q(".lk-stage").dispatchEvent(e);
+      })));
+      check(await until(() => play().dataset.phase === "feedback" && !!q('.btn-primary[data-act="en-next"]')), "link: all linked, with a big 下一題");
+      check(await until(() => spoken.slice(-2).join("|") === `你答對了！|en:${tops[tops.length - 1]}`), "你答對了！, then Jenny says the last letter");
+      await until(() => step() !== "link", 8000);
+      continue;
+    }
     await sleep(40);
     let right = "";
     if (kind === "find") {
@@ -206,7 +222,7 @@ const openCards = (unit) => {
   check(await until(() => step() === "meet"), "簡單 starts by meeting the letters");
   check(await until(() => spoken.join("|").includes("這是|en:A|跟我說|en:A")) && spoken.slice(0, 2).join() === "學英文，,這是", "after the button's name, the first thing heard is 這是 A，跟我說 A");
   const easy = await playRound({ missSay: true });
-  check(easy.filter((kind) => kind !== "trace").join() === "meet,find,say", `簡單 asks meet, find, say (${easy.join(", ")})`);
+  check(easy.filter((kind) => !["trace", "link"].includes(kind)).join() === "meet,find,say", `簡單 asks meet, find, say (${easy.join(", ")})`);
   check(cardCounts.every((n) => n === 2), `簡單 has 2 cards (${cardCounts.join(",")})`);
   check(langs.length > 0 && langs.every((lang) => lang === "en-US"), "the microphone listens in en-US");
   check(!!q('[data-phase="done"]') && spoken.includes("你好棒，這一組字母練完了！"), "the round ends with its line");

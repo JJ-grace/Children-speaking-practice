@@ -70,7 +70,8 @@
 
   // ---------- pictures ----------
   const INK = "#7a5a48";
-  const paths = (sym) => trace.strokesOf(sym).map((one) => one.d).join("");
+  // The dot of an i is one point: a line of no length is not drawn everywhere, so it gets a little one.
+  const paths = (sym) => trace.strokesOf(sym).map((one) => (one.long ? one.d : `${one.d}h.1`)).join("");
   const line = (sym, colour, wide, more = "") => `<path d="${paths(sym)}" fill="none" stroke="${colour}" stroke-width="${wide}" stroke-linecap="round" stroke-linejoin="round"${more}/>`;
   // A colour says nothing about the answer: it goes with the place on the tray.
   const COLOURS = [["#f3b53a", "#ffe19a"], ["#4fb097", "#b5ead9"], ["#5b95d8", "#bfdcfa"], ["#b27fcb", "#e7cdf3"]];

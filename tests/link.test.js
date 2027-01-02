@@ -59,6 +59,66 @@ test("a 簡單 round still has ten questions, with two different ones of these",
   }
 });
 
+const E = require("../js/english.js");
+const ABC = E.LETTERS;
+const low = (sym) => sym.toLowerCase();
+
+test("學英文: capitals and small letters, three pairs at 簡單 and four later, none that look the same in both sizes", () => {
+  [1, 2, 3].forEach((level) => {
+    for (let i = 0; i < 400; i += 1) {
+      const own = Z.shuffle(ABC).slice(0, 3);
+      const step = L.letters(level, own, ABC, {});
+      assert.equal(step.tops.length, L.PAIRS[level]);
+      assert.deepEqual(step.tops.slice().sort(), step.lows.slice().sort());
+      assert.equal(new Set(step.tops).size, step.tops.length);
+      assert.ok(step.tops.every((sym) => !"COSVWXZ".includes(sym)), step.tops.join(""));
+      assert.ok(step.tops.filter((sym) => "KPUY".includes(sym)).length <= 1, step.tops.join(""));
+      assert.ok(!(step.tops.includes("I") && step.tops.includes("L")), step.tops.join(""));
+      const alike = step.tops.some((a) => step.tops.some((b) => a !== b && L.mixed(a, b)));
+      if (level < 3) assert.ok(!alike, step.tops.join(""));
+      else assert.ok(["BD", "PQ", "HN", "MN", "AD"].some((pair) => Array.from(pair).every((sym) => step.tops.includes(sym))), step.tops.join(""));
+    }
+  });
+});
+
+test("學英文: only letters the child has met, the ones of this round first, and nothing when too few go together", () => {
+  assert.equal(L.letters(1, ["A", "B", "C"], [], {}), null);
+  assert.equal(L.letters(1, ["apple", "1", "banana"], ["2", "cat"], {}), null);
+  assert.equal(L.letters(3, ["E", "G", "R"], ["T"], {}), null, "困難 without two that look alike");
+  const step = L.letters(1, ["D", "E", "F"], ["A", "B", "C", "D", "E", "F", "apple", "10"], {});
+  assert.deepEqual(step.tops.slice().sort(), ["D", "E", "F"]);
+  // What was paired lately waits.
+  const times = Object.fromEntries("ABDEFGH".split("").map((sym, i) => [L.key(sym), 100 + i]));
+  assert.ok(L.letters(1, [], "ABDEFGHMRT".split(""), times).tops.every((sym) => "ABMRT".includes(sym)));
+});
+
+test("學英文: it takes the place of one tapped question, every second round or so, and at once the first time", () => {
+  let came = 0;
+  for (let i = 0; i < 600; i += 1) {
+    const level = (i % 3) + 1;
+    const round = E.nextRound(level, "letters", ABC, [], null, [], {});
+    const plain = E.steps(round, level);
+    const step = L.letters(level, round.syms, ABC, {});
+    const first = L.into(plain, step, undefined, true);
+    assert.equal(first.length, plain.length);
+    const kinds = first.map((one) => one.type);
+    assert.equal(kinds.filter((kind) => kind === "link").length, 1, kinds.join(" "));
+    assert.ok(kinds.includes("trace") && kinds.some((kind) => ["find", "case", "count"].includes(kind)), kinds.join(" "));
+    if (L.into(plain, step) !== plain) came += 1;
+    assert.equal(L.into(plain, null, undefined, true), plain);
+  }
+  assert.ok(came > 200 && came < 400, `${came} of 600`);
+});
+
+test("學英文: every small letter is drawn in the middle of its basket; its lines are recorded", () => {
+  ABC.forEach((sym) => {
+    assert.doesNotMatch(art.small(low(sym)) + art.symbol(sym), /NaN|undefined/);
+  });
+  ["i", "j"].forEach((sym) => assert.match(art.small(sym), /M\d+ \d+h\.1/, "its dot"));
+  assert.deepEqual(L.letters(1, [], ABC, {}).ask, ["大寫和小寫，連連看！"]);
+  assert.equal(E.roundScore([{ type: "link", own: true }], 1).total, 1);
+});
+
 test("the board: everything in the picture, also when it hangs on its balloon", () => {
   [3, 4].forEach((n) => {
     for (let i = 0; i < n; i += 1) {

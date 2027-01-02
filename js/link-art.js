@@ -1,10 +1,10 @@
 (function (root, factory) {
   const inNode = typeof require === "function" && typeof module === "object";
-  const api = factory(inNode ? require("./zy-look.js") : root.BOBO.zyLook, inNode ? require("./zy-road-art.js") : root.BOBO.zyRoadArt);
+  const api = factory(inNode ? require("./zy-look.js") : root.BOBO.zyLook, inNode ? require("./zy-road-art.js") : root.BOBO.zyRoadArt, inNode ? require("./trace.js") : root.BOBO.trace);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.linkArt = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (look, roadArt) {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (look, roadArt, trace) {
   // What 連連看 (js/link.js) looks like, on a board 340 by 400: balloons in the sky, and what belongs to them on the grass.
   const WIDE = 340;
   const HIGH = 400;
@@ -53,9 +53,22 @@
   const ring = `<path d="M39 15V9" stroke="${INK}" stroke-width="3"/><circle cx="39" cy="5.5" r="4" fill="#fff" stroke="${INK}" stroke-width="2.4"/>`;
   const plate = (href) => svg(78, 88, `${ring}<circle cx="39" cy="50" r="35.5" fill="#fffdf6" stroke="${INK}" stroke-width="3.5"/><image href="${href}" x="8" y="19" width="62" height="62"/>`);
 
+  // A basket for a small letter: with its balloon it is a hot-air balloon.
+  const basket = (sign) => svg(78, 88, `${ring}<path d="M39 14L12 34M39 14L66 34M39 14V34" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M6 34H72L67 79Q66 87 58 87H20Q12 87 11 79Z" fill="#fbe6bf" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M10 48h7M10 60h8M11 72h8M61 48h7M60 60h8M59 72h8M22 82h34" stroke="#dcae6f" stroke-width="4" stroke-linecap="round"/>
+    <rect x="3" y="28" width="72" height="8" rx="4" fill="#e0a566" stroke="${INK}" stroke-width="3"/>
+    <g transform="translate(39 61)">${sign}</g>`);
+  // In the middle of its label, all in one size: an a is as small beside a d as it is written.
+  const small = (sym) => {
+    const all = trace.strokesOf(sym).map((one) => one.d).join("").match(/-?[\d.]+/g).map(Number);
+    const mid = (from) => { const one = all.filter((_, i) => i % 2 === from); return (Math.min(...one) + Math.max(...one)) / 2; };
+    return basket(`<g transform="scale(.145) translate(${-mid(0)} ${-mid(1)})">${look.line(sym, "#4a3a2e", 42)}</g>`);
+  };
+
   // ---------- the line ----------
   // It sags a little; loose: one that holds nothing.
   const curve = ([x1, y1], [x2, y2], loose) => `M${x1.toFixed(1)} ${y1.toFixed(1)}Q${((x1 + x2) / 2).toFixed(1)} ${((y1 + y2) / 2 + (loose ? 26 : 10)).toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
 
-  return { WIDE, HIGH, SKY, GRASS, BALLOON, THING, at, size, colX, topSpot, ringSpot, lowSpot, hookSpot, hungSpot, back, COLOURS, balloon, symbol, plate, ring, svg, INK, curve, HAND: roadArt.HAND };
+  return { WIDE, HIGH, SKY, GRASS, BALLOON, THING, at, size, colX, topSpot, ringSpot, lowSpot, hookSpot, hungSpot, back, COLOURS, balloon, symbol, plate, small, curve, HAND: roadArt.HAND };
 });
