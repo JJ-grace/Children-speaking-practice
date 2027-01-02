@@ -1,0 +1,152 @@
+{
+ "mode": "full",
+ "unit": "sentence",
+ "model": "claude-opus-5-6",
+ "items": 192,
+ "unread": [],
+ "stopped": false,
+ "spent": 0.0855,
+ "used": {
+  "sentence": {
+   "items": 192,
+   "input": 6475,
+   "write": 0,
+   "read": 28488,
+   "output": 6975
+  }
+ },
+ "findings": [
+  {
+   "id": "sentence:b2-sent-079",
+   "kind": "unnatural",
+   "quote": "我拿了兩個藍色的球。",
+   "problem": "台灣平常說球多半用「顆」，不用「個」。",
+   "why": "家長聽到「兩個球」會覺得不太順，小朋友跟著說也會學到比較少用的量詞。",
+   "suggestion": "我拿了兩顆藍色的球。",
+   "needs_picture": false,
+   "sure": "medium",
+   "unit": "sentence",
+   "said": "我拿了兩個藍色的球。"
+  },
+  {
+   "id": "sentence:b4-sent-chalk",
+   "kind": "unclear",
+   "quote": "粉筆用完了，要放回盒子裡。",
+   "problem": "「用完了」可以聽成粉筆整支用光、沒有了。",
+   "why": "小朋友常聽到的「用完了」是「沒有了」，例如衛生紙用完了。粉筆都沒有了，怎麼還能放回盒子裡，前後會接不起來。",
+   "suggestion": "畫完了，把粉筆放回盒子裡。",
+   "needs_picture": false,
+   "sure": "medium",
+   "unit": "sentence",
+   "said": "粉筆用完了，要放回盒子裡。"
+  },
+  {
+   "id": "sentence:b4-sent-rocket",
+   "kind": "unnatural",
+   "quote": "火箭噴出火，飛到天空上。",
+   "problem": "「飛到天空上」不太像平常說的話。",
+   "why": "大人平常會說「飛到天上」，「天空」後面再加「上」聽起來卡卡的，小朋友會跟著學這個說法。",
+   "suggestion": "火箭噴出火，飛到天上去。",
+   "needs_picture": false,
+   "sure": "medium",
+   "unit": "sentence",
+   "said": "火箭噴出火，飛到天空上。"
+  },
+  {
+   "id": "sentence:b4-sent-sandwich",
+   "kind": "unnatural",
+   "quote": "我做了三明治，送給媽媽吃。",
+   "problem": "「送給媽媽吃」把「送給媽媽」和「給媽媽吃」混在一起，不太順。",
+   "why": "家長平常會說「給媽媽吃」或「請媽媽吃」，「送」多半用在送禮物，小朋友跟著說會學到怪怪的搭配。",
+   "suggestion": "我做了三明治，要給媽媽吃。",
+   "needs_picture": false,
+   "sure": "medium",
+   "unit": "sentence",
+   "said": "我做了三明治，送給媽媽吃。"
+  },
+  {
+   "id": "sentence:b4-sent-violin",
+   "kind": "unnatural",
+   "quote": "我想學拉小提琴，給大家聽。",
+   "problem": "後半句少了動詞，「想學」直接接「給大家聽」，接不起來。",
+   "why": "聽起來像是「學」給大家聽，其實是要「拉」給大家聽，家長會覺得句子少了一個字。",
+   "suggestion": "我想學小提琴，拉給大家聽。",
+   "needs_picture": false,
+   "sure": "medium",
+   "unit": "sentence",
+   "said": "我想學拉小提琴，給大家聽。"
+  },
+  {
+   "id": "sentence:b2-sent-069",
+   "kind": "unnatural",
+   "quote": "公雞在早上叫大家起床。",
+   "problem": "「在早上」多了一個「在」，有點像翻譯的句子。",
+   "why": "大人平常會說「公雞早上叫大家起床」，不會特別加「在」。小朋友跟著練，會學到比較生硬的說法。",
+   "suggestion": "公雞一大早叫大家起床。",
+   "needs_picture": false,
+   "sure": "low",
+   "unit": "sentence",
+   "said": "公雞在早上叫大家起床。"
+  },
+  {
+   "id": "sentence:b2-sent-082",
+   "kind": "unnatural",
+   "quote": "你好，很高興認識你。",
+   "problem": "「很高興認識你」太成人，像大人初次見面的客套話。",
+   "why": "四到六歲的小朋友認識新朋友時不會這樣說，練會了也很少用得到。",
+   "suggestion": "你好，我們一起玩吧。",
+   "needs_picture": false,
+   "sure": "low",
+   "unit": "sentence",
+   "said": "你好，很高興認識你。"
+  },
+  {
+   "id": "sentence:b4-sent-driver",
+   "kind": "unnatural",
+   "quote": "司機開公車，送我們上學。",
+   "problem": "司機開車帶人，台灣口語比較常說「載」，不太說「送」。",
+   "why": "「送我們上學」聽起來像爸爸媽媽專程送，用在公車司機身上，家長會覺得有點不順。",
+   "suggestion": "司機開公車，載我們去上學。",
+   "needs_picture": false,
+   "sure": "low",
+   "unit": "sentence",
+   "said": "司機開公車，送我們上學。"
+  },
+  {
+   "id": "sentence:b4-sent-duck",
+   "kind": "unnatural",
+   "quote": "小鴨子在池塘裡，自己游泳。",
+   "problem": "「自己游泳」接在這裡有點怪，鴨子本來就會自己游。",
+   "why": "小朋友可能會想「為什麼要說自己？是沒有人陪牠嗎？」，大人平常會說「游來游去」。",
+   "suggestion": "小鴨子在池塘裡，游來游去。",
+   "needs_picture": true,
+   "sure": "low",
+   "unit": "sentence",
+   "said": "小鴨子在池塘裡，自己游泳。"
+  },
+  {
+   "id": "sentence:b4-sent-farmer",
+   "kind": "unnatural",
+   "quote": "農夫在農田裡種菜，好努力。",
+   "problem": "「在農田裡」有點像課本的說法。",
+   "why": "大人跟小朋友說話時多半說「在田裡種菜」，而且「農夫」「農田」連著兩個「農」，跟著說也比較拗口。",
+   "suggestion": "農夫在田裡種菜，好努力。",
+   "needs_picture": false,
+   "sure": "low",
+   "unit": "sentence",
+   "said": "農夫在農田裡種菜，好努力。"
+  },
+  {
+   "id": "sentence:b4-sent-grapes",
+   "kind": "unnatural",
+   "quote": "紫色的葡萄，做成葡萄汁。",
+   "problem": "「做成葡萄汁」像課本的句子，平常講果汁會說「打成」或「榨成」。",
+   "why": "家長聽到會覺得像在念製作說明，話也像只說了一半，小朋友平常不會這樣講。",
+   "suggestion": "紫色的葡萄，打成葡萄汁。",
+   "needs_picture": false,
+   "sure": "low",
+   "unit": "sentence",
+   "said": "紫色的葡萄，做成葡萄汁。"
+  }
+ ]
+}
