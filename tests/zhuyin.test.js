@@ -597,3 +597,10 @@ test("picture questions come up most (TY: 增加選圖片 或是 圖片選注音
     }
   });
 });
+
+test("pictures a child would call by another picture's word never stand beside that picture", () => {
+  // 2027-01-02: seen without the word, 天線 is 「房子」, 屋簷 「貓咪」, 蚊帳 「床」
+  [["antenna", "house"], ["eaves", "cat"], ["mosquito-net", "bed"], ["beehive", "bee"], ["yurt", "house"]].forEach(([a, b]) => {
+    assert.ok(zy.lookAlike(a, b) && zy.lookAlike(b, a), `${a} ${b}`);
+  });
+});

@@ -955,24 +955,18 @@ def pacifier():
 
 
 def space_heater():
-    """暖爐: a small electric heater with glowing orange coils behind a grille, warm waves rising, on little feet."""
-    glow = '<ellipse cx="200" cy="220" rx="170" ry="130" fill="#ffd9a8" opacity=".45"/>'
-    body = (f'<rect x="70" y="100" width="260" height="230" rx="30" fill="#fffaf0" {LINE}/>'
-            f'<rect x="96" y="128" width="208" height="160" rx="16" fill="#5a4436" {THIN}/>')
-    coils = ""
-    for y in (156, 196, 236, 270):
-        d = f"M110 {y} " + " ".join(f"q8 -10 16 0" for _ in range(12))
-        coils += (f'<path d="{d}" fill="none" stroke="#ff7a3c" stroke-width="9" stroke-linecap="round"/>'
-                  f'<path d="{d}" fill="none" stroke="#ffd36b" stroke-width="3.5" stroke-linecap="round"/>')
-    grille = "".join(f'<path d="M{x} 130 V286" stroke="#c7ccd6" stroke-width="4"/>' for x in range(116, 300, 26))
-    knobs = (f'<circle cx="120" cy="308" r="10" fill="#ec5b56" {THIN}/><circle cx="280" cy="308" r="10" fill="#c7ccd6" {THIN}/>'
-             f'<rect x="170" y="302" width="60" height="12" rx="6" fill="#e4ddd3" {THIN}/>')
-    handle = f'<path d="M150 100 Q150 70 200 70 Q250 70 250 100" fill="none" stroke="{INK}" stroke-width="16" stroke-linecap="round"/>' \
-             '<path d="M150 100 Q150 70 200 70 Q250 70 250 100" fill="none" stroke="#c7ccd6" stroke-width="8" stroke-linecap="round"/>'
-    feet = f'<rect x="90" y="326" width="60" height="22" rx="8" fill="#c7ccd6" {THIN}/><rect x="250" y="326" width="60" height="22" rx="8" fill="#c7ccd6" {THIN}/>'
-    waves = "".join(f'<path d="M{x} 62 q-12 -12 0 -24 q12 -12 0 -24" fill="none" stroke="#ff9a5c" stroke-width="6" stroke-linecap="round"/>' for x in (90, 310))
-    waves += "".join(f'<path d="M{x} 220 q12 -12 0 -24 q-12 -12 0 -24" fill="none" stroke="#ff9a5c" stroke-width="6" stroke-linecap="round" opacity=".9"/>' for x in (40, 360))
-    return glow + shadow(200, 352, 140, 8) + handle + feet + body + coils + grille + knobs + waves
+    """暖爐: an electric heater: a shiny hollow with two glowing bars behind a wire guard, on a stand with one foot, warm air rising."""
+    glow = '<ellipse cx="200" cy="200" rx="194" ry="150" fill="#ffd9a8" opacity=".5"/>'
+    foot = (f'<path d="M112 364 Q118 326 200 326 Q282 326 288 364 Z" fill="#f2756a" {LINE}/>'
+            f'<path d="M180 284 H220 V332 H180 Z" fill="#f2756a" {LINE}/><circle cx="200" cy="346" r="9" fill="#ffd36b" {THIN}/>')
+    dish = (f'<path d="M40 128 Q200 62 360 128 Q386 200 360 272 Q200 330 40 272 Q14 200 40 128 Z" fill="#f2756a" {LINE}/>'
+            f'<path d="M62 142 Q200 88 338 142 Q358 200 338 258 Q200 308 62 258 Q42 200 62 142 Z" fill="#dfe5ec" {THIN}/>'
+            '<path d="M78 152 Q200 108 322 152 M72 200 H328 M78 248 Q200 290 322 248" fill="none" stroke="#f9fbfd" stroke-width="8" stroke-linecap="round"/>')
+    bars = "".join(f'<rect x="64" y="{y - 24}" width="272" height="48" rx="24" fill="#ff9a4c" opacity=".5"/>'
+                   f'<rect x="72" y="{y - 12}" width="256" height="24" rx="12" fill="#ff5526"/><path d="M84 {y - 2} H316" stroke="#ffe08a" stroke-width="8" stroke-linecap="round"/>' for y in (172, 230))
+    guard = "".join(f'<path d="M{200 + dx} {96 + abs(dx) * 0.16:.0f} Q{200 + dx * 1.18:.0f} 200 {200 + dx} {301 - abs(dx) * 0.16:.0f}" fill="none" stroke="#8a8f99" stroke-width="4"/>' for dx in (-110, -66, -22, 22, 66, 110))
+    waves = "".join(f'<path d="M{x} {y} q-15 -12 0 -25 q15 -13 0 -25 q-15 -12 0 -25" fill="none" stroke="#ff9a5c" stroke-width="8" stroke-linecap="round"/>' for x, y in ((100, 92), (200, 80), (300, 92)))
+    return glow + shadow(200, 366, 120, 8) + foot + dish + bars + guard + waves
 
 
 def queen():

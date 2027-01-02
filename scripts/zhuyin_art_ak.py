@@ -290,30 +290,27 @@ def silkie():
 
 
 def rice_pudding():
-    """碗粿: a small blue-rimmed bowl of savoury rice cake with brown sauce, egg yolk and a bamboo stick."""
-    bowl = (f'<path d="M50 176 Q58 318 200 326 Q342 318 350 176 Z" fill="#ffffff" {LINE}/>'
-            '<path d="M70 236 Q200 262 330 236" fill="none" stroke="#7fb0de" stroke-width="7"/>'
-            '<path d="M84 270 Q200 292 316 270" fill="none" stroke="#7fb0de" stroke-width="4"/>'
-            f'<path d="M150 324 L156 350 H244 L250 324" fill="#ffffff" {LINE}/>')
-    rim = (f'<ellipse cx="200" cy="176" rx="150" ry="48" fill="#ffffff" {LINE}/>'
-           '<ellipse cx="200" cy="178" rx="132" ry="38" fill="#ead2a2"/>'
-           '<path d="M92 184 Q200 222 308 184" fill="none" stroke="#d7b77d" stroke-width="5"/>')
-    sauce = (f'<path d="M110 176 q20 -26 70 -24 q50 -10 86 10 q32 18 6 30 q-30 10 -40 2 q-20 12 -50 4 q-40 6 -62 -6 q-18 -6 -10 -16 Z" fill="#8a4f2a"/>'
-             '<path d="M150 166 q20 -8 40 -6" fill="none" stroke="#c48a5a" stroke-width="5" stroke-linecap="round"/>')
-    toppings = (f'<circle cx="204" cy="172" r="20" fill="#f6b23e" {THIN}/>'
-                '<circle cx="198" cy="166" r="6" fill="#ffd77a"/>'
-                f'<path d="M140 168 q12 -20 30 -4 q-8 10 -30 4 Z" fill="#6b4a36" {THIN}/>'
-                f'<rect x="240" y="160" width="26" height="22" rx="5" fill="#b86a44" {THIN}/>'
-                '<circle cx="176" cy="186" r="4" fill="#fff6dc"/><circle cx="230" cy="190" r="4" fill="#fff6dc"/>'
-                '<circle cx="262" cy="190" r="3" fill="#7cc36c"/><circle cx="160" cy="194" r="3" fill="#7cc36c"/>')
-    spoon = ('<g transform="translate(300,120) rotate(30)">'
-             f'<rect x="-10" y="-80" width="20" height="130" rx="6" fill="#e9c98f" {LINE}/>'
-             '<path d="M-2 -70 v110" stroke="#f6e3bc" stroke-width="4"/>'
-             '</g>')
-    steam = ('<path d="M150 104 q-12 -18 0 -34 q12 -16 0 -34" fill="none" stroke="#e0cfc2" stroke-width="6" stroke-linecap="round"/>'
-             '<path d="M200 96 q-10 -14 0 -28" fill="none" stroke="#e0cfc2" stroke-width="6" stroke-linecap="round"/>')
-    return (shadow(200, 356, 120, 9) + steam + bowl + rim + sauce + toppings + spoon + face(200, 268, 0.75)
-            + sparkle(66, 90, 0.7))
+    """碗粿: a bowl filled with one firm white steamed rice cake, brown sauce poured over it, yolk, mushroom and shrimp on top, a slice cut out of the front and held on a two-pronged bamboo fork."""
+    bowl = (f'<path d="M22 196 Q34 348 178 354 Q322 348 334 196 Z" fill="#ffffff" {LINE}/>'
+            '<path d="M42 268 Q178 318 314 268" fill="none" stroke="#7fb0de" stroke-width="8"/>'
+            f'<path d="M130 352 L136 374 H220 L226 352" fill="#ffffff" {LINE}/>')
+    rim = (f'<ellipse cx="178" cy="196" rx="156" ry="74" fill="#ffffff" {LINE}/>'
+           '<ellipse cx="178" cy="198" rx="140" ry="62" fill="#cfe0f2"/>')
+    # one solid cake, a little higher than the rim, with a slice gone in front: its white inside shows
+    cake = (f'<path d="M46 172 C46 128 104 104 178 104 C252 104 310 128 310 172 V196 C310 234 252 256 178 256 C104 256 46 234 46 196 Z" fill="#efe6cf" {LINE}/>'
+            f'<ellipse cx="178" cy="172" rx="132" ry="66" fill="#fffaf0" {THIN}/>')
+    gap = (f'<path d="M194 184 L232 252 Q282 240 304 214 L306 176 Z" fill="#cfe0f2" {THIN}/>'
+           f'<path d="M194 184 L232 234 V253 L194 212 Z" fill="#fbf3de" {THIN}/><path d="M194 184 L309 176 V198 L194 212 Z" fill="#e6dabb" {THIN}/>')
+    sauce = ('<path d="M70 166 C72 134 124 120 180 120 C226 120 270 132 282 152 C286 164 262 168 240 168 L196 172 C186 176 190 186 198 198 C206 214 194 226 180 220 C168 214 158 210 148 216 C134 224 122 216 118 204 C98 206 70 190 70 166 Z" fill="#8a4f2a"/>'
+             '<path d="M92 156 C104 142 128 134 150 132" fill="none" stroke="#c48a5a" stroke-width="7" stroke-linecap="round"/>')
+    tops = (f'<path d="M140 162 A30 26 0 0 1 200 162 A30 12 0 0 1 140 162 Z" fill="#f6b23e" {THIN}/><path d="M152 154 Q158 144 170 143" fill="none" stroke="#ffe08a" stroke-width="6" stroke-linecap="round"/>'
+            f'<path d="M88 184 Q90 158 116 160 Q140 164 138 184 Q112 194 88 184 Z" fill="#6b4a36" {THIN}/><path d="M100 174 Q106 168 116 168" fill="none" stroke="#a07a5c" stroke-width="5" stroke-linecap="round"/>'
+            f'<path d="M216 158 C208 138 234 124 252 138 C262 150 254 162 242 160 C246 150 234 144 228 152 C228 158 222 162 216 158 Z" fill="#f59a7c" {THIN}/>')
+    bite = ('<g transform="translate(326,110) rotate(10)">'
+            f'<path d="M-7 -6 L30 -84 M9 2 L42 -78" stroke="{INK}" stroke-width="13" stroke-linecap="round"/><path d="M-7 -6 L30 -84 M9 2 L42 -78" stroke="#e9c98f" stroke-width="6" stroke-linecap="round"/>'
+            f'<path d="M-46 -12 Q-10 -34 46 -10 L34 46 Q-4 58 -40 40 Z" fill="#fffaf0" {LINE}/>'
+            '<path d="M-44 -12 Q-10 -32 44 -10 Q38 12 28 10 Q20 8 14 14 Q8 32 0 30 Q-8 26 -12 10 Q-24 10 -34 6 Q-42 2 -44 -12 Z" fill="#8a4f2a"/></g>')
+    return shadow(178, 378, 120, 8) + bowl + rim + cake + sauce + gap + tops + bite + sparkle(40, 90, 0.8)
 
 
 def school_bus_kids():
