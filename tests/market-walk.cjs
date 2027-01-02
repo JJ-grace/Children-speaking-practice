@@ -35,6 +35,9 @@ function phone(meta) {
     [`bobo.meta.v1.${kid}`]: JSON.stringify(Object.assign({ helloSeen: true, petChosen: true, petId: "cat" }, meta)) };
   Object.keys(known).forEach((key) => w.localStorage.setItem(key, known[key]));
   for (const src of scripts) w.eval(fs.readFileSync(path.join(repo, src), "utf8"));
+  // Without 動物疊羅漢, the other game of 學台語: tests/taigi-tower-walk.cjs.
+  const { pick } = w.BOBO.taigiGames;
+  w.BOBO.taigiGames.pick = (box, ids, knows) => pick(box, ids.filter((id) => id !== "tower"), knows);
   const q = (sel) => w.document.querySelector(sel);
   const all = (sel) => [...w.document.querySelectorAll(sel)];
   const click = (sel) => { if (!q(sel)) throw new Error(`no ${sel}`); q(sel).dispatchEvent(new w.MouseEvent("click", { bubbles: true })); };
