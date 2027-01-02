@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const math = require("../js/math.js");
-const life = require("../js/math-memory.js");
+const life = require("../js/math-bridge.js");
 const art = require("../js/math-art.js");
 const played = require("../js/played.js");
 const { createStore } = require("../js/store.js");
@@ -211,7 +211,7 @@ test("every kind asks its whole question, also the first time, and no line only 
       seen.add(`${step.key}${step.teach ? " first" : ""}`);
       const said = math.stepPrompt(step);
       // The games have nothing to ask, only to do.
-      assert.match(said[said.length - 1], { uncover: /先點一，再點二。$/, wake: /記住誰先亮，再照順序點。$/, follow: /^最?[再後]點.+。$/, shop: /^和.+。$/ }[step.key] || /？$/, `${step.key}: ${said}`);
+      assert.match(said[said.length - 1], { uncover: /先點一，再點二。$/, wake: /記住誰先亮，再照順序點。$/, follow: /^最?[再後]點.+。$/, shop: /^和.+。$/, bridge: /^這條河有[三四五六七八九十]格。$/ }[step.key] || /？$/, `${step.key}: ${said}`);
       assert.deepEqual(math.stepPrompt(Object.assign({}, step, { teach: !step.teach })), said, "the first time as any other time");
       assert.ok(said.concat(math.answerLines(step)).every((line) => !/你看|這樣|樣子|亮亮/.test(line)), said.concat(math.answerLines(step)).join(""));
       if (step.key === "chart") assert.match(math.answerLines(step)[0], /喜歡(蘋果|香蕉|葡萄|甜甜圈)/);
@@ -232,7 +232,7 @@ test("every line said in any round is recorded in HsiaoChen, and every picture i
       math.stepPrompt(step).forEach((line) => said.add(line));
       if (life.isGame(step)) { math.answerLines(step).forEach((line) => said.add(line)); return; }
       if (math.isTouch(step)) { for (let i = 1; i <= step.n; i += 1) math.touchSay(step, i).forEach((line) => said.add(line)); return; }
-      const values = step.cards || step.options && step.options.map((_, i) => String(i)) || (step.items || step.friends).map((_, i) => String(step.items ? i : i + 1));
+      const values = step.cards || step.options && step.options.map((_, i) => String(i)) || (step.items || step.friends || []).map((_, i) => String(step.items ? i : i + 1));
       values.forEach((value) => [0, 5].forEach((wrongs) => math.pick(step, value, wrongs, round.level).lines.forEach((line) => said.add(line))));
     });
   });

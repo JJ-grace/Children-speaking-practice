@@ -1,6 +1,6 @@
 (function (root, factory) {
   const inNode = typeof require === "function";
-  const api = factory(inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-memory.js") : root.BOBO.mathMemory);
+  const api = factory(inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-bridge.js") : root.BOBO.mathBridge);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.mathShow = api;
@@ -492,6 +492,10 @@
       { set: { ok: true }, ms: 200, say: says.answer },
     ),
     shop: (step, says, slow) => MOVIES.follow(step, says, slow),
+
+    // ---------- js/math-bridge.js ----------
+    // Every bridge stands already: they all jump into the water.
+    bridge: (step, says) => [{ set: { ok: true }, ms: 200, say: says.answer }],
   };
   const has = (step) => Boolean(step && MOVIES[step.type]);
   const movie = (step, says, slow) => MOVIES[step.type](step, says, slow);

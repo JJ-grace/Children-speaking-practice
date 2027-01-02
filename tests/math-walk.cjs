@@ -15,8 +15,8 @@ const manifest = JSON.parse(fs.readFileSync(path.join(repo, "audio/manifest.json
 const math = require("../js/math.js");
 const logic = require(path.join(repo, "js/logic-hard.js"));
 const art = require(path.join(repo, "js/math-art.js"));
-const life = require(path.join(repo, "js/math-memory.js"));
-const lifeArt = require(path.join(repo, "js/math-memory-art.js"));
+const life = require(path.join(repo, "js/math-bridge.js"));
+const lifeArt = require(path.join(repo, "js/math-bridge-art.js"));
 const movies = require(path.join(repo, "js/math-show.js"));
 const textOf = Object.fromEntries(Object.keys(manifest.byText).map((text) => [manifest.byText[text], text]));
 const kid = "k1abc-mat001";
@@ -44,6 +44,7 @@ function phone(saved) {
   w.console.error = (...a) => check(false, `[page error] ${a.join(" ")}`);
   Object.keys(saved).forEach((key) => w.localStorage.setItem(key, saved[key]));
   for (const src of scripts) w.eval(fs.readFileSync(path.join(repo, src), "utf8"));
+  w.BOBO.mathBridge.BRIDGE.EVERY = Infinity; // 幫寵物搭橋 comes by chance once it was met, and would take the place of what is looked for here
   const doc = w.document;
   const q = (sel) => doc.querySelector(sel);
   const all = (sel) => [...doc.querySelectorAll(sel)];
@@ -819,6 +820,64 @@ async function playRound(p, stopAt, sumsRight) {
         check(p.all(".tk-egg.open").length === homes.length, "track: the pets can be seen while the same turns come again");
       }
       check(await until(() => p.q(".mt-explain.told"), 40000) && p.all(".tk-egg.ok").length === homes.length && p.all(".tk-egg.missed").length === (wrong ? 1 : 0), "track: at the end their eggs are marked");
+    } else if (kind === "bridge") {
+      const board = () => p.q(".mt-bridge");
+      const river = () => Number(board().dataset.river);
+      const ready = async (at) => check(await until(() => board() && board().classList.contains("play") && river() === at && !p.all(".br-tile.used").length, 15000), `bridge: river ${at + 1}, and all the planks are in the tray`);
+      // What a child sees: how wide the river is, what lies there and how long the planks are.
+      const look = () => {
+        const wide = Number(p.q(".mt-ask").textContent.match(/\d+/)[0]);
+        const planks = p.all(".br-tile").map((el) => ({ el: () => p.q(`.br-tile[data-value="${el.dataset.value}"]`), n: Number(el.getAttribute("aria-label").match(/\d+/)[0]) }));
+        const open = p.all(".br-open rect").length || wide;
+        const sets = Array.from({ length: (1 << planks.length) - 1 }, (_, i) => planks.filter((_one, k) => ((i + 1) >> k) & 1)).sort((a, b) => a.length - b.length);
+        const total = (set) => set.reduce((sum, one) => sum + one.n, 0);
+        return { wide, open, right: sets.find((set) => total(set) === open), short: planks.find((one) => one.n < open), long: sets.find((set) => total(set) > open && total(set.slice(0, -1)) < open) };
+      };
+      const go = () => p.click('[data-act="mt-go"]');
+      const before = p.coins();
+      let wrong = false;
+      const rivers = p.all(".br-pips i").length;
+      check(rivers === 3, "bridge: three rivers");
+      const fresh = !p.meta().mathMet.includes("bridge");
+      await until(() => p.spoken.some((line) => line.startsWith("點木板")), fresh ? 3000 : 60);
+      check(p.spoken.some((line) => line.startsWith("點木板")) === fresh, `bridge: the rules are said the first time, ${fresh}`);
+      for (let at = 0; at < rivers; at += 1) {
+        await ready(at);
+        const now = look();
+        check(!!now.right, `bridge: ${now.open} squares can be filled`);
+        go();
+        check(board().classList.contains("play"), "bridge: the go button does nothing without a plank");
+        if (!acted.has("bridge-miss") && now.short && now.long) {
+          acted.add("bridge-miss");
+          wrong = true;
+          // Down and back again, then too short, then too long: it is shown.
+          p.tap(now.short.el());
+          check(p.all(".br-tile.used").length === 1 && p.all(".br-take").length === 1, "bridge: a plank lies on the river");
+          p.click(".br-take");
+          check(!p.all(".br-tile.used").length, "bridge: and can be taken back");
+          p.tap(now.short.el());
+          p.spoken.length = 0;
+          go();
+          p.tap(now.short.el());
+          check(await until(() => board().classList.contains("splash"), 8000) && p.all(".br-open rect").length === now.open - now.short.n, `bridge: too short, the pet falls into the water and the missing squares light up, ${p.all(".br-open rect").length} of ${now.open}, less ${now.short.n}`);
+          await ready(at);
+          check(!board().classList.contains("mist") && p.spoken.slice(0, 2).join("") === `答錯囉，沒關係。${life.BRIDGE.missLine({ gap: now.open, laid: [], planks: [now.short.n] }, [0])}`, `bridge: ${p.spoken.join("")}`);
+          p.spoken.length = 0;
+          now.long.forEach((one) => p.tap(one.el()));
+          check(await until(() => board().classList.contains("down"), 8000), "bridge: too long goes by itself, and the pet slides back");
+          check(await until(() => board().classList.contains("over"), 15000) && /^太長了/.test(p.spoken[0]) && p.spoken.includes("你看，這樣剛剛好。"), `bridge: the second miss is shown, ${p.spoken.join("")}`);
+          continue;
+        }
+        p.spoken.length = 0;
+        now.right.forEach((one) => p.tap(one.el()));
+        const spare = p.q(".br-tile:not(.used)");
+        if (spare) { p.tap(spare); check(p.all(".br-tile.used").length === now.right.length, "bridge: a full river takes no more planks"); }
+        go();
+        check(await until(() => board().classList.contains("over"), 500), "bridge: exactly right, and over it goes");
+        check(await until(() => p.spoken.some((line) => line.startsWith("剛好")), 3000), `bridge: ${p.spoken.join("")}`);
+      }
+      check(await until(() => p.q(".mt-explain .mt-bridge.party"), 15000) && p.all(".br-guest").length === 6, "bridge: at the end everybody jumps into the water");
+      check(p.coins() === before + (wrong ? 0 : 1), "bridge: a coin with one miss at most");
     } else if (kind === "follow" || kind === "shop") {
       const tiles = () => p.all(".mm-tile");
       const on = () => p.all(".mm-tile.on").map((el) => el.dataset.value);
@@ -1041,7 +1100,7 @@ async function eachKind(keys) {
   const p = phone(first);
   await sleep(300);
   const api = p.w.BOBO.math;
-  const home = (key) => (logic.KEYS.includes(key) ? p.w.BOBO.logicHard : p.w.BOBO.mathMemory);
+  const home = (key) => (logic.KEYS.includes(key) ? p.w.BOBO.logicHard : p.w.BOBO.mathBridge);
   const steps = keys.flatMap((key) => math.LEVELS.filter((level) => level.id >= (life.IDEAS.concat(logic.IDEAS).find((idea) => idea.key === key).from || 1)).flatMap((level) => [true, false, false, false].map((teach) => [key, level.id, teach])));
   const seen = new Set();
   for (let i = 0; i < steps.length; i += 8) {
@@ -1081,7 +1140,7 @@ else (async () => {
     const round = await playRound(p);
     // A round without a game of its own has one of the memory games.
     const games = round.kinds.filter((kind) => life.MEMORY_KEYS.includes(kind));
-    check(games.length === (kinds.some((kind) => ["uncover", "track"].includes(kind)) ? 0 : 1), `${name}: ${games.join(", ") || "no"} memory game`);
+    check(games.length === (kinds.some((kind) => ["uncover", "track", "bridge"].includes(kind)) ? 0 : 1), `${name}: ${games.join(", ") || "no"} memory game`);
     check([...new Set(round.kinds)].filter((kind) => !games.includes(kind) || kinds.includes(kind)).sort().join() === kinds.slice().sort().join() && round.kinds.length >= 8, `${name}: ${round.kinds.join(", ")}`);
     return round;
   };
@@ -1096,7 +1155,8 @@ else (async () => {
     const again = await playRound(p);
     check(again.kinds.includes("count") && p.meta().mathNext === next, `數一數 once more: ${again.kinds.join(", ")}`);
   };
-  await trio("連連看、過山洞、點數字", ["link", "cave", "uncover"], "math");
+  await trio("圍牆、幾樓、還少幾個、搭橋", ["fence", "floor", "lack", "bridge"], "math");
+  await trio("連連看、過山洞、點數字", ["link", "cave", "uncover"]);
   await trio("看一看", ["same", "shadow", "top", "track"]);
   check(p.spoken.includes("你好棒，看一看的題目做完了！"), "看一看 has its own last line");
   await trio("放一起、青蛙跳、球、亮燈順序", ["basket", "hop", "boxes", "wake"]);
