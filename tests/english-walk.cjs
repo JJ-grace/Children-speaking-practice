@@ -167,6 +167,8 @@ async function playRound(opts) {
     if (kind === "count") right = String(q(".en-count-ask .en-count").children.length);
     if (kind === "case") right = sym.toLowerCase();
     cardCounts.push(doc.querySelectorAll('[data-act="en-card"]').length);
+    // TY, 2027-01-02: 「英文 M在哪裡 題目文字把M打出來了」.
+    if (kind === "find") check(q(".en-find").textContent === "在哪裡？" && !!q('.en-hear[data-act="en-again"] svg'), `find: ${right} is heard, not written: a loudspeaker and 在哪裡？`);
     if (kind === "find") check([...doc.querySelectorAll('[data-act="en-card"]')].every((b) => !!b.querySelector("img") === E().isWord(right)), `find: ${E().isWord(right) ? "pictures for a word" : "letters or numbers"} (${right})`);
     if (!kinds.includes(kind)) kinds.push(kind);
     const cards = [...doc.querySelectorAll('[data-act="en-card"]')];
@@ -176,9 +178,11 @@ async function playRound(opts) {
       tap(cards.find((b) => b.dataset.value !== right));
       await sleep(40);
       check(!!q('[data-act="en-card"].miss'), `${kind}: a wrong tap is marked`);
+      if (kind === "find") check(q(".en-find").textContent === (q(".hinted") ? `${right} 在哪裡？` : "在哪裡？"), "find: after a miss it is written only when the right card is shown");
     }
     tap(q(`[data-act="en-card"][data-value="${right}"]`));
     await until(() => !!q('[data-act="en-card"].ok'), 4000);
+    if (kind === "find") check(q(".en-find").textContent === right, `find: once answered, ${right} is written`);
     await until(() => !q('[data-act="en-card"].ok'), 8000);
   }
   return kinds;
@@ -259,7 +263,7 @@ const openCards = (unit) => {
   // 中等 mixes letters and numbers (TY: 難度變難後，題目可以混著出嗎).
   check(await until(() => spoken.length > 1) && spoken[0] === "學英文，" && (/^[^，]+是$/.test(spoken[1]) || ["數一數，有幾個？"].concat(spoken[1].startsWith("en:") ? spoken[1] : []).includes(spoken[1])), `中等 starts with its first question (${spoken.slice(0, 2).join(" ")})`);
   const mid = await playRound({});
-  check(mid[0] === "meet" && mid.includes("find") && mid[mid.length - 1] === "say", `中等: meet, then 找一找 and 數一數 mixed, say (${mid.join(", ")})`);
+  check(mid[0] === "meet" && (mid.includes("find") || mid.includes("link")) && mid[mid.length - 1] === "say", `中等: meet, then 找一找 and 數一數 mixed, say (${mid.join(", ")})`);
   check(cardCounts.every((n) => n === 3), `中等 has 3 cards (${cardCounts.join(",")})`);
   const midMet = (meta().englishMet || []).slice(6);
   check((meta().englishMet || []).slice(0, 6).join() === "apple,banana,orange,A,B,C" && midMet.length >= 2, `new ones met, A B C kept (${midMet.join(",")})`);
@@ -275,6 +279,12 @@ const openCards = (unit) => {
   check(cardCounts.every((n) => n === 4), `困難 has 4 cards (${cardCounts.join(",")})`);
   check(traced.length === 3 && "ABC".includes(traced[0]) && /^[A-Z]$/.test(traced[1]) && /^[a-z]$/.test(traced[2]), `one letter traced in every round after the first letters; capitals, then a small one at 困難 (${traced.join(" ")})`);
   check(["apple", "A", "B", "C"].concat(midMet).every((sym) => meta().englishMet.includes(sym)), "nothing met before is lost");
+  // A phone that cannot play the question: then it is written, the only way left to know what to find.
+  w.HTMLMediaElement.prototype.play = () => Promise.reject(new Error("refused"));
+  click('.en [data-act="home"]');
+  click('[data-act="english"]');
+  for (let i = 0; i < 20 && step() !== "find"; i += 1) { click('[data-act="en-next"]'); await sleep(30); }
+  check(await until(() => /^\S.* 在哪裡？$/.test(q(".en-find").textContent)), `a question that cannot be played is written (${q(".en-find").textContent})`);
   const missing = spoken.filter((line) => !manifest.byText[line]);
   check(!missing.length, `every line is recorded${missing.length ? `: ${missing.slice(0, 5).join(" | ")}` : ""}`);
   process.exit(process.exitCode || 0);

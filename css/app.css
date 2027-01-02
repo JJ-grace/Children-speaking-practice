@@ -2499,6 +2499,9 @@ body {
 .buy-btns .en-look-hear { min-height: 88px; flex-direction: column; gap: 2px; }
 /* Words (apple, banana): a picture, its English under it; found among pictures laid out like 學台語's. */
 .en-word { min-height: 1.4em; }
+/* 找一找: the question is heard (the speaker is the one of 學台語); what it asked for is written once it is answered or shown. */
+.zy.en .lead.en-find { display: block; min-height: 1.9rem; text-align: center; font-weight: 800; font-size: 1.3rem; line-height: 1.9rem; }
+.en-told { color: #6c52b8; font-size: 1.8rem; }
 .en-word small { display: block; font-size: 0.85rem; color: #a8998a; }
 .en-pics .tw-pick { width: 100%; min-height: min(150px, 20svh); }
 .en-pics .en-pic { max-width: min(120px, 16svh); }
@@ -2576,6 +2579,7 @@ body {
   .tw-pick { min-height: 104px; }
   .tw-cards.n4 { gap: 10px; }
   .tw-hear { width: 76px; height: 76px; }
+  .en-hear { margin: 0 auto 6px; }
 }
 
 /* ---------- 學數學 (TY, 2026-12-24) ----------

@@ -3907,6 +3907,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     en.micNote = "";
     en.pic = false;
     en.hint = false;
+    en.unheard = false;
     en.tapped = "";
     en.level = "";
     if (!step) {
@@ -3927,10 +3928,22 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     render();
     const lines = englishApi.stepPrompt(step);
     if (enTap(step)) {
-      speech.speakSeq(lines);
+      enAsk(lines, en, ticket);
       return;
     }
     enSpeakThenListen(lines, en, ticket);
+  }
+
+  // A tapped question is said. When the phone could not play it, 找一找 writes what it asks for. A phone on silent does not
+  // tell: for that there is the page on sound (threeTimes).
+  function enAsk(lines, en, ticket) {
+    const played = speech.speakSeq(lines);
+    const turn = speech.turn();
+    Promise.resolve(played).then((said) => {
+      if (said || turn !== speech.turn() || !enAlive(en, ticket) || en.phase !== "prompt") return;
+      en.unheard = true;
+      render();
+    });
   }
 
   function enSpeakThenListen(lines, en, ticket) {
@@ -4118,7 +4131,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (enTap(step) || en.phase === "feedback" || en.phase === "wait") {
       // Traced already: the letter, not the question.
       if (step.type === "trace" && en.phase === "feedback") { speech.speak(englishApi.letterLine(step.sym)); return; }
-      speech.speakSeq(enTap(step) ? englishApi.stepPrompt(step) : englishApi.againLines(step));
+      if (enTap(step)) enAsk(englishApi.stepPrompt(step), en, ticket);
+      else speech.speakSeq(englishApi.againLines(step));
       return;
     }
     // Once the child has missed, 再聽一次 says 「跟我說」 and the English again.
@@ -4887,7 +4901,10 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const big = `<button type="button" class="zy-big en-big-letter" data-act="en-again" aria-label="${esc(step.sym)}，再聽一次">${esc(step.sym)}</button>`;
     let body;
     if (step.type === "find") {
-      body = `<p class="lead en-ask">${esc(step.sym)} 在哪裡？</p>${word ? pics(step.cards) : cards(step.cards)}`;
+      const [sym, words] = englishApi.findAsk(step, { told: en.hint || en.unheard, answered: en.phase === "feedback" });
+      const ask = [sym && `<b class="en-told">${esc(sym)}</b>`, words].filter(Boolean).join(" ");
+      body = `<button type="button" class="tw-hear en-hear" data-act="en-again" aria-label="再聽一次">${icons.svg("speaker")}</button>
+        <p class="lead en-ask en-find">${ask}</p>${word ? pics(step.cards) : cards(step.cards)}`;
     } else if (step.type === "case") {
       body = `${big}<p class="lead en-ask">小寫的在哪裡？</p>${cards(step.cards)}`;
     } else if (step.type === "trace") {
