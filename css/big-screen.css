@@ -42,6 +42,7 @@ html.two #app { width: min(880px, 100%); min-height: var(--high); }
 .two .mt-eq ~ .mt-digits.n4 > .zy-card { min-height: 0; height: 78px; } /* a picture, its sum and four answers */
 .two :not(p) ~ .zy-spells > .zy-spell { min-height: 0; height: 45px; }
 .two :not(p) ~ .zy-pics.n4 > .zy-pic-pick { min-height: 0; height: 98px; }
+.two .en-find ~ .en-pics.n4 > .tw-pick { min-height: 0; height: 94px; }
 .two .ex-order.n4 > .ex-card { max-height: 108px; }
 .two :not(p) ~ .mt-options.n6 > .mt-option { max-height: 96px; }
 .two :is(.mt-options-sizes.n4 > .mt-option, .mt-long.n4 > .mt-pick) { max-height: 76px; }
