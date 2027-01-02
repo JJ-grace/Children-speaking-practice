@@ -123,6 +123,7 @@
   const englishApi = window.BOBO.english;
   const stackApi = window.BOBO.stack;
   const stackArt = window.BOBO.stackArt;
+  const bubbleApi = window.BOBO.bubble;
   const taigiApi = window.BOBO.taigi;
   const towerApi = window.BOBO.taigiTower;
   const marketApi = window.BOBO.taigiMarket;
@@ -949,6 +950,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (!one || !now.step || one.phase === "done") return "";
     if (now.zy && hsStep(now.step)) return hsDots(one);
     if (one.stack) return stDots(one, row);
+    if (now.step.type === "bubble") return bubblePlay.dots((n, at) => row(n, at));
     const steps = one.steps || one.round.steps;
     // 蓋房子 has a page and dots of its own.
     return now.zy ? steps.map((step, i) => (step.type === "house" ? "" : `<i class="${i < one.at ? "on" : i === one.at ? "now" : ""}"></i>`)).join("") : row(steps.length, one.at);
@@ -3642,7 +3644,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     S.enLook = null;
     const level = enLevel();
     if (stResume(level)) return;
-    if (stackApi.turn(stBox())) { stOpen(level); return; }
+    if (stackApi.turn(stBox())) { if (bubbleApi.turn(stBox())) bbOpen(level); else stOpen(level); return; }
     // Every other round is words (TY, 2026-12-25: 增加簡單的英文 蘋果 香蕉 這種), then letters and numbers in turn.
     const deck = englishApi.deckNow(S.meta && S.meta.englishNext, S.meta && S.meta.englishWords);
     const round = englishApi.nextRound(level, deck, S.meta && S.meta.englishMet, S.meta && S.meta.englishKnown, null, S.enLast, playedTimes("english"));
@@ -3703,6 +3705,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (pauseHere(runEnStep)) return;
     if (en.stack) stSave(en);
     if (stackApi.isStep(step)) { stBegin(en, step); return; }
+    if (step.type === "bubble") { bubblePlay.start(en, step); return; }
     noteStep(en, "english", step.type === "trace" ? englishApi.traceKey(step.glyph) : step.sym);
     en.phase = "prompt";
     render();
@@ -3882,6 +3885,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (!cur || !cur.step) return;
     const { en, step } = cur;
     if (stackApi.isStep(step)) { stAgain(en, step); return; }
+    if (step.type === "bubble") { bubblePlay.again(); return; }
     if (en.phase === "listening") return;
     clearTimeout(enTimer);
     en.ticket += 1;
@@ -3909,6 +3913,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     speech.stopListen();
     speech.cancel();
     if (stackApi.isStep(step)) stSkip(en, step);
+    else if (step && step.type === "bubble") bubblePlay.skip();
     else if (step && en.phase !== "feedback" && en.phase !== "wait") en.log.push({ type: step.type, own: false, sym: step.sym });
     en.at += 1;
     runEnStep();
@@ -3941,6 +3946,48 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     chime("task");
     speech.speak(withStamp(englishApi.doneLine(round)));
   }
+
+  // ---------- 變身泡泡機 ----------
+  // A game of 學英文 too (js/bubble.js has the words and rules, js/bubble-art.js the drawings). It is one step of a round,
+  // which runs itself (js/bubble-play.js) with these.
+  function bbOpen(level) {
+    const round = bubbleApi.round(level, S.meta && S.meta.englishMet, playedTimes("english"), S.meta && S.meta.bubbleSeen, null, currentPet().id);
+    S.enLast = round.words;
+    S.en = { round: { id: "bubble", deck: "stack", syms: round.words, say: round.say }, roundLevel: level, steps: round.steps, at: 0, attempts: 0, wrongs: 0, phase: "prompt", heard: "", log: [], ticket: 0 };
+    S.route = "english-play";
+    runEnStep();
+  }
+
+  const bubblePlay = window.BOBO.bubblePlay.create({
+    S, rules: bubbleApi, art: window.BOBO.bubbleArt, speech, esc, ico, render: () => render(), patch: (el, html) => mtPatch(el, html), chime: (kind) => chime(kind),
+    missed: (first, lines) => missed(first, lines),
+    petSrc: (id, pose) => mascot.petSrc(id, pose),
+    petId: () => currentPet().id,
+    knows: () => hsKnows("bubble"),
+    picOf: (word) => stackApi.picOf(word),
+    zhOf: (word) => stackApi.zhOf(word),
+    seen: () => (S.meta && S.meta.bubbleSeen) || [],
+    keep: (pair) => {
+      if (!S.meta || (S.meta.bubbleSeen || []).includes(pair)) return;
+      S.meta.bubbleSeen = (S.meta.bubbleSeen || []).concat(pair);
+      store.saveMeta(S.meta);
+    },
+    // The first tap for a word: at is its own place in the round.
+    count: (en, at, word, right) => {
+      countAnswer(en, at, [["english", `${word}/bubble`]], right);
+      en.log.push({ type: "bubble", own: right, sym: word });
+      notePlayed("english", [bubbleApi.playKey(word), word]);
+      eventsApi.record({ itemId: `bubble-${word.replace(" ", "-")}`, category: "english", focus: word, attempt: right ? 1 : 2, level: right ? "got-it" : "try", date: S.plan ? S.plan.date : "", round: S.plan && S.plan.round ? S.plan.round : 0 });
+    },
+    // An order is done: a coin when every word was right at the first tap. The last one: the game counts as played.
+    orderDone: (right, last) => {
+      if (right) giveCoins(1);
+      if (!last) return;
+      S.en.bubbled = true;
+      if (!hsKnows("bubble")) S.meta.gamesKnown = (S.meta.gamesKnown || []).concat("bubble");
+      store.saveMeta(S.meta);
+    },
+  });
 
   // ---------- 疊漢堡, 疊冰淇淋 ----------
   // The games of 學英文, every second round (js/stack.js has the words and rules, js/stack-art.js the drawings). As in
@@ -4044,7 +4091,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const had = old.had && typeof old.had === "object" ? old.had : {};
     S.meta.englishStack = Object.assign(en.stack
       ? { last: "stack", count: (Number(old.count) || 0) + 1, who: en.stack.who[0], had: Object.assign({}, had, { [en.stack.kind]: en.stack.words }) }
-      : { last: "", count: Number(old.count) || 0, who: old.who || "", had }, album.length ? { album } : {});
+      : { last: en.round.id === "bubble" ? "stack" : "", count: Number(old.count) || 0, who: old.who || "", had }, album.length ? { album } : {},
+    en.bubbled ? { bubble: { at: Number(old.count) || 0 } } : old.bubble ? { bubble: old.bubble } : {});
   }
 
   // One dot for each word to meet, then one for each layer, then one for each word to say.
@@ -4556,6 +4604,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (!cur) return renderHome();
     const { en, round, step } = cur;
     if (en.phase !== "done" && stackApi.isStep(step)) return renderStack(en, step);
+    if (en.phase !== "done" && step && step.type === "bubble") return bubblePlay.render(en, step);
     if (en.phase === "done" || !step) {
       const res = en.result || englishApi.stars(en.log, round);
       return `
@@ -8072,6 +8121,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (act === "zy-word") { zySayWord(); return; }
     if (act.startsWith("zm-")) { monsterPlay.tap(act, el); return; }
     if (act.startsWith("mk-")) { marketPlay.tap(act, el); return; }
+    if (act.startsWith("bb-")) { bubblePlay.tap(act, el); return; }
     if (act === "hs-pick") { hsPick(el.dataset.slot, el.dataset.sym); return; }
     if (act === "hs-tone") { hsTone(el.dataset.tone); return; }
     if (act === "hs-ok") { hsToneOk(); return; }

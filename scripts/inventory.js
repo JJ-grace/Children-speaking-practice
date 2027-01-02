@@ -174,6 +174,7 @@ english.lines().forEach((line) => add(line, english.SPOKEN[line]));
 english.englishLines().forEach((line) => add(line));
 stack.lines().forEach((line) => add(line));
 stack.PHRASES.forEach((id) => add(stack.line(id)));
+require("../js/bubble.js").lines().forEach((line) => add(line));
 // 胡說機, a small game of 說話練習: the pictures on the reels, every sentence and its reverse, the pranks.
 require("../js/silly.js").lines().forEach((line) => add(line));
 explorePart("listen");

@@ -441,6 +441,8 @@
         played: saved.played && typeof saved.played === "object" && !Array.isArray(saved.played) ? saved.played : {},
         // 胡說機 (js/silly.js): the plays this child has seen, for the album.
         sillySeen: Array.isArray(saved.sillySeen) ? saved.sillySeen.filter((id) => typeof id === "string").slice(0, 200) : [],
+        // 變身泡泡機 (js/bubble.js): the pets this child has made, 「banana+star」, for the album.
+        bubbleSeen: Array.isArray(saved.bubbleSeen) ? saved.bubbleSeen.filter((id) => typeof id === "string").slice(0, 100) : [],
         // The small games finished once: their rules are not said again at the start.
         gamesKnown: Array.isArray(saved.gamesKnown) ? saved.gamesKnown.filter((id) => typeof id === "string").slice(0, 60) : [],
         // 學台語's level, like 學英文's: a parent's pick (0 自動, 1–3), where 自動 is, the last rounds.

@@ -19,6 +19,7 @@ const zhuyin = from("zhuyin");
 const house = from("zy-house");
 const english = from("english");
 const stack = from("stack");
+const bubble = from("bubble");
 const taigi = from("taigi");
 const math = from("math");
 const explore = from("explore");
@@ -233,6 +234,7 @@ function cueItems() {
     lines("house", "拼注音蓋房子", Object.values(house.LINES)),
     lines("english", "學英文", Object.values(english.LINES)),
     lines("stack", "疊漢堡、疊冰淇淋、動物疊羅漢和做小怪獸", stack.lines()),
+    lines("bubble", "變身泡泡機", bubble.lines()),
     lines("taigi", "學台語", Object.values(taigi.LINES)),
     lines("math", "學數學", Object.values(math.LINES)),
     lines("explore", "小小探險家", Object.values(explore.LINES)),
