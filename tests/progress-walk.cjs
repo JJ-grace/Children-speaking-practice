@@ -36,6 +36,7 @@ function boot(saved) {
   Object.keys(saved).forEach((key) => w.localStorage.setItem(key, saved[key]));
   for (const src of scripts) w.eval(fs.readFileSync(path.join(repo, src), "utf8"));
   w.BOBO.stack.turn = () => false; // the usual rounds of 學英文; its games: tests/stack-walk.cjs
+  w.BOBO.taigiGames.pick = () => ""; // nor those of 學台語: tests/market-walk.cjs, tests/taigi-tower-walk.cjs
   w.BOBO.speech.recognitionSupported = () => true;
   w.BOBO.speech.listen = () => new Promise((resolve) => setTimeout(() => resolve({ ok: true, transcript: page.answer(), alternatives: [] }), 30));
   page.q = (sel) => page.doc.querySelector(sel);

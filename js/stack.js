@@ -29,6 +29,9 @@
     color: { game: "ice", ids: "red blue yellow green pink orange-color white purple brown black".split(" ") },
     flavor: { game: "ice", ids: "strawberry banana apple chocolate milk grapes watermelon cookie mango lemon candy honey peach kiwi pear".split(" ") },
     animal: { game: "zoo", ids: "cat dog pig lion elephant duck fish rabbit monkey tiger cow horse bear giraffe sheep chicken frog panda bird zebra snake".split(" ") },
+    // The same tower in 學台語 (js/taigi-tower.js), without the panda: the dictionary has no word for it. apart: words that
+    // sound alike there (狗 káu 猴 kâu, 熊 hîm 魚 hî, 雞 in 水雞, 馬 in 斑馬).
+    taigi: { game: "zoo", apart: ["dog monkey", "bear fish", "chicken frog", "horse zebra"], ids: "dog cat chicken duck pig cow fish bird rabbit monkey sheep horse bear tiger elephant frog lion giraffe zebra snake".split(" ") },
     monster: { game: "monster", ids: monster.COLORS.concat(monster.PARTS) },
   };
   // Whose turn it is. There are more flavours than colours, so they come twice as often.
@@ -60,9 +63,10 @@
   const AGAIN = 3; // of the last game in the next one, where there are too few words for ten others
 
   // Never side by side: close pictures, or words that sound close. Pairs of 學英文's own are in besides().
-  const APART = ["lemon banana", "mango peach", "mango honey", "lemon kiwi", "milk white"].map((pair) => pair.split(" "));
-  function besides(a, b) {
-    if (a === b || APART.some((pair) => pair.includes(a) && pair.includes(b))) return false;
+  const APART = ["lemon banana", "mango peach", "mango honey", "lemon kiwi", "milk white"];
+  function besides(a, b, kind) {
+    const apart = APART.concat((KINDS[kind] && KINDS[kind].apart) || []).map((pair) => pair.split(" "));
+    if (a === b || apart.some((pair) => pair.includes(a) && pair.includes(b))) return false;
     return !isCard(a) || !isCard(b) || english.besides(a, b);
   }
 
@@ -130,7 +134,7 @@
     const rule = ruleOf(level);
     const list = Array.isArray(met) ? met : [];
     const { odd } = KINDS[kind];
-    const own = kind === "animal" ? OUT_OF[pet] || pet : "";
+    const own = KINDS[kind].game === "zoo" ? OUT_OF[pet] || pet : "";
     const ids = KINDS[kind].ids.filter((id) => id !== own);
     const last = had && Array.isArray(had[kind]) ? had[kind] : [];
     const sets = odd ? [odd, ids.filter((id) => !odd.includes(id))] : [ids];
@@ -174,19 +178,19 @@
   function cards(want, kind, words, n, rng, first) {
     const out = want.slice();
     shuffle(first || [], rng).concat(shuffle(words, rng), shuffle(KINDS[kind].ids, rng)).forEach((id) => {
-      if (out.length < n && out.every((have) => besides(have, id))) out.push(id);
+      if (out.length < n && out.every((have) => besides(have, id, kind))) out.push(id);
     });
     return shuffle(out, rng);
   }
 
   // What is wanted together must be able to stand together too.
-  function orders(list, size, rng) {
+  function orders(list, size, kind) {
     if (size === 1) return list.map((id) => [id]);
     const left = list.slice();
     const out = [];
     while (left.length) {
       const first = left.shift();
-      const at = left.findIndex((id) => besides(first, id));
+      const at = left.findIndex((id) => besides(first, id, kind));
       if (at < 0) return null;
       out.push([first, left.splice(at, 1)[0]]);
     }
@@ -202,7 +206,7 @@
   function steps(kind, level, words, fresh, rng, known) {
     const rule = ruleOf(level);
     let asked = null;
-    for (let i = 0; i < 40 && !asked; i += 1) asked = orders(wishes(words, rng), rule.want, rng);
+    for (let i = 0; i < 40 && !asked; i += 1) asked = orders(wishes(words, rng), rule.want, kind);
     if (!asked) asked = wishes(words, rng).map((id) => [id]);
     const say = shuffle(words.filter(isCard), rng).slice(0, SAY);
     return around(fresh, asked.map((want, at) => {
@@ -214,7 +218,11 @@
   // A whole round of 學英文 with a game in it. saved: meta.englishStack. pet: the child's own, who asks in 動物疊羅漢 and 做小怪獸.
   function round(saved, level, met, times, rng, pet) {
     const count = Number(saved && saved.count) || 0;
-    const kind = TURNS[count % TURNS.length];
+    return game(TURNS[count % TURNS.length], saved, level, met, times, rng, pet);
+  }
+
+  // One round of this kind.
+  function game(kind, saved, level, met, times, rng, pet) {
     const last = saved && saved.who;
     const own = KINDS[kind].game === "zoo" || KINDS[kind].game === "monster" ? pet : "";
     const who = (own ? [own] : []).concat(shuffle(GUESTS.filter((id) => id !== last && id !== own), rng)).slice(0, 5);
@@ -227,7 +235,7 @@
       return { kind, game: "monster", words: made.words, steps: around(made.fresh, made.steps, say), who, looks: made.looks, syms: made.words.filter(isCard), say };
     }
     const { words, fresh } = pickWords(kind, level, met, times, rng, saved && saved.had, pet);
-    const known = KINDS[kind].ids.filter((id) => words.includes(id) || (isMet(id, met || [], times) && (kind !== "animal" || id !== (OUT_OF[pet] || pet))));
+    const known = KINDS[kind].ids.filter((id) => words.includes(id) || (isMet(id, met || [], times) && (KINDS[kind].game !== "zoo" || id !== (OUT_OF[pet] || pet))));
     const all = steps(kind, level, words, fresh, rng, known);
     return { kind, game: KINDS[kind].game, words, steps: all, who, syms: words.filter(isCard), say: all.filter((step) => step.type === "say").map((step) => step.sym) };
   }
@@ -273,7 +281,7 @@
 
   return {
     PHRASES, keysOf, ruleLine, monster,
-    KINDS, TURNS, IDS, TOP, TRIES, SAY, RULES, LINES, GUESTS, wordOf, zhOf, picOf, isCard, besides, playKey, pickWords, wishes, cards, steps, round,
+    KINDS, TURNS, IDS, TOP, TRIES, SAY, RULES, LINES, GUESTS, wordOf, zhOf, picOf, isCard, besides, playKey, pickWords, wishes, cards, steps, round, game,
     turn, canResume, isStep, line, named, askLines, meetLines, rightLines, missLines, showLines, endLine, lines,
   };
 });

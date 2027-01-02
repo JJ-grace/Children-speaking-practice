@@ -435,12 +435,14 @@
         englishMet: Array.isArray(saved.englishMet) ? saved.englishMet.filter((sym) => typeof sym === "string").slice(0, 300) : [],
         // 學台語: the cards each deck has met and the deck of the next round (taigi.cleanProgress).
         taigi: saved.taigi && typeof saved.taigi === "object" && !Array.isArray(saved.taigi) ? saved.taigi : {},
+        // 動物疊羅漢 of 學台語 (js/taigi-tower.js): who asked last, the animals of the last one, and the one left halfway today.
+        taigiStack: saved.taigiStack && typeof saved.taigiStack === "object" && !Array.isArray(saved.taigiStack) ? saved.taigiStack : {},
         // When each word was last asked, per unit and in the small games (js/played.js).
         played: saved.played && typeof saved.played === "object" && !Array.isArray(saved.played) ? saved.played : {},
         // 胡說機 (js/silly.js): the plays this child has seen, for the album.
         sillySeen: Array.isArray(saved.sillySeen) ? saved.sillySeen.filter((id) => typeof id === "string").slice(0, 200) : [],
         // The small games finished once: their rules are not said again at the start.
-        gamesKnown: Array.isArray(saved.gamesKnown) ? saved.gamesKnown.filter((id) => typeof id === "string").slice(0, 20) : [],
+        gamesKnown: Array.isArray(saved.gamesKnown) ? saved.gamesKnown.filter((id) => typeof id === "string").slice(0, 60) : [],
         // 學台語's level, like 學英文's: a parent's pick (0 自動, 1–3), where 自動 is, the last rounds.
         taigiLevelPick: [0, 1, 2, 3].includes(saved.taigiLevelPick) ? saved.taigiLevelPick : 0,
         taigiAuto: [1, 2, 3].includes(saved.taigiAuto) ? saved.taigiAuto : 0,

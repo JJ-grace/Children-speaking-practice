@@ -37,6 +37,7 @@ w.console.error = (...a) => console.log("[page error]", ...a);
 w.localStorage.setItem("bobo.profiles.v1", JSON.stringify({ activeId: kid, profiles: [{ id: kid, name: "小明", avatar: "🍊", color: "#F4A261" }] }));
 w.localStorage.setItem(`bobo.meta.v1.${kid}`, JSON.stringify({ helloSeen: true, petChosen: true, petId: "bobo" }));
 for (const src of scripts) w.eval(fs.readFileSync(path.join(repo, src), "utf8"));
+w.BOBO.taigiGames.pick = () => ""; // the usual rounds; the games: tests/market-walk.cjs, tests/taigi-tower-walk.cjs
 let answer = () => ({ ok: true, transcript: "講" });
 w.BOBO.speech.recognitionSupported = () => true;
 w.BOBO.speech.listen = () => new Promise((resolve) => setTimeout(() => resolve(answer()), 30));
@@ -150,7 +151,7 @@ const openCards = (unit) => {
   // The cards, from 家長.
   openCards("taigi");
   const minis = [...doc.querySelectorAll('[data-screen="taigi"] .tw-mini')];
-  check(minis.length === 362 && minis.every((b) => b.querySelector('img[loading="lazy"]')), `362 cards in 35 decks, each with its picture, loaded as it scrolls in (${minis.length})`);
+  check(minis.length === 364 && minis.every((b) => b.querySelector('img[loading="lazy"]')), `364 cards in 35 decks, each with its picture, loaded as it scrolls in (${minis.length})`);
   check(minis.filter((b) => b.dataset.deck === "numbers").length === 10, "數字 1 to 10");
   check(!q('[data-screen="taigi"] [data-act="tw-open"]'), "no 開始 on the cards page");
   check(/教育部《臺灣台語常用詞辭典》/.test(screen()), "the page credits the MOE dictionary");
