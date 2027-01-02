@@ -3732,7 +3732,7 @@ button.nap-up:active { transform: scale(0.93); }
 .br-tray { position: absolute; left: 0; right: 0; top: 67.2%; bottom: 0; border-top: 3px solid #7b5a45; box-sizing: border-box; background: #f6ead7; pointer-events: none; }
 .br-tile, .br-go, .br-take { position: absolute; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0; border: 0; background: none; appearance: none; -webkit-appearance: none; font: inherit; color: inherit; cursor: pointer; }
 .br-tile { box-sizing: border-box; border-radius: 13px; background: #fffefb; box-shadow: 0 0 0 2px #dfcdb4, 0 4px 0 1px #dfcdb4; transition: opacity 0.2s, transform 0.1s; }
-.br-tile svg { display: block; flex: none; height: auto; }
+.br-tile svg { display: block; flex: none; width: 90%; height: auto; }
 .br-tile b { position: absolute; left: 50%; top: 50%; width: 27px; height: 27px; margin: -13.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2.4px #7b5a45; font-size: 18px; line-height: 27px; text-align: center; color: #7b5a45; }
 .br-tile.used { opacity: 0; pointer-events: none; }
 .br-tile:active { transform: translateY(2px); }

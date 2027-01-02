@@ -115,6 +115,7 @@
   const storyTalk = window.BOBO.storyTalk;
   const zhuyinApi = window.BOBO.zhuyin;
   const houseApi = window.BOBO.zyHouse;
+  const monsterApi = window.BOBO.zyMonster;
   const traceApi = window.BOBO.trace;
   const houseArt = window.BOBO.houseArt;
   const houseKinds = window.BOBO.houseKinds;
@@ -2394,13 +2395,18 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     clearTimeout(zyTimer);
     const level = zyLevel();
     if (hsResume(level)) return;
-    if (hsTurn()) {
+    // 挑食怪獸 is in every round without a house; a child who never met it has it in the very next one.
+    const monster = monsterApi.ready(S.meta);
+    const fresh = monster && !hsKnows("monster");
+    if (hsTurn() && !fresh) {
       hsOpen(level);
       return;
     }
     const group = zhuyinApi.pickRound(level, undefined, S.meta && S.meta.zhuyinKnown, playedTimes("zhuyin"));
     // grade: the round's level (1–3); zy.level is how the last answer went.
-    S.zy = { id: group.id, group, grade: level, steps: zhuyinApi.randomSteps(group, undefined, level, S.meta && S.meta.zhuyinWords), at: 0, attempts: 0, wrongs: 0, phase: "prompt", say: "", heard: "", log: [], ticket: 0 };
+    const plain = zhuyinApi.randomSteps(group, undefined, level, S.meta && S.meta.zhuyinWords);
+    const steps = monster ? monsterApi.into(plain, monsterApi.make(level, group.syms, playedTimes("monster"), undefined, fresh), fresh) : plain;
+    S.zy = { id: group.id, group, grade: level, steps, at: 0, attempts: 0, wrongs: 0, phase: "prompt", say: "", heard: "", log: [], ticket: 0 };
     S.route = "zhuyin-play";
     runZyStep();
   }
@@ -2445,6 +2451,11 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (step.type !== "house-end" && pauseHere(runZyStep)) return;
     if (hsStep(step)) {
       hsBegin(zy, step);
+      return;
+    }
+    if (step.type === "monster") {
+      notePlayed("monster", step.syms.concat(step.things.map((one) => one.word)));
+      monsterPlay.start(zy, step);
       return;
     }
     noteStep(zy, "zhuyin", step.sym);
@@ -2727,6 +2738,10 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       hsAgain(zy, step);
       return;
     }
+    if (step.type === "monster") {
+      monsterPlay.again();
+      return;
+    }
     clearTimeout(zyTimer);
     zy.ticket += 1;
     const ticket = zy.ticket;
@@ -2811,6 +2826,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       `;
     }
     if (hsStep(step)) return renderHouse(zy, step);
+    if (step.type === "monster") return monsterPlay.render(zy, step);
     const tapStep = zyTap(step);
     // A picture question's answer is its picture word (key); a card question's, its symbol.
     const answer = step.key || step.sym;
@@ -2931,6 +2947,32 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (zy.phase === "feedback") return next(gotIt);
     return `${micSlot("zy")}${row(again + next(false))}`;
   }
+
+  // 挑食怪獸 (js/zy-monster.js), one step of a round, runs itself (js/zy-monster-play.js) with these.
+  const monsterPlay = window.BOBO.zyMonsterPlay.create({
+    S, rules: monsterApi, art: window.BOBO.zyMonsterArt, speech, esc, ico, render: () => render(), patch: (el, html) => mtPatch(el, html), chime: (kind) => chime(kind),
+    missed: (first, lines) => missed(first, lines),
+    petSrc: (pose) => mascot.petSrc(currentPet().id, pose),
+    knows: (id) => hsKnows(id),
+    done: (zy, step, { own, coin }) => {
+      countAnswer(zy, zy.at, [["zhuyin", `${step.sym}/monster`]], own);
+      zy.log.push({ type: "monster", own, sym: step.sym });
+      eventsApi.record({
+        itemId: `${zy.id}-monster-${step.sym}`,
+        category: "zhuyin",
+        focus: step.sym,
+        attempt: own ? 1 : 2,
+        level: own ? "got-it" : "try",
+        date: S.plan ? S.plan.date : "",
+        round: S.plan && S.plan.round ? S.plan.round : 0,
+      });
+      if (coin) giveCoins(1);
+      ["monster"].concat(step.syms.length > 1 ? "monster-two" : []).forEach((id) => {
+        if (!hsKnows(id)) S.meta.gamesKnown = (S.meta.gamesKnown || []).concat(id);
+      });
+      store.saveMeta(S.meta);
+    },
+  });
 
   // ---------- 拼注音蓋房子 ----------
   // One kind of question of 認識注音 (js/zy-house.js has the words and rules, js/house-art.js the
@@ -7910,6 +7952,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (act === "zy-next") { zyNext(); return; }
     if (act === "zy-card") { zyPick(el.dataset.sym); return; }
     if (act === "zy-word") { zySayWord(); return; }
+    if (act.startsWith("zm-")) { monsterPlay.tap(act, el); return; }
     if (act === "hs-pick") { hsPick(el.dataset.slot, el.dataset.sym); return; }
     if (act === "hs-tone") { hsTone(el.dataset.tone); return; }
     if (act === "hs-ok") { hsToneOk(); return; }
