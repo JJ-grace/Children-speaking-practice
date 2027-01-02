@@ -33,13 +33,13 @@
 
   // The word, then the character that is asked. Picture words of 認識注音; the word and the character were read in 簡編本 on
   // 2027-01-02. Left out: characters with a second reading there, the light tone (so 獅子 asks only 獅), two third tones in a
-  // row, 一 and 不. A character is asked in one word only, and a word about one character.
+  // row, 一 and 不, and 企鵝, whose 企 many families say in the third tone. A character is asked in one word only, and a word about one character.
   const WORDS = {};
   const ASKED = `
-    獅子獅 飛機飛 西瓜西 吸管吸 書包書 醫生醫 巫婆巫 櫻桃櫻 煙火煙 披薩披 蝌蚪蝌 蜘蛛蜘 豬腳豬 溫泉溫 屋頂屋 積木積 方糖方 梳子梳 貓咪貓 烏龜烏 包子包 梯子梯 餐廳餐
+    獅子獅 飛機飛 西瓜西 吸管吸 書包書 醫生醫 巫婆巫 櫻桃櫻 煙火煙 披薩披 蝌蚪蝌 蜘蛛蜘 豬腳豬 溫泉溫 屋頂屋 積木積 梳子梳 貓咪貓 烏龜烏 包子包 梯子梯 餐廳餐
     白菜白 鼻子鼻 皮球皮 肥皂肥 葡萄葡 蝴蝶蝴 鬍子鬍 橘子橘 竹子竹 廚師廚 舌頭舌 蚊子蚊 圓形圓 圍巾圍 油條油 銀行銀 螢火蟲螢 笛子笛 帆船帆 丸子丸 旗子旗 菊花菊 糖果糖 房子房 池塘池 繩子繩 圖釘圖 桃子桃 毛巾毛 魚缸魚
     寶石寶 斧頭斧 指紋指 眼鏡眼 影子影 羽毛羽 尾巴尾 野餐野 粉圓粉 喜鵲喜 彩虹彩 齒輪齒 椅子椅 網球網 馬車馬 海豚海 紙箱紙 筆袋筆
-    兔子兔 抱枕抱 屁股屁 護士護 柱子柱 翅膀翅 柿子柿 氣球氣 企鵝企 汽水汽 鋸子鋸 巨人巨 浴室浴 唱片唱 柚子柚 院子院 夜市夜 萬花筒萬 漢堡漢 瀑布瀑 印章印 課本課 芋頭芋 帽子帽 蜜蜂蜜 報紙報 飯糰飯 獸醫獸 樹枝樹 菜刀菜
+    兔子兔 抱枕抱 屁股屁 護士護 柱子柱 翅膀翅 柿子柿 氣球氣 汽水汽 鋸子鋸 巨人巨 浴室浴 柚子柚 院子院 夜市夜 萬花筒萬 漢堡漢 瀑布瀑 印章印 課本課 芋頭芋 帽子帽 蜜蜂蜜 報紙報 飯糰飯 獸醫獸 樹枝樹 菜刀菜
     手機機 咖啡啡 沙灘灘 果汁汁 小雞雞 老師師 老鷹鷹 花生生 蝙蝠蝠 女孩孩 太陽陽 公園園 水壺壺
     地毯毯 玉米米 農場場 工廠廠 豆腐腐 公主主 天使使 城堡堡 歌手手 袋鼠鼠 電視視 教室室 禮物物 蓮霧霧 樂器器 刺蝟蝟 手套套 面具具
     窗戶窗 拖鞋拖 仙女仙 靴子靴 鞦韆韆 頭盔盔 鉛筆鉛 推車推 徽章徽 灰塵灰 水槍槍 香蕉香 鍋子鍋 海星星 箱子箱

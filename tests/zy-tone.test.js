@@ -14,7 +14,7 @@ const clips = JSON.parse(read("audio/manifest.json")).byText;
 const has = (line) => assert.ok(clips[line] && fs.existsSync(path.join(root, clips[line])), line);
 
 test("every word: a picture, one character that is asked, spelled as the app spells it, and nothing whose tone changes in the word", () => {
-  assert.ok(T.ASKED.length >= 180);
+  assert.ok(T.ASKED.length >= 170);
   assert.equal(new Set(T.ASKED.map((row) => row.word)).size, T.ASKED.length);
   assert.equal(new Set(T.ASKED.map((row) => row.ch)).size, T.ASKED.length);
   T.ASKED.forEach((row) => {
