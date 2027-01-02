@@ -6,7 +6,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function (historyApi, scoreApi) {
   // 家庭碼同步。
   //
-  // 每個小朋友的資料分成幾份文件（book = 小朋友名單；每個小朋友 rewards / meta / daily / history）。
+  // 每個小朋友的資料分成幾份文件（book = 小朋友名單；每個小朋友 rewards / meta / daily / history / play）。
   // 每份文件在手機上存成一個可以合併的結構，兩台各自改了也能合起來，不會互相蓋掉：
   //   c  會加減的數字（金幣、經驗、照顧次數、食物籃）：每台裝置各記自己加了多少、減了多少，加總才是答案。
   //   s  收集的東西（衣服、蓋章日、扭蛋收藏、家具，還有舊版 app 的貼紙）：兩邊合起來，不會少。
@@ -25,6 +25,14 @@
   const STATE_KEY = "bobo.sync.v1";
   const DOC_PREFIX = "bobo.sync.v1.doc.";
   const KINDS = ["rewards", "meta", "daily", "history"];
+  // The child's play time of the last days, by device (js/play-time.js). Small, and a document of its own, so
+  // that it can be sent and read while the child is in the middle of a question, and in the moment the app is
+  // closed. It has no plain copy on the phone. An older version of the app leaves it alone.
+  //   c  "sec:<day>": seconds each device played that day   r  "rest": the rest or the day's end that was last
+  //   set, "span:<device>": when that device was played on
+  const PLAY = "play";
+  const PLAY_KEEP_DAYS = 3;
+  const PLAY_EVERY = 60000; // counting alone is sent once a minute at most
   const HISTORY_CAP = historyApi.MOST;
   const GRANT_DAYS = 14;
   const PLAY_DAYS = scoreApi.DAYS; // 孩子的表現 compares this week with last week
@@ -172,6 +180,14 @@
       const next = {};
       keep.forEach((row) => { next[row.id] = doc.h.rec[row.id]; });
       doc.h.rec = next;
+    }
+    if (kind === PLAY && nowMs) {
+      const old = new Date(nowMs - PLAY_KEEP_DAYS * 86400000);
+      Object.keys(doc.c).forEach((key) => { if (dateIn(key) < old.toISOString().slice(0, 10)) delete doc.c[key]; });
+      Object.keys(doc.r).forEach((key) => {
+        const list = key.indexOf("span:") === 0 && doc.r[key] && doc.r[key].v;
+        if (list && !(list.length && list[list.length - 1][1] * 1000 > old)) delete doc.r[key];
+      });
     }
     if (kind === "rewards" && nowMs) {
       Object.keys(doc.f).forEach((name) => {
@@ -344,6 +360,38 @@
       };
     }
     return null;
+  }
+
+  // What one device says about the play time (share() in js/play-time.js) put into the document.
+  function putPlay(doc, mine, dev, nowMs) {
+    const d = fixDoc(clone(doc) || emptyDoc());
+    const key = `sec:${mine.day}`;
+    const was = (d.c[key] && d.c[key][dev] && Number(d.c[key][dev][0])) || 0;
+    if (mine.sec > was) d.c[key] = Object.assign({}, d.c[key], { [dev]: [mine.sec, 0] });
+    const mark = `span:${dev}`;
+    const prev = d.r[mark];
+    if (mine.spans && mine.spans.length && !(prev && canon(prev.v) === canon(mine.spans))) d.r[mark] = { v: clone(mine.spans), t: Math.max(nowMs, ((prev && prev.t) || 0) + 1), d: dev };
+    if (mine.at && mine.at > ((d.r.rest && d.r.rest.t) || 0)) d.r.rest = { v: clone(mine.rest), t: mine.at, d: dev };
+    return finalize(PLAY, d, nowMs);
+  }
+
+  const byDay = (counts, head) => {
+    const out = {};
+    Object.keys(counts || {}).forEach((key) => {
+      if (key.indexOf(head) !== 0) return;
+      const day = key.slice(head.length);
+      out[day] = {};
+      Object.keys(counts[key]).forEach((dev) => { out[day][dev] = (Number(counts[key][dev][0]) || 0) - (Number(counts[key][dev][1]) || 0); });
+    });
+    return out;
+  };
+
+  // The same for js/play-time.js to read (far there). rewards: that document, for the seconds it has by device.
+  function readPlay(doc, rewards, dev) {
+    const d = fixDoc(clone(doc) || emptyDoc());
+    const spans = {};
+    Object.keys(d.r).forEach((key) => { if (key.indexOf("span:") === 0 && Array.isArray(d.r[key].v)) spans[key.slice(5)] = d.r[key].v; });
+    return { dev, e: d.e.t ? `${d.e.t}${d.e.d}` : "0", secs: byDay(d.c, "sec:"), known: byDay(rewards && rewards.c, "playTime:"), spans, rest: d.r.rest || null };
   }
 
   function deletedKids(doc) {
@@ -592,6 +640,7 @@
     const now = deps.now || (() => Date.now());
     const busy = deps.busy || (() => false);
     const onRemote = deps.onRemote || (() => {});
+    const onWrite = deps.onWrite || (() => {}); // one document was written: what the app holds of it is old
     const onStatus = deps.onStatus || (() => {});
     const timers = deps.timers || { set: (fn, ms) => setTimeout(fn, ms), clear: (id) => clearTimeout(id) };
     const box = makeCrypto(deps.crypto);
@@ -602,6 +651,11 @@
     let again = false;
     let timer = null;
     let keyCache = null;
+    let views = {}; // readPlay() by child, until one of its documents changes
+    let playQueue = Promise.resolve();
+    let sealed = {}; // the play time by document, ready to send in the moment the app is closed
+    const playSent = {}; // when each was last sent
+    const playHurry = {}; // a rest or its end: not once a minute but now
 
     function loadState() {
       try {
@@ -628,14 +682,18 @@
     }
 
     function saveDoc(key, doc) {
+      delete views[profileOf(key)];
       try { storage.setItem(DOC_PREFIX + key, JSON.stringify(doc)); } catch (err) { /* ignore */ }
     }
 
     function dropDoc(key) {
+      delete views[profileOf(key)];
       try { storage.removeItem(DOC_PREFIX + key); } catch (err) { /* ignore */ }
     }
 
     function dropAllDocs() {
+      views = {};
+      sealed = {};
       const keys = [];
       try {
         if (typeof storage.length === "number" && storage.key) {
@@ -683,7 +741,7 @@
       store.silently(() => {
         KINDS.concat(["asrcheck", "pause"]).forEach((kind) => store.removeRaw(store.slotKey(kind, pid)));
       });
-      KINDS.forEach((kind) => {
+      KINDS.concat(PLAY).forEach((kind) => {
         const key = docKey(kind, pid);
         dropDoc(key);
         state.docs[key] = Object.assign({}, state.docs[key] || {}, { dead: true });
@@ -700,16 +758,19 @@
       };
     }
 
-    async function rpc(name, body) {
+    // parting: it is sent to the end, also when the page is gone by then (the browser allows that for 64 KB).
+    async function rpc(name, body, parting) {
       if (!fetchImpl) throw new Error("offline");
+      const text = typeof body === "string" ? body : JSON.stringify(body);
       const response = await fetchImpl(BASE + name, {
         method: "POST",
+        ...(parting && text.length < 60000 ? { keepalive: true } : {}),
         headers: {
           apikey: API_KEY,
           Authorization: `Bearer ${API_KEY}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(body),
+        body: text,
       });
       if (!response || !response.ok) throw new Error(`http ${response ? response.status : "?"}`);
       return response.json();
@@ -725,6 +786,122 @@
       return key === "book" || profileOf(key) === ctx.activeId;
     }
 
+    // ---------- the play time ----------
+
+    const textOf = (doc) => hash(canon(doc));
+
+    async function pushBody(key, ver, doc) {
+      return JSON.stringify({ p_family: state.family, p_doc_key: key, p_version: ver, p_blob: await box.seal(await cryptoKey(), doc) });
+    }
+
+    // One after the other, also when the app is closed in the middle of a sync. Counting goes on meanwhile, so
+    // the document is read again after every wait.
+    function syncPlay(key, row) {
+      const job = playQueue.then(() => doPlay(key, row));
+      playQueue = job.catch(() => {});
+      return job;
+    }
+
+    // first: the app is being put away, and this was sent already ({ answer, text }).
+    async function doPlay(key, row, first) {
+      const { code } = state;
+      const gone = () => state.code !== code || (state.docs[key] && state.docs[key].dead);
+      if (!code || gone()) return;
+      const take = async (blob, version) => {
+        let theirs;
+        try { theirs = fixDoc(await box.open(await cryptoKey(), blob)); } catch (err) { throw new Error("decrypt"); }
+        if (gone()) return;
+        const mine = loadDoc(key);
+        const both = merge(PLAY, mine, theirs, now());
+        state.docs[key] = { ver: version, sent: textOf(finalize(PLAY, theirs, now())) };
+        if (mine && textOf(mine) === textOf(both)) return;
+        saveDoc(key, both);
+        onWrite(key);
+      };
+      const heard = async (res, text) => {
+        if (gone()) return true;
+        if (res && res.ok) { state.docs[key] = { ver: res.version, sent: text }; return true; }
+        state.docs[key] = { ver: (res && res.version) || 0, sent: "" };
+        if (res && res.blob) await take(res.blob, res.version);
+        return Boolean(res && res.full);
+      };
+      if (first) {
+        const res = await first.answer.catch(() => null);
+        if (res) await heard(res, first.text);
+      }
+      if (row && !gone()) await take(row.blob, row.version);
+      for (let tries = 0; tries < 4 && !gone(); tries += 1) {
+        const doc = loadDoc(key);
+        const info = state.docs[key] || {};
+        if (!doc) break;
+        const text = textOf(doc);
+        if (text === info.sent) { playHurry[key] = false; break; }
+        if (!playHurry[key] && now() - (playSent[key] || 0) < PLAY_EVERY) break;
+        const body = await pushBody(key, info.ver || 0, doc);
+        if (gone()) return;
+        playHurry[key] = false;
+        const before = playSent[key];
+        playSent[key] = now();
+        try {
+          // A browser that will not send it that way sends it the usual way.
+          const res = first ? await rpc("family_push", body, true).catch(() => rpc("family_push", body)) : await rpc("family_push", body);
+          if (await heard(res, text)) break;
+          playHurry[key] = true;
+        } catch (err) {
+          playSent[key] = before;
+          playHurry[key] = true;
+          throw err;
+        }
+      }
+      if (!gone()) { saveState(); getSealed(key).catch(() => {}); }
+    }
+
+    // There is no time left to encrypt when the app is closed: done beforehand, each time something is counted.
+    async function getSealed(key) {
+      const { code } = state;
+      const doc = loadDoc(key);
+      const info = state.docs[key] || {};
+      if (!code || !doc || !box.available) return;
+      const text = textOf(doc);
+      const body = await pushBody(key, info.ver || 0, doc);
+      if (state.code === code) sealed[key] = { text, body };
+    }
+
+    // null on a phone without a family code.
+    function playOf(pid) {
+      if (!state.code || !pid) return null;
+      if (!views[pid]) views[pid] = readPlay(loadDoc(docKey(PLAY, pid)), loadDoc(docKey("rewards", pid)), state.dev);
+      return views[pid];
+    }
+
+    // Kept on this phone at once. It goes along with the next sync; a rest or its end goes now.
+    function sharePlay(pid, mine) {
+      if (!state.code || !pid) return;
+      const key = docKey(PLAY, pid);
+      const old = loadDoc(key);
+      const doc = putPlay(old, mine, state.dev, now());
+      if (old && textOf(old) === textOf(doc)) return;
+      saveDoc(key, doc);
+      if (canon(doc.r.rest) === canon(old && old.r.rest)) { getSealed(key).catch(() => {}); return; }
+      playHurry[key] = true;
+      syncPlay(key).catch(() => {});
+    }
+
+    // The app is put away, or another child is chosen: what is counted goes out now.
+    function partWith(pid) {
+      if (!state.code || !pid) return;
+      const key = docKey(PLAY, pid);
+      const first = { text: "", answer: Promise.resolve(null) };
+      const last = sealed[key];
+      if (last && last.text !== (state.docs[key] || {}).sent) {
+        Object.assign(first, { text: last.text, answer: rpc("family_push", last.body, true) });
+        first.answer.catch(() => {});
+      }
+      delete sealed[key];
+      playHurry[key] = true;
+      playQueue = playQueue.then(() => doPlay(key, null, first)).catch(() => {});
+    }
+
     async function syncOne(key, row, ctx) {
       if (skip(key, ctx)) return;
       const kind = kindOf(key);
@@ -732,6 +909,7 @@
       const plain = plainFor(key);
       let doc = loadDoc(key);
       if (plain != null) doc = absorb(kind, doc || emptyDoc(), plain, state.dev, nowMs, state.importing ? 1 : 0);
+      let mine = doc;
       const info = state.docs[key] || {};
       let ver = info.ver || 0;
       let serverText = info.sent || "";
@@ -770,10 +948,17 @@
         // and it is tried again at the next sync.
         if (res && res.full) { ctx.full = true; break; }
       }
+      // What the child did while the network answered (a coin, minutes of play) is in the plain copy only.
+      const now2 = plainFor(key);
+      if (now2 != null && canon(now2) !== canon(plain)) {
+        mine = absorb(kind, mine || emptyDoc(), now2, state.dev, now(), state.importing ? 1 : 0);
+        doc = merge(kind, mine, doc, nowMs);
+      }
       const next = value(kind, doc);
-      if (canon(next) !== canon(plain)) {
+      if (canon(next) !== canon(now2)) {
         writePlain(key, next);
         ctx.changed.push(key);
+        onWrite(key);
       }
       saveDoc(key, doc);
       state.docs[key] = { ver, sent: serverText };
@@ -810,8 +995,15 @@
         Object.keys(remote).forEach((key) => {
           if (key === "book" || keys.includes(key)) return;
           // Docs of deleted children: remember the version so they are not fetched again.
-          if (KINDS.includes(kindOf(key)) && gone.has(profileOf(key))) state.docs[key] = { ver: remote[key].version, dead: true };
+          if (KINDS.concat(PLAY).includes(kindOf(key)) && gone.has(profileOf(key))) state.docs[key] = { ver: remote[key].version, dead: true };
         });
+        for (let i = 0; i < kids.length; i += 1) {
+          const key = docKey(PLAY, kids[i]);
+          try { await syncPlay(key, remote[key]); } catch (err) {
+            if (err.message !== "decrypt") throw err;
+            ctx.errors += 1;
+          }
+        }
         for (let i = 0; i < keys.length; i += 1) await syncOne(keys[i], remote[keys[i]], ctx);
         if (!ctx.busy && !ctx.errors) state.importing = false;
         state.lastOk = now();
@@ -858,11 +1050,12 @@
     // A parent cleared this child's data: start a new epoch so the old data never merges back in.
     function resetChild(pid) {
       const epoch = { t: Math.max(now(), 1), d: state.dev };
-      KINDS.forEach((kind) => {
+      KINDS.concat(PLAY).forEach((kind) => {
         const key = docKey(kind, pid);
         const old = loadDoc(key);
         const e = old && old.e && later(old.e, epoch) ? { t: old.e.t + 1, d: state.dev } : epoch;
         saveDoc(key, emptyDoc(e));
+        if (kind === PLAY) playHurry[key] = true;
       });
     }
 
@@ -960,6 +1153,9 @@
       usageFamily,
       syncNow,
       schedule,
+      playOf,
+      sharePlay,
+      partWith,
       create,
       preview,
       join,
@@ -978,6 +1174,8 @@
     value,
     absorb,
     emptyDoc,
+    putPlay,
+    readPlay,
     normalizeCode,
     validCode,
     formatCode,

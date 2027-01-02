@@ -478,7 +478,7 @@
 
     // "asrcheck" here and below: tries saved by a parent page that was taken out on 2026-12-25.
     // Nothing reads them any more; they only have to go when the child's record goes.
-    // "pause": the rest of this phone (js/play-time.js); it is not synced.
+    // "pause": the rest and the time not yet in rewards (js/play-time.js); js/sync.js shares them in a document of its own.
     function clearAll() {
       if (!activeId) return;
       ["rewards", "daily", "history", "meta", "asrcheck", "pause"].forEach((kind) => remove(slot(kind)));

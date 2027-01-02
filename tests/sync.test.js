@@ -549,3 +549,97 @@ test("reading the settings keeps every unit's record, 學台語's too", () => {
   store.saveMeta(store.loadMeta());
   assert.deepEqual(store.loadMeta().taigi, { next: "animals", fruits: ["蘋果"] });
 });
+
+// The sync used to write back what it had read before it asked the server: what was earned or counted in that
+// second was gone (and so were minutes of play).
+test("what the child does while the network answers is kept", async () => {
+  const server = fakeServer();
+  const a = device(server);
+  const kid = addKid(a, "小明", 10);
+  const code = await a.sync.create();
+  const b = device(server);
+  await b.sync.join(code, {});
+  earn(a, kid.id, 5);
+  await a.sync.syncNow();
+  earn(b, kid.id, 1);
+  const real = server.fetch;
+  const slow = { done: false };
+  const b2 = createStore(b.box);
+  b2.setActive(kid.id);
+  server.fetch = null;
+  const engine = syncApi.createSync({
+    store: b.store, storage: b.box, crypto: globalThis.crypto, now: () => { clock += 1000; return clock; }, timers: { set: () => 0, clear: () => {} },
+    fetch: async (url, opts) => {
+      if (/push/.test(url) && JSON.parse(opts.body).p_doc_key.endsWith("rewards") && !slow.done) { slow.done = true; earn(b, kid.id, 2); }
+      return real(url, opts);
+    },
+  });
+  await engine.syncNow();
+  assert.ok(slow.done);
+  assert.equal(coinsOf(b, kid.id), 18);
+  await engine.syncNow();
+  server.fetch = real;
+  await a.sync.syncNow();
+  assert.equal(coinsOf(a, kid.id), 18);
+});
+
+test("the play time is shared while the child is in a unit, and sent in the moment the app is closed", async () => {
+  const server = fakeServer();
+  const a = device(server);
+  const kid = addKid(a, "小明", 10);
+  const code = await a.sync.create();
+  const b = device(server);
+  await b.sync.join(code, {});
+  a.busy = true;
+  b.busy = true;
+  const day = new Date(clock + 8 * 3600000).toISOString().slice(0, 10);
+  const mine = (sec, at) => ({ day, sec, spans: [[clock / 1000 - sec, clock / 1000]], at: at || 0, rest: { until: 0, len: 10, cut: 0, bye: "" } });
+  a.sync.sharePlay(kid.id, mine(600));
+  await a.sync.syncNow();
+  await b.sync.syncNow();
+  const seen = () => Object.values((b.sync.playOf(kid.id).secs || {})[day] || {});
+  assert.deepEqual(seen(), [600]);
+  // Ten seconds more are not worth a message of their own; they wait for the minute, or for the end.
+  a.sync.sharePlay(kid.id, mine(610));
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  const calls = server.calls;
+  a.sync.partWith(kid.id);
+  assert.equal(server.calls, calls + 1, "asked at once, without waiting for anything");
+  await b.sync.syncNow();
+  assert.deepEqual(seen(), [610]);
+  // A rest goes out at once.
+  a.sync.sharePlay(kid.id, mine(610, clock));
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  await b.sync.syncNow();
+  assert.ok(b.sync.playOf(kid.id).rest);
+  assert.ok(!Object.values(server.rows).some((row) => row.blob.includes(day)), "encrypted like the rest");
+  // Cleared on one device: gone on both. Deleted: nothing is left on the other.
+  a.busy = false;
+  b.busy = false;
+  a.store.setActive(kid.id);
+  a.store.clearAll();
+  await a.sync.syncNow();
+  await b.sync.syncNow();
+  assert.deepEqual(seen(), []);
+  a.store.deleteProfile(kid.id);
+  await a.sync.syncNow();
+  await b.sync.syncNow();
+  assert.equal(b.box.getItem(`bobo.sync.v1.doc.p.${kid.id}.play`), null);
+});
+
+test("a browser that refuses to send while it closes still shares the time, and the rest of the sync goes on", async () => {
+  const server = fakeServer();
+  const real = server.fetch;
+  server.fetch = async (url, opts) => { if (opts.keepalive) throw new TypeError("not allowed"); return real(url, opts); };
+  const a = device(server);
+  const kid = addKid(a, "小明", 10);
+  await a.sync.create();
+  const day = new Date(clock + 8 * 3600000).toISOString().slice(0, 10);
+  a.sync.sharePlay(kid.id, { day, sec: 60, spans: [[clock / 1000 - 60, clock / 1000]], at: 0, rest: {} });
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  a.sync.partWith(kid.id);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.equal(Object.values(server.rows).filter((row) => row.doc_key.endsWith(".play")).length, 1);
+  assert.equal(await a.sync.syncNow(), true);
+  assert.equal(a.sync.status().lastError, "");
+});
