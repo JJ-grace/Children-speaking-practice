@@ -38,6 +38,7 @@
     clueAsk: "猜猜看，是幾？",
     hoopBoth: "兩圈都要放，所以放在中間。",
     hoopOne: "只有這一圈可以放。",
+    hoopOther: "只有那一圈可以放。", // the second one, by the word the question has for it
     hoopNone: "兩圈都不能放，所以放在外面。",
     gridRule: "往右一格多一，往下一格多十。",
     gridAsk: "問號那格是幾？",
@@ -372,7 +373,7 @@
       case "meet": return [meetLine(step.pair)];
       case "clue": return [isLine(step.n)];
       case "mill": return [RULES[step.rule][1], gridLine(step.n)];
-      case "hoops": return [step.zone === "both" ? LINES.hoopBoth : step.zone === "none" ? LINES.hoopNone : LINES.hoopOne];
+      case "hoops": return [step.zone === "both" ? LINES.hoopBoth : step.zone === "none" ? LINES.hoopNone : step.zone === "second" ? LINES.hoopOther : LINES.hoopOne];
       case "worth": return [worthLine(step.it, step.n)];
       case "grid": return [gridLine(step.n)];
       default: return base.answer(step);

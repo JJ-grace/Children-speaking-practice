@@ -8957,30 +8957,35 @@
     },
     {
       "id": "b1-ex-shoe",
-      "emoji": "👟",
+      "pic": "zhuyin/shoes",
       "tint": "#F8E3B0",
       "speak": "這雙鞋子是什麼顏色？說一個顏色也行。",
-      "parent": "說出鞋子或顏色。",
-      "keyword": "鞋",
+      "parent": "說出藍色。說黃色或白色也可以。",
+      "keyword": "藍色",
       "accept": [
-        "鞋子",
-        "鞋",
         "藍色",
-        "白色",
-        "灰色"
+        "黃色",
+        "白色"
       ],
       "difficulty": 2,
-      "focus": "x",
-      "pattern": "x-j",
+      "focus": "l",
+      "pattern": "l-n",
       "position": "initial",
       "syllables": [
         {
-          "ch": "鞋",
-          "i": "ㄒ",
-          "f": "ㄧㄝ",
+          "ch": "藍",
+          "i": "ㄌ",
+          "f": "ㄢ",
           "t": 2
+        },
+        {
+          "ch": "色",
+          "i": "ㄙ",
+          "f": "ㄜ",
+          "t": 4
         }
-      ]
+      ],
+      "model": "這雙鞋子是藍色的。"
     },
     {
       "id": "b1-ex-cat-act",
@@ -9729,33 +9734,33 @@
       "id": "b1-retell-school",
       "emoji": "🏫",
       "tint": "#F8E3B0",
-      "speak": "早上去學校。請說你看到誰。",
-      "parent": "說到老師、朋友或學校。",
-      "keyword": "校",
+      "speak": "早上去學校，會看到誰？",
+      "parent": "說出老師、同學或學校裡的人。",
+      "keyword": "師",
       "accept": [
-        "學校",
         "老師",
         "朋友"
       ],
       "difficulty": 3,
-      "focus": "x",
-      "pattern": "x-j",
+      "focus": "sh",
+      "pattern": "sh-s",
       "position": "initial",
       "syllables": [
         {
-          "ch": "校",
-          "i": "ㄒ",
-          "f": "ㄧㄠ",
-          "t": 4
+          "ch": "師",
+          "i": "ㄕ",
+          "f": "",
+          "t": 1
         }
-      ]
+      ],
+      "model": "我看到老師。"
     },
     {
       "id": "b1-retell-zoo",
       "emoji": "🐵",
       "tint": "#F8E3B0",
-      "speak": "動物園裡有猴子。請再說一個動物。",
-      "parent": "說出一種動物。",
+      "speak": "動物園裡有什麼動物？說一個。",
+      "parent": "說出動物園裡的一種動物。",
       "keyword": "猴",
       "accept": [
         "猴子",
@@ -9774,7 +9779,8 @@
           "f": "ㄡ",
           "t": 2
         }
-      ]
+      ],
+      "model": "有猴子。"
     },
     {
       "id": "b1-why-umbrella",

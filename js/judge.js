@@ -698,8 +698,17 @@
   // 「草帽」 for 帽子, 「書架」 for 架子. Not 冰箱 for 箱子.
   const KIND_OF = /^[帽桌架杯盒褲裙襪瓶盤籃繩網旗棍]子$/;
 
+  // 「=回家」 in a list of answers: right only as the whole answer (「回家」, 「回家啊」), not inside another sentence
+  // (「我要回家」). For short words that children also say about something else.
+  function wholeAnswer(heard, answer) {
+    const said = Array.from(heard.replace(/^(嗯|那|因為|就是)+/, "").replace(/(啊|喔|哦|耶|欸|啦|呢|吧|了)+$/, ""));
+    const want = Array.from(answer);
+    return said.length === want.length && want.every((ch, k) => alike(ch, said[k]));
+  }
+
   // Is the answer in what was heard? alone: the word of the picture, which may be heard half right when it is long.
   function heardAnswer(heard, answer, alone) {
+    if (answer[0] === "=") return wholeAnswer(heard, answer.slice(1));
     const want = Array.from(answer);
     if (want.length === 1) {
       const said = bare(heard);
