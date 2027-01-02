@@ -27,14 +27,15 @@ function check(ok, msg) { console.log(`${ok ? "PASS" : "FAIL"} ${msg}`); if (!ok
 function phone(saved) {
   const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ""), { url: "https://example.test/", runScripts: "outside-only", pretendToBeVisual: true });
   const w = dom.window;
-  const spoken = [];
+  const spoken = []; // emptied now and then, to hear what comes next
+  const ever = new Set();
   w.fetch = async (url) => (String(url).includes("manifest.json")
     ? { ok: true, status: 200, json: async () => manifest }
     : { ok: false, status: 404, json: async () => ({}), text: async () => "" });
   w.HTMLMediaElement.prototype.play = function play() {
     const src = this.src || "";
     const file = src.slice(src.indexOf("audio/"));
-    if (textOf[file]) spoken.push(textOf[file]);
+    if (textOf[file]) { spoken.push(textOf[file]); ever.add(textOf[file]); }
     setTimeout(() => this.dispatchEvent(new w.Event("ended")), 3);
     return Promise.resolve();
   };
@@ -55,7 +56,7 @@ function phone(saved) {
   const click = (sel) => { if (!q(sel)) throw new Error(`no ${sel}: ${doc.getElementById("app").textContent.replace(/\s+/g, " ").slice(0, 200)}`); tap(q(sel)); };
   const get = (name) => JSON.parse(w.localStorage.getItem(`bobo.${name}.v1.${kid}`) || "{}");
   const keep = () => Object.fromEntries(Array.from({ length: w.localStorage.length }, (_, i) => w.localStorage.key(i)).map((key) => [key, w.localStorage.getItem(key)]));
-  return { w, spoken, doc, q, all, tap, click, meta: () => get("meta"), coins: () => get("rewards").coins || 0, keep };
+  return { w, spoken, ever, doc, q, all, tap, click, meta: () => get("meta"), coins: () => get("rewards").coins || 0, keep };
 }
 async function until(fn, ms = 6000) {
   const end = Date.now() + ms;
@@ -1472,7 +1473,7 @@ else (async () => {
   check((p.meta().mathKnown || []).filter((key) => key.startsWith("add-ok")).length === 2, "two rounds of additions right at the first try leave two marks");
   check((p.meta().mathKnown || []).filter((key) => key.startsWith("sub-ok")).length === 2, "then 減法 comes, and two rounds of it leave two marks");
   check(["addten", "subten"].every((key) => p.meta().mathMet.includes(key)), "then 困難 goes past ten, both ways");
-  check(["加", "是多少？"].every((part) => p.spoken.some((line) => line.includes(part))), "additions are asked in HsiaoChen's voice");
+  check(["加", "是多少？"].every((part) => [...p.ever].some((line) => line.includes(part))), "additions are asked in HsiaoChen's voice");
   // Steady at 加法: 減法 takes its turn at 簡單.
   const kept = p.keep();
   kept[`bobo.meta.v1.${kid}`] = JSON.stringify(Object.assign(JSON.parse(kept[`bobo.meta.v1.${kid}`]), { mathLevelPick: 1, mathNext: "add" }));
