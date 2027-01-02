@@ -244,6 +244,13 @@
       crypto: window.crypto,
       busy: () => !SYNC_SAFE.has(S.route) && !(S.route === "break" && S.brk && !S.brk.go),
       onRemote: onSyncRemote,
+      // At once, not when the whole sync is done: what is saved in between must not be made of the old numbers.
+      onWrite: (key) => {
+        const kid = store.activeProfile();
+        if (!kid || !S.plan) return;
+        if (key === syncLib.docKey("rewards", kid.id)) S.rewards = store.loadRewards();
+        if (key === syncLib.docKey("meta", kid.id)) S.meta = store.loadMeta();
+      },
       // Only the status line changes, so a parent reading the settings page is not moved around.
       onStatus: () => {
         const line = document.querySelector("[data-sync-line]");
@@ -7813,6 +7820,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       return;
     }
     if (act === "who") {
+      partTime();
       speech.stopListen();
       speech.cancel();
       S.route = store.listProfiles().length ? "who" : "welcome";
@@ -7821,8 +7829,10 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       return;
     }
     if (act === "use-profile") {
+      partTime();
       if (!store.setActive(el.dataset.id)) return;
       loadActiveChild();
+      if (syncEngine) syncEngine.syncNow(); // this child may come from another device just now
       render();
       return;
     }
@@ -10756,16 +10766,33 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (!S.time || S.time.id !== kid.id) S.time = { id: kid.id, saved: 0, state: playTime.clean(store.readRaw(store.slotKey("pause", kid.id))) };
     const { state } = S.time;
     const set = playTime.settings(S.meta);
-    playTime.settle(state, set, Date.now());
+    const far = farTime();
+    playTime.adopt(state, far, Date.now());
+    playTime.settle(state, set, Date.now(), far);
     const day = daily.taipeiToday();
-    const total = ((S.rewards.playTime || {})[day] || 0) + (state.day === day ? state.sec : 0);
+    const total = playTime.totalOf(state, far, day, (S.rewards.playTime || {})[day] || 0);
     return { state, set, day, total, extra: playTime.extraOf(S.meta, day) };
+  }
+
+  // What the family's other devices know of this child's play, or null.
+  function farTime() {
+    return syncEngine && S.time ? syncEngine.playOf(S.time.id) : null;
+  }
+
+  // The app is put away, or another child comes: the time played here goes to the other devices now.
+  function partTime() {
+    foldTime();
+    if (syncEngine && S.time) syncEngine.partWith(S.time.id);
   }
 
   function saveTime() {
     if (!S.time) return;
     S.time.saved = 0;
-    store.writeRaw(store.slotKey("pause", S.time.id), S.time.state);
+    const { id, state } = S.time;
+    store.writeRaw(store.slotKey("pause", id), state);
+    if (!syncEngine || !S.rewards) return;
+    const day = state.sec ? state.day : daily.taipeiToday();
+    syncEngine.sharePlay(id, playTime.share(state, farTime(), day, (S.rewards.playTime || {})[day] || 0));
   }
 
   // Puts the seconds counted here into the rewards, which the family's phones share. Not announced to
@@ -10812,6 +10839,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     // A child who taps on and on is stopped a minute later, between two taps.
     const long = Date.now() - stillAt;
     const still = long >= STILL_MS || (over > 60 && long >= STILL_MS / 2);
+    // A rest that began on another device, which the child has left.
+    const stop = playTime.stopped(t.state, t.set, t.day, t.extra, Date.now());
+    if (stop) { if (long >= TICK_MS) { saveTime(); enterStop(stop); render(); } return; }
     const due = playTime.due(t.state, t.set, t.total, t.extra);
     if (due) { if (still) startBreak(due); return; }
     const soon = playTime.soon(t.state, t.set, t.total, t.extra, t.day);
@@ -10823,7 +10853,13 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const t = timeNow();
     if (!t) return false;
     const now = playTime.stopped(t.state, t.set, t.day, t.extra, Date.now());
-    if (now) { enterStop(now); render(); return true; }
+    if (now) {
+      const route = S.route;
+      enterStop(now);
+      if (now === "rest") Object.assign(S.brk, { go, route });
+      render();
+      return true;
+    }
     const due = playTime.due(t.state, t.set, t.total, t.extra);
     if (due) { startBreak(due, go); return true; }
     const soon = playTime.soon(t.state, t.set, t.total, t.extra, t.day);
@@ -10867,7 +10903,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     foldTime();
     const t = timeNow();
     if (kind === "rest") playTime.startRest(t.state, t.set, Date.now());
-    else playTime.endDay(t.state, t.set, t.day, t.extra);
+    else playTime.endDay(t.state, t.set, t.day, t.extra, Date.now());
     saveTime();
     const route = S.route;
     speech.stopListen();
@@ -10947,6 +10983,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const kind = playTime.stopped(t.state, t.set, t.day, t.extra, Date.now());
     const brk = S.brk;
     if (brk.kind === "wake") return;
+    if (brk.kind === "rest" && kind === "bye") { enterStop(kind); render(); return; } // the day ended on another device
     if (brk.kind === "bye") {
       if (kind === "bye") return;
       // A new day, or more time from a parent's phone.
@@ -11179,10 +11216,11 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     document.addEventListener("click", () => { stillAt = Date.now(); touched = true; });
     document.addEventListener("visibilitychange", () => {
       tickAt = null;
-      if (document.visibilityState === "hidden") { awayAt = Date.now(); foldTime(); return; }
+      if (document.visibilityState === "hidden") { awayAt = Date.now(); partTime(); return; }
       lockAfter(Date.now() - awayAt);
       onTick();
     });
+    window.addEventListener("pagehide", partTime);
   }
 
   // ---------- 每日集章、換一個玩 ----------

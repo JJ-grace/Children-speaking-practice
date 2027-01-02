@@ -192,3 +192,102 @@ test("another length counts for the rest that is going on", () => {
   assert.equal(pt.relength(state, 5, 1000 + 8 * 60000).until, 1000 + 8 * 60000, "already long enough: over");
   assert.equal(pt.relength(pt.clean({ len: 10 }), 5, 5000).until, 0, "no rest: nothing to change");
 });
+
+// ---------- a family's devices (TY, 2027-01-02: 「早上玩了2次 剛剛換iPad，時間又重新算」) ----------
+
+const empty = { dev: "pad", e: "0", secs: {}, known: {}, spans: {}, rest: null };
+const told = (dev, state, plain = 0) => {
+  const mine = pt.share(state, null, DAY, plain);
+  return Object.assign({}, empty, { secs: { [DAY]: { [dev]: mine.sec } }, spans: { [dev]: mine.spans }, rest: mine.at ? { t: mine.at, v: mine.rest } : null });
+};
+
+test("the run goes on on another device, unless there was a break as long as a rest", () => {
+  const set = pt.settings({ restEvery: 20 });
+  const phone = pt.clean(null);
+  const at = play(phone, set, 900, T0);
+  const far = told("phone", phone);
+  const pad = pt.settle(pt.clean(null), set, at + MIN, far);
+  assert.equal(pt.left(pad, set, 900, 0).rest, 300);
+  assert.equal(pt.totalOf(pad, far, DAY, 0), 900, "minutes that are not in rewards yet");
+  assert.equal(pt.totalOf(pad, Object.assign({}, far, { known: { [DAY]: { phone: 600 } } }), DAY, 600), 900, "the part that is there already counts once");
+  pt.settle(pad, set, at + 10 * MIN, far);
+  assert.equal(pt.left(pad, set, 900, 0).rest, 1200);
+  // Back on the phone after 10 minutes on the iPad: the child did not rest.
+  let now = at + MIN;
+  const pad2 = pt.clean(null);
+  now = play(pad2, set, 240, now);
+  now += 8 * MIN;
+  pt.settle(phone, set, now, Object.assign(told("pad", pad2), { dev: "phone" }));
+  assert.equal(phone.run + phone.far, 1140);
+});
+
+test("a time on two devices at once counts once", () => {
+  const set = pt.settings({ restEvery: 20 });
+  const [a, b] = [pt.clean(null), pt.clean(null)];
+  const at = play(a, set, 600, T0);
+  play(b, set, 600, T0);
+  const far = Object.assign(told("phone", b), { dev: "pad" });
+  pt.settle(a, set, at, far);
+  assert.equal(a.run + a.far, 600);
+  assert.equal(pt.totalOf(a, far, DAY, 0), 600);
+});
+
+test("a rest, its end and the day's end hold on all devices, and the last word wins", () => {
+  const set = pt.settings({ restEvery: 20 });
+  const phone = pt.clean(null);
+  const at = play(phone, set, 1200, T0);
+  pt.startRest(phone, set, at);
+  const began = told("phone", phone);
+  const pad = pt.adopt(pt.clean(null), began, at + MIN);
+  assert.equal(pt.stopped(pad, set, DAY, 0, at + MIN), "rest");
+  assert.equal(pt.restLeft(pad, at + MIN).minutes, 9);
+  pt.endRest(pad, at + 2 * MIN);
+  pt.adopt(pad, began, at + 2 * MIN);
+  assert.equal(pt.stopped(pad, set, DAY, 0, at + 2 * MIN), "", "it does not come back");
+  pt.adopt(phone, told("pad", pad), at + 2 * MIN);
+  assert.equal(pt.stopped(phone, set, DAY, 0, at + 2 * MIN), "");
+  // The end counts as later also when this clock is behind the one that began the rest.
+  const slow = pt.endRest(pt.adopt(pt.clean(null), began, at - 30 * MIN), at - 30 * MIN);
+  assert.ok(slow.at > began.rest.t);
+  pt.endDay(phone, set, DAY, 0, at + 3 * MIN);
+  assert.equal(pt.stopped(pt.adopt(pad, told("phone", phone), at + 3 * MIN), set, DAY, 0, at + 3 * MIN), "bye");
+  assert.equal(pt.stopped(pad, set, DAY, 10, at + 3 * MIN), "", "but not after a parent gave more time");
+});
+
+test("play before a rest that began elsewhere is behind it, play after it counts", () => {
+  const set = pt.settings({ restEvery: 20 });
+  const phone = pt.startRest(pt.clean(null), set, T0 + 5 * MIN);
+  const pad = pt.clean(null);
+  play(pad, set, 600, T0);
+  pt.adopt(pad, told("phone", phone), T0 + 10 * MIN);
+  assert.equal(pad.run, 300);
+});
+
+test("a record that was cleared starts at nothing on every device", () => {
+  const state = Object.assign(pt.clean(null), { e: "0", run: 900, sec: 50, at: 5 });
+  assert.equal(pt.adopt(state, Object.assign({}, empty, { e: "99phone" }), T0).run, 0);
+  assert.equal(state.sec, 0);
+});
+
+test("the list of spans stays short", () => {
+  const state = pt.clean(null);
+  for (let i = 0; i < 300; i += 1) pt.count(state, 2, DAY, T0 + i * 20000 + (i % 7) * 1000);
+  assert.ok(state.spans.length <= 40);
+  assert.equal(state.spans[0][0], T0 / 1000 - 2);
+  assert.equal(state.sec, 600);
+});
+
+test("the shared document: nothing twice, old days go, an older version keeps what it does not know", () => {
+  const mine = (sec, extra) => Object.assign({ day: DAY, sec, spans: [[T0 / 1000, T0 / 1000 + sec]], at: 0, rest: {} }, extra);
+  const a = syncApi.putPlay(null, mine(600, { at: T0, rest: { until: T0 + 1, len: 10, cut: T0, bye: "" } }), "aaa", T0);
+  const b = syncApi.putPlay(null, mine(300), "bbb", T0);
+  const both = syncApi.merge("play", a, b, T0);
+  assert.equal(syncApi.canon(both), syncApi.canon(syncApi.merge("play", syncApi.merge("play", b, a, T0), a, T0)));
+  const seen = syncApi.readPlay(both, { c: { [`playTime:${DAY}`]: { aaa: [500, 0] } } }, "bbb");
+  assert.deepEqual(seen.secs, { [DAY]: { aaa: 600, bbb: 300 } });
+  assert.deepEqual(seen.known, { [DAY]: { aaa: 500 } });
+  assert.equal(seen.rest.t, T0);
+  assert.equal(syncApi.putPlay(both, mine(200), "aaa", T0).c[`sec:${DAY}`].aaa[0], 600, "a count never goes down");
+  const later = syncApi.merge("play", both, null, T0 + 5 * 86400000);
+  assert.deepEqual([later.c, Object.keys(later.r)], [{}, ["rest"]]);
+});

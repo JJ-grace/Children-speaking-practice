@@ -20,8 +20,9 @@ async function until(fn, ms = 5000) {
 
 // kids: [[id, name, meta]]. saved: the localStorage of a phone that is opened again. at: its clock.
 // voices: further rows of js/voices.js. files: { address: Buffer }, what the site has beside the manifest; a
-// shared recording's bytes are the words that p.spoken then shows.
-function phone({ kids = [["k1", "安安", {}]], saved, at = START, voices = [], files = {} } = {}) {
+// shared recording's bytes are the words that p.spoken then shows. rpc(url, options): the family's server
+// (tests/family.cjs); p.beat() is then the sync that comes every 30 seconds.
+function phone({ kids = [["k1", "安安", {}]], saved, at = START, voices = [], files = {}, rpc } = {}) {
   const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ""), { url: "https://example.test/", runScripts: "outside-only", pretendToBeVisual: true });
   const w = dom.window;
   const spoken = [];
@@ -36,9 +37,10 @@ function phone({ kids = [["k1", "安安", {}]], saved, at = START, voices = [], 
   Object.defineProperty(w.document, "visibilityState", { get: () => (p.hidden ? "hidden" : "visible") });
   const every = w.setInterval.bind(w);
   // 2000 ms: the counting, driven by pass(). 250 ms: the notice, which ends sooner here.
-  w.setInterval = (fn, ms) => { if (ms === 2000) { p.tick = fn; return 0; } return ms === 250 ? every(() => { p.now += ms; fn(); }, 5) : every(fn, ms); };
-  w.fetch = async (url) => {
+  w.setInterval = (fn, ms) => { if (ms === 2000) { p.tick = fn; return 0; } if (ms === 30000) { p.beat = fn; return 0; } return ms === 250 ? every(() => { p.now += ms; fn(); }, 5) : every(fn, ms); };
+  w.fetch = async (url, options) => {
     p.asked.push(String(url));
+    if (rpc && String(url).includes("/rpc/family_")) return rpc(String(url), options);
     const own = p.files[String(url).split("?")[0]];
     if (own) return { ok: true, status: 200, json: async () => JSON.parse(own), arrayBuffer: async () => new Uint8Array(own).buffer };
     return String(url).includes("audio/manifest.json") ? { ok: true, status: 200, json: async () => manifest } : { ok: false, status: 404, json: async () => ({}), text: async () => "" };
