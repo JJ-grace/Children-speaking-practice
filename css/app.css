@@ -669,9 +669,8 @@ details summary { font-weight: 800; cursor: pointer; }
   --line: #7b5a45;
   --paper: #fffdf8;
   --edge: #eadbc6;
-  --name-high: 42px;
   gap: 12px;
-  min-height: calc(100dvh - 100px - var(--name-high) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  min-height: calc(100dvh - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }
 .home-top { gap: 8px; }
 .home-top .who-mini,
@@ -696,7 +695,7 @@ details summary { font-weight: 800; cursor: pointer; }
 .home-top .gear .ico { width: 30px; height: 30px; }
 
 .home-screen .pet-stage-wrap { flex: 1; display: flex; }
-.home-screen .pet-stage { flex: 1; min-height: calc(174px - var(--name-high)); border-radius: 30px; box-shadow: 0 4px 0 rgba(78, 46, 18, 0.05); }
+.home-screen .pet-stage { flex: 1; min-height: 174px; border-radius: 30px; box-shadow: 0 4px 0 rgba(78, 46, 18, 0.05); }
 
 /* The six units: pale fills with dark words, like the pictures (TY, 2026-12-28: 「按鈕的顏色需要調整嗎」, picked 乙).
    The 集章 circles and the big unit buttons (.u-say …) keep the stronger colours. */
@@ -815,6 +814,10 @@ details summary { font-weight: 800; cursor: pointer; }
 .home-tiles .tile.wide .ico { width: 54px; height: 54px; }
 .home-tiles .tile-label { font-size: 1.05rem; font-weight: 800; }
 .home-tiles .tile.wide .tile-label { font-size: 1.2rem; }
+/* The name and the address, small under the buttons (TY, 2027-01-03, his own drawing; 「網址你先加 我想先看」). Plain
+   words: a child has nothing to press. They stand in the free strip below the buttons and take no height of their
+   own, so they move no button and no page scrolls for them. */
+.home-sign { height: 0; margin: -2px 0 -10px; line-height: 1; text-align: center; font-size: 0.74rem; letter-spacing: 0.04em; white-space: nowrap; color: #8f7a6b; pointer-events: none; }
 .avatar-initial { color: #fff; font-weight: 900; font-size: 1.1rem !important; }
 
 /* ---------- 繪本風 across the app ----------
@@ -1217,32 +1220,6 @@ body {
   pointer-events: none;
 }
 
-/* ---------- The name on the home page ----------
-   A line across the top, behind the clock of the phone too; the bar sticks below it. The
-   picture of the friend gives up its height (--name-high), so every button stays where it was. */
-.name-line {
-  --name-bg: #fdeec2;
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: calc(48px + env(safe-area-inset-top));
-  margin: calc(-10px - env(safe-area-inset-top)) calc(50% - 50vw) 0;
-  padding-top: env(safe-area-inset-top);
-  background: var(--name-bg);
-  box-shadow: inset 0 -2px 0 #f0d99a;
-  pointer-events: none;
-}
-.name-line img { display: block; width: auto; height: 39px; }
-.home-top {
-  top: calc(48px + env(safe-area-inset-top));
-  min-height: 58px;
-  margin-top: 0;
-  padding-top: 8px;
-}
-
 /* 家長角落 → 設定: one row for each setting, saying how it is set now; a tap opens it. */
 .fold-group { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; margin: 14px 4px 0; font-size: 1.05rem; }
 .fold-group small { font-size: 0.85rem; font-weight: 700; color: var(--soft); }
@@ -1497,6 +1474,7 @@ body {
   .home-tiles { gap: 8px; }
   .home-tiles .tile { min-height: 72px; }
   .home-tiles .tile .ico { width: 40px; height: 40px; }
+  .home-sign { margin-top: 2px; }
 }
 
 /* ---------- Questions fit on one screen ----------
@@ -2232,7 +2210,7 @@ body {
 @media (prefers-reduced-motion: reduce) { .photo.a, .photo.b { animation: none; } }
 
 @media (max-height: 620px) {
-  .home-screen .pet-stage { min-height: calc(142px - var(--name-high)); }
+  .home-screen .pet-stage { min-height: 142px; }
   .home-row { height: 56px; }
   .home-row .ds-slot { width: 32px; height: 32px; }
   .home-row .shelf-egg { --nest: 72px; width: 78px; }
