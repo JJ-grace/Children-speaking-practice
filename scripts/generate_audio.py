@@ -356,6 +356,10 @@ READ_AS = {
     "會卡得": "會佧得",  # close to ㄑㄧㄚˇ; ㄎㄚˇ
     "怎麼樣": "怎么樣",  # voice said 「怎模樣」 (ㄇㄛˊ), only in these two words; ˙ㄇㄜ (簡編本)
     "怎麼辦": "怎么辦",
+    # --- 認識注音，選聲調 (2027-01-02), the pitch of every asked character compared with the other tones in the same line
+    "的帆，": "的凡，",  # voice said ㄈㄢ; ㄈㄢˊ
+    "刺蝟": "刺胃",  # voice said ㄨㄟˊ, the same as 圍 in the same line; ㄨㄟˋ (簡編本)
+    "的蝟，": "的胃，",  # voice said ㄨㄟˊ; ㄨㄟˋ
 
     # --- end
 }

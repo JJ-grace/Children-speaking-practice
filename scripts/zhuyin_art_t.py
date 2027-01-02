@@ -481,20 +481,23 @@ def hanger():
 
 
 def youtiao():
-    """油條: two long golden fried dough sticks, each two strands stuck together, on a plate."""
-    plate = (f'<ellipse cx="200" cy="268" rx="178" ry="70" fill="#ffffff" {LINE}/>'
-             '<ellipse cx="200" cy="264" rx="138" ry="46" fill="none" stroke="#bcd7f5" stroke-width="5"/>')
-
-    def stick(x, y, ang):
-        out = f'<g transform="translate({x},{y}) rotate({ang})">'
-        for dy, col in ((-22, "#e8a84a"), (22, "#f0b95a")):
-            out += (f'<rect x="-150" y="{dy - 22}" width="300" height="44" rx="22" fill="{col}" {LINE}/>'
-                    + "".join(f'<path d="M{xx} {dy - 8} q8 -6 16 0" fill="none" stroke="#c98234" stroke-width="3" stroke-linecap="round"/>'
-                              for xx in range(-120, 120, 40))
-                    + f'<path d="M-120 {dy - 12} H40" stroke="#ffe0a0" stroke-width="5" stroke-linecap="round" opacity=".8"/>')
-        return out + '</g>'
-    return (shadow(200, 344, 160, 8) + plate + stick(196, 222, -14) + stick(206, 172, 8)
-            + sparkle(60, 80, 0.8) + sparkle(346, 90, 0.7, "#f9b7c6"))
+    """油條: one long golden fried dough stick, two puffy strands stuck together, standing across a bowl of soy milk."""
+    bowl = (f'<path d="M206 262 Q214 352 292 354 Q370 352 378 262 Z" fill="#8fc3ea" {LINE}/>'
+            f'<ellipse cx="292" cy="262" rx="86" ry="26" fill="#ffffff" {LINE}/><ellipse cx="292" cy="264" rx="70" ry="17" fill="#fbf0d2"/>')
+    def strand(dx, c, hi):
+        L = [(-190, 22), (-150, 31), (-108, 25), (-64, 32), (-20, 25), (26, 32), (70, 26), (114, 32), (156, 24), (186, 18)]
+        left = [(dx - w, y) for y, w in L]; right = [(dx + w, y) for y, w in reversed(L)]
+        pts = left + right
+        d = f'M{pts[0][0]} {pts[0][1]} '
+        n = len(pts)
+        for i in range(n):   # smooth closed curve through the bumpy outline
+            p0, p1, p2, p3 = pts[i - 1], pts[i], pts[(i + 1) % n], pts[(i + 2) % n]
+            d += (f'C{p1[0] + (p2[0] - p0[0]) / 6:.1f} {p1[1] + (p2[1] - p0[1]) / 6:.1f} {p2[0] - (p3[0] - p1[0]) / 6:.1f} {p2[1] - (p3[1] - p1[1]) / 6:.1f} {p2[0]} {p2[1]} ')
+        return (f'<path d="{d}Z" fill="{c}" {LINE}/>'
+                + "".join(f'<path d="M{dx - 12} {y} q12 9 25 2" fill="none" stroke="#b8702a" stroke-width="4" stroke-linecap="round"/>' for y in (-150, -96, -40, 18, 76, 132))
+                + "".join(f'<path d="M{dx - 14} {y} v22" stroke="{hi}" stroke-width="7" stroke-linecap="round"/>' for y in (-130, -74, -14, 44, 102)))
+    stick = f'<g transform="translate(168,196) rotate(38)">{strand(-25, "#e3a03f", "#ffd993")}{strand(25, "#eeb455", "#ffe7ae")}</g>'
+    return shadow(200, 360, 160, 8) + bowl + stick + sparkle(60, 90, 0.8) + sparkle(350, 190, 0.6, "#f9b7c6")
 
 
 # ---------- ㄨ ----------
