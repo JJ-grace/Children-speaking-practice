@@ -32,7 +32,7 @@ const word = async (p, old) => { await until(() => stage(p) === "pick" && asked(
 
 const parts = {
   async first() {
-    const p = await begin({ petId: "dog", zhuyinLevelPick: 1, gamesKnown: ["monster", "house"] });
+    const p = await begin({ petId: "dog", zhuyinLevelPick: 1, gamesKnown: ["tone", "monster", "house"] });
     const before = await toRoad(p);
     check(before.every((kind) => kind === "meet"), `new: it is the first question of the next round (${before.length} symbols met before)`);
     let aim = await word(p);
@@ -66,7 +66,7 @@ const parts = {
   },
 
   async hard() {
-    const p = await begin({ petId: "cat", zhuyinLevelPick: 3, gamesKnown: ["monster", "monster-two", "road", "house"], played: { monster: { "#": 9 }, road: { "#": 5 } } });
+    const p = await begin({ petId: "cat", zhuyinLevelPick: 3, gamesKnown: ["tone", "monster", "monster-two", "road", "house"], played: { monster: { "#": 9 }, road: { "#": 5 } } });
     await toRoad(p);
     const had = coins(p);
     let aim = await word(p);
@@ -90,7 +90,7 @@ const parts = {
 
   // Houses and rounds with a game take turns, and the two games too.
   async turns() {
-    const p = await begin({ zhuyinLevelPick: 1, gamesKnown: ["monster", "road", "house"] });
+    const p = await begin({ zhuyinLevelPick: 1, gamesKnown: ["tone", "monster", "road", "house"] });
     const seen = [];
     for (let round = 0; round < 6; round += 1) {
       const kinds = new Set();

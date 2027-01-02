@@ -78,3 +78,19 @@ test("it is in the page, in the order it needs", () => {
   const at = (name) => html.indexOf(`js/${name}.js`);
   assert.ok(at("zy-look") < at("zy-pond") && at("zy-road-art") < at("zy-pond-art") && at("zy-pond-play") > 0 && at("zy-pond-play") < at("app") && at("zy-pond-art") < at("app") && html.includes("css/pond.css"));
 });
+
+test("with a game and a tone question in it a 簡單 round still has ten, one of them by the eye", () => {
+  const monster = require("../js/zy-monster.js");
+  const tone = require("../js/zy-tone.js");
+  for (let i = 0; i < 300; i += 1) {
+    const round = { syms: Z.shuffle(ALL).slice(0, 4) };
+    const plain = Z.randomSteps(round, undefined, 1, [], K.maker({}));
+    assert.equal(plain.filter((step) => K.KINDS.includes(step.type)).length, 2);
+    const game = monster.into(plain, { type: "monster", sym: "ㄅ" }, false);
+    const steps = tone.into(game, 1, {}, undefined, i % 2 === 0);
+    const kinds = steps.map((step) => step.type);
+    assert.equal(steps.length, 10, kinds.join(" "));
+    assert.equal(kinds.filter((kind) => K.KINDS.includes(kind)).length, 1, kinds.join(" "));
+    assert.equal(kinds.filter((kind) => ["find", "sym2pic", "tone"].includes(kind)).length, 1, kinds.join(" "));
+  }
+});
