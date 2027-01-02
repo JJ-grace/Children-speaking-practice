@@ -137,6 +137,9 @@
       ["ear", "耳朵", "ear", "ears|year|here|hear"],
       ["mouth", "嘴巴", "mouth", "mouths|mouse|mount|mao"],
       ["nose", "鼻子", "nose", "noses|knows|no|know|those"],
+      ["hair", "頭髮", "hair", "hairs|her|here|hare|air|have"],
+      ["tail", "尾巴", "tail", "tails|tale|tell|tall|tao"],
+      ["wings", "翅膀", "wings", "wing|wins|winks|swings|rings|things"],
     ] },
     { id: "vehicles", name: "交通工具", items: [
       ["car", "汽車", "car", "cars|card|kar|call"],
@@ -180,7 +183,7 @@
   // two pictures are close.
   const APART = ["duck bird", "chicken bird", "duck chicken", "monkey banana", "juice orange", "cake strawberry", "bear panda",
     "horse zebra", "mango lemon", "hat flower", "book sun", "shoes foot", "cup eyes", "cup mouth", "nose eyes",
-    "nose ear", "nose mouth", "nose hand", "milk cow", "bike apple", "bag book", "sun star",
+    "nose ear", "nose mouth", "nose hand", "hair nose", "hair ear", "hair hat", "tail ear", "tail foot", "tail eyes", "tail nose", "tail mouth", "wings plane", "milk cow", "bike apple", "bag book", "sun star",
     // The words of 疊漢堡 and 疊冰淇淋: close pictures (a chicken leg, a red bottle with a tomato on it), or close sounds.
     "chicken meat", "cow meat", "pig meat", "pig ham", "pig bacon", "ham bacon", "ham meat", "bacon meat", "shrimp fish", "tomato ketchup",
     "tomato apple", "carrot rabbit", "potato kiwi", "avocado kiwi", "avocado pear", "peach apple", "peach pear", "pear bear", "flower lettuce",

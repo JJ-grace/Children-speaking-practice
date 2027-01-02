@@ -5,6 +5,9 @@ const path = require("path");
 const english = require("../js/english.js");
 const stack = require("../js/stack.js");
 const art = require("../js/stack-art.js");
+const monster = require("../js/stack-monster.js");
+const zoo = require("../js/stack-zoo.js");
+const monsterArt = require("../js/stack-monster-art.js");
 const bank = require("../js/question-bank.js");
 
 // 疊漢堡, 疊冰淇淋 (TY, 2027-01-01: 「英文是不是能也有像是注音蓋大樓的單元 像是蓋漢堡 或是 疊冰淇淋」).
@@ -15,21 +18,27 @@ const app = read("js", "app.js");
 const said = (line) => manifest.byText[line] && fs.existsSync(path.join(repo, manifest.byText[line]));
 const KINDS = Object.keys(stack.KINDS);
 
-test("43 words, none in two games; each has a drawing, a picture and both recordings", () => {
-  assert.equal(stack.IDS.length, 43);
-  assert.equal(new Set(stack.IDS.map(stack.wordOf)).size, 43);
+const STACKED = ["burger", "color", "flavor"];
+const OLD = STACKED.flatMap((kind) => stack.KINDS[kind].ids);
+
+test("72 words; each has a drawing, a picture and both recordings", () => {
+  assert.equal(stack.IDS.length, 72);
+  assert.equal(new Set(stack.IDS.map(stack.wordOf)).size, 72);
+  assert.equal(new Set(OLD).size, 43, "none is in two of burger, colours and flavours");
+  assert.deepEqual(stack.IDS.filter((id) => !OLD.includes(id)).sort(), stack.KINDS.animal.ids.filter((id) => id !== "fish").concat(monster.PARTS).sort(), "a fish is food and an animal");
   stack.IDS.forEach((id) => {
     assert.ok(said(stack.line(id)), id);
     assert.ok(stack.isCard(id) || id === "orange-color", `${id} has a card in 學英文`);
     assert.ok(stack.zhOf(id));
   });
-  stack.KINDS.burger.ids.concat(stack.KINDS.flavor.ids).forEach((id) => assert.ok(fs.existsSync(path.join(repo, "img", "zhuyin", `${stack.picOf(id)}.webp`)), id));
+  stack.KINDS.burger.ids.concat(stack.KINDS.flavor.ids, stack.KINDS.animal.ids).forEach((id) => assert.ok(fs.existsSync(path.join(repo, "img", "zhuyin", `${stack.picOf(id)}.webp`)), id));
   stack.KINDS.burger.ids.forEach((id) => assert.ok(art.L[id] && art.L[id].h > 0, id));
   stack.KINDS.color.ids.forEach((id) => assert.ok(art.COL[id], id));
   stack.KINDS.flavor.ids.forEach((id) => assert.ok(art.FLA[id], id));
+  assert.deepEqual(zoo.ids.slice().sort(), stack.KINDS.animal.ids.slice().sort());
   // A red mushroom with white dots looks like a poisonous one.
   assert.equal(stack.picOf("mushroom"), "shiitake");
-  KINDS.forEach((kind) => {
+  STACKED.forEach((kind) => {
     const { game, ids } = stack.KINDS[kind];
     assert.doesNotMatch(art.tower(game, ids.slice(0, 10), true, true) + ids.map((id) => art.card(game, id) + art.big(game, id)).join(""), /undefined|NaN/);
   });
@@ -50,13 +59,22 @@ test("everything said is recorded; the question is in Chinese and Jenny says the
   assert.equal(stack.endLine(2, "burger"), "你疊了兩層漢堡，我要吃囉！");
   assert.equal(stack.endLine(10, "ice"), "你疊了十球冰淇淋，大家一起來吃！");
   assert.equal(stack.endLine(0, "ice"), stack.LINES.none);
+  assert.deepEqual(stack.askLines(["lion", "pig"], "zoo"), ["我要找", "en:lion", "還有", "en:pig"]);
+  assert.equal(stack.endLine(10, "zoo"), "你疊了十隻動物，摘到星星了！");
+  assert.equal(stack.endLine(3, "monster", true), stack.LINES.danceTwo);
+  // A colour with a part: one recording as the question, word by word in the explanation.
+  assert.equal(stack.PHRASES.length, 70);
+  stack.PHRASES.forEach((id) => assert.ok(said(stack.line(id)), id));
+  assert.deepEqual(stack.askLines(["orange-color tail"]), ["我要", "en:orange tail"]);
+  assert.deepEqual(stack.named("yellow tail"), ["黃色是", "en:yellow", "尾巴是", "en:tail"]);
 });
 
 test("a word is met before it is wanted, at most five new ones a game; ten layers; what is wanted is among the cards and cannot be mixed up", () => {
   [1, 2, 3].forEach((level) => stack.TURNS.forEach((kind, count) => {
-    for (let i = 0; i < 60; i += 1) {
+    if (kind === "monster") return; // below
+    for (let i = 0; i < 30; i += 1) {
       const ids = stack.KINDS[kind].ids;
-      const met = ids.filter((id) => stack.isCard(id) && Math.random() < i / 60);
+      const met = ids.filter((id) => stack.isCard(id) && Math.random() < i / 30);
       const times = i % 2 ? { "stack-orange-color": 5 } : {};
       const round = stack.round({ count }, level, met, times);
       const meets = round.steps.filter((step) => step.type === "st-meet").map((step) => step.id);
@@ -89,20 +107,94 @@ test("colours and flavours are never in one game; close pictures and sounds neve
   [["peach", "pear"], ["ham", "bacon"], ["ham", "meat"], ["tomato", "ketchup"], ["pink", "red"], ["lemon", "banana"]].forEach(([a, b]) => assert.ok(!stack.besides(a, b) && !stack.besides(b, a), `${a} beside ${b}`));
 });
 
-test("every second round of 學英文 is a game; burger and ice cream take turns; every word has come after ten games", () => {
+test("every second round of 學英文 is a game; the four take turns; every word comes round", () => {
   assert.equal(stack.turn(undefined), true);
   assert.equal(stack.turn({ last: "stack" }), false);
   assert.equal(stack.turn({ last: "" }), true);
-  stack.TURNS.forEach((kind, i) => assert.equal(kind === "burger", i % 2 === 0));
+  stack.TURNS.forEach((kind, i) => assert.equal(stack.KINDS[kind].game, ["burger", "zoo", "ice", "monster"][i % 4]));
   [1, 2, 3].forEach((level) => {
     const met = [];
     const times = {};
     const seen = new Set();
-    for (let count = 0; count < 10; count += 1) {
-      stack.round({ count }, level, met, times).words.forEach((id) => { seen.add(id); met.push(id); times[stack.playKey(id)] = count + 1; });
+    for (let count = 0; count < 24; count += 1) {
+      stack.round({ count }, level, met, times, null, "bobo").words.forEach((id) => { seen.add(id); met.push(id); times[stack.playKey(id)] = count + 1; });
     }
-    assert.equal(seen.size, 43, `level ${level}`);
+    assert.equal(seen.size, 72, `level ${level}`);
   });
+});
+
+test("動物疊羅漢: the child's own pet asks and is not in the tower; any animal can lie on any other, and none falls out of the picture", () => {
+  for (let i = 0; i < 40; i += 1) {
+    const round = stack.round({ count: 1 }, 1 + (i % 3), english.WORD_SYMS, {}, null, i % 2 ? "cat" : "chick");
+    assert.equal(round.who[0], i % 2 ? "cat" : "chick");
+    assert.ok(!round.words.includes(i % 2 ? "cat" : "chicken"));
+  }
+  const ten = stack.KINDS.animal.ids.slice(0, 10);
+  const html = zoo.tower(ten, true, "pet.webp", true) + zoo.ids.map((id) => zoo.animal(id, "happy") + zoo.animal(id, "laugh", true)).join("");
+  assert.doesNotMatch(html, /undefined|NaN/);
+  assert.equal((zoo.tower(ten).match(/data-layer=/g) || []).length, 10);
+  assert.ok(zoo.tower(ten).lastIndexOf("data-layer=") < zoo.tower(ten).indexOf("data-head="), "the heads are over all the bodies");
+  assert.ok(zoo.tower(ten, true, "p", true).includes("zoo-star") && !zoo.tower(ten.slice(0, 4), true, "p", false).includes("zoo-star"), "the star is for ten");
+  for (let n = 1; n <= 10; n += 1) { const to = zoo.fallen(n); assert.equal(to.each.length, n); assert.ok(to.high > 150 && to.high < 560 && !/NaN|undefined/.test(to.top + to.each.join(""))); }
+});
+
+test("做小怪獸: ten wishes, about colours only or parts only; every word was met; one right card; the monster is always whole", () => {
+  const { isColor, partOf, colorOf, PARTS, COLORS } = monster;
+  const ids = stack.KINDS.monster.ids;
+  let ones = 0;
+  [1, 2, 3].forEach((level) => {
+    for (let i = 0; i < 200; i += 1) {
+      const met = ids.filter((id) => stack.isCard(id) && Math.random() < i / 150);
+      const times = i > 100 ? { "stack-orange-color": 5 } : {};
+      const round = stack.round({ count: 3 }, level, met, times, null, "bobo");
+      const meets = round.steps.filter((step) => step.type === "st-meet").map((step) => step.id);
+      const asked = round.steps.filter((step) => step.type === "st-order");
+      assert.equal(asked.length, stack.TOP);
+      assert.ok(meets.length <= 5 && new Set(meets).size === meets.length);
+      if (level === 1) assert.equal(round.looks.length, 2, "two small ones at 簡單");
+      if (round.looks.length === 1) ones += 1;
+      asked.forEach((step, at) => {
+        assert.equal(step.want.length, 1);
+        const [want] = step.want;
+        assert.equal(step.cards.length, level + 1);
+        assert.equal(new Set(step.cards).size, level + 1);
+        assert.ok(step.cards.includes(want));
+        // All colours, all parts, or all parts in a colour.
+        const sort = (id) => `${Boolean(partOf(id))}${Boolean(colorOf(id))}`;
+        assert.equal(new Set(step.cards.map(sort)).size, 1, step.cards.join());
+        if (monster.words(want).length === 2) {
+          assert.equal(level, 3);
+          assert.equal(new Set(step.cards.map(partOf)).size, 2);
+          assert.equal(new Set(step.cards.map(colorOf)).size, 2);
+          assert.ok(!monster.FACE.includes(partOf(want)));
+        }
+        step.cards.filter(isColor).forEach((a) => step.cards.forEach((b) => assert.ok(a === b || stack.besides(a, b), `${a} beside ${b}`)));
+        monster.words(want).forEach((id) => assert.ok(meets.includes(id) || met.includes(id) || (id === "orange-color" && times["stack-orange-color"]), `${id} was met`));
+        if (at && asked[at - 1].m === step.m) assert.notEqual(asked[at - 1].want[0], want);
+      });
+      round.looks.forEach((look, m) => {
+        assert.ok(monster.isLook(look));
+        const wants = asked.filter((step) => step.m === m).flatMap((step) => step.want);
+        assert.ok(isColor(wants[0]), "the body gets its colour first");
+        assert.equal(new Set(wants.map((id) => partOf(id) || id)).size, wants.length, "nothing twice on one monster");
+        const one = monster.state(look, wants, wants);
+        assert.deepEqual(monster.clean(one), one, "it can be kept in the album");
+        assert.ok(one.body && one.parts.eyes && one.parts.mouth);
+        assert.ok(!monster.clash(one.body, "spots", one.spots) && !monster.clash(one.body, "belly", one.belly));
+        assert.doesNotMatch(monsterArt.monster(one) + monsterArt.monster(one, { dance: true, mood: "laugh" }), /undefined|NaN/);
+      });
+      const saved = { round: { day: "2027-01-02", level, kind: "monster", words: round.words, who: round.who, looks: round.looks, layers: [asked[0].want[0]], steps: round.steps, at: 2 } };
+      assert.equal(stack.canResume(saved, "2027-01-02", level), true);
+      assert.equal(stack.canResume({ round: Object.assign({}, saved.round, { looks: [] }) }, "2027-01-02", level), false);
+    }
+  });
+  assert.ok(ones > 50, "one monster with ten different things once enough is known");
+  PARTS.forEach((part) => monster.STYLES[part].forEach((style) => assert.ok(monsterArt.STYLES[part][style], `${part} ${style}`)));
+  assert.ok(!monster.STYLES.eyes.includes("one"), "the word is eyes");
+  COLORS.forEach((color) => assert.ok(monsterArt.PAINT[color]));
+  ids.concat(stack.PHRASES).forEach((id) => assert.doesNotMatch(monsterArt.card(id), /undefined|NaN/));
+  assert.deepEqual(monster.album([{ shape: "x" }, null, "a"]), []);
+  assert.deepEqual(monster.album("no"), []);
 });
 
 test("the words count in 學英文: its bank, its levels; a game left halfway goes on the same day only", () => {
@@ -111,7 +203,7 @@ test("the words count in 學英文: its bank, its levels; a game left halfway go
   stack.IDS.forEach((id) => assert.equal(all.part("english", `${stack.wordOf(id)}/stack`), "0.words", id));
   assert.deepEqual(english.roundScore([{ type: "stack", own: true }, { type: "stack", own: false }], 1), { level: 1, right: 1, total: 2 });
   assert.deepEqual(english.stars([{ type: "say", own: true }], { syms: ["egg", "ham", "corn"], say: ["egg", "ham"] }), { own: 1, total: 2 });
-  const round = stack.round({ count: 1 }, 2, [], {});
+  const round = stack.round({ count: 2 }, 2, [], {});
   const saved = { round: { day: "2027-01-01", level: 2, kind: round.kind, words: round.words, who: round.who, layers: [round.words[0]], steps: round.steps, at: 6 } };
   assert.equal(stack.canResume(saved, "2027-01-01", 2), true);
   assert.equal(stack.canResume(saved, "2027-01-02", 2), false);
@@ -123,9 +215,9 @@ test("the words count in 學英文: its bank, its levels; a game left halfway go
 
 test("the bubble shows a loudspeaker and not what is wanted; a second miss is explained before 下一題 opens", () => {
   const parts = app.slice(app.indexOf("function stParts("), app.indexOf("function renderStack("));
-  assert.match(parts, /st\.got\.includes\(id\) \? .*stackArt\.big\(game, id\).* : stackArt\.SPEAKER/);
+  assert.match(parts, /st\.got\.includes\(id\) \? .*stackArt\.big\(game, id, look\).* : stackArt\.SPEAKER/);
   const wrong = app.slice(app.indexOf("function stWrong("), app.indexOf("function stKeep("));
   assert.match(wrong, /holdNext\(en\)[\s\S]*freeNext\(en\)/);
   const html = read("index.html");
-  assert.ok(html.indexOf("js/stack.js") > html.indexOf("js/english.js") && html.indexOf("js/stack-art.js") > html.indexOf("js/stack.js") && html.includes("css/stack.css"));
+  assert.ok(html.indexOf("js/stack.js") > html.indexOf("js/english.js") && html.indexOf("js/stack.js") > html.indexOf("js/stack-monster.js") && html.indexOf("js/stack-monster-art.js") > html.indexOf("js/stack-zoo.js") && html.indexOf("js/stack-art.js") > html.indexOf("js/stack-monster-art.js") && html.includes("css/stack.css"));
 });

@@ -3895,29 +3895,31 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   const ST_SHOWN = 1500; // the same after a second miss
   const ST_ROOM = { floor: 36, awning: 50, over: 16 };
   // The smallest and largest a tower gets while the child chooses. Higher than that it sinks with the counter.
-  const ST_SIZE = { burger: [0.5, 0.68], ice: [0.58, 0.9] };
+  const ST_SIZE = { burger: [0.5, 0.68], ice: [0.58, 0.9], zoo: [0.56, 0.72] };
+  // 動物疊羅漢 at the end: the tower stands, begins to sway, and everybody falls on the mat.
+  const ST_FALL = { sway: 1900, fall: 4300 };
   let stBiteTimers = [];
 
   const stBox = () => (S.meta && S.meta.englishStack && typeof S.meta.englishStack === "object" ? S.meta.englishStack : {});
 
   function stStart(round, level, rest) {
     S.en = Object.assign({ round: { id: "stack", deck: "stack", syms: round.syms, say: round.say }, roundLevel: level, steps: round.steps, at: 0, attempts: 0, wrongs: 0, phase: "prompt", heard: "", log: [], ticket: 0,
-      stack: { kind: round.kind, game: round.game, words: round.words, who: round.who, layers: [] } }, rest);
+      stack: { kind: round.kind, game: round.game, words: round.words, who: round.who, looks: round.looks || null, layers: [] } }, rest);
     S.enLast = round.syms;
     S.route = "english-play";
     runEnStep();
   }
 
   function stOpen(level) {
-    stStart(stackApi.round(stBox(), level, S.meta && S.meta.englishMet, playedTimes("english")), level);
+    stStart(stackApi.round(stBox(), level, S.meta && S.meta.englishMet, playedTimes("english"), null, (S.meta && S.meta.petId) || "bobo"), level);
   }
 
   // The round is saved at each question: leaving halfway and coming back the same day goes on there.
   function stSave(en) {
     if (!S.meta) return;
-    const { kind, words, who, layers } = en.stack;
+    const { kind, words, who, looks, layers } = en.stack;
     S.meta.englishStack = Object.assign({}, stBox(), {
-      round: { day: hsToday(), level: en.roundLevel, kind, words, who, layers, steps: en.steps, at: en.at, log: en.log, kept: en.kept || 0, noted: en.noted || [] },
+      round: { day: hsToday(), level: en.roundLevel, kind, words, who, looks, layers, steps: en.steps, at: en.at, log: en.log, kept: en.kept || 0, noted: en.noted || [] },
     });
     store.saveMeta(S.meta);
   }
@@ -3928,16 +3930,19 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const old = JSON.parse(JSON.stringify(saved.round));
     const syms = old.words.filter(stackApi.isCard);
     stStart({ kind: old.kind, game: stackApi.KINDS[old.kind].game, words: old.words, who: old.who, steps: old.steps, syms, say: old.steps.filter((step) => step.type === "say").map((step) => step.sym) }, level,
-      { at: old.at, log: Array.isArray(old.log) ? old.log : [], kept: old.kept || 0, noted: old.noted || [], stack: { kind: old.kind, game: stackApi.KINDS[old.kind].game, words: old.words, who: old.who, layers: old.layers } });
+      { at: old.at, log: Array.isArray(old.log) ? old.log : [], kept: old.kept || 0, noted: old.noted || [], stack: { kind: old.kind, game: stackApi.KINDS[old.kind].game, words: old.words, who: old.who, looks: old.looks || null, layers: old.layers } });
     return true;
   }
 
   // Called at the end of every round of 學英文: a game and a usual round take turns.
   function stRoundDone(en) {
     const old = stBox();
-    S.meta.englishStack = en.stack
+    // The monsters of this child, the newest first: they dance along with the next one.
+    const made = en.stack && en.stack.game === "monster" ? stMonsters(en, en.steps.length) : [];
+    const album = stackApi.monster.album(made.concat(old.album || []));
+    S.meta.englishStack = Object.assign(en.stack
       ? { last: "stack", count: (Number(old.count) || 0) + 1, who: en.stack.who[0] }
-      : { last: "", count: Number(old.count) || 0, who: old.who || "" };
+      : { last: "", count: Number(old.count) || 0, who: old.who || "" }, album.length ? { album } : {});
   }
 
   // One dot for each word to meet, then one for each layer, then one for each word to say.
@@ -3951,7 +3956,20 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     return marks.slice(0, stackApi.TOP).join("");
   }
 
-  const stKnows = () => ((S.meta && S.meta.gamesKnown) || []).includes("stack");
+  // The burger and the ice cream have one rule, the other two games one each.
+  const stRule = (en) => (["zoo", "monster"].includes(en.stack.game) ? `stack-${en.stack.game}` : "stack");
+  const stKnows = (en) => ((S.meta && S.meta.gamesKnown) || []).includes(stRule(en));
+  const stLook = (en, step) => (en.stack.looks ? en.stack.looks[step.m || 0] : null);
+
+  // 做小怪獸: the monsters up to step at, each with everything answered or shown so far. more: put on just now.
+  function stMonsters(en, at, more) {
+    const { looks } = en.stack;
+    return looks.map((look, m) => {
+      const all = en.steps.map((step, index) => ({ step, index })).filter(({ step }) => step.type === "st-order" && step.m === m);
+      const done = all.filter(({ step, index }) => index < at || (index === at && more)).flatMap(({ step }) => step.want);
+      return { done, begun: all.length > 0 && all[0].index <= at, one: stackApi.monster.state(look, done, all.flatMap(({ step }) => step.want)) };
+    }).filter(({ begun }) => begun).map(({ one }) => one);
+  }
 
   function stBegin(en, step) {
     const ticket = en.ticket;
@@ -3965,12 +3983,12 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     }
     stShowPage();
     if (step.type === "st-end") { stEnd(en); return; }
-    notePlayed("english", step.want.flatMap((id) => [stackApi.playKey(id)].concat(stackApi.isCard(id) ? id : [])));
+    notePlayed("english", step.want.flatMap(stackApi.keysOf).flatMap((id) => [stackApi.playKey(id)].concat(stackApi.isCard(id) ? id : [])));
     // Have the next sounds ready, so a tap is answered at once.
     speech.fetchAhead(step.cards.flatMap(stackApi.named));
-    const first = !stKnows() && !en.stack.told;
+    const first = !stKnows(en) && !en.stack.told;
     en.stack.told = true;
-    speech.speakSeq(stackApi.askLines(step.want).concat(first ? stackApi.LINES.rule : []));
+    speech.speakSeq(stackApi.askLines(step.want, en.stack.game).concat(first ? stackApi.ruleLine(en.stack.game) : []));
   }
 
   function stMeet(en, step, ticket) {
@@ -3990,8 +4008,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function stCount(en, step, id, right) {
     if (en.st.counted[id]) return;
     en.st.counted[id] = true;
-    countAnswer(en, en.at + step.want.indexOf(id) / 10, [["english", `${stackApi.wordOf(id)}/stack`]], right);
-    eventsApi.record({ itemId: `stack-${id}`, category: "english", focus: id, attempt: right ? 1 : 2, level: right ? "got-it" : "try", date: S.plan ? S.plan.date : "", round: S.plan && S.plan.round ? S.plan.round : 0 });
+    countAnswer(en, en.at + step.want.indexOf(id) / 10, [["english", `${stackApi.wordOf(stackApi.keysOf(id).pop())}/stack`]], right);
+    eventsApi.record({ itemId: `stack-${id.replace(" ", "-")}`, category: "english", focus: id, attempt: right ? 1 : 2, level: right ? "got-it" : "try", date: S.plan ? S.plan.date : "", round: S.plan && S.plan.round ? S.plan.round : 0 });
   }
 
   function stPick(id) {
@@ -4029,7 +4047,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     en.wrongs += 1;
     if (en.wrongs < stackApi.TRIES) {
       stPaint();
-      speech.speakSeq(missed(true, stackApi.missLines(id, st.left)));
+      speech.speakSeq(missed(true, stackApi.missLines(id, st.left, en.stack.game)));
       return;
     }
     chime("wrong");
@@ -4076,16 +4094,18 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (en.phase === "feedback" && en.st.stage === "shown") { stTell(en); return; }
     en.ticket += 1;
     if (step.type === "st-meet") { stMeet(en, step, en.ticket); return; }
-    if (step.type === "st-end") { speech.speak(stackApi.endLine(en.stack.layers.length, en.stack.game)); return; }
-    speech.speakSeq(stackApi.askLines(en.phase === "feedback" ? step.want : en.st.left));
+    if (step.type === "st-end") { speech.speak(stEndLine(en)); return; }
+    speech.speakSeq(stackApi.askLines(en.phase === "feedback" ? step.want : en.st.left, en.stack.game));
   }
+
+  const stEndLine = (en) => stackApi.endLine(en.stack.layers.length, en.stack.game, Boolean(en.stack.looks && en.stack.looks.length > 1));
 
   // The tenth wish is over: the lid or the cherry, and the customer eats. It stays until the child goes on.
   function stEnd(en) {
-    if (!stKnows()) { S.meta.gamesKnown = (S.meta.gamesKnown || []).concat("stack"); store.saveMeta(S.meta); }
+    if (!stKnows(en)) { S.meta.gamesKnown = (S.meta.gamesKnown || []).concat(stRule(en)); store.saveMeta(S.meta); }
     const n = en.stack.layers.length;
     chime(n >= 7 ? "rare" : n ? "hatch" : "listen");
-    speech.speak(stackApi.endLine(n, en.stack.game));
+    speech.speak(stEndLine(en));
   }
 
   function stEat() {
@@ -4103,6 +4123,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const page = document.querySelector(".stk[data-stage=end]");
     const n = en.stack.layers.length;
     if (!page || !n) return;
+    if (en.stack.game === "zoo") stTumble(en, page);
     const holes = Array.from(page.querySelectorAll("#stk-bites circle"));
     holes.forEach((hole, index) => {
       hole.setAttribute("r", "0");
@@ -4115,6 +4136,30 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (!canvas) return;
     let pops = 0;
     hsShow = fireworksApi.start(canvas, { tier: n < 4 ? "small" : houseApi.tierOf(n), floors: n, half: 90, still: hsStill(), onBurst: (size) => { pops += 1; if (pops < 26) hsPop(size); } });
+  }
+
+  // 動物疊羅漢: css sways the tower (data-fall sway) and moves everybody to their place in the heap (down).
+  function stTumble(en, page) {
+    const n = en.stack.layers.length;
+    page.querySelector(".stk-stand").innerHTML = stTower(en);
+    const go = (fall) => {
+      page.dataset.fall = fall;
+      if (fall !== "down") return;
+      const to = stackArt.zoo.fallen(n);
+      [".zoo-backs", ".zoo-heads"].forEach((row) => page.querySelectorAll(`${row} > .zoo-one`).forEach((one, index) => { one.style.transform = to.each[index]; }));
+      page.querySelector(".zoo-top").style.transform = to.top;
+      stCamera();
+    };
+    if (hsStill()) { go("down"); return; }
+    go("");
+    stCamera();
+    void page.offsetWidth;
+    stBiteTimers.push(setTimeout(() => go("sway"), ST_FALL.sway), setTimeout(() => {
+      go("down");
+      for (let i = 0; i < n; i += 1) stBiteTimers.push(setTimeout(() => hsPop("small", 0.06), 420 + i * 90));
+      const cur = currentEn();
+      if (cur && cur.en === en) speech.speak(stackApi.LINES.fall);
+    }, ST_FALL.fall));
   }
 
   function stStop() {
@@ -4134,14 +4179,17 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const built = st.stage === "built";
     const all = end && layers.length >= stackApi.TOP;
     const pet = (id, mood) => mascot.petSrc(id, mood);
+    const look = stLook(en, step);
+    const inTower = game === "zoo" && end && layers.length > 0; // the pet stands on top there
     const parts = {};
-    parts.ask = end || st.stage === "shown" ? "" : `<button type="button" class="stk-ask" data-act="en-again" aria-label="客人要什麼？再聽一次">${step.want.map((id, index) => `${index ? "<b>+</b>" : ""}${st.got.includes(id) ? `<span class="got">${stackArt.big(game, id)}</span>` : stackArt.SPEAKER}`).join("")}</button>`;
-    parts.who = `<img class="stk-who${built ? " hop" : ""}" src="${pet(who[0], end && layers.length ? "eat" : built ? "jump" : "happy")}" alt="" draggable="false">${all
+    parts.ask = end || st.stage === "shown" ? "" : `<button type="button" class="stk-ask" data-act="en-again" aria-label="要什麼？再聽一次">${step.want.map((id, index) => `${index ? "<b>+</b>" : ""}${st.got.includes(id) ? `<span class="got">${stackArt.big(game, id, look)}</span>` : stackArt.SPEAKER}`).join("")}</button>`;
+    const eats = end && layers.length > 0 && ["burger", "ice"].includes(game);
+    parts.who = inTower ? "" : `<span class="stk-who${built || (end && layers.length && !eats) ? " hop" : ""}">${game === "zoo" ? stackArt.zoo.balloons : ""}<img src="${pet(who[0], eats ? "eat" : built || (end && layers.length) ? "jump" : "happy")}" alt="" draggable="false"></span>${all && eats
       ? who.slice(1, game === "burger" ? 5 : 4).map((id, index) => `<img class="stk-friend f${index + 1}" src="${pet(id, index % 2 ? "happy" : "jump")}" alt="" draggable="false">`).join("") : ""}`;
     parts.behind = all && game === "ice" ? stackArt.rainbow() : "";
     parts.tray = end ? "" : `<div class="stk-tray n${step.cards.length}">${step.cards.map((id) => {
       const cls = st.got.includes(id) ? " ok" : st.off.includes(id) ? " off" : st.stage === "shown" && st.left.includes(id) ? " told" : "";
-      return `<button type="button" class="stk-card${cls}" data-act="st-pick" data-value="${esc(id)}" aria-label="${esc(stackApi.wordOf(id))}"${cls || en.phase !== "prompt" ? " disabled" : ""}>${stackArt.card(game, id)}${cls === " ok" ? ST_OK : ""}</button>`;
+      return `<button type="button" class="stk-card${cls}" data-act="st-pick" data-value="${esc(id)}" aria-label="${esc(stackApi.wordOf(id))}"${cls || en.phase !== "prompt" ? " disabled" : ""}>${stackArt.card(game, id, look)}${cls === " ok" ? ST_OK : ""}</button>`;
     }).join("")}</div>`;
     const big = end || en.phase === "feedback";
     const again = end && layers.length
@@ -4154,14 +4202,15 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function renderStack(en, step) {
     const { game, layers } = en.stack;
     const { stage } = en.st;
-    const open = `data-screen="english-play" class="view zy en stk" data-phase="${esc(en.phase)}" data-step="${esc(step.type)}" data-stage="${stage}" data-game="${game}" data-n="${layers.length}"`;
+    const open = `data-screen="english-play" class="view zy en stk"${stSpeaks(en, step) ? ' data-by="monster"' : ""} data-phase="${esc(en.phase)}" data-step="${esc(step.type)}" data-stage="${stage}" data-game="${game}" data-n="${layers.length}"`;
     if (stage === "meet") {
       const meets = en.steps.filter((one) => one.type === "st-meet");
       const now = meets.indexOf(step);
+      const look = stLook(en, step);
       return `
       <div ${open}>
-        <button type="button" class="stk-meet" data-act="en-again" aria-label="${esc(stackApi.wordOf(step.id))}，再聽一次">${stackArt.big(game, step.id)}${enWord(stackApi.wordOf(step.id))}<img class="stk-by" src="${mascot.petSrc(en.stack.who[0], "happy")}" alt="" draggable="false"></button>
-        <div class="stk-row" aria-hidden="true">${meets.map((one, index) => `<i class="${index < now ? "past" : index === now ? "now" : ""}">${stackArt.card(game, one.id)}${index < now ? ST_OK : ""}</i>`).join("")}</div>
+        <button type="button" class="stk-meet" data-act="en-again" aria-label="${esc(stackApi.wordOf(step.id))}，再聽一次">${stackArt.big(game, step.id, look)}${enWord(stackApi.wordOf(step.id))}<img class="stk-by" src="${mascot.petSrc(en.stack.who[0], "happy")}" alt="" draggable="false"></button>
+        <div class="stk-row" aria-hidden="true">${meets.map((one, index) => `<i class="${index < now ? "past" : index === now ? "now" : ""}">${stackArt.card(game, one.id, look)}${index < now ? ST_OK : ""}</i>`).join("")}</div>
         <div class="btn-row zy-row"><button type="button" class="btn btn-ghost" data-act="en-again">${ico("🔊", "再聽一次")}</button><button type="button" class="btn btn-ghost zy-skip" data-act="en-next">${ico("➡️", "下一題")}</button></div>
       </div>`;
     }
@@ -4172,7 +4221,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         <div class="stk-scene still">
           <div class="stk-night"></div>${stackArt.cloud("a")}${stackArt.cloud("b")}${part("behind")}
           <canvas class="stk-show" aria-hidden="true"></canvas>
-          <div class="stk-world"><div class="stk-ladder"></div><div class="stk-counter"></div><div class="stk-stand">${stTower(en)}</div></div>
+          <div class="stk-world">${game === "zoo" ? stackArt.zoo.hills : ""}<div class="stk-ladder"></div><div class="stk-counter"></div><div class="stk-stand">${stTower(en)}</div></div>
           ${stackArt.awning(game)}
           ${part("who")}${part("ask")}
         </div>
@@ -4181,8 +4230,29 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       </div>`;
   }
 
+  // 做小怪獸: once it has a mouth, the monster asks for itself.
+  function stSpeaks(en, step) {
+    if (en.stack.game !== "monster" || step.type !== "st-order") return false;
+    const now = stMonsters(en, en.at).pop();
+    return Boolean(now && now.parts.mouth);
+  }
+
   function stTower(en) {
     const end = en.st.stage === "end";
+    const { game, layers } = en.stack;
+    if (game === "zoo") return `<svg class="stk-tower" width="1" height="1" viewBox="0 0 1 1" aria-hidden="true" focusable="false">${stackArt.zoo.tower(layers, end, mascot.petSrc(en.stack.who[0], "jump"), layers.length >= stackApi.TOP)}</svg>`;
+    if (game === "monster") {
+      const step = en.steps[en.at];
+      const put = !end && en.st.stage !== "ask";
+      const ready = stMonsters(en, en.at, put);
+      const begins = !end && !put && step.m > 0 && en.steps[en.at - 1].m !== step.m;
+      const { isColor, partOf } = stackApi.monster;
+      const last = ready[ready.length - 1];
+      const fresh = !put ? "" : isColor(step.want[0]) ? ["spots", "belly", "body"].find((name) => last[name] === step.want[0]) : partOf(step.want[0]);
+      return end
+        ? stackArt.monster.party(ready, layers.length > 0, stackApi.monster.album(stBox().album))
+        : stackArt.monster.making(ready, fresh, begins ? ready[ready.length - 2] : null);
+    }
     return stackArt.tower(en.stack.game, en.stack.layers, end && en.stack.layers.length > 0, end);
   }
 
@@ -4211,9 +4281,15 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     page.dataset.step = step.type;
     page.dataset.stage = en.st.stage;
     page.dataset.n = String(en.stack.layers.length);
+    if (stSpeaks(en, step)) page.dataset.by = "monster";
+    else delete page.dataset.by;
     const pile = page.querySelector(".stk-pile");
     const { layers, game } = en.stack;
-    if (en.st.stage === "end") {
+    if (game === "monster") {
+      const now = stTower(en);
+      const stand = page.querySelector(".stk-stand");
+      if (page.stStand !== now) { page.stStand = now; stand.innerHTML = now; }
+    } else if (en.st.stage === "end") {
       page.querySelector(".stk-stand").innerHTML = stTower(en);
       const last = page.querySelector(".stk-pile > g:last-child");
       if (last) last.classList.add("fresh");
@@ -4221,11 +4297,17 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       pile.querySelectorAll(".fresh").forEach((one) => one.classList.remove("fresh"));
       for (let index = pile.querySelectorAll("[data-layer]").length; index < layers.length; index += 1) {
         // As part of an svg: what is put in by innerHTML of a div would not be drawn.
-        const box = document.createElement("div");
-        box.innerHTML = `<svg>${stackArt.layer(game, layers, index)}</svg>`;
-        const one = box.firstChild.firstChild;
-        one.classList.add("fresh");
-        pile.appendChild(one);
+        const add = (to, html) => {
+          const box = document.createElement("div");
+          box.innerHTML = `<svg>${html}</svg>`;
+          const one = box.firstChild.firstChild;
+          one.classList.add("fresh");
+          to.appendChild(one);
+        };
+        if (game === "zoo") {
+          add(pile.querySelector(".zoo-backs"), stackArt.zoo.one(layers, index, "back", "happy"));
+          add(pile.querySelector(".zoo-heads"), stackArt.zoo.one(layers, index, "head", "happy"));
+        } else add(pile, stackArt.layer(game, layers, index));
       }
     }
     const bar = document.querySelector("header.top");
@@ -4251,14 +4333,32 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const all = end && layers.length >= stackApi.TOP;
     const w = scene.clientWidth || 355;
     const h = scene.clientHeight || 340;
+    const set = (name, value) => scene.style.setProperty(name, value);
+    if (game === "monster" || (game === "zoo" && end)) {
+      const down = scene.closest(".stk").dataset.fall === "down";
+      const n = layers.length;
+      const { HIGH } = stackArt.monster;
+      const party = end && n > 0 && stackApi.monster.album(stBox().album).length > 0;
+      // How wide and high the picture is, in its own units, and where its middle is.
+      const [wide, high, x] = game === "monster" ? [!end ? 330 : party ? 470 : 420, !end ? HIGH.making : party ? HIGH.party : HIGH.alone, end ? 50 : 61]
+        : !n ? [400, 300, 62] : down ? [680, stackArt.zoo.fallen(n).high, 50] : [460, stackArt.zoo.height(layers) + 150, 46];
+      const top = end ? 14 : 46;
+      const k = Math.min((h - ST_ROOM.floor - top) / high, (w * (end ? 1 : 0.8)) / wide, end ? 1.05 : 0.88);
+      set("--stk-k", k.toFixed(4));
+      set("--stk-down", "0px");
+      set("--stk-x", `${x}%`);
+      set("--stk-who", `${Math.round(Math.min(w * (end ? 0.2 : 0.27), h * 0.32, 120))}px`);
+      return;
+    }
     const high = stackArt.height(game, layers, end);
     const room = h - ST_ROOM.floor - ST_ROOM.over - (end ? (all && game === "burger" ? w * 0.15 : 0) : ST_ROOM.awning);
     const [least, most] = ST_SIZE[game];
     const fit = room / high;
     const k = end ? Math.min(fit, game === "burger" ? (w * (all ? 0.56 : 0.6)) / 300 : 0.95) : Math.max(least, Math.min(most, fit));
-    const set = (name, value) => scene.style.setProperty(name, value);
     set("--stk-k", k.toFixed(4));
-    set("--stk-down", `${Math.max(0, end ? 0 : high * k - room).toFixed(1)}px`);
+    const down = Math.max(0, end ? 0 : high * k - room);
+    scene.classList.toggle("up", game === "zoo" && down > 24);
+    set("--stk-down", `${down.toFixed(1)}px`);
     set("--stk-x", all ? "50%" : "66%");
     set("--stk-who", `${Math.round(Math.min(all ? w * 0.25 : w * 0.34, h * (end ? 0.3 : 0.38), 150))}px`);
     set("--stk-top", `${(ST_ROOM.floor + high * k - (game === "burger" ? 6 : 0)).toFixed(1)}px`);
@@ -4272,6 +4372,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const page = document.querySelector(".stk .stk-scene") && document.querySelector(".stk");
     if (!page || !cur || !stackApi.isStep(cur.step)) return;
     page.stShown = stParts(cur.en, cur.step);
+    page.stStand = cur.en.stack.game === "monster" ? stTower(cur.en) : "";
     stCamera();
     if (cur.step.type === "st-end") stFinish(cur.en);
   }

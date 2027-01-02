@@ -428,7 +428,7 @@
         // is words, the first one too (englishWords is true when the next one is).
         englishNext: saved.englishNext === "numbers" ? "numbers" : "letters",
         englishWords: saved.englishWords !== false,
-        // 疊漢堡, 疊冰淇淋 (js/stack.js): whether the last round was one, how many there were, who came last, and the one
+        // The games of 學英文 (js/stack.js): whether the last round was one, how many there were, who came last, and the one
         // left halfway today.
         englishStack: saved.englishStack && typeof saved.englishStack === "object" && !Array.isArray(saved.englishStack) ? saved.englishStack : {},
         // The words, letters and numbers met in a round (new rounds go on in ABC and 1–10 order).

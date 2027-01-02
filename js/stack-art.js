@@ -1,12 +1,13 @@
 (function (root, factory) {
   const inNode = typeof require === "function" && typeof module === "object";
-  const api = factory(inNode ? require("./stack.js") : root.BOBO.stack);
+  const api = factory(inNode ? require("./stack.js") : root.BOBO.stack, inNode ? require("./stack-zoo.js") : root.BOBO.stackZoo, inNode ? require("./stack-monster-art.js") : root.BOBO.stackMonsterArt);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.stackArt = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (stack) {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (stack, zoo, monster) {
   // The drawings of 疊漢堡 and 疊冰淇淋 (js/stack.js), as in the sketches TY said yes to on 2027-01-01. The tower is
-  // one svg whose 0,0 is where it stands on the counter, up is minus; css/stack.css moves and shrinks it.
+  // one svg whose 0,0 is where it stands on the counter, up is minus; css/stack.css moves and shrinks it. 動物疊羅漢 and
+  // 做小怪獸 have files of their own, js/stack-zoo.js and js/stack-monster-art.js.
   //
   // L: what goes on a burger, each 300 wide with y 0 as its upper side; h is how much higher it makes the burger.
   const INK='#7a5a48';
@@ -37,7 +38,7 @@
    ketchup:{h:18,d:`<path d="M24 0H276q12 4 8 14-4 8-16 8-2 20-14 20t-14-18q-10-2-14 4-4 10-12 8t-12-12H148q-4 24-16 24T116 24q-16-4-20 4-4 8-12 6T72 22H56q-4 14-14 12T30 20Q14 18 14 10 16 0 24 0Z" fill="#e4392f" ${S}/><path d="M34 8H190" stroke="#ff8b7b" stroke-width="5" stroke-linecap="round"/>`},
   };
   // Scoops: centre 0,0. One adds 80.
-  const COL={red:'#f0584b',blue:'#58b6ee',yellow:'#ffda4b',green:'#6fc76a',black:'#4b4651',white:'#fffefa',pink:'#ffa3c7',purple:'#ab84de','orange-color':'#ff9b3f',brown:'#9c6c4a'};
+  const COL=monster.PAINT;
   const FLA={apple:'#ffcfc6',banana:'#fff2b0',grapes:'#dcc6f5',watermelon:'#bfe8b5',strawberry:'#ffc4d3',mango:'#ffdf9a',lemon:'#fff7ad',milk:'#eef8ff',candy:'#ffd9ec',peach:'#ffe0d3',chocolate:'#c79a78',cookie:'#f3e2c4',honey:'#ffdd88',kiwi:'#d3ec9f',pear:'#eaf2a6'};
   const scoop=(id,href)=>{const c=COL[id]||FLA[id],dark=id==='black';
    const ruff=`M-64 20Q-84 22-80 36-74 48-58 42-50 56-32 48-20 59-2 50 16 59 30 48 48 56 58 42 76 46 80 34 82 22 64 20Z`;
@@ -57,6 +58,7 @@
 
   // How high it is, in its own units. closed: with the lid or the cherry.
   function height(game, layers, closed) {
+    if (game === "zoo") return zoo.height(layers) + 46;
     if (game === "ice") return CONE + (layers.length ? 34 + (layers.length - 1) * BALL + 66 : 12) + (closed && layers.length ? 50 : 0);
     return L.bottom.h + layers.reduce((sum, id) => sum + L[id].h, 0) + (closed ? 98 : 0);
   }
@@ -95,18 +97,18 @@
   // ---------- the choices ----------
   // Something for a burger is its picture; a ball stands in a paper cup.
   const PAPER = `<g transform="translate(0 32)"><path d="M-60 20H60L50 52Q48 60 40 60H-40Q-48 60-50 52Z" fill="#fff" ${S}/><path d="M-57 32H57L54 44H-54Z" fill="#9fdccf"/></g>`;
-  const card = (game, id) => (game === "ice"
+  const card = (game, id, look) => (game === "monster" ? monster.card(id, look) : game === "ice"
     ? `<svg viewBox="-84 -72 168 168" aria-hidden="true" focusable="false"><g transform="scale(.9) translate(0 -2)">${ball(id)}</g>${PAPER}</svg>`
     : `<img src="${picture(id)}" alt="" draggable="false">`);
-  const big = (game, id) => (game === "ice" ? `<svg viewBox="-90 -76 180 156" aria-hidden="true" focusable="false">${ball(id)}</svg>` : card(game, id));
+  const big = (game, id, look) => (game === "ice" ? `<svg viewBox="-90 -76 180 156" aria-hidden="true" focusable="false">${ball(id)}</svg>` : card(game, id, look));
 
   // ---------- the stall ----------
   const box = (inner, w, h, cls, more) => `<svg class="${cls}" viewBox="0 0 ${w} ${h}" aria-hidden="true" focusable="false"${more || ""}>${inner}</svg>`;
-  const awning = (game) => box(rep(10, (i) => `<path d="M${i * 48} 0h48v36a24 15 0 0 1-48 0Z" fill="${i % 2 ? "#fffaf0" : game === "ice" ? "#ffa9c4" : "#f2766a"}" stroke="${INK}" stroke-width="3"/>`), 480, 54, "stk-awning", ` preserveAspectRatio="xMidYMin slice"`);
+  const awning = (game) => (game === "zoo" ? "" : game === "monster" ? monster.flags : box(rep(10, (i) => `<path d="M${i * 48} 0h48v36a24 15 0 0 1-48 0Z" fill="${i % 2 ? "#fffaf0" : game === "ice" ? "#ffa9c4" : "#f2766a"}" stroke="${INK}" stroke-width="3"/>`), 480, 54, "stk-awning", ` preserveAspectRatio="xMidYMin slice"`));
   const cloud = (cls) => box(`<g fill="currentColor"><ellipse cx="55" cy="44" rx="50" ry="17"/><circle cx="38" cy="32" r="19"/><circle cx="68" cy="27" r="24"/></g>`, 110, 62, `stk-cloud ${cls}`);
   const RAINBOW = ["#ff8f8f", "#ffc46b", "#ffe98a", "#9fe0a0", "#8fcdf5", "#c3a5ec"];
   const rainbow = () => box(`<g fill="none" stroke-width="13">${RAINBOW.map((c, i) => `<path d="M${6 + i * 13} 420V${190}A${174 - i * 13} ${184 - i * 13} 0 0 1 ${354 - i * 13} 190V420" stroke="${c}"/>`).join("")}</g>`, 360, 420, "stk-rainbow", ` preserveAspectRatio="none"`);
   const SPEAKER = box(`<path d="M6 18h9l12-10v32L15 30H6Z" fill="#8fd0b5" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/><path class="stk-wave" d="M33 16q6 8 0 16M38 10q11 14 0 28" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>`, 48, 48, "stk-speaker");
 
-  return { L, COL, FLA, CONE, BALL, height, layer, lid, bites, tower, card, big, awning, cloud, rainbow, SPEAKER };
+  return { zoo, monster, L, COL, FLA, CONE, BALL, height, layer, lid, bites, tower, card, big, awning, cloud, rainbow, SPEAKER };
 });

@@ -1,4 +1,4 @@
-// Walk through 疊漢堡 and 疊冰淇淋 (js/stack.js) in a simulated phone (TY, 2027-01-01: 「英文是不是能也有像是注音蓋大樓的
+// Walk through the games of 學英文, 疊漢堡, 疊冰淇淋, 動物疊羅漢 and 做小怪獸 (js/stack.js) in a simulated phone (TY, 2027-01-01: 「英文是不是能也有像是注音蓋大樓的
 // 單元 像是蓋漢堡 或是 疊冰淇淋」): the words met first, ten wishes answered by tapping, a wrong tap, a second miss,
 // 下一題 without an answer, the page closed in the middle, the customer's meal, and the usual round after it.
 // Needs jsdom: npm install --prefix /tmp/jsd jsdom@24 (or set JSDOM_PATH). Run: node tests/stack-walk.cjs
@@ -94,7 +94,7 @@ const parts = {
   // 困難, all met: no meeting, two things at once, ten right.
   async ice() {
     const met = stack.IDS.filter(stack.isCard);
-    const p = await open({ englishLevelPick: 3, englishMet: met, englishStack: { last: "", count: 1 }, gamesKnown: ["stack"] });
+    const p = await open({ englishLevelPick: 3, englishMet: met, englishStack: { last: "", count: 2 }, gamesKnown: ["stack"] });
     check(await until(() => step(p) === "st-order") && view(p).dataset.game === "ice" && p.all(".stk-card").length === 4, "nothing new: the first wish at once, 4 pictures");
     const { want } = now(p);
     check(await until(() => p.spoken.join("|").endsWith(stack.askLines(want).join("|"))) && p.all(".stk-ask .stk-speaker").length === 2, `two things: ${stack.askLines(want).join(" ")}`);
@@ -109,9 +109,65 @@ const parts = {
     check(await until(() => p.spoken.includes(stack.endLine(10, "ice"))), stack.endLine(10, "ice"));
   },
 
+  // 動物疊羅漢: the child's own pet asks; ten lie on each other, then they fall over and laugh.
+  async zoo() {
+    const met = stack.IDS.filter(stack.isCard);
+    let p = await open({ petId: "dog0", englishLevelPick: 1, englishMet: met, englishStack: { last: "", count: 1 }, gamesKnown: ["stack"] });
+    check(await until(() => step(p) === "st-order") && view(p).dataset.game === "zoo" && p.all(".stk-card").length === 2, "the second game: animals");
+    check(box(p).round.who[0] === "dog0" && !!p.q(".stk-who img"), "the child's own pet asks");
+    check(await until(() => p.spoken.join("|").endsWith(stack.askLines(now(p).want, "zoo").concat(stack.LINES.ruleZoo).join("|"))), "我要找 and the animal first, then the rule, once");
+    const wrong = now(p).cards.find((id) => !now(p).want.includes(id));
+    const wish = now(p).want;
+    p.tap(card(p, wrong));
+    check(await until(() => p.spoken.join("|").endsWith(stack.missLines(wrong, wish, "zoo").join("|"))), "a wrong tap says 我要找 again");
+    for (let n = 0; n < 3; n += 1) { for (const id of now(p).want) p.tap(card(p, id)); p.click('[data-act="en-next"]'); }
+    check(p.all(".stk-pile [data-layer]").length === 3 && p.all(".stk-pile [data-head]").length === 3, "three animals, each with its head in front");
+    p = await ready(phone({ saved: p.keep(), at: p.now }));
+    p.click('.home-learn [data-act="english"]');
+    check(step(p) === "st-order" && p.all(".stk-pile [data-layer]").length === 3 && box(p).round.who[0] === "dog0", "after a refresh the same tower");
+    while (step(p) === "st-order") { for (const id of now(p).want) p.tap(card(p, id)); p.click('[data-act="en-next"]'); }
+    check(step(p) === "st-end" && view(p).dataset.n === "10" && p.all(".stk-pile [data-layer]").length === 10 && !!p.q(".zoo-star"), "ten: the pet is on top with a star");
+    check(await until(() => p.spoken.includes(stack.endLine(10, "zoo")) && p.spoken.includes(stack.LINES.fall)), `${stack.endLine(10, "zoo")} ${stack.LINES.fall}`);
+    check(!p.q('.stk-pile [style*="NaN"]') && p.get("meta").gamesKnown.includes("stack-zoo"), "they fell on the mat; the rule is known");
+    p.click('[data-act="en-next"]');
+    check(step(p) === "say", "then two of the words are said");
+  },
+
+  // 做小怪獸: what was missed is put on as well; a finished one is kept and dances along the next time.
+  async monster() {
+    let p = await open({ englishLevelPick: 3, englishMet: stack.IDS.filter(stack.isCard), englishStack: { last: "", count: 3 }, gamesKnown: ["stack", "stack-monster"] });
+    check(await until(() => step(p) === "st-order") && view(p).dataset.game === "monster" && p.all(".stk-card").length === 4, "a monster, 4 pictures");
+    p.tap(card(p, now(p).want[0]));
+    p.click('[data-act="en-next"]');
+    const missed = now(p).want[0];
+    p.click('[data-act="en-next"]');
+    while (step(p) === "st-order" && now(p).want[0].split(" ").length === 1) { p.tap(card(p, now(p).want[0])); p.click('[data-act="en-next"]'); }
+    const [want] = now(p).want;
+    check(await until(() => last(p, 2) === `我要|${stack.line(want)}`), `a colour and a part in one breath: ${want}`);
+    const other = now(p).cards.find((id) => id !== want);
+    p.tap(card(p, other));
+    check(await until(() => p.spoken.join("|").endsWith(stack.missLines(other, [want], "monster").join("|"))), `a wrong tap: ${stack.missLines(other, [want], "monster").join(" ")}`);
+    while (step(p) === "st-order") { p.tap(card(p, now(p).want[0])); p.click('[data-act="en-next"]'); }
+    check(step(p) === "st-end" && await until(() => p.spoken.includes(stack.endLine(9, "monster"))), `missed ${missed}: ${stack.endLine(9, "monster")}`);
+    p.click('[data-act="en-next"]');
+    p.click('[data-act="en-next"]');
+    p.click('[data-act="en-next"]');
+    const kept = box(p).album;
+    check(view(p).dataset.phase === "done" && kept.length === 1 && kept[0].parts.eyes && kept[0].parts.mouth && kept[0].body, "one whole monster is kept");
+
+    p = await open({ englishLevelPick: 1, englishStack: { last: "", count: 3, album: kept } });
+    check(await meetAll(p) === 5, "two small ones: five new words");
+    check(await until(() => p.spoken.includes(stack.LINES.ruleMonster)), stack.LINES.ruleMonster);
+    while (step(p) === "st-order") { p.tap(card(p, now(p).want[0])); p.click('[data-act="en-next"]'); }
+    check(step(p) === "st-end" && await until(() => p.spoken.includes(stack.LINES.danceTwo)), stack.LINES.danceTwo);
+    check(!/undefined|NaN/.test(view(p).innerHTML), "nothing undrawn");
+    for (let n = 0; n < 3; n += 1) p.click('[data-act="en-next"]');
+    check(box(p).album.length === 3, "and both join the other");
+  },
+
   // Nothing tapped: nothing stands there, and no fireworks.
   async none() {
-    const p = await open({ englishLevelPick: 2, englishMet: ["red", "blue", "yellow", "green"], englishStack: { last: "", count: 3 } });
+    const p = await open({ englishLevelPick: 2, englishMet: ["red", "blue", "yellow", "green"], englishStack: { last: "", count: 6 } });
     await meetAll(p);
     while (step(p) === "st-order") p.click('[data-act="en-next"]');
     check(step(p) === "st-end" && view(p).dataset.n === "0" && !p.q('[data-act="st-eat"]') && !p.q('.stk-pile [transform*="NaN"]'), "no ball: an empty cone");

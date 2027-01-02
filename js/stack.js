@@ -1,10 +1,10 @@
 (function (root, factory) {
   const inNode = typeof require === "function" && typeof module === "object";
-  const api = factory(inNode ? require("./played.js") : root.BOBO.played, inNode ? require("./english.js") : root.BOBO.english);
+  const api = factory(inNode ? require("./played.js") : root.BOBO.played, inNode ? require("./english.js") : root.BOBO.english, inNode ? require("./stack-monster.js") : root.BOBO.stackMonster);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.stack = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (played, english) {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (played, english, monster) {
   // 疊漢堡 and 疊冰淇淋, the games of 學英文 (TY, 2027-01-01: 「英文是不是能也有像是注音蓋大樓的單元
   // 像是蓋漢堡 或是 疊冰淇淋」). An animal comes to the stall and orders by voice, 「我要」 (HsiaoChen) and the
   // word (Jenny). The child taps what it is among 2 to 4 pictures, and it falls on top: one layer for every
@@ -12,6 +12,10 @@
   //
   // The bubble shows a loudspeaker and no picture: the child has to listen. There is no spelling (TY,
   // 2026-12-24: 「小朋友根本還沒學會單字」). A word is always met (起司是 cheese，跟我說 cheese) before a customer wants it.
+  //
+  // 動物疊羅漢 and 做小怪獸 (TY, 2027-01-02: 「想一下 還有什麼像疊漢堡類似的遊戲」, 「都做」) go the same way. In the first the
+  // child's own pet looks for an animal, which jumps on top of the others; ten reach a star, and then they all tumble
+  // down. The second has wishes of its own: js/stack-monster.js.
   //
   // This file has the words, the choices and the rules; js/stack-art.js draws.
 
@@ -21,13 +25,18 @@
     burger: { game: "burger", ids: "cheese tomato egg corn lettuce ham fish carrot onion bacon cucumber shrimp potato mushroom meat pineapple avocado ketchup".split(" ") },
     color: { game: "ice", ids: "red blue yellow green pink orange-color white purple brown black".split(" ") },
     flavor: { game: "ice", ids: "strawberry banana apple chocolate milk grapes watermelon cookie mango lemon candy honey peach kiwi pear".split(" ") },
+    animal: { game: "zoo", ids: "cat dog pig lion elephant duck fish rabbit monkey tiger cow horse bear giraffe sheep chicken frog panda bird zebra snake".split(" ") },
+    monster: { game: "monster", ids: monster.COLORS.concat(monster.PARTS) },
   };
-  // Whose turn it is: every second game is a burger. There are more flavours than colours, so they come twice as often.
-  const TURNS = ["burger", "flavor", "burger", "color", "burger", "flavor"];
-  const IDS = Object.values(KINDS).flatMap((kind) => kind.ids);
+  // Whose turn it is. There are more flavours than colours, so they come twice as often.
+  const TURNS = ["burger", "animal", "flavor", "monster", "burger", "animal", "color", "monster", "burger", "animal", "flavor", "monster"];
+  const IDS = Array.from(new Set(Object.values(KINDS).flatMap((kind) => kind.ids)));
+  const OUT_OF = { chick: "chicken" }; // the pet that asks is not in its own tower; only this one has another name there
 
   // The colour orange is no card of 學英文 (there orange is the fruit, with the same recording).
-  const wordOf = (id) => (id === "orange-color" ? "orange" : id);
+  // 「yellow tail」 of 做小怪獸 is two words, said as one.
+  const single = (id) => (id === "orange-color" ? "orange" : id);
+  const wordOf = (id) => monster.words(id).map(single).join(" ");
   const isCard = (id) => english.isWord(id);
   const zhOf = (id) => (id === "orange-color" ? "橘色" : english.BY_SYM[id].zh);
   // The egg on a burger is a fried one.
@@ -54,13 +63,24 @@
 
   const LINES = {
     want: "我要",
+    find: "我要找",
     and: "還有",
     rule: "聽聽看客人要什麼，選對了，就疊上去！",
     none: "沒關係，下次再一起疊。",
+    ruleZoo: "聽聽看要找誰，選對了，牠就會跳上去！",
+    fall: "哇，倒下來囉，好好玩！",
+    ruleMonster: "聽聽看小怪獸要什麼，選對了，就會變出來！",
+    dance: "小怪獸做好了，一起來跳舞！",
+    danceTwo: "兩隻小怪獸做好了，一起來跳舞！",
+    noneMonster: "沒關係，下次再一起做。",
   };
+  const RULE_OF = { zoo: LINES.ruleZoo, monster: LINES.ruleMonster };
+  const ruleLine = (game) => RULE_OF[game] || LINES.rule;
   const COUNT = ["", "一", "兩", "三", "四", "五", "六", "七", "八", "九", "十"];
-  function endLine(n, game) {
+  function endLine(n, game, two) {
+    if (game === "monster") return !n ? LINES.noneMonster : two ? LINES.danceTwo : LINES.dance;
     if (!n) return LINES.none;
+    if (game === "zoo") return `你疊了${COUNT[n]}隻動物，${n >= TOP ? "摘到星星了！" : n > 4 ? "好高喔！" : "好可愛喔！"}`;
     const what = game === "ice" ? `你疊了${COUNT[n]}球冰淇淋` : `你疊了${COUNT[n]}層漢堡`;
     return n >= TOP ? `${what}，大家一起來吃！` : `${what}，我要吃囉！`;
   }
@@ -83,16 +103,19 @@
   const isMet = (id, met, times) => (isCard(id) ? met.includes(id) : played.when(times, playKey(id)) > 0);
 
   // The words of one game. Some new ones, in the order of KINDS, then ones met before, those wanted lately last.
-  function pickWords(kind, level, met, times, rng) {
-    const rule = ruleOf(level);
+  function pickFrom(ids, n, most, met, times, rng) {
     const list = Array.isArray(met) ? met : [];
-    const ids = KINDS[kind].ids;
     const fresh = ids.filter((id) => !isMet(id, list, times));
     const old = ids.filter((id) => !fresh.includes(id));
     const order = played.order(old.map(playKey), times || {}, rng).map((key) => key.slice(playKey("").length));
-    const nNew = Math.min(fresh.length, rule.fresh);
-    const words = fresh.slice(0, nNew).concat(order.slice(0, rule.words - nNew));
+    const nNew = Math.min(fresh.length, most, n);
+    const words = fresh.slice(0, nNew).concat(order.slice(0, n - nNew));
     return { words, fresh: fresh.slice(0, nNew) };
+  }
+  function pickWords(kind, level, met, times, rng, pet) {
+    const rule = ruleOf(level);
+    const own = kind === "animal" ? OUT_OF[pet] || pet : "";
+    return pickFrom(KINDS[kind].ids.filter((id) => id !== own), rule.words, rule.fresh, met, times, rng);
   }
 
   // Ten wishes of these words: each comes as often as the others, and never twice in a row.
@@ -129,25 +152,35 @@
     return out;
   }
 
+  const around = (fresh, asked, say) => fresh.map((id) => Object.assign({ type: "st-meet", id }, isCard(id) ? { sym: id } : {}))
+    .concat(asked, [{ type: "st-end" }], say.map((sym) => ({ type: "say", sym })));
+
   function steps(kind, level, words, fresh, rng) {
     const rule = ruleOf(level);
     let asked = null;
     for (let i = 0; i < 40 && !asked; i += 1) asked = orders(wishes(words, rng), rule.want, rng);
     if (!asked) asked = wishes(words, rng).map((id) => [id]);
     const say = shuffle(words.filter(isCard), rng).slice(0, SAY);
-    return fresh.map((id) => Object.assign({ type: "st-meet", id }, isCard(id) ? { sym: id } : {}))
-      .concat(asked.map((want) => ({ type: "st-order", want, cards: cards(want, kind, words, rule.cards, rng) })))
-      .concat([{ type: "st-end" }], say.map((sym) => ({ type: "say", sym })));
+    return around(fresh, asked.map((want) => ({ type: "st-order", want, cards: cards(want, kind, words, rule.cards, rng) })), say);
   }
 
-  // A whole round of 學英文 with a game in it. saved: meta.englishStack.
-  function round(saved, level, met, times, rng) {
+  // A whole round of 學英文 with a game in it. saved: meta.englishStack. pet: the child's own, who asks in 動物疊羅漢 and 做小怪獸.
+  function round(saved, level, met, times, rng, pet) {
     const count = Number(saved && saved.count) || 0;
     const kind = TURNS[count % TURNS.length];
-    const { words, fresh } = pickWords(kind, level, met, times, rng);
-    const all = steps(kind, level, words, fresh, rng);
     const last = saved && saved.who;
-    const who = shuffle(GUESTS.filter((id) => id !== last), rng).slice(0, 5);
+    const own = KINDS[kind].game === "zoo" || KINDS[kind].game === "monster" ? pet : "";
+    const who = (own ? [own] : []).concat(shuffle(GUESTS.filter((id) => id !== last && id !== own), rng)).slice(0, 5);
+    if (kind === "monster") {
+      const rand = typeof rng === "function" ? rng : Math.random;
+      const made = monster.round(ruleOf(level) === RULES[1] ? 1 : Number(level), TOP, {
+        pick: (ids, n, most) => pickFrom(ids, n, most, met, times, rng), shuffle: (list) => shuffle(list, rng), besides, rng: rand,
+      });
+      const say = shuffle(made.words.filter(isCard), rng).slice(0, SAY);
+      return { kind, game: "monster", words: made.words, steps: around(made.fresh, made.steps, say), who, looks: made.looks, syms: made.words.filter(isCard), say };
+    }
+    const { words, fresh } = pickWords(kind, level, met, times, rng, pet);
+    const all = steps(kind, level, words, fresh, rng);
     return { kind, game: KINDS[kind].game, words, steps: all, who, syms: words.filter(isCard), say: all.filter((step) => step.type === "say").map((step) => step.sym) };
   }
 
@@ -157,33 +190,41 @@
   // A game left halfway is kept for the day with the whole round, as 蓋房子 is.
   function canResume(saved, today, level) {
     const old = saved && saved.round;
+    const inGame = (id) => monster.words(id).every((word) => KINDS[old.kind].ids.includes(word));
     return Boolean(old && old.day === today && old.level === level && KINDS[old.kind] && Array.isArray(old.steps) && old.at >= 0 && old.at < old.steps.length
-      && Array.isArray(old.layers) && old.layers.length <= TOP && old.layers.every((id) => KINDS[old.kind].ids.includes(id))
-      && Array.isArray(old.who) && old.who.length === 5 && old.who.every((id) => GUESTS.includes(id)) && Array.isArray(old.words)
+      && Array.isArray(old.layers) && old.layers.length <= TOP && old.layers.every(inGame)
+      && Array.isArray(old.who) && old.who.length === 5 && old.who.every((id) => typeof id === "string" && /^[a-z0-9-]+$/.test(id)) && Array.isArray(old.words)
+      && (old.kind !== "monster" || (Array.isArray(old.looks) && old.looks.length > 0 && old.looks.every(monster.isLook) && old.steps.every((step) => step.type !== "st-order" || old.looks[step.m])))
       && old.steps.every((step) => step && (step.type === "st-end" || (step.type === "say" && isCard(step.sym)) || (step.type === "st-meet" && IDS.includes(step.id))
-        || (step.type === "st-order" && [step.want, step.cards].every((list) => Array.isArray(list) && list.length && list.every((id) => KINDS[old.kind].ids.includes(id)))))));
+        || (step.type === "st-order" && [step.want, step.cards].every((list) => Array.isArray(list) && list.length && list.every(inGame))))));
   }
 
   const isStep = (step) => Boolean(step) && /^st-/.test(step.type);
   const line = (id) => english.letterLine(wordOf(id));
+  const keysOf = (id) => monster.words(id);
   const join = (ids) => ids.flatMap((id, index) => (index ? [LINES.and, line(id)] : [line(id)]));
   // 「我要 cheese，還有 egg。」: what is still wanted.
-  const askLines = (left) => [LINES.want].concat(join(left));
+  const askLines = (left, game) => [game === "zoo" ? LINES.find : LINES.want].concat(join(left));
   // 「起司是 cheese」, as in 學英文. An order never has the Chinese in it: that is what the child has to know.
-  const named = (id) => [english.isLine(zhOf(id)), line(id)];
+  // 「yellow tail」 word by word: 「黃色是 yellow，尾巴是 tail」.
+  const named = (id) => monster.words(id).flatMap((word) => [english.isLine(zhOf(word)), line(word)]);
   const meetLines = (id) => named(id).concat(english.LINES.repeat, line(id));
   // After a right one: the word once more, and what is still to come.
   const rightLines = (id, left) => [line(id)].concat(left.length ? [LINES.and].concat(join(left)) : []);
-  const missLines = (id, left) => named(id).concat(askLines(left));
+  const missLines = (id, left, game) => named(id).concat(askLines(left, game));
   const showLines = (left) => left.flatMap((id) => [line(id), english.LINES.here].concat(named(id)));
 
   function lines() {
     const out = Object.values(LINES).concat(IDS.filter((id) => !isCard(id)).map((id) => named(id)[0]));
-    ["burger", "ice"].forEach((game) => { for (let n = 1; n <= TOP; n += 1) out.push(endLine(n, game)); });
+    ["burger", "ice", "zoo"].forEach((game) => { for (let n = 1; n <= TOP; n += 1) out.push(endLine(n, game)); });
     return out;
   }
 
+  // Every colour with every part that has one of its own: what Jenny says at 困難.
+  const PHRASES = monster.COLORS.flatMap((color) => monster.PARTS.filter((part) => !monster.FACE.includes(part)).map((part) => `${color} ${part}`));
+
   return {
+    PHRASES, keysOf, ruleLine, monster,
     KINDS, TURNS, IDS, TOP, TRIES, SAY, RULES, LINES, GUESTS, wordOf, zhOf, picOf, isCard, besides, playKey, pickWords, wishes, cards, steps, round,
     turn, canResume, isStep, line, named, askLines, meetLines, rightLines, missLines, showLines, endLine, lines,
   };
