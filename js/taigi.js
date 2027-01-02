@@ -48,6 +48,7 @@
     "抽屜", "碗", "課本", "字典", "粉筆", "排球", "牛仔褲", "捷運", "地毯",
   ]);
   const row = (deck) => ([key, lo, hua, pic, audio, say]) => ({ key, lo, hua, zh: /^\d+$/.test(hua) ? key : hua, pic, audio, deck, say: say || (UNCLEAR.has(hua) ? hua : "") });
+  // No 芭樂 (TY, 2027-01-02: 「拿掉台語 芭樂 的題目 發音很怪」).
   const FRUITS = [
     ["弓蕉", "king-tsio", "香蕉", "banana", 529],
     ["蘋果", "phông-kó", "蘋果", "apple", 13020],
@@ -55,7 +56,6 @@
     ["王梨", "ông-lâi", "鳳梨", "pineapple", 1260],
     ["葡萄", "phû-tô", "葡萄", "grapes", 9985],
     ["檨仔", "suāinn-á", "芒果", "mango", 12189],
-    ["菝仔", "pua̍t-á", "芭樂", "guava", 8936],
     ["柑仔", "kam-á", "橘子", "orange", 5084],
   ].map(row("fruits"));
   const ANIMALS = [
@@ -611,8 +611,6 @@
   const SAY_PRAISE = ["哇，說得真好！", "你說得好棒！"];
 
   const sayLine = (entry) => tw(entry.key);
-  // What a customer says in 夜市小老闆 (js/taigi-market.js). Not a card, so it is never asked.
-  const THANKS = { key: "多謝", lo: "to-siā", hua: "謝謝", zh: "謝謝", audio: 2415 };
   // A new card is heard twice, after its Chinese when the picture alone is unclear.
   const cardLines = (entry) => (entry ? (entry.say ? [entry.say] : []).concat([tw(entry.key), tw(entry.key)]) : []);
   // A card opened in 家長: once, with the same Chinese first.
@@ -629,7 +627,7 @@
     DECK_ORDER.forEach((id) => DECKS[id].items.forEach((entry) => {
       out.push({ text: tw(entry.key), src: `audio/taigi/${entry.audio}.mp3` });
     }));
-    return out.concat({ text: tw(THANKS.key), src: `audio/taigi/${THANKS.audio}.mp3` });
+    return out;
   }
 
   function shuffle(list, rand) {
@@ -861,7 +859,7 @@
 
   return {
     LEVELS, levelOf, themeOf, clash, word, pickMixed, nextRound, mixedChoices, roundScore, nextAutoLevel, addRound,
-    TW, tw, CREDIT, FRUITS, ANIMALS, FAMILY, NUMBERS, BODY, COLORS, VEHICLES, ZOO, FOOD, HOME, CLOTHES, NATURE, OPPOSITES, MOODS, FEELS, UNCLEAR, MORE, DECKS, DECK_ORDER, PER_ROUND, LINES, FIND_PRAISE, SAY_PRAISE, SAY_TRIES, THANKS,
+    TW, tw, CREDIT, FRUITS, ANIMALS, FAMILY, NUMBERS, BODY, COLORS, VEHICLES, ZOO, FOOD, HOME, CLOTHES, NATURE, OPPOSITES, MOODS, FEELS, UNCLEAR, MORE, DECKS, DECK_ORDER, PER_ROUND, LINES, FIND_PRAISE, SAY_PRAISE, SAY_TRIES,
     item, cardLines, lookLines, pairOf, sayLine, lines, taigiClips, cleanProgress, pickRound, findChoices,
     steps, stepLines, judgeSay, respond, pick, meetCard, finishRound,
   };

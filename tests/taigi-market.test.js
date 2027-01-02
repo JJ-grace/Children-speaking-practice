@@ -25,11 +25,8 @@ test("everything sold is a card of 學台語 with its picture and its own record
   M.ALIKE.flat().forEach((key) => assert.ok(M.GOODS.includes(key), key));
 });
 
-test("the new lines and 多謝 are recorded, 多謝 as the dictionary gives it", () => {
-  M.lines().forEach((line) => assert.ok(fs.existsSync(path.join(ROOT, manifest.byText[line] || "-")), line));
-  assert.equal(manifest.byText["tw:多謝"], "audio/taigi/2415.mp3");
-  assert.ok(manifest.gain["audio/taigi/2415.mp3"] > 0);
-  assert.equal(taigi.word("多謝"), null, "it is not a card");
+test("the new lines are recorded", () => {
+  M.lines().concat(M.RIGHT).forEach((line) => assert.ok(fs.existsSync(path.join(ROOT, manifest.byText[line] || "-")), line));
   assert.ok(!M.lines().some((line) => /拍|打|敲/.test(line)), "nothing that leads a child to hit the phone");
 });
 
@@ -87,7 +84,8 @@ test("what is said: the order alone, the rule only the first time and after it, 
   assert.deepEqual(M.askLines({ keys: ["番麥", "汽水"] }), ["tw:番麥", "tw:汽水"]);
   assert.deepEqual(M.askLines({ keys: ["番麥"] }, true), ["tw:番麥", "tw:番麥", M.LINES.how, "tw:番麥"]);
   assert.deepEqual(M.hintLines(["豆花"]), ["在這裡。", "豆花", "tw:豆花"]);
-  assert.deepEqual(M.thankLines({ keys: ["番麥"] }), ["tw:番麥", "tw:多謝"]);
+  assert.deepEqual(M.rightLines({ keys: ["番麥"] }), ["你答對了！", "tw:番麥"]);
+  assert.deepEqual(M.rightLines({ keys: ["番麥", "汽水"] }), ["你答對了！", "tw:番麥", "tw:汽水"]);
 });
 
 test("tapping at random does not pay out", () => {
