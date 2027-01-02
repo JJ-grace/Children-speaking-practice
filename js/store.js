@@ -435,6 +435,8 @@
         englishMet: Array.isArray(saved.englishMet) ? saved.englishMet.filter((sym) => typeof sym === "string").slice(0, 300) : [],
         // 學台語: the cards each deck has met and the deck of the next round (taigi.cleanProgress).
         taigi: saved.taigi && typeof saved.taigi === "object" && !Array.isArray(saved.taigi) ? saved.taigi : {},
+        // 動物疊羅漢 of 學台語 (js/taigi-tower.js): who asked last, the animals of the last one, and the one left halfway today.
+        taigiStack: saved.taigiStack && typeof saved.taigiStack === "object" && !Array.isArray(saved.taigiStack) ? saved.taigiStack : {},
         // When each word was last asked, per unit and in the small games (js/played.js).
         played: saved.played && typeof saved.played === "object" && !Array.isArray(saved.played) ? saved.played : {},
         // 胡說機 (js/silly.js): the plays this child has seen, for the album.

@@ -87,7 +87,7 @@ test("rounds take turns: 水果, then 動物, then 家人; three new cards in li
 test("8 more decks (TY: 「台語的題目好少」「全部 8 組」): 61 words, each with a picture and its own recording", () => {
   const added = ["body", "colors", "vehicles", "zoo", "food", "home", "clothes", "nature"].flatMap((id) => taigi.DECKS[id].items);
   assert.equal(added.length, 61);
-  assert.equal(all().length, 362);
+  assert.equal(all().length, 364);
   added.forEach((row) => {
     assert.ok(fs.existsSync(path.join(repo, "img", "zhuyin", `${row.pic}.webp`)), row.pic);
     assert.ok(fs.existsSync(path.join(repo, "audio", "taigi", `${row.audio}.mp3`)), row.key);
@@ -145,7 +145,7 @@ test("能做的都做 (TY, 2026-12-24): every other picture word with a dictiona
   const more = taigi.DECK_ORDER.slice(15);
   assert.equal(more.length, 20);
   const added = more.flatMap((id) => taigi.DECKS[id].items);
-  assert.equal(added.length, 211);
+  assert.equal(added.length, 213, "獅 and 麒麟鹿 came with 動物疊羅漢");
   const pics = all().map((row) => row.pic);
   assert.deepEqual(pics.filter((pic, i) => pics.indexOf(pic) !== i), [], "one card per picture");
   added.forEach((row) => {
@@ -156,7 +156,7 @@ test("能做的都做 (TY, 2026-12-24): every other picture word with a dictiona
   });
   more.forEach((id) => {
     const deck = taigi.DECKS[id];
-    assert.ok(deck.name && deck.items.length >= 6 && deck.items.length <= 13, id);
+    assert.ok(deck.name && deck.items.length >= 6 && deck.items.length <= 14, id);
   });
   const lo = (key) => all().find((row) => row.key === key).lo;
   assert.equal(lo("火"), "hué");
