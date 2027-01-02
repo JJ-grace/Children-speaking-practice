@@ -1,0 +1,136 @@
+/* 胡說機, a small game of 說話練習 (js/silly-play.js). One screen, no scrolling: the stage takes what the machine and the
+   button leave. Everything here starts with .sil, so no other page changes. */
+.sil.view {
+  height: calc(100dvh - 102px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  min-height: 380px; gap: 11px;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.sil > * { flex: none; }
+.sil svg { display: block; }
+
+/* ---------- the stage ---------- */
+.sil-stage, .sil-wall, .sil-album {
+  position: relative; flex: 1 1 0 !important; min-height: 0; isolation: isolate;
+  overflow: hidden; overflow: clip; border: 3px solid #e6d6c1; border-radius: 26px; background: #dcecf3;
+}
+.sil-pic { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sil-pet { position: absolute; z-index: 2; left: 7%; bottom: 7px; width: min(112px, 58%); pointer-events: none; }
+.sil-stage .sil-pet { width: min(112px, 16.5svh); }
+.sil-pet > * { display: block; width: 100%; height: auto; }
+.sil[data-phase="play"] .sil-pet { left: 1.5%; bottom: 2px; width: 74px; }
+.sil-pet.laughs { animation: sil-laugh 0.42s ease-in-out infinite alternate; transform-origin: 50% 78%; }
+@keyframes sil-laugh { from { transform: translate(46px, -4px) rotate(-94deg); } to { transform: translate(46px, -10px) rotate(-72deg); } }
+
+.sil-says {
+  position: absolute; z-index: 2; left: 41%; bottom: min(92px, 13svh); width: 104px; height: 62px;
+  display: grid; place-items: center; border: 3px solid #e6d6c1; border-radius: 18px; background: #fff;
+}
+.sil-says::after {
+  content: ""; position: absolute; left: 10px; bottom: -12px; width: 20px; height: 20px;
+  border: solid #e6d6c1; border-width: 0 0 3px 3px; background: #fff; transform: skewY(-32deg); border-bottom-left-radius: 5px;
+}
+.sil-says .ico { width: 40px; height: 40px; animation: pulse 0.7s ease-in-out infinite; }
+.sil .listen-cue { position: absolute; z-index: 2; left: 62%; top: 52%; width: min(112px, 17svh); height: min(112px, 17svh); margin: calc(min(112px, 17svh) / -2); border: 6px solid #ffcf4a; background: #fff6d2; }
+.sil .caption { display: none; }
+.sil .listen-cue .ico { width: 62%; height: 62%; }
+
+/* ---------- the machine ---------- */
+.sil-machine {
+  position: relative; height: clamp(150px, 27svh, 190px); padding: 25px 13px 17px;
+  border: 4px solid #7a5a48; border-radius: 27px; background: linear-gradient(#b79ae0 0 calc(100% - 13px), #9c7fc9 0 calc(100% - 5px), #b79ae0 0);
+}
+.sil-bulbs { position: absolute; left: 18px; right: 18px; top: 6px; display: flex; justify-content: space-between; }
+.sil-bulbs i { width: 13px; height: 13px; border: 2.5px solid #7a5a48; border-radius: 50%; background: #ffb93e; animation: sil-bulb 0.7s steps(1) infinite; }
+.sil-bulbs i:nth-child(2n) { animation-delay: -0.35s; }
+@keyframes sil-bulb { 50% { background: #fff2a0; } }
+.sil-reels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; height: 100%; padding: 0 5px; }
+.sil-reel {
+  --ring: #ffb457; --bg: #fff6e6; position: relative; min-height: 0; border: 3px solid #7a5a48; border-radius: 15px; background: var(--bg);
+  box-shadow: 0 0 0 5px var(--ring), 0 0 0 8px #7a5a48;
+}
+.sil-verb { --ring: #7fb9ec; --bg: #eef7ff; }
+.sil-thing { --ring: #8ccf86; --bg: #f1fbec; }
+/* Its own corner radius: overflow alone lets a moving strip out over round corners in older Safari. */
+.sil-strip { position: absolute; inset: 0; border-radius: 12px; overflow: hidden; overflow: clip; }
+.sil-strip > svg { width: 100%; height: 100%; }
+.turning .sil-strip > svg { animation: sil-turn 0.5s linear infinite; }
+.sil-verb.turning .sil-strip > svg { animation-delay: -0.2s; }
+.sil-thing.turning .sil-strip > svg { animation-delay: -0.35s; }
+@keyframes sil-turn { from { transform: translateY(-400%); } to { transform: translateY(0); } }
+.turning::after {
+  content: ""; position: absolute; inset: 0; border-radius: 12px;
+  background: repeating-linear-gradient(90deg, transparent 0 16%, rgba(255, 255, 255, 0.5) 16% 24%, transparent 24% 33%);
+}
+.stopped .sil-strip > svg { animation: sil-stop 0.35s ease-out; }
+@keyframes sil-stop { 0% { transform: translateY(-16%); } 45% { transform: translateY(7%); } 75% { transform: translateY(-3%); } }
+.stopped { animation: sil-lit 0.8s steps(1); }
+.reading .sil-reel { animation: sil-lit 0.45s steps(1); }
+.reading .sil-reel:nth-child(2) { animation-delay: 0.42s; }
+.reading .sil-reel:nth-child(3) { animation-delay: 0.78s; animation-duration: 0.8s; }
+.live ~ .sil-machine .sil-reel { animation: sil-lit3 2.4s steps(1) infinite; }
+.live ~ .sil-machine .sil-reel:nth-child(2) { animation-delay: 0.5s; }
+.live ~ .sil-machine .sil-reel:nth-child(3) { animation-delay: 1s; }
+@keyframes sil-lit { from { background: #fff7c9; box-shadow: 0 0 0 9px #ffcf3a; } to { } }
+@keyframes sil-lit3 { 0% { background: #fff7c9; box-shadow: 0 0 0 9px #ffcf3a; } 30% { background: var(--bg); box-shadow: 0 0 0 5px var(--ring), 0 0 0 8px #7a5a48; } }
+
+.sil-arrow { position: absolute; left: 12%; right: 12%; bottom: -17px; opacity: 0; pointer-events: none; }
+.swapping .sil-arrow { animation: sil-arrow 1.1s ease-out; }
+@keyframes sil-arrow { 15%, 85% { opacity: 1; } }
+.swapping .sil-reel:nth-child(odd) { z-index: 1; animation: sil-swap 0.8s ease-in-out both; }
+.swapping .sil-reel:nth-child(1) { --from: calc(200% + 48px); --up: -26px; z-index: 2; }
+.swapping .sil-reel:nth-child(3) { --from: calc(-200% - 48px); --up: 14px; }
+@keyframes sil-swap { from { transform: translateX(var(--from)); } 50% { transform: translate(calc(var(--from) / 2), var(--up)); } to { transform: none; } }
+
+/* ---------- the buttons ---------- */
+.sil-dock { min-height: calc(min(76px, 12svh) + 5px); } /* so that the stage stays as large as it is when there is no button */
+.sil .btn { min-height: min(76px, 12svh); flex-direction: row; gap: 12px; border-radius: 24px; font-size: 1.45rem; }
+.sil .btn-ico svg { width: auto; height: min(44px, 7svh); }
+.sil .sil-go { background: #55b894; color: #fff; box-shadow: 0 5px 0 #3f9a79; margin-bottom: 5px; }
+.sil .sil-go:active { transform: translateY(3px); box-shadow: 0 2px 0 #3f9a79; }
+.sil-dock.three { display: grid; grid-template-columns: 1fr 1fr 1.35fr; gap: 10px; }
+.sil-dock.two-of { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+.sil :is(.three, .two-of) .btn { padding: 6px 4px; }
+.sil .three .btn { flex-direction: column; gap: 3px; font-size: 1.08rem; }
+.sil .three .btn-ico svg { height: 30px; }
+
+/* ---------- the photos ---------- */
+.sil-wall {
+  display: grid; grid-template: minmax(0, 1fr) minmax(0, 1fr) / 1fr 1fr; place-items: center; gap: 4px 6px; padding: 12px 10px 14px;
+  background: linear-gradient(#cfe9f6 0 calc(100% - 62px), #7a5a48 0 calc(100% - 58px), #f2d9bd 0);
+}
+.sil-wall::before, .sil-wall::after { content: ""; position: absolute; z-index: -1; left: -8%; right: -8%; top: -14px; height: 40px; border-bottom: 3.5px solid #7a5a48; border-radius: 0 0 50% 50%; }
+.sil-wall::after { top: calc(50% - 22px); }
+.sil-photo { position: relative; display: block; min-width: 0; padding: 0; border: 3px solid #7a5a48; border-radius: 9px; background: #fff; touch-action: manipulation; }
+.sil-photo > svg { width: 100%; height: 100%; border-radius: 6px; }
+.sil-wall .sil-photo { aspect-ratio: 1 / 0.98; max-width: 100%; height: 100%; max-height: 175px; padding: 9px 9px 30px; border-radius: 10px; transform: rotate(-3deg); animation: sil-pin 0.5s ease-out backwards; }
+.sil-wall .sil-photo > svg { border: 3px solid #7a5a48; }
+.sil-wall .sil-photo:nth-child(2) { transform: rotate(3deg); animation-delay: 0.25s; }
+.sil-wall .sil-photo:nth-child(3) { transform: rotate(2deg); animation-delay: 0.5s; }
+.sil-wall .sil-photo::before { content: ""; position: absolute; z-index: 1; left: calc(50% - 9px); top: -13px; width: 18px; height: 26px; border: 3px solid #7a5a48; border-radius: 3px; background: #ffcf4a; }
+@keyframes sil-pin { from { opacity: 0; transform: translateY(-30px); } }
+.sil-wall .sil-pet { position: static; align-self: end; width: min(112px, 17svh); }
+
+.sil-album { display: flex; flex-direction: column; gap: 8px; padding: 9px; background: #fff6e6; }
+.sil-cells { flex: 1 1 0; min-height: 0; display: grid; grid-template: repeat(4, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr)); gap: 8px; }
+.sil-cells .sil-photo { overflow: hidden; }
+.sil-cells .none { display: grid; place-items: center; border: 3px dashed #d9c6ab; background: #efe3d0; color: #cdb698; font-size: 1.9rem; font-weight: 800; }
+.sil-cells .fresh { border-color: #ffb92e; box-shadow: 0 0 0 3px #ffb92e; }
+.sil-tabs { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.sil-tab { height: min(64px, 10svh); padding: 3px; border: 3px solid #7a5a48; border-radius: 16px; background: #fff; }
+.sil-tab > svg { width: 100%; height: 100%; }
+.sil-tab.on { background: #7fb9ec; }
+
+/* iPhone SE: while it is acted out the machine makes room for the stage. */
+@media (max-height: 620px) {
+  .sil .listen-cue { top: 50%; }
+  .sil[data-phase="play"] .sil-machine { height: 108px; }
+  .sil-says { bottom: 52px; }
+}
+/* An iPad on its side: the stage on the left as high as the screen, the machine and the button on the right. */
+.two .sil.view { height: calc(var(--high) - 106px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+.two .sil > :is(.sil-stage, .sil-wall, .sil-album) { align-self: stretch; }
+.two .sil-dock { margin-top: 10px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sil *, .sil *::before { animation: none !important; }
+}

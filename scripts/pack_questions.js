@@ -18,12 +18,15 @@ const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const explore = require("../js/explore.js");
+const silly = require("../js/silly.js");
 const { uses } = require("./inventory.js");
 
 // What is packed: every question of 小小探險家 (TY, 2026-12-31: 「先試作看看部份的 確認影響」, then 「其他也包」). To
 // go back to one file a line, give [] here. Single words, 注音 and 慢慢說 are not for packing: a child often hears
 // one of them, and would load the others for nothing.
 const PACKED = explore.QUESTIONS;
+// And 胡說機: a sentence with its reverse, which always come one after the other. 64 files fewer.
+const PAIRS = silly.PAIRS;
 const PACKS = "audio/packs/";
 const CLIPS = "audio/clips/";
 
@@ -82,12 +85,12 @@ function differences(before, after, read, readNew) {
   });
 }
 
-function packSite(site, { drop = false, rows = PACKED } = {}) {
+function packSite(site, { drop = false, rows = PACKED, pairs = PAIRS } = {}) {
   const file = path.join(site, "audio", "manifest.json");
   const read = (name) => fs.readFileSync(path.join(site, name));
   const before = JSON.parse(fs.readFileSync(file, "utf8"));
   if (Object.values(before.byText).some((src) => src.startsWith(PACKS))) throw new Error("this folder is packed already");
-  const out = plan(before, groupsOf(rows), uses, read);
+  const out = plan(before, groupsOf(rows).concat(pairs), uses, read);
   const wrong = differences(before, out.manifest, read, (name) => out.packs[name] || read(name));
   if (wrong.length) throw new Error(`not the same recording: ${wrong.slice(0, 10).join(" ")}`);
   fs.mkdirSync(path.join(site, PACKS), { recursive: true });
@@ -106,7 +109,7 @@ if (require.main === module) {
     process.exit(1);
   }
   const { questions, lines, spare, checked } = packSite(site, { drop });
-  console.log(`${lines} lines of ${questions} questions in ${questions} files; ${checked} lines compared, all the same; ${spare} single files ${drop ? "taken out" : "left for pages that are still open"}`);
+  console.log(`${lines} lines in ${questions} files; ${checked} lines compared, all the same; ${spare} single files ${drop ? "taken out" : "left for pages that are still open"}`);
 }
 
-module.exports = { plan, differences, packSite, groupsOf, PACKED, PACKS };
+module.exports = { plan, differences, packSite, groupsOf, PACKED, PAIRS, PACKS };

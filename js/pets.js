@@ -138,6 +138,7 @@
     jump: "說對了，我就往前跳。",
     match: "翻開兩張，找出一樣的。",
     mole: "聽我說，打對的地鼠。",
+    silly: "按一下，跟我說，演給你看！",
   };
   // 翻牌配對 has no question of its own, so later games start with this instead of silence.
   const MATCH_CUE = "找出一樣的！";

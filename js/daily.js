@@ -253,12 +253,20 @@
     { id: "match", name: "翻牌配對" },
     // TY (2026-12-23): 想要有點時間壓力的遊戲, answered by tapping (see moles.js).
     { id: "mole", name: "打地鼠" },
+    { id: "silly", name: "胡說機" },
   ];
+  // 胡說機 (js/silly.js) is the one of them where the child talks the most, so it comes more often than the others: in
+  // about every third round, and in the next new round of a child who has not seen it yet (sillyNew). It only takes the
+  // place of another small game, never of a speaking task.
+  const SILLY = 1 / 3;
 
-  function placeGame(tasks, seed) {
+  function placeGame(tasks, seed, sillyNew) {
     if (tasks.length < 2) return tasks;
     const rng = mulberry32(hashString(`${seed}|game`));
-    const game = GAMES[Math.floor(rng() * GAMES.length)];
+    const silly = sillyNew || mulberry32(hashString(`${seed}|silly`))() < SILLY;
+    const others = GAMES.filter((item) => item.id !== "silly");
+    const other = others[Math.floor(rng() * others.length)];
+    const game = silly ? GAMES.find((item) => item.id === "silly") : other;
     const at = 1 + Math.floor(rng() * (tasks.length - 1));
     const out = tasks.slice();
     out.splice(at, 0, {
@@ -461,7 +469,7 @@
           done: false,
           cursor: 0,
         },
-      ].filter(Boolean), seed),
+      ].filter(Boolean), seed, opts.sillyNew),
     };
   }
 
@@ -650,6 +658,7 @@
       level: opts.level || plan.level || 1,
       listenLevel: opts.listenLevel !== undefined ? opts.listenLevel : plan.listenLevel,
       speakLevel: opts.speakLevel !== undefined ? opts.speakLevel : plan.speakLevel,
+      sillyNew: opts.sillyNew,
       recentIds: opts.recentIds || [],
       seenRank: opts.seenRank,
       missedIds: opts.missedIds,

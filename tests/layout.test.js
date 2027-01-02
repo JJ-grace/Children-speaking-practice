@@ -33,12 +33,13 @@ test("every screen that listens shows the same yellow microphone and 「我說�
   assert.equal((src.replace(trial, "").match(/speech\.listen\(/g) || []).length, 1, "only openMic opens the microphone for the child");
   assert.equal((src.match(/class="listen-cue"/g) || []).length, 1, "only micCue draws it");
   const units = [...src.slice(src.indexOf("const MIC_ACTS"), src.indexOf("const MIC_STOPS")).matchAll(/^ {4}(\w+): \["([\w-]+)", "([\w-]+)"\]/gm)];
-  assert.deepEqual(units.map((row) => row[1]), ["session", "ls", "zy", "en", "tw", "jump"]);
-  units.forEach(([, unit, start]) => {
+  assert.deepEqual(units.map((row) => row[1]), ["session", "ls", "zy", "en", "tw", "jump", "silly"]);
+  // 胡說機 draws its page in js/silly-play.js (tests/silly.test.js).
+  units.filter((row) => row[1] !== "silly").forEach(([, unit, start]) => {
     assert.equal(src.split(`micSlot("${unit}"`).length - 1, 2, `${unit}: the same button before and while it records`);
     assert.ok(!src.includes(`data-act="${start}"`), `${unit}: 「我來說」 only comes from micSlot`);
   });
-  assert.equal((src.match(/= openMic\(|[^\w]openMic\(/g) || []).length - 1, units.length, "a new place that listens needs the same design");
+  assert.equal((src.match(/= openMic\(|[^\w]openMic\(/g) || []).length - 1, units.length - 1, "a new place that listens needs the same design");
 });
 
 test("on short screens (iPhone SE) the home buttons get shorter so the page fits; taller phones keep their sizes", () => {
