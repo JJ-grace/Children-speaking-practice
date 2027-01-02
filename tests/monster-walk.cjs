@@ -117,7 +117,7 @@ async function one() {
 }
 
 async function two() {
-  const p = phone({ zhuyinLevelPick: 3, zhuyinHouse: { last: "" }, gamesKnown: ["tone", "house", "house-tone"] });
+  const p = phone({ zhuyinLevelPick: 3, zhuyinHouse: { last: "" }, gamesKnown: ["tone", "house"] });
   await toMonster(p);
   check(p.bibs().length === 2 && !p.q(".zm-pet"), `two monsters: ${p.bibs().join(" ")}`);
   const coins = p.coins();

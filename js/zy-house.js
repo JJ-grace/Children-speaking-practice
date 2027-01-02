@@ -157,7 +157,6 @@
     ask: "怎麼拼？",
     rule: "拼對了，就蓋一層樓！",
     tone: "是哪一個聲音？",
-    toneRule: "點圓圈聽聽看，選好按勾勾。",
     show: "我來拼給你看。",
     none: "沒關係，下次再一起蓋。",
     count: "三、二、一，發射！",
@@ -304,6 +303,7 @@
 
   const parts = (step) => [step.ini, step.med, step.fin].filter(Boolean);
   const toneLine = (step, tone) => step.base + (tone || "");
+  const fourLines = (step) => TONES.map((tone) => toneLine(step, tone));
   // What is asked: the word, and in a word of two characters the one to spell after it (「蘋果，果」).
   const wordLines = (step) => [step.word].concat(step.mate ? toneLine(step, step.tone) : []);
   // 「ㄇ、ㄚ，馬」: the symbols TY picked the recordings of, then the word. 「ㄍ、ㄨ、ㄛ，果，蘋果」.
@@ -356,7 +356,7 @@
 
   return {
     TWO, THREE, WORDS, DUO, DUO_TWO, DUO_THREE, DUO_TONE, BY_WORD, TONE_TWO, canAsk, asked, SINGLE, TONES, TONE_CHARS, INITIALS, MEDIALS, FINALS, ROUND, TRIES, LINES, ALSO,
-    KINDS, kindOf, pickKind, kindsAfter, split, tooClose, tierOf, endLine, question, pickWords, pickRooms, steps, wrongSlots, parts, wordLines, spellLines, toneLine,
+    KINDS, kindOf, pickKind, kindsAfter, split, tooClose, tierOf, endLine, question, pickWords, pickRooms, steps, wrongSlots, parts, wordLines, spellLines, toneLine, fourLines,
     askLines, lines, turn, canResume,
   };
 });

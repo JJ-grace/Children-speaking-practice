@@ -48,12 +48,12 @@ test("the four choices are four different real characters, none made by moving t
 
 test("every line is recorded; the question never says the symbols", () => {
   T.lines().forEach((line) => has(line.text));
-  T.ASKED.forEach((row) => [1, 3].forEach((level) => {
-    const { lines, lit } = T.askLines(row, level, true);
+  T.ASKED.forEach((row) => [[], [1]].forEach((off) => {
+    const { lines, lit } = T.askLines(row, off);
     lines.concat(T.rightLines(row), T.showLines(row)).forEach(has);
     assert.equal(lines.length, lit.length);
     assert.equal(lines[0], `${row.word}的${row.ch}，是哪一個聲音？`);
-    assert.deepEqual(lit.filter((i) => i >= 0), level === 3 ? [] : [0, 1, 2, 3]);
+    assert.deepEqual(lit.filter((i) => i >= 0), off.length ? [0, 2, 3] : [0, 1, 2, 3]);
     assert.doesNotMatch(lines[0], /[ㄅ-ㄩ]/);
   }));
 });

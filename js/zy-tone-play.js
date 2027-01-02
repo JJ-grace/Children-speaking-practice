@@ -6,7 +6,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   // Draws and runs 選聲調 (js/zy-tone.js), one step of a round of 認識注音 (S.zy). app: what it needs of js/app.js, given there.
   //
-  // stage  ask    the question; a card says itself, the ✓ answers
+  // stage  ask    the question; a tap on a card answers
   //        right  the right card was chosen
   //        show   a second miss: the right card is shown and said, 下一題 opens when that is over
 
@@ -37,18 +37,16 @@
       const answer = tn.stage !== "ask" && i === right(step);
       const off = tn.off.includes(i) || (tn.stage !== "ask" && !answer);
       // say: the card that is being heard. Its line is drawn from the start each time (a and b are the same movement twice).
-      const cls = [`t${i + 1}`, answer ? "ok" : tn.stage === "ask" && tn.pick === i ? "on" : "", tn.say === i ? `say ${tn.beat % 2 ? "a" : "b"}` : "", off ? "off" : ""].filter(Boolean).join(" ");
+      const cls = [`t${i + 1}`, answer ? "ok" : "", tn.say === i ? `say ${tn.beat % 2 ? "a" : "b"}` : "", off ? "off" : ""].filter(Boolean).join(" ");
       return `<button type="button" class="tn-card ${cls}" data-act="tn-card" data-value="${i}" aria-label="${esc(step.base)}${NAMES[i]}"${tn.off.includes(i) || tn.stage !== "ask" ? " disabled" : ""}>${spell(step.base, rules.TONES[i])}${way(i)}</button>`;
     }
     const wordOf = (step) => Array.from(step.word).map((ch, i) => (i === step.at ? `<b>${esc(ch)}</b>` : esc(ch))).join("");
     function inside({ zy, step, tn }) {
       const done = tn.stage !== "ask";
-      const ok = tn.pick === null ? "" : " ready";
       return `
         <button type="button" class="tn-pic" data-act="zy-again" aria-label="${esc(step.word)}的${esc(step.ch)}，再聽一次"><img src="img/zhuyin/${esc(step.pic)}.webp" alt="" draggable="false"><span class="tn-word">${wordOf(step)}</span></button>
         <div class="tn-cards">${rules.TONES.map((_, i) => card(step, tn, i)).join("")}</div>
-        ${done ? `<div class="feedback ls-feedback" data-level="${tn.stage === "right" ? "got-it" : "try"}">${tn.stage === "right" ? app.confetti() : ""}<span class="feedback-say">${esc(tn.stage === "right" ? rules.LINES.right : rules.LINES.show)}</span></div>`
-    : `<button type="button" class="tn-ok${ok}" data-act="tn-ok" aria-label="選好了"${ok ? "" : " disabled"}><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M10 25l10 10 19-22"/></svg></button>`}
+        ${done ? `<div class="feedback ls-feedback" data-level="${tn.stage === "right" ? "got-it" : "try"}">${tn.stage === "right" ? app.confetti() : ""}<span class="feedback-say">${esc(tn.stage === "right" ? rules.LINES.right : rules.LINES.show)}</span></div>` : ""}
         <div class="btn-row zy-row${done ? " zy-row-go" : ""}"><button type="button" class="btn btn-ghost" data-act="zy-again">${app.ico("🔊", "再聽一次")}</button><button type="button" class="btn ${done ? "btn-primary ls-big" : "btn-ghost"} zy-skip${app.waitsCls(zy)}" data-act="zy-next"${app.waitsAttr(zy)}>${app.ico("➡️", "下一題")}</button></div>`;
     }
     const render = (zy) => `<div data-screen="zhuyin-play" class="view zy tn" data-phase="${esc(zy.phase)}" data-step="tone" data-stage="${esc(zy.tn.stage)}">${inside(now())}</div>`;
@@ -67,34 +65,28 @@
     // ---------- the question ----------
     function start(zy, step) {
       zy.phase = "prompt";
-      zy.tn = { stage: "ask", level: zy.grade, pick: null, off: [], say: -1, beat: 0, run: 0, misses: 0, first: !app.knows("tone") };
+      zy.tn = { stage: "ask", off: [], say: -1, beat: 0, run: 0, misses: 0 };
       speech.fetchAhead(rules.fourLines(step).concat(rules.rightLines(step)));
       app.render();
       ask([]);
     }
-    async function ask(before) {
+    // before: what is said ahead of it, the first line by the card `own`.
+    async function ask(before, own = -1) {
       const { step, tn } = now();
       const alive = begin();
-      // A card that was taken away is not read out again.
-      const { lines, lit } = rules.askLines(step, tn.level, tn.first && !tn.misses);
-      const keep = lit.map((i) => i < 0 || !tn.off.includes(i));
-      const order = before.map(() => -1).concat(lit.filter((_, k) => keep[k]));
+      const { lines, lit } = rules.askLines(step, tn.off);
+      const order = before.map((_, k) => (k ? -1 : own)).concat(lit);
       draw({ say: -1 });
-      await speech.speakSeq(before.concat(lines.filter((_, k) => keep[k])), (part) => { if (alive()) draw({ say: order[part] }); });
+      await speech.speakSeq(before.concat(lines), (part) => { if (alive()) draw({ say: order[part] }); });
       if (alive()) draw({ say: -1 });
     }
-    async function hear(i) {
-      const { step, tn } = now();
-      if (tn.stage !== "ask" || tn.off.includes(i)) return;
-      const alive = begin();
-      draw({ pick: i, say: i });
-      await speech.speak(rules.toneLine(step.base, rules.TONES[i]));
-      if (alive()) draw({ say: -1 });
-    }
-    function answer() {
+    // One tap answers. A card tapped by mistake, or a wrong one, is heard once more: that is what it sounds like.
+    function answer(i) {
       const { zy, step, tn } = now();
-      if (tn.stage !== "ask" || tn.pick === null) return;
-      const ok = tn.pick === right(step);
+      if (tn.stage !== "ask" || tn.off.includes(i)) return;
+      zy.since = Date.now();
+      const ok = i === right(step);
+      const own = rules.fourLines(step)[i];
       if (!tn.misses) app.count(zy, step, ok);
       if (ok) {
         zy.phase = "feedback";
@@ -105,30 +97,31 @@
         return;
       }
       tn.misses += 1;
-      const wrong = tn.pick;
+      tn.off = tn.off.concat(i);
       if (tn.misses < rules.TRIES) {
-        draw({ pick: null, off: tn.off.concat(wrong) });
-        ask(app.missed(true, []));
+        ask([own].concat(app.missed(true, [])), i);
         return;
       }
       chime("wrong");
       zy.phase = "feedback";
       finish(zy, step, tn);
       app.hold(zy);
-      draw({ stage: "show", off: tn.off.concat(wrong) });
-      tell(rules.showLines(step));
+      draw({ stage: "show" });
+      tell([own].concat(rules.showLines(step)), i);
     }
     function finish(zy, step, tn) {
       if (tn.over) return;
       tn.over = true;
       app.done(zy, step, !tn.misses);
     }
-    // The answer once more with its word; the second line is the tone itself. Then the round goes on.
-    async function tell(lines) {
+    // The answer once more with its word; the second line is the tone itself. own: the wrong card that was tapped, heard first.
+    // Then the round goes on.
+    async function tell(lines, own = -1) {
       const { zy, step, tn } = now();
       const alive = begin();
       const held = tn.stage === "show";
-      await speech.speakSeq(lines, (part) => { if (!alive()) return; if (held) app.step(zy, (part + 1) / lines.length); draw({ say: part === 1 ? right(step) : -1 }); });
+      const at = own < 0 ? 1 : 2;
+      await speech.speakSeq(lines, (part) => { if (!alive()) return; if (held) app.step(zy, (part + 1) / lines.length); draw({ say: part === at ? right(step) : own >= 0 && !part ? own : -1 }); });
       if (!alive()) return;
       draw({ say: -1 });
       if (held) app.free(zy);
@@ -137,12 +130,12 @@
     }
 
     // ---------- taps ----------
+    // The second of two quick taps is still the same one.
     function tap(act, el) {
-      if (!now()) return;
+      if (!now() || Date.now() - S.zy.since < app.twice) return;
       speech.cancel();
       speech.unlock();
-      if (act === "tn-card") hear(Number(el.dataset.value));
-      else if (act === "tn-ok") answer();
+      if (act === "tn-card") answer(Number(el.dataset.value));
     }
     function again() {
       const cur = now();

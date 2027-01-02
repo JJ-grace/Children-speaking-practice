@@ -27,11 +27,11 @@
   const say = (what) => (what ? JSON.stringify(what) : "");
   // mt: S.mt of js/app.js.
   const math = (mt, step) => (mt.phase === "prompt" ? say((MATH[step.type] || TOUCH)(mt)) : "");
-  // zy: S.zy. 選聲調 and 蓋房子 have a green button of their own.
+  // zy: S.zy. 選聲調 after a miss, and a house whose symbols are being put in.
   function zhuyin(zy, step) {
     if (zy.phase !== "prompt") return "";
-    if (step.type === "tone" && zy.tn) return say(zy.tn.stage === "ask" && zy.tn.pick !== null ? [zy.tn.pick] : null);
-    if (step.type === "house" && zy.hs) return say(zy.hs.tone !== null || zy.hs.stage === "tone" || Object.keys(zy.hs.picks).length ? [zy.hs.stage, zy.hs.picks, zy.hs.tone] : null);
+    if (step.type === "tone" && zy.tn) return say(zy.tn.stage === "ask" && zy.tn.off.length ? zy.tn.off : null);
+    if (step.type === "house" && zy.hs) return say(zy.hs.stage === "tone" || Object.keys(zy.hs.picks).length ? [zy.hs.stage, zy.hs.picks, zy.hs.toneOff] : null);
     return "";
   }
   // ex: S.ex. 排順序 of 小小探險家; the first ones may lie there already.
@@ -39,7 +39,7 @@
 
   // What is next to do, the first of these that is there. It gives nothing away: all the clocks and not one of them, the
   // river and not its go button, which would only send the pet over a bridge that is too short.
-  const LOOK = [".clk-go.ready", ".clk-box.at", ".clk-row", ".mt-bridge", ".tl-go.ready", ".tn-ok.ready", ".hs-ok.ready", ".ex-order", ".mt-stage"];
+  const LOOK = [".clk-go.ready", ".clk-box.at", ".clk-row", ".mt-bridge", ".tl-go.ready", ".tn-cards", ".hs-tray", ".ex-order", ".mt-stage"];
 
   function create({ light, now }) {
     let last = null;

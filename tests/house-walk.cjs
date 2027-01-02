@@ -30,13 +30,17 @@ function boot(saved) {
   };
   w.HTMLMediaElement.prototype.pause = () => {};
   w.HTMLCanvasElement.prototype.getContext = () => null;
+  // later(ms): the clock moved on, for taps that come right after an answer in the app's eyes.
+  let add = 0;
+  const real = w.Date.now;
+  w.Date.now = () => real() + add;
   Object.defineProperty(w, "crypto", { value: globalThis.crypto });
   w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder;
   w.console.error = (...a) => { console.log("[page error]", ...a); bad += 1; process.exitCode = 1; };
   Object.keys(saved).forEach((key) => w.localStorage.setItem(key, saved[key]));
   for (const src of scripts) w.eval(fs.readFileSync(path.join(repo, src), "utf8"));
   const p = {
-    w, spoken,
+    w, spoken, later: (ms) => { add += ms; },
     q: (sel) => w.document.querySelector(sel),
     all: (sel) => Array.from(w.document.querySelectorAll(sel)),
     click(sel) {
@@ -90,10 +94,11 @@ function spell(p, row, wrong) {
 }
 function tone(p, row, wrong) {
   const mark = wrong ? p.all(".hs-tone").filter((el) => !el.disabled).map((el) => el.dataset.tone).find((x) => x !== row.tone) : row.tone;
+  p.later(1100);
   p.click(`.hs-tone[data-tone="${mark}"]`);
-  p.click(".hs-ok");
+  return mark;
 }
-const next = (p) => p.click('[data-act="zy-next"]');
+const next = (p) => { p.later(1100); p.click('[data-act="zy-next"]'); };
 const told = (p) => p.until(() => !p.q(".zy-skip.waits")); // after a second miss 下一題 waits for the spelling
 
 async function allRight() {
@@ -271,35 +276,48 @@ async function hard() {
   const p = boot(start(3));
   await toHouse(p);
   let three = 0;
-  let toneSaid = false;
   for (let i = 0; i < 10; i += 1) {
     const row = p.row();
     if (row.med) three += 1;
     if (slotsOf(p).join() !== (row.med ? "ini,med,fin" : "ini,fin")) check(false, `困難 ${row.word}: ${slotsOf(p)}`);
     if (p.q(".hs-spell:not(.hs-pane.given *) .hs-tone-in")) check(false, "困難: the tone is not given away");
+    const lit = new Set();
+    const eye = new p.w.MutationObserver(() => p.all(".hs-tone.say").forEach((el) => lit.add(el.dataset.tone)));
+    if (i === 0) eye.observe(p.page(), { subtree: true, attributes: true, attributeFilter: ["class"] });
     spell(p, row);
+    const node = p.q(".hs-tone");
     await sleep(4);
     if (p.stage() !== "tone" || p.all(".hs-tone").length !== 4) check(false, `困難 ${row.word}: four tone circles after the symbols`);
     if (i === 0) {
-      check(p.q(".hs-ok").disabled, "✓ waits until a circle is picked");
+      check(!p.q(".hs-ok"), "no ✓: a tap on a circle answers");
       check(p.all(".hs-tone svg path").length === 3, "the first tone's circle is empty");
-      const said = p.spoken.length;
-      for (const mark of ["", "ˊ", "ˇ", "ˋ"]) { p.click(`.hs-tone[data-tone="${mark}"]`); await sleep(12); }
-      check(["", "ˊ", "ˇ", "ˋ"].every((mark) => p.spoken.slice(said).includes(row.base + mark)), "each circle says the syllable in its tone");
-      check(p.page().dataset.phase === "prompt", "listening is not answering");
-      tone(p, row, true); await sleep(4);
+      const last = p.all(".hs-tone").find((el) => el.dataset.tone !== row.tone).dataset.tone;
+      p.click(`.hs-tone[data-tone="${last}"]`);
+      check(p.stage() === "tone" && !p.q(".hs-tone.off"), "the tap that put the last symbol in, once more, answers nothing");
+      const ends = (lines) => p.spoken.join().endsWith(lines.join());
+      const four = ["", "ˊ", "ˇ", "ˋ"];
+      check(await p.until(() => ends([row.word, "是哪一個聲音？"].concat(four.map((mark) => row.base + mark)))), "the word, the question, and the four, once each");
+      check(lit.size === 4 && p.q(".hs-tone") === node, `each circle lights up as it is said, and stays the same button under a finger (${[...lit].join()} ${p.q(".hs-tone") === node})`);
+      eye.disconnect();
+      const mark = tone(p, row, true); await sleep(4);
       check(p.stage() === "tone" && p.all(".hs-tone.off").length === 1, "a wrong tone: that circle is out, one more try");
-      toneSaid = p.spoken.includes("點圓圈聽聽看，選好按勾勾。");
+      check(await p.until(() => ends([row.base + mark, "答錯囉，沒關係。", row.word, "是哪一個聲音？"].concat(four.filter((one) => one !== mark).map((one) => row.base + one)))), "what was tapped is heard, then the question with the three that are left");
+      p.later(1100);
+      p.click('[data-act="zy-next"]');
+      check(p.stage() === "tone" && !!p.q(".hs-tray.look-here"), "下一題 only lights up the circles");
     }
     tone(p, row);
     await sleep(4);
+    if (i === 0) {
+      p.click('[data-act="zy-next"]');
+      check(p.page().dataset.phase === "feedback", "下一題 under the same tap does nothing");
+    }
     next(p);
     await sleep(6);
   }
-  check(toneSaid, "how the circles work is said the first time");
   check(three === 7, `困難: seven words with ㄧㄨㄩ (${three})`);
   check(p.floors() === 10, "困難: ten floors");
-  check((p.meta().gamesKnown || []).includes("house") && p.meta().gamesKnown.includes("house-tone"), "the rules are not said again");
+  check((p.meta().gamesKnown || []).includes("house"), "the rules are not said again");
 }
 
 // Words of two characters (js/zy-house.js, DUO): one window is spelled already, the child spells the other.
