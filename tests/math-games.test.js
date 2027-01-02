@@ -8,7 +8,7 @@ const math = require("../js/math.js");
 const games = require("../js/math-games.js");
 const art = require("../js/math-games-art.js");
 const show = require("../js/math-show.js");
-const { ONCE, TURN, MEMORY_KEYS } = require("../js/math-rules.js"); // all games, also those of js/math-memory.js, js/math-bridge.js and js/math-rules.js
+const { ONCE, TURN, MEMORY_KEYS } = require("../js/math-lift.js"); // all games, also those of js/math-memory.js, js/math-bridge.js and js/math-rules.js
 
 const root = path.join(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
