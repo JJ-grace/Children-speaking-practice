@@ -10,6 +10,7 @@ const zyMonster = require("../js/zy-monster.js");
 const zyRoad = require("../js/zy-road.js");
 const zyLook = require("../js/zy-look.js");
 const zyPond = require("../js/zy-pond.js");
+const zyTone = require("../js/zy-tone.js");
 const english = require("../js/english.js");
 const stack = require("../js/stack.js");
 const taigi = require("../js/taigi.js");
@@ -169,6 +170,7 @@ zyMonster.lines().forEach((line) => add(line.text, line.spoken));
 zyRoad.lines().forEach((line) => add(line.text, line.spoken));
 zyLook.lines().forEach((line) => add(line.text, line.spoken));
 zyPond.lines().forEach((line) => add(line.text, line.spoken));
+zyTone.lines().forEach((line) => add(line.text, line.spoken));
 // 小小探險家, the later batches (js/explore-parts). Each has a place of its own, with the lines of another unit
 // between them, so two branches that both record do not change the same spot of audio/manifest.json.
 function explorePart(name) {

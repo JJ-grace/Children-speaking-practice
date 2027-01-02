@@ -392,20 +392,22 @@ def lotus_root():
 
 
 def pomelo():
-    """柚子: a big round green-yellow pomelo with leaves, and a cut half showing thick white pith and pink segments."""
-    fruit = (f'<path d="M170 74 C150 74 140 84 128 92 C76 110 54 160 58 200 C64 262 112 296 170 296 C230 296 282 262 284 200 C286 160 264 110 212 92 C200 84 190 74 170 74 Z" fill="#d9e77a" {LINE}/>'
-             '<path d="M78 200 Q84 246 126 270" stroke="#f2f7c2" stroke-width="12" fill="none" stroke-linecap="round"/>'
-             + "".join(f'<circle cx="{x}" cy="{y}" r="2.6" fill="#b7c25a"/>' for x, y in [(130, 160), (220, 150), (240, 220), (150, 250), (100, 200), (200, 260), (170, 120)]))
-    stem = (f'<path d="M168 66 Q166 46 178 34" fill="none" stroke="{INK}" stroke-width="9" stroke-linecap="round"/>'
-            f'<path d="M176 42 Q226 10 266 38 Q224 66 176 42 Z" fill="#6cb85e" {THIN}/>'
-            f'<path d="M170 44 Q120 18 88 42 Q124 70 170 44 Z" fill="#8fcf72" {THIN}/>')
-    half = (f'<circle cx="276" cy="276" r="82" fill="#d9e77a" {LINE}/>'
-            f'<circle cx="276" cy="276" r="68" fill="#fffaf0"/>'
-            f'<circle cx="276" cy="276" r="50" fill="#f7a6a0" stroke="#f3d5c8" stroke-width="3"/>'
-            + "".join(f'<path d="M276 276 L{276 + 50 * math.cos(i * math.pi / 5):.1f} {276 + 50 * math.sin(i * math.pi / 5):.1f}" stroke="#fde3da" stroke-width="4"/>' for i in range(10))
-            + '<circle cx="276" cy="276" r="7" fill="#fffaf0"/>'
-            f'<circle cx="276" cy="276" r="82" fill="none" {LINE}/>')
-    return shadow(210, 356, 160, 10) + fruit + stem + face(168, 196, 0.85) + half + sparkle(60, 80, 0.8) + sparkle(350, 150, 0.6, "#f9b7c6")
+    """柚子: a big pomelo with a short blunt top, and one cut open: very thick white peel around pale yellow segments, one segment taken out."""
+    fruit = (f'<path d="M150 66 C112 64 100 92 84 130 C58 160 32 196 32 244 C32 312 86 346 148 346 C212 346 264 312 264 244 C264 196 240 160 214 130 C200 92 190 64 150 66 Z" fill="#cfdc5e" {LINE}/>'
+             '<path d="M58 250 C58 214 78 190 98 162" fill="none" stroke="#f0f5b4" stroke-width="13" stroke-linecap="round"/>'
+             + "".join(f'<circle cx="{x}" cy="{y}" r="3" fill="#a5b240"/>' for x, y in [(150, 100), (126, 130), (176, 146), (110, 186), (200, 190), (96, 306), (150, 322), (80, 276)]))
+    stem = (f'<path d="M150 68 V46" stroke="{INK}" stroke-width="11" stroke-linecap="round"/>'
+            f'<path d="M150 54 Q188 10 242 34 Q208 76 150 54 Z" fill="#6cb85e" {THIN}/>'
+            f'<path d="M148 56 Q116 20 72 42 Q102 76 148 56 Z" fill="#8fcf72" {THIN}/>')
+    cx, cy = 284, 250
+    segs = "".join(f'<path transform="translate({cx},{cy}) rotate({a})" d="M0 -6 L-25 -58 Q0 -76 25 -58 Z" fill="#fbeaa4" stroke="#fffbe8" stroke-width="4" stroke-linejoin="round"/>'
+                   f'<path transform="translate({cx},{cy}) rotate({a})" d="M0 -24 V-46 M-8 -38 V-48 M8 -38 V-48" stroke="#ecd272" stroke-width="3.5" stroke-linecap="round"/>' for a in range(0, 360, 45))
+    half = (f'<circle cx="{cx}" cy="{cy}" r="102" fill="#cfdc5e" {LINE}/><circle cx="{cx}" cy="{cy}" r="90" fill="#fffdf3"/>'
+            f'<circle cx="{cx}" cy="{cy}" r="72" fill="#fffbe8" stroke="#e6cf8e" stroke-width="3"/>' + segs)
+    piece = (f'<g transform="translate(150,330) rotate(-10)"><path d="M-62 -8 Q0 -40 62 -8 Q44 34 0 36 Q-44 34 -62 -8 Z" fill="#fbeaa4" {LINE}/>'
+             '<path d="M-40 -6 Q0 -24 40 -6" fill="none" stroke="#fffdf3" stroke-width="7" stroke-linecap="round"/>'
+             '<path d="M-22 10 l6 12 M0 8 v14 M22 10 l-6 12" stroke="#ecd272" stroke-width="4" stroke-linecap="round"/></g>')
+    return shadow(206, 368, 170, 9) + fruit + stem + half + piece + sparkle(330, 96, 0.8) + sparkle(36, 130, 0.6, "#f9b7c6")
 
 
 def _numeral(d, color):

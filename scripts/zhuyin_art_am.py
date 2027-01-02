@@ -629,21 +629,22 @@ def rice_bowl():
 
 
 def kelp():
-    """海帶: a dish of shiny dark-green knotted kelp, with two long wavy kelp strips."""
-    dish = (f'<ellipse cx="200" cy="300" rx="170" ry="54" fill="#ffffff" {LINE}/>'
-            '<ellipse cx="200" cy="296" rx="134" ry="34" fill="#eef3f8"/>')
-    strips = (f'<path d="M40 240 Q70 170 50 110 Q40 70 70 50 Q60 100 82 140 Q100 200 70 250 Z" fill="#3f8a5a" {LINE}/>'
-              f'<path d="M360 240 Q330 170 352 110 Q362 70 332 50 Q342 100 320 140 Q300 200 330 250 Z" fill="#4a9a66" {LINE}/>')
-    def knot(x, y, ang, c):
-        return (f'<g transform="translate({x},{y}) rotate({ang})">'
-                f'<path d="M-50 22 Q-60 -10 -36 -18 L-8 -8 Q-20 18 -50 22 Z" fill="{c}" {LINE}/>'
-                f'<path d="M50 22 Q60 -10 36 -18 L8 -8 Q20 18 50 22 Z" fill="{c}" {LINE}/>'
-                f'<path d="M0 -10 C-42 -12 -44 -66 0 -66 C44 -66 42 -12 0 -10 Z" fill="{c}" {LINE}/>'
-                '<path d="M0 -24 C-22 -26 -22 -52 0 -52 C22 -52 22 -26 0 -24 Z" fill="#f6efe2"/>'
-                f'<ellipse cx="0" cy="-8" rx="16" ry="12" fill="{c}" {LINE}/>'
-                '<path d="M-24 -54 q10 -8 20 -8" fill="none" stroke="#9fd6a8" stroke-width="5" stroke-linecap="round"/></g>')
-    knots = knot(130, 300, -14, "#3f8a5a") + knot(270, 300, 14, "#357a4e") + knot(200, 270, 0, "#4a9a66")
-    return shadow(200, 360, 170, 8) + strips + dish + knots + sparkle(200, 120, 0.8) + sparkle(110, 150, 0.6, "#a9dcc8")
+    """海帶: wide dark-green strips of kelp, each tied in one knot, a big one in front and a small one behind, on a plate."""
+    def knot(x, y, a, s, c, d):
+        return (f'<g transform="translate({x},{y}) rotate({a}) scale({s})">'
+                # the loop behind
+                f'<path d="M-34 6 C-70 -38 -50 -96 4 -98 C58 -96 74 -40 40 4 L8 -6 C26 -30 22 -56 2 -58 C-18 -56 -22 -30 -2 -6 Z" fill="{d}" {LINE}/>'
+                # two tails, wide and rippled at the ends
+                f'<path d="M-4 -26 C-44 -24 -84 -14 -116 -24 Q-122 -4 -134 2 Q-122 14 -126 34 C-86 38 -40 44 2 30 Z" fill="{c}" {LINE}/>'
+                f'<path d="M4 -24 C44 -18 82 -22 118 -40 Q122 -20 136 -14 Q126 2 132 20 C90 36 42 44 -2 32 Z" fill="{c}" {LINE}/>'
+                '<path d="M-108 4 C-80 12 -54 12 -34 8 M110 -12 C82 4 56 8 36 6" fill="none" stroke="#5f9f78" stroke-width="6" stroke-linecap="round"/>'
+                # the strip that goes round the middle
+                f'<path d="M-30 -30 C-10 -42 16 -42 34 -28 C40 -6 38 22 28 42 C10 50 -12 50 -28 40 C-38 20 -38 -8 -30 -30 Z" fill="{c}" {LINE}/>'
+                '<path d="M-14 -22 C-20 -4 -20 14 -14 30" fill="none" stroke="#8cc4a0" stroke-width="8" stroke-linecap="round"/></g>')
+    plate = (f'<ellipse cx="200" cy="284" rx="186" ry="76" fill="#ffffff" {LINE}/>'
+             '<ellipse cx="200" cy="280" rx="150" ry="52" fill="none" stroke="#bcd7f5" stroke-width="5"/>')
+    return (shadow(200, 364, 160, 8) + plate + knot(132, 200, -16, 0.72, "#356f4e", "#2a5a40") + knot(286, 206, 18, 0.72, "#356f4e", "#2a5a40")
+            + knot(202, 280, 0, 1.0, "#2c6244", "#234f37") + sparkle(48, 90, 0.8) + sparkle(350, 84, 0.7, "#a9dcc8"))
 
 
 def sea_urchin():

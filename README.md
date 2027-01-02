@@ -37,7 +37,7 @@ node --test tests/*.test.js
 | 說話練習 | `js/daily.js`、`js/data.js`、`js/judge.js`，題目 `scripts/make_batch*.js`，找出來 `js/find.js` |
 | 故事 | `content/*-stories.json`、`js/story-talk.js` |
 | 小遊戲 | `js/word-games.js`、`js/moles.js`、胡說機 `js/silly.js`（流程 `js/silly-play.js`，圖 `js/silly-scene.js`、`js/silly-art.js`） |
-| 認識注音、描注音、蓋房子、挑食怪獸、走到哪算哪 | `js/zhuyin.js`、`js/zy-look.js`（簡單看形狀的題型）、`js/zy-pond.js`（走迷宮，流程 `js/zy-pond-play.js`，圖 `js/zy-pond-art.js`）、`js/trace.js`（注音和英文字母的筆順、手指的規則）、`js/zy-house.js`（五種大樓的圖：`js/house-art.js`、`js/house-kinds.js`）、`js/zy-monster.js`（挑食怪獸）、`js/zy-road.js`（走到哪算哪，流程 `js/zy-road-play.js`，圖 `js/zy-road-art.js`） |
+| 認識注音、描注音、選聲調、蓋房子、挑食怪獸、走到哪算哪 | `js/zhuyin.js`、`js/zy-look.js`（簡單看形狀的題型）、`js/zy-pond.js`（走迷宮，流程 `js/zy-pond-play.js`，圖 `js/zy-pond-art.js`）、`js/trace.js`（注音和英文字母的筆順、手指的規則）、`js/zy-tone.js`（選聲調，畫面和流程 `js/zy-tone-play.js`）、`js/zy-house.js`（五種大樓的圖：`js/house-art.js`、`js/house-kinds.js`）、`js/zy-monster.js`（挑食怪獸）、`js/zy-road.js`（走到哪算哪，流程 `js/zy-road-play.js`，圖 `js/zy-road-art.js`） |
 | 學英文、描字母、疊東西、做小怪獸和變身泡泡機 | `js/english.js`、`js/trace.js`、`js/stack.js`、`js/stack-monster.js`（圖：`js/stack-art.js`、`js/stack-zoo.js`、`js/stack-monster-art.js`）、`js/bubble.js`（變身泡泡機，流程 `js/bubble-play.js`，圖 `js/bubble-art.js`） |
 | 學台語、夜市小老闆、動物疊羅漢 | `js/taigi.js`、`js/taigi-market.js`（夜市小老闆）、`js/taigi-tower.js`（動物疊羅漢，規則和圖和學英文共用）、`js/taigi-games.js`（遊戲哪一輪出現） |
 | 學數學 | `js/math*.js`、`js/logic*.js` |

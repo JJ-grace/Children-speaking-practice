@@ -224,16 +224,19 @@ def earth():
 
 
 def spoon():
-    """湯匙: a big shiny spoon, lying on the diagonal."""
-    g = (f'<g transform="translate(200,200) rotate(40)">'
-         f'<path d="M-14 -30 C-18 40 -22 120 -10 168 C-6 182 6 182 10 168 C22 120 18 40 14 -30 Z" fill="#dfe8f0" {LINE}/>'
-         f'<ellipse cx="0" cy="-100" rx="64" ry="86" fill="#dfe8f0" {LINE}/>'
-         f'<ellipse cx="0" cy="-96" rx="46" ry="66" fill="#eef4f9" stroke="#b9c9d8" stroke-width="4"/>'
-         '<path d="M-28 -130 q6 -28 24 -36" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/>'
-         '<path d="M-4 20 v120" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".9"/>'
-         f'<ellipse cx="0" cy="150" rx="8" ry="10" fill="#f48f9b" {THIN}/>'
+    """湯匙: a soup spoon on the diagonal, a deep egg-shaped bowl shaded inside and a long handle that widens at its end."""
+    g = (f'<g transform="translate(206,196) rotate(42)">'
+         # handle: thin at the neck, wide and round at the end
+         f'<path d="M-9 -34 C-9 30 -13 90 -20 146 C-24 186 24 186 20 146 C13 90 9 30 9 -34 Z" fill="#d3dde8" {LINE}/>'
+         '<path d="M-3 0 C-3 50 -6 96 -9 140" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>'
+         # bowl: narrow at the tip, wide near the neck
+         f'<path d="M0 -196 C34 -196 58 -136 58 -92 C58 -50 30 -24 0 -24 C-30 -24 -58 -50 -58 -92 C-58 -136 -34 -196 0 -196 Z" fill="#e6edf4" {LINE}/>'
+         # the hollow: dark on the side the light does not reach
+         '<path d="M0 -180 C26 -180 46 -130 46 -94 C46 -60 24 -38 0 -38 C-24 -38 -46 -60 -46 -94 C-46 -130 -26 -180 0 -180 Z" fill="#9fb0c4"/>'
+         '<path d="M6 -172 C28 -168 44 -126 44 -94 C44 -62 24 -41 2 -41 C-10 -41 -20 -46 -27 -54 C0 -62 16 -92 14 -126 C13 -146 10 -160 6 -172 Z" fill="#c9d5e2"/>'
+         '<path d="M30 -112 C34 -92 30 -72 20 -62" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/>'
          '</g>')
-    return shadow(200, 352, 120, 10) + g + sparkle(310, 80, 0.9) + sparkle(90, 300, 0.7, "#8fc3ea")
+    return shadow(200, 358, 130, 10) + g + sparkle(84, 110, 0.9) + sparkle(330, 300, 0.7, "#8fc3ea")
 
 
 def toast():

@@ -58,7 +58,7 @@ async function toMonster(p) {
 const here = (p, i) => p.until(() => p.stage() === "here" && (i === undefined || p.at() === i), 9000);
 
 async function one() {
-  const p = phone({ zhuyinLevelPick: 1 });
+  const p = phone({ zhuyinLevelPick: 1, gamesKnown: ["tone"] });
   const kinds = await toMonster(p);
   check(kinds.every((kind) => kind === "meet"), `the next round has it, before all other questions (${kinds.join(", ")})`);
   const [sym] = p.bibs();
@@ -117,7 +117,7 @@ async function one() {
 }
 
 async function two() {
-  const p = phone({ zhuyinLevelPick: 3, zhuyinHouse: { last: "" }, gamesKnown: ["house", "house-tone"] });
+  const p = phone({ zhuyinLevelPick: 3, zhuyinHouse: { last: "" }, gamesKnown: ["tone", "house", "house-tone"] });
   await toMonster(p);
   check(p.bibs().length === 2 && !p.q(".zm-pet"), `two monsters: ${p.bibs().join(" ")}`);
   const coins = p.coins();
@@ -141,7 +141,7 @@ async function two() {
 }
 
 async function lazy() {
-  const p = phone({ zhuyinLevelPick: 2, gamesKnown: ["house", "monster", "road"], zhuyinHouse: { last: "house" } });
+  const p = phone({ zhuyinLevelPick: 2, gamesKnown: ["tone", "house", "monster", "road"], zhuyinHouse: { last: "house" } });
   const kinds = await toMonster(p);
   check(kinds.length >= 1, `later it comes among the questions (after ${kinds.join(", ")})`);
   check(await here(p, 0) && p.spoken.includes(M.LINES.bib) && !p.spoken.includes(M.LINES.how) && !p.q(".zm-hand"), "no rules any more, and the symbol is not said");

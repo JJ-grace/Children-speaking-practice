@@ -472,25 +472,24 @@ def horn():
 
 
 def mud():
-    """泥巴: a squishy brown mud puddle with footprints leading to a yellow rain boot stomping in it, mud splashing up."""
-    out = []
-    out.append(f'<path d="M40 260 C30 200 110 180 160 196 C200 160 300 160 340 200 C380 230 372 310 320 324 '
-               f'C270 350 160 350 100 328 C56 314 44 290 40 260 Z" fill="#9b6a4d" {LINE}/>')
-    out.append('<path d="M70 250 C80 220 130 210 170 224 C210 196 290 200 320 230" fill="none" stroke="#b98563" stroke-width="10" stroke-linecap="round"/>')
-    for x, y, a in [(90, 290, -10), (140, 250, 10), (190, 296, -10)]:
-        out.append(f'<g transform="translate({x},{y}) rotate({a})"><ellipse cx="0" cy="-6" rx="14" ry="19" fill="#6b4230"/>'
-                   '<ellipse cx="0" cy="20" rx="10" ry="9" fill="#6b4230"/></g>')
-    out.append(''.join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="#c79b78" {THIN}/>' for x, y, r in [(80, 224, 8), (120, 316, 6)]))
-    # boot stomping at right
-    out.append(f'<g transform="translate(250,190)">'
-               f'<path d="M-28 -110 H22 V10 H52 Q84 10 84 46 V72 H-28 Z" fill="#f6c453" {LINE}/>'
-               f'<rect x="-36" y="-122" width="66" height="18" rx="7" fill="#f6c453" {LINE}/>'
-               '<path d="M-14 -96 v100" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".7"/>'
-               f'<path d="M-30 60 Q0 50 30 62 Q60 52 84 64 V74 H-30 Z" fill="#9b6a4d" {THIN}/></g>')
-    out.append(f'<path d="M200 268 C240 286 320 286 350 264" fill="none" stroke="#6b4230" stroke-width="8" stroke-linecap="round"/>')
-    for x, y, r in [(220, 220, 12), (200, 180, 8), (366, 220, 12), (352, 176, 8), (236, 160, 6)]:
-        out.append(f'<path d="M{x} {y - r * 1.6} C{x + r} {y - r * 0.4} {x + r} {y + r} {x} {y + r} C{x - r} {y + r} {x - r} {y - r * 0.4} {x} {y - r * 1.6} Z" fill="#9b6a4d" {THIN}/>')
-    return "".join(out) + sparkle(70, 100, 0.8) + sparkle(140, 150, 0.6, "#f9b7c6")
+    """泥巴: a flat wet mud puddle in the grass, splashing outwards, and two muddy shoe prints walking away from it."""
+    out = [f'<path d="M10 250 Q14 176 130 166 Q260 146 350 182 Q398 206 390 284 Q380 372 200 376 Q12 372 10 250 Z" fill="#b7dea0" stroke="#8fc27a" stroke-width="5"/>']
+    for x, y, s in [(56, 190, 0.9), (334, 196, 0.9), (60, 340, 0.9), (352, 336, 0.8)]:
+        out.append(f'<path transform="translate({x},{y}) scale({s})" d="M-24 10 Q-22 -14 -32 -26 Q-12 -18 -8 2 Q-8 -24 2 -38 Q8 -18 8 2 Q14 -16 30 -22 Q20 -8 22 10 Z" fill="#7cc36c" {THIN}/>')
+    out.append(f'<path d="M36 236 C30 206 84 206 112 198 C150 182 214 190 242 196 C290 192 342 208 332 234 C342 256 296 262 268 262 C232 280 176 268 146 272 C98 280 32 266 36 236 Z" fill="#7d4f34" {LINE}/>'
+               '<path d="M66 232 C80 216 110 222 132 212" fill="none" stroke="#a87553" stroke-width="8" stroke-linecap="round"/>'
+               '<path d="M96 250 C130 262 180 248 214 252 M224 222 C250 214 286 216 304 228" fill="none" stroke="#5c3523" stroke-width="7" stroke-linecap="round"/>')
+    # one ring where something plopped in, and the splash flying away from it
+    out.append(f'<ellipse cx="182" cy="226" rx="46" ry="14" fill="none" stroke="#a87553" stroke-width="6"/>')
+    out.append(f'<path d="M150 222 C146 196 132 176 112 162 C138 162 156 176 166 194 C166 164 162 142 152 120 C178 136 190 160 192 190 C202 164 216 146 238 134 C230 156 222 176 220 196 C232 184 246 178 262 176 '
+               f'C244 192 228 206 216 224 C198 234 168 234 150 222 Z" fill="#8f5e40" {LINE}/>')
+    for x, y, a, r in [(84, 148, -48, 13), (136, 96, -18, 12), (196, 78, 4, 14), (256, 108, 26, 12), (296, 152, 52, 12)]:
+        out.append(f'<path transform="translate({x},{y}) rotate({a + 180})" d="M0 {-r * 1.9} C{r} {-r * 0.4} {r} {r} 0 {r} C{-r} {r} {-r} {-r * 0.4} 0 {-r * 1.9} Z" fill="#8f5e40" {THIN}/>')
+    for x, y, a in [(150, 326, 78), (254, 306, 70)]:
+        out.append(f'<g transform="translate({x},{y}) rotate({a}) scale(.8)" fill="#8f5e40">'
+                   f'<path d="M-24 -14 C-26 -44 26 -44 24 -14 C24 0 20 10 17 16 H-17 C-20 10 -24 0 -24 -14 Z M-16 26 H16 C18 52 -18 52 -16 26 Z"/>'
+                   '<path d="M-16 -18 H16 M-18 -4 H18 M-10 38 H10" stroke="#b7dea0" stroke-width="6" stroke-linecap="round"/></g>')
+    return "".join(out)
 
 
 def milk_tea():
