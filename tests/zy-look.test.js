@@ -39,8 +39,8 @@ test("找一樣的積木: one right block of four, the question never says which
     const step = K.twin(sym);
     assert.equal(step.cards.length, 4);
     assert.equal(step.cards.filter((one) => one === sym).length, 1);
-    assert.deepEqual(Z.stepPrompt(step), ["找一樣的積木，放進洞裡。"]);
-    assert.deepEqual(Z.againLines(step), ["找一樣的積木，放進洞裡。"]);
+    assert.deepEqual(Z.stepPrompt(step), ["哪一塊積木和洞一樣？放進去。"]);
+    assert.deepEqual(Z.againLines(step), ["哪一塊積木和洞一樣？放進去。"]);
     const wrong = step.cards.filter((one) => one !== sym);
     const first = K.pick(step, wrong[0], 0);
     const second = K.pick(step, wrong[1], 1);
