@@ -107,9 +107,10 @@ test("busy: asked again; a wrong key: stops at once and is never printed", async
 });
 
 test("a paid picture is always kept: an icon comes back as a JPEG, a word picture that does is kept and reported", async () => {
-  const env = { GEMINI_API_KEY: KEY, DO: "draw", LIST: "icon-1", ONLY: "close-up", OUT: temp() };
+  const icon = readList("icon-1").pictures[0].name;
+  const env = { GEMINI_API_KEY: KEY, DO: "draw", LIST: "icon-1", ONLY: icon, OUT: temp() };
   assert.equal(await run(env, async () => jpeg("icon"), none, () => {}), true);
-  assert.equal(fs.readFileSync(path.join(env.OUT, "close-up.jpg"), "utf8"), "icon");
+  assert.equal(fs.readFileSync(path.join(env.OUT, `${icon}.jpg`), "utf8"), "icon");
 
   const word = { GEMINI_API_KEY: KEY, DO: "draw", LIST: "trial-1", ONLY: "bun", OUT: temp() };
   assert.equal(await run(word, async () => jpeg("bun"), none, () => {}), false);
@@ -117,7 +118,7 @@ test("a paid picture is always kept: an icon comes back as a JPEG, a word pictur
 
   const before = temp();
   fs.mkdirSync(path.join(before, "runs/7"), { recursive: true });
-  fs.writeFileSync(path.join(before, "runs/7/close-up.jpg"), "old");
+  fs.writeFileSync(path.join(before, `runs/7/${icon}.jpg`), "old");
   let body;
   await run({ ...env, FIX: "臉再大一點", FROM_RUN: "7", DRAWINGS: before, OUT: temp() }, async (url, what) => { body = JSON.parse(what.body); return jpeg("new"); }, none, () => {});
   assert.equal(body.contents[0].parts.at(-2).inlineData.mimeType, "image/jpeg");
