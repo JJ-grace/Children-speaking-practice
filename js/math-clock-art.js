@@ -71,6 +71,8 @@
     const one = (x, time, end, name) => `<g class="mt-say" data-say="${name}">${frame(x, "")}</g>${at(x + 73, 7, story(step, end))}${at(x + 73, 130, clockFace(62, ...time))}`;
     return svg(320, 202, `${one(2, step.from, false, "from")}${one(172, step.to, true, "to")}${at(160, 130, ARROW(20), "scale(1.25)")}`);
   }
+  // The 大格 the long hand has gone through, each by itself.
+  const slices = (r, count) => Array.from({ length: count }, (_, i) => { const [x0, y0] = spot(r * 0.72, i); const [x1, y1] = spot(r * 0.72, i + 1); return `<path d="M0 0 L${r1(x0)} ${r1(y0)} A${r1(r * 0.72)} ${r1(r * 0.72)} 0 0 1 ${r1(x1)} ${r1(y1)} Z" fill="${BLUE}" opacity="${i % 2 ? 0.16 : 0.32}"/>`; }).join("");
   // go: how many hours (or five minutes) have gone by; each of them gets its number where the hand is by then.
   function lastsScene(step, now) {
     const go = now.go === undefined ? step.n : now.go;
@@ -80,7 +82,7 @@
     const half = step.from[1] ? 0.5 : 0;
     const marks = Array.from({ length: count }, (_, i) => { const [x, y] = spot(82, brief ? i + 1 : step.from[0] + half + i + 1); return badge(brief ? (i + 1) * 5 : i + 1, 160 + x, 103 + y, 12); }).join("");
     const small = (x, time, end, on) => `${on ? `<rect x="${x - 32}" y="58" width="64" height="112" rx="14" fill="#fff3cf" stroke="${GOLD}" stroke-width="3.4"/>` : ""}${at(x, 62, story(step, end), "scale(.46)")}${at(x, 130, clockFace(28, ...time))}`;
-    return svg(320, 206, `${small(34, step.from, false, go === 0)}${small(286, step.to, true, count >= (brief ? step.n / 5 : step.n))}${at(160, 103, faceAt(66, when, { long: brief, short: !brief }))}${marks}`);
+    return svg(320, 206, `${small(34, step.from, false, go === 0)}${small(286, step.to, true, count >= (brief ? step.n / 5 : step.n))}${at(160, 103, `${faceAt(66, when, { long: brief, short: !brief })}${brief ? slices(66, count) : ""}`)}${marks}`);
   }
 
   // ---------- 排時鐘 ----------

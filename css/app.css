@@ -3048,6 +3048,8 @@ body {
 .mt-right.mt-right-clocks { width: min(250px, 58vw); }
 .mt-right.mt-right-dial { width: auto; padding: 0 16px; }
 
+/* Lower than the others: its line can take two rows. */
+.mt-explain .mt-scene-lasts { height: min(300px, 37svh); }
 /* js/math-moves.js */
 .mt-life-board.mt-life-stars, .mt-life-board.mt-life-ferris, .mt-life-board.mt-life-park, .mt-life-board.mt-life-pipe { height: min(290px, 41svh); }
 .mt-life-board.mt-life-fist { height: min(170px, 25svh); }

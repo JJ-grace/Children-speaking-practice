@@ -36,7 +36,7 @@
     shortIs: "比較短的是短針。",
     longDoes: "長針走一圈，就是一個小時。",
     shortDoes: "短針告訴我們，現在是幾點。",
-    dialAsk: "把時間按出來，這是幾點？",
+    dialAsk: "現在是幾點幾分？把時間按出來。",
     // Only the first time.
     dialHow: "紅色是短針，先按幾點。藍色是長針，再按幾分。好了，就按綠色的勾勾。",
     rowHow: "排好了，就按綠色的勾勾。",
@@ -142,7 +142,8 @@
   const PAST = SPANS.filter(([h, n]) => h < 12 && h + n > 12);
   const BITS = [10, 15, 20, 25, 30];
   const roundsLine = (n) => `長針走了${zhOf(n)}圈，過了${zhOf(n)}個小時。`;
-  const bitLine = (min) => `長針從十二走到${zh(min / 5)}，過了${zh(min)}分鐘。`;
+  // Why it is fifteen where the long hand points at the 3.
+  const bitLine = (min) => `長針走一大格是五分鐘，走了${zhOf(min / 5)}大格，是${zh(min)}分鐘。`;
   function makeLasts(m, level, teach) {
     const kind = teach || !harder(m, "lasts") ? "easy" : m.shuffle(["past", "half", "bits"])[0];
     if (kind === "bits") {
@@ -179,7 +180,7 @@
   }
   function askText(step) {
     if (step.key === "clocks") return `${DAYS[step.day][0]}的時鐘，從最早的開始按`;
-    if (step.key === "dial") return base.LINES.clockRead;
+    if (step.key === "dial") return "現在是幾點幾分？";
     if (step.key === "lasts") return TALES[step.story][4];
     return MAKERS[step.key] ? ask(step)[0] : base.askText(step);
   }

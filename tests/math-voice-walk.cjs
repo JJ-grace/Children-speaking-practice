@@ -155,7 +155,7 @@ function pickSteps() {
       said = [];
       tap(q('[data-act="mt-again"]'));
       const second = await until(done, 6000) && good();
-      check(first && second && (/[？?]$/.test(want[want.length - 1]) || ["uncover", "wake", "follow", "shop", "bridge", "lift", "clocks"].includes(step.type)), `${name}: ${want.join("")}${first ? "" : ` / not on entry: ${early}`}${second ? "" : ` / not on 再聽一次: ${said.map((one) => one.text).join("")}`}`);
+      check(first && second && (/[？?]$/.test(want[want.length - 1]) || ["uncover", "wake", "follow", "shop", "bridge", "lift", "clocks", "dial"].includes(step.type)), `${name}: ${want.join("")}${first ? "" : ` / not on entry: ${early}`}${second ? "" : ` / not on 再聽一次: ${said.map((one) => one.text).join("")}`}`);
       await sleep(700 / FASTER);
       said = [];
       tap(q('[data-act="mt-next"]'));
