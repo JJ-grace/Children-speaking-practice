@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const math = require("../js/math.js");
+const { TURN } = require("../js/math-rules.js"); // the games with a turn of their own
 const life = require("../js/math-life.js");
 const show = require("../js/math-show.js");
 const art = require("../js/math-life-art.js");
@@ -206,10 +207,10 @@ test("認形狀 takes its turn at 簡單; the others start at 中等, and no sor
       const round = math.makeRound(level, { met: math.KEYS, known: ["add-ok1", "add-ok2", "sub-ok1", "sub-ok2"], times }, rng);
       now += 60;
       round.steps.forEach((step) => { times = Object.assign({}, times, { [step.key]: now }); });
-      const sorts = round.keys.filter((key) => !math.isNumber(key) && !math.isSum(key) && key !== "bridge").map(math.sortOf);
+      const sorts = round.keys.filter((key) => !math.isNumber(key) && !math.isSum(key) && !TURN.KEYS.includes(key)).map(math.sortOf);
       // One of the first kinds and one each of the others, but for three sorts that wait for the next round.
-      // 幫寵物搭橋 has a turn of its own and takes the place of one more.
-      assert.equal(new Set(sorts).size, math.SHARE.length - 3 - (round.keys.includes("bridge") ? 1 : 0), `${level}: ${sorts}`);
+      // A game with a turn of its own takes the place of one more.
+      assert.equal(new Set(sorts).size, math.SHARE.length - 3 - (round.keys.some((key) => TURN.KEYS.includes(key)) ? 1 : 0), `${level}: ${sorts}`);
       assert.ok(sorts.includes("basic"));
       numbers += round.keys.some(math.isNumber) ? 1 : 0;
       round.keys.forEach((key) => { count[key] = (count[key] || 0) + 1; });

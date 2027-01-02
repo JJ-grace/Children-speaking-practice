@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const math = require("../js/math.js");
-const game = require("../js/math-bridge.js");
+const game = require("../js/math-rules.js");
 const art = require("../js/math-bridge-art.js");
 const show = require("../js/math-show.js");
 
@@ -167,7 +167,7 @@ test("whoever taps anything hardly ever gets the coin for free, and one slip sti
   });
 });
 
-test("it is the first new kind a child meets, and then comes in about one round of four, once a round, at every level", () => {
+test("the games with a turn of their own come first, then each in about one round of six, never beside another game, at every level", () => {
   math.LEVELS.forEach((level) => {
     const met = math.KEYS.filter((key) => key !== "bridge");
     for (let seed = 1; seed < 40; seed += 1) assert.equal(math.makeRound(level.id, { met, deck: math.DECKS[seed % math.DECKS.length] }, seeded(seed)).steps.filter((step) => step.key === "bridge").length, 1);
@@ -176,11 +176,11 @@ test("it is the first new kind a child meets, and then comes in about one round 
     for (let i = 0; i < 1200; i += 1) {
       const round = math.makeRound(level.id, { met: math.KEYS, deck: math.DECKS[i % math.DECKS.length] }, rng);
       const here = round.steps.filter((step) => step.key === "bridge").length;
-      assert.ok(here <= 1);
+      assert.ok(round.steps.filter((step) => game.ONCE.includes(step.key)).length <= 1);
       if (level.id > 1) assert.equal(round.steps.length, 8);
       had += here;
     }
-    assert.ok(had / 1200 > 0.2 && had / 1200 < 0.3, `${level.id}: ${had / 1200}`);
+    assert.ok(had / 1200 > 0.12 && had / 1200 < 0.22, `${level.id}: ${had / 1200}`);
   });
 });
 

@@ -131,8 +131,8 @@
   const twGames = window.BOBO.taigiGames;
   const mathApi = window.BOBO.math;
   const mathArt = window.BOBO.mathArt;
-  const lifeArt = window.BOBO.mathBridgeArt;
-  const mathGames = window.BOBO.mathBridge;
+  const lifeArt = window.BOBO.mathRulesArt;
+  const mathGames = window.BOBO.mathRules;
   const mathShow = window.BOBO.mathShow;
   const exploreApi = window.BOBO.explore;
   const exploreArt = window.BOBO.exploreArt;
@@ -5312,6 +5312,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (step.type === "track") { mtTrack(mt); return; }
     if (mathGames.isMemory(step)) { mtRecall(mt, 0); return; }
     if (step.type === "bridge") { mtBridge(mt); return; }
+    if (step.type === "rules") { rulesPlay.start(mt, step); return; }
     render();
     mtLight(mt, []);
     // Counted from when the question starts to sound: the button's name may come before it.
@@ -5500,11 +5501,12 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // ---------- the games of js/math-games.js ----------
   // The board while it is played, and on the page that explains it.
   const mtGameBoard = (step, mt) => (step.type === "bridge" ? lifeArt.bridgeBoard(step, mt.bridge)
+    : step.type === "rules" ? lifeArt.rulesBoard(step, mt.sort)
     : step.type === "uncover"
     ? lifeArt.uncoverBoard(step, { next: mt.next, hint: mt.wrongs >= mathApi.levelOf(mt.round.level).showAt })
     : mathGames.isMemory(step) ? lifeArt.recallBoard(step, mt.recall)
     : lifeArt.trackBoard(step, { go: mt.eggs.go, open: mt.eggs.stage === "show" ? step.homes : mt.eggs.found }));
-  const mtGameText = (step, mt) => (step.type === "bridge" ? mathGames.BRIDGE.text(step, mt.bridge) : mathGames.isMemory(step) ? (mt.recall.stage === "turn" ? mathGames.turnLine(step) : mathApi.askText(step)) : step.type === "uncover" || mt.eggs.stage === "show" ? mathApi.askText(step) : mt.eggs.stage === "pick" ? mathGames.whereLine(step) : mathGames.followText(step));
+  const mtGameText = (step, mt) => (step.type === "bridge" ? mathGames.BRIDGE.text(step, mt.bridge) : step.type === "rules" ? mathGames.SORTING.text(step, mt.sort) : mathGames.isMemory(step) ? (mt.recall.stage === "turn" ? mathGames.turnLine(step) : mathApi.askText(step)) : step.type === "uncover" || mt.eggs.stage === "show" ? mathApi.askText(step) : mt.eggs.stage === "pick" ? mathGames.whereLine(step) : mathGames.followText(step));
   // 點數字: a right tap says its number and opens its cell, a wrong one shakes and says which number to find; at
   // the level's limit of wrong taps the right one glows. By hand, without a render, so quick taps lose nothing.
   function mtCell(value, el) {
@@ -5780,6 +5782,22 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (alive()) await over();
   }
 
+  // 規則變變變 (js/math-rules.js): cookies for two pets, by a rule that changes.
+  const rulesPlay = window.BOBO.mathRulesPlay.create({
+    S,
+    rules: Object.assign({ askLines: mathGames.ask }, mathGames.SORTING),
+    speech,
+    chime,
+    missed,
+    current: () => currentMt(),
+    met: (key) => Boolean(S.meta && (S.meta.mathMet || []).includes(key)),
+    pet: () => currentPet().id,
+    render: () => render(),
+    draw: (step, mt) => { const stage = document.querySelector(".mt-stage"); if (stage) mtPatch(stage, mtBody(step, mt)); },
+    reveal: (...args) => mtReveal(...args),
+    dye: (pet, color) => lifeArt.dye(document, pet, color).catch(() => {}),
+  });
+
   document.addEventListener("visibilitychange", () => {
     const mt = S.route === "math-play" && S.mt;
     // Put away while the pet was on its way: the same river again from its start.
@@ -5788,6 +5806,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       else if (mt.bridge.stage !== "play" || mt.bridge.going) { mtBridgeDraw(mt, { stage: "play", on: [], going: false }); speech.speakSeq(bridge.riverLines(currentMt().step, mt.bridge.at)); }
       return;
     }
+    if (mt && currentMt().step && currentMt().step.type === "rules") { rulesPlay.away(document.visibilityState === "hidden"); return; }
     if (mt && mt.phase === "prompt" && mt.recall && mathGames.isMemory(currentMt().step)) {
       if (document.visibilityState === "hidden") mt.run += 1;
       else mtRecall(mt, mt.recall.time, mathApi.stepPrompt(currentMt().step));
@@ -5834,7 +5853,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (mt.right) chime("right");
     else holdNext(mt);
     // 答錯囉，沒關係。 only at the first miss: in a memory game it was said before the second try.
-    mtPlay(mt, ["uncover", "bridge"].includes(step.type) ? [] : mt.right ? [mathApi.LINES.right] : missed(!mt.wrongs, []));
+    mtPlay(mt, ["uncover", "bridge", "rules"].includes(step.type) ? [] : mt.right ? [mathApi.LINES.right] : missed(!mt.wrongs, []));
   }
 
   // 點一點，一起數: each thing counts once. Things lying about count in any order; the queue and
@@ -5881,6 +5900,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (step.type === "track") { mtTrack(mt); return; }
     if (mathGames.isMemory(step)) { mtPeek(mt); return; }
     if (step.type === "bridge") { if (mt.bridge.stage === "play") speech.speakSeq(mathGames.BRIDGE.riverLines(step, mt.bridge.at)); return; }
+    if (step.type === "rules") { rulesPlay.again(); return; }
     mtLight(mt, mathShow.lights(step));
     const ask = mtAsked(mt);
     // 點數字: the question, then where the child is.
@@ -8227,6 +8247,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (act === "mt-egg") { mtEgg(Number(el.dataset.value)); return; }
     if (act === "mt-plank") { mtPlank(Number(el.dataset.value)); return; }
     if (act === "mt-go") { mtWalk(); return; }
+    if (act === "ck-pet") { rulesPlay.give(Number(el.dataset.value)); return; }
+    if (act === "ck-sign") { rulesPlay.again(); return; }
     if (act === "mt-again") { mtAgain(); return; }
     if (act === "mt-next") { mtNext(); return; }
     if (act === "mt-look") { mtLook(el.dataset.key); return; }

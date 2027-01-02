@@ -233,8 +233,8 @@ test("中等 and 困難: the new ones come two a round, then every sort has its 
       round.steps.forEach((step, k) => { times[step.key] = 1e6 + i * 1000 + k; });
     }
     assert.ok(count.number >= total * 0.95 && count.basic >= total * 0.95, JSON.stringify(count));
-    // 幫寵物搭橋 takes the place of one of them in a round of four.
-    ["hard", "life", "space", "start", "wide", "moves", "memory"].forEach((sort) => assert.ok(count[sort] >= total * 0.42, `${level} ${sort}: ${JSON.stringify(count)}`));
+    // A game with a turn of its own takes the place of one of them, and of the memory game, in a round of three.
+    ["hard", "life", "space", "start", "wide", "moves", "memory"].forEach((sort) => assert.ok(count[sort] >= total * (sort === "memory" ? 0.28 : 0.42), `${level} ${sort}: ${JSON.stringify(count)}`));
   });
 });
 
