@@ -126,7 +126,7 @@ async function explore() {
 async function math() {
   const keys = require("../js/math.js").KEYS;
   const p = boot({ mathLevelPick: 3, mathMet: keys.slice(0, -1) });
-  p.keep("math", "makeRound");
+  p.keep("math", "playRound");
   await home(p);
   keys.slice(0, -1).forEach((key) => p.met("math", key));
   p.click('[data-act="math"]');
@@ -135,6 +135,7 @@ async function math() {
     const step = p.made.steps[i];
     const at = () => p.all(".dots i").findIndex((dot) => dot.className === "now");
     if (i === 0) { await p.until(() => { if (at() === 0) p.click('[data-act="mt-next"]'); return at() !== 0; }); continue; } // left without an answer
+    if (step.type === "trace") { await p.until(() => p.q(".tr-board")); await new Promise((r) => setTimeout(r, 1100)); p.click('[data-act="mt-next"]'); continue; } // 描數字 is not counted
     await p.until(() => p.q('[data-act="mt-pick"]'));
     const right = i % 3 !== 0;
     const values = p.all('[data-act="mt-pick"]').map((el) => el.dataset.value);

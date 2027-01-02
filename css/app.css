@@ -2503,6 +2503,10 @@ body {
 .en-traced { flex-direction: column; gap: 4px; min-width: 0; padding: 10px 6px; }
 .en-traced .en-letter { font-size: min(3.6rem, 11svh); }
 .en-traced .en-pic { width: min(96px, 13svh); height: auto; aspect-ratio: 1; }
+/* 描數字: the traced digit beside its number card; the 0 has none. */
+.mt-traced { align-self: center; aspect-ratio: 1; }
+.mt-traced img { width: min(110px, 15svh); height: auto; }
+.mt-traced b { font-size: min(5rem, 15svh); line-height: 1; }
 .tr-glyph { height: 0.55em; width: auto; vertical-align: baseline; }
 .en-group { margin: 10px 2px 4px; font-size: 1rem; }
 .en-done-word .en-pic { width: 72px; height: 72px; display: block; }
