@@ -40,10 +40,13 @@ test("everything said is recorded; the question is in Chinese and Jenny says the
   assert.deepEqual(stack.askLines(["cheese"]), ["我要", "en:cheese"]);
   assert.deepEqual(stack.askLines(["cheese", "egg"]), ["我要", "en:cheese", "還有", "en:egg"]);
   assert.deepEqual(stack.askLines(["orange-color"]), ["我要", "en:orange"]);
-  assert.deepEqual(stack.meetLines("ham"), ["這是", "en:ham", "跟我說", "en:ham"]);
-  assert.deepEqual(stack.missLines("corn", ["ham"]), ["這是", "en:corn", "我要", "en:ham"]);
+  assert.deepEqual(stack.meetLines("ham"), ["火腿是", "en:ham", "跟我說", "en:ham"]);
+  assert.deepEqual(stack.meetLines("orange-color"), ["橘色是", "en:orange", "跟我說", "en:orange"]);
+  assert.deepEqual(stack.missLines("corn", ["ham"]), ["玉米是", "en:corn", "我要", "en:ham"]);
   assert.deepEqual(stack.rightLines("ham", ["egg"]), ["en:ham", "還有", "en:egg"]);
-  assert.deepEqual(stack.showLines(["ham"]), ["en:ham", "在這裡。"]);
+  assert.deepEqual(stack.showLines(["ham"]), ["en:ham", "在這裡。", "火腿是", "en:ham"]);
+  // An order never gives the Chinese away.
+  stack.IDS.forEach((id) => assert.ok(!stack.askLines([id]).some((line) => line.includes(stack.zhOf(id))), id));
   assert.equal(stack.endLine(2, "burger"), "你疊了兩層漢堡，我要吃囉！");
   assert.equal(stack.endLine(10, "ice"), "你疊了十球冰淇淋，大家一起來吃！");
   assert.equal(stack.endLine(0, "ice"), stack.LINES.none);

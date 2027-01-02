@@ -167,7 +167,7 @@ function explorePart(name) {
 explorePart.all = new Set(explore.PARTS.flatMap((name) => require(`../js/explore-parts/${name}.js`).QUESTIONS));
 explorePart("sea");
 // 學英文: the pet's Chinese lines, and the English ones (en:…, recorded in Jenny).
-english.lines().forEach((line) => add(line));
+english.lines().forEach((line) => add(line, english.SPOKEN[line]));
 english.englishLines().forEach((line) => add(line));
 stack.lines().forEach((line) => add(line));
 explorePart("listen");

@@ -11,7 +11,7 @@
   // right one, ten at most, as in 拼注音蓋房子. At the end the customer eats it.
   //
   // The bubble shows a loudspeaker and no picture: the child has to listen. There is no spelling (TY,
-  // 2026-12-24: 「小朋友根本還沒學會單字」). A word is always met (這是 cheese，跟我說 cheese) before a customer wants it.
+  // 2026-12-24: 「小朋友根本還沒學會單字」). A word is always met (起司是 cheese，跟我說 cheese) before a customer wants it.
   //
   // This file has the words, the choices and the rules; js/stack-art.js draws.
 
@@ -169,20 +169,22 @@
   const join = (ids) => ids.flatMap((id, index) => (index ? [LINES.and, line(id)] : [line(id)]));
   // 「我要 cheese，還有 egg。」: what is still wanted.
   const askLines = (left) => [LINES.want].concat(join(left));
-  const meetLines = (id) => [english.LINES.thisIs, line(id), english.LINES.repeat, line(id)];
+  // 「起司是 cheese」, as in 學英文. An order never has the Chinese in it: that is what the child has to know.
+  const named = (id) => [english.isLine(zhOf(id)), line(id)];
+  const meetLines = (id) => named(id).concat(english.LINES.repeat, line(id));
   // After a right one: the word once more, and what is still to come.
   const rightLines = (id, left) => [line(id)].concat(left.length ? [LINES.and].concat(join(left)) : []);
-  const missLines = (id, left) => [english.LINES.thisIs, line(id)].concat(askLines(left));
-  const showLines = (left) => left.flatMap((id) => [line(id), english.LINES.here]);
+  const missLines = (id, left) => named(id).concat(askLines(left));
+  const showLines = (left) => left.flatMap((id) => [line(id), english.LINES.here].concat(named(id)));
 
   function lines() {
-    const out = Object.values(LINES);
+    const out = Object.values(LINES).concat(IDS.filter((id) => !isCard(id)).map((id) => named(id)[0]));
     ["burger", "ice"].forEach((game) => { for (let n = 1; n <= TOP; n += 1) out.push(endLine(n, game)); });
     return out;
   }
 
   return {
     KINDS, TURNS, IDS, TOP, TRIES, SAY, RULES, LINES, GUESTS, wordOf, zhOf, picOf, isCard, besides, playKey, pickWords, wishes, cards, steps, round,
-    turn, canResume, isStep, line, askLines, meetLines, rightLines, missLines, showLines, endLine, lines,
+    turn, canResume, isStep, line, named, askLines, meetLines, rightLines, missLines, showLines, endLine, lines,
   };
 });

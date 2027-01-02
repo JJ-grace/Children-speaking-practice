@@ -13,8 +13,11 @@
   // 英文 蘋果 香蕉 這種」); letters (ABC) and numbers (1–10) take turns in between. 中等 and 困難 mix words,
   // letters and numbers at random in one round (TY, 2026-12-24: 「難度變難後，題目可以混著出嗎 就是不是同一組的也全部
   // 亂數出」). Meet each one (這是 A，跟我說 A), find each one (A 在哪裡？), then say each one.
-  // A word is always met (its picture, 這是 apple，跟我說 apple) before it is asked, and it is only asked with
+  // A word is always met (its picture, 蘋果是 apple，跟我說 apple) before it is asked, and it is only asked with
   // pictures: no spelling and no first letters.
+  // Showing or explaining a word or a number says the Chinese first (TY, 2027-01-02: 「學英文 示範說明的時候 要講中文
+  // 例如說 玉米是corn」): 玉米是 corn, 三是 three. A question never does, it would give the answer away. A letter has
+  // no Chinese: 這是 A.
   // The level is a parent's pick, 自動 by default (like 認識注音): 簡單 2 cards, 中等 3,
   // 困難 4 cards that look alike (or the numbers next to it) and 找小寫 / 數一數.
   // Every round has one letter to trace with a finger (TY, 2026-12-29: 「用描注音的方式 新增英文字母版的」; the board and
@@ -37,13 +40,13 @@
   // Numbers 1–10 (TY: 學英文 加上數字1-10的英文): the drawn number cards of 認識注音 (the digit
   // with as many dots), and things to count in 數一數.
   const NUMBER_WORDS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
-  const NUMBERS = NUMBER_WORDS.map((word, index) => ({ sym: String(index + 1), say: word, word, pic: word, deck: "numbers" }));
+  const NUMBERS = NUMBER_WORDS.map((word, index) => ({ sym: String(index + 1), say: word, word, zh: "一二三四五六七八九十"[index], pic: word, deck: "numbers" }));
   const NUMBER_SYMS = NUMBERS.map((row) => row.sym);
   const COUNT_ITEMS = ["apple", "ball", "fish", "duck", "one-egg", "strawberry", "car", "flower", "cat", "sun"];
 
   // The first words (TY, 2026-12-25: 「學英文增加簡單的英文 蘋果 香蕉 這種」): things a small child already knows
   // in Chinese, one clear picture each, in threes, a round at 簡單. The word is its own key.
-  // [English, 中文 (for a parent), picture, what the phone may write when a small child says it]
+  // [English, 中文 (said when the word is shown, 「蘋果是」 apple), picture, what the phone may write when a small child says it]
   const WORD_GROUPS = [
     { id: "fruits", name: "水果", items: [
       ["apple", "蘋果", "apple", "apples|aple|appel|a pole|able|april|app"],
@@ -220,7 +223,7 @@
   }
 
   // What the pet says, in Chinese (HsiaoChen). Lines are joined with the English between them:
-  // 「這是」 A 「跟我說」 A; A 「在哪裡？」.
+  // 「這是」 A 「跟我說」 A; 「玉米是」 corn 「跟我說」 corn; A 「在哪裡？」.
   const LINES = {
     thisIs: "這是",
     repeat: "跟我說",
@@ -251,8 +254,15 @@
   const sayOf = (sym) => (BY_SYM[sym] ? BY_SYM[sym].say : String(sym));
   const letterLine = (sym) => en(sayOf(sym));
 
+  // 「玉米是」 corn, 「三是」 three, 「這是」 A. One recording for each word, so that it is said as one sentence.
+  const isLine = (zh) => `${zh}是`;
+  // Before 是 the voice turns 一 into ㄧˊ; the number is ㄧ (measured against 衣 and 宜 in the same place, 2027-01-02).
+  const SPOKEN = { [isLine("一")]: "衣是" };
+  const named = (sym) => [BY_SYM[sym] && BY_SYM[sym].zh ? isLine(BY_SYM[sym].zh) : LINES.thisIs, letterLine(sym)];
+  const shown = (sym) => named(sym).concat(LINES.repeat, letterLine(sym));
+
   function lines() {
-    return Object.values(LINES);
+    return Object.values(LINES).concat(NUMBERS.concat(WORDS).map((row) => isLine(row.zh)));
   }
   function englishLines() {
     return SYMBOLS.concat(NUMBERS, WORDS).map((row) => letterLine(row.sym));
@@ -440,7 +450,7 @@
   function stepPrompt(step) {
     if (!step) return [];
     const x = letterLine(step.sym);
-    if (step.type === "meet") return [LINES.thisIs, x, LINES.repeat, x];
+    if (step.type === "meet") return shown(step.sym);
     if (step.type === "find") return [x, LINES.where];
     if (step.type === "case") return [LINES.caseAsk, x, LINES.caseWhere];
     if (step.type === "count") return [LINES.howMany];
@@ -458,7 +468,7 @@
   // 再聽一次.
   function againLines(step) {
     if (!step) return [];
-    if (step.type === "say") return [LINES.repeat, letterLine(step.sym)];
+    if (step.type === "say") return BY_SYM[step.sym].zh ? shown(step.sym) : [LINES.repeat, letterLine(step.sym)];
     return stepPrompt(step);
   }
 
@@ -508,22 +518,24 @@
   }
 
   // After a spoken answer (meet or say). self: flow.selfPacedStep's answer; attempts: misses so
-  // far, this one included. A miss is always answered with 「跟我說」 and the English again.
+  // far, this one included. A miss is always answered with 「跟我說」 and the English again; the first one
+  // of 「這是什麼？」 shows the word, so its Chinese comes too.
   function respond(step, judged, attempts, self) {
     const x = letterLine(step.sym);
     if (judged.level === "got-it") return { lines: [step.type === "meet" ? LINES.gotMeet : LINES.gotSay, x], then: "next", own: attempts < 2 };
-    if (self.then === "advance") return { lines: [LINES.thisIs, x, LINES.effort], then: "next", own: false, pic: true };
-    if (self.then === "wait") return { lines: [LINES.thisIs, x], then: "wait", own: false, pic: true };
-    return { lines: [LINES.repeat, x], then: "listen", own: false, pic: true };
+    if (self.then === "advance") return { lines: named(step.sym).concat(LINES.effort), then: "next", own: false, pic: true };
+    if (self.then === "wait") return { lines: named(step.sym), then: "wait", own: false, pic: true };
+    return { lines: step.type === "say" && attempts < 2 ? againLines(step) : [LINES.repeat, x], then: "listen", own: false, pic: true };
   }
 
-  // A tap on a card in 找一找. Wrong: 「這是 B。A 在哪裡？」; at the level's limit the card is shown.
+  // A tap on a card in 找一找. Wrong: 「這是 B。A 在哪裡？」, 「香蕉是 banana。corn 在哪裡？」; at the level's limit the
+  // card is shown, 「corn 在這裡。玉米是 corn」.
   function pick(step, tapped, wrongs, levelId) {
     const x = letterLine(step.sym);
     const showAt = levelOf(levelId).showAt;
     if (tapped === step.sym) return { ok: true, lines: [LINES.right, x], coin: wrongs === 0 };
-    if (wrongs + 1 >= showAt) return { ok: false, lines: [x, LINES.here], hint: true };
-    return { ok: false, lines: [LINES.thisIs, letterLine(tapped), x, LINES.where], hint: false };
+    if (wrongs + 1 >= showAt) return { ok: false, lines: [x, LINES.here].concat(BY_SYM[step.sym].zh ? named(step.sym) : []), hint: true };
+    return { ok: false, lines: named(tapped).concat(x, LINES.where), hint: false };
   }
 
   // A tap in 找小寫.
@@ -576,7 +588,7 @@
 
   return {
     EN, en, LETTERS, SYMBOLS, NUMBERS, NUMBER_SYMS, COUNT_ITEMS, BY_SYM, CARD_PICS, ALIKE, LOWER_ALIKE,
-    LEVELS, levelOf, LINES, ROUND, WORD_GROUPS, WORDS, WORD_SYMS, isWord, besides, wordCards, deckNow, isNumber, sayOf, letterLine, lines, englishLines, shuffle,
+    LEVELS, levelOf, LINES, ROUND, WORD_GROUPS, WORDS, WORD_SYMS, isWord, besides, wordCards, deckNow, isNumber, sayOf, letterLine, isLine, SPOKEN, named, shown, lines, englishLines, shuffle,
     pickRound, pickMixed, nextRound, pickTrace, traceKey, doneLine, nextDeck, nearNumbers, findCards, caseCards, countCards, steps, stepPrompt,
     againLines, judgeSay, respond, pick, pickCase, pickCount, stars, roundScore, nextAutoLevel, addRound, words,
   };

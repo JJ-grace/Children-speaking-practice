@@ -33,11 +33,11 @@ test("questions in Chinese by HsiaoChen; Jenny says only the word, letter or num
   });
   assert.deepEqual(english.stepPrompt({ type: "find", sym: "Y" }), ["en:Y", "在哪裡？"]);
   assert.deepEqual(english.stepPrompt({ type: "meet", sym: "A" }), ["這是", "en:A", "跟我說", "en:A"]);
-  assert.deepEqual(english.stepPrompt({ type: "meet", sym: "3" }), ["這是", "en:three", "跟我說", "en:three"]);
+  assert.deepEqual(english.stepPrompt({ type: "meet", sym: "3" }), ["三是", "en:three", "跟我說", "en:three"]);
   assert.deepEqual(english.stepPrompt({ type: "say", sym: "B" }), ["這是什麼？用英文說說看。"]);
   assert.deepEqual(english.stepPrompt({ type: "case", sym: "G" }), ["這是大寫的", "en:G", "小寫的在哪裡？"]);
   assert.deepEqual(english.stepPrompt({ type: "count", sym: "4" }), ["數一數，有幾個？"]);
-  assert.deepEqual(english.stepPrompt({ type: "meet", sym: "apple" }), ["這是", "en:apple", "跟我說", "en:apple"]);
+  assert.deepEqual(english.stepPrompt({ type: "meet", sym: "apple" }), ["蘋果是", "en:apple", "跟我說", "en:apple"]);
   assert.deepEqual(english.stepPrompt({ type: "find", sym: "apple" }), ["en:apple", "在哪裡？"]);
   // Every English clip on the branch is the word, letter or number alone.
   Object.keys(manifest.byText).filter((key) => key.startsWith("en:")).forEach((key) => assert.ok(isEnglish(key), key));
@@ -106,6 +106,32 @@ test("taps: right says 你答對了！ and the English; wrong says 這是 B，A 
   assert.deepEqual(english.pickCase({ type: "case", sym: "G", right: "g" }, "q", 0, 3).lines, ["再找找看。"]);
 });
 
+test("showing or explaining a word or a number says the Chinese first, a question never does (TY, 2027-01-02: 玉米是corn)", () => {
+  const withChinese = english.WORDS.concat(english.NUMBERS);
+  withChinese.forEach((row) => {
+    const [is, x] = [`${row.zh}是`, `en:${row.say}`];
+    const say = { type: "say", sym: row.sym };
+    assert.deepEqual(english.named(row.sym), [is, x]);
+    assert.ok(english.lines().includes(is), is);
+    assert.deepEqual(english.stepPrompt({ type: "meet", sym: row.sym }), [is, x, "跟我說", x]);
+    assert.deepEqual(english.againLines(say), [is, x, "跟我說", x]);
+    assert.deepEqual(english.respond(say, { level: "try" }, 1, { then: "listen" }).lines, [is, x, "跟我說", x]);
+    assert.deepEqual(english.respond(say, { level: "try" }, 2, { then: "listen" }).lines, ["跟我說", x]);
+    assert.deepEqual(english.respond({ type: "meet", sym: row.sym }, { level: "try" }, 1, { then: "listen" }).lines, ["跟我說", x]);
+    assert.deepEqual(english.respond(say, { level: "try" }, 3, { then: "advance" }).lines, [is, x, "你很努力喔，我們看下一個！"]);
+    assert.deepEqual(english.respond(say, { level: "none" }, 1, { then: "wait" }).lines, [is, x]);
+    ["find", "say", "count"].forEach((type) => assert.ok(!english.stepPrompt({ type, sym: row.sym }).some((line) => line.includes(row.zh) && !line.startsWith("數一數")), `${type} ${row.sym}`));
+  });
+  const corn = { type: "find", sym: "corn" };
+  assert.deepEqual(english.pick(corn, "banana", 0, 1).lines, ["香蕉是", "en:banana", "en:corn", "在哪裡？"]);
+  assert.deepEqual(english.pick(corn, "banana", 1, 1).lines, ["en:corn", "在這裡。", "玉米是", "en:corn"]);
+  assert.deepEqual(english.pick({ type: "find", sym: "3" }, "5", 0, 1).lines, ["五是", "en:five", "en:three", "在哪裡？"]);
+  // A letter has no Chinese.
+  assert.deepEqual(english.LETTERS.map((sym) => english.named(sym)[0]).filter((line) => line !== "這是"), []);
+  // 一 before 是 is the number, ㄧ and not ㄧˊ.
+  assert.equal(english.SPOKEN["一是"], "衣是");
+});
+
 test("saying: judged generously; a miss is always 跟我說 and the English (TY: 先跟著說)", () => {
   assert.equal(english.judgeSay("B", "bee").level, "got-it");
   assert.equal(english.judgeSay("Y", "why").level, "got-it");
@@ -153,7 +179,7 @@ test("every letter has its own card on the 學英文 page, and a tap opens it wi
   const page = app.slice(app.indexOf("function renderEnglish()"), app.indexOf("function enLook"));
   assert.match(page, /englishApi\.SYMBOLS\.map/, "all 26, not only the ones said");
   assert.match(page, /data-act="en-look"[\s\S]*?<img src="img\/zhuyin\//, "each card has its picture");
-  assert.match(app, /function enLook[\s\S]*?speech\.speakSeq\(\[englishApi\.LINES\.thisIs, englishApi\.letterLine\(sym\)\]\)/);
+  assert.match(app, /function enLook[\s\S]*?speech\.speakSeq\(englishApi\.named\(sym\)\)/);
 });
 
 test("a parent sets the level for 學英文 like 認識注音; progress is kept per child", () => {

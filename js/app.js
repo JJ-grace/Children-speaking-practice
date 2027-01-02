@@ -3541,7 +3541,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // For a child whose first language is Chinese and who is just starting English (TY,
   // 2026-12-23: 「英文問問題時 要用中文問…請用非母語一開始學英文的小朋友立場設計流程」): the pet asks
   // in Chinese, Jenny says only the word, letter or number. A round is 3 words, 3 letters in ABC
-  // order or 3 numbers (they take turns, every other round is words): meet each one (這是 A，跟我說 A, the microphone listens), find
+  // order or 3 numbers (they take turns, every other round is words): meet each one (蘋果是 apple or 這是 A，跟我說 A, the microphone listens), find
   // each one (A 在哪裡？), then say each one. The microphone listens in en-US and the child goes
   // on alone. The level is a parent's pick in 家長, 自動 by default (english.js).
 
@@ -3967,7 +3967,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (step.type === "st-end") { stEnd(en); return; }
     notePlayed("english", step.want.flatMap((id) => [stackApi.playKey(id)].concat(stackApi.isCard(id) ? id : [])));
     // Have the next sounds ready, so a tap is answered at once.
-    speech.fetchAhead(step.cards.map(stackApi.line));
+    speech.fetchAhead(step.cards.flatMap(stackApi.named));
     const first = !stKnows() && !en.stack.told;
     en.stack.told = true;
     speech.speakSeq(stackApi.askLines(step.want).concat(first ? stackApi.LINES.rule : []));
@@ -4042,7 +4042,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     stTell(en, () => stGoOn(en, en.ticket, ST_SHOWN));
   }
 
-  // 「cheese，在這裡。」, and again by 再聽一次: 下一題 opens when it was said.
+  // 「cheese 在這裡。起司是 cheese」, and again by 再聽一次: 下一題 opens when it was said.
   function stTell(en, then) {
     en.ticket += 1;
     const ticket = en.ticket;
@@ -4341,7 +4341,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     render();
     speech.cancel();
     speech.unlock();
-    speech.speakSeq([englishApi.LINES.thisIs, englishApi.letterLine(sym)]);
+    speech.speakSeq(englishApi.named(sym));
   }
 
   function renderEnglishPlay() {

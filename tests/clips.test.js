@@ -77,10 +77,10 @@ test("學英文: Chinese and English inside one sentence run on; a comma or a ne
     });
   };
   ["apple", "A", "3"].forEach((sym) => {
-    assert.deepEqual(joins(english.stepPrompt({ type: "meet", sym })), ["on", "pause", "on"], "這是 apple，跟我說 apple");
+    assert.deepEqual(joins(english.stepPrompt({ type: "meet", sym })), ["on", "pause", "on"], "蘋果是 apple，跟我說 apple");
     assert.deepEqual(joins(english.stepPrompt({ type: "find", sym })), ["on"], "apple 在哪裡？");
-    assert.deepEqual(joins(english.pick({ sym }, "banana", 0, 1).lines), ["on", "pause", "on"], "這是 banana。apple 在哪裡？");
-    assert.deepEqual(joins(english.pick({ sym }, "banana", 1, 1).lines), ["on"], "apple 在這裡。");
+    assert.deepEqual(joins(english.pick({ sym }, "banana", 0, 1).lines), ["on", "pause", "on"], "香蕉是 banana。apple 在哪裡？");
+    assert.deepEqual(joins(english.pick({ sym }, "banana", 1, 1).lines), sym === "A" ? ["on"] : ["on", "pause", "on"], "apple 在這裡。蘋果是 apple");
     assert.deepEqual(joins(english.pick({ sym }, sym, 0, 1).lines), ["pause"], "你答對了！apple");
   });
   assert.deepEqual(joins(english.stepPrompt({ type: "case", sym: "G" })), ["on", "pause"], "這是大寫的 G，小寫的在哪裡？");
