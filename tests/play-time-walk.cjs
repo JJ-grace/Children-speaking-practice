@@ -128,6 +128,12 @@ const parts = {
         await sleep(720);
       }
       else if (game && game.dataset.game === "mole") p.all('[data-act="mole-tap"]').forEach((el) => p.doc.contains(el) && p.tap(el));
+      else if (game && game.dataset.game === "silly") {
+        // Its plays take their time: the waits are made shorter here. No microphone: 開演.
+        if (!p.quick) { p.quick = p.w.setTimeout.bind(p.w); p.w.setTimeout = (fn, ms) => p.quick(fn, ms > 50 ? ms / 25 : ms); }
+        const go = p.q('[data-act="silly-spin"], [data-act="silly-go"], [data-act="silly-next"]');
+        if (go) p.tap(go);
+      }
       else if (act) { const list = p.all(act); p.tap(list[i % list.length]); }
       await sleep(game ? 60 : 12);
     }

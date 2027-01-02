@@ -519,6 +519,7 @@
     const levels = {
       listenLevel: S.meta ? S.meta.listenLevel || 0 : 0,
       speakLevel: S.meta ? S.meta.speakLevel || 0 : 0,
+      sillyNew: Boolean(S.meta) && !sillySeen().length,
     };
     if (!S.meta || S.meta.focusMode !== "pick") {
       const picked = daily.focusFromHistory(store.loadHistory(), data);
@@ -890,6 +891,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       trMount();
       capMount();
       toyMount();
+      if (sillyGame()) sillyPlay.mount();
       unnamed();
     } catch (err) {
       app.textContent = "畫面沒有順利打開。請重新整理一次。";
@@ -936,6 +938,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       const sess = S.session;
       return sess && sess.mode === "daily" && sess.phase !== "reward" && sess.phase !== "round-end" ? row(sess.items.length, sess.index) : "";
     }
+    if (sillyGame()) return sillyPlay.dots();
     const cur = { "zhuyin-play": currentZy, "english-play": currentEn, "taigi-play": currentTw, "math-play": currentMt, "explore-play": currentEx }[S.route];
     const now = cur && cur();
     const one = now && (now.zy || now.en || now.tw || now.mt || now.ex);
@@ -1435,6 +1438,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     en: ["en-mic", "en-stop"],
     tw: ["tw-mic", "tw-stop"],
     jump: ["jump-say", "jump-stop"],
+    silly: ["silly-say", "silly-stop"],
   };
   const MIC_STOPS = new Set(Object.values(MIC_ACTS).map((acts) => acts[1]));
   // While the phone opens the microphone these would talk over it or leave it running.
@@ -7642,6 +7646,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (act === "hear-pick") { pickHeard(el.dataset.say); return; }
     if (act === "mole-tap") { moleTap(Number(el.dataset.i)); return; }
     if (act === "jump-say") { jumpListen(); return; }
+    if (act.startsWith("silly-")) { sillyPlay.tap(act, el); return; }
     if (act === "jump-help") { jumpStep(false); return; }
     if (act === "flip") { flipCard(Number(el.dataset.i)); return; }
     if (act === "hello") {
@@ -7906,18 +7911,32 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // first: the game's own last line (「找到了！」, the word).
   function finishGame(first) {
     const game = S.game;
+    const task = bankGame(game);
     S.game = null;
-    if (game && S.meta && !gameKnown(game.kind)) {
-      S.meta.gamesKnown = (S.meta.gamesKnown || []).concat(game.kind);
-      store.saveMeta(S.meta);
-    }
-    const task = game && game.taskId && S.plan ? S.plan.tasks.find((item) => item.id === game.taskId) : null;
     if (!task) {
       S.route = "home";
       render();
       if (first) speech.speak(first);
       return;
     }
+    const sess = baseSession({ mode: "daily", taskId: task.id, kind: "game", title: task.title, phase: "reward" });
+    S.session = sess;
+    S.route = "session";
+    S.restAsk = false;
+    sayTaskDone();
+    taskOver(sess, first);
+  }
+
+  // What a finished game leaves behind, once: 胡說機 does it as soon as the photos are up, so that a child who
+  // goes home from there has done the small task.
+  function bankGame(game) {
+    if (game && S.meta && !gameKnown(game.kind)) {
+      S.meta.gamesKnown = (S.meta.gamesKnown || []).concat(game.kind);
+      store.saveMeta(S.meta);
+    }
+    const task = game && game.taskId && S.plan ? S.plan.tasks.find((item) => item.id === game.taskId) : null;
+    if (!task || game.banked) return task || null;
+    game.banked = true;
     eventsApi.record({
       itemId: `game-${game.kind}`,
       category: "minigame",
@@ -7927,10 +7946,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       date: S.plan.date,
       round: S.plan.round || 0,
     });
-    const sess = baseSession({ mode: "daily", taskId: task.id, kind: "game", title: task.title, phase: "reward" });
-    S.session = sess;
-    S.route = "session";
-    S.restAsk = false;
     task.done = true;
     task.cursor = task.itemIds.length;
     store.saveDaily(S.plan);
@@ -7941,9 +7956,30 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       grant(`task|${S.plan.date}|r0|${task.id}`, XP_TASK);
       grantFood(`task-${task.id}`);
     }
-    sayTaskDone();
-    taskOver(sess, first);
+    return task;
   }
+
+  // 胡說機 (js/silly.js) runs itself (js/silly-play.js) with these.
+  const sillyGame = () => S.route === "game" && Boolean(S.game) && S.game.kind === "silly";
+  const sillySeen = () => (S.meta && S.meta.sillySeen) || [];
+  const sillyPlay = window.BOBO.sillyPlay.create({
+    S, silly: window.BOBO.silly, scene: window.BOBO.sillyScene, speech, icons, esc, ico, render: () => render(), chime, petArt,
+    micSlot, micCue, askThenListen, openMic, canHear, recording, noteMicMiss,
+    seen: sillySeen,
+    note: (id) => {
+      if (!S.meta || sillySeen().includes(id)) return;
+      S.meta.sillySeen = sillySeen().concat(id);
+      store.saveMeta(S.meta);
+    },
+    rule: petsApi.gameStart.silly,
+    tapLine: taigiApi.LINES.tap,
+    tapFirst: (reason) => Boolean(reason) && flowApi.autoListenMiss(reason) === "tap-first",
+    hardFail: (reason) => flowApi.HARD_FAIL_REASONS.includes(reason),
+    still: () => hsStill(),
+    bank: bankGame,
+    more: (go) => { if (!pauseHere(go)) go(); },
+    finish: () => finishGame(),
+  });
 
   // The rules of a game are said until the child has finished it once; later games start with
   // the question. 再聽一次 says the question, then the rules.
@@ -7995,6 +8031,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       speech.speak(intro.concat(gameQuestion(S.game)));
       return;
     }
+    if (kind === "silly") { speech.speak(sillyPlay.start(taskId)); return; }
     const pair = wordGames.matchWords(data.gameWords, wordGameOptions());
     const cards = shuffleCards(pair.concat(pair)).map((word) => ({
       text: word.text, pic: word.pic, up: false, done: false,
@@ -10184,6 +10221,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       `;
     }
     if (game.kind === "mole") return renderMoles(game);
+    if (game.kind === "silly") return sillyPlay.render();
     if (game.kind === "jump") {
       return `
         <div data-screen="game" data-game="jump" class="view">

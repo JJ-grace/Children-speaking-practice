@@ -171,6 +171,8 @@ english.lines().forEach((line) => add(line, english.SPOKEN[line]));
 english.englishLines().forEach((line) => add(line));
 stack.lines().forEach((line) => add(line));
 stack.PHRASES.forEach((id) => add(stack.line(id)));
+// 胡說機, a small game of 說話練習: the pictures on the reels, every sentence and its reverse, the pranks.
+require("../js/silly.js").lines().forEach((line) => add(line));
 explorePart("listen");
 // 學台語: the pet's Chinese lines. The 台語 words (tw:…) are not recorded here: they are the
 // MOE dictionary's own recordings, kept as they are in audio/taigi/ (see js/taigi.js).
