@@ -63,6 +63,12 @@
 - 沒玩過的中等和困難題剩不到 100 題，每輪會混進 2 題沒玩過的簡單題（`js/explore.js` 的 `LEVELS` 的 `few`、`mixed`）。混進來的不影響自動升降難度；家長自己選「困難」時不混。
 - 看過的題目最多記 4000 題（`js/store.js` 的 `exploreMet`、`exploreKnown`）。題庫快到 4000 題時，要先把這個數字加大。
 
+### 寵物救援隊（`js/explore-parts/rescue.js`，圖 `rescue-art.js`）
+
+- 是題庫裡的題目，主題「救援隊」，多一欄 `ends`：選了別的工具會怎麼樣，一種一句、一張圖，要好笑，不會痛也不會壞。答錯先演那一種，再演對的（`js/app.js` 的 `exPlayEnd`）；說明頁的小按鈕可以看別的工具。
+- 簡單和中等都是肥皂水、扇子、磁鐵，困難是兩樣一起用。風只能從寵物那邊吹過去，畫的時候看一下方向。
+- 還有沒玩過的場面時，每兩輪出一題；都玩過後大約每四輪一題，同一個場面至少隔 100 題。數字在 `js/explore.js` 的 `RESCUE`。一輪最多一題，算在 STEAM 的 2 題裡。
+
 ## 探險家的來源和題目表
 
 查過的網頁寫進 `scripts/question-table/sources.json`，一題一筆，每個答案至少兩個來源；沒有查的寫 `kind`（`none`、`common`、`clue`），少寫一題測試不會過。改了題目的意思，也要看來源還對不對，不對就寫在 `changed`。題目表用 `node scripts/question-table/build.cjs <資料夾>` 從 app 產生，題目、選項、答案和解釋不用另外抄。

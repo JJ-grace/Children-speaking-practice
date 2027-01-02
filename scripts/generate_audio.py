@@ -345,6 +345,10 @@ READ_AS = {
     "黏液": "黏葉",
     "啵啵啵": "波波波",  # voice fell on every one; three level ㄅㄛ, as the straw in the milk tea sounds
     "沒有乾": "沒有甘",  # voice said ㄑㄧㄢˊ; ㄍㄢ
+    # --- 寵物救援隊 (2027-01-02)
+    "快點乾？": "快點甘？",  # voice said ㄑㄧㄢˊ; ㄍㄢ
+    "弄乾，": "弄甘，",
+    "會卡得": "會佧得",  # close to ㄑㄧㄚˇ; ㄎㄚˇ
     "怎麼樣": "怎么樣",  # voice said 「怎模樣」 (ㄇㄛˊ), only in these two words; ˙ㄇㄜ (簡編本)
     "怎麼辦": "怎么辦",
 

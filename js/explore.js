@@ -1,7 +1,7 @@
 (function (root, factory) {
   // The questions that were added later stand in files of their own, one for each batch, so several can be
   // written at the same time (TY, 2026-12-25: 「開多個支線出題」).
-  const names = ["dino", "sea", "listen", "body", "ride", "grow", "wild", "feel", "daily", "roam"];
+  const names = ["dino", "sea", "listen", "body", "ride", "grow", "wild", "feel", "daily", "roam", "rescue"];
   const parts = names.map((name) => (typeof require === "function" ? require(`./explore-parts/${name}.js`) : root.BOBO.exploreParts[name]));
   const api = factory(typeof require === "function" ? require("./played.js") : root.BOBO.played, parts);
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -668,6 +668,7 @@
     (rows || QUESTIONS).forEach((row) => {
       out.push(row.say, row.now, row.why, ...(row.guesses || row.order).map((name) => sayCard(row.id, name)));
       if (row.turn) out.push(row.turn.say);
+      if (row.ends) out.push(...Object.values(row.ends));
       if (row.ways) out.push(...row.ways.map((way) => way.say), ...row.ways.map((way) => way.why), ...Object.values(row.nows));
     });
     return Array.from(new Set(out));
@@ -741,6 +742,24 @@
     return { mix: Boolean(mix), slots: (mix ? level.mixed : level.slots).slice() };
   }
 
+  // 寵物救援隊 (js/explore-parts/rescue.js) is a game among the questions, so its scenes come at their own pace:
+  // never two in a round. While the child has scenes of this level to meet, every second round has a new one;
+  // after that about every fourth round has the one seen longest ago, once there were `again` other questions.
+  // gap, later, again: how many questions lie between (five are a round).
+  const RESCUE = { theme: "救援隊", gap: 5, later: 15, again: 100 };
+  const isRescue = (id) => byId(id).theme === RESCUE.theme;
+  function rescueTurn(slots, state, met, order) {
+    const asked = (count) => played.latest(KEYS, state.times, count);
+    if (asked(RESCUE.gap).some(isRescue)) return "";
+    const mine = order.filter((id) => isRescue(id) && slots.includes(byId(id).level));
+    const fresh = mine.filter((id) => !met.has(id));
+    if (fresh.length) return fresh.reduce((least, id) => (byId(id).level < byId(least).level ? id : least));
+    if (asked(RESCUE.later).some(isRescue)) return "";
+    // One that was missed comes back by itself (missedBefore).
+    const late = new Set(asked(RESCUE.again).concat(Array.isArray(state.known) ? mine.filter((id) => !state.known.includes(id)) : []));
+    return mine.filter((id) => !late.has(id)).reduce((first, id) => (first && played.when(state.times, first) <= played.when(state.times, id) ? first : id), "");
+  }
+
   // Which questions: ones never seen first, from the slot's own level and then from the levels
   // next to it, so nothing comes back while there is something new near the child's level. After
   // that the ones asked longest ago (js/played.js). A theme comes twice only when it has to.
@@ -752,7 +771,11 @@
     const { mix, slots } = slotsFor(level, state, met);
     const back = missedBefore(slots, state, order);
     if (back) slots.splice(slots.indexOf(byId(back).level), 1);
-    const picked = back ? [back] : [];
+    const game = back && isRescue(back) ? "" : rescueTurn(slots, state, met, order);
+    const place = game ? slots.indexOf(byId(game).level) : -1;
+    if (game) slots.splice(place, 1);
+    const picked = [game, back].filter(Boolean);
+    const set = picked.length;
     slots.forEach((want) => {
       const themes = picked.map((id) => byId(id).theme);
       const sides = picked.map(sideOf);
@@ -771,16 +794,18 @@
       let best = null;
       let least = Infinity;
       order.forEach((id) => {
-        const c = picked.includes(id) ? Infinity : cost(id);
+        const c = picked.includes(id) || isRescue(id) ? Infinity : cost(id);
         if (c < least) [best, least] = [id, c];
       });
       picked.push(best);
     });
+    const out = picked.slice(set);
+    // 寵物救援隊 comes at the place of its level: first in the round for a child who never played it.
+    if (game) out.splice(place, 0, game);
+    // The missed one is asked anywhere in the round.
+    if (back) out.splice(Math.floor(rand() * ROUND), 0, back);
     // The 簡單 ones lie among the others, not all in front.
-    if (mix) return shuffle(picked, rand);
-    // It was picked first, so that the others keep to the sides beside it; it is asked anywhere in the round.
-    if (back) picked.splice(Math.floor(rand() * ROUND), 0, picked.shift());
-    return picked;
+    return mix ? shuffle(out, rand) : out;
   }
 
   // One question as it is played: which cards, in what order, mirrored or not.
@@ -810,7 +835,7 @@
       const wrong = shuffle(cards.filter((name) => name !== right), rand).slice(0, level.guesses - 1);
       cards = cards.filter((name) => name === right || wrong.includes(name));
     }
-    return { id, theme: row.theme, ...told, layout: row.layout, say, ask, sound: soundOf(row), cards: row.fixed ? cards : shuffle(cards, rand), right, flip, places };
+    return { id, theme: row.theme, ...told, layout: row.layout, say, ask, sound: soundOf(row), ends: row.ends, cards: row.fixed ? cards : shuffle(cards, rand), right, flip, places };
   }
 
   // state: { met, known, times (played.times), fixed (the level was picked by a parent) }
@@ -896,5 +921,5 @@
     return list.concat([next]).slice(-AUTO_KEEP);
   }
 
-  return { PARTS: ["dino", "sea", "listen", "body", "ride", "grow", "wild", "feel", "daily", "roam"], QUESTIONS, SAYS, isNature, isSteam, isSpace, NUMBERS, KEYS, LEVELS, ROUND, BACK_AFTER, LINES, byId, levelOf, lines, soundOf, soundClips, CREDIT, makeRound, makeStep, sizeOf, askParts, revealLines, isRight, roundScore, nextAutoLevel, addRound };
+  return { PARTS: ["dino", "sea", "listen", "body", "ride", "grow", "wild", "feel", "daily", "roam", "rescue"], QUESTIONS, SAYS, isNature, isSteam, isSpace, NUMBERS, KEYS, LEVELS, ROUND, BACK_AFTER, LINES, byId, levelOf, lines, soundOf, soundClips, CREDIT, makeRound, makeStep, sizeOf, askParts, revealLines, isRight, roundScore, nextAutoLevel, addRound, RESCUE, isRescue };
 });

@@ -678,6 +678,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (!one.held) return;
     clearTimeout(holdTimer);
     one.held = false;
+    document.querySelectorAll(".ex-tools.waits").forEach((row) => row.classList.remove("waits"));
     const next = document.querySelector(".zy-skip.waits");
     if (!next) return;
     next.classList.remove("waits");
@@ -6401,6 +6402,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // TY, 2026-12-24: 「還是要往 社會 和 自然 想」, 「先做自然」, 「可以開發」 after the mockups. The child
   // guesses by tapping a picture; every guess plays the same reveal, and nothing says it was
   // wrong (js/explore.js has the questions, js/explore-art.js the pictures).
+  const EX_END_LEAST = 2600; // 寵物救援隊: how long an ending stays before the right one follows
   const EX_DOUBLE_TAP = 1000; // a second quick tap must not skip what just came, a question or its reveal
 
   function exAuto() {
@@ -6433,6 +6435,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const { ex, step } = cur;
     ex.ticket += 1;
     ex.own = false;
+    ex.end = "";
     if (!step) {
       finishEx();
       return;
@@ -6506,21 +6509,58 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (ex.own) giveCoins(1);
     if (ex.own) chime("right");
     else holdNext(ex);
-    exPlayReveal(ex, step, ex.own ? [] : missed(true, []));
+    const lead = ex.own ? [] : missed(true, []);
+    if (!ex.own && step.ends) exPlayEnd(ex, step, guess, lead, true);
+    else exPlayReveal(ex, step, lead);
   }
 
+  // 寵物救援隊: what happens with another tool. then: the child just picked it, so the right one follows by itself
+  // and 下一題 waits for both. Otherwise it was asked for with a small button on the page of the explanation.
+  function exPlayEnd(ex, step, tool, lead, then) {
+    ex.phase = "reveal";
+    ex.end = tool;
+    ex.endThen = Boolean(then);
+    ex.told = false;
+    ex.since = Date.now();
+    ex.ticket += 1;
+    const ticket = ex.ticket;
+    const lines = (lead || []).concat(step.ends[tool]);
+    const all = lines.length + (then ? exploreApi.revealLines(step, false).length : 0);
+    const mine = () => S.route === "explore-play" && S.ex === ex && ex.ticket === ticket;
+    holdStep(ex, 0);
+    render();
+    Promise.resolve(speech.speakSeq(lines, (part) => { if (mine()) holdStep(ex, (part + 1) / all); })).then(() => {
+      // Time to see the drawing, also with the sound off.
+      if (then) setTimeout(() => { if (mine()) exPlayReveal(ex, step, [], lines.length); }, Math.max(600, EX_END_LEAST - (Date.now() - ex.since)));
+    });
+  }
+
+  // The small pictures of the tools: watch how it ends with this one.
+  function exTool(tool) {
+    const cur = currentEx();
+    if (!cur || !cur.step || !cur.step.ends || cur.ex.phase !== "reveal" || cur.ex.held) return;
+    if (!cur.step.cards.includes(tool)) return;
+    speech.cancel();
+    speech.unlock();
+    if (tool === cur.step.right) exPlayReveal(cur.ex, cur.step);
+    else exPlayEnd(cur.ex, cur.step, tool);
+  }
+
+  // before: how many lines were said already (exPlayEnd), for the filling of 下一題.
   // It stays until the child taps ➡️ (TY, 2026-12-24: 「不要自己跳下一題 因為會來不及看完」). Once all is
   // said the arrow bounces; the class is added by hand, since a render would start the drawing over.
-  function exPlayReveal(ex, step, lead) {
+  function exPlayReveal(ex, step, lead, before) {
+    const past = before || 0;
     ex.phase = "reveal";
+    ex.end = "";
     ex.told = false;
     ex.since = Date.now();
     ex.ticket += 1;
     const ticket = ex.ticket;
     const lines = (lead || []).concat(exploreApi.revealLines(step, ex.own));
-    holdStep(ex, 0);
+    holdStep(ex, past / (past + lines.length));
     render();
-    Promise.resolve(speech.speakSeq(lines, (part) => holdStep(ex, (part + 1) / lines.length))).then(() => {
+    Promise.resolve(speech.speakSeq(lines, (part) => holdStep(ex, (past + part + 1) / (past + lines.length)))).then(() => {
       if (S.route !== "explore-play" || S.ex !== ex || ex.ticket !== ticket) return;
       freeNext(ex);
       ex.told = true;
@@ -6571,7 +6611,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (ex.phase === "done") return;
     speech.cancel();
     speech.unlock();
-    if (ex.phase === "reveal") exPlayReveal(ex, step);
+    if (ex.phase === "reveal" && ex.end) exPlayEnd(ex, step, ex.end, [], ex.endThen);
+    else if (ex.phase === "reveal") exPlayReveal(ex, step);
     else exAsk(ex, step);
   }
 
@@ -6640,7 +6681,13 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         <button type="button" class="ex-card" data-act="ex-guess" data-value="${name}" aria-label="${index + 1}，${esc(exploreApi.SAYS[step.id][name])}"><b class="ex-no">${index + 1}</b>${exPic(step.id, name, size)}</button>`).join("")}</div>`;
   }
 
-  const exRevealArt = (step, pet) => `<div class="ex-scene ex-reveal">${exploreArt.reveal(step.id, pet, step)}</div>`;
+  const exRevealArt = (step, pet, end) => `<div class="ex-scene ex-reveal">${exploreArt.reveal(step.id, pet, step, end)}</div>`;
+
+  // 寵物救援隊: every tool once more, small, with a play mark. The one that is shown has the orange frame.
+  function exTools(step, ex) {
+    const now = ex.end || step.right;
+    return `<div class="ex-tools${ex.held ? " waits" : ""}">${step.cards.map((name) => `<button type="button" class="ex-tool${name === now ? " on" : ""}" data-act="ex-tool" data-value="${name}" aria-label="看${esc(exploreApi.SAYS[step.id][name])}會怎麼樣">${exPic(step.id, name, "three")}<i class="ex-tool-play" aria-hidden="true"></i></button>`).join("")}</div>`;
+  }
 
   function renderExplorePlay() {
     const cur = currentEx();
@@ -6663,12 +6710,13 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const again = `<button type="button" class="btn btn-ghost" data-act="ex-again">${shown ? ico("🔁", "再看一次") : ico("🔊", "再聽一次")}</button>`;
     const next = `<button type="button" class="btn ${shown ? `btn-primary ex-go${ex.told ? " told" : ""}` : "btn-ghost"} zy-skip${waitsCls(ex)}" data-act="ex-next"${waitsAttr(ex)}>${ico("➡️", "下一題")}</button>`;
     return `
-      <div data-screen="explore-play" class="view zy ex${step.why.length > 30 ? " ex-long" : ""}" data-phase="${esc(ex.phase)}" data-id="${esc(step.id)}">
-        <p class="ex-ask${shown ? " ex-now" : ""}">${esc(shown ? step.now : step.ask)}</p>
+      <div data-screen="explore-play" class="view zy ex${step.ends ? " ex-rescue" : step.why.length > 30 ? " ex-long" : ""}" data-phase="${esc(ex.phase)}" data-id="${esc(step.id)}">
+        <p class="ex-ask${shown ? " ex-now" : ""}">${esc(!shown ? step.ask : ex.end ? `用${exploreApi.SAYS[step.id][ex.end]}…` : step.now)}</p>
         ${shown ? `
-        ${exRevealArt(step, exPet())}
-        <div class="ex-why"><img src="img/${exPet()}.webp" alt="" draggable="false"><p>${esc(step.why)}</p></div>
-        ${ex.own ? confetti() : ""}` : exBody(step, ex)}
+        ${exRevealArt(step, exPet(), ex.end)}
+        ${step.ends ? exTools(step, ex) : ""}
+        <div class="ex-why">${step.ends ? "" : `<img src="img/${exPet()}.webp" alt="" draggable="false">`}<p>${esc(ex.end ? step.ends[ex.end] : step.why)}</p></div>
+        ${ex.own && !ex.end ? confetti() : ""}` : exBody(step, ex)}
         <div class="btn-row zy-row${shown ? " zy-row-go ex-row-go" : ""}">${again}${next}</div>
       </div>
     `;
@@ -8180,6 +8228,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (act === "ex-place") { exPlace(el.dataset.value); return; }
     if (act === "ex-take") { exTake(Number(el.dataset.value)); return; }
     if (act === "ex-again") { exAgain(); return; }
+    if (act === "ex-tool") { exTool(el.dataset.value); return; }
     if (act === "ex-next") { exNext(); return; }
     if (act === "ex-look") { exLook(el.dataset.key); return; }
     if (act === "ex-look-hear") { if (S.exLook) exLook(S.exLook); return; }

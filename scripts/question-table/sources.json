@@ -4707,6 +4707,71 @@
         {"name": "Technical Safety BC", "url": "https://blog.technicalsafetybc.ca/stuck-elevator-3-things-you-must-know?hsLang=en"},
         {"name": "Elevator World", "url": "https://elevatorworld.com/?p=28097"}
       ]
+    },
+    "resring": {
+      "sources": [
+        {"name": "Healthline", "url": "https://www.healthline.com/health/how-to-get-a-ring-off-a-swollen-finger"},
+        {"name": "MSD Manual（用肥皂水潤滑手指取下戒指）", "url": "https://www.msdmanuals.com/professional/injuries-poisoning/how-to-do-other-orthopedic-procedures/how-to-remove-a-ring-using-the-string-method"}
+      ]
+    },
+    "resboat": {
+      "sources": [
+        {"name": "PBS KIDS for Parents", "url": "https://www.pbs.org/parents/crafts-and-experiments/build-a-recycled-sailboat"},
+        {"name": "Frost Science Museum", "url": "https://frostscience.org/wp-content/uploads/2024/08/Lesson-4-Air-on-the-Move.pdf"},
+        {"name": "Science Foundation Ireland", "url": "https://www.sfi.ie/site-files/primary-science/media/pdfs/col/moving_air.pdf"}
+      ]
+    },
+    "resrobot": {
+      "sources": [
+        {"name": "Utah Education Network", "url": "https://www.uen.org/lessonplan/view/2380"},
+        {"name": "University of Illinois Physics Van", "url": "https://van.physics.illinois.edu/ask/listing/368"}
+      ]
+    },
+    "resbubble": {
+      "sources": [
+        {"name": "PBS KIDS for Parents", "url": "https://www.pbs.org/parents/crafts-and-experiments/bubbles-in-the-wind"},
+        {"name": "Science Foundation Ireland", "url": "https://www.sfi.ie/site-files/primary-science/media/pdfs/col/moving_air.pdf"}
+      ]
+    },
+    "rescape": {
+      "sources": [
+        {"name": "MetService（紐西蘭氣象局）", "url": "https://blog.metservice.com/node/1165"},
+        {"name": "Penn State University", "url": "https://courses.ems.psu.edu/geog3/book/export/html/905"}
+      ]
+    },
+    "resnails": {
+      "sources": [
+        {"name": "K&J Magnetics", "url": "https://www.kjmagnetics.com/blog/magnet-sweeper"},
+        {"name": "Science Buddies", "url": "https://www.sciencebuddies.org/science-fair-projects/project_ideas/BioChem_p046.shtml"},
+        {"name": "NZCER", "url": "https://arbs.nzcer.org.nz/resources/iron-filings-sand-and-salt"}
+      ]
+    },
+    "resduck": {
+      "sources": [
+        {"name": "Audubon", "url": "https://audubon.org/news/faq-how-oil-covered-birds-are-cleaned"},
+        {"name": "U.S. EPA", "url": "https://archive.epa.gov/emergencies/content/learning/web/html/rescue.html"}
+      ]
+    },
+    "reswell": {
+      "sources": [
+        {"name": "Eclipse Magnetics", "url": "https://eclipsemagnetics.com/row/e936-recovery-magnet.html"},
+        {"name": "first4magnets", "url": "https://first4magnets.com/magnet-fishing"}
+      ]
+    },
+    "resducky": {
+      "sources": [
+        {"name": "Slate", "url": "https://slate.com/news-and-politics/2010/05/how-do-you-clean-an-oiled-bird.html"},
+        {"name": "NOAA Office of Response and Restoration", "url": "https://blog.response.restoration.noaa.gov/node/296"},
+        {"name": "UC Davis Oiled Wildlife Care Network", "url": "https://owcn.vetmed.ucdavis.edu/node/1461"}
+      ]
+    },
+    "rescar": {
+      "sources": [
+        {"name": "Utah Education Network（磁鐵在水裡也吸鐵）", "url": "https://www.uen.org/lessonplan/view/2380"},
+        {"name": "University of Illinois Physics Van（鐵要保持乾燥）", "url": "https://van.physics.illinois.edu/ask/listing/875"},
+        {"name": "Sciencing（鐵在很乾的地方不會生鏽）", "url": "https://www.sciencing.com/rust-form-4564062"},
+        {"name": "Penn State University（有風乾得快）", "url": "https://courses.ems.psu.edu/geog3/book/export/html/905"}
+      ]
     }
   }
 }

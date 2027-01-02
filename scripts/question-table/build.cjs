@@ -52,6 +52,8 @@ function recordOf(row, review) {
   ["sources", "others", "doubt", "changed", "textbook"].forEach((key) => { if (fact[key]) out[key] = fact[key]; });
   const words = [row.say, row.ask, out.tell, ...Object.values(said)].map(plain);
   const remarks = review.filter((one) => one.id === row.id && VERDICTS.includes(one.verdict) && words.some((text) => text.includes(plain(one.quote))));
+  // 寵物救援隊 says itself what the other tools do.
+  if (row.ends) out.others = Object.entries(row.ends).map(([name, end]) => `${said[name]}：${end}`).join(" ");
   if (remarks.length) out.review = remarks.map(({ verdict, problem, note, change }) => ({ verdict, problem, note, change }));
   return out;
 }

@@ -125,6 +125,11 @@ async function playRound(p, right, stopAt, waits = {}) {
     check(view().dataset.phase === "reveal" && view().dataset.id === id, `${id}: a second tap that lands on the arrow does not skip the reveal`);
     if (!seen.has(id)) shot(p, `${id}-2`);
     seen.add(id);
+    // 寵物救援隊: first what the tool that was picked does, then the right one (tests/rescue-walk.cjs).
+    if (row.ends && !own) {
+      check(Object.values(row.ends).some((line) => view().textContent.includes(line)), `${id}: the ending of that tool`);
+      for (let i = 0; i < 80 && !view().textContent.includes(row.why); i += 1) await new Promise((ok) => setTimeout(ok, 50));
+    }
     check(texts(row).now.some((line) => view().textContent.includes(line)) && texts(row).why.some((line) => view().textContent.includes(line)) && !!p.q(".ex-reveal svg"), `${id}: it shows what happened and why`);
     check(p.coins() === before + (own ? 1 : 0), `${id}: ${own ? "a coin" : "no coin"}`);
     await until(() => texts(row).why.some((line) => p.spoken.slice(said).includes(line)));
