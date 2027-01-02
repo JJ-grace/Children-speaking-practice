@@ -4,6 +4,7 @@
 const { phone, ready, check, until, sleep } = require("./phone.cjs");
 const P = require("../js/zy-pond.js");
 const K = require("../js/zy-look.js");
+require("../js/link.js"); // puts itself in the turns
 const art = require("../js/zy-pond-art.js");
 
 const view = (p) => p.q('[data-screen="zhuyin-play"]');
