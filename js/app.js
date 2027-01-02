@@ -6235,7 +6235,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       const el = skipGuard.LOOK.map((sel) => document.querySelector(sel)).find(Boolean);
       if (!el) return;
       el.classList.remove("look-here");
-      el.getBoundingClientRect(); // so that it starts over
+      void el.offsetWidth; // so that it starts over
       el.classList.add("look-here");
       clearTimeout(el.calmed);
       el.calmed = setTimeout(() => el.classList.remove("look-here"), 2400);
