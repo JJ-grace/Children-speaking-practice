@@ -39,7 +39,7 @@ test("every tap on an answer has a right and a wrong sound, and never the ones f
   // Each place where a child picks. A new one belongs here too, and in tests/sound-walk.cjs.
   const picks = ["lsPlace", "zyPick", "enPick", "twPick", "mtReveal", "exReveal", "pickHeard"];
   picks.forEach((name) => {
-    const text = body(name);
+    const text = body(name) + (name === "zyPick" ? body("zyRight") : ""); // zyRight is also where 走迷宮 ends
     assert.match(text, /chime\([^)]*"right"/, `${name}: right`);
     assert.match(text, /chime\([^)]*"wrong"|missed\(/, `${name}: wrong`);
     assert.doesNotMatch(text, /"got"|chime\([^)]*"try"/, `${name}: not the sounds for speech`);

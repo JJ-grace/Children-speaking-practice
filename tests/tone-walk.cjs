@@ -39,8 +39,14 @@ const parts = {
     const ask = T.askLines(one, 1, true).lines;
     check(one.at === 0 && one.base.length <= 2 && p.all(".tn-card").length === 4 && p.q(".tn-pic img") && p.q(".tn-word b").textContent === one.ch, `簡單: ${one.word}, its first character, a picture, four cards`);
     const lit = new Set();
-    check(await until(() => { p.all(".tn-card.say").forEach((el) => lit.add(el.dataset.value)); return ends(p, ask); }), ask.join(" "));
-    check(lit.size >= 3, `each card lights up as it is said (${[...lit].join("")})`);
+    // Watched, not looked at now and then: the lines pass quickly here, and a busy computer would miss one.
+    const note = () => p.all(".tn-card.say").forEach((el) => lit.add(el.dataset.value));
+    const eye = new p.w.MutationObserver(note);
+    eye.observe(p.w.document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
+    note();
+    check(await until(() => ends(p, ask)), ask.join(" "));
+    eye.disconnect();
+    check(lit.size === 4, `each card lights up as it is said (${[...lit].join("")})`);
     check(p.q(".tn-ok").disabled, "no answer before a card was heard");
     for (const i of [3, 0, right(p)]) {
       card(p, i);
