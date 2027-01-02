@@ -1247,7 +1247,8 @@ else (async () => {
     const again = await playRound(p);
     check(again.kinds.includes("count") && p.meta().mathNext === next, `數一數 once more: ${again.kinds.join(", ")}`);
   };
-  await trio("洞、一半、躲起來、換規則", ["hole", "rest", "hide", "rules"], "math");
+  await trio("踩星星、換位子、停得剛好", ["stars", "seats", "lift"], "math");
+  await trio("洞、一半、躲起來、換規則", ["hole", "rest", "hide", "rules"]);
   await trio("圍牆、幾樓、還少幾個、搭橋", ["fence", "floor", "lack", "bridge"]);
   await trio("連連看、過山洞、點數字", ["link", "cave", "uncover"]);
   await trio("看一看", ["same", "shadow", "top", "track"]);
