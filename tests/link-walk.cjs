@@ -73,6 +73,34 @@ const parts = {
     p.click('[data-act="zy-next"]');
     check(!p.q(".lk"), "下一題 leaves it at any time");
   },
+
+  // 學英文: the same board with capitals and small letters.
+  async letters() {
+    const met = ["apple", "banana", "orange"].concat(Array.from("ABCDEFGHIJKLM"));
+    const p = await ready(phone({ kids: [["k1", "安安", { englishMet: met, englishWords: false, englishLevelPick: 1, gamesKnown: ["link"] }]] }));
+    p.w.BOBO.stack.turn = () => false;
+    p.click('.home-learn [data-act="english"]');
+    const page = () => p.q('[data-screen="english-play"]');
+    for (let i = 0; i < 30 && page() && page().dataset.step !== "link"; i += 1) { p.click('[data-act="en-next"]'); await sleep(8); }
+    check(page().dataset.step === "link" && tops(p).length === 3 && !p.q(".lk-hand"), `大小寫連連看 comes in the first round that can have it (${tops(p).join("")})`);
+    check(await until(() => p.spoken[p.spoken.length - 1] === L.LINES.letters), L.LINES.letters);
+    const had = coins(p);
+    const [a, b, c] = tops(p);
+    draw(p, top(p, a), low(p, b));
+    check(await until(() => ends(p, ["答錯囉，沒關係。", L.LINES.again])) && await until(() => !p.q(".bad")), "a wrong one: 再看一看, no letter is said");
+    draw(p, top(p, a), low(p, a));
+    check(await until(() => ends(p, ["這是", `en:${a}`])), `linked: 這是 ${a}`);
+    draw(p, top(p, b), low(p, b));
+    draw(p, top(p, c), low(p, c));
+    check(await until(() => page().dataset.phase === "feedback") && coins(p) === had + 1, "all linked, a coin");
+    check(await until(() => ends(p, ["你答對了！", `en:${c}`])) && p.q('.btn-primary[data-act="en-next"]'), "你答對了！ and the last letter");
+    p.click('.lk [data-act="en-again"]');
+    check(await until(() => ends(p, [`en:${c}`, `en:${c}`])), "再聽一次: the letter again");
+    check(await until(() => page().dataset.step !== "link", 9000), "the round goes on by itself");
+    const meta = p.get("meta");
+    check(meta.gamesKnown.includes("link-letters") && tops.length && meta.played.english[L.key(a)] > 0, "the pairs wait their turn now");
+    check(JSON.stringify(p.get("rewards").score || {}).includes("english"), "it counts for 答題正確率");
+  },
 };
 
 (async () => {

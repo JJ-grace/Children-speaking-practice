@@ -4758,7 +4758,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     top: (sym) => linkArt.symbol(sym),
     low: (sym) => linkArt.small(sym.toLowerCase()),
     lowName: (sym) => sym.toLowerCase(),
-    pairLines: (sym) => [englishApi.letterLine(sym)],
+    pairLines: (sym) => [englishApi.LINES.thisIs, englishApi.letterLine(sym)],
     rightLines: (sym) => [englishApi.LINES.right, englishApi.letterLine(sym)],
     foot: (en) => enActions(en, true, en.phase === "feedback", false),
     right: (en, step, { own, coin, lines }) => {
