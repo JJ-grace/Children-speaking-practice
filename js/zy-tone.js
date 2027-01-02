@@ -94,20 +94,27 @@
     return out.map((row) => ({ type: "tone", ...row }));
   }
 
-  // How many a round has: 簡單 one, 中等 and 困難 two, one of them in the place of a 描注音. A round with a house has one in the place
-  // of a question before the house; at 簡單, where two symbols are met there, only the very first one.
+  // How many a round has: 中等 and 困難 two, one of them in the place of a 描注音. 簡單 has one in every second round or so (EASY), in
+  // the place of its 選字卡 or 看注音選圖片: that is the only one left there beside 找一樣的積木 (must, js/zy-look.js) and the game. A
+  // round with a house has one in the place of a question before the house; at 簡單, where two symbols are met there, only the
+  // very first one.
   const MANY = { 1: 1, 2: 2, 3: 2 };
+  const EASY = 0.5;
   function into(steps, level, times, rng, fresh) {
+    if (level === 1 && !fresh && (rng || Math.random)() >= EASY) return steps;
     const tones = make(level, MANY[level] || 1, times, rng);
-    const traces = steps.map((one, i) => i).filter((i) => steps[i].type === "trace");
-    const gone = traces.length > 1 ? traces[traces.length - 1] : -1;
+    const all = (test) => steps.map((one, i) => i).filter((i) => test(steps[i]));
+    const traces = all((one) => one.type === "trace");
+    const plain = all((one) => ["find", "sym2pic"].includes(one.type) && !one.must);
+    const gone = level === 1 ? (plain.length ? plain[plain.length - 1] : -1) : traces.length > 1 ? traces[traces.length - 1] : -1;
     let out = steps.filter((_, i) => i !== gone);
     tones.forEach((step, i) => {
       const from = out.findIndex((one) => one.type !== "meet");
       const to = out.findIndex((one) => one.type === "say");
-      // New to the child: the first question of all. Otherwise spread over the round, never two in a row.
+      // New to the child: the first question of all. Otherwise spread over the round, never first (a new game may stand there)
+      // and never two in a row.
       const spots = [];
-      for (let at = from; at <= to; at += 1) if ([out[at - 1], out[at]].every((one) => !one || one.type !== "tone") && !(fresh && i > 0 && at <= from)) spots.push(at);
+      for (let at = from + 1; at <= to; at += 1) if ([out[at - 1], out[at]].every((one) => one.type !== "tone")) spots.push(at);
       const at = fresh && i === 0 ? from : zhuyin.shuffle(spots, rng)[0];
       out = out.slice(0, at).concat(step, out.slice(at));
     });
@@ -127,5 +134,5 @@
     return out;
   }
 
-  return { TONES, FOUR, ASKED, WORDS, LINES, TRIES, MANY, wordsOf, askLine, toneLine, fourLines, readOut, askLines, rightLines, showLines, make, into, beforeHouse, lines };
+  return { TONES, FOUR, ASKED, WORDS, LINES, TRIES, MANY, EASY, wordsOf, askLine, toneLine, fourLines, readOut, askLines, rightLines, showLines, make, into, beforeHouse, lines };
 });

@@ -7,6 +7,7 @@ const T = require("../js/zy-tone.js");
 const house = require("../js/zy-house.js");
 const zhuyin = require("../js/zhuyin.js");
 const monster = require("../js/zy-monster.js");
+const look = require("../js/zy-look.js");
 const played = require("../js/played.js");
 const root = path.join(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
@@ -70,12 +71,16 @@ test("a round of ten has one or two, never two in a row, a new one first, and th
     const seen = [];
     for (let i = 1; i <= 30; i += 1) {
       const fresh = i === 1;
-      const plain = zhuyin.randomSteps(zhuyin.pickRound(level), undefined, level, []);
+      const plain = zhuyin.randomSteps(zhuyin.pickRound(level), undefined, level, [], look.maker({}));
       const game = monster.into(plain, { type: "monster", sym: "ㄅ" }, false);
-      const steps = T.into(game, level, played.times(book, "tone"), undefined, fresh);
+      const dice = i % 2 ? Math.random : () => 0; // 簡單 throws for it
+      const steps = T.into(game, level, played.times(book, "tone"), dice, fresh);
       const tones = steps.filter((step) => step.type === "tone");
       assert.equal(steps.length, 10);
-      assert.equal(tones.length, T.MANY[level]);
+      if (level === 1 && !fresh && i % 2) assert.ok(tones.length <= 1);
+      else assert.equal(tones.length, T.MANY[level]);
+      if (level === 1) assert.ok(steps.some((step) => step.type === "twin") && (tones.length || steps.some((step) => ["find", "sym2pic"].includes(step.type))));
+      if (!fresh) assert.ok(tones.every((step) => steps.indexOf(step) > steps.findIndex((one) => one.type !== "meet")));
       assert.equal(new Set(tones.map((step) => step.tone)).size, tones.length);
       assert.ok(steps.every((step, k) => k === 0 || step.type !== "tone" || steps[k - 1].type !== "tone"));
       assert.ok(steps.some((step) => step.type === "trace") && steps.slice(-2).every((step) => step.type === "say"));

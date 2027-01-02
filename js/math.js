@@ -12,7 +12,7 @@
   //
   // Then the logic questions (js/logic.js, and harder ones for 中等 and 困難 in js/logic-hard.js):
   // piles of blocks, a missing piece, turned shapes, patterns, the odd one out and clues. And 加法
-  // and 減法 (js/math-sums.js). And clocks, money, shapes and more out of 小一 and 小二 (js/math-life.js, js/math-more.js, js/math-space.js, js/math-start.js, js/math-wide.js, js/math-hands.js, js/math-moves.js). And two games (js/math-games.js).
+  // and 減法 (js/math-sums.js). And clocks, money, shapes and more out of 小一 and 小二 (js/math-life.js, js/math-more.js, js/math-space.js, js/math-start.js, js/math-wide.js, js/math-hands.js, js/math-moves.js, js/math-clock.js). And two games (js/math-games.js).
   //
   // 簡單: one kind a round, the seven kinds take turns, numbers 1–5, 2 cards.
   // 中等: the kinds are mixed at random, 1–10, 3 cards (4 friends in the queue).
@@ -63,11 +63,11 @@
   const COLORS = 4; // how many colours js/math-art.js has for the drawn things
 
   // again, still, more: 數一數 a second, a third and a fourth time, so that 1 to 10 stay as frequent among all the others.
-  const DECKS = ["count", "compare", "fit", "figure", "order", "again", "look", "place", "shape", "row", "still", "hands", "reason", "party", "think", "more", "walk", "add", "sub"];
+  const DECKS = ["count", "compare", "fit", "figure", "order", "again", "look", "place", "shape", "row", "still", "hands", "reason", "party", "think", "more", "walk", "time", "add", "sub"];
   const NUMBER_DECKS = ["count", "again", "still", "more"];
   // 減法 is left out until 加法 is steady (js/math-sums.js).
   const deckOpen = (deck, known) => deck !== "sub" || sums.open(known, 1).includes("sub");
-  // The kinds of a round of 簡單; those of js/math-space.js and js/math-start.js come three at a time, those of js/math-hands.js and js/math-moves.js two. A game (life.ONCE) comes along once, in place of a question that was asked before.
+  // The kinds of a round of 簡單; those of js/math-space.js and js/math-start.js come three at a time, those of js/math-hands.js and js/math-moves.js two, and the clocks. A game (life.ONCE) comes along once, in place of a question that was asked before.
   const kindsOf = (deck) => (NUMBER_DECKS.includes(deck) ? NUMBER_KEYS.slice(0, LEVELS[0].top) : IDEAS.filter((idea) => idea.deck === deck && !idea.from).map((idea) => idea.key));
   // The next one with something the child has not met yet; when all was met, just the next one. So
   // new kinds come soon for who has seen all the others.
@@ -380,7 +380,7 @@
     return m.shuffle(mine).sort((a, b) => played.when(times, a) - played.when(times, b))[0];
   }
   // The groups of 簡單 that have a game in every round.
-  const GAME_DECKS = ["look", "fit", "place", "row", "hands", "think", "party", "walk"];
+  const GAME_DECKS = ["look", "fit", "place", "row", "hands", "think", "party", "walk", "time"];
   const deckOf = (key) => IDEAS.find((idea) => idea.key === key).deck;
 
   // One round. state: { met, known, times (played.times), deck (簡單: whose turn it is) }.
@@ -388,6 +388,7 @@
     const level = levelOf(levelId);
     const st = state || {};
     const m = maker(rng, st.times);
+    m.known = listOf(st.known); // js/math-clock.js: when its harder ones come
     const met = new Set(listOf(st.met));
     // A round has one game at most: a new one, or the one whose turn it is, or another one.
     const waits = gameWaits(met).length > 0;
@@ -441,9 +442,9 @@
       // only after 40 rounds), each shown just before it is asked; other new ones wait.
       let budget = 3;
       const oldNumbers = NUMBER_KEYS.some((key) => met.has(key));
-      // The kinds of this level; the harder ones have a level they start at (from).
+      // The kinds of this level; the harder ones have a level they start at (from), some easy ones a last one (to).
       const openSums = sums.open(st.known, level.id);
-      const kinds = IDEAS.filter((idea) => (isSum(idea.key) ? openSums.includes(idea.key) : !(idea.from > level.id))).map((idea) => idea.key);
+      const kinds = IDEAS.filter((idea) => (isSum(idea.key) ? openSums.includes(idea.key) : !(idea.from > level.id) && !(idea.to < level.id))).map((idea) => idea.key);
       // New ones: the first kinds, then a harder one, one of js/math-moves.js, js/math-wide.js, js/math-start.js, js/math-life.js and js/math-space.js by turns.
       const unmet = kinds.filter((key) => !met.has(key));
       const turns = (sort) => unmet.filter((key) => !isSum(key) && sortOf(key) === sort);
@@ -593,7 +594,7 @@
   function answerText(step) {
     if (step.type === "stage") return life.stageRight(step.story, step.ask, true);
     const said = answerLines(step);
-    return (step.type === "clock" ? said.slice(0, 1) : step.second || ["photo", "mill", "grab", "snip"].includes(step.type) ? said.slice(-1) : said).join("");
+    return (["clock", "pointer", "alarm", "clocks", "dial"].includes(step.type) ? said.slice(0, 1) : step.second || ["photo", "mill", "grab", "snip"].includes(step.type) ? said.slice(-1) : said).join("");
   }
   function answerLine(step) {
     if (step.type === "match") return plateIsLine(step.n);
@@ -627,7 +628,7 @@
   }
 
   function doneLine(round) {
-    return { count: LINES.doneCount, again: LINES.doneCount, still: LINES.doneCount, more: LINES.doneCount, look: life.SPACE_LINES.doneLook, hands: life.GAME_LINES.doneHands, party: life.MOVE_LINES.doneParty, walk: life.MOVE_LINES.doneWalk, compare: LINES.doneCompare, order: LINES.doneOrder, figure: life.LINES.doneFigure, shape: LINES.doneShape, reason: LINES.doneReason, add: sums.LINES.doneAdd, sub: sums.LINES.doneSub }[round.deck] || LINES.doneMixed;
+    return { count: LINES.doneCount, again: LINES.doneCount, still: LINES.doneCount, more: LINES.doneCount, look: life.SPACE_LINES.doneLook, hands: life.GAME_LINES.doneHands, party: life.MOVE_LINES.doneParty, walk: life.MOVE_LINES.doneWalk, time: life.CLOCK_LINES.doneTime, compare: LINES.doneCompare, order: LINES.doneOrder, figure: life.LINES.doneFigure, shape: LINES.doneShape, reason: LINES.doneReason, add: sums.LINES.doneAdd, sub: sums.LINES.doneSub }[round.deck] || LINES.doneMixed;
   }
 
   // Three stars at the end: how many questions were right at the first try.
