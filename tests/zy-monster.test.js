@@ -154,7 +154,7 @@ test("the drawings: every face, and the mouth is where the things fly to", () =>
 
 test("the app: a new child's next round has it, also when a house would be due, and its files are loaded", () => {
   const src = read("js/app.js");
-  assert.match(src, /const fresh = monster && !hsKnows\("monster"\);\s+if \(hsTurn\(\) && !fresh\)/);
+  assert.match(src, /const fresh = ready && !hsKnows\(game\);\s+if \(hsTurn\(\) && !fresh\)/);
   const html = read("index.html");
   const at = (name) => html.indexOf(`js/${name}.js`);
   assert.ok(at("zhuyin") < at("zy-monster") && at("stack-zoo") < at("zy-monster-art") && at("zy-monster-play") > 0 && at("zy-monster-play") < at("app"));
