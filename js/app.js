@@ -3757,7 +3757,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   }
 
   // Questions answered by a tap (no microphone).
-  const EN_TAP = ["find", "case", "count", "trace"];
+  const EN_TAP = ["find", "case", "count", "trace", "link"];
   const enTap = (step) => !!step && EN_TAP.includes(step.type);
 
   function currentEn() {
@@ -3782,7 +3782,10 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const deck = englishApi.deckNow(S.meta && S.meta.englishNext, S.meta && S.meta.englishWords);
     const round = englishApi.nextRound(level, deck, S.meta && S.meta.englishMet, S.meta && S.meta.englishKnown, null, S.enLast, playedTimes("english"));
     S.enLast = round.syms;
-    S.en = { round, roundLevel: level, steps: englishApi.steps(round, level), at: 0, attempts: 0, wrongs: 0, phase: "prompt", heard: "", log: [], ticket: 0 };
+    // 大小寫連連看 in the place of one tapped question.
+    const pairs = linkApi.letters(level, round.syms, S.meta && S.meta.englishMet, playedTimes("english"));
+    const steps = linkApi.into(englishApi.steps(round, level), pairs, undefined, !hsKnows("link-letters"));
+    S.en = { round, roundLevel: level, steps, at: 0, attempts: 0, wrongs: 0, phase: "prompt", heard: "", log: [], ticket: 0 };
     S.route = "english-play";
     runEnStep();
   }
@@ -3839,6 +3842,11 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (en.stack) stSave(en);
     if (stackApi.isStep(step)) { stBegin(en, step); return; }
     if (step.type === "bubble") { bubblePlay.start(en, step); return; }
+    if (step.type === "link") {
+      notePlayed("english", step.tops.map(linkApi.key));
+      enLinkPlay.start(en, step);
+      return;
+    }
     noteStep(en, "english", step.type === "trace" ? englishApi.traceKey(step.glyph) : step.sym);
     en.phase = "prompt";
     render();
@@ -3951,7 +3959,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // A tap on a card: a letter or number (找一找, 數一數) or a small letter (找小寫).
   function enPick(value) {
     const cur = currentEn();
-    if (!cur || !enTap(cur.step) || cur.step.type === "trace" || cur.en.phase === "feedback" || cur.en.phase === "done") return;
+    if (!cur || !enTap(cur.step) || ["trace", "link"].includes(cur.step.type) || cur.en.phase === "feedback" || cur.en.phase === "done") return;
     const { en, step } = cur;
     clearTimeout(enTimer);
     speech.cancel();
@@ -3963,7 +3971,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     countAnswer(en, en.at, [["english", `${step.sym}/${step.type}`]], res.ok);
     en.tapped = value;
     en.ticket += 1;
-    const ticket = en.ticket;
     if (!res.ok) {
       const first = !en.wrongs;
       en.wrongs += 1;
@@ -3973,13 +3980,20 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       speech.speakSeq(missed(first, res.lines));
       return;
     }
+    enRight(en, step, { own: res.coin, coin: res.coin, lines: res.lines });
+  }
+
+  // The right answer of a tapped question, then the round goes on.
+  function enRight(en, step, { own, coin, lines }) {
+    en.ticket += 1;
+    const { ticket } = en;
     en.phase = "feedback";
     en.level = "got-it";
-    en.log.push({ type: step.type, own: res.coin, sym: step.sym });
-    if (res.coin) giveCoins(1);
+    en.log.push({ type: step.type, own, sym: step.sym });
+    if (coin) giveCoins(1);
     render();
     chime("right");
-    Promise.resolve(speech.speakSeq(res.lines)).then(() => {
+    Promise.resolve(speech.speakSeq(lines)).then(() => {
       if (!enAlive(en, ticket)) return;
       enTimer = setTimeout(() => {
         if (!enAlive(en, ticket)) return;
@@ -4019,6 +4033,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const { en, step } = cur;
     if (stackApi.isStep(step)) { stAgain(en, step); return; }
     if (step.type === "bubble") { bubblePlay.again(); return; }
+    if (step.type === "link") { enLinkPlay.again(); return; }
     if (en.phase === "listening") return;
     clearTimeout(enTimer);
     en.ticket += 1;
@@ -4732,12 +4747,34 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     speech.speakSeq(englishApi.named(sym));
   }
 
+  // 大小寫連連看: the board of 連連看 with a capital on each balloon and baskets with the small letters.
+  const enLinkPlay = window.BOBO.linkPlay.create({
+    ...drawnTools, rules: linkApi, art: linkArt,
+    run() {
+      const cur = S.route === "english-play" ? currentEn() : null;
+      return cur && cur.step && cur.step.type === "link" ? { run: cur.en, step: cur.step } : null;
+    },
+    page: (en, inside) => `<div data-screen="english-play" class="view zy en lk" data-phase="${esc(en.phase)}" data-step="link">${inside}</div>`,
+    top: (sym) => linkArt.symbol(sym),
+    low: (sym) => linkArt.small(sym.toLowerCase()),
+    lowName: (sym) => sym.toLowerCase(),
+    pairLines: (sym) => [englishApi.letterLine(sym)],
+    rightLines: (sym) => [englishApi.LINES.right, englishApi.letterLine(sym)],
+    foot: (en) => enActions(en, true, en.phase === "feedback", false),
+    right: (en, step, { own, coin, lines }) => {
+      drawnTools.know("link-letters");
+      clearTimeout(enTimer);
+      countAnswer(en, en.at, [["english", `${step.sym}/link`]], own);
+      enRight(en, step, { own, coin, lines });
+    },
+  });
   function renderEnglishPlay() {
     const cur = currentEn();
     if (!cur) return renderHome();
     const { en, round, step } = cur;
     if (en.phase !== "done" && stackApi.isStep(step)) return renderStack(en, step);
     if (en.phase !== "done" && step && step.type === "bubble") return bubblePlay.render(en, step);
+    if (en.phase !== "done" && step && step.type === "link") return enLinkPlay.render();
     if (en.phase === "done" || !step) {
       const res = en.result || englishApi.stars(en.log, round);
       return `
