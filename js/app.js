@@ -2900,6 +2900,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const cur = currentZy();
     if (!cur) return;
     const { zy, step } = cur;
+    if (step && skipHeld(step, skipGuard.zhuyin(zy, step))) return;
     clearTimeout(zyTimer);
     speech.stopListen();
     speech.cancel();
@@ -5535,6 +5536,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     mt.slips = [];
     mt.wrongs = 0;
     mt.enter = mathGames.ENTRY.types.includes(step.type) ? mathGames.ENTRY.start(step) : null;
+    mt.sent = false;
     if (step.type === "track") { mtTrack(mt); return; }
     if (mathGames.isMemory(step)) { mtRecall(mt, 0); return; }
     if (step.type === "bridge") { mtBridge(mt); return; }
@@ -5921,7 +5923,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   }
 
   // 幫寵物搭橋 (js/math-bridge.js): three rivers, one after another. Planks go down and come back as often as the child
-  // likes while the pet waits; the go button, or a plank that is too long, sends it over.
+  // likes while the pet waits. The plank that reaches the other side, or goes past it, sends the pet over (TY, 2027-01-02:
+  // 「這個也是 很容易誤按下一題」); the go button is for a child who thinks a shorter bridge is done.
   const bridge = mathGames.BRIDGE;
   function mtBridge(mt) {
     const { step } = currentMt();
@@ -5946,11 +5949,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     speech.cancel();
     speech.unlock();
     if (on.includes(i)) { mtBridgeDraw(mt, { on: on.filter((one) => one !== i) }); chime("dot"); return; }
-    // Nothing more goes on a river that is full.
-    if (bridge.stateOf(river, on) === "fits") { chime("dot"); return; }
     mtBridgeDraw(mt, { on: on.concat(i) });
     chime(`wake${7 - river.planks[i]}`); // the longer, the lower
-    if (bridge.stateOf(river, mt.bridge.on) === "long") mtWalk();
+    if (bridge.stateOf(river, mt.bridge.on) !== "short") mtWalk();
   }
   async function mtWalk() {
     const cur = currentMt();
@@ -5983,10 +5984,10 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     speech.cancel();
     speech.unlock();
     const how = bridge.stateOf(river, mt.bridge.on);
-    if (how === "fits") { await over(); return; }
     mt.bridge.going = true; // no more taps, also while the plank still falls
-    if (how === "long") await wait(350);
+    if (how !== "short") await wait(how === "fits" ? 600 : 350); // the last plank is seen first
     if (!alive()) return;
+    if (how === "fits") { await over(); return; }
     await go(how === "long" ? "up" : "walk");
     if (!alive()) return;
     const landed = go(how === "long" ? "down" : "splash", { clear: true });
@@ -6172,14 +6173,18 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     mtReveal(mt, step, value, Boolean(res.ok && res.coin));
   }
 
-  // 輸入時間 and 排時鐘 (js/math-clock.js ENTRY): what is put in can be changed as often as the child likes; only the
-  // green button gives the answer, and it does nothing before all is there.
+  // 輸入時間 and 排時鐘 (js/math-clock.js ENTRY): what is put in can be changed as often as the child likes. At 輸入時間 only
+  // the green button gives the answer, and it does nothing before all is there. 排時鐘 is over with its last clock, so that
+  // one gives the answer by itself (TY, 2027-01-02: 「按完就送出 不然很容易誤按下一題的鈕」): its number is seen for a
+  // moment, in which no other tap counts, and 下一題 never counts right after a clock.
+  const MT_SENT = 800;
   function mtPut(value) {
     const cur = currentMt();
-    if (!cur || !cur.step || !cur.mt.enter || cur.mt.phase !== "prompt") return;
+    if (!cur || !cur.step || !cur.mt.enter || cur.mt.phase !== "prompt" || cur.mt.sent) return;
     const { mt, step } = cur;
     const entry = mathGames.ENTRY;
     const was = mt.enter;
+    const itself = entry.ITSELF.includes(step.type);
     mt.enter = entry.put(step, was, value);
     speech.cancel();
     speech.unlock();
@@ -6187,6 +6192,15 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (stage) mtPatch(stage, mtBody(Object.assign({}, step, { teach: false }), mt));
     if (step.type === "dial" && typeof value === "number") speech.speakSeq([entry.echo(was, value)]);
     else chime("dot");
+    if (!itself) return;
+    mt.since = Date.now();
+    if (!entry.ready(step, mt.enter)) return;
+    mt.sent = true;
+    clearTimeout(mtTimer);
+    mtTimer = setTimeout(() => {
+      const now = currentMt();
+      if (S.route === "math-play" && now && now.mt === mt && now.step === step && mt.sent) mtPutGo();
+    }, MT_SENT);
   }
   function mtPutGo() {
     const cur = currentMt();
@@ -6207,7 +6221,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       speech.speak(mathApi.digitName(step.digit));
       return;
     }
-    if (mt.phase !== "prompt" && mt.phase !== "reveal") return;
+    if ((mt.phase !== "prompt" && mt.phase !== "reveal") || (mt.phase === "prompt" && mt.sent)) return;
     speech.cancel();
     speech.unlock();
     if (mt.phase === "reveal") {
@@ -6228,12 +6242,30 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     speech.speakSeq(mathApi.stepPrompt(step), (part) => mtSaid(mt, step, ask, part)).then(() => { mtSaid(mt, step, ask); mtRow(mt, step, ask); });
   }
 
+  // 下一題 of a question that is begun already (js/skip-guard.js): the first tap only shows what is next to do.
+  const skipGuard = window.BOBO.skipGuard;
+  const skipHeld = skipGuard.create({
+    now: () => Date.now(),
+    light: () => {
+      speech.unlock();
+      chime("dot");
+      const el = skipGuard.LOOK.map((sel) => document.querySelector(sel)).find(Boolean);
+      if (!el) return;
+      el.classList.remove("look-here");
+      void el.offsetWidth; // so that it starts over
+      el.classList.add("look-here");
+      clearTimeout(el.calmed);
+      el.calmed = setTimeout(() => el.classList.remove("look-here"), 2400);
+    },
+  });
+
   function mtNext() {
     const cur = currentMt();
     if (!cur) return;
     const { mt, step } = cur;
     // A second quick tap must not skip the page that just came.
-    if (Date.now() - mt.since < EX_DOUBLE_TAP) return;
+    if (Date.now() - mt.since < EX_DOUBLE_TAP || (mt.phase === "prompt" && mt.sent)) return;
+    if (step && skipHeld(step, skipGuard.math(mt, step))) return;
     clearTimeout(mtTimer);
     speech.cancel();
     if (step && mt.phase === "whole") return;
@@ -6972,6 +7004,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function exNext() {
     const cur = currentEx();
     if (!cur || Date.now() - cur.ex.since < EX_DOUBLE_TAP) return;
+    if (cur.step && skipHeld(cur.step, skipGuard.explore(cur.ex, cur.step))) return;
     speech.cancel();
     speech.unlock();
     cur.ex.at += 1;

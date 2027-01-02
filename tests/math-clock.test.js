@@ -156,6 +156,9 @@ test("排時鐘: all in one morning or one afternoon, no hour twice, one order, 
   assert.deepEqual(put(0, 1, 0).on, [1], "a second tap takes it out again");
   assert.ok(!ENTRY.ready(step, put(1, 0)) && ENTRY.ready(step, put(1, 0, 2)));
   assert.equal(ENTRY.valueOf(step, put(0, 1, 0, 0, 2)), step.right);
+  // TY, 2027-01-02: 「按完就送出 不然很容易誤按下一題的鈕」
+  assert.deepEqual(ENTRY.ITSELF, ["clocks"]);
+  assert.ok(!art.entry(step, put(1, 0, 2)).includes("mt-put-go") && art.entry({ type: "dial", key: "dial", h: 5, min: 0, right: "5:00" }, { h: 5, min: null, at: "min" }).includes("mt-put-go"));
 });
 
 test("過了多久: the first clock is where the story begins, and one card is the time between them", () => {

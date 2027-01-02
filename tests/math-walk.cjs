@@ -27,14 +27,15 @@ function check(ok, msg) { console.log(`${ok ? "PASS" : "FAIL"} ${msg}`); if (!ok
 function phone(saved) {
   const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ""), { url: "https://example.test/", runScripts: "outside-only", pretendToBeVisual: true });
   const w = dom.window;
-  const spoken = [];
+  const spoken = []; // emptied now and then, to hear what comes next
+  const ever = new Set();
   w.fetch = async (url) => (String(url).includes("manifest.json")
     ? { ok: true, status: 200, json: async () => manifest }
     : { ok: false, status: 404, json: async () => ({}), text: async () => "" });
   w.HTMLMediaElement.prototype.play = function play() {
     const src = this.src || "";
     const file = src.slice(src.indexOf("audio/"));
-    if (textOf[file]) spoken.push(textOf[file]);
+    if (textOf[file]) { spoken.push(textOf[file]); ever.add(textOf[file]); }
     setTimeout(() => this.dispatchEvent(new w.Event("ended")), 3);
     return Promise.resolve();
   };
@@ -55,7 +56,7 @@ function phone(saved) {
   const click = (sel) => { if (!q(sel)) throw new Error(`no ${sel}: ${doc.getElementById("app").textContent.replace(/\s+/g, " ").slice(0, 200)}`); tap(q(sel)); };
   const get = (name) => JSON.parse(w.localStorage.getItem(`bobo.${name}.v1.${kid}`) || "{}");
   const keep = () => Object.fromEntries(Array.from({ length: w.localStorage.length }, (_, i) => w.localStorage.key(i)).map((key) => [key, w.localStorage.getItem(key)]));
-  return { w, spoken, doc, q, all, tap, click, meta: () => get("meta"), coins: () => get("rewards").coins || 0, keep };
+  return { w, spoken, ever, doc, q, all, tap, click, meta: () => get("meta"), coins: () => get("rewards").coins || 0, keep };
 }
 async function until(fn, ms = 6000) {
   const end = Date.now() + ms;
@@ -760,6 +761,13 @@ const rowed = new Set();
 const acted = new Set();
 const traced = []; // 描數字, not among the kinds of a round
 // sumsRight: the wrong tap of the round is not at a sum.
+// 下一題 of a question that is begun does not skip at the first tap (js/skip-guard.js): sel lights up.
+async function held(p, kind, sel) {
+  const dots = p.q(".bar-dots").innerHTML;
+  // In the first second of a question 下一題 does nothing at all.
+  const lit = await until(() => { p.click('[data-act="mt-next"]'); return !!p.q(`${sel}.look-here`); }, 2000);
+  check(p.q(".bar-dots").innerHTML === dots && lit, `${kind}: begun, a tap on 下一題 only lights up ${sel}`);
+}
 async function playRound(p, stopAt, sumsRight) {
   const kinds = [];
   const counts = new Set();
@@ -900,6 +908,7 @@ async function playRound(p, stopAt, sumsRight) {
           // Down and back again, then too short, then too long: it is shown.
           p.tap(now.short.el());
           check(p.all(".br-tile.used").length === 1 && p.all(".br-take").length === 1, "bridge: a plank lies on the river");
+          await held(p, "bridge", ".mt-bridge");
           p.click(".br-take");
           check(!p.all(".br-tile.used").length, "bridge: and can be taken back");
           p.tap(now.short.el());
@@ -916,11 +925,14 @@ async function playRound(p, stopAt, sumsRight) {
           continue;
         }
         p.spoken.length = 0;
-        now.right.forEach((one) => p.tap(one.el()));
+        now.right.slice(0, -1).forEach((one) => p.tap(one.el()));
+        if (now.right.length > 1) { await sleep(60); check(board().classList.contains("play") && p.q(".br-go.ready"), "bridge: not full yet, the pet waits"); }
+        p.tap(now.right[now.right.length - 1].el());
         const spare = p.q(".br-tile:not(.used)");
-        if (spare) { p.tap(spare); check(p.all(".br-tile.used").length === now.right.length, "bridge: a full river takes no more planks"); }
-        go();
-        check(await until(() => board().classList.contains("over"), 500), "bridge: exactly right, and over it goes");
+        if (spare) p.tap(spare);
+        p.click(".br-take");
+        check(p.all(".br-tile.used").length === now.right.length, "bridge: a full river takes no more planks and gives none back");
+        check(await until(() => board().classList.contains("over"), 2000), "bridge: exactly right, and over it goes by itself");
         check(await until(() => p.spoken.some((line) => line.startsWith("剛好")), 3000), `bridge: ${p.spoken.join("")}`);
       }
       check(await until(() => p.q(".mt-explain .mt-bridge.party"), 15000) && p.all(".br-guest").length === 6, "bridge: at the end everybody jumps into the water");
@@ -1051,6 +1063,7 @@ async function playRound(p, stopAt, sumsRight) {
             p.spoken.length = 0;
             pick([0, 1, 2, 3, 4, 5].slice(0, good.length === 1 ? 2 : 1));
             check(p.q(".tl-go.ready") && p.all(".tl-piece.on").length >= 1, "till: something lies there, and the button is ready");
+            await held(p, "till", ".tl-go");
             press();
             check(stage("no") && at() === 0, "till: a wrong one");
             check(await until(() => p.spoken.includes("答錯囉，沒關係。") && p.spoken.some((line) => /^(還少|多拿了|拿太多了)/.test(line)), 3000), `till: ${p.spoken.join("")}`);
@@ -1191,8 +1204,8 @@ async function playRound(p, stopAt, sumsRight) {
       const asks = () => !!p.q('[data-screen="math-play"][data-phase="prompt"]') && !p.q(".mt-explain");
       const wrong = !missed;
       if (wrong) missed = true;
-      go();
-      check(asks() && !p.q(".clk-go.ready"), `${kind}: the green button does nothing before anything was put in`);
+      if (kind === "dial") { go(); check(asks() && !p.q(".clk-go.ready"), "dial: the green button does nothing before anything was put in"); }
+      else check(!p.q(".clk-go"), "clocks: no green button, the last clock gives the answer");
       if (kind === "dial") {
         const [h, min] = right.split(":").map(Number);
         const box = (name) => p.q(`.clk-box.${name} b`).textContent;
@@ -1206,6 +1219,7 @@ async function playRound(p, stopAt, sumsRight) {
         check(await until(() => p.spoken.includes(`${life.timeOf(other, 0)}。`), 1000), `dial: ${life.timeOf(other, 0)} is said back`);
         go();
         check(asks(), "dial: the green button waits for the minutes too");
+        await held(p, "dial", ".clk-box.at");
         put(min);
         check(box("min") === String(min).padStart(2, "0") && !!p.q(".clk-go.ready") && asks(), "dial: nothing counts before the green button");
         if (!wrong) {
@@ -1217,20 +1231,35 @@ async function playRound(p, stopAt, sumsRight) {
       } else {
         const order = right.split(",").map(Number);
         const numbers = () => p.all(".clk-card").map((el) => (el.querySelector(".ex-no") ? Number(el.querySelector(".ex-no").textContent) : 0));
-        put(order[1]);
-        put(order[0]);
-        check(numbers()[order[1]] === 1 && numbers()[order[0]] === 2, "clocks: numbered as they are tapped");
-        go();
-        check(order.length === 2 || asks(), "clocks: the green button waits for all of them");
-        if (!wrong && order.length > 2) {
-          put(order[1]);
-          check(numbers()[order[1]] === 0 && numbers()[order[0]] === 1, "clocks: tapped again its number goes away and the others move up");
-          order.slice(1).forEach(put);
-          check(numbers().join() === order.map((_, i) => order.indexOf(i) + 1).join() && asks(), "clocks: nothing counts before the green button");
-        } else if (order.length > 2) order.slice(2).forEach(put);
+        const at = p.q(".bar-dots").innerHTML;
+        const next = () => p.click('[data-act="mt-next"]');
+        // A miss first, for which the first two are changed round.
+        const taps = wrong ? [order[1], order[0], ...order.slice(2)] : order;
+        put(taps[0]);
+        next();
+        check(asks() && p.q(".bar-dots").innerHTML === at, "clocks: 下一題 does not count right after a clock");
+        put(taps[0]);
+        check(numbers().every((n) => !n), "clocks: tapped again its number goes away");
+        if (taps.length > 2) {
+          put(taps[1]);
+          put(taps[0]);
+          check(numbers()[taps[1]] === 1 && numbers()[taps[0]] === 2, "clocks: numbered as they are tapped");
+          put(taps[1]);
+          check(numbers()[taps[1]] === 0 && numbers()[taps[0]] === 1, "clocks: one is taken back, the others move up");
+          taps.slice(1, -1).forEach(put);
+        } else put(taps[0]);
+        await sleep(40);
+        check(asks(), "clocks: nothing is given before the last clock");
+        put(taps[taps.length - 1]);
+        check(asks() && numbers().join() === taps.map((_, i) => taps.indexOf(i) + 1).join(), "clocks: the last number is seen first");
+        put(taps[taps.length - 1]);
+        next();
+        check(asks() && p.q(".bar-dots").innerHTML === at && numbers().every((n) => n), "clocks: then no other tap counts, 下一題 neither");
+        check(await until(() => !asks(), 3000), "clocks: and it is given by itself");
+        check(p.q(".bar-dots").innerHTML === at, "clocks: the same question, explained");
       }
       checkPictures(p, `${kind} put in`);
-      const good = !wrong && !(kind === "clocks" && right.length === 3);
+      const good = !wrong;
       if (asks()) go();
       check(!asks() && p.coins() === before + (good ? 1 : 0), `${kind}: a coin for the right answer only`);
       checkPictures(p, `${kind} answered`);
@@ -1444,7 +1473,7 @@ else (async () => {
   check((p.meta().mathKnown || []).filter((key) => key.startsWith("add-ok")).length === 2, "two rounds of additions right at the first try leave two marks");
   check((p.meta().mathKnown || []).filter((key) => key.startsWith("sub-ok")).length === 2, "then 減法 comes, and two rounds of it leave two marks");
   check(["addten", "subten"].every((key) => p.meta().mathMet.includes(key)), "then 困難 goes past ten, both ways");
-  check(["加", "是多少？"].every((part) => p.spoken.some((line) => line.includes(part))), "additions are asked in HsiaoChen's voice");
+  check(["加", "是多少？"].every((part) => [...p.ever].some((line) => line.includes(part))), "additions are asked in HsiaoChen's voice");
   // Steady at 加法: 減法 takes its turn at 簡單.
   const kept = p.keep();
   kept[`bobo.meta.v1.${kid}`] = JSON.stringify(Object.assign(JSON.parse(kept[`bobo.meta.v1.${kid}`]), { mathLevelPick: 1, mathNext: "add" }));
