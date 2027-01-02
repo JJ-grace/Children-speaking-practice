@@ -6,10 +6,12 @@
 //
 //   MODE   dry    (what happens unless another is chosen) calls nothing and needs no key: how many questions,
 //                 how many tokens, and about what it costs
-//          trial  20 questions of six units
-//          full   all of collect.cjs
+//          trial  20 questions, of six units or of the one chosen
+//          full   all questions, or all of the one unit chosen
+//   UNIT   all (what happens unless another is chosen), or one of UNITS in collect.cjs
 //   MODEL  one of MODELS
-//   CAP    US dollars. Nothing is sent that could take the whole run past it, breaks included
+//   CAP    US dollars. Nothing is sent that could take the whole run past it, breaks included.
+//          And when what is left to ask would probably pass it, nothing is sent at all
 //
 // Asked through the Message Batches API: half the price, answers within an hour as a rule, a day at most.
 //
@@ -39,6 +41,7 @@ const MOST_OUT = 16000;          // tokens of one answer, thoughts included. Wha
 const KEPT_DAYS = 28;            // a day less than Anthropic keeps them
 const PATIENCE = 330 * 60000;    // GitHub stops a job after 6 hours
 const LOOK_EVERY = 60000;
+const TRIAL_ONE = 20;            // questions of a trial of one unit
 const TRIAL = { explore: 6, math: 4, find: 3, tell: 3, story: 2, sentence: 2 };
 
 const KINDS = {
@@ -46,6 +49,7 @@ const KINDS = {
   wrong_fact: "答案或說明不對，或只有時候對",
   unclear: "聽一次聽不懂在問什麼",
   missing_answer: "說得通的答案沒算對",
+  needs_source: "要再查證",
   no_point: "沒有教到東西",
   unnatural: "講法不自然",
   other: "其他",
@@ -102,9 +106,10 @@ function requestsOf(items, model) {
 }
 
 // The same ones every time, from the start of a unit to its end.
-function trialOf(items) {
-  return Object.entries(TRIAL).flatMap(([id, count]) => {
+function trialOf(items, unit = "all") {
+  return Object.entries(unit === "all" ? TRIAL : { [unit]: TRIAL_ONE }).flatMap(([id, most]) => {
     const own = items.filter((item) => item.unit === id);
+    const count = Math.min(most, own.length);
     return Array.from({ length: count }, (_, i) => own[Math.floor(((i + 0.5) * own.length) / count)]);
   });
 }
@@ -126,6 +131,7 @@ const dollars = (model, { input = 0, write = 0, read = 0, output = 0 }) => {
 const costOf = (model, usage) => dollars(model, { input: usage.input_tokens, write: usage.cache_creation_input_tokens || 0, read: usage.cache_read_input_tokens || 0, output: usage.output_tokens });
 // The whole question paid at the dearest input price, and an answer as long as it may be.
 const mostOf = (request, tokens) => dollars(request.params.model, { write: tokens * 1.05, output: request.params.max_tokens });
+const likelyOf = (request, tokens) => dollars(request.params.model, { input: tokens, output: request.items.length * unitOf(request.unit).think });
 
 function estimate(items, model, think = {}) {
   const requests = requestsOf(items, model);
@@ -143,13 +149,15 @@ function estimate(items, model, think = {}) {
 const money = (value) => `US$${value < 0.1 ? value.toFixed(3) : value.toFixed(2)}`;
 const thousands = (value) => value.toLocaleString("en-US");
 
-function dryReport(items) {
+function dryReport(items, unit) {
   const all = estimate(items, FIRST);
-  const trial = estimate(trialOf(items), FIRST);
+  const some = trialOf(items, unit);
+  const trial = estimate(some, FIRST);
+  const whole = unit === "all" ? "全部" : unitOf(unit).name;
   return [
     "## 審題：先估價（沒有呼叫 Claude，沒有花錢）",
     "",
-    `用 ${MODELS[FIRST].name}，半價的批次。全部約 **${money(all.cost)}**，試跑 ${trial.count} 題約 **${money(trial.cost)}**。`,
+    `用 ${MODELS[FIRST].name}，半價的批次。${whole}約 **${money(all.cost)}**，試跑 ${trial.count} 題約 **${money(trial.cost)}**。`,
     "花費大多是 Claude 想和寫的字，那是猜的，實際可能是一半到兩倍。試跑完會用真的數字再估一次。",
     "",
     "| 單元 | 看什麼 | 項目 | 送出次數 | 讀進去（約） | 想和寫（猜） | 約多少錢 |",
@@ -157,14 +165,11 @@ function dryReport(items) {
     ...all.rows.map((row) => `| ${row.unit.name} | ${row.unit.check === "question" ? "答案和講法" : "只看講法"} | ${row.count} | ${row.requests} | ${thousands(row.input)} | ${thousands(row.output)} | ${money(row.cost)} |`),
     `| 全部 | | ${all.count} | ${all.requests} | ${thousands(all.input)} | ${thousands(all.output)} | ${money(all.cost)} |`,
     "",
-    "| 換別的 Claude | 全部 | 試跑 |",
+    `| 換別的 Claude | ${whole} | 試跑 |`,
     "| --- | ---: | ---: |",
-    ...Object.keys(MODELS).map((model) => `| ${MODELS[model].name} | ${money(estimate(items, model).cost)} | ${money(estimate(trialOf(items), model).cost)} |`),
+    ...Object.keys(MODELS).map((model) => `| ${MODELS[model].name} | ${money(estimate(items, model).cost)} | ${money(estimate(some, model).cost)} |`),
     "",
-    "沒有送去看的：",
-    "",
-    ...LEFT_OUT.map(([what, why]) => `- **${what}**：${why}`),
-    "",
+    ...(unit === "all" ? ["沒有送去看的：", "", ...LEFT_OUT.map(([what, why]) => `- **${what}**：${why}`), ""] : []),
   ].join("\n");
 }
 
@@ -204,7 +209,12 @@ async function ask(requests, { client, cap, wait, now, log }) {
       if (result.type === "succeeded") {
         const { usage } = result.message;
         spent += costOf(request.params.model, usage);
-        used[request.unit] = (used[request.unit] || 0) + usage.output_tokens;
+        const own = used[request.unit] || (used[request.unit] = { items: 0, input: 0, write: 0, read: 0, output: 0 });
+        own.items += request.items.length;
+        own.input += usage.input_tokens;
+        own.write += usage.cache_creation_input_tokens || 0;
+        own.read += usage.cache_read_input_tokens || 0;
+        own.output += usage.output_tokens;
         const answer = answerOf(request, result.message);
         if (answer) answers.set(id, answer);
         else more(useless, id);
@@ -237,14 +247,18 @@ async function ask(requests, { client, cap, wait, now, log }) {
 
   const waiting = () => requests.filter(({ custom_id: id }) => !answers.has(id) && (useless.get(id) || 0) < 2 && (refused.get(id) || 0) < 2);
   const most = new Map();
+  let likely = 0;
   for (const request of waiting()) {
     const { model, output_config: output, system, messages } = request.params;
     const { input_tokens: tokens } = await client.messages.countTokens({ model, output_config: output, system, messages });
     most.set(request.custom_id, mostOf(request, tokens));
+    likely += likelyOf(request, tokens);
   }
 
-  let stopped = false;
-  while (waiting().length) {
+  let stopped = likely > 0 && likely > cap - spent;
+  if (likely) log(`還要問的約 ${money(likely)}，上限還有 ${money(Math.max(0, cap - spent))}`);
+  if (stopped) log("估起來會超過上限，所以沒有送出");
+  while (!stopped && waiting().length) {
     let left = cap - spent;
     const wave = waiting().filter((request) => {
       const fits = most.get(request.custom_id) <= left;
@@ -266,14 +280,14 @@ async function ask(requests, { client, cap, wait, now, log }) {
 // Words from outside, on one line, and not read as Markdown.
 const plain = (value) => String(value || "").replace(/\s+/g, " ").trim().replace(/[\\`*_[\]<>|#~]/g, (sign) => `\\${sign}`);
 
-function resultOf(requests, { answers, spent, stopped }, model, mode) {
+function resultOf(requests, { answers, spent, stopped, used }, model, mode, unit) {
   const itemOf = new Map(requests.flatMap((request) => request.items.map((item) => [item.id, item])));
   const order = Object.keys(SURE);
   const place = new Map(UNITS.map((unit, i) => [unit.id, i]));
   const findings = [...answers.values()].flatMap((answer) => answer.findings).map((one) => ({ ...one, unit: itemOf.get(one.id).unit, said: itemOf.get(one.id).text }))
     .sort((a, b) => place.get(a.unit) - place.get(b.unit) || order.indexOf(a.sure) - order.indexOf(b.sure) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const unread = requests.flatMap((request) => (answers.has(request.custom_id) ? answers.get(request.custom_id).missed : request.items.map((item) => item.id)));
-  return { mode, model, items: itemOf.size, unread, stopped, spent: Number(spent.toFixed(4)), findings };
+  return { mode, unit, model, items: itemOf.size, unread, stopped, spent: Number(spent.toFixed(4)), used, findings };
 }
 
 function listOf(result) {
@@ -285,7 +299,7 @@ function listOf(result) {
     "Claude 只看文字，看不到圖、聽不到錄音，也可能看錯。",
     "",
   ];
-  if (result.stopped) lines.push("**到了設定的花費上限就停了，還有題目沒看。** 把上限調高再跑一次，看過的不會再付錢。", "");
+  if (result.stopped) lines.push("**碰到設定的花費上限就停了，還有題目沒看。** 把上限調高再跑一次，看過的不會再付錢。", "");
   if (unread.length) lines.push(`沒有看到的 ${unread.length} 項：${unread.map((id) => `\`${id}\``).join("、")}`, "");
   let number = 0;
   UNITS.forEach((unit) => {
@@ -320,9 +334,12 @@ function newClient(key) {
 async function run(env, { client, items = collect(), wait = (ms) => new Promise((done) => setTimeout(done, ms)), now = Date.now, log = console.log } = {}) {
   const mode = env.MODE || "dry";
   if (!["dry", "trial", "full"].includes(mode)) throw new Error("MODE: dry, trial or full");
+  const unit = env.UNIT || "all";
+  if (unit !== "all" && !unitOf(unit)) throw new Error(`UNIT: all, ${UNITS.map((one) => one.id).join(", ")}`);
+  const own = unit === "all" ? items : items.filter((item) => item.unit === unit);
   const note = (words) => { if (env.GITHUB_STEP_SUMMARY) fs.appendFileSync(env.GITHUB_STEP_SUMMARY, `${words}\n`); };
   if (mode === "dry") {
-    const report = dryReport(items);
+    const report = dryReport(own, unit);
     log(report);
     note(report);
     return null;
@@ -333,16 +350,16 @@ async function run(env, { client, items = collect(), wait = (ms) => new Promise(
   if (!Object.hasOwn(MODELS, model)) throw new Error(`MODEL: one of ${Object.keys(MODELS).join(", ")}`);
   const cap = Number(env.CAP);
   if (!(cap > 0 && cap <= 100)) throw new Error("CAP: US dollars, more than 0 and at most 100");
-  const chosen = mode === "trial" ? trialOf(items) : items;
+  const chosen = mode === "trial" ? trialOf(own, unit) : own;
   const requests = requestsOf(chosen, model);
   try {
     const asked = await ask(requests, { client: client || newClient(key), cap, wait, now, log });
-    const result = resultOf(requests, asked, model, mode);
+    const result = resultOf(requests, asked, model, mode, unit);
     const words = [`看了 ${result.items - result.unread.length} 項，${result.findings.length} 則值得看，花了 ${money(asked.spent)}。`];
-    if (result.stopped) words.push("到了花費上限就停了，還有題目沒看。");
+    if (result.stopped) words.push("碰到花費上限就停了，還有題目沒看。");
     if (mode === "trial") {
-      const think = Object.fromEntries(Object.entries(asked.used).map(([unit, tokens]) => [unit, tokens / chosen.filter((item) => item.unit === unit).length]));
-      words.push(`照這次的字數，全部跑一次約 ${money(estimate(items, model, think).cost)}。`);
+      const think = Object.fromEntries(Object.entries(asked.used).map(([id, { output, items: count }]) => [id, output / count]));
+      words.push(`照這次的字數，${unit === "all" ? "全部" : unitOf(unit).name}跑一次約 ${money(estimate(own, model, think).cost)}。`);
     }
     fs.mkdirSync(env.OUT, { recursive: true });
     fs.writeFileSync(path.join(env.OUT, "list.md"), listOf(result).split(key).join("[key]"));
