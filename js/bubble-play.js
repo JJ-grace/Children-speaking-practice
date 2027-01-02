@@ -35,18 +35,22 @@
     // ---------- the painted pets ----------
     // Each pet and fur is painted once. Until it is done, and where that cannot be done, the pet has its own fur.
     const painted = new Map();
+    const PAINT_MS = 1500; // the longest the bubble waits for it
+    const painting = new Map();
     const load = (src) => new Promise((done, fail) => { const pic = new Image(); pic.onload = () => done(pic); pic.onerror = fail; pic.src = src; });
     const blank = (size) => { const canvas = document.createElement("canvas"); canvas.width = size; canvas.height = size; return canvas; };
-    async function paint(id, fur) {
+    function paint(id, fur) {
       const key = `${id} ${fur}`;
-      if (painted.has(key)) return;
-      painted.set(key, "");
+      if (!painting.has(key)) painting.set(key, make(key, id, fur));
+      return painting.get(key);
+    }
+    async function make(key, id, fur) {
       try {
         const [pet, over] = await Promise.all([load(app.petSrc(id, "happy")), load(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(art.svgText(fur))}`)]);
         const canvas = art.paint(id, fur, { pet, over }, blank);
         const blob = canvas && await new Promise((done) => { canvas.toBlob(done); });
         if (blob) painted.set(key, URL.createObjectURL(blob));
-      } catch (err) { painted.delete(key); }
+      } catch (err) { painting.delete(key); }
       if (now()) draw();
     }
     const pet = (id, look) => art.pet(id, esc((look.fur && painted.get(`${id} ${look.fur}`)) || app.petSrc(id, "happy")), look);
@@ -185,10 +189,10 @@
       const alive = begin();
       draw({ stage: "blow", talk: false, hand: false, tag: "" });
       chime("crank");
-      await wait(BLOW_MS);
-      if (!alive()) return;
       const { bb } = now();
       const look = Object.assign({}, bb.look, asLook(words));
+      await Promise.all([wait(BLOW_MS), look.fur ? Promise.race([paint(bb.pet, look.fur), wait(PAINT_MS)]) : null]);
+      if (!alive()) return;
       if (whole) {
         const pair = rules.pairOf(Object.values(look));
         bb.newest = pair;
