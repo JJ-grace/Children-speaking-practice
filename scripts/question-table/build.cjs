@@ -2,7 +2,10 @@
 //
 //   node scripts/question-table/build.cjs /tmp/question-table
 //
-// writes index.html (page.html, as it is) and questions.json. Open it through a web server, or publish both files.
+// writes index.html (page.html, as it is) and two files of data. Open it through a web server, or publish all three.
+// A second file name adds what a review said, a list of { id, verdict, question, quote, problem, note, change }:
+// likely_right (should be changed), check (has to be looked up), optional; others are left out. A remark goes by
+// itself once the words it is about are not in the app any more. Keep that file out of this repository.
 //
 // What a question says always comes from js/explore.js, never from here, so the table can't say something else
 // than the app. sources.json only holds what the app doesn't know, by question id:
@@ -27,7 +30,10 @@ const sideOf = (id) => (explore.isNature(id) ? "nature" : explore.isSteam(id) ? 
 const backing = (fact) => new Set((fact.sources || []).filter((one) => !one.about).map((one) => one.url)).size;
 const statusOf = (fact) => fact.kind || (backing(fact) > 1 ? "two" : "one");
 
-function recordOf(row) {
+const plain = (text) => String(text || "").replace(/[\s，。？！、：；「」／/]/g, "");
+const VERDICTS = ["likely_right", "check", "optional"];
+
+function recordOf(row, review) {
   const fact = FACTS[row.id];
   const said = explore.SAYS[row.id];
   const out = { id: row.id, side: sideOf(row.id), theme: row.theme, level: row.level, say: row.say };
@@ -44,19 +50,22 @@ function recordOf(row) {
   if (row.sound) out.sound = 1;
   out.status = statusOf(fact);
   ["sources", "others", "doubt", "changed", "textbook"].forEach((key) => { if (fact[key]) out[key] = fact[key]; });
+  const words = [row.say, row.ask, out.tell, ...Object.values(said)].map(plain);
+  const remarks = review.filter((one) => one.id === row.id && VERDICTS.includes(one.verdict) && words.some((text) => text.includes(plain(one.quote))));
+  if (remarks.length) out.review = remarks.map(({ verdict, problem, note, change }) => ({ verdict, problem, note, change }));
   return out;
 }
 
 // By side and theme, in the order the themes came into the app.
-function table() {
+function table(review = []) {
   const themes = [...new Set(explore.QUESTIONS.map((row) => row.theme))];
   const place = (one) => SIDES.findIndex(([side]) => side === one.side) * 1000 + themes.indexOf(one.theme);
-  return explore.QUESTIONS.map(recordOf).map((one, i) => ({ one, i }))
+  return explore.QUESTIONS.map((row) => recordOf(row, review)).map((one, i) => ({ one, i }))
     .sort((a, b) => place(a.one) - place(b.one) || a.one.level - b.one.level || a.i - b.i).map(({ one }) => one);
 }
 
-function build(folder) {
-  const rows = table();
+function build(folder, review) {
+  const rows = table(review);
   const made = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Taipei" });
   fs.mkdirSync(folder, { recursive: true });
   fs.copyFileSync(path.join(__dirname, "page.html"), path.join(folder, "index.html"));
@@ -70,7 +79,7 @@ module.exports = { FACTS, SIDES, backing, statusOf, table, build };
 if (require.main === module) {
   const folder = process.argv[2];
   if (!folder) { console.error("要寫到哪個資料夾？例如 node scripts/question-table/build.cjs /tmp/question-table"); process.exit(1); }
-  const rows = build(folder);
+  const rows = build(folder, process.argv[3] ? JSON.parse(fs.readFileSync(process.argv[3], "utf8")) : []);
   const count = (key) => rows.filter((row) => row.status === key).length;
   console.log(`${rows.length} 題：兩個以上來源 ${count("two")}、一個 ${count("one")}、沒有 ${count("none")}、常識題 ${count("common")}、看線索 ${count("clue")}`);
 }

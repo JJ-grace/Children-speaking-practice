@@ -57,3 +57,11 @@ test("it writes the page and its data", () => {
   assert.match(fs.readFileSync(path.join(folder, "index.html"), "utf8"), /^<!DOCTYPE html>/);
   fs.rmSync(folder, { recursive: true });
 });
+
+test("what a review said goes with its question, until the words it is about are changed", () => {
+  const one = { id: "melon", verdict: "likely_right", quote: explore.byId("melon").say, problem: "聽不清楚", note: "換個說法", change: "新的題目" };
+  const review = [one, { ...one, verdict: "false_alarm" }, { ...one, verdict: "check", quote: "以前的題目是這樣說的" }];
+  const rows = table(review);
+  assert.deepEqual(rows.find((row) => row.id === "melon").review, [{ verdict: "likely_right", problem: "聽不清楚", note: "換個說法", change: "新的題目" }]);
+  assert.deepEqual(rows.filter((row) => row.review).map((row) => row.id), ["melon"]);
+});
