@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>探險家題目表</title>
-<meta name="claude:search" content="A searchable table of all questions in a children's quiz unit, grouped by theme. Each question shows its choices with the right one marked, the spoken explanation, the level and the web sources behind the answer. Filter by theme, level or how many sources a question has. Yellow header over a plain white list; cards on a phone, rows on a wide screen. Also: question bank, source list.">
+<meta name="claude:search" content="A searchable table of all questions in a children's quiz unit, grouped by theme. Each question shows its choices with the right one marked, the spoken explanation, the level and the web sources behind the answer. Filter by theme, level, how many sources a question has, or what a review suggested to change. Yellow header over a plain white list; cards on a phone, rows on a wide screen. Also: question bank, source list.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#161511);--ink:light-dark(#17160f,#f3f0e6);--soft:light-dark(#5d5a4d,#b5b09f);--line:light-dark(#dedacb,#39362b);--field:light-dark(#f5f2e7,#24221a);--sun:#ffd43b;--on:#17160f;
 --two:light-dark(#1d5c8f,#7dbdf0);--one:light-dark(#8a5a00,#f0b64a);--none:light-dark(#b3261e,#ff8f85);--free:light-dark(#5d5a4d,#b5b09f)}
@@ -91,19 +91,25 @@ const esc=(s)=>String(s).replace(/[&<>"']/g,(c)=>`&#${c.charCodeAt(0)};`);
 const LEVEL={1:"簡單",2:"中等",3:"困難"};
 // what: how it is called, in the filter; cls: its color; tag: on the question
 const STATUS=[["two","兩個以上","s-two"],["one","一個來源","s-one"],["none","沒有來源","s-none"],["free","不用查","s-free"]];
-const MORE=[["doubt","還有疑問"],["changed","題目改過"]];
+const MORE=[["doubt","還有疑問"],["changed","題目改過"],["likely_right","審題建議改"],["check","還要查"]];
+const said=(r,v)=>(r.review||[]).some((one)=>one.verdict===v);
 const free=(r)=>r.status==="common"||r.status==="clue";
 const TAG={none:"沒有來源",common:"常識題，沒有另外查",clue:"看題目或圖就知道"};
 const tagOf=(r)=>TAG[r.status]||`${new Set(r.sources.filter((s)=>!s.about).map((s)=>s.url)).size} 個來源`;
-const fits=(r,s)=>!s||(s==="free"?free(r):s==="doubt"||s==="changed"?Boolean(r[s]):r.status===s);
+const fits=(r,s)=>!s||(s==="free"?free(r):s==="doubt"||s==="changed"?Boolean(r[s]):s==="likely_right"||s==="check"?said(r,s):r.status===s);
 const STEP=60;
 let rows=[],shown=[],upTo=0;
 
 const choices=(r)=>r.order?`<ol class="steps">${r.order.map((t)=>`<li>${esc(t)}</li>`).join("")}</ol>`
 :`<ul class="choices">${r.choices.map(([t,ok])=>`<li${ok?' class="ok"':""}>${esc(t)}</li>`).join("")}</ul>`;
 const source=(s)=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>${s.about?` <span>只講：${esc(s.about)}</span>`:""}${s.from?` <span>從當時的筆記補上</span>`:""}</li>`;
+const NAMES={likely_right:"審題建議改",check:"還要查",optional:"可改可不改"};
+const remark=(o)=>o.verdict==="optional"?`<p class="small">${NAMES.optional}：${esc(o.problem)}${o.note?`（${esc(o.note.replace(/。$/,""))}）`:""}${o.change?`建議：${esc(o.change)}`:""}</p>`
+:`<p class="warn"><span class="k">${NAMES[o.verdict]}：</span>${esc(o.note||o.problem)}${o.change?`<br><span class="k">建議：</span>${esc(o.change)}`:""}</p>`;
+const ORDER=["likely_right","check","optional"];
+const remarks=(r)=>(r.review||[]).slice().sort((a,b)=>ORDER.indexOf(a.verdict)-ORDER.indexOf(b.verdict)).map(remark).join("");
 const card=(r)=>`<article id="q-${esc(r.id)}"><div><h3>${esc(r.say)}</h3><p class="tags"><span>${LEVEL[r.level]}</span><b class="${esc(r.status)}">${tagOf(r)}</b>${r.sound?"<span>先放一段真的聲音</span>":""}</p>${choices(r)}</div>
-<div><p><span class="k">解釋：</span>${esc(r.tell)}</p>${r.also?`<p class="small">也會這樣問：${r.also.map(esc).join("；")}</p>`:""}${r.others?`<p class="small">另外的選項：${esc(r.others)}</p>`:""}</div>
+<div><p><span class="k">解釋：</span>${esc(r.tell)}</p>${r.also?`<p class="small">也會這樣問：${r.also.map(esc).join("；")}</p>`:""}${r.others?`<p class="small">另外的選項：${esc(r.others)}</p>`:""}${remarks(r)}</div>
 <div>${r.changed?`<p class="warn"><span class="k">題目改過：</span>${esc(r.changed)}</p>`:""}${r.doubt?`<p class="warn"><span class="k">還有疑問：</span>${esc(r.doubt)}</p>`:""}${r.sources?`<ul class="src">${r.sources.map(source).join("")}</ul>`:""}${r.textbook?`<p class="small">課本：${esc(r.textbook)}</p>`:""}</div></article>`;
 
 function add(){
@@ -138,12 +144,13 @@ async function start(before){
     const get=(name)=>fetch(name).then((r)=>{if(!r.ok)throw new Error(r.status);return r.json()});
     const [list,about]=await Promise.all([get("questions.json"),get("about.json")]);
     rows=list;
-    rows.forEach((r)=>{r.text=[r.say,r.theme,r.tell,(r.order||r.choices.map((c)=>c[0])).join(" "),(r.sources||[]).map((s)=>s.name).join(" "),r.others||"",r.doubt||"",r.changed||"",r.textbook||"",r.id].join(" ").toLowerCase()});
+    rows.forEach((r)=>{r.text=[r.say,r.theme,r.tell,(r.order||r.choices.map((c)=>c[0])).join(" "),(r.sources||[]).map((s)=>s.name).join(" "),r.others||"",r.doubt||"",r.changed||"",r.textbook||"",(r.review||[]).map((o)=>[o.note,o.problem,o.change].join(" ")).join(" "),r.id].join(" ").toLowerCase()});
     const count=(s)=>rows.filter((r)=>fits(r,s)).length;
+    const more=MORE.filter(([s])=>count(s));
     $("lead").textContent=`一共 ${rows.length} 題，${count("none")} 題還沒有來源。題目和解釋照 ${about.made} 的 app。`;
     $("bar").innerHTML=STATUS.map(([s,,c])=>`<i class="${c}" style="flex:${count(s)}"></i>`).join("");
-    $("keys").innerHTML=STATUS.concat(MORE).map(([s,n,c])=>`<button data-s="${s}" aria-pressed="false">${c?`<i class="${c}"></i>`:""}${n} <b>${count(s)}</b></button>`).join("");
-    $("status").insertAdjacentHTML("beforeend",STATUS.concat(MORE).map(([s,n])=>`<option value="${s}">${n}</option>`).join(""));
+    $("keys").innerHTML=STATUS.concat(more).map(([s,n,c])=>`<button data-s="${s}" aria-pressed="false">${c?`<i class="${c}"></i>`:""}${n} <b>${count(s)}</b></button>`).join("");
+    $("status").insertAdjacentHTML("beforeend",STATUS.concat(more).map(([s,n])=>`<option value="${s}">${n}</option>`).join(""));
     $("theme").insertAdjacentHTML("beforeend",about.sides.map(([side,name])=>{
       const own=rows.filter((r)=>r.side===side);
       return `<optgroup label="${esc(name)}">${[...new Set(own.map((r)=>r.theme))].map((t)=>`<option value="${esc(t)}">${esc(t)}（${own.filter((r)=>r.theme===t).length}）</option>`).join("")}</optgroup>`}).join(""));

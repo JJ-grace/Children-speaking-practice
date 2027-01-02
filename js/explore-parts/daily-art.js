@@ -323,7 +323,7 @@
     },
     queenhead: {
       stage: () => wash("#dff1fb") + seaAt(248) + ground(270, "#e3c792") + queenRock(140, 206, 1) + ask(290, 200, 2.6),
-      guess: { sea: () => windOf(0, -30, 0.86) + at(0, 24, 1, wavesOf(0, -8, 84)), man: () => child("bro", -20, 10, 1, { mood: "smile", r: [22, 0] }) + pic("chisel", 22, -10, 38) + pic("hammer", 34, 28, 40), bird: () => pic("bird", 0, 0, 98) },
+      guess: { sea: () => windOf(0, -30, 0.86) + at(0, 24, 1, wavesOf(0, -8, 84)), crab: () => pic("crab", 0, 0, 98), bird: () => pic("bird", 0, 0, 98) },
       reveal: () => wash("#dff1fb") + seaAt(108) + ground(134, "#e3c792") + at(76, 84, 1, `<path d="M-34 52 C-38 0 -36 -34 0 -38 C36 -34 38 0 34 52Z" fill="#d9a866" ${pen(3)}/><path d="M-26 -8 Q0 -14 26 -8 M-30 18 Q0 12 30 18" stroke="#b9823f" stroke-width="3" fill="none"/>`) + move("ex-gust", windOf(150, 38, 0.7), 0) + move("ex-wave", at(150, 84, 0.8, wavesOf(0, 0, 70).replace(/#5aa9dc/g, "#fff")), 0.2) + arrow(186, 72, 212, 72, 7) + move("ex-pop", queenRock(262, 76, 0.96), 0.9) + move("ex-pop", badge(334, 40, 22, "#fff", pic("hand", 0, 0, 32)) + no(334, 40, 22), 1.5),
     },
     boba: {

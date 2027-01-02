@@ -286,7 +286,7 @@ test("the questions about danger teach the safe thing", () => {
   assert.match(explore.byId("burn").now + explore.byId("burn").why, /沖冷水.*十五分鐘.*大人/);
   assert.match(explore.byId("drown").why, /119/);
   assert.match(explore.byId("onfire").now + explore.byId("onfire").why, /停下來.*滾.*遮住臉/);
-  assert.match(explore.byId("honey").why, /小寶寶不可以吃/);
+  assert.match(explore.byId("honey").why, /不到一歲的小寶寶不可以吃/);
   assert.match(explore.byId("socket").why, /請大人/);
   assert.match(explore.byId("mysterywater").now, /不要碰.*問大人/);
   assert.match(explore.byId("hammer").why, /請大人/);

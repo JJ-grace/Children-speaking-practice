@@ -26,7 +26,7 @@
     { id: "oldcart", theme: "古時候", name: "以前的車", level: 1, layout: "three", say: "以前沒有卡車，誰幫忙拉車載東西？", ask: "以前沒有卡車，誰幫忙拉車？", guesses: ["cow", "hen", "snail"], right: "cow", now: "牛幫忙拉車！", why: "牛的力氣很大。以前台灣常常用牛車載甘蔗。" },
     { id: "oldstove", theme: "古時候", name: "以前煮飯", level: 2, layout: "three", say: "以前沒有瓦斯爐，燒什麼來煮飯？", ask: "以前沒瓦斯爐，燒什麼煮飯？", guesses: ["wood", "ice", "stone"], right: "wood", now: "燒木柴煮飯！", why: "在大鍋子下面燒木柴，煮飯的人要一直看著火。" },
     { id: "bamboobook", theme: "古時候", name: "竹片上的字", level: 2, layout: "three", say: "很久以前沒有紙，字寫在哪裡？", ask: "很久以前沒有紙，字寫在哪裡？", guesses: ["bamboo", "screen", "water"], right: "bamboo", now: "寫在竹片上！", why: "古時候的中國，把一片片竹片綁起來，就是一本書。" },
-    { id: "saltfish", theme: "古時候", name: "以前沒有冰箱", level: 3, layout: "three", say: "以前沒有冰箱，魚怎麼放比較久？", ask: "以前沒冰箱，魚怎麼放得久？", guesses: ["salt", "warm", "rain"], right: "salt", now: "抹上鹽，再曬乾！", why: "魚變得乾乾鹹鹹的，讓魚壞掉的細菌就長不好。" },
+    { id: "saltfish", theme: "古時候", name: "以前沒有冰箱", level: 3, layout: "three", say: "以前沒有冰箱，怎麼讓魚不容易壞？", ask: "以前沒冰箱，魚怎麼不容易壞？", guesses: ["salt", "warm", "rain"], right: "salt", now: "抹上鹽，再曬乾！", why: "魚變得乾乾鹹鹹的，讓魚壞掉的細菌就長不好。" },
     { id: "sundial", theme: "古時候", name: "以前沒有時鐘", level: 3, layout: "three", say: "以前沒有時鐘，看什麼知道時間？", ask: "以前沒時鐘，看什麼知道時間？", guesses: ["shadow", "shoe", "rice"], right: "shadow", now: "看太陽下的影子！", why: "太陽的位置會變，影子也跟著動。這叫日晷。" },
     // 小偵探
     { id: "wetboots", theme: "小偵探", name: "濕濕的雨傘", level: 1, layout: "three", say: "雨傘和雨鞋都濕濕的，剛剛怎麼了？", ask: "傘和鞋濕濕的，剛剛怎麼了？", guesses: ["rain", "sun", "stars"], right: "rain", now: "剛剛下過雨！", why: "雨傘和雨鞋都濕濕的，就是剛剛淋過雨。" },

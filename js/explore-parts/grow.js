@@ -8,16 +8,16 @@
   // js/explore.js explains the fields and joins them to its own.
   const QUESTIONS = [
     // 水果
-    { id: "greenbanana", theme: "水果", name: "還沒熟的香蕉", level: 1, layout: "tall", say: "黃香蕉沒熟的時候，是什麼顏色？", ask: "黃香蕉沒熟，是什麼顏色？", guesses: ["green", "blue", "purple"], right: "green", now: "沒熟的時候是綠色！", why: "放幾天，香蕉皮慢慢變黃，裡面變軟變甜，就好吃了。" },
+    { id: "greenbanana", theme: "水果", name: "還沒熟的香蕉", level: 1, layout: "tall", say: "香蕉沒熟的時候，皮是什麼顏色？", ask: "香蕉沒熟，皮是什麼顏色？", guesses: ["green", "blue", "purple"], right: "green", now: "沒熟的時候是綠色！", why: "放幾天，香蕉皮慢慢變黃，裡面變軟變甜，就好吃了。" },
     { id: "melonvine", theme: "水果", name: "西瓜長在哪裡", level: 1, layout: "three", say: "西瓜長在哪裡？", ask: "西瓜長在哪裡？", guesses: ["vine", "tree", "soil"], right: "vine", now: "長在地上的藤！", why: "西瓜的藤在地上爬，爬得好長，大西瓜就躺在地上。" },
     { id: "mangotree", theme: "水果", name: "芒果長在哪裡", level: 1, layout: "three", say: "芒果長在哪裡？", ask: "芒果長在哪裡？", guesses: ["tree", "soil", "water"], right: "tree", now: "芒果長在樹上！", why: "很多農夫會幫芒果包紙袋，蟲就比較咬不到。" },
     { id: "sourlemon", theme: "水果", name: "檸檬的味道", level: 1, layout: "three", say: "咬一口檸檬，嘴巴覺得怎麼樣？", ask: "咬一口檸檬，覺得怎麼樣？", guesses: ["sour", "salty", "hot"], right: "sour", now: "好酸好酸！", why: "檸檬裡面有很多檸檬酸，所以吃起來酸酸的。" },
     { id: "segments", theme: "水果", name: "剝開橘子", level: 1, layout: "three", say: "把橘子剝開，裡面是什麼樣子？", ask: "剝開橘子，裡面什麼樣子？", guesses: ["seg", "hollow", "stone"], right: "seg", now: "一瓣一瓣的！", why: "每一瓣裡面，有好多裝著果汁的小袋子，咬下去就爆開。" },
-    { id: "pineplant", theme: "水果", name: "鳳梨長在哪裡", level: 2, layout: "three", say: "鳳梨長在哪裡？", ask: "鳳梨長在哪裡？", guesses: ["leaf", "tree", "soil"], right: "leaf", now: "長在葉子的中間！", why: "鳳梨不長在大樹上，葉子圍一圈，中間長出一顆鳳梨。" },
+    { id: "pineplant", theme: "水果", name: "鳳梨長在哪裡", level: 2, layout: "three", say: "鳳梨長在哪裡？", ask: "鳳梨長在哪裡？", guesses: ["leaf", "tree", "sea"], right: "leaf", now: "長在葉子的中間！", why: "鳳梨不長在大樹上，葉子圍一圈，中間長出一顆鳳梨。" },
     { id: "canesugar", theme: "水果", name: "糖從哪裡來", level: 2, layout: "tall", say: "甜甜的糖，常常是用什麼做的？", ask: "甜甜的糖，常常用什麼做？", guesses: ["cane", "pepper", "garlic"], right: "cane", now: "常常用甘蔗做！", why: "甘蔗榨出甜甜的汁，煮乾了，就變成一粒一粒的糖。" },
     { id: "pitaya", theme: "水果", name: "火龍果的家", level: 3, layout: "three", say: "火龍果長在什麼上面？", ask: "火龍果長在什麼上面？", guesses: ["cactus", "pine", "grass"], right: "cactus", now: "長在一種仙人掌上！", why: "火龍果的花又大又白，晚上才打開，天亮就慢慢謝了。" },
     { id: "bananagrass", theme: "水果", name: "香蕉是大樹嗎", level: 3, layout: "three", say: "香蕉樹看起來像大樹，其實是什麼？", ask: "香蕉樹其實是什麼？", guesses: ["herb", "mushroom", "cactus"], right: "herb", now: "是很大很大的草！", why: "香蕉樹沒有硬硬的木頭，看起來像樹幹的，是捲起來的葉子。" },
-    { id: "ripen", theme: "水果", name: "蘋果和綠香蕉", level: 3, layout: "three", say: "綠香蕉和熟蘋果放在同一袋，會怎麼樣？", ask: "綠香蕉和熟蘋果放一起會怎樣？", guesses: ["yellow", "apple", "small"], right: "yellow", now: "香蕉比較快變黃！", why: "熟蘋果會放出一種看不見的氣，讓香蕉快一點熟。" },
+    { id: "ripen", theme: "水果", name: "蘋果和綠香蕉", level: 3, layout: "three", say: "綠香蕉和熟蘋果放一起，香蕉會怎麼樣？", ask: "和蘋果放一起，綠香蕉會怎樣？", guesses: ["yellow", "apple", "small"], right: "yellow", now: "香蕉比較快變黃！", why: "熟蘋果會放出一種看不見的氣，讓香蕉快一點熟。" },
     // 蔬菜
     { id: "chili", theme: "蔬菜", name: "辣椒辣辣的", level: 1, layout: "three", say: "吃到辣椒，嘴巴覺得怎麼樣？", ask: "吃到辣椒，覺得怎麼樣？", guesses: ["hot", "cold", "sweet"], right: "hot", now: "辣辣燙燙的！", why: "太辣的時候，喝一點牛奶，比較不辣。摸過辣椒別揉眼睛。" },
     { id: "shoot", theme: "蔬菜", name: "竹筍長大", level: 1, layout: "three", say: "竹筍長大，會變成什麼？", ask: "竹筍長大，會變成什麼？", guesses: ["bamboo", "corn", "radish"], right: "bamboo", now: "變成高高的竹子！", why: "竹筍長高，就變成竹子。有的竹子長得好快，一天長高好多。" },
@@ -68,7 +68,7 @@
     mangotree: { tree: "樹上", soil: "土裡面", water: "水裡面" },
     sourlemon: { sour: "好酸", salty: "好鹹", hot: "好燙" },
     segments: { seg: "一瓣一瓣的", hollow: "空空的", stone: "一顆大石頭" },
-    pineplant: { leaf: "葉子的中間", tree: "高高的樹上", soil: "土裡面" },
+    pineplant: { leaf: "葉子的中間", tree: "高高的樹上", sea: "大海裡" },
     canesugar: { cane: "甘蔗", pepper: "青椒", garlic: "大蒜" },
     pitaya: { cactus: "一種仙人掌", pine: "大松樹", grass: "小草" },
     bananagrass: { herb: "很大的草", mushroom: "大香菇", cactus: "仙人掌" },

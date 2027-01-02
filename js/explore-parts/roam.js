@@ -24,7 +24,7 @@
     { id: "waterlily", theme: "植物的本領", name: "睡蓮的葉子", level: 3, layout: "three", say: "睡蓮的葉子為什麼可以浮在水上？", ask: "睡蓮的葉子為什麼會浮起來？", guesses: ["air", "stone", "fish"], right: "air", now: "葉子裡面有空氣！", why: "葉子裡有好多小小的房間，裝著空氣，就浮起來了。" },
     { id: "pinecone", theme: "植物的本領", name: "濕濕的松果", level: 3, layout: "three", say: "松果淋到雨，變得濕濕的，會怎麼樣？", ask: "松果變得濕濕的，會怎麼樣？", guesses: ["shut", "open", "grow"], right: "shut", now: "松果慢慢合起來了！", why: "等到乾乾的時候再打開，裡面的種子才能飛出去。" },
     { id: "climber", theme: "植物的本領", name: "牽牛花爬高高", level: 2, layout: "three", say: "牽牛花的莖軟軟的，怎麼爬得高高的？", ask: "牽牛花軟軟的，怎麼爬高？", guesses: ["twine", "jump", "stairs"], right: "twine", now: "繞著竿子往上爬！", why: "牽牛花的莖一圈一圈繞著竿子。沒有竿子，就趴在地上長。" },
-    { id: "dandelion", theme: "植物的本領", name: "蒲公英變身", level: 3, layout: "order", say: "從黃花開始，花怎麼飛走？一張一張排。", ask: "從黃花開始，蒲公英怎麼變？", order: ["yellow", "closed", "ball", "fly"], now: "黃花、合起來、毛球、飛走！", why: "蒲公英的種子有白白的毛，像小降落傘，風一吹就飛走。" },
+    { id: "dandelion", theme: "植物的本領", name: "蒲公英變身", level: 3, layout: "order", say: "從黃花開始，花會怎麼變？一張一張排。", ask: "從黃花開始，蒲公英怎麼變？", order: ["yellow", "closed", "ball", "fly"], now: "黃花、合起來、毛球、飛走！", why: "蒲公英的種子有白白的毛，像小降落傘，風一吹就飛走。" },
     // 小鳥
     { id: "duckdry", theme: "小鳥", name: "鴨子的羽毛", level: 3, layout: "three", say: "鴨子在水裡游泳，羽毛為什麼不會濕透？", ask: "鴨子游泳，羽毛為什麼不濕？", guesses: ["oil", "coat", "dryer"], right: "oil", now: "羽毛上有一層油！", why: "鴨子用嘴巴把油抹在羽毛上，羽毛又排得很密，水就滑走了。" },
     { id: "geesev", theme: "小鳥", name: "大雁排隊飛", level: 2, layout: "three", say: "大雁一起飛，常常排成什麼樣子？", ask: "大雁一起飛，排成什麼樣子？", guesses: ["arrow", "circle", "square"], right: "arrow", now: "排得像一個箭頭！", why: "前面的大雁拍翅膀，後面的大雁飛起來就比較省力。" },
@@ -36,7 +36,7 @@
     // 冰雪和沙漠
     { id: "foxwhite", theme: "冰雪和沙漠", name: "北極狐換毛", level: 2, layout: "three", say: "很多北極狐到了冬天，會變什麼顏色？", ask: "北極狐冬天會變什麼顏色？", guesses: ["white", "green", "purple"], right: "white", now: "變成白色了！", why: "夏天是灰灰的咖啡色，到了冬天，就換上白白厚厚的毛。" },
     { id: "bigears", theme: "冰雪和沙漠", name: "耳廓狐的耳朵", level: 3, layout: "three", say: "沙漠裡的耳廓狐，耳朵好大，有什麼用？", ask: "耳廓狐的耳朵好大，有什麼用？", guesses: ["cool", "fly", "shade"], right: "cool", now: "讓身體涼快一點！", why: "身體的熱會從大耳朵跑出去。大耳朵也能聽到沙子下的小蟲。" },
-    { id: "blubber", theme: "冰雪和沙漠", name: "海豹不怕冷", level: 2, layout: "three", say: "海水好冰，海豹的身體怎麼保暖？", ask: "海水好冰，海豹怎麼保暖？", guesses: ["fat", "coat", "fire"], right: "fat", now: "皮膚下面有厚厚的脂肪！", why: "脂肪把熱留在身體裡，就像穿著一件厚厚的外套。" },
+    { id: "blubber", theme: "冰雪和沙漠", name: "海豹不怕冷", level: 2, layout: "three", say: "海水好冰，海豹的身體怎麼保暖？", ask: "海水好冰，海豹怎麼保暖？", guesses: ["fat", "coat", "fire"], right: "fat", now: "皮膚下面有厚厚的脂肪！", why: "脂肪把熱留在身體裡，海豹在冰冰的海裡也不怕冷。" },
     { id: "penguinslide", theme: "冰雪和沙漠", name: "企鵝溜冰", level: 2, layout: "three", say: "企鵝不想走路，在雪地上怎麼前進？", ask: "企鵝不走路，怎麼前進？", guesses: ["slide", "fly", "roll"], right: "slide", now: "趴下來，用肚子滑！", why: "有的企鵝會用腳和翅膀推雪，滑過去比走路省力。" },
     { id: "camellash", theme: "冰雪和沙漠", name: "駱駝的眼睛", level: 2, layout: "three", say: "風沙好大，什麼幫駱駝的眼睛擋沙子？", ask: "什麼幫駱駝的眼睛擋沙子？", guesses: ["lash", "glasses", "hump"], right: "lash", now: "長長的睫毛擋住沙子！", why: "駱駝的鼻子也可以閉起來，不讓沙子跑進去。" },
     { id: "bearskin", theme: "冰雪和沙漠", name: "北極熊的皮膚", level: 3, layout: "three", say: "北極熊白白的毛下面，皮膚是什麼顏色？", ask: "北極熊的皮膚是什麼顏色？", guesses: ["black", "white", "pink"], right: "black", now: "皮膚是黑色的！", why: "北極熊的毛其實是透明的，看起來才白白的。" },
@@ -44,7 +44,7 @@
     // 農田
     { id: "scarecrow", theme: "農田", name: "不動的稻草人", level: 3, layout: "three", say: "稻草人一直站著不動，小鳥後來會怎樣？", ask: "稻草人都不動，小鳥會怎樣？", guesses: ["bold", "gone", "gift"], right: "bold", now: "小鳥慢慢就不怕了！", why: "稻草人要常常換地方站，小鳥才不會很快發現它是假的。" },
     { id: "harvester", theme: "農田", name: "收稻子", level: 2, layout: "three", say: "稻子變黃了，農夫現在大多用什麼收？", ask: "稻子變黃了，大多用什麼收？", guesses: ["harvester", "digger", "vacuum"], right: "harvester", now: "割稻機開過去，割好了！", why: "割稻機一邊割，一邊把稻穀從稻子上打下來。" },
-    { id: "paddywater", theme: "農田", name: "田裡的水", level: 3, layout: "three", say: "剛種好小稻子的田裡，為什麼要放水？", ask: "剛種好的稻田，為什麼要放水？", guesses: ["weed", "swim", "wash"], right: "weed", now: "雜草比較不容易長！", why: "水淺淺的就好。等稻子長大一點，農夫會把水放掉幾天。" },
+    { id: "paddywater", theme: "農田", name: "田裡的水", level: 3, layout: "three", say: "剛種好小稻子的田裡，為什麼要加水？", ask: "剛種好的稻田，為什麼要加水？", guesses: ["weed", "swim", "wash"], right: "weed", now: "雜草比較不容易長！", why: "水淺淺的就好。等稻子長大一點，農夫會把水放掉幾天。" },
     { id: "fruitbag", theme: "農田", name: "芭樂穿衣服", level: 2, layout: "three", say: "樹上的芭樂套著袋子，是為了什麼？", ask: "樹上的芭樂為什麼套袋子？", guesses: ["bug", "gift", "dark"], right: "bug", now: "小蟲就咬不到了！", why: "小鳥也啄不到，芭樂可以長得漂漂亮亮的。" },
     { id: "duckfield", theme: "農田", name: "鴨子去稻田", level: 2, layout: "three", say: "有的農夫請鴨子去稻田，要做什麼？", ask: "農夫請鴨子去稻田做什麼？", guesses: ["eat", "sing", "cut"], right: "eat", now: "吃掉小蟲和福壽螺！", why: "福壽螺會咬小小的稻子。鴨子吃掉牠們，稻子就平安長大。" },
     { id: "sheepshear", theme: "農田", name: "綿羊剪毛", level: 2, layout: "two", say: "小心的幫綿羊剪毛，綿羊會痛嗎？", ask: "小心的幫綿羊剪毛，會痛嗎？", guesses: ["no", "yes"], right: "no", now: "小心剪，就不會痛！", why: "就像我們剪頭髮一樣，剪完以後，毛會再長出來。" },

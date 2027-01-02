@@ -173,7 +173,7 @@
     },
     hearrattle: {
       stage: player(),
-      guess: { snake: () => rattler(-1, 4, 0.8) + rattleTail(35, 5, 0.72), dog: () => pic("dog", 0, 0, 102), cow: () => pic("cow", 0, 0, 104) },
+      guess: { snake: () => rattler(-1, 4, 0.8) + rattleTail(35, 5, 0.72), frog: () => pic("frog", 0, 0, 96), bird: () => pic("bird", 0, 0, 98) },
       reveal: () => wash("#fbeecb") + ground(124, "#efd79a") + rattler(92, 82, 1.16) + `<g class="ex-shake">${rattleTail(144, 78, 1.1)}</g>` + waves(170, 44, 0.6) + move("ex-show", child("me", 292, 62, 1.12, { mood: "worry", l: [-16, 38], r: [16, 38] }), 0.6) + move("ex-slide", arrow(332, 88, 354, 88, 5), 1.2, -16),
     },
     hearharmonica: {

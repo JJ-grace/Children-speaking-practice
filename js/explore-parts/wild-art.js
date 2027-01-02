@@ -8,7 +8,7 @@
     LINE, GOLD, CLAY, RED, YELLOW, pen, at, pic, move, face, arrow, no, question, ground, drops, steam,
     stone, orange, glass, twice, ice, SKIN, label, moonOf, sugar, sugars, sandHeap, cloudOf, BUG, bigLeaf,
     daisyOf, gusts, ink, WHO, headOf, child, heart, ask, bang, loud, dash, openBook, under, wash, lensOf,
-    seaAt, windOf, thermo, bloodDrop, sunRays, heatOf, airOf, scentOf, turnRound, sharpRock, midRock,
+    seaAt, zzz, foamTub, bubblesAt, windOf, thermo, bloodDrop, sunRays, heatOf, airOf, scentOf, turnRound, sharpRock, midRock,
     wavesOf, sky, puffy, sunBall, voice, flame, lyingKid, waterLine, room, tick, noteOf,
   } = kit;
 
@@ -164,7 +164,7 @@
     },
     molt: {
       stage: () => day(276) + pic("caterpillar", 150, 208, 148) + `<path d="M80 172 q14 -12 30 -8 M130 162 q14 -8 28 -2" stroke="#e8694a" stroke-width="4" fill="none" stroke-linecap="round"/>` + ask(292, 210, 2.4),
-      guess: { shed: () => oldSkin(-10, 24, 88) + pic("caterpillar", 10, -18, 84), stop: () => pic("caterpillar", 0, -20, 78) + pic("leaf", -2, 34, 42) + no(-2, 34, 21), sew: () => pic("caterpillar", 0, 20, 88) + pic("needle", 16, -30, 58) },
+      guess: { shed: () => oldSkin(-10, 24, 88) + pic("caterpillar", 10, -18, 84), bath: () => pic("caterpillar", 0, -8, 88) + foamTub(0, 18, 1) + bubblesAt([[-34, -28, 7], [-20, -46, 5], [42, -42, 4]]), sew: () => pic("caterpillar", 0, 20, 88) + pic("needle", 16, -30, 58) },
       reveal: () => day(128) + oldSkin(88, 84, 118) + arrow(156, 80, 184, 80) + move("ex-slide", pic("caterpillar", 268, 70, 142), 0.3, -140, 14) + move("ex-show", shine(338, 26, 1) + shine(206, 34, 0.8), 1.2),
     },
     dung: {
@@ -194,7 +194,7 @@
     },
     flyrub: {
       stage: () => wash("#fdf3e2") + `<path d="M-20 272 H400" ${pen(4)}/>` + pic("fly", 156, 206, 136) + `<path d="M82 176 q-8 10 0 20 M232 176 q8 10 0 20" stroke="${GOLD}" stroke-width="5" fill="none" stroke-linecap="round"/>` + ask(300, 206, 2.4),
-      guess: { clean: () => pic("fly", 0, 8, 88) + shine(-34, -36, 1.1) + shine(34, -40, 0.9) + shine(38, 34, 0.8), cold: () => pic("fly", 0, 10, 88) + flakeOf(-32, -36, 1) + flakeOf(30, -40, 1) + flakeOf(38, 30, 0.8), clap: () => pic("fly", 0, 16, 80) + bang(0, -40, 1.2) + loud(26, -40, 1, 0.8) + loud(-26, -40, -1, 0.8) },
+      guess: { clean: () => pic("fly", 0, 8, 88) + shine(-34, -36, 1.1) + shine(34, -40, 0.9) + shine(38, 34, 0.8), sleep: () => pic("fly", -6, 16, 84) + zzz(24, -36, 1.4), clap: () => pic("fly", 0, 16, 80) + bang(0, -40, 1.2) + loud(26, -40, 1, 0.8) + loud(-26, -40, -1, 0.8) },
       reveal: () => wash("#fdf3e2") + pic("fly", 98, 76, 128) + move("ex-bob", at(204, 66, 1, `<path d="M-32 -46 L-8 0 L28 26 M34 -46 L10 0 L-26 26" stroke="${LINE}" stroke-width="13" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M-32 -46 L-8 0 L28 26 M34 -46 L10 0 L-26 26" stroke="#6a6f7c" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`), 0) + move("ex-slide", [[178, 114, 5], [196, 124, 4], [216, 118, 5], [232, 128, 3.6]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#a87850" ${pen(1.6)}/>`).join(""), 0.5, 0, -40) + move("ex-pop", shine(296, 52, 1.8) + shine(326, 96, 1.2), 1.1),
     },
     antennae: {
@@ -262,7 +262,7 @@
     },
     seasky: {
       stage: () => wash("#cfeafb") + sunBall(90, 180, 20) + sunRays(90, 214) + seaAt(246) + ask(250, 200, 2.6),
-      guess: { sky: () => wash("#cfeafb") + seaAt(38) + puffy(0, -36, 0.74) + arrow(-24, 28, -24, -4, 5) + arrow(0, 28, 0, -4, 5) + arrow(24, 28, 24, -4, 5), sand: () => sandHeap(0, 22, 1.5) + drops([[0, 12]]) + arrow(0, -44, 0, -10, 6), sun: () => sunBall(0, -14, 26) + drops([[-12, 30], [12, 34], [0, 46]]) },
+      guess: { sky: () => wash("#cfeafb") + seaAt(38) + puffy(0, -36, 0.74) + arrow(-24, 28, -24, -4, 5) + arrow(0, 28, 0, -4, 5) + arrow(24, 28, 24, -4, 5), shell: () => pic("shell", 0, 20, 88) + drops([[-28, -44], [28, -44]]) + arrow(0, -56, 0, -24, 6), sun: () => sunBall(0, -14, 26) + drops([[-12, 30], [12, 34], [0, 46]]) },
       reveal: () => wash("#cfeafb") + sunBall(38, 22, 13) + `<path d="M190 150 L262 52 Q272 42 282 52 L400 170Z" fill="#8fbf86" ${pen(2.6)}/>` + `<path d="M-60 104 H214 V200 H-60Z" fill="#8fc9ee"/><path d="M-20 104 ${"q10 -7 20 0 t20 0 ".repeat(5)}" stroke="#5aa9dc" stroke-width="2.600" fill="none"/>` + move("ex-steam", vapour([[80, 88], [100, 76], [120, 90], [92, 60], [112, 54]]), 0.2) + move("ex-show", arrow(140, 92, 158, 46, 6), 0.4) + move("ex-slide", puffy(228, 26, 0.88), 0.7, -50, 0) + move("ex-slide", drops([[244, 70], [266, 80], [290, 72], [310, 86]]), 1.2, 0, -30) + move("ex-show", arrow(236, 122, 202, 134, 6), 1.6),
     },
     riverend: {
