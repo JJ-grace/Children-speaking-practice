@@ -179,29 +179,161 @@
         {"name": "Scientific American", "url": "https://www.scientificamerican.com/article/talk-through-a-string-telephone-bring-science-home/"}
       ]
     },
-    "choco": { "kind": "none" },
-    "icecup": { "kind": "none" },
-    "sugar": { "kind": "none" },
-    "dive": { "kind": "none" },
-    "balloon": { "kind": "none" },
-    "ramp": { "kind": "none" },
-    "seesaw": { "kind": "none" },
-    "through": { "kind": "none" },
-    "moon": { "kind": "none" },
-    "rainbow": { "kind": "none" },
-    "thunder": { "kind": "none" },
-    "clouds": { "kind": "none" },
-    "legs": { "kind": "none" },
-    "hide": { "kind": "none" },
-    "night": { "kind": "none" },
-    "hatch": { "kind": "none" },
-    "whale": { "kind": "none" },
-    "soil": { "kind": "none" },
-    "lean": { "kind": "none" },
-    "dye": { "kind": "none" },
-    "drum": { "kind": "none" },
-    "nose": { "kind": "none" },
-    "tooth": { "kind": "none" },
+    "choco": {
+      "sources": [
+        {"name": "美國國家海洋暨大氣總署（NOAA）", "url": "https://www.noaa.gov/jetstream/ll-melts"},
+        {"name": "美國化學教師協會（AACT）", "url": "https://teachchemistry.org/classroom-resources/chocolate-changes"}
+      ]
+    },
+    "icecup": {
+      "sources": [
+        {"name": "美國地質調查所（USGS）", "url": "https://www.usgs.gov/water-science-school/science/condensation-and-water-cycle"},
+        {"name": "美國化學學會（柏克萊加大勞倫斯科學館網站收錄）", "url": "https://www.howtosmile.org/resource/exploring-moisture-outside-cold-cup"}
+      ]
+    },
+    "sugar": {
+      "sources": [
+        {"name": "加拿大溫哥華科學世界 Science World", "url": "https://www.scienceworld.ca/resource/does-it-dissolve/"},
+        {"name": "國家教育研究院", "url": "https://www.naer.edu.tw/upload/1/16/doc/865/國小中年級106大千世界.pdf"},
+        {"name": "美國密蘇里州毒物中心", "url": "https://missouripoisoncenter.org/poison-prevention-lesson-plans/3rd-4th-grade/beware-of-look-alikes/", "about": "不認識的東西不可以吃"}
+      ]
+    },
+    "dive": {
+      "doubt": "杯子壓得深，水會進去一點點，只是碰不到紙。「水跑不進去」說得太滿。",
+      "sources": [
+        {"name": "美國水牛城科學博物館", "url": "https://www.sciencebuff.org/scienceactivity/the-power-of-air/"},
+        {"name": "美國傑佛遜國家實驗室", "url": "https://education.jlab.org/frost/wet_or_dry.html"}
+      ]
+    },
+    "balloon": {
+      "doubt": "氣噴完以後，氣球最後也會掉下來。題目沒有說「先」。",
+      "sources": [
+        {"name": "美國太空總署噴射推進實驗室（NASA JPL）", "url": "https://www.jpl.nasa.gov/edu/resources/lesson-plan/simple-rocket-science/"},
+        {"name": "美國國家航空太空博物館", "url": "https://airandspace.si.edu/learn/learning-resources/balloon-rockets"}
+      ]
+    },
+    "ramp": {
+      "sources": [
+        {"name": "加拿大溫哥華科學世界 Science World", "url": "https://scienceworld.ca/?p=17311"},
+        {"name": "史丹佛大學（幼兒數學計畫 DREME）", "url": "https://dreme.stanford.edu/news/exploring-math-through-ramp-play"}
+      ]
+    },
+    "seesaw": {
+      "sources": [
+        {"name": "印第安納公共媒體（科學一刻）", "url": "https://www.ipm.org/show/amomentofscience/2019-09-12/big-kid-little-kid"},
+        {"name": "紐西蘭教育部評量資源庫（ARBs）", "url": "https://arbs.nzcer.org.nz/resources/balancing-see-saw"}
+      ]
+    },
+    "through": {
+      "sources": [
+        {"name": "科技大觀園（國科會）", "url": "https://scitechvista.nat.gov.tw/Article/C000008/detail?ID=a6994083-1cfe-4fe1-88da-152dd2350bb1"},
+        {"name": "愛爾蘭公共圖書館教育網（Ask about Ireland）", "url": "https://askaboutireland.ie/learning-zone/primary-students/3rd-+-4th-class/science/light/transparentopaque"},
+        {"name": "美國康乃狄克州政府（小一科學教材）", "url": "https://portal.ct.gov/-/media/sde/ct-core-standards/2017/05/science_grade_1-light_and_materials_teacher_materials.pdf"}
+      ]
+    },
+    "moon": {
+      "sources": [
+        {"name": "美國太空總署 NASA 兒童網站 Space Place", "url": "https://spaceplace.nasa.gov/moon-phases/"},
+        {"name": "臺北市立天文科學教育館（天文年鑑）", "url": "https://www-ws.gov.taipei/001/Upload/439/relfile/21703/3425086/2ab47614-b919-4064-bf83-218fdb763356.pdf"},
+        {"name": "美國洛杉磯格里斐斯天文台", "url": "https://griffithobservatory.lacity.gov/exhibits/ahmanson-hall-of-the-sky/moon-phases/"}
+      ]
+    },
+    "rainbow": {
+      "sources": [
+        {"name": "美國國家海洋暨大氣總署（NOAA）", "url": "https://www.nesdis.noaa.gov/about/k-12-education/optical-phenomena/what-causes-rainbow"},
+        {"name": "國際天文學聯合會教育辦公室", "url": "https://astro4edu.org/zh-hant/resources/glossary/term/275/"}
+      ]
+    },
+    "thunder": {
+      "sources": [
+        {"name": "香港天文台", "url": "https://www.hko.gov.hk/tc/education/weather/thunderstorm-and-lightning/00031-what-are-thunderstorms.html"},
+        {"name": "美國大學大氣研究聯盟 UCAR 科學教育中心", "url": "https://scied.ucar.edu/kids/thunderstorms/safe-during-thunderstorm"},
+        {"name": "美國國家海洋暨大氣總署 NOAA", "url": "https://www.noaa.gov/jetstream/lightning-safety"}
+      ]
+    },
+    "clouds": {
+      "sources": [
+        {"name": "香港天文台", "url": "https://www.hko.gov.hk/tc/education/earth-science/general/00349-colours-of-clouds.html"},
+        {"name": "荷蘭 NEMO 科學博物館", "url": "https://www.nemosciencemuseum.nl/en/discover/why-do-clouds-go-grey-when-it-s-about-to-rain"},
+        {"name": "農業部", "url": "https://www.moa.gov.tw/ws.php?id=2445093"}
+      ]
+    },
+    "legs": {
+      "sources": [
+        {"name": "紐西蘭國立博物館 Te Papa", "url": "https://www.tepapa.govt.nz/discover-collections/read-watch-play/science/your-bug-questions-answered/what-bug-insects-arachnids"},
+        {"name": "美國密蘇里州自然保育部", "url": "https://mdc.mo.gov/wildlife/wildlife-facts/insect-spider-and-kin-facts"},
+        {"name": "美國聖地牙哥動物園", "url": "https://animals.sandiegozoo.org/animals/ladybug"}
+      ]
+    },
+    "hide": {
+      "doubt": "「小鳥不容易看到」是合起來推的：一頁說顏色幫螳螂躲天敵，另一頁說鳥會吃螳螂。",
+      "sources": [
+        {"name": "科羅拉多大學自然史博物館", "url": "https://www.colorado.edu/cumuseum/node/1255"},
+        {"name": "威斯康辛大學園藝推廣", "url": "https://hort.extension.wisc.edu/articles/praying-mantids/"}
+      ]
+    },
+    "night": {
+      "sources": [
+        {"name": "臺灣大學（校訊）", "url": "https://sec.ntu.edu.tw/epaper/article.asp?num=1420&sn=17307"},
+        {"name": "法務部調查局（清流月刊）", "url": "https://www.mjib.gov.tw/FileUploads/eBooks/38e5cfb65f1a4a7ab44e28d8a36c0558/Section_file/201adf66cb3a4b31b9d359afbe460d7a.pdf"}
+      ]
+    },
+    "hatch": {
+      "sources": [
+        {"name": "臺北市立文山幼兒園", "url": "https://www.wsdn.tp.edu.tw/News_Content.aspx?n=59D7ACAAB26A702A&sms=9B626F30CBE28898&s=B48CFA4EEF2D675D"},
+        {"name": "臺北市立動物園", "url": "https://www.zoo.gov.taipei/News_Content.aspx?n=BD065B2FA7782989&sms=72544237BBE4C5F6&s=45E87A55E5D12DB4", "about": "兔子"},
+        {"name": "美國卡內基自然史博物館", "url": "https://carnegiemnh.org/do-any-mammals-lay-eggs", "about": "小狗"},
+        {"name": "美國史密森尼國家動物園", "url": "https://nationalzoo.si.edu/animals/news/these-teeny-tiny-turtle-hatchlings-fit-palm-your-hand"}
+      ]
+    },
+    "whale": {
+      "sources": [
+        {"name": "美國史密森尼海洋網", "url": "https://ocean.si.edu/ocean-life/marine-mammals/whales"},
+        {"name": "美國國家海洋暨大氣總署（NOAA）", "url": "https://oceanservice.noaa.gov/facts/dolphin.html"},
+        {"name": "海洋保育署補助教案〈拜訪鯨豚好鄰居〉", "url": "https://www.gses.ptc.edu.tw/uploads/1684803719456uQGcsHBY.pdf"}
+      ]
+    },
+    "soil": {
+      "sources": [
+        {"name": "臺南區農業改良場（農業知識入口網）", "url": "https://kmweb.moa.gov.tw/subject/subject.php?id=31158"},
+        {"name": "美國克萊姆森大學推廣中心", "url": "https://hgic.clemson.edu/factsheet/peanut/"}
+      ]
+    },
+    "lean": {
+      "doubt": "來源說的是植物需要光，不是每種都喜歡陽光直接曬。",
+      "sources": [
+        {"name": "北達科他州立大學推廣處", "url": "https://www.ag.ndsu.edu/news/columns/dakota-gardener/dakota-gardener-a-turning-plant-story"},
+        {"name": "紐約植物園", "url": "https://libanswers.nybg.org/faq/222884"}
+      ]
+    },
+    "dye": {
+      "sources": [
+        {"name": "美國《科學人》雜誌 Scientific American", "url": "https://www.scientificamerican.com/article/bring-science-home-capillary-action-plant/"},
+        {"name": "加拿大溫哥華科學世界 Science World", "url": "https://www.scienceworld.ca/resource/water-move/"}
+      ]
+    },
+    "drum": {
+      "sources": [
+        {"name": "英國諾福克郡檔案館", "url": "https://www.archives.norfolk.gov.uk/-/media/archives/archives-pdfs/at-home-activities/the-science-of-sound-activity-pack.pdf"},
+        {"name": "美國太平洋科學中心", "url": "https://pacificsciencecenter.org/wp-content/uploads/2022/07/cah-dancing-salt.pdf"}
+      ]
+    },
+    "nose": {
+      "doubt": "農業部說香蕉成熟時才香。「一聞就知道」沒有來源這樣寫。",
+      "sources": [
+        {"name": "美國華盛頓大學（Neuroscience for Kids）", "url": "https://faculty.washington.edu/chudler/chsmell.html"},
+        {"name": "農業部動植物防疫檢疫署", "url": "https://www.aphia.gov.tw/Publish/plant_protect_pic_18/bananaPDF/01-1.pdf"},
+        {"name": "美國愛荷華公共電視", "url": "https://iowapbs.org/education/resources/page/7649/play-scent-memory-game"}
+      ]
+    },
+    "tooth": {
+      "doubt": "「新的牙齒掉了就不會再長」是從「人只有兩副牙齒」推出來的，來源沒有直接這樣寫。",
+      "sources": [
+        {"name": "衛福部／牙醫師公會全聯會", "url": "https://www.mohw.gov.tw/dl-79617-31639371-0706-4787-a3af-8d64e93cb6fb.html"},
+        {"name": "美國伊利諾大學芝加哥分校學者（The Conversation）", "url": "https://theconversation.com/why-do-people-have-baby-teeth-and-adult-teeth-256198"},
+        {"name": "臺大醫院", "url": "https://epaper.ntuh.gov.tw/health/201905/child_1.html"}
+      ]
+    },
     "pouch": {
       "others": "長頸鹿和大象的肚子沒有口袋",
       "sources": [
@@ -908,22 +1040,116 @@
         {"name": "衛生福利部", "url": "https://www.mohw.gov.tw/cp-16-58669-1.html"}
       ]
     },
-    "smoke": { "kind": "none" },
-    "stairs": { "kind": "none" },
-    "carseat": { "kind": "none" },
-    "metro": { "kind": "none" },
-    "truck": { "kind": "none" },
-    "peel": { "kind": "none" },
-    "garbage": { "kind": "none" },
-    "letter": { "kind": "none" },
-    "cheese": { "kind": "none" },
-    "sheet": { "kind": "none" },
-    "salt": { "kind": "none" },
-    "guide": { "kind": "none" },
-    "fullmoon": { "kind": "none" },
-    "lantern": { "kind": "none" },
-    "germs": { "kind": "none" },
-    "typhoon": { "kind": "none" },
+    "smoke": {
+      "doubt": "消防署說，開門看到煙，有另一個方向可以走就走那邊，沒有別的路才關門等人來救。解釋只說了等人來救。",
+      "sources": [
+        {"name": "內政部消防署", "url": "https://orgws.kcg.gov.tw/001/KcgOrgUploadFiles/326/relfile/70446/213632/87961f15-a329-4f82-8e85-225c02930036.pdf"},
+        {"name": "臺南市政府消防局", "url": "https://119.tainan.gov.tw/News_Content.aspx?n=25521&s=7694568"},
+        {"name": "美國 Nemours 兒童健康網 KidsHealth", "url": "https://kidshealth.org/CHOC/en/kids/fire-safety.html"}
+      ]
+    },
+    "stairs": {
+      "doubt": "消防署說，確認樓梯裡沒有煙才可以走樓梯。解釋沒有說「樓梯有煙就不要進去」。",
+      "sources": [
+        {"name": "內政部消防署（虎尾科技大學轉載）", "url": "https://house.nfu.edu.tw/index.php/download/announce/3670"},
+        {"name": "基隆市消防局", "url": "https://www.klfd.klcg.gov.tw/tw/klfd1/2037-106268.html"}
+      ]
+    },
+    "carseat": {
+      "doubt": "來源說大幅減少受傷，沒有說「不會撞到」。另外，法規只要求四歲以下坐安全座椅，四歲到十二歲是坐後座、繫安全帶。",
+      "sources": [
+        {"name": "交通部168交通安全入口網", "url": "https://168.motc.gov.tw/theme/car/post/1906121101517"},
+        {"name": "衛生福利部國民健康署", "url": "https://www.hpa.gov.tw/Pages/Detail.aspx?nodeid=4809&amp=&pid=18038"},
+        {"name": "美國兒科學會", "url": "https://www.healthychildren.org/English/safety-prevention/on-the-go/Pages/Car-Safety-Seats-Information-for-Families.aspx"}
+      ]
+    },
+    "metro": {
+      "sources": [
+        {"name": "臺北捷運公司", "url": "https://www.metro.taipei/cp.aspx?n=B459E4F5C1F2D71C"},
+        {"name": "鐵路警察局（警政署兒童網）", "url": "https://www.npa.gov.tw/kids/app/artwebsite/view?module=artwebsite&id=1266&serno=7aaaf64f-8bda-4eaf-b034-7979b1ddc95d"},
+        {"name": "美國芝加哥捷運局", "url": "https://transitchicago.com/courtesy"}
+      ]
+    },
+    "truck": {
+      "sources": [
+        {"name": "交通部168交通安全入口網", "url": "https://168.motc.gov.tw/theme/child/post/1906121102332"},
+        {"name": "桃園市政府交通局", "url": "https://traffic.tycg.gov.tw/roadsafe/outweb/news/news/fprint.aspx?p0=664"}
+      ]
+    },
+    "peel": {
+      "sources": [
+        {"name": "環境部", "url": "https://enews.moenv.gov.tw/moenv-news/zh-tw/News/14583"},
+        {"name": "臺南市政府（市民手冊）", "url": "https://tnda.tainan.gov.tw/civilbook/page.asp?page=83"},
+        {"name": "臺中市政府環境保護局", "url": "https://recycle.epb.taichung.gov.tw/recying/recying_09.asp"}
+      ]
+    },
+    "garbage": {
+      "sources": [
+        {"name": "國家發展委員會（雙語資源網）", "url": "https://bilingual.ndc.gov.tw/node/1561?id=10571"},
+        {"name": "國家圖書館漢學研究中心", "url": "https://ccs.ncl.edu.tw/files/%E8%93%8B%E5%8D%97%E5%B8%8C%E6%BC%94%E8%AC%9B%E6%91%98%E8%A6%81.pdf"}
+      ]
+    },
+    "letter": {
+      "sources": [
+        {"name": "中華郵政（兒童郵局）", "url": "https://subservices.post.gov.tw/post/internet/Child/let_c_a_3.jsp"},
+        {"name": "日本郵便（兒童網站）", "url": "https://www.post.japanpost.jp/kids/postoffice/haitatsu/"}
+      ]
+    },
+    "cheese": {
+      "doubt": "農業部說，有的軟起司不用壓。「再壓得緊緊的，就是起司」不是每種都對。",
+      "sources": [
+        {"name": "農業部畜產試驗所", "url": "https://kmweb.moa.gov.tw/redirect_files.php?id=10382"},
+        {"name": "紐西蘭懷卡托大學（科學學習中心）", "url": "https://www.sciencelearn.org.nz/resources/827-the-science-of-cheese"}
+      ]
+    },
+    "sheet": {
+      "sources": [
+        {"name": "農業部林業試驗所《林業研究專訊》", "url": "https://kmweb.moa.gov.tw/redirect_files.php?theme=knowledgebase&id=586701"},
+        {"name": "美國賓州州立大學推廣中心", "url": "https://extension.psu.edu/from-the-woods-paper"}
+      ]
+    },
+    "salt": {
+      "sources": [
+        {"name": "科技大觀園（國科會）", "url": "https://scitechvista.nat.gov.tw/article/c000003/detail?id=ce259951-fc76-401a-a59c-db8a4f58ca06"},
+        {"name": "國家發展委員會檔案管理局", "url": "https://www.archives.gov.tw/tw/arctw/336-8853.html"}
+      ]
+    },
+    "guide": {
+      "sources": [
+        {"name": "台灣導盲犬協會", "url": "https://www.guidedog.org.tw/aboutguidedog/about-3.html"},
+        {"name": "新北市政府捷運工程局", "url": "https://www.dorts.ntpc.gov.tw/documentary/articleInfo/j6Dd5oWomA1o?page=115"}
+      ]
+    },
+    "fullmoon": {
+      "sources": [
+        {"name": "教育部教育百科（大家一起寫的條目）", "url": "https://pedia.cloud.edu.tw/Entry/WikiContent?title=%E4%B8%AD%E7%A7%8B%E7%AF%80&search=%E4%B8%AD%E7%A7%8B%E7%AF%80"},
+        {"name": "新北市客家事務局", "url": "https://www.hakka-portal.ntpc.gov.tw/article/%E4%B8%AD%E7%A7%8B%E7%AF%80150931091081498766"},
+        {"name": "國立自然科學博物館", "url": "https://www.nmns.edu.tw/ch/learn/online-museum/online-reading/star/Theme-S00172/", "about": "滿月常在農曆十五、十六"}
+      ]
+    },
+    "lantern": {
+      "sources": [
+        {"name": "行政院", "url": "https://www.ey.gov.tw/Page/5A8A0CB5B41DA11E/62ae8047-aa6e-4447-980f-22637e6736b0"},
+        {"name": "農業部（農業知識入口網）", "url": "https://kmweb.moa.gov.tw/subject/subject.php?id=18439"},
+        {"name": "交通部觀光署", "url": "https://www.taiwan.net.tw/m1.aspx?sNo=0001020"}
+      ]
+    },
+    "germs": {
+      "sources": [
+        {"name": "美國新墨西哥州立大學（洗手教學）", "url": "https://Handwashing.nmsu.edu/documents/day-2-germs-are-invisible-invisible-things.pdf"},
+        {"name": "澳洲墨爾本皇家兒童醫院", "url": "https://www.rch.org.au/kidsinfo/fact_sheets/Stopping_the_spread_of_germs/"},
+        {"name": "衛福部疾病管制署", "url": "https://www.cdc.gov.tw/Category/ListContent/R9a753mAcRnRtitByrP06w?uaid=h-FqPvw328fKhDTfbvnopg"},
+        {"name": "美國 BayCare 醫療體系", "url": "https://baycare.org/wellness-resources/kids/prevention-tips/handwashing"}
+      ]
+    },
+    "typhoon": {
+      "doubt": "來源說的是避免花盆被吹落，解釋說得像一定會發生，說「可能會」比較準。",
+      "sources": [
+        {"name": "內政部消防署（防颱手冊易讀版）", "url": "https://easy2do.ncdr.nat.gov.tw/disability/static/download/%E5%85%A7%E6%94%BF%E9%83%A8%E6%B6%88%E9%98%B2%E7%BD%B2%E5%A4%A7%E9%A2%A8%E5%90%B9%E5%81%9A%E5%A5%BD%E6%BA%96%E5%82%99%E5%B0%B1%E4%B8%8D%E6%80%95.pdf"},
+        {"name": "臺北市災害應變中心", "url": "https://eoc.gov.taipei/News/Detail/1572?MenuId=51"},
+        {"name": "內政部消防署兒童網", "url": "https://www.nfa.gov.tw/kid/index.php?code=list&flag=detail&ids=659&article_id=1290"}
+      ]
+    },
     "map": {
       "kind": "clue",
       "textbook": "康軒二上、翰林二上〈學校附近〉"
