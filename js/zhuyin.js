@@ -1306,7 +1306,7 @@
   };
   const SAYS = 2; // symbols said alone at the end of a round
   // Found by the eye alone: they say nothing about knowing the sounds, so the level does not follow them.
-  const BY_EYE = ["twin"];
+  const BY_EYE = ["twin", "pond"];
 
   function oneStep(type, sym, round, level, rng, recent) {
     if (type === "trace") return { type, sym };
@@ -1357,7 +1357,7 @@
     const plain = (type, sym) => {
       if (type === "look") {
         const step = look ? look(looks, sym, round, rng) : null;
-        if (step) { looks += 1; return looks === 1 ? Object.assign(step, { must: true }) : step; }
+        if (step) { looks += 1; return Object.assign(step, looks === 1 ? { must: true } : { extra: true }); } // extra: a game takes its place first (js/zy-monster.js)
         none += 1;
         return oneStep(none === 1 ? "find" : "sym2pic", sym, round, level, rng, seen);
       }
