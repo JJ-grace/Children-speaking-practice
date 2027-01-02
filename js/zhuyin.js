@@ -823,7 +823,7 @@
     ["belt", "rope"], ["jump-rope", "rope"], ["hose", "rope"], ["swim-ring", "tire"], ["swim-ring", "rubber-ball"], ["bandage", "hand"],
     ["seal", "stamp"], ["music-note", "bell"], ["question-mark", "two"], ["whistle", "microphone"], ["bugle", "trumpet"], ["tambourine", "drum"],
     ["gong", "drum"], ["triangle-instrument", "bell"], ["guitar", "violin"], ["guzheng", "erhu"], ["guzheng", "piano"], ["xiangqi", "chinese-checkers"],
-    ["chinese-checkers", "blocks"], ["jigsaw", "blocks"], ["darts", "target"], ["compass", "watch"], ["compass", "alarm-clock"], ["hourglass", "alarm-clock"],
+    ["chinese-checkers", "blocks"], ["chinese-checkers", "marbles"], ["chinese-checkers", "stars"], ["jigsaw", "blocks"], ["darts", "target"], ["compass", "watch"], ["compass", "alarm-clock"], ["hourglass", "alarm-clock"],
     ["thermometer", "pencil"], ["syringe", "pencil"], ["telescope", "kaleidoscope"], ["iron", "shoes"], ["spatula", "shovel"], ["spatula", "spoon"],
     ["cleaver", "knife"], ["knife", "sword"], ["sword", "axe"], ["axe", "shovel"], ["pliers", "scissors"], ["tweezers", "scissors"],
     ["clothes-pin", "hair-clip"], ["hook", "hanger"], ["safety-pin", "hair-clip"], ["drill", "screw"], ["funnel", "cup"], ["medicine", "candy"],
