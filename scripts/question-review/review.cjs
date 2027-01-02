@@ -8,7 +8,8 @@
 //                 how many tokens, and about what it costs
 //          trial  20 questions, of six units or of the one chosen
 //          full   all questions, or all of the one unit chosen
-//   UNIT   all (what happens unless another is chosen), or one of UNITS in collect.cjs
+//   UNIT   all (what happens unless another is chosen), or one of UNITS in collect.cjs, or new
+//   FILE   only for new: questions that are not in the app yet, [{ id, text }] as JSON (readNew below)
 //   MODEL  one of MODELS
 //   CAP    US dollars. Nothing is sent that could take the whole run past it, breaks included.
 //          And when what is left to ask would probably pass it, nothing is sent at all
@@ -75,13 +76,31 @@ const SCHEMA = object({
   fine: { type: "array", items: text },
 });
 
-function rules() {
+function rules(unit) {
   const doc = fs.readFileSync(path.join(__dirname, "../../docs/new-questions.md"), "utf8");
   const parts = doc.split(/^(?=## )/m).filter((part) => /^## (每一題|找出來|小小探險家|學數學)/.test(part));
-  return `${fs.readFileSync(path.join(__dirname, "rules.md"), "utf8").trim()}\n\n${parts.join("").trim()}`;
+  const more = unit === NEW ? `\n\n${fs.readFileSync(path.join(__dirname, "rules-new.md"), "utf8").trim()}` : "";
+  return `${fs.readFileSync(path.join(__dirname, "rules.md"), "utf8").trim()}\n\n${parts.join("").trim()}${more}`;
 }
 
-const unitOf = (id) => UNITS.find((unit) => unit.id === id);
+// Questions before they go live (TY, 2027-01-02). The app on main does not have them, so they come from a file,
+// new-questions.json on a branch of its own: only read as text, nothing of that branch is run.
+const NEW = { id: "new", name: "新題（還沒上線）", check: "question", size: 2, think: 1500 };
+const ALL = UNITS.concat(NEW);
+
+function readNew(file) {
+  const rows = JSON.parse(fs.readFileSync(file, "utf8"));
+  if (!Array.isArray(rows) || !rows.length || rows.length > 200) throw new Error("FILE: a list of 1 to 200 questions");
+  const ids = new Set();
+  return rows.map(({ id, text: said }) => {
+    if (!/^new:[a-z0-9-]{1,60}$/.test(id) || ids.has(id)) throw new Error("FILE: each id once, like new:clock-easy");
+    if (typeof said !== "string" || said.length < 4 || said.length > 6000) throw new Error(`FILE: the text of ${id} has 4 to 6000 characters`);
+    ids.add(id);
+    return { id, unit: NEW.id, text: said };
+  });
+}
+
+const unitOf = (id) => ALL.find((unit) => unit.id === id);
 const CHECKS = { question: "檢查「題目」，句子自不自然也要看。", wording: "只檢查「句子自不自然」。" };
 
 function requestOf(unit, items, model, system) {
@@ -96,9 +115,9 @@ function requestOf(unit, items, model, system) {
 }
 
 function requestsOf(items, model) {
-  const system = rules();
-  return UNITS.flatMap((unit) => {
+  return ALL.flatMap((unit) => {
     const own = items.filter((item) => item.unit === unit.id);
+    const system = own.length ? rules(unit) : "";
     const out = [];
     for (let i = 0; i < own.length; i += unit.size) out.push(requestOf(unit, own.slice(i, i + unit.size), model, system));
     return out;
@@ -131,11 +150,11 @@ const dollars = (model, { input = 0, write = 0, read = 0, output = 0 }) => {
 const costOf = (model, usage) => dollars(model, { input: usage.input_tokens, write: usage.cache_creation_input_tokens || 0, read: usage.cache_read_input_tokens || 0, output: usage.output_tokens });
 // The whole question paid at the dearest input price, and an answer as long as it may be.
 const mostOf = (request, tokens) => dollars(request.params.model, { write: tokens * 1.05, output: request.params.max_tokens });
-const likelyOf = (request, tokens) => dollars(request.params.model, { input: tokens, output: request.items.length * unitOf(request.unit).think });
+const likelyOf = (request, tokens) => dollars(request.params.model, { input: tokens, output: request.items.length * (request.think || unitOf(request.unit).think) });
 
 function estimate(items, model, think = {}) {
   const requests = requestsOf(items, model);
-  const rows = UNITS.map((unit) => {
+  const rows = ALL.map((unit) => {
     const own = requests.filter((request) => request.unit === unit.id);
     const count = own.reduce((sum, request) => sum + request.items.length, 0);
     const input = own.reduce((sum, request) => sum + guessTokens(request.params.system[0].text) + guessTokens(request.params.messages[0].content) + 300, 0);
@@ -188,7 +207,10 @@ function answerOf(request, message) {
   return { findings, missed: [...asked].filter((id) => !seen.has(id)) };
 }
 
-async function ask(requests, { client, cap, wait, now, log }) {
+// patient: false leaves alone what is still running, which may be another program's. Nobody then waits an hour for
+// it; the worst that can happen is that a run that broke off is paid twice, so only for the few new questions.
+// Also used by scripts/picture-review, whose requests bring their own think and read.
+async function ask(requests, { client, cap, wait, now, log, patient = true }) {
   const { batches } = client.messages;
   const wanted = new Map(requests.map((request) => [request.custom_id, request]));
   const answers = new Map();
@@ -215,7 +237,7 @@ async function ask(requests, { client, cap, wait, now, log }) {
         own.write += usage.cache_creation_input_tokens || 0;
         own.read += usage.cache_read_input_tokens || 0;
         own.output += usage.output_tokens;
-        const answer = answerOf(request, result.message);
+        const answer = (request.read || answerOf)(request, result.message);
         if (answer) answers.set(id, answer);
         else more(useless, id);
       } else if (result.type === "errored") {
@@ -239,6 +261,7 @@ async function ask(requests, { client, cap, wait, now, log }) {
   for await (const batch of batches.list({ limit: 100 })) {
     if (now() - Date.parse(batch.created_at) > KEPT_DAYS * 86400000) break;
     if (batch.archived_at) continue;
+    if (batch.processing_status !== "ended" && !patient) continue;
     if (batch.processing_status !== "ended") log("之前送出的還在跑，先等它");
     await readAnswers(await ended(batch));
   }
@@ -283,7 +306,7 @@ const plain = (value) => String(value || "").replace(/\s+/g, " ").trim().replace
 function resultOf(requests, { answers, spent, stopped, used }, model, mode, unit) {
   const itemOf = new Map(requests.flatMap((request) => request.items.map((item) => [item.id, item])));
   const order = Object.keys(SURE);
-  const place = new Map(UNITS.map((unit, i) => [unit.id, i]));
+  const place = new Map(ALL.map((unit, i) => [unit.id, i]));
   const findings = [...answers.values()].flatMap((answer) => answer.findings).map((one) => ({ ...one, unit: itemOf.get(one.id).unit, said: itemOf.get(one.id).text }))
     .sort((a, b) => place.get(a.unit) - place.get(b.unit) || order.indexOf(a.sure) - order.indexOf(b.sure) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const unread = requests.flatMap((request) => (answers.has(request.custom_id) ? answers.get(request.custom_id).missed : request.items.map((item) => item.id)));
@@ -302,7 +325,7 @@ function listOf(result) {
   if (result.stopped) lines.push("**碰到設定的花費上限就停了，還有題目沒看。** 把上限調高再跑一次，看過的不會再付錢。", "");
   if (unread.length) lines.push(`沒有看到的 ${unread.length} 項：${unread.map((id) => `\`${id}\``).join("、")}`, "");
   let number = 0;
-  UNITS.forEach((unit) => {
+  ALL.forEach((unit) => {
     const own = findings.filter((one) => one.unit === unit.id);
     if (!own.length) return;
     lines.push(`## ${unit.name}（${own.length}）`, "");
@@ -331,12 +354,13 @@ function newClient(key) {
   return new Anthropic({ apiKey: key });
 }
 
-async function run(env, { client, items = collect(), wait = (ms) => new Promise((done) => setTimeout(done, ms)), now = Date.now, log = console.log } = {}) {
+async function run(env, { client, items = null, wait = (ms) => new Promise((done) => setTimeout(done, ms)), now = Date.now, log = console.log } = {}) {
   const mode = env.MODE || "dry";
   if (!["dry", "trial", "full"].includes(mode)) throw new Error("MODE: dry, trial or full");
   const unit = env.UNIT || "all";
-  if (unit !== "all" && !unitOf(unit)) throw new Error(`UNIT: all, ${UNITS.map((one) => one.id).join(", ")}`);
-  const own = unit === "all" ? items : items.filter((item) => item.unit === unit);
+  if (unit !== "all" && !unitOf(unit)) throw new Error(`UNIT: all, ${ALL.map((one) => one.id).join(", ")}`);
+  const every = unit === NEW.id ? readNew(env.FILE) : items || collect();
+  const own = unit === "all" ? every : every.filter((item) => item.unit === unit);
   const note = (words) => { if (env.GITHUB_STEP_SUMMARY) fs.appendFileSync(env.GITHUB_STEP_SUMMARY, `${words}\n`); };
   if (mode === "dry") {
     const report = dryReport(own, unit);
@@ -353,7 +377,7 @@ async function run(env, { client, items = collect(), wait = (ms) => new Promise(
   const chosen = mode === "trial" ? trialOf(own, unit) : own;
   const requests = requestsOf(chosen, model);
   try {
-    const asked = await ask(requests, { client: client || newClient(key), cap, wait, now, log });
+    const asked = await ask(requests, { client: client || newClient(key), cap, wait, now, log, patient: unit !== NEW.id });
     const result = resultOf(requests, asked, model, mode, unit);
     const words = [`看了 ${result.items - result.unread.length} 項，${result.findings.length} 則值得看，花了 ${money(asked.spent)}。`];
     if (result.stopped) words.push("碰到花費上限就停了，還有題目沒看。");
@@ -372,7 +396,7 @@ async function run(env, { client, items = collect(), wait = (ms) => new Promise(
   }
 }
 
-module.exports = { MODELS, KINDS, TRIAL, collect, requestsOf, trialOf, estimate, dollars, listOf, run };
+module.exports = { MODELS, KINDS, TRIAL, collect, requestsOf, trialOf, estimate, dollars, listOf, run, ask, guessTokens, money, newClient, safeWords };
 
 if (require.main === module) {
   run(process.env).catch((err) => { console.error(err.message); process.exitCode = 1; });

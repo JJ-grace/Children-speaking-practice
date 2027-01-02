@@ -1,11 +1,11 @@
 (function (root, factory) {
   const inNode = typeof require === "function";
-  const api = factory(inNode ? require("./math-moves.js") : root.BOBO.mathMoves, inNode ? require("./friends.js") : root.BOBO.friends);
+  const api = factory(inNode ? require("./math-clock.js") : root.BOBO.mathClock, inNode ? require("./friends.js") : root.BOBO.friends);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.mathGames = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function (base, friends) {
-  // js/math-moves.js with three games (TY, 2026-12-29: 「兩個都做」; 2026-12-31: 「數學增加訓練工作記憶的遊戲，記憶亮光的順序」):
+  // js/math-clock.js with three games (TY, 2026-12-29: 「兩個都做」; 2026-12-31: 「數學增加訓練工作記憶的遊戲，記憶亮光的順序」):
   //   uncover  點數字: a board cut into cells; the numbers are tapped in order, each uncovers its part of a
   //            pet, and the last one the whole pet
   //   track    躲蛋裡: pets hide in eggs, the eggs change places, then the child taps where they are

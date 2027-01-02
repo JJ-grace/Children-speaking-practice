@@ -3006,6 +3006,54 @@ body {
 .mt-options.n4.mt-options-link { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .mt-options-link, .mt-options-cave, .mt-options-twos, .mt-options-grab, .mt-options-build { gap: 16px 10px; margin-top: 16px; }
 .mt-life-measure + .mt-life-cards, .mt-life-snip + .mt-life-cards { margin-top: 10px; }
+/* js/math-clock.js: the hands by themselves, alarm clocks, two boxes with a pad of numbers, clocks to put in order. */
+.mt-life-board.mt-life-pointer { height: min(230px, 32svh); }
+.mt-options-pointer .mt-option { height: min(190px, 28svh); padding: 8px; }
+.mt-options-alarm .mt-option { height: min(176px, 25svh); padding: 6px; }
+.mt-options-alarm .mt-option .mt-art { max-width: 150px; }
+/* Three: two above, one below in the middle, so that the hands can be told apart on a small phone. */
+.mt-options.n3.mt-options-alarm { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 10px; }
+.mt-options.n3.mt-options-alarm .mt-option { grid-column: span 2; }
+.mt-options.n3.mt-options-alarm .mt-option:last-child { grid-column: 2 / span 2; }
+.mt-life-board.mt-life-lasts { height: min(236px, 34svh); }
+.mt-life-lasts + .mt-life-cards { margin-top: 10px; }
+.mt-life-board.mt-life-dial { height: min(230px, 29svh); padding: 5px; }
+.clk-dial { width: 100%; }
+.clk-time { display: flex; align-items: center; justify-content: center; gap: 9px; margin: 7px 0; }
+.clk-box {
+  --c: #c9364f; position: relative; display: flex; align-items: center; justify-content: center; gap: 2px; width: 112px; height: min(66px, 9.6svh); padding: 0 6px 0 2px;
+  border: 4px solid var(--c); border-radius: 18px; background: #fff; color: var(--c); appearance: none; touch-action: manipulation;
+}
+.clk-box.min, .clk-keys.min { --c: #3f7fb0; }
+.clk-box.at { background: #fff3c4; box-shadow: 0 0 0 4px #f0b429; }
+.clk-box b { flex: 1; text-align: center; font-size: min(41px, 6svh); line-height: 1; font-weight: 900; font-family: "Arial Rounded MT Bold", "Avenir Next", "Helvetica Neue", system-ui, sans-serif; }
+.clk-hand { flex: none; width: 25px; height: 82%; }
+.clk-dots, .clk-dots::after { display: block; width: 9px; height: 9px; border-radius: 50%; background: #4a3a2e; }
+.clk-dots { margin-top: -20px; }
+.clk-dots::after { content: ""; transform: translateY(20px); }
+.clk-go { display: grid; place-items: center; flex: none; width: 74px; height: min(66px, 9.6svh); padding: 0; border: 0; border-radius: 20px; appearance: none; touch-action: manipulation; background: #d3dcd3; box-shadow: 0 5px 0 #bac6ba; }
+.clk-go svg { width: 62%; height: 62%; }
+.clk-go.ready { background: #3fa66b; box-shadow: 0 5px 0 #2b7f4f; animation: soft-bounce 0.9s ease infinite; }
+.clk-keys { --c: #c9364f; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.clk-key {
+  height: min(62px, 8.6svh); padding: 0; border: 3px solid var(--c); border-radius: 15px; background: #fffdf8; color: var(--c); appearance: none; touch-action: manipulation;
+  font-size: min(30px, 4.8svh); line-height: 1; font-weight: 900; font-family: "Arial Rounded MT Bold", "Avenir Next", "Helvetica Neue", system-ui, sans-serif;
+}
+.clk-key:active, .clk-key.on { background: var(--c); color: #fff; }
+.clk-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 10px; margin: 8px 0; }
+.clk-row .clk-card { grid-column: span 2; }
+.clk-row.n3 .clk-card:last-child { grid-column: 2 / span 2; }
+.clk-card { position: relative; height: min(168px, 22svh); min-height: 0; padding: 6px; }
+.clk-card .mt-art { width: 100%; height: 100%; }
+.clk-card.on { border-color: #3fa66b; background: #eef8f0; }
+.clk-end { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 9px 0 6px; }
+.clk-day { width: 104px; height: min(40px, 6.4svh); }
+.clk-end .clk-go { width: min(190px, 52%); }
+.mt-right.mt-right-clocks { width: min(250px, 58vw); }
+.mt-right.mt-right-dial { width: auto; padding: 0 16px; }
+
+/* Lower than the others: its line can take two rows. */
+.mt-explain .mt-scene-lasts { height: min(300px, 37svh); }
 /* js/math-moves.js */
 .mt-life-board.mt-life-stars, .mt-life-board.mt-life-ferris, .mt-life-board.mt-life-park, .mt-life-board.mt-life-pipe { height: min(290px, 41svh); }
 .mt-life-board.mt-life-fist { height: min(170px, 25svh); }
