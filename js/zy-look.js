@@ -8,10 +8,17 @@
   // 簡單 of 認識注音, for a child who does not know the symbols yet: first see exactly what each one looks like (TY, 2027-01-02:
   // 「簡單的注音可以出找出一樣的 把長得像的注音排在一起選，或是走迷宮 或是連連看」).
   //   twin  找一樣的積木  the block that goes through the hole, among blocks that look like it
+  //   pond  走迷宮        the stones with one symbol lead across a pond (js/zy-pond.js, which puts itself in with add)
   //
   // The symbols are drawn with the strokes of 描注音 (js/trace.js), not with the phone's font, so each looks the same on
   // every phone and how much two of them differ is known.
   const KINDS = ["twin"];
+  const MAKE = { twin: (round, sym, rng) => twin(sym, rng) };
+  // make(round, sym, rng): the question, or null when it cannot be made for this round.
+  function add(id, make) {
+    KINDS.push(id);
+    MAKE[id] = make;
+  }
 
   // What each symbol LOOKS like, the closest first. All 37 were put side by side on 2027-01-02 as they are drawn here.
   // zhuyin.ALIKE also has the ones that only sound alike, which is no help to an eye.
@@ -40,8 +47,6 @@
   function twin(sym, rng) {
     return { type: "twin", sym, ask: [LINES.twin], cards: zhuyin.shuffle([sym].concat(Array.from(NEAR[sym])), rng) };
   }
-
-  const MAKE = { twin: (round, sym, rng) => twin(sym, rng) };
 
   // For zhuyin.randomSteps: what its places for these kinds hold. n: the first or the second such place of the round; null:
   // nothing for it, one of the other questions stands there.
@@ -101,5 +106,5 @@
     return Object.values(LINES).map((text) => ({ text, spoken: zhuyin.spoken(text) }));
   }
 
-  return { KINDS, NEAR, LINES, turn, twin, maker, pick, card, box, line, block, lines };
+  return { KINDS, add, NEAR, LINES, turn, twin, maker, pick, card, box, line, block, lines };
 });

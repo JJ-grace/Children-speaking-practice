@@ -1278,7 +1278,7 @@
   };
   const SAYS = 2; // symbols said alone at the end of a round
   // Found by the eye alone: they say nothing about knowing the sounds, so the level does not follow them.
-  const BY_EYE = ["twin"];
+  const BY_EYE = ["twin", "pond"];
 
   function oneStep(type, sym, round, level, rng, recent) {
     if (type === "trace") return { type, sym };

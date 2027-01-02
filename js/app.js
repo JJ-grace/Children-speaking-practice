@@ -2482,6 +2482,10 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     noteStep(zy, "zhuyin", step.sym);
     if (lookApi.KINDS.includes(step.type)) notePlayed("look", [step.type]);
     zy.phase = "prompt";
+    if (zyDrawn[step.type]) {
+      zyDrawn[step.type].start(zy, step);
+      return;
+    }
     zy.say = zhuyinApi.stepPrompt(step).join("");
     render();
     const lines = zhuyinApi.stepLines(zy.steps[zy.at - 1], step);
@@ -2607,7 +2611,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   function zyPick(sym) {
     const cur = currentZy();
     if (!cur || !zyTap(cur.step) || cur.step.type === "trace" || zy0Done(cur.zy)) return;
-    const { zy, group, step } = cur;
+    const { zy, step } = cur;
     clearTimeout(zyTimer);
     speech.cancel();
     speech.unlock();
@@ -2619,7 +2623,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     zy.tapped = sym;
     zy.say = res.say || res.lines.join("");
     zy.ticket += 1;
-    const ticket = zy.ticket;
     if (!res.ok) {
       const first = !zy.wrongs;
       zy.wrongs += 1;
@@ -2629,23 +2632,30 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       speech.speakSeq(missed(first, res.lines));
       return;
     }
+    const kind = step.type === "spell" ? "find" : step.type;
+    zyRight(zy, step, kind, { own: res.coin, coin: res.coin, attempt: zy.wrongs + 1, lines: res.lines });
+  }
+
+  // A tapped question, or one the finger draws, is answered: it is written down, the pet says its lines and the round goes on.
+  function zyRight(zy, step, kind, { own, coin, attempt, lines }) {
     zy.phase = "feedback";
     zy.level = "got-it";
-    const kind = ["sym2pic", "pic2sym", "twin"].includes(step.type) ? step.type : "find";
-    zy.log.push({ type: kind, own: res.coin, sym: step.sym });
+    zy.log.push({ type: kind, own, sym: step.sym });
     eventsApi.record({
-      itemId: `${group.id}-${kind}-${step.sym}`,
+      itemId: `${zy.group.id}-${kind}-${step.sym}`,
       category: "zhuyin",
       focus: step.sym,
-      attempt: zy.wrongs + 1,
-      level: res.coin ? "got-it" : "try",
+      attempt,
+      level: own ? "got-it" : "try",
       date: S.plan ? S.plan.date : "",
       round: S.plan && S.plan.round ? S.plan.round : 0,
     });
-    if (res.coin) giveCoins(1);
+    if (coin) giveCoins(1);
     render();
     chime("right");
-    Promise.resolve(speech.speakSeq(res.lines)).then(() => {
+    zy.ticket += 1;
+    const { ticket } = zy;
+    Promise.resolve(speech.speakSeq(lines)).then(() => {
       if (!zyAlive(zy, ticket)) return;
       zyTimer = setTimeout(() => {
         if (!zyAlive(zy, ticket)) return;
@@ -2765,6 +2775,11 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       (step.type === "road" ? roadPlay : monsterPlay).again();
       return;
     }
+    if (zyDrawn[step.type]) {
+      if (zy.phase !== "feedback") zyDrawn[step.type].again();
+      else { speech.cancel(); speech.unlock(); speech.speak(zhuyinApi.keyLine(step.sym)); }
+      return;
+    }
     clearTimeout(zyTimer);
     zy.ticket += 1;
     const ticket = zy.ticket;
@@ -2852,6 +2867,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (hsStep(step)) return renderHouse(zy, step);
     if (step.type === "monster") return monsterPlay.render(zy, step);
     if (step.type === "road") return roadPlay.render(zy, step);
+    if (zyDrawn[step.type]) return zyDrawn[step.type].render(zy, step);
     const tapStep = zyTap(step);
     // A picture question's answer is its picture word (key); a card question's, its symbol.
     const answer = step.key || step.sym;
@@ -3007,6 +3023,29 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       store.saveMeta(S.meta);
     },
   });
+
+  // Questions of 認識注音 answered with a moving finger: each runs itself, and comes back here when it is done (right).
+  const drawnTools = {
+    S, speech, esc, render: () => render(), patch: (el, html) => mtPatch(el, html), chime: (kind) => chime(kind),
+    missed: (first, lines) => missed(first, lines),
+    petSrc: (pose) => mascot.petSrc(currentPet().id, pose),
+    knows: (id) => hsKnows(id),
+    know: (id) => {
+      if (hsKnows(id)) return;
+      S.meta.gamesKnown = (S.meta.gamesKnown || []).concat(id);
+      store.saveMeta(S.meta);
+    },
+    // The buttons below.
+    foot: (zy) => zyActions(zy, true, zy.phase === "feedback", false),
+    right: (zy, step, { own, coin, lines }) => {
+      clearTimeout(zyTimer);
+      countAnswer(zy, zy.at, [["zhuyin", `${step.sym}/${step.type}`]], own);
+      zyRight(zy, step, step.type, { own, coin, attempt: own ? 1 : 2, lines });
+    },
+  };
+  const zyDrawn = {
+    pond: window.BOBO.zyPondPlay.create({ ...drawnTools, rules: window.BOBO.zyPond, art: window.BOBO.zyPondArt }),
+  };
 
   // 走到哪算哪 (js/zy-road.js), another one (js/zy-road-play.js).
   const roadPlay = window.BOBO.zyRoadPlay.create({
