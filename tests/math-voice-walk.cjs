@@ -84,7 +84,8 @@ function pickSteps() {
   const RATE = 1000;
   const wordsOf = (file) => { const ms = lengthOf(file); return { from: 230, to: Math.max(480, ms - 900), ms }; };
   w.AudioContext = class {
-    constructor() { this.state = "running"; this.destination = {}; this.currentTime = 0; }
+    constructor() { this.state = "running"; this.destination = {}; }
+    get currentTime() { return w.performance.now() / 1000; } // a clock that stands still counts as broken (stuck in js/speech.js)
     resume() { return Promise.resolve(); }
     close() { this.state = "closed"; return Promise.resolve(); }
     createGain() { return { gain: { value: 1, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {}, disconnect() {} }; }
@@ -163,6 +164,7 @@ function pickSteps() {
     await sleep(1100 / FASTER);
     said = [];
     const tapped = w.Date.now();
+    let tried = null;
     const value = right ? step.right : [...w.document.querySelectorAll('[data-act="mt-pick"]')].map((el) => el.dataset.value).find((one) => one !== step.right);
     if (step.type === "uncover") {
       step.cells.forEach(({ n }) => tap(q(`.un-cell[data-value="${n}"]`)));
@@ -176,7 +178,14 @@ function pickSteps() {
       await until(() => q(".mt-game.turn"), 30000);
       const tile = (at) => tap(q(`.mm-tile[data-value="${at}"]`));
       if (right) step.order.forEach(tile);
-      else tile(step.things.findIndex((_, i) => !step.order.includes(i)));
+      else {
+        const other = step.things.findIndex((_, i) => !step.order.includes(i));
+        tile(other);
+        await until(() => q(".mt-game.look"), 30000);
+        await until(() => q(".mt-game.turn"), 30000);
+        tried = said.slice(0, -1); // the second try is said to the end too, 換你了 stops with the tap
+        tile(other);
+      }
       if (right) await until(() => q(".mt-explain"), 4000);
     } else if (step.type === "wake") {
       const win = (at) => q(`.wk-win[data-value="${at}"]`);
@@ -185,16 +194,28 @@ function pickSteps() {
       step.order.slice(0, step.lights[0]).forEach((at) => tap(win(at)));
       await turn(step.lights[1]);
       if (right) step.order.forEach((at) => tap(win(at)));
-      else tap(win(step.order[1]));
+      else {
+        tap(win(step.order[1]));
+        await until(() => q(".mt-wake.look"), 30000);
+        await turn(step.lights[1]);
+        tried = said.slice(0, -1);
+        tap(win(step.order[1]));
+      }
       if (right) await until(() => q(".mt-explain"), 4000);
     } else tap(q(`[data-act="mt-pick"][data-value="${value}"]`));
+    if (tried) {
+      const second = tried.slice(tried.findIndex((one) => one.text === chimes.MISSED));
+      const words = [chimes.MISSED].concat(games.againLines(step));
+      check(second.map((one) => one.text).join("|") === words.join("|") && second.every(whole), `${name} second try: ${second.map((one) => `${one.text}${whole(one) ? "" : " (cut)"}`).join("")}`);
+    }
     said = said.filter((one) => one === now);
     // 下一題 waits all that time after a wrong answer, and never after a right one.
     let held = true;
     const over = await until(() => { if (q(".mt-explain.told")) return true; if (Boolean(q(".zy-skip.waits")) === right) held = false; return false; }, 4000);
     check(held && !q(".zy-skip.waits"), `${name} ${right ? "right" : "wrong"}: 下一題 ${right ? "can be tapped at once" : "opens when all was said"}`);
     const says = { answer: math.answerLines(step), show: math.showLines(step), why: math.whyLines(step), clash: math.clash(step, value) };
-    const lines = (step.type === "uncover" ? [] : [right ? math.LINES.right : chimes.MISSED]).concat(movies.movie(step, says, !right || Boolean(step.teach)).slice(right && step.type !== "uncover" ? 1 : 0).flatMap((scene) => scene.say || []));
+    // In a memory game 答錯囉，沒關係。 was said before the second try.
+    const lines = (step.type === "uncover" || tried ? [] : [right ? math.LINES.right : chimes.MISSED]).concat(movies.movie(step, says, !right || Boolean(step.teach)).slice(right && step.type !== "uncover" ? 1 : 0).flatMap((scene) => scene.say || []));
     const missing = lines.filter((line) => !manifest.byText[line]);
     const stopped = said.filter((one) => !whole(one));
     const took = (w.Date.now() - tapped) / 1000;

@@ -65,6 +65,7 @@
 - 點數字、躲蛋裡、亮燈順序（`js/math-games.js`）比別的題目久，一輪最多各一題，也沒有先教一次的那題。顆數、速度、可以點錯幾次都在最上面的 `RULES`。蛋的路線由程式先試走：不出框，也不躲到別顆後面。
 - 記憶遊戲（亮燈順序，和 `js/math-memory.js` 的聽指令做、幫忙買東西）輪流出，一輪最多一個。難度都在各檔最上面的 `RULES`。
   - 小朋友點的時候，畫面上不能看得出要記的是什麼，字也不能寫出來。
+  - 第一次點錯：搖一下、說「答錯囉，沒關係。」，燈或句子從頭再來一次，再點一次（`js/app.js` 的 `mtSecondTry`）。第二次點錯才到說明。一題只有一次機會，用過就不算第一次答對，點對了一樣有金幣。
   - 多看或多聽一次還算第一次就答對，再多就只給金幣（`PEEKS`）。
   - 亮燈順序關掉聲音也要能玩：亮的窗戶不能只差顏色（會變大，寵物會醒）。
   - 聽指令做和幫忙買東西的句子是一段一段錄的，加東西時每一段都要錄。東西的名字和顏色合起來只能指到一個。
@@ -81,7 +82,7 @@
 - `index.html` 載入新的檔案，`scripts/inventory.js` 加要錄的句子。
 - `js/store.js` 的進度欄位（沒列的不會留下來）、`js/sync.js` 的 `META_LISTS`、`js/played.js` 的 `LISTS`。
 - `js/question-bank.js` 的題庫總表。
-- 審題要讀的題目：`scripts/question-review/collect.cjs`。
+- 審題要讀的題目：`scripts/question-review/collect.cjs`。小小探險家的來源和備註放在 `docs/explore-sources.json` 的話，會一起送去看（格式寫在那個檔）。
 - 孩子的表現的正確率（`js/score.js`）：`SUBJECTS`（首頁、孩子的表現、題目難度都照這個順序）和 `SUBJECT_OF`；第一次作答要經過 `js/app.js` 的 `countAnswer` 或 `countSpoken`，難度在 `noteScore` 加一行。
 - 出下一題以前問 `js/app.js` 的 `pauseHere`，眼睛休息和每天上限才會在這個單元停下來；做完一輪的 `phase` 要叫 `done`。
 - 每日集章：`js/day-stamps.js` 的 `UNITS`、`js/app.js` 的 `UNIT_LOOK` 和 `UNIT_OF_ACT`；做完一輪要叫 `unitDone`，完成的話用 `withStamp` 包起來。

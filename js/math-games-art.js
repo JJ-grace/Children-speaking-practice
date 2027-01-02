@@ -47,7 +47,7 @@
   // Watch (or, with "hear", listen), and your turn: css shows the hand in the stage "turn".
   const sign = (hear) => `<span class="wk-sign">${hear ? EAR : EYE}${HAND}</span>`;
   const part = (v, all) => `${Math.round((v / all) * 10000) / 100}%`;
-  // stage: "look" while the lights are shown, "turn" while the child taps, "tell" on the page that explains it; on: the
+  // stage: "look" while the lights are shown, "turn" while the child taps, "miss" for a moment after the first wrong tap, "tell" on the page that explains it; on: the
   // windows that are lit; put: the pets in the round places; count: how many of the order have their number; ok, missed as above.
   function wakeBoard(step, { stage, on, put, count, ok, missed }) {
     const cols = games.COLS[step.pets.length];

@@ -21,13 +21,29 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: dry 只估價，不花錢；trial 試 20 題；full 全部
+        description: dry 只估價，不花錢；trial 試 20 題；full 全部，或選好的那個單元
         type: choice
         options:
           - dry
           - trial
           - full
         default: dry
+      unit:
+        description: 哪個單元（all 全部；explore 小小探險家；math 學數學；find 找出來；tell 說一說；story 故事；cues 共用的話）
+        type: choice
+        options:
+          - all
+          - explore
+          - math
+          - find
+          - tell
+          - story
+          - sentence
+          - words
+          - english
+          - taigi
+          - cues
+        default: all
       model:
         description: 哪一個 Claude（fable 更強，貴一倍；sonnet 便宜一半）
         type: choice
@@ -37,8 +53,8 @@ on:
           - claude-sonnet-5-6
         default: claude-opus-5-6
       cap:
-        description: 最多花多少美元，快超過就停
-        default: "15"
+        description: 最多花多少美元，估起來會超過就不送
+        default: "5"
 
 permissions: {}
 
@@ -57,6 +73,7 @@ jobs:
       - name: What it would cost
         env:
           MODE: dry
+          UNIT: ${{ inputs.unit }}
         run: node scripts/question-review/review.cjs
 
   ask:
@@ -84,6 +101,7 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           MODE: ${{ inputs.mode }}
+          UNIT: ${{ inputs.unit }}
           MODEL: ${{ inputs.model }}
           CAP: ${{ inputs.cap }}
           OUT: ${{ runner.temp }}/question-review
