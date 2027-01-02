@@ -121,7 +121,7 @@ test("after the first miss the lights or the words come once more, and the words
   assert.match(app, /!mt\.wrongs && recall\.peeks <= mathGames\.PEEKS, true\)/);
 });
 
-test("the three memory games take turns, at most one a round, about every third round at 簡單 and every second one later", () => {
+test("the three memory games take turns, at most one a round, about every third round", () => {
   [1, 2, 3].forEach((level) => {
     const rng = seeded(level);
     const st = { met: math.KEYS.slice(), known: ["add-ok1", "add-ok2"], times: {}, deck: "count" };
@@ -138,7 +138,7 @@ test("the three memory games take turns, at most one a round, about every third 
     const counts = memory.MEMORY_KEYS.map((key) => at[key] || 0);
     assert.ok(Math.max(...counts) - Math.min(...counts) <= 4, counts.join());
     const share = counts.reduce((a, b) => a + b, 0) / rounds;
-    assert.ok(level === 1 ? share > 0.25 && share < 0.45 : share > 0.4 && share < 0.7, `level ${level}: ${share}`);
+    assert.ok(share > 0.25 && share < 0.45, `level ${level}: ${share}`);
   });
 });
 

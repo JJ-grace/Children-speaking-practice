@@ -1,6 +1,6 @@
 (function (root, factory) {
   const inNode = typeof require === "function";
-  const api = factory(inNode ? require("./played.js") : root.BOBO.played, inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-sums.js") : root.BOBO.mathSums, inNode ? require("./math-bridge.js") : root.BOBO.mathBridge);
+  const api = factory(inNode ? require("./played.js") : root.BOBO.played, inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-sums.js") : root.BOBO.mathSums, inNode ? require("./math-rules.js") : root.BOBO.mathRules);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.math = api;
@@ -366,12 +366,21 @@
   // The games (ONCE) that this child has not played yet come before every other new kind, one a round: they stand last in
   // the list, and a child with many kinds still to meet waited 10 to 40 rounds for them (TY, 2026-12-29: 「我玩了好多run
   // 都沒玩到」). A child who has met hardly anything yet starts with the first kinds.
-  // 幫寵物搭橋, the newest one, is the first of them.
-  const BRIDGE = "bridge";
+  // Those with a turn of their own (life.TURN, the newest first) are the first of them.
+  const isTurn = (key) => life.TURN.KEYS.includes(key);
+  const turnAt = (key) => (isTurn(key) ? life.TURN.KEYS.indexOf(key) : life.TURN.KEYS.length);
   const gameWaits = (met) => {
     const list = Array.from(met || []);
-    return KEYS.filter((key) => list.includes(key)).length < 4 ? [] : IDEA_KEYS.filter((key) => isOnce(key) && !list.includes(key)).sort((a, b) => (b === BRIDGE) - (a === BRIDGE));
+    return KEYS.filter((key) => list.includes(key)).length < 4 ? [] : IDEA_KEYS.filter((key) => isOnce(key) && !list.includes(key)).sort((a, b) => turnAt(a) - turnAt(b));
   };
+  // Among a hundred kinds they would hardly ever come: in one round of a few it is the turn of the one that waits longest.
+  function turnGame(m, met, times, more) {
+    const mine = life.TURN.KEYS.filter((key) => met.has(key));
+    if (!mine.length || m.rand() >= life.TURN.CHANCE[mine.length] * (more || 1)) return null;
+    return m.shuffle(mine).sort((a, b) => played.when(times, a) - played.when(times, b))[0];
+  }
+  // The groups of 簡單 that have a game in every round.
+  const GAME_DECKS = ["look", "fit", "place", "row", "hands", "think", "party", "walk"];
   const deckOf = (key) => IDEAS.find((idea) => idea.key === key).deck;
 
   // One round. state: { met, known, times (played.times), deck (簡單: whose turn it is) }.
@@ -380,8 +389,8 @@
     const st = state || {};
     const m = maker(rng, st.times);
     const met = new Set(listOf(st.met));
-    // 幫寵物搭橋 has a turn of its own, among a hundred kinds it would hardly ever come: about one round in four.
-    const bridge = met.has(BRIDGE) && m.rand() < 1 / life.BRIDGE.EVERY;
+    // A round has one game at most: a new one, or the one whose turn it is, or another one.
+    const waits = gameWaits(met).length > 0;
     let steps = [];
     let deck = "mixed";
     if (!level.mixed) {
@@ -407,11 +416,11 @@
         two.forEach((name) => { steps.push(life.make("figure", m, level, true, name), life.make("figure", m, level, false, name)); });
         steps.push(life.make("where", m, level, true));
         steps = steps.concat([life.make("where", m, level)], spread(m.shuffle(two.map((name) => life.make("figure", m, level, false, name)).concat(life.make("where", m, level)))));
-      } else if (["look", "fit", "place", "row", "hands", "think", "party", "walk"].includes(deck)) {
+      } else if (GAME_DECKS.includes(deck)) {
         const keys = kindsOf(deck).filter((key) => !isOnce(key));
         // A deck without a game of its own has a memory game: one that is new, or the one that waits longest.
         const wait = gameWaits(met)[0];
-        const own = kindsOf(deck).filter((key) => isOnce(key) && !isMemory(key) && (wait && deckOf(wait) === deck ? key === wait : key !== BRIDGE));
+        const own = kindsOf(deck).filter((key) => isOnce(key) && !isMemory(key) && (wait && deckOf(wait) === deck ? key === wait : !isTurn(key)));
         const games = own.length ? own : gameWaits(met).filter(isMemory).concat(life.MEMORY_KEYS.slice().sort((a, b) => played.when(st.times, a) - played.when(st.times, b))).slice(0, 1);
         keys.forEach((key) => { steps.push(life.make(key, m, level, true), life.make(key, m, level)); });
         const more = m.shuffle(keys.length > 2 ? keys : keys.concat(keys));
@@ -452,7 +461,7 @@
         .filter((n, index) => met.has(String(n)) || index < budget).map(String);
       // Five ideas a round, the new ones and the ones that wait longest, two sums and a number. Each
       // sort has its share (SHARE), so that the first kinds still come now that there are many.
-      const old = played.order(kinds.filter((key) => met.has(key) && !isSum(key) && key !== BRIDGE), st.times, m.rand);
+      const old = played.order(kinds.filter((key) => met.has(key) && !isSum(key) && !isTurn(key)), st.times, m.rand);
       const room = Object.fromEntries(SHARE.slice(0, 1).concat(m.shuffle(SHARE.slice(1))).map((sort) => [sort, 1]));
       newIdeas.forEach((key) => { room[sortOf(key)] -= 1; });
       // The half of a sort that was there last is not taken just to fill its share.
@@ -461,16 +470,16 @@
         const wait = played.latest(all, st.times, Math.ceil(all.length / 2));
         return all.filter((key) => !wait.includes(key)).slice(0, Math.max(0, room[sort]));
       });
-      // One memory game at most.
-      const ideas = newIdeas.concat(bridge ? BRIDGE : [], due, old.filter((key) => !due.includes(key)))
-        .filter((key, i, all) => !isMemory(key) || i === all.findIndex(isMemory)).slice(0, 5);
+      const turn = waits ? null : turnGame(m, met, st.times);
+      const ideas = newIdeas.concat(turn || [], due, old.filter((key) => !due.includes(key)))
+        .filter((key, i, all) => !isOnce(key) || i === all.findIndex(isOnce)).slice(0, 5);
       const asks = ideas.concat(sumKeys).map((key) => ({ key }));
-      const turn = m.int(0, 1);
+      const flip = m.int(0, 1);
       for (let i = 0; asks.length < 8; i += 1) {
         // A game is there once and does not come again.
         const again = ideas.filter((idea) => !isOnce(idea));
         const key = numbers.length && (i < 4 || !again.length) ? numbers[i % numbers.length] : again[i % again.length];
-        asks.push(isNumber(key) ? { key, as: (i + turn) % 2 ? "match" : "count" } : { key });
+        asks.push(isNumber(key) ? { key, as: (i + flip) % 2 ? "match" : "count" } : { key });
       }
       const small = {};
       const last = {};
@@ -509,10 +518,11 @@
         }
       });
     }
-    // At 簡單 it stands for the last question.
-    if (bridge && !level.mixed) {
-      const at = steps.reduce((last, step, i) => (step.teach || isTouch(step) || isOnce(step.key) ? last : i), -1);
-      if (at >= 0) steps[at] = life.make(BRIDGE, m, level);
+    // At 簡單 it stands for the last question of a round without a game, so that much more often there.
+    if (!level.mixed && !waits && !steps.some((step) => isOnce(step.key))) {
+      const turn = turnGame(m, met, st.times, DECKS.length / (DECKS.length - GAME_DECKS.length));
+      const at = steps.reduce((last, step, i) => (step.teach || isTouch(step) ? last : i), -1);
+      if (turn && at >= 0) steps[at] = life.make(turn, m, level);
     }
     if (level.mixed) steps.forEach((step) => { step.mixed = true; });
     return { deck, level: level.id, steps, keys: Array.from(new Set(steps.map((step) => step.key))) };

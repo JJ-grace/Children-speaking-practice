@@ -8,7 +8,7 @@ const math = require("../js/math.js");
 const games = require("../js/math-games.js");
 const art = require("../js/math-games-art.js");
 const show = require("../js/math-show.js");
-const { ONCE, MEMORY_KEYS } = require("../js/math-bridge.js"); // all games, also those of js/math-memory.js and js/math-bridge.js
+const { ONCE, TURN, MEMORY_KEYS } = require("../js/math-rules.js"); // all games, also those of js/math-memory.js, js/math-bridge.js and js/math-rules.js
 
 const root = path.join(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
@@ -207,7 +207,7 @@ test("a game comes at most once a round, without a taught one before it, and a r
 });
 
 test("all games come in the first rounds, one a round, however many rounds the child played before they were there", () => {
-  const GAMES = ["bridge"].concat(ONCE.filter((key) => key !== "bridge")); // the newest one first
+  const GAMES = TURN.KEYS.concat(ONCE.filter((key) => !TURN.KEYS.includes(key))); // the newest one first
   [1, 2, 3].forEach((level) => {
     // A child who played `past` rounds with the app before the games: what was met and known then, and whose turn it is.
     const st = { met: [], known: [], times: {}, deck: "count" };
@@ -241,7 +241,7 @@ test("all games come in the first rounds, one a round, however many rounds the c
 });
 
 test("中等 and 困難 bring three new kinds a round while there are any, still 8 questions, and all are met in good time", () => {
-  [[2, 28], [3, 32]].forEach(([level, most]) => {
+  [[2, 29], [3, 34]].forEach(([level, most]) => {
     const st = { met: [], known: [], times: {} };
     const open = math.IDEAS.filter((idea) => !(idea.from > level) && !math.isSum(idea.key)).map((idea) => idea.key);
     let rounds = 0;
@@ -268,7 +268,7 @@ test("a child who has only just begun gets the first kinds first, then the games
   [1, 2, 3].forEach((level) => {
     const st = { met: [], known: [], times: {}, deck: "count" };
     const at = {};
-    for (let n = 1; n <= 8; n += 1) {
+    for (let n = 1; n <= ONCE.length + 2; n += 1) {
       const round = math.makeRound(level, st);
       round.steps.forEach((step) => {
         if (math.IDEAS.find((idea) => idea.key === step.key && idea.once) && !at[step.key]) at[step.key] = n;
@@ -276,7 +276,7 @@ test("a child who has only just begun gets the first kinds first, then the games
       });
       if (round.deck !== "mixed") st.deck = math.nextDeck(round.deck, st.known, st.met);
     }
-    assert.ok(at.bridge > 1 && ["bridge"].concat(ONCE.filter((key) => key !== "bridge")).every((key, i, all) => !i || at[key] > at[all[i - 1]]), `level ${level}: ${JSON.stringify(at)}`);
+    assert.ok(at[TURN.KEYS[0]] > 1 && TURN.KEYS.concat(ONCE.filter((key) => !TURN.KEYS.includes(key))).every((key, i, all) => !i || at[key] > at[all[i - 1]]), `level ${level}: ${JSON.stringify(at)}`);
   });
 });
 

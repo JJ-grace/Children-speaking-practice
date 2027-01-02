@@ -15,7 +15,7 @@ const html = fs.readFileSync(path.join(repo, "index.html"), "utf8");
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
 const manifest = JSON.parse(fs.readFileSync(path.join(repo, "audio/manifest.json"), "utf8"));
 const math = require(path.join(repo, "js/math.js"));
-const games = require(path.join(repo, "js/math-bridge.js"));
+const games = require(path.join(repo, "js/math-rules.js"));
 const movies = require(path.join(repo, "js/math-show.js"));
 const chimes = require(path.join(repo, "js/chimes.js"));
 const textOf = Object.fromEntries(Object.keys(manifest.byText).map((text) => [manifest.byText[text], text]));
@@ -142,7 +142,8 @@ function pickSteps() {
     for (const [name, step] of picked) {
       const want = math.stepPrompt(step);
       // The home button says its name first.
-      const heard = () => said.filter((one) => !one.text.startsWith("學數學"));
+      // So does how a long game is played, after the question and only the first time.
+      const heard = () => said.filter((one) => !one.text.startsWith("學數學") && ![games.BRIDGE.LINES.how, games.SORTING.LINES.how].includes(one.text));
       const done = () => heard().length === want.length && !now;
       const good = () => heard().map((one) => one.text).join("|") === want.join("|") && heard().every(whole) && !q(".mt-stage .hinted");
       const first = await until(done, 6000) && good();
@@ -160,7 +161,7 @@ function pickSteps() {
     process.exit(process.exitCode || 0);
   }
   for (const [name, step, how] of picked) {
-    const right = how || ["uncover", "bridge"].includes(step.type); // a board always ends with the whole pet, and every bridge gets built
+    const right = how || ["uncover", "bridge", "rules"].includes(step.type); // a board always ends with the whole pet, every bridge gets built and every cookie given
     await sleep(1100 / FASTER);
     said = [];
     const tapped = w.Date.now();
@@ -169,6 +170,17 @@ function pickSteps() {
     if (step.type === "uncover") {
       step.cells.forEach(({ n }) => tap(q(`.un-cell[data-value="${n}"]`)));
       await until(() => q(".mt-explain"), 4000);
+    } else if (step.type === "rules") {
+      for (let at = 0; at < step.cookies.length; at += 1) {
+        await until(() => q(".mt-rules.ask") && q(".mt-rules").dataset.at === String(at), 30000);
+        if (at === step.cookies.length - 1) said = [];
+        tap(q(`.ck-card[data-value="${step.cookies[at].to}"]`));
+      }
+      const last = step.cookies[step.cookies.length - 1];
+      await until(() => q(".mt-explain"), 30000);
+      const heard = said.slice(0, 1);
+      check(heard[0].text === games.SORTING.gotLine(last.by, last) && whole(heard[0]), `${name}: ${heard[0].text}`);
+      said = said.slice(1);
     } else if (step.type === "bridge") {
       for (let at = 0; at < step.rivers.length; at += 1) {
         await until(() => q(".mt-bridge.play") && q(".mt-bridge").dataset.river === String(at), 30000);
@@ -226,7 +238,7 @@ function pickSteps() {
     check(held && !q(".zy-skip.waits"), `${name} ${right ? "right" : "wrong"}: 下一題 ${right ? "can be tapped at once" : "opens when all was said"}`);
     const says = { answer: math.answerLines(step), show: math.showLines(step), why: math.whyLines(step), clash: math.clash(step, value) };
     // In a memory game 答錯囉，沒關係。 was said before the second try.
-    const lines = (["uncover", "bridge"].includes(step.type) || tried ? [] : [right ? math.LINES.right : chimes.MISSED]).concat(movies.movie(step, says, !right || Boolean(step.teach)).slice(right && !["uncover", "bridge"].includes(step.type) ? 1 : 0).flatMap((scene) => scene.say || []));
+    const lines = (["uncover", "bridge", "rules"].includes(step.type) || tried ? [] : [right ? math.LINES.right : chimes.MISSED]).concat(movies.movie(step, says, !right || Boolean(step.teach)).slice(right && !["uncover", "bridge", "rules"].includes(step.type) ? 1 : 0).flatMap((scene) => scene.say || []));
     const missing = lines.filter((line) => !manifest.byText[line]);
     const stopped = said.filter((one) => !whole(one));
     const took = (w.Date.now() - tapped) / 1000;

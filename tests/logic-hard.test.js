@@ -7,6 +7,7 @@ const path = require("node:path");
 const logic = require("../js/logic-hard.js");
 const base = require("../js/logic.js");
 const math = require("../js/math.js");
+const { TURN } = require("../js/math-rules.js"); // the games with a turn of their own
 const art = require("../js/math-art.js");
 const show = require("../js/math-show.js");
 
@@ -50,13 +51,13 @@ test("the harder kinds come at 中等 and 困難 only, 剪紙 at 困難 only, an
 });
 
 // Since js/math-life.js and js/math-space.js: one of these and three of those, which 困難 asks in their harder form.
-test("困難 has at least four harder questions a round once they were met, 幫寵物搭橋 among them when it comes", () => {
+test("困難 has at least four harder questions a round once they were met, a game with a turn of its own among them when it comes", () => {
   const rng = seeded(4);
   for (let i = 0; i < 200; i += 1) {
     const round = math.makeRound(3, { met: math.KEYS, known: math.KEYS }, rng);
     assert.equal(round.steps.length, 8);
     const sorts = round.steps.map((step) => math.sortOf(step.key));
-    assert.ok(sorts.filter((sort) => sort !== "basic").length >= 4 && ["hard", "life", "space", "start", "wide", "moves", "memory"].filter((sort) => !sorts.includes(sort)).length <= (round.keys.includes("bridge") ? 4 : 3), round.steps.map((step) => step.key).join());
+    assert.ok(sorts.filter((sort) => sort !== "basic").length >= 4 && ["hard", "life", "space", "start", "wide", "moves", "memory"].filter((sort) => !sorts.includes(sort)).length <= (round.keys.some((key) => TURN.KEYS.includes(key)) ? 4 : 3), round.steps.map((step) => step.key).join());
   }
 });
 
