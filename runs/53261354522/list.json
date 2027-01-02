@@ -1,0 +1,56 @@
+{
+ "mode": "full",
+ "unit": "english",
+ "model": "claude-opus-5-6",
+ "items": 10,
+ "unread": [],
+ "stopped": false,
+ "spent": 0.0153,
+ "used": {
+  "english": {
+   "items": 10,
+   "input": 1174,
+   "write": 0,
+   "read": 4748,
+   "output": 1244
+  }
+ },
+ "findings": [
+  {
+   "id": "english:things",
+   "kind": "unnatural",
+   "quote": "bag＝書包",
+   "problem": "bag 是各種包包、袋子，書包只是其中一種。",
+   "why": "小朋友會以為 bag 只能指上學背的書包，聽到媽媽的包包也叫 bag 會弄混。要看圖畫的是不是書包：如果是，中文改成「包包」也還說得通。",
+   "suggestion": "bag＝包包",
+   "needs_picture": true,
+   "sure": "medium",
+   "unit": "english",
+   "said": "英文單字和中文意思（身邊的東西）：ball＝球、book＝書、cup＝杯子、hat＝帽子、shoes＝鞋子、bag＝書包、bed＝床、chair＝椅子、door＝門"
+  },
+  {
+   "id": "english:fruits",
+   "kind": "unnatural",
+   "quote": "orange＝橘子",
+   "problem": "orange 比較準的意思是柳橙，橘子的英文通常是 tangerine 或 mandarin。",
+   "why": "台灣很多人也這樣教，但橘子和柳橙在家裡是兩種水果，家長可能會覺得不對。要看圖畫的是好剝皮的橘子，還是切開一片一片的柳橙。",
+   "suggestion": "orange＝柳橙",
+   "needs_picture": true,
+   "sure": "low",
+   "unit": "english",
+   "said": "英文單字和中文意思（水果）：apple＝蘋果、banana＝香蕉、orange＝橘子、grapes＝葡萄、watermelon＝西瓜、strawberry＝草莓、mango＝芒果、pineapple＝鳳梨、lemon＝檸檬、peach＝桃子、pear＝梨子、kiwi＝奇異果"
+  },
+  {
+   "id": "english:toppings",
+   "kind": "unnatural",
+   "quote": "mushroom＝香菇",
+   "problem": "mushroom 是各種菇的總稱，香菇只是其中一種。",
+   "why": "台灣小朋友常把菇都叫香菇，所以不算大錯；但如果圖是披薩上常見的白色蘑菇，家長會覺得圖和中文對不起來。要看圖畫的是哪一種菇。",
+   "suggestion": "mushroom＝蘑菇",
+   "needs_picture": true,
+   "sure": "low",
+   "unit": "english",
+   "said": "英文單字和中文意思（食材）：cheese＝起司、tomato＝番茄、corn＝玉米、carrot＝紅蘿蔔、potato＝馬鈴薯、cucumber＝小黃瓜、ham＝火腿、onion＝洋蔥、mushroom＝香菇、bacon＝培根、lettuce＝生菜、shrimp＝蝦子、meat＝肉、avocado＝酪梨、ketchup＝番茄醬、sausage＝香腸、crab＝螃蟹、fries＝薯條、octopus＝章魚、pumpkin＝南瓜、broccoli＝綠花椰菜"
+  }
+ ]
+}
