@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { NOTES, UNITS, LEFT_OUT, isLeftOut, collect } = require("../scripts/question-review/collect.cjs");
+const { UNITS, LEFT_OUT, isLeftOut, collect } = require("../scripts/question-review/collect.cjs");
 const { MODELS, trialOf, requestsOf, estimate, dollars, run } = require("../scripts/question-review/review.cjs");
 
 const KEY = "sk-ant-made-up-key-123";
@@ -99,9 +99,16 @@ test("小小探險家: the sources go along by name, with what its maker noted, 
   assert.ok(!/備註/.test(plain.map((item) => item.text).join("")));
 });
 
-test("the notes of 小小探險家 belong to questions it has", { skip: !fs.existsSync(NOTES) }, () => {
-  const known = new Set(from("explore").QUESTIONS.map((row) => row.id));
-  assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(NOTES, "utf8"))).filter((id) => !known.has(id)), []);
+test("小小探險家: what scripts/question-table/sources.json says is what is sent", () => {
+  const textOf = (id) => items.find((item) => item.id === `explore:${id}`).text;
+  const facts = require("../scripts/question-table/sources.json").questions;
+  from("explore").KEYS.forEach((id) => {
+    const fact = facts[id];
+    (fact.sources || []).forEach((one) => assert.ok(textOf(id).includes(one.name), id));
+    if (!fact.sources) assert.match(textOf(id), /\n備註・來源：沒有/);
+    [fact.others, fact.doubt, fact.changed].filter(Boolean).forEach((note) => assert.ok(textOf(id).includes(note), id));
+  });
+  assert.ok(!/https?:/.test(items.map((item) => item.text).join("")));
 });
 
 test("the words shown as right for a story are the ones the app takes", () => {
