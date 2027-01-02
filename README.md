@@ -39,7 +39,7 @@ node --test tests/*.test.js
 | 小遊戲 | `js/word-games.js`、`js/moles.js`、胡說機 `js/silly.js`（流程 `js/silly-play.js`，圖 `js/silly-scene.js`、`js/silly-art.js`） |
 | 認識注音、描注音、蓋房子、挑食怪獸 | `js/zhuyin.js`、`js/trace.js`（注音和英文字母的筆順、手指的規則）、`js/zy-house.js`（五種大樓的圖：`js/house-art.js`、`js/house-kinds.js`）、`js/zy-monster.js`（挑食怪獸） |
 | 學英文、描字母、疊東西和做小怪獸的遊戲 | `js/english.js`、`js/trace.js`、`js/stack.js`、`js/stack-monster.js`（圖：`js/stack-art.js`、`js/stack-zoo.js`、`js/stack-monster-art.js`） |
-| 學台語 | `js/taigi.js` |
+| 學台語、夜市小老闆 | `js/taigi.js`、`js/taigi-market.js`（夜市小老闆）、`js/taigi-games.js`（遊戲哪一輪出現） |
 | 學數學 | `js/math*.js`、`js/logic*.js` |
 | 小小探險家 | `js/explore*.js`、`js/explore-parts/`，每題的來源和題目表在 `scripts/question-table/` |
 | 寵物、商店、收藏 | `js/pets.js`、`js/friends.js`（寵物圖鑑，名單和加新夥伴的步驟在 [docs/pet-guide.md](docs/pet-guide.md)）、`js/eggs.js`、`js/gifts.js`、`js/wear.js`、`js/wear-art.js`、`js/places.js`、`js/furniture-art.js`（買的佈置，圖在 `img/furniture/`） |

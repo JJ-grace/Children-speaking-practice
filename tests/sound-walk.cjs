@@ -63,9 +63,9 @@ function phone(meta, saved) {
     [`bobo.meta.v1.${kid}`]: JSON.stringify(Object.assign({ helloSeen: true, petChosen: true, petId: "bobo", gamesKnown: ["listen", "mole"] }, meta)),
   }, saved);
   Object.keys(all).forEach((key) => w.localStorage.setItem(key, all[key]));
-  scripts.forEach((src) => {
+  scripts.forEach((src, i) => {
     w.eval(fs.readFileSync(path.join(repo, src), "utf8"));
-    if (!src.endsWith("daily.js")) return;
+    if (scripts[i + 1] !== "js/app.js") return;
     // What each unit's judge says of a tap.
     const watch = (api, names, right) => names.forEach((name) => {
       const own = w.BOBO[api][name];
