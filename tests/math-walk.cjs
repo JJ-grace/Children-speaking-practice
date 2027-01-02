@@ -1191,8 +1191,8 @@ async function playRound(p, stopAt, sumsRight) {
       const asks = () => !!p.q('[data-screen="math-play"][data-phase="prompt"]') && !p.q(".mt-explain");
       const wrong = !missed;
       if (wrong) missed = true;
-      go();
-      check(asks() && !p.q(".clk-go.ready"), `${kind}: the green button does nothing before anything was put in`);
+      if (kind === "dial") { go(); check(asks() && !p.q(".clk-go.ready"), "dial: the green button does nothing before anything was put in"); }
+      else check(!p.q(".clk-go"), "clocks: no green button, the last clock gives the answer");
       if (kind === "dial") {
         const [h, min] = right.split(":").map(Number);
         const box = (name) => p.q(`.clk-box.${name} b`).textContent;
@@ -1217,20 +1217,35 @@ async function playRound(p, stopAt, sumsRight) {
       } else {
         const order = right.split(",").map(Number);
         const numbers = () => p.all(".clk-card").map((el) => (el.querySelector(".ex-no") ? Number(el.querySelector(".ex-no").textContent) : 0));
-        put(order[1]);
-        put(order[0]);
-        check(numbers()[order[1]] === 1 && numbers()[order[0]] === 2, "clocks: numbered as they are tapped");
-        go();
-        check(order.length === 2 || asks(), "clocks: the green button waits for all of them");
-        if (!wrong && order.length > 2) {
-          put(order[1]);
-          check(numbers()[order[1]] === 0 && numbers()[order[0]] === 1, "clocks: tapped again its number goes away and the others move up");
-          order.slice(1).forEach(put);
-          check(numbers().join() === order.map((_, i) => order.indexOf(i) + 1).join() && asks(), "clocks: nothing counts before the green button");
-        } else if (order.length > 2) order.slice(2).forEach(put);
+        const at = p.q(".bar-dots").innerHTML;
+        const next = () => p.click('[data-act="mt-next"]');
+        // A miss first, for which the first two are changed round.
+        const taps = wrong ? [order[1], order[0], ...order.slice(2)] : order;
+        put(taps[0]);
+        next();
+        check(asks() && p.q(".bar-dots").innerHTML === at, "clocks: 下一題 does not count right after a clock");
+        put(taps[0]);
+        check(numbers().every((n) => !n), "clocks: tapped again its number goes away");
+        if (taps.length > 2) {
+          put(taps[1]);
+          put(taps[0]);
+          check(numbers()[taps[1]] === 1 && numbers()[taps[0]] === 2, "clocks: numbered as they are tapped");
+          put(taps[1]);
+          check(numbers()[taps[1]] === 0 && numbers()[taps[0]] === 1, "clocks: one is taken back, the others move up");
+          taps.slice(1, -1).forEach(put);
+        } else put(taps[0]);
+        await sleep(40);
+        check(asks(), "clocks: nothing is given before the last clock");
+        put(taps[taps.length - 1]);
+        check(asks() && numbers().join() === taps.map((_, i) => taps.indexOf(i) + 1).join(), "clocks: the last number is seen first");
+        put(taps[taps.length - 1]);
+        next();
+        check(asks() && p.q(".bar-dots").innerHTML === at && numbers().every((n) => n), "clocks: then no other tap counts, 下一題 neither");
+        check(await until(() => !asks(), 3000), "clocks: and it is given by itself");
+        check(p.q(".bar-dots").innerHTML === at, "clocks: the same question, explained");
       }
       checkPictures(p, `${kind} put in`);
-      const good = !wrong && !(kind === "clocks" && right.length === 3);
+      const good = !wrong;
       if (asks()) go();
       check(!asks() && p.coins() === before + (good ? 1 : 0), `${kind}: a coin for the right answer only`);
       checkPictures(p, `${kind} answered`);

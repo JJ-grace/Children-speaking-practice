@@ -5518,6 +5518,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     mt.slips = [];
     mt.wrongs = 0;
     mt.enter = mathGames.ENTRY.types.includes(step.type) ? mathGames.ENTRY.start(step) : null;
+    mt.sent = false;
     if (step.type === "track") { mtTrack(mt); return; }
     if (mathGames.isMemory(step)) { mtRecall(mt, 0); return; }
     if (step.type === "bridge") { mtBridge(mt); return; }
@@ -6155,14 +6156,18 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     mtReveal(mt, step, value, Boolean(res.ok && res.coin));
   }
 
-  // 輸入時間 and 排時鐘 (js/math-clock.js ENTRY): what is put in can be changed as often as the child likes; only the
-  // green button gives the answer, and it does nothing before all is there.
+  // 輸入時間 and 排時鐘 (js/math-clock.js ENTRY): what is put in can be changed as often as the child likes. At 輸入時間 only
+  // the green button gives the answer, and it does nothing before all is there. 排時鐘 is over with its last clock, so that
+  // one gives the answer by itself (TY, 2027-01-02: 「按完就送出 不然很容易誤按下一題的鈕」): its number is seen for a
+  // moment, in which no other tap counts, and 下一題 never counts right after a clock.
+  const MT_SENT = 800;
   function mtPut(value) {
     const cur = currentMt();
-    if (!cur || !cur.step || !cur.mt.enter || cur.mt.phase !== "prompt") return;
+    if (!cur || !cur.step || !cur.mt.enter || cur.mt.phase !== "prompt" || cur.mt.sent) return;
     const { mt, step } = cur;
     const entry = mathGames.ENTRY;
     const was = mt.enter;
+    const itself = entry.ITSELF.includes(step.type);
     mt.enter = entry.put(step, was, value);
     speech.cancel();
     speech.unlock();
@@ -6170,6 +6175,15 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (stage) mtPatch(stage, mtBody(Object.assign({}, step, { teach: false }), mt));
     if (step.type === "dial" && typeof value === "number") speech.speakSeq([entry.echo(was, value)]);
     else chime("dot");
+    if (!itself) return;
+    mt.since = Date.now();
+    if (!entry.ready(step, mt.enter)) return;
+    mt.sent = true;
+    clearTimeout(mtTimer);
+    mtTimer = setTimeout(() => {
+      const now = currentMt();
+      if (S.route === "math-play" && now && now.mt === mt && now.step === step && mt.sent) mtPutGo();
+    }, MT_SENT);
   }
   function mtPutGo() {
     const cur = currentMt();
@@ -6190,7 +6204,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       speech.speak(mathApi.digitName(step.digit));
       return;
     }
-    if (mt.phase !== "prompt" && mt.phase !== "reveal") return;
+    if ((mt.phase !== "prompt" && mt.phase !== "reveal") || (mt.phase === "prompt" && mt.sent)) return;
     speech.cancel();
     speech.unlock();
     if (mt.phase === "reveal") {
@@ -6216,7 +6230,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (!cur) return;
     const { mt, step } = cur;
     // A second quick tap must not skip the page that just came.
-    if (Date.now() - mt.since < EX_DOUBLE_TAP) return;
+    if (Date.now() - mt.since < EX_DOUBLE_TAP || (mt.phase === "prompt" && mt.sent)) return;
     clearTimeout(mtTimer);
     speech.cancel();
     if (step && mt.phase === "whole") return;

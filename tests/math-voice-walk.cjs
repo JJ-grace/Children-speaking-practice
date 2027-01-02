@@ -264,8 +264,9 @@ function pickSteps() {
       const other = row.slice(0, -2).concat(row.slice(-2).reverse());
       if (step.type === "dial") [right ? step.h : games.nextHour(step.h), step.min].forEach(put);
       else (right ? row : other).forEach(put);
-      said = [];
-      tap(q('[data-act="mt-put-go"]'));
+      if (step.type === "dial") { said = []; tap(q('[data-act="mt-put-go"]')); }
+      // The last clock gives the answer by itself.
+      else await until(() => q(".mt-explain"), 4000);
     } else tap(q(`[data-act="mt-pick"][data-value="${value}"]`));
     if (tried) {
       const second = tried.slice(tried.findIndex((one) => one.text === chimes.MISSED));

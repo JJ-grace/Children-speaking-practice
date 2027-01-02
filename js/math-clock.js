@@ -39,7 +39,7 @@
     dialAsk: "現在是幾點幾分？把時間按出來。",
     // Only the first time.
     dialHow: "紅色是短針，先按幾點。藍色是長針，再按幾分。好了，就按綠色的勾勾。",
-    rowHow: "排好了，就按綠色的勾勾。",
+    rowHow: "按錯了，再按一次，數字就不見了。",
     sharp: "整點。",
     long12sharp: "長針指著十二，剛好是整點。",
     sorted: "從最早排到最晚，排好了。",
@@ -207,6 +207,8 @@
   // number goes into. clocks: { on }, the clocks in the order they were tapped.
   const ENTRY = {
     types: ["dial", "clocks"],
+    // No green button: with the last clock the answer is given.
+    ITSELF: ["clocks"],
     // Said after the question, only the first time of the kind.
     HOW: { dial: LINES.dialHow, clocks: LINES.rowHow },
     start: (step) => (step.type === "dial" ? { h: null, min: null, at: "h" } : { on: [] }),

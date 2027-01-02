@@ -3039,7 +3039,8 @@ body {
 .clk-dots::after { content: ""; transform: translateY(20px); }
 .clk-go { display: grid; place-items: center; flex: none; width: 74px; height: min(66px, 9.6svh); padding: 0; border: 0; border-radius: 20px; appearance: none; touch-action: manipulation; background: #d3dcd3; box-shadow: 0 5px 0 #bac6ba; }
 .clk-go svg { width: 62%; height: 62%; }
-.clk-go.ready { background: #3fa66b; box-shadow: 0 5px 0 #2b7f4f; animation: soft-bounce 0.9s ease infinite; }
+.clk-go.ready { background: #3fa66b; box-shadow: 0 5px 0 #2b7f4f; animation: clk-ready 0.9s ease infinite; }
+@keyframes clk-ready { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
 .clk-keys { --c: #c9364f; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
 .clk-key {
   height: min(62px, 8.6svh); padding: 0; border: 3px solid var(--c); border-radius: 15px; background: #fffdf8; color: var(--c); appearance: none; touch-action: manipulation;
@@ -3052,9 +3053,9 @@ body {
 .clk-card { position: relative; height: min(168px, 22svh); min-height: 0; padding: 6px; }
 .clk-card .mt-art { width: 100%; height: 100%; }
 .clk-card.on { border-color: #3fa66b; background: #eef8f0; }
-.clk-end { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 9px 0 6px; }
-.clk-day { width: 104px; height: min(40px, 6.4svh); }
-.clk-end .clk-go { width: min(190px, 52%); }
+/* The part of the day, and room between the last clocks and 下一題. */
+.clk-end { display: flex; align-items: center; justify-content: center; margin: 14px 0 16px; }
+.clk-day { width: 130px; height: min(52px, 8svh); }
 .mt-right.mt-right-clocks { width: min(250px, 58vw); }
 .mt-right.mt-right-dial { width: auto; padding: 0 16px; }
 

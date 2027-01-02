@@ -86,7 +86,9 @@
   }
 
   // ---------- 排時鐘 ----------
-  const SUN = `<circle r="15" fill="#ffd95f" ${pen(2)}/>${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<path d="M0 -20 V-26" stroke="#f0a92e" stroke-width="4" stroke-linecap="round" transform="rotate(${i * 45})"/>`).join("")}`;
+  const RAY = (turn) => `<path d="M0 -20 V-26" stroke="#f0a92e" stroke-width="4" stroke-linecap="round" transform="rotate(${turn})"/>`;
+  const SUN = `<circle r="15" fill="#ffd95f" ${pen(2)}/>${[0, 45, 90, 135, 180, 225, 270, 315].map(RAY).join("")}`;
+  const SUNRISE = `<path d="M-15 0 A15 15 0 0 1 15 0 Z" fill="#ffd95f" ${pen(2)}/>${[-64, -32, 0, 32, 64].map(RAY).join("")}`;
   const faceCard = ([h, min]) => svg(100, 100, at(50, 50, clockFace(46, h, min)));
   // go: 0 to 1, they move from where they were to their place in the row; lit: how many of them were named.
   function clocksScene(step, now) {
@@ -116,7 +118,7 @@
       return `<div class="clk-row n${step.clocks.length}">${step.clocks.map((time, i) => {
         const nth = now.on.indexOf(i);
         return button(`zy-card clk-card${nth >= 0 ? " on" : ""}`, i, `第 ${i + 1} 個時鐘`, `${faceCard(time)}${nth >= 0 ? `<b class="ex-no">${nth + 1}</b>` : ""}`);
-      }).join("")}</div><div class="clk-end"><span class="clk-day">${daySign(step)}</span>${go}</div>`;
+      }).join("")}</div><div class="clk-end"><span class="clk-day">${daySign(step)}</span></div>`;
     }
     const long = now.at === "min";
     const box = (name, value, label) => button(`clk-box ${name}${now.at === name ? " at" : ""}`, name, label, `${handIcon(name === "min")}<b>${shown(value)}</b>`);
@@ -139,7 +141,7 @@
     clocks: () => "",
   };
   // Early in the morning, or high up: which part of the day the clocks of 排時鐘 show.
-  const daySign = (step) => svg(120, 44, step.day === "am" ? `<path d="M8 38 H112" ${pen(4)}/>${at(60, 34, SUN)}<rect x="0" y="40" width="120" height="6" fill="#fffdf8"/>` : at(60, 24, SUN, "scale(.8)"));
+  const daySign = (step) => svg(120, 48, step.day === "am" ? `${at(60, 41, SUNRISE, "scale(1.2)")}<path d="M8 42 H112" ${pen(4)}/>` : at(60, 24, SUN, "scale(.78)"));
   const SCENE = { pointer: pointerScene, alarm: alarmScene, dial: dialScene, lasts: lastsScene, clocks: clocksScene };
   const board = (step) => (BOARD[step.key] ? BOARD[step.key](step) : base.board(step));
   const scene = (step, show) => (SCENE[step.key] ? SCENE[step.key](step, show || {}) : base.scene(step, show));
