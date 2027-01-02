@@ -25,9 +25,10 @@ test("the tab icons have the size they say", () => {
   icons.forEach(([, size, file]) => assert.equal(png(file).width, Number(size), file));
 });
 
+// LINE and others keep a picture by its address for a while: a new picture gets a new file name.
 test("the shared picture is given by its whole address and is in this folder", () => {
   const url = attr(/property="og:image" content="([^"]+)"/);
-  assert.match(url, /^https:\/\/\S+\/img\/icon\/share\.jpg$/);
+  assert.match(url, /^https:\/\/\S+\/img\/icon\/share-[a-z]+\.jpg$/);
   assert.ok(fs.existsSync(path.join(ROOT, url.slice(url.indexOf("img/icon/")))));
   assert.equal(attr(/property="og:title" content="([^"]+)"/), attr(/<title>([^<]+)</));
 });
