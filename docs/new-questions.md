@@ -100,7 +100,7 @@
 
 - 示範和說明先講中文：「玉米是 corn」「三是 three」（`named`）。問問題時不講中文，不然就說出答案了。字母沒有中文，照樣說「這是 A」。加新的字時，「○○是」會自動加進要錄的句子，錄完要聽中文有沒有念對。
 - 疊漢堡和疊冰淇淋（`js/stack.js`）要加字時：先在 `js/english.js` 的 `WORD_GROUPS` 加這個字，再加到 `KINDS`，最後在 `js/stack-art.js` 畫它疊起來的樣子。所有食物都能上漢堡，不用管能不能夾：平常不會夾的放 `ODD`，每場平常的和好笑的各一半。
-- 動物疊羅漢加動物：加到 `js/stack.js` 的 `KINDS.animal`，在 `js/stack-zoo.js` 畫牠趴著的身體和頭，要能讓別隻疊上去。
+- 動物疊羅漢加動物：加到 `js/stack.js` 的 `KINDS.animal`，在 `js/stack-zoo.js` 畫牠趴著的身體和頭，要能讓別隻疊上去。一座塔十隻都不一樣（學過的不夠十隻時才重複），每座會留上一座的 3 隻。
 - 做小怪獸加部位或顏色：加到 `js/stack-monster.js` 的 `PARTS`、`STYLES` 或 `COLORS`，在 `js/stack-monster-art.js` 畫。「yellow tail」這種顏色加部位的句子（`PHRASES`）整句錄，不用兩個字接起來。一題只問顏色或只問部位，才不會兩個答案都對。
 - 圖太像或聽起來太像的兩個字，加進 `APART`，就不會同時出現。
 

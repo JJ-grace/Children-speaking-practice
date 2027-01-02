@@ -127,6 +127,7 @@ const parts = {
     check(step(p) === "st-order" && p.all(".stk-pile [data-layer]").length === 3 && box(p).round.who[0] === "dog0", "after a refresh the same tower");
     while (step(p) === "st-order") { for (const id of now(p).want) p.tap(card(p, id)); p.click('[data-act="en-next"]'); }
     check(step(p) === "st-end" && view(p).dataset.n === "10" && p.all(".stk-pile [data-layer]").length === 10 && !!p.q(".zoo-star"), "ten: the pet is on top with a star");
+    check(new Set(p.all(".stk-pile [data-layer]").map((el) => el.dataset.layer)).size === 10, "ten different animals at 簡單 too");
     check(await until(() => p.spoken.includes(stack.endLine(10, "zoo")) && p.spoken.includes(stack.LINES.fall)), `${stack.endLine(10, "zoo")} ${stack.LINES.fall}`);
     check(!p.q('.stk-pile [style*="NaN"]') && p.get("meta").gamesKnown.includes("stack-zoo"), "they fell on the mat; the rule is known");
     p.click('[data-act="en-next"]');
