@@ -336,6 +336,14 @@
     return (host.BOBO && host.BOBO.zhuyin) || null;
   }
 
+  function sayAlso() {
+    if (typeof require === "function") {
+      try { return require("./say-also.js"); } catch (err) { /* browser: loaded before data.js */ }
+    }
+    const host = typeof globalThis !== "undefined" ? globalThis : {};
+    return (host.BOBO && host.BOBO.sayAlso) || { names: {}, tell: {} };
+  }
+
   // The pictures of 學台語's words, all everyday things.
   function taigiPics() {
     let api = null;
@@ -493,7 +501,11 @@
     if (!word.difficulty) word.difficulty = 1;
     if (!word.tint) word.tint = tint[word.group] || "#F8E3B0";
   });
-  expression.forEach((item) => { if (!item.difficulty) item.difficulty = 1; });
+  const more = sayAlso();
+  expression.forEach((item) => {
+    if (!item.difficulty) item.difficulty = 1;
+    item.also = ((item.picture ? more.names[item.keyword] : more.tell[item.id]) || "").split(" ").filter(Boolean);
+  });
 
   const wordsById = Object.fromEntries(words.map((item) => [item.id, item]));
   const comprehensionById = Object.fromEntries(comprehension.map((item) => [item.id, item]));

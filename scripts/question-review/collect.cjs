@@ -123,7 +123,7 @@ function findItems() {
         `題目：${item.speak}`,
         others.length ? `一開始就看得到的圖：${numbered(item.choices.map((one) => one.name))}` : "一開始沒有圖。",
         `答案：「${item.answer}」`,
-        `說這些也算對：${uniq(item.accept).join("、")}`,
+        `說這些也算對：${uniq(item.accept.concat(item.also)).join("、")}`,
         find.follows(item) ? `最後請他跟著說：${item.say}` : "",
       ]),
     };
@@ -141,7 +141,7 @@ function tellItems() {
       `（${LEVEL[item.difficulty]}）小朋友看一張圖，用說的回答。答案可以很多種。`,
       `題目：${item.speak}`,
       `目標：「${item.keyword}」`,
-      `說這些也算對：${uniq(item.accept).join("、")}`,
+      `說這些也算對：${uniq(item.accept.concat(item.also)).join("、")}`,
       item.model && `示範的句子：${item.model}`,
     ]),
   }));
