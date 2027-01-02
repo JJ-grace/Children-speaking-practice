@@ -120,6 +120,8 @@
   const toneApi = window.BOBO.zyTone;
   const traceApi = window.BOBO.trace;
   const lookApi = window.BOBO.zyLook;
+  const linkApi = window.BOBO.link;
+  const linkArt = window.BOBO.linkArt;
   const houseArt = window.BOBO.houseArt;
   const houseKinds = window.BOBO.houseKinds;
   const fireworksApi = window.BOBO.fireworks;
@@ -3053,6 +3055,19 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   };
   const zyDrawn = {
     pond: window.BOBO.zyPondPlay.create({ ...drawnTools, rules: window.BOBO.zyPond, art: window.BOBO.zyPondArt }),
+    link: window.BOBO.linkPlay.create({
+      ...drawnTools, rules: linkApi, art: linkArt,
+      run() {
+        const cur = S.route === "zhuyin-play" ? currentZy() : null;
+        return cur && cur.step && cur.step.type === "link" ? { run: cur.zy, step: cur.step } : null;
+      },
+      page: (zy, inside) => `<div data-screen="zhuyin-play" class="view zy lk" data-phase="${esc(zy.phase)}" data-step="link">${inside}</div>`,
+      top: (sym) => linkArt.symbol(sym),
+      low: (sym) => linkArt.plate(`img/zhuyin/${zhuyinApi.BY_SYM[sym].pic}.webp`),
+      lowName: (sym) => zhuyinApi.BY_SYM[sym].word,
+      pairLines: (sym) => [zhuyinApi.keyLine(sym)],
+      rightLines: (sym) => [zhuyinApi.LINES.right, zhuyinApi.keyLine(sym)],
+    }),
   };
 
   // 走到哪算哪 (js/zy-road.js), another one (js/zy-road-play.js).
