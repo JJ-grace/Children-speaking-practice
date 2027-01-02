@@ -18,7 +18,8 @@
   // One row: id, level, question, answer, picture (img/zhuyin/<name>.webp, or an emoji), other answers
   // that are right too, then for a question about pictures the other pictures [name, picture], and
   // last what to say after the friend when that is a sentence.
-  // Without pictures a question has many right answers: list every one a child may well give.
+  // Without pictures a question has many right answers: list every one a child may well give. More ways to
+  // say them (baby words, short names) are in js/say-also.js.
   const QUESTIONS = [
     ["find-eat", 1, "哪一個可以吃？", "蘋果", "apple", [], [["車", "car"], ["鞋子", "shoes"]]],
     ["b1-cat-food", 1, "哪一個可以吃？", "飯", "rice-bowl", [], [["車", "car"], ["書", "book"]]],
@@ -206,6 +207,12 @@
     }
     return root.BOBO.judge;
   };
+  const alsoOf = (() => {
+    if (typeof require === "function") {
+      try { return require("./say-also.js").find; } catch (err) { /* the page has loaded it */ }
+    }
+    return (root.BOBO.sayAlso && root.BOBO.sayAlso.find) || {};
+  })();
 
   const picture = (pic) => (/^[a-z0-9-]+$/.test(pic) ? { img: `img/zhuyin/${pic}.webp` } : { emoji: pic });
 
@@ -216,6 +223,7 @@
     answer,
     say: say || answer,
     accept: [answer].concat(also),
+    also: (alsoOf[id] || "").split(" ").filter(Boolean),
     look: Boolean(others),
     parent: `答案是「${answer}」。${also.length ? `說「${also.slice(0, 4).join("」「")}」也算對。` : ""}`,
     choices: [Object.assign({ name: answer, ok: true }, picture(pic))]
@@ -224,7 +232,7 @@
 
   // ---------- was it right ----------
   // 「不是冰的」 is not 冰, but an answer with its own 不 (「不開心」) counts as it is.
-  const NOT = /(不|不是|不會|不用|不能|沒|沒有)$/;
+  const NOT = /(?:^|[^才就])(不|不是|不會|不用|不能|沒|沒有)$/;
   function says(heard, answer) {
     for (let at = heard.indexOf(answer); at !== -1; at = heard.indexOf(answer, at + 1)) {
       if (!NOT.test(heard.slice(0, at))) return true;
@@ -233,8 +241,8 @@
   }
 
   // The phone writes what it hears with any character of that sound (散 for 傘, 依生 for 醫生), and a small
-  // child's ㄕ and ㄙ, ㄥ and ㄣ are close. What counts here is that the answer was said, not how well.
-  const NEAR = { "ㄓ": "ㄗ", "ㄔ": "ㄘ", "ㄕ": "ㄙ", "ㄥ": "ㄣ", "ㄧㄥ": "ㄧㄣ" };
+  // child's ㄕ and ㄙ, ㄋ and ㄌ, ㄥ and ㄣ are close. What counts here is that the answer was said, not how well.
+  const NEAR = { "ㄓ": "ㄗ", "ㄔ": "ㄘ", "ㄕ": "ㄙ", "ㄋ": "ㄌ", "ㄖ": "ㄌ", "ㄥ": "ㄣ", "ㄧㄥ": "ㄧㄣ", "ㄨㄛ": "ㄡ" };
   const near = (part) => NEAR[part] || part;
   const soundsOf = (ch, phones) => (phones[ch] || []).map((one) => `${near(one.i)}|${near(one.f)}`);
   function sounds(heard, answer, phones, most) {
@@ -251,27 +259,29 @@
   }
 
   function right(item, transcript) {
-    const { normalizeHeard, PHONES } = judgeApi();
+    const { normalizeHeard, SOUNDS, heardAnswer, saysNothing } = judgeApi();
     // 「小雞」 in an answer to 「小雞長大，會變成什麼？」 is the question again, not 雞.
     const clean = (text) => (item.id === "b2-seq-hen" ? normalizeHeard(text).replace(/小雞/g, "") : normalizeHeard(text));
     const heard = clean(transcript);
-    if (!heard) return false;
+    if (!heard || saysNothing(heard, item.speak)) return false;
     const wrong = item.look ? item.choices.filter((one) => !one.ok && heard.includes(one.name)) : [];
     // Saying every picture aloud is not an answer.
     if (wrong.length > 1 && wrong.length === item.choices.length - 1) return false;
     const asked = clean(item.speak);
+    if (!wrong.length && item.also.some((one) => one && !(one.length > 1 && asked.includes(one)) && heardAnswer(heard, one))) return true;
     return item.accept.map(normalizeHeard).some((one) => {
       // A word of the question itself (「冰冰甜甜的」) counts only when it is all the child says.
       if (says(heard, one)) return !asked.includes(one) || heard.length <= 3;
-      return !wrong.length && !sounds(asked, one, PHONES, 0) && sounds(heard, one, PHONES, one === item.answer ? 2 : 1);
+      return !wrong.length && !sounds(asked, one, SOUNDS, 0) && sounds(heard, one, SOUNDS, one === item.answer ? 2 : 1);
     });
   }
 
   // attempts: tries before this one. over: the question ends here, right or not.
-  function judge(item, transcript, attempts) {
+  // alternatives: what else the phone may have heard.
+  function judge(item, transcript, attempts, alternatives) {
     const heard = judgeApi().normalizeHeard(transcript);
     const parent = heard ? `聽到「${heard}」。` : "";
-    if (heard && right(item, transcript)) {
+    if ([transcript].concat(alternatives || []).some((text) => right(item, text))) {
       return { level: "got-it", child: LINES.praise, parentHint: `${parent}答案說對了。`, heard };
     }
     if (heard && attempts >= FOLLOW) {

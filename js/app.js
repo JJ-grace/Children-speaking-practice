@@ -7216,15 +7216,16 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       showListenFailure(failure);
       return;
     }
-    judgeTranscript(result.transcript, result.path);
+    judgeTranscript(result.transcript, result.path, result.alternatives);
   }
 
-  function judgeTranscript(transcript, path) {
+  // alternatives: what else the phone may have heard. 跟波波說 practises the sounds, so there only the first counts.
+  function judgeTranscript(transcript, path, alternatives) {
     const item = currentItem();
     const result = S.session.kind === "comprehension"
-      ? findApi.judge(item, transcript, S.session.attempts || 0)
+      ? findApi.judge(item, transcript, S.session.attempts || 0, alternatives)
       : S.session.kind === "expression"
-      ? judgeApi.judgeExpression(item, transcript)
+      ? judgeApi.judgeExpression(item, transcript, alternatives)
       : judgeApi.judgeWord(item, transcript, { lexicon: data.lexicon });
     showFeedback(result, path || "vendor-service");
   }

@@ -654,13 +654,90 @@
   // (「破掉」, not 「不會破掉」). Words that have the 不 in them (「飛不起來」, 「不會亮」) count as they are.
   function saysSo(heard, answer) {
     for (let at = heard.indexOf(answer); at !== -1; at = heard.indexOf(answer, at + 1)) {
-      if (!/(不|不會|不用|不能|沒|沒有)$/.test(heard.slice(0, at))) return true;
+      if (!DENIED.test(heard.slice(0, at))) return true;
     }
     return false;
   }
 
-  function judgeExpression(item, transcript) {
-    const heard = normalizeHeard(transcript);
+  // ---------- 說一說 and 找出來: was the right thing said, in whatever words ----------
+  // What is said counts there, not how clearly: the phone writes a word with any characters of its sound
+  // (「張朋」 for 帳篷), and a small child's ㄓ and ㄗ, ㄋ and ㄌ, ㄥ and ㄣ, ㄨㄛ and ㄡ (「蘋狗」) are close.
+  const NEAR = { "ㄓ": "ㄗ", "ㄔ": "ㄘ", "ㄕ": "ㄙ", "ㄋ": "ㄌ", "ㄖ": "ㄌ", "ㄥ": "ㄣ", "ㄧㄥ": "ㄧㄣ", "ㄨㄛ": "ㄡ" };
+  const near = (part) => NEAR[part] || part;
+  const pairOf = (a, b, same) => (SOUNDS[a] || []).some((x) => (SOUNDS[b] || []).some((y) => same(x, y)));
+  const alike = (a, b) => a === b || pairOf(a, b, (x, y) => near(x.i) === near(y.i) && near(x.f) === near(y.f));
+  const sameTone = (a, b) => a === b || pairOf(a, b, (x, y) => x.i === y.i && x.f === y.f && x.t === y.t);
+  const halfAlike = (a, b) => pairOf(a, b, (x, y) => (x.i && near(x.i) === near(y.i)) || near(x.f) === near(y.f));
+  const DENIED = /(?:^|[^才就])(不|不是|不會|不用|不能|不要|沒|沒有)$/; // 「才不會感冒」 is a reason, not a no
+  // The words of our own pictures: 貨車 is 貨車 and not a slip of 火車.
+  const KNOWN = new Set("一直 一起 一下 一點 什麼 為什麼 怎麼 知道 這個 那個 這裡 那裡 哪裡 我們 他們 可以 東西 好像 因為 所以 然後 還有 有的 已經 就是 不是".split(" "));
+  // Which characters of what was heard belong to one of those words as they stand.
+  function taken(got) {
+    const on = got.map(() => false);
+    for (let long = 2; long <= 6; long += 1) {
+      for (let at = 0; at + long <= got.length; at += 1) {
+        if (KNOWN.has(got.slice(at, at + long).join(""))) on.fill(true, at, at + long);
+      }
+    }
+    return on;
+  }
+
+  // All that is left of 「這是一朵紅色的花啊」 is 花.
+  function bare(heard) {
+    return heard
+      .replace(/(啊|喔|哦|耶|欸|啦|呢|吧|嗎|了)+$/, "")
+      .replace(/^(嗯|那|因為|就是|我覺得|我看到|我知道)+/, "")
+      .replace(/^(這|那|它|他|牠|我)?(個|隻|些)?(好像|應該)?(是|叫|有)(在)?/, "")
+      .replace(/^我(?=.)/, "")
+      .replace(/^(一|兩|三|好多|很多|好幾)(個|隻|顆|朵|台|條|把|本|件|雙|棵|張|杯|碗|塊|片|根|支|枝|輛|艘|座|頂|匹|頭)?(?=.)/, "")
+      .replace(/^(用|要|要用|會|在|去|好|很|太)(?=.)/, "")
+      .replace(/^.{1,4}的(?=.{1,2}$)/, "")
+      .replace(/^(小|大)(?=.$)/, "");
+  }
+
+  // 「草帽」 for 帽子, 「書架」 for 架子. Not 冰箱 for 箱子.
+  const KIND_OF = /^[帽桌架杯盒褲裙襪瓶盤籃繩網旗棍]子$/;
+
+  // Is the answer in what was heard? alone: the word of the picture, which may be heard half right when it is long.
+  function heardAnswer(heard, answer, alone) {
+    const want = Array.from(answer);
+    if (want.length === 1) {
+      const said = bare(heard);
+      if (said === answer || said === answer + answer) return true;
+      const last = Array.from(heard).pop();
+      if (Array.from(said).length === 1) return !KNOWN.has(said) && (alone ? alike(said, answer) : sameTone(said, answer));
+      return Boolean(alone) && heard.length <= 3 && !KNOWN.has(heard) && !DENIED.test(heard.slice(0, -1)) && sameTone(last, answer); // 「打古」 for 打鼓
+    }
+    if (alone && KIND_OF.test(answer) && (bare(heard).endsWith(want[0]) || (heard.length <= 4 && !KNOWN.has(heard) && sameTone(Array.from(heard).pop(), want[0])))) return true;
+    const got = Array.from(heard);
+    const real = taken(got);
+    for (let at = 0; at + want.length <= got.length; at += 1) {
+      const piece = got.slice(at, at + want.length);
+      let ok = piece.join("") === answer;
+      if (!ok && want.every((ch, k) => ch === piece[k] || !real[at + k])) {
+        const off = want.filter((ch, k) => !alike(ch, piece[k]));
+        ok = !off.length || (Boolean(alone) && want.length > 2 && off.length === 1 && want.every((ch, k) => alike(ch, piece[k]) || halfAlike(ch, piece[k])));
+      }
+      if (ok && !DENIED.test(got.slice(0, at).join(""))) return true;
+    }
+    return false;
+  }
+
+  // 「不知道」, and the question given back (「為什麼要帶傘」), say nothing.
+  const NOT_KNOWING = /^(我|我也|嗯)?(不知道|不曉得|不會|忘記了?|忘了|不要|不想(說|講)?)(了|啦|耶|欸|說|講)*$/;
+  function saysNothing(heard, question) {
+    const text = heard.replace(/(啊|呢|嗎)+$/, "");
+    return NOT_KNOWING.test(heard) || ((text.length > 2 || /什麼|誰|哪/.test(text)) && normalizeHeard(question).includes(text));
+  }
+
+  // 「我的車車壞掉了」, 「爸爸去上班了」: about the child's own day, where one word in common is a chance.
+  const ASIDE = /^(媽媽|爸爸|阿嬤|阿公|老師|哥哥|姊姊|弟弟|妹妹)?(我(要|想|不|的|有|肚子|昨天|今天|還)|你|(去|在|說|打)).{3,}/;
+
+  // alternatives: what else the phone may have heard (speech.listen).
+  function judgeExpression(item, transcript, alternatives) {
+    const clean = (text) => normalizeHeard(text).replace(/([裡上下外前後])麵/g, "$1面"); // 「裡面」 is not noodles
+    const all = [transcript].concat(alternatives || []).map(clean).filter(Boolean);
+    const heard = all[0] || "";
     if (!heard) {
       return {
         level: "none",
@@ -670,9 +747,17 @@
         score: 0,
       };
     }
-    const keyword = normalizeHeard(item.keyword || "");
-    const accepted = (item.accept || []).map(normalizeHeard).filter(Boolean);
-    const hit = [keyword].concat(accepted).some((answer) => answer && (item.plain ? saysSo(heard, answer) : heard.includes(answer)));
+    const keyword = clean(item.keyword || "");
+    const accepted = [keyword].concat((item.accept || []).map(clean)).filter(Boolean);
+    const asked = clean(item.speak);
+    const naming = item.picture || /^(這是什麼|你看到什麼)/.test(item.speak); // one word is the whole answer
+    const long = (word) => Array.from(word).length > 1;
+    const also = (item.also || []).map(clean).filter((word) => word && (!long(word) || !asked.includes(word)));
+    const hit = all.some((text) => !saysNothing(text, item.speak) && (
+      accepted.some((answer) => (item.plain || item.picture ? saysSo(text, answer) : text.includes(answer)))
+      || ((!naming || !ASIDE.test(text)) && (accepted.some((answer) => !(long(answer) && asked.includes(answer)) && heardAnswer(text, answer, naming))
+        || also.some((answer) => heardAnswer(text, answer))))
+    ));
     if (hit) {
       return {
         level: "got-it",
@@ -711,6 +796,7 @@
 
   function absorbWords(list) {
     (list || []).forEach((word) => {
+      if (word.text) KNOWN.add(word.text);
       (word.syllables || []).forEach((syl) => {
         if (!syl || !syl.ch) return;
         const reading = { i: syl.i || "", f: syl.f || "", t: Number(syl.t) || 1 };
@@ -729,6 +815,8 @@
     normalizeHeard,
     judgeWord,
     judgeExpression,
+    heardAnswer,
+    saysNothing,
     formatZhuyin,
     wordZhuyin,
     missPattern,
