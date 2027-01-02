@@ -134,7 +134,7 @@ function pickSteps() {
   w.localStorage.setItem(`bobo.rewards.v1.${kid}`, require("./all-played.cjs"));
   w.localStorage.setItem(`bobo.meta.v1.${kid}`, JSON.stringify({ helloSeen: true, petChosen: true, petId: "bobo" }));
   for (const src of scripts) w.eval(fs.readFileSync(path.join(repo, src), "utf8"));
-  w.BOBO.math.makeRound = () => ({ level: 3, deck: "mixed", steps: picked.map(([, step]) => step) });
+  w.BOBO.math.playRound = () => ({ level: 3, deck: "mixed", steps: picked.map(([, step]) => step) });
   const q = (sel) => w.document.querySelector(sel);
   const tap = (el) => el.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
   const until = async (fn, ms) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await sleep(3); } return false; };

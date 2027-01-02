@@ -92,6 +92,11 @@
 - 停在 7（`js/math-lift.js`，畫面 `math-lift-art.js`，玩的過程 `math-lift-play.js`）：電梯、珍珠、火箭三種，第一次一定是電梯。速度、等多久、早按晚按放寬多少，全部在最上面的 `CLOCK`。按的時間看手指碰到的那一刻（`pointerdown` 的 `timeStamp`），不是程式處理到的時候；手機畫得慢，遊戲的鐘就往後退（`LAG`）。數字變的時間是移動的一半。會動的只用 css 的 transform。一直按或一直不按都拿不到金幣。再加別的樣子時，每一個停的地方都要有不同的結果，只有按對的才有朋友。
 - 家長角落的卡片是不用亂數做的（`js/math.js` 的 `look`），重試的迴圈要在這時也會停。
 
+## 描注音、描字母、描數字（`js/trace.js`）
+
+- 筆順、方向和出處寫在 `SHAPES`、`LETTERS`、`DIGITS` 上面的註解。線是自己畫的，不要從字型或別人的字帖描。加字以前要看兩個來源，每一筆從哪裡開始、往哪裡走都要看到圖。
+- 描數字每輪一個（`js/math.js` 的 `playRound`），放在 `makeRound` 做好的題目中間。出題的測試看 `makeRound`，app 用 `playRound`。
+
 ## 認識注音：走到哪算哪
 
 - 詞寫在 `js/zy-road.js` 的 `PLACES`，放在看得到它的地方，要是 `js/zy-house.js` 的 `DUO` 已經有的（注音照簡編本查過）。加一個詞要錄兩句（`askLine`、`seeLine`）。危險的不放，例如去看太陽。
