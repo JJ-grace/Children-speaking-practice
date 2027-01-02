@@ -3,14 +3,14 @@ const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
-const { plan, differences, groupsOf, PACKED, PACKS } = require("../scripts/pack_questions.js");
+const { plan, differences, groupsOf, PACKED, PAIRS, PACKS } = require("../scripts/pack_questions.js");
 const { uses } = require("../scripts/inventory.js");
 const explore = require("../js/explore.js");
 
 const repo = path.join(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(repo, file));
 const manifest = JSON.parse(read("audio/manifest.json").toString("utf8"));
-const real = plan(manifest, groupsOf(PACKED), uses, read);
+const real = plan(manifest, groupsOf(PACKED).concat(PAIRS), uses, read);
 const readNew = (file) => real.packs[file] || read(file);
 const sha = (bytes) => crypto.createHash("sha1").update(bytes).digest("hex");
 const fileOf = (text) => real.manifest.byText[text].split("#")[0];
@@ -39,7 +39,8 @@ test("every line, cut out of its pack, is its own recording to the byte", () => 
 
 test("one question is one pack, and what others say too stays a file of its own", () => {
   assert.equal(PACKED.length, explore.QUESTIONS.length);
-  assert.equal(Object.keys(real.packs).length, PACKED.length);
+  assert.equal(Object.keys(real.packs).length, PACKED.length + PAIRS.length);
+  PAIRS.forEach(([line, back]) => assert.equal(fileOf(line), fileOf(back), line));
   const packed = new Set(real.packed);
   const says = new Map();
   PACKED.forEach((row) => {
@@ -48,6 +49,7 @@ test("one question is one pack, and what others say too stays a file of its own"
     assert.equal(new Set(own.map(fileOf)).size, 1, row.id);
     explore.lines([row]).forEach((text) => says.set(text, (says.get(text) || 0) + 1));
   });
+  PAIRS.flat().forEach((text) => says.set(text, (says.get(text) || 0) + 1));
   real.packed.forEach((text) => {
     assert.equal(uses.get(text), 1, text);
     assert.equal(says.get(text), 1, text);

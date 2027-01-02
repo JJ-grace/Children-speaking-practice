@@ -53,7 +53,7 @@ test("the small game comes once a round, somewhere between the first and the las
     }
   }
   assert.deepEqual(Array.from(places).sort(), [1, 2, 3, 4]);
-  assert.deepEqual(Array.from(games).sort(), ["jump", "listen", "match", "mole"]);
+  assert.deepEqual(Array.from(games).sort(), ["jump", "listen", "match", "mole", "silly"]);
 });
 
 test("the small games' rules and the hello lines are recorded and short", () => {
@@ -61,7 +61,7 @@ test("the small games' rules and the hello lines are recorded and short", () => 
   const pets = require("../js/pets.js");
   const data = require("../js/data.js");
   const store = require("fs").readFileSync(require("path").join(__dirname, "..", "js", "store.js"), "utf8");
-  assert.deepEqual(Object.keys(pets.gameStart).sort(), ["jump", "listen", "match", "mole"]);
+  assert.deepEqual(Object.keys(pets.gameStart).sort(), ["jump", "listen", "match", "mole", "silly"]);
   Object.values(pets.gameStart).concat(pets.MATCH_CUE, pets.lines.helloGeneric, "我是波波。我們來玩！")
     .concat(pets.pets.map((pet) => pets.helloLine(pet.name, false)))
     .forEach((line) => {
