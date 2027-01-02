@@ -323,6 +323,11 @@ READ_AS = {
     "悄悄話": "巧巧話",  # voice said ㄑㄧㄠ ㄑㄧㄠ; ㄑㄧㄠˇ ㄑㄧㄠˇ
     "變更大": "變 更大",  # voice said the word 變更, ㄍㄥ; ㄍㄥˋ
     "變更熱": "變 更熱",
+    # 寵物開店 (js/math-till.js): a number 一 before 加 stays ㄧ; voice said ㄧˋ.
+    "一加九，": "衣加九，",
+    "一加二加七，": "衣加二加七，",
+    "一加三加六，": "衣加三加六，",
+    "一加四加五，": "衣加四加五，",
     "輕輕彈一下。": "輕輕談一下。",  # voice said ㄉㄢˋ; ㄊㄢˊ
     # going round: the voice said ㄓㄨㄢˇ, as in 轉彎; ㄓㄨㄢˋ
     "電風扇在轉": "電風扇在賺",

@@ -4,7 +4,7 @@
   root.BOBO = root.BOBO || {};
   root.BOBO.trace = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
-  // Tracing with a finger, for 認識注音 (描注音) and 學英文 (描字母).
+  // Tracing with a finger, for 認識注音 (描注音), 學英文 (描字母) and 學數學 (描數字).
   // 描注音, one kind of question of 認識注音: the child traces a big symbol with a finger, stroke by
   // stroke. A small hand shows the way along the dots until a finger comes. Leaving the path or going
   // the wrong way slides the line back to where the stroke began; nothing is ever marked as wrong.
@@ -117,8 +117,27 @@
     y: [30, "M108 52L182 184", "M258 52L108 318"],
     z: [30, "M112 172L250 172L108 306L254 306"],
   };
+
+  // 描數字, one kind of question of 學數學 (TY, 2027-01-02: 「數學，數字筆順描寫也加入」). How a first grader in Taiwan
+  // writes them: the numbered arrows on the pages of two school books, 翰林 and 南一 (grade 1, 1–10), as their teachers
+  // show them in the lessons of 教育部 教育大市集 (resources 1828386, 1828387 and 1828389, seen 2027-01-02), and the
+  // worksheets of zeroegg.tw. The Ministry has no list of its own for digits. All agree, also on an open 4 and on the
+  // 8 that begins at the top right, but for the 7: both books put a short line down first, the worksheet has only the
+  // long one. It is drawn as in the books.
+  const DIGITS = {
+    0: [44, "M180 46Q84 46 84 180Q84 314 180 314Q276 314 276 180Q276 46 180 46"],
+    1: [44, "M180 46L180 314"],
+    2: [44, "M92 122Q96 46 178 46Q262 46 262 120Q262 164 212 206L90 312L274 312"],
+    3: [44, "M98 88Q124 46 178 46Q256 46 256 108Q256 170 166 172Q268 174 268 242Q268 314 178 314Q112 314 88 264"],
+    4: [44, "M164 46L76 216L292 216", "M222 128L222 314"],
+    5: [42, "M112 50L102 166Q132 142 176 142Q268 142 268 228Q268 314 174 314Q110 314 86 268", "M112 50L256 50"],
+    6: [42, "M236 46Q92 96 92 220Q92 314 182 314Q270 314 270 234Q270 158 186 158Q112 158 92 220"],
+    7: [42, "M84 50L84 138", "M84 50L276 50Q196 170 174 314"],
+    8: [40, "M248 96Q238 46 180 46Q108 46 108 106Q108 154 180 176Q262 200 262 250Q262 314 180 314Q98 314 98 250Q98 200 180 176Q244 156 248 96"],
+    9: [42, "M262 102Q240 46 178 46Q94 46 94 122Q94 198 174 198Q246 198 262 102L244 314"],
+  };
   const SIZE = 360;
-  const shapeOf = (sym) => SHAPES[sym] || LETTERS[sym];
+  const shapeOf = (sym) => SHAPES[sym] || LETTERS[sym] || DIGITS[sym];
 
   // A small letter stands on writing lines, so a child sees how tall it is and what hangs under the line (a, d, g):
   // the top line, the dashed middle line, the line it stands on and the line under it. All small letters are the
@@ -502,5 +521,5 @@
     return `<svg class="tr-glyph" viewBox="${r1(x0)} ${mid - edge} ${r1(x1 - x0)} ${base - mid + heavy}" aria-hidden="true">${strokesOf(sym).map((_, i) => line(sym, i, "currentColor", heavy)).join("")}</svg>`;
   }
 
-  return { SHAPES, LETTERS, SIZE, FEEL, feelOf, rows, glyph, points, strokesOf, rules, marks, finished, play };
+  return { SHAPES, LETTERS, DIGITS, SIZE, FEEL, feelOf, rows, glyph, points, strokesOf, rules, marks, finished, play };
 });

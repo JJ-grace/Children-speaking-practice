@@ -126,7 +126,7 @@ test("the three memory games take turns, at most one a round, about every third 
     const rng = seeded(level);
     const st = { met: math.KEYS.slice(), known: ["add-ok1", "add-ok2"], times: {}, deck: "count" };
     const at = {};
-    const rounds = 150;
+    const rounds = 600; // long enough that chance does not decide
     for (let i = 0; i < rounds; i += 1) {
       const round = math.makeRound(level, st, rng);
       const games = round.steps.filter(memory.isMemory);
@@ -136,7 +136,7 @@ test("the three memory games take turns, at most one a round, about every third 
       if (round.deck !== "mixed") st.deck = math.nextDeck(round.deck, st.known, st.met);
     }
     const counts = memory.MEMORY_KEYS.map((key) => at[key] || 0);
-    assert.ok(Math.max(...counts) - Math.min(...counts) <= 4, counts.join());
+    assert.ok(Math.max(...counts) - Math.min(...counts) <= 8, counts.join());
     const share = counts.reduce((a, b) => a + b, 0) / rounds;
     assert.ok(share > 0.25 && share < 0.45, `level ${level}: ${share}`);
   });

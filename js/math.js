@@ -1,6 +1,6 @@
 (function (root, factory) {
   const inNode = typeof require === "function";
-  const api = factory(inNode ? require("./played.js") : root.BOBO.played, inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-sums.js") : root.BOBO.mathSums, inNode ? require("./math-lift.js") : root.BOBO.mathLift);
+  const api = factory(inNode ? require("./played.js") : root.BOBO.played, inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-sums.js") : root.BOBO.mathSums, inNode ? require("./math-till.js") : root.BOBO.mathTill);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.math = api;
@@ -19,6 +19,9 @@
   // 困難: mixed, numbers next to each other, things laid out untidily, three to compare, a
   // number missing from the middle of the train, 4 cards.
   // The level is a parent's pick, 自動 by default (like 認識注音 and 學英文).
+  //
+  // Every round has one digit to trace with a finger (TY, 2027-01-02: 「數學，數字筆順描寫也加入」; the board and the
+  // strokes: js/trace.js), one of the numbers the child has met. It comes on top; in a long round it takes the place of a question that is asked twice.
 
   const NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   const NUMBER_KEYS = NUMBERS.map(String);
@@ -104,6 +107,8 @@
     train: "點一點火車，一起數！",
     whatNext: "下一個是幾？",
     whatMissing: "問號那裡是幾？",
+    trace: "用手指描描看。",
+    traced: "你寫得好棒！",
     doneCount: "你好棒，數一數的題目做完了！",
     doneCompare: "你好棒，比一比的題目做完了！",
     doneOrder: "你好棒，排隊的題目做完了！",
@@ -112,6 +117,9 @@
     doneMixed: "你好棒，這一輪數學做完了！",
   };
   const numberLine = (n) => ZH[n];
+  const DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
+  const digitName = (digit) => (digit === "0" ? "零" : ZH[Number(digit)]);
+  const digitLine = (digit) => `這是${digitName(digit)}。`;
   const haveLine = (n, cl) => `有${zhOf(n)}${cl}。`;
   const plateLine = (n) => `哪一盤有${zhOf(n)}個？`;
   const askLine = (cl, word, most) => `哪一${cl}${most ? "最" : "比較"}${word}？`;
@@ -136,6 +144,7 @@
 
   function lines() {
     const out = Object.values(LINES).concat(NUMBERS.map(numberLine));
+    DIGITS.forEach((digit) => out.push(digitName(digit), digitLine(digit)));
     NUMBERS.forEach((n) => { out.push(haveLine(n, "個"), haveLine(n, "隻"), plateLine(n), plateIsLine(n)); });
     IDEAS.filter((idea) => ARTS[idea.key]).forEach(({ key }) => {
       const words = WORDS[key];
@@ -529,6 +538,38 @@
     return { deck, level: level.id, steps, keys: Array.from(new Set(steps.map((step) => step.key))) };
   }
 
+  // ---------- 描數字 ----------
+  // The digit to trace: one of this round's own numbers, else one met before; the ones traced lately wait (kept beside
+  // the other times as trace-3). A child who has met 1 to 5 also writes the others and the 0: to write a 7 does not
+  // ask for counting to seven. A child who has met no number yet traces nothing.
+  const traceKey = (digit) => `trace-${digit}`;
+  const isTrace = (step) => !!step && step.type === "trace";
+  function pickTrace(steps, state, rng) {
+    const st = state || {};
+    const has = new Set(listOf(st.met));
+    const own = DIGITS.filter((digit) => steps.some((step) => step.key === digit));
+    const from = NUMBER_KEYS.slice(0, 5).every((key) => has.has(key)) ? DIGITS : own.length ? own : DIGITS.filter((digit) => has.has(digit));
+    const key = played.order(from.map(traceKey), st.times, rng)[0];
+    return key ? key.slice(traceKey("").length) : "";
+  }
+  // The round as the child plays it: makeRound with a digit to trace. It comes on top of the questions, never first or
+  // last and never between a new thing and its question. In a round that is long already (LONG) it takes the place of a
+  // question whose kind is asked again in the same round.
+  const LONG = 10;
+  function playRound(levelId, state, rng) {
+    const round = makeRound(levelId, state, rng);
+    const m = maker(rng, {});
+    const { steps } = round;
+    const digit = pickTrace(steps, state, m.rand);
+    if (!digit || steps.length < 3) return round;
+    const asked = (step) => !step.teach && !isTouch(step) && !isOnce(step.key);
+    const spots = steps.map((_, i) => i).filter((i) => i > 0 && i < steps.length - 1 && (asked(steps[i - 1]) || steps[i - 1].key !== steps[i].key));
+    const twice = spots.filter((i) => asked(steps[i]) && !isSum(steps[i].key) && steps.some((step, j) => j !== i && asked(step) && step.key === steps[i].key));
+    const full = steps.length >= LONG && twice.length > 0;
+    steps.splice(m.shuffle(full ? twice : spots)[0], full ? 1 : 0, { type: "trace", key: traceKey(digit), digit });
+    return round;
+  }
+
   // ---------- one question ----------
   // The steps where the child taps each thing in turn and hears it counted.
   const isTouch = (step) => !!step && ["touch", "queue", "train", "stack", "join", "eat"].includes(step.type);
@@ -541,6 +582,7 @@
   // showed the answer). How it is done comes on the page after the tap.
   function stepPrompt(step) {
     if (!step) return [];
+    if (isTrace(step)) return [digitLine(step.digit), LINES.trace];
     if (sideOf(step.key)) return sideOf(step.key).prompt(step);
     if (step.type === "touch") return [LINES.touch];
     if (step.type === "queue") return [LINES.busCome];
@@ -557,6 +599,7 @@
 
   // What the screen shows as the question (the same words).
   function askText(step) {
+    if (isTrace(step)) return LINES.trace;
     if (step.type === "stack") return LINES.touch;
     if (isSum(step.key)) return sums.ask(step)[0];
     if (isLife(step.key)) return life.askText(step);
@@ -696,7 +739,7 @@
 
   return {
     NUMBERS, NUMBER_KEYS, NUMBER_PICS, IDEAS, IDEA_KEYS, HARD_KEYS, SHARE, sortOf, KEYS, THINGS, FOOD, FRIENDS, NAMES, TRAINS, ARTS, WORDS, COLORS, DECKS, LEVELS, LINES,
-    isNumber, levelOf, nextDeck, lines, makeRound, isTouch, tapsOf, thingsOf, stepPrompt, numberLine: (n) => life.zh(n), askText, touchSay, answerLines, answerText, pick, doneLine, isLogic, isSum, isLife, sayParts: life.sayParts, isMinus: sums.isMinus, clash: (step, value) => (isLogic(step.key) ? logic.clash(step, value) : null), whyLines: (step) => (isLogic(step.key) ? logic.why(step) : []), showLines: (step) => (sideOf(step.key) && sideOf(step.key).show(step)) || [], marks: sums.marks, steady: sums.steady, maker,
+    isNumber, levelOf, nextDeck, lines, makeRound, playRound, isTouch, tapsOf, thingsOf, stepPrompt, numberLine: (n) => life.zh(n), DIGITS, isTrace, pickTrace, digitName, askText, touchSay, answerLines, answerText, pick, doneLine, isLogic, isSum, isLife, sayParts: life.sayParts, isMinus: sums.isMinus, clash: (step, value) => (isLogic(step.key) ? logic.clash(step, value) : null), whyLines: (step) => (isLogic(step.key) ? logic.why(step) : []), showLines: (step) => (sideOf(step.key) && sideOf(step.key).show(step)) || [], marks: sums.marks, steady: sums.steady, maker,
     stars, roundScore, nextAutoLevel, addRound, look,
   };
 });

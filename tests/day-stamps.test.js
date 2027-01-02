@@ -228,7 +228,7 @@ test("every way into a unit goes past the sleeping one", () => {
     ["face", "mood", "told"].forEach((fn) => assert.ok(app.includes(`\${${fn}("${unit}")}`), `${unit}: its button at home, ${fn}`));
   });
   assert.equal(app.split("exploreApi.makeRound(").length, 2);
-  assert.equal(app.split("mathApi.makeRound(").length, 2);
+  assert.equal(app.split("mathApi.playRound(").length, 2);
 });
 
 test("each unit has a picture of its own, asleep and awake", () => {
