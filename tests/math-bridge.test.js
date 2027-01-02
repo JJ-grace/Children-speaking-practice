@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const math = require("../js/math.js");
-const game = require("../js/math-lift.js");
+const game = require("../js/math-till.js");
 const art = require("../js/math-bridge-art.js");
 const show = require("../js/math-show.js");
 
@@ -167,7 +167,7 @@ test("whoever taps anything hardly ever gets the coin for free, and one slip sti
   });
 });
 
-test("the games with a turn of their own come first, then each in about one round of six, never beside another game, at every level", () => {
+test("the games with a turn of their own come first, then each in about one round of ten, never beside another game, at every level", () => {
   math.LEVELS.forEach((level) => {
     const met = math.KEYS.filter((key) => key !== "bridge");
     for (let seed = 1; seed < 40; seed += 1) assert.equal(math.makeRound(level.id, { met, deck: math.DECKS[seed % math.DECKS.length] }, seeded(seed)).steps.filter((step) => step.key === "bridge").length, 1);
@@ -180,7 +180,7 @@ test("the games with a turn of their own come first, then each in about one roun
       if (level.id > 1) assert.equal(round.steps.length, 8);
       had += here;
     }
-    assert.ok(had / 1200 > 0.12 && had / 1200 < 0.22, `${level.id}: ${had / 1200}`);
+    assert.ok(had / 1200 > 0.08 && had / 1200 < 0.16, `${level.id}: ${had / 1200}`);
   });
 });
 

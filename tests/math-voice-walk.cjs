@@ -15,7 +15,7 @@ const html = fs.readFileSync(path.join(repo, "index.html"), "utf8");
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
 const manifest = JSON.parse(fs.readFileSync(path.join(repo, "audio/manifest.json"), "utf8"));
 const math = require(path.join(repo, "js/math.js"));
-const games = require(path.join(repo, "js/math-lift.js"));
+const games = require(path.join(repo, "js/math-till.js"));
 const movies = require(path.join(repo, "js/math-show.js"));
 const chimes = require(path.join(repo, "js/chimes.js"));
 const textOf = Object.fromEntries(Object.keys(manifest.byText).map((text) => [manifest.byText[text], text]));
@@ -155,7 +155,7 @@ function pickSteps() {
       said = [];
       tap(q('[data-act="mt-again"]'));
       const second = await until(done, 6000) && good();
-      check(first && second && (/[？?]$/.test(want[want.length - 1]) || ["uncover", "wake", "follow", "shop", "bridge", "lift"].includes(step.type)), `${name}: ${want.join("")}${first ? "" : ` / not on entry: ${early}`}${second ? "" : ` / not on 再聽一次: ${said.map((one) => one.text).join("")}`}`);
+      check(first && second && (/[？?]$/.test(want[want.length - 1]) || ["uncover", "wake", "follow", "shop", "bridge", "lift", "till"].includes(step.type)), `${name}: ${want.join("")}${first ? "" : ` / not on entry: ${early}`}${second ? "" : ` / not on 再聽一次: ${said.map((one) => one.text).join("")}`}`);
       await sleep(700 / FASTER);
       said = [];
       tap(q('[data-act="mt-next"]'));
@@ -165,7 +165,7 @@ function pickSteps() {
     process.exit(process.exitCode || 0);
   }
   for (const [name, step, how] of picked) {
-    const right = how || ["uncover", "bridge", "rules", "lift"].includes(step.type); // a board always ends with the whole pet, every bridge gets built and every cookie given
+    const right = how || ["uncover", "bridge", "rules", "lift", "till"].includes(step.type); // a board always ends with the whole pet, every bridge gets built and every cookie given
     await sleep(1100 / FASTER);
     said = [];
     const tapped = w.Date.now();
@@ -196,6 +196,23 @@ function pickSteps() {
       const heard = said.slice(0, 1);
       check(heard[0].text === W.tellLine(step, step.goals.length - 1, W.aimOf(step, step.goals.length - 1)) && whole(heard[0]), `${name}: ${heard[0].text}`);
       said = said.slice(1);
+    } else if (step.type === "till") {
+      const shop = games.SHOP;
+      tap(q(`.tl-crate[data-value="${step.crates[0]}"]`));
+      const mine = Object.assign({}, step, { crate: step.crates[0] });
+      for (let at = 0; at < step.customers.length; at += 1) {
+        await until(() => q(".mt-till.play") && q(".mt-till").dataset.at === String(at), 60000);
+        const one = step.customers[at];
+        const on = one.kind === "total" ? [] : shop.solutionOf(step, at);
+        on.forEach((i) => tap(q(`.tl-piece[data-value="${i}"]`)));
+        said = [];
+        tap(one.kind === "total" ? q(`.tl-key[data-value="${one.want}"]`) : q(".tl-go"));
+        const want = [shop.rightLine(mine, at, on), shop.THANKS[at % shop.THANKS.length]];
+        await until(() => said.length >= 2 && whole(said[1]), 30000);
+        check(said.slice(0, 2).map((line) => line.text).join("|") === want.join("|") && said.slice(0, 2).every(whole), `${name}: ${said.slice(0, 2).map((line) => `${line.text}${whole(line) ? "" : " (cut)"}`).join("")}`);
+      }
+      await until(() => q(".mt-explain"), 30000);
+      said = said.slice(2);
     } else if (step.type === "bridge") {
       for (let at = 0; at < step.rivers.length; at += 1) {
         await until(() => q(".mt-bridge.play") && q(".mt-bridge").dataset.river === String(at), 30000);
@@ -253,7 +270,7 @@ function pickSteps() {
     check(held && !q(".zy-skip.waits"), `${name} ${right ? "right" : "wrong"}: 下一題 ${right ? "can be tapped at once" : "opens when all was said"}`);
     const says = { answer: math.answerLines(step), show: math.showLines(step), why: math.whyLines(step), clash: math.clash(step, value) };
     // In a memory game 答錯囉，沒關係。 was said before the second try.
-    const lines = (["uncover", "bridge", "rules", "lift"].includes(step.type) || tried ? [] : [right ? math.LINES.right : chimes.MISSED]).concat(movies.movie(step, says, !right || Boolean(step.teach)).slice(right && !["uncover", "bridge", "rules", "lift"].includes(step.type) ? 1 : 0).flatMap((scene) => scene.say || []));
+    const lines = (["uncover", "bridge", "rules", "lift", "till"].includes(step.type) || tried ? [] : [right ? math.LINES.right : chimes.MISSED]).concat(movies.movie(step, says, !right || Boolean(step.teach)).slice(right && !["uncover", "bridge", "rules", "lift", "till"].includes(step.type) ? 1 : 0).flatMap((scene) => scene.say || []));
     const missing = lines.filter((line) => !manifest.byText[line]);
     const stopped = said.filter((one) => !whole(one));
     const took = (w.Date.now() - tapped) / 1000;

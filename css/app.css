@@ -3913,6 +3913,84 @@ button.nap-up:active { transform: scale(0.93); }
   .mt-lift :is(img, svg, .lf-pearl, .lf-zzz) { animation: none !important; }
 }
 
+/* 寵物開店 (js/math-till.js, js/math-till-art.js): the customer and the dish, and below what the child takes from. What is
+   taken flies, since only its place changes. */
+.mt-till {
+  position: relative; width: min(100%, 60svh); max-width: 430px; aspect-ratio: 340 / 350; margin: 2px auto 6px;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+.mt:is([data-step="till"]) .mt-stage { padding: 0 3px; }
+.mt-till text { font-weight: 800; font-family: "Arial Rounded MT Bold", "Avenir Next", "Helvetica Neue", system-ui, sans-serif; }
+.mt-till button { position: absolute; margin: 0; padding: 0; border: 0; background: none; appearance: none; -webkit-appearance: none; font: inherit; color: inherit; cursor: pointer; }
+.tl-view { position: absolute; overflow: hidden; border-radius: 24px; box-shadow: 0 0 0 3px #7b5a45; background: #d5efe6; pointer-events: none; }
+.tl-view.all { inset: 0; }
+.tl-view svg, .tl-layer, .tl-use svg { display: block; width: 100%; height: 100%; }
+.tl-layer { position: absolute; inset: 0; pointer-events: none; }
+.tl-below, .tl-pieces { position: static; }
+.tl-pet { position: absolute; pointer-events: none; }
+.tl-pet img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.tl-pet.n0 { animation: tl-come-0 0.5s ease-out; }
+.tl-pet.n1 { animation: tl-come-1 0.5s ease-out; }
+@keyframes tl-come-0 { from { transform: translateX(-70%); opacity: 0; } }
+@keyframes tl-come-1 { from { transform: translateX(-70%); opacity: 0; } }
+.mt-till.no .tl-pet img { animation: tl-no 0.3s ease-in-out 3; }
+@keyframes tl-no { 25% { transform: translateX(-5%) rotate(-4deg); } 75% { transform: translateX(5%) rotate(4deg); } }
+.mt-till .tl-piece { transition: left 0.38s cubic-bezier(0.3, 0, 0.3, 1), top 0.38s cubic-bezier(0.3, -0.5, 0.5, 1), width 0.38s, height 0.38s, opacity 0.2s; }
+.tl-piece::after { content: ""; position: absolute; inset: -5px; border-radius: 30%; }
+.tl-piece > * { display: block; width: 100%; height: 100%; pointer-events: none; }
+.tl-piece > i > svg { display: block; width: 100%; height: 100%; }
+.mt-till .tl-piece.still, .mt-till.no .tl-piece { pointer-events: none; }
+.mt-till.showing .tl-piece:not(.on) { opacity: 0; }
+.mt-till.pay.showing .tl-piece.on, .mt-till.change.showing .tl-piece.on { opacity: 1; }
+.mt-till .tl-key {
+  display: grid; place-items: center; border-radius: 16px; background: #fffdf8; box-shadow: 0 0 0 3px #7a5a48, 0 5px 0 3px #c9b193; color: #4a3a2e;
+  font-size: min(34px, 5.6svh); font-weight: 800; line-height: 1; font-family: "Arial Rounded MT Bold", "Avenir Next", "Helvetica Neue", system-ui, sans-serif;
+}
+.mt-till .tl-key:active, .mt-till .tl-key.on { background: #ffe08a; }
+.mt-till:not(.play) .tl-key { pointer-events: none; }
+.mt-till .tl-crate { border-radius: 22px; background: #fffefb; box-shadow: inset 0 0 0 3px #dfcdb4, 0 4px 0 #dfcdb4; transition: opacity 0.3s, transform 0.3s; }
+.tl-crate > svg { display: block; width: 100%; height: 100%; }
+.mt-till .tl-crate:active { background: #fff3cf; }
+.mt-till .tl-crate.on { background: #fff3c4; box-shadow: inset 0 0 0 4px #f0a92e, 0 4px 0 #f0a92e; transform: scale(1.03); }
+.mt-till .tl-crate.off { opacity: 0.35; }
+.tl-pips { position: absolute; left: 3%; top: 2.4%; display: flex; gap: 5px; pointer-events: none; }
+.tl-pips i { box-sizing: border-box; width: 12px; height: 12px; border-radius: 50%; border: 2.4px solid #7b5a45; background: #fffdf8; }
+.tl-pips i.on { background: #ef7a4f; }
+.mt-till.hats .tl-pips { left: 36%; }
+.tl-use { position: absolute; inset: 0; z-index: 3; overflow: hidden; border-radius: 24px; box-shadow: 0 0 0 3px #7b5a45; pointer-events: none; animation: tl-open 0.3s ease-out; }
+@keyframes tl-open { from { transform: scale(0.7); opacity: 0; } }
+.tl-jump, .tl-rise, .tl-sway, .tl-float, .tl-new { transform-box: fill-box; }
+.tl-jump { animation: tl-jump 0.55s ease-in-out infinite; }
+.late .tl-jump { animation-delay: -0.28s; }
+@keyframes tl-jump { 50% { transform: translateY(-9%); } }
+.tl-rise { animation: tl-rise 1.6s ease-out, tl-hover 1.8s 1.6s ease-in-out infinite; }
+@keyframes tl-rise { from { transform: translateY(58%); } }
+@keyframes tl-hover { 50% { transform: translateY(-3%); } }
+.tl-sway { transform-origin: 50% 100%; animation: tl-sway 0.9s ease-in-out infinite; }
+@keyframes tl-sway { 0%, 100% { transform: rotate(-3.5deg); } 50% { transform: rotate(3.5deg); } }
+.tl-float { animation: tl-hover 1s ease-in-out infinite; }
+.tl-new { animation: tl-new 0.6s ease-out; transform-origin: 50% 50%; }
+@keyframes tl-new { 0% { transform: scale(0.2); } 70% { transform: scale(1.06); } }
+.tl-row { grid-template-columns: 1fr 1.05fr 1fr; margin-top: 13px; }
+.tl-row:has(.tl-go.off) { grid-template-columns: 1fr 1fr; }
+.tl-row .btn { padding: 4px 3px; gap: 3px; font-size: 1rem; white-space: nowrap; }
+.tl-row:has(.tl-go.off) .btn { font-size: 1.1rem; }
+.tl-row .tl-go { display: flex; align-items: center; justify-content: center; border-color: #4fbd8f; background: #4fbd8f; box-shadow: 0 5px 0 #35936c; opacity: 0.5; }
+.tl-row .tl-go svg { height: min(48px, 7.6svh); width: auto; pointer-events: none; }
+.tl-row .tl-go.ready { opacity: 1; animation: tl-ready 0.9s ease-in-out infinite; }
+.tl-row .tl-go.off { display: none; }
+@keyframes tl-ready { 50% { transform: scale(1.05); } }
+.mt-explain .mt-till { width: min(100%, 52svh); }
+.mt-explain[data-step="till"] .ex-now { font-size: 1.35rem; line-height: inherit; }
+.mt-explain[data-step="till"] .ex-row-go { margin-top: 0; }
+.mt-explain[data-step="till"] .ex-row-go .btn { min-height: min(76px, 10svh); }
+.mt-idea-till .mt-idea-art svg { width: 46px; height: 46px; }
+@media (min-height: 640px) { .mt-till { margin-bottom: 14px; } }
+@media (prefers-reduced-motion: reduce) {
+  .mt-till :is(img, g, span), .tl-use, .tl-row .tl-go { animation: none !important; }
+  .mt-till .tl-piece { transition: none; }
+}
+
 /* 找出來 (js/find.js): the pictures are in the friend's thought. No frame, no number and no edge under
    them, so nothing up here looks like a button; the microphone does. */
 .find.view { gap: 6px; }
