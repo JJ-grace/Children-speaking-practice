@@ -4,13 +4,15 @@ const fs = require("fs");
 const path = require("path");
 require("../js/zhuyin.js");
 const english = require("../js/english.js");
+const stack = require("../js/stack.js");
 
 const repo = path.join(__dirname, "..");
 const manifest = JSON.parse(fs.readFileSync(path.join(repo, "audio", "manifest.json"), "utf8"));
 const app = fs.readFileSync(path.join(repo, "js", "app.js"), "utf8");
 // What Jenny may say: a letter, a number or one of the words, never a sentence.
 const isEnglish = (line) => /^en:([A-Z]|one|two|three|four|five|six|seven|eight|nine|ten)$/.test(line)
-  || english.WORD_SYMS.includes(line.replace(/^en:/, ""));
+  || english.WORD_SYMS.includes(line.replace(/^en:/, ""))
+  || stack.PHRASES.some((id) => stack.line(id) === line); // 「yellow tail」 of 做小怪獸
 const seq = (values) => { let i = 0; return () => values[i++ % values.length]; };
 
 test("26 letters and 10 numbers, each card with its picture", () => {
@@ -229,7 +231,7 @@ test("中等 and 困難 mix words, letters and numbers at random in one round; �
       steps.filter((s) => s.cards).forEach((s) => assert.equal(new Set(s.cards).size, level === 2 ? 3 : 4));
       assert.ok(steps.every((s) => ["meet", "find", "case", "count", "trace", "say"].includes(s.type)), "no 看圖找字母");
     }
-    assert.equal(all.size, 138, "every word, letter and number comes up");
+    assert.equal(all.size, 141, "every word, letter and number comes up");
   });
   const fresh = english.nextRound(3, "letters", [], []);
   assert.equal(english.steps(fresh, 3).filter((s) => s.type === "meet").length, 3, "none is asked before it is shown");
@@ -245,10 +247,10 @@ test("a mixed round's ending is its own, and recorded", () => {
 });
 
 // TY 2026-12-25: 「學英文增加簡單的英文 蘋果 香蕉 這種」.
-test("words: 102 in 10 groups, a clear picture and a recording each; threes, so a round stays in its group", () => {
-  assert.equal(english.WORDS.length, 102);
-  assert.equal(new Set(english.WORD_SYMS).size, 102);
-  assert.equal(new Set(english.WORDS.map((row) => row.pic)).size, 102);
+test("words: 105 in 10 groups, a clear picture and a recording each; threes, so a round stays in its group", () => {
+  assert.equal(english.WORDS.length, 105);
+  assert.equal(new Set(english.WORD_SYMS).size, 105);
+  assert.equal(new Set(english.WORDS.map((row) => row.pic)).size, 105);
   assert.deepEqual(english.WORD_SYMS.slice(0, 3), ["apple", "banana", "orange"]);
   english.WORD_GROUPS.forEach((group) => assert.equal(group.items.length % 3, 0, group.name));
   english.WORDS.forEach((row) => {
@@ -275,7 +277,7 @@ test("簡單: words every other round, from the first one, also for a child who 
 
 test("a word is met before it is asked, found among pictures that cannot be mixed up, then said", () => {
   let met = [];
-  while (met.length < 102) {
+  while (met.length < 105) {
     const round = english.nextRound(1, "words", met, []);
     const steps = english.steps(round, 1);
     assert.deepEqual(steps.map((s) => s.type), ["meet", "meet", "meet", "find", "find", "find", "say", "say", "say"]);
@@ -312,11 +314,11 @@ test("saying a word: near misses count, another word taught here never does", ()
   }));
 });
 
-test("progress on words fits the saved lists (102 words, 26 letters, 10 numbers) and syncs like the rest", () => {
+test("progress on words fits the saved lists (105 words, 26 letters, 10 numbers) and syncs like the rest", () => {
   const store = fs.readFileSync(path.join(repo, "js", "store.js"), "utf8");
   ["englishKnown", "englishMet"].forEach((key) => {
     const max = Number((store.match(new RegExp(`saved\\.${key}\\.filter\\(.*?slice\\(0, (\\d+)\\)`)) || [])[1]);
-    assert.ok(max >= 138, `${key} keeps ${max}`);
+    assert.ok(max >= 141, `${key} keeps ${max}`);
   });
   const page = app.slice(app.indexOf("function renderEnglish()"), app.indexOf("function enLook"));
   assert.match(page, /englishApi\.WORD_GROUPS\.map/, "every word has its card in 家長");

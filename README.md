@@ -38,7 +38,7 @@ node --test tests/*.test.js
 | 故事 | `content/*-stories.json`、`js/story-talk.js` |
 | 小遊戲 | `js/word-games.js`、`js/moles.js` |
 | 認識注音、描注音、蓋房子 | `js/zhuyin.js`、`js/trace.js`（注音和英文字母的筆順、手指的規則）、`js/zy-house.js`（五種大樓的圖：`js/house-art.js`、`js/house-kinds.js`） |
-| 學英文、描字母、疊漢堡和疊冰淇淋 | `js/english.js`、`js/trace.js`、`js/stack.js`（圖：`js/stack-art.js`） |
+| 學英文、描字母、疊東西和做小怪獸的遊戲 | `js/english.js`、`js/trace.js`、`js/stack.js`、`js/stack-monster.js`（圖：`js/stack-art.js`、`js/stack-zoo.js`、`js/stack-monster-art.js`） |
 | 學台語 | `js/taigi.js` |
 | 學數學 | `js/math*.js`、`js/logic*.js` |
 | 小小探險家 | `js/explore*.js`、`js/explore-parts/`，每題的來源和題目表在 `scripts/question-table/` |

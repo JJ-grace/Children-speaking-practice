@@ -170,6 +170,7 @@ explorePart("sea");
 english.lines().forEach((line) => add(line, english.SPOKEN[line]));
 english.englishLines().forEach((line) => add(line));
 stack.lines().forEach((line) => add(line));
+stack.PHRASES.forEach((id) => add(stack.line(id)));
 explorePart("listen");
 // 學台語: the pet's Chinese lines. The 台語 words (tw:…) are not recorded here: they are the
 // MOE dictionary's own recordings, kept as they are in audio/taigi/ (see js/taigi.js).
