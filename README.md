@@ -40,7 +40,7 @@ node --test tests/*.test.js
 | 認識注音、描注音、選聲調、蓋房子、挑食怪獸、走到哪算哪 | `js/zhuyin.js`、`js/zy-look.js`（簡單看形狀的題型）、`js/zy-pond.js`（走迷宮，流程 `js/zy-pond-play.js`，圖 `js/zy-pond-art.js`）、`js/link.js`（連連看，流程 `js/link-play.js`，圖 `js/link-art.js`）、`js/trace.js`（注音、英文字母和數字的筆順，手指的規則）、`js/zy-tone.js`（選聲調，畫面和流程 `js/zy-tone-play.js`）、`js/zy-house.js`（五種大樓的圖：`js/house-art.js`、`js/house-kinds.js`）、`js/zy-monster.js`（挑食怪獸）、`js/zy-road.js`（走到哪算哪，流程 `js/zy-road-play.js`，圖 `js/zy-road-art.js`） |
 | 學英文、描字母、疊東西、做小怪獸和變身泡泡機 | `js/english.js`、`js/trace.js`、`js/stack.js`、`js/stack-monster.js`（圖：`js/stack-art.js`、`js/stack-zoo.js`、`js/stack-monster-art.js`）、`js/bubble.js`（變身泡泡機，流程 `js/bubble-play.js`，圖 `js/bubble-art.js`）、`js/link.js`（大小寫連連看，和認識注音共用） |
 | 學台語、夜市小老闆、動物疊羅漢 | `js/taigi.js`、`js/taigi-market.js`（夜市小老闆）、`js/taigi-tower.js`（動物疊羅漢，規則和圖和學英文共用）、`js/taigi-games.js`（遊戲哪一輪出現） |
-| 學數學、描數字 | `js/math*.js`、`js/logic*.js`、`js/trace.js` |
+| 學數學、描數字 | `js/math*.js`、`js/logic*.js`、`js/trace.js`、`js/trace-judge.js`（描寫系列在困難自己寫，判斷筆順） |
 | 小小探險家、寵物救援隊 | `js/explore*.js`、`js/explore-parts/`（寵物救援隊是 `rescue.js`），每題的來源和題目表在 `scripts/question-table/` |
 | 寵物、商店、收藏 | `js/pets.js`、`js/friends.js`（寵物圖鑑，名單和加新夥伴的步驟在 [docs/pet-guide.md](docs/pet-guide.md)）、`js/eggs.js`、`js/gifts.js`、`js/wear.js`、`js/wear-art.js`、`js/places.js`、`js/furniture-art.js`（買的佈置，圖在 `img/furniture/`） |
 | 扭蛋、玩具 | `js/capsule.js`、`js/toys.js`、`js/capsule-machine.js`、`js/toy-play.js` |

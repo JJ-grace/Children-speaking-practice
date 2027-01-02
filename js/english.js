@@ -256,6 +256,7 @@
     caseWhere: "小寫的在哪裡？",
     smallIs: "這是小寫的",
     trace: "用手指描描看。",
+    write: "自己寫寫看。",
     traced: "你寫得好棒！",
     traceHelp: "看看小手，跟著描。",
     howMany: "數一數，有幾個？",
@@ -451,6 +452,7 @@
     if (level.id === 3) { part(() => "find"); part((sym) => (isWord(sym) ? "" : isNumber(sym) ? "count" : "case")); }
     if (round.trace) {
       const step = { type: "trace", sym: round.trace.toUpperCase(), glyph: round.trace };
+      if (level.id === 3) step.free = true; // the order is not shown, and judged (js/trace-judge.js)
       const same = (at) => !!out[at] && out[at].sym === step.sym;
       const taps = out.map((_, at) => at).filter((at) => ["find", "case", "count"].includes(out[at].type));
       const free = taps.filter((at) => !same(at - 1) && !same(at + 1));
@@ -471,7 +473,7 @@
     if (step.type === "find") return [x, LINES.where];
     if (step.type === "case") return [LINES.caseAsk, x, LINES.caseWhere];
     if (step.type === "count") return [LINES.howMany];
-    if (step.type === "trace") return [step.glyph === step.sym ? LINES.caseAsk : LINES.smallIs, x, LINES.trace];
+    if (step.type === "trace") return [step.glyph === step.sym ? LINES.caseAsk : LINES.smallIs, x, step.free ? LINES.write : LINES.trace];
     return [LINES.sayAsk];
   }
 
@@ -584,7 +586,7 @@
   const AUTO_DOWN = 0.4;
   const AUTO_KEEP = 10;
   function roundScore(log, levelId) {
-    const rows = (log || []).filter((row) => row && row.type !== "meet" && row.type !== "trace");
+    const rows = (log || []).filter((row) => row && row.type !== "meet" && (row.type !== "trace" || row.free));
     return { level: levelOf(levelId).id, right: rows.filter((row) => row.own).length, total: rows.length };
   }
   function nextAutoLevel(current, rounds) {
