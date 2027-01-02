@@ -3168,10 +3168,11 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   });
 
   // 選聲調 (js/zy-tone.js), run by js/zy-tone-play.js.
+  // zy.since: when a tone or a house was answered. The second of two quick taps there is still the same one (ms).
+  const ZY_TWICE = 500;
   const tonePlay = window.BOBO.zyTonePlay.create({
     S, rules: toneApi, speech, esc, ico, confetti, waitsCls, waitsAttr, pause: ZY_ADVANCE_DELAY, render: () => render(), patch: (el, html) => mtPatch(el, html), chime: (kind) => chime(kind),
-    missed: (first, lines) => missed(first, lines),
-    knows: (id) => hsKnows(id),
+    missed: (first, lines) => missed(first, lines), twice: ZY_TWICE,
     hold: (zy) => holdNext(zy), step: (zy, heard) => holdStep(zy, heard), free: (zy) => freeNext(zy),
     next: () => zyNext(),
     count: (zy, step, own) => countAnswer(zy, zy.at, [["zhuyin", `${step.sym}/tone`]], own),
@@ -3276,7 +3277,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     notePlayed("house", [step.word]);
     hsShowPage();
     // Have the next sounds ready, so a tap is answered at once.
-    speech.fetchAhead(houseApi.spellLines(step));
+    speech.fetchAhead(houseApi.spellLines(step).concat(step.askTone ? houseApi.fourLines(step) : []));
     const duo = Boolean(step.mate) && !hsKnows("house-duo") && !zy.house.duoTold;
     if (duo) zy.house.duoTold = true;
     speech.speakSeq(houseApi.askLines(prev, step, !hsKnows("house"), duo));
@@ -3324,57 +3325,68 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const hs = zy.hs;
     hs.stage = "tone";
     zy.wrongs = 0; // the tone has its own two tries
+    zy.since = Date.now();
     chime("listen");
     hsPaint();
-    const first = !zy.house.toneTold;
-    zy.house.toneTold = true;
-    speech.speakSeq(houseApi.wordLines(step).slice(-1).concat(first ? houseApi.LINES.tone : [], first && !hsKnows("house-tone") ? houseApi.LINES.toneRule : []));
+    hsSayTones(zy, step, houseApi.wordLines(step).slice(-1));
   }
 
-  // A tone circle says the syllable in that tone; ✓ is what answers, so the child can compare.
+  // 「是哪一個聲音？」 and the four, each circle lighting up as it is said. before: what comes first, the first line by the
+  // circle `own`. Only the class changes: a circle drawn anew under a finger would lose the tap.
+  function hsSayTones(zy, step, before, own) {
+    const { hs } = zy;
+    const left = houseApi.TONES.filter((tone) => !hs.toneOff.includes(tone));
+    const lit = before.map((_, i) => (i ? null : own)).concat(null, left);
+    hs.saying = (hs.saying || 0) + 1;
+    const turn = hs.saying;
+    const show = (tone) => {
+      if (S.zy !== zy || zy.hs !== hs || hs.saying !== turn) return;
+      document.querySelectorAll(".hs-tone").forEach((el) => el.classList.toggle("say", el.dataset.tone === tone));
+    };
+    show(null);
+    Promise.resolve(speech.speakSeq(before.concat(houseApi.LINES.tone, left.map((tone) => houseApi.toneLine(step, tone))), (part) => show(lit[part]))).then(() => show(null));
+  }
+
+  // One tap on a circle answers (TY, 2027-01-03: 「為什麼還是要選勾勾」); the four were said before.
   function hsTone(tone) {
     const cur = currentZy();
     if (!cur || cur.step.type !== "house" || cur.zy.phase !== "prompt" || cur.zy.hs.stage !== "tone") return;
-    if (cur.zy.hs.toneOff.includes(tone)) return;
-    clearTimeout(zyTimer);
-    speech.unlock();
-    cur.zy.hs.tone = tone;
-    hsPaint();
-    speech.speak(houseApi.toneLine(cur.step, tone));
-  }
-
-  function hsToneOk() {
-    const cur = currentZy();
-    if (!cur || cur.step.type !== "house" || cur.zy.phase !== "prompt") return;
     const { zy, step } = cur;
     const hs = zy.hs;
-    if (hs.stage !== "tone" || hs.tone === null) return;
+    // The second of two quick taps is still the same one, also the one that put the last symbol in.
+    if (hs.toneOff.includes(tone) || Date.now() - zy.since < ZY_TWICE) return;
+    zy.since = Date.now();
     clearTimeout(zyTimer);
     speech.unlock();
-    if (hs.tone === step.tone) {
+    hs.tone = tone;
+    hs.saying += 1;
+    if (tone === step.tone) {
       zy.missed = zy.missed || zy.wrongs > 0;
       hsRight(zy, step);
       return;
     }
-    hsWrong(zy, step, () => { hs.toneOff.push(hs.tone); hs.tone = null; });
+    hsWrong(zy, step, () => { hs.toneOff.push(tone); hs.tone = null; }, tone);
   }
 
   // First miss: hear it again and try once more. Second: the pet spells it, and no floor is added
-  // (TY: 「答對才加一樓」).
-  function hsWrong(zy, step, drop) {
+  // (TY: 「答對才加一樓」). tone: the circle that was tapped, which is heard first.
+  function hsWrong(zy, step, drop, tone) {
+    const heard = tone === undefined ? [] : [houseApi.toneLine(step, tone)];
     countAnswer(zy, zy.at, [["house", step.word]], false);
     zy.wrongs += 1;
     if (zy.wrongs < houseApi.TRIES) {
       drop();
       hsPaint();
-      speech.speakSeq(missed(true, houseApi.wordLines(step)));
+      const lines = heard.concat(missed(true, houseApi.wordLines(step)));
+      if (heard.length) hsSayTones(zy, step, lines, tone);
+      else speech.speakSeq(lines);
       return;
     }
     chime("wrong");
     hsAnswered(zy, step, false);
     holdNext(zy);
     hsPaint();
-    hsTell(zy, [houseApi.LINES.show].concat(houseApi.spellLines(step)), (ticket) => hsGoOn(zy, ticket, ZY_ADVANCE_DELAY * 2));
+    hsTell(zy, heard.concat(houseApi.LINES.show, houseApi.spellLines(step)), (ticket) => hsGoOn(zy, ticket, ZY_ADVANCE_DELAY * 2));
   }
 
   // The spelling after the second miss, and again by 再聽一次: 下一題 opens when it was said.
@@ -3420,6 +3432,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   // numbers, and the saved round, which now goes on at the next question.
   function hsAnswered(zy, step, ok) {
     const hs = zy.hs;
+    zy.since = Date.now();
     const own = ok && !zy.missed && zy.wrongs === 0;
     countAnswer(zy, zy.at, [["house", step.word]], own);
     zy.phase = "feedback";
@@ -3451,14 +3464,15 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     speech.unlock();
     if (step.type === "house-end") { speech.speak(houseApi.endLine(zy.house.floors, zy.house.kind)); return; }
     if (zy.phase === "feedback") { hsTell(zy, houseApi.spellLines(step)); return; }
-    const more = zy.hs.stage === "tone" ? houseApi.LINES.tone : step.mate ? houseApi.LINES.duo : houseApi.LINES.ask;
+    if (zy.hs.stage === "tone") { hsSayTones(zy, step, houseApi.wordLines(step)); return; }
+    const more = step.mate ? houseApi.LINES.duo : houseApi.LINES.ask;
     speech.speakSeq(houseApi.wordLines(step).concat(more));
   }
 
   // The tenth question is over: the whole house, and the fireworks for its height. It stays until
   // the child goes on.
   function hsEnd(zy) {
-    ["house"].concat(zy.house.toneTold ? "house-tone" : [], zy.house.duoTold ? "house-duo" : []).forEach((id) => {
+    ["house"].concat(zy.house.duoTold ? "house-duo" : []).forEach((id) => {
       if (!hsKnows(id)) S.meta.gamesKnown = (S.meta.gamesKnown || []).concat(id);
     });
     store.saveMeta(S.meta);
@@ -3603,7 +3617,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       // The tone stands beside the last symbol. 簡單 and 中等 have it there from the start; the
       // first tone is not written.
       const tone = !step.askTone || done ? (step.tone ? `<span class="hs-tone-in">${hsToneArt(step.tone)}</span>` : "")
-        : hs.stage === "tone" ? `<span class="hs-tone-in${hs.tone === null ? " wait" : ""}">${hs.tone === null ? "" : hsToneArt(hs.tone)}</span>` : "";
+        : hs.stage === "tone" ? `<span class="hs-tone-in wait"></span>` : "";
       const spell = `<div class="hs-spell${step.med ? " three" : ""}">${slot("ini")}${step.med ? slot("med") : ""}${slot("fin")}${tone}</div>`;
       const pic = `<div class="hs-window${done ? " lit" : ""}">${done ? `<img src="img/zhuyin/${esc(step.pic)}.webp" alt="" draggable="false">` : "<b>?</b>"}</div>`;
       parts.build = (step.mate ? hsPanes(step, spell) : spell) + pic;
@@ -3621,8 +3635,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (end || done) parts.tray = "";
     else if (hs.stage === "tone") {
       parts.tray = `
-        <div class="hs-row tones">${houseApi.TONES.map((tone) => `<button type="button" class="hs-tone${hs.tone === tone ? " on" : ""}${hs.toneOff.includes(tone) ? " off" : ""}" data-act="hs-tone" data-tone="${tone}" aria-label="${HS_TONE_NAME[tone]}"${hs.toneOff.includes(tone) ? " disabled" : ""}>${hsToneArt(tone)}</button>`).join("")}</div>
-        <button type="button" class="hs-ok${hs.tone === null ? "" : " ready"}" data-act="hs-ok" aria-label="選好了"${hs.tone === null ? " disabled" : ""}><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M10 25l10 10 19-22"/></svg></button>`;
+        <div class="hs-row tones">${houseApi.TONES.map((tone) => `<button type="button" class="hs-tone${hs.toneOff.includes(tone) ? " off" : ""}" data-act="hs-tone" data-tone="${tone}" aria-label="${HS_TONE_NAME[tone]}"${hs.toneOff.includes(tone) ? " disabled" : ""}>${hsToneArt(tone)}</button>`).join("")}</div>`;
     } else parts.tray = step.slots.map(rowOf).join("");
     const big = done || end;
     const next = `<button type="button" class="btn ${big ? "btn-primary ls-big" : "btn-ghost"} zy-skip${waitsCls(zy)}" data-act="zy-next"${waitsAttr(zy)}>${ico("➡️", "下一題")}</button>`;
@@ -8584,7 +8597,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (act === "zy-open") { openZhuyin(); return; }
     if (act === "zy-mic") { zyListen(false); return; }
     if (act === "zy-again") { zyAgain(); return; }
-    if (act === "zy-next") { zyNext(); return; }
+    // The tap that answered a tone or a house, once more: 下一題 may just have come under the finger.
+    if (act === "zy-next") { if (!S.zy || !(Date.now() - S.zy.since < EX_DOUBLE_TAP)) zyNext(); return; }
     if (act === "zy-card") { zyPick(el.dataset.sym); return; }
     if (act === "zy-word") { zySayWord(); return; }
     if (act.startsWith("zm-")) { monsterPlay.tap(act, el); return; }
@@ -8594,7 +8608,6 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (act.startsWith("bb-")) { bubblePlay.tap(act, el); return; }
     if (act === "hs-pick") { hsPick(el.dataset.slot, el.dataset.sym); return; }
     if (act === "hs-tone") { hsTone(el.dataset.tone); return; }
-    if (act === "hs-ok") { hsToneOk(); return; }
     if (act === "hs-room") { hsPoke(el); return; }
     if (act === "hs-fire") { hsFire(); return; }
     if (act === "english") { openEnglish(); return; }

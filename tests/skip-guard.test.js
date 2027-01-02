@@ -53,13 +53,13 @@ test("when a question of 學數學 is begun", () => {
 });
 
 test("when a question of 認識注音 or 小小探險家 is begun", () => {
-  const tone = (pick, stage = "ask") => guard.zhuyin({ phase: "prompt", tn: { stage, pick } }, { type: "tone" });
-  assert.equal(tone(null), "");
-  assert.ok(tone(0));
-  assert.equal(tone(0, "right"), "");
-  const house = (hs) => guard.zhuyin({ phase: "prompt", hs: { stage: "spell", picks: {}, tone: null, ...hs } }, { type: "house" });
+  const tone = (off, stage = "ask") => guard.zhuyin({ phase: "prompt", tn: { stage, off } }, { type: "tone" });
+  assert.equal(tone([]), "");
+  assert.ok(tone([0]), "a miss");
+  assert.equal(tone([0], "right"), "");
+  const house = (hs) => guard.zhuyin({ phase: "prompt", hs: { stage: "spell", picks: {}, toneOff: [], ...hs } }, { type: "house" });
   assert.equal(house({}), "");
-  assert.ok(house({ picks: { ini: "ㄅ" } }) && house({ stage: "tone" }) && house({ stage: "tone", tone: "ˊ" }));
+  assert.ok(house({ picks: { ini: "ㄅ" } }) && house({ stage: "tone" }) && house({ stage: "tone", toneOff: ["ˊ"] }));
   assert.equal(guard.zhuyin({ phase: "prompt" }, { type: "see" }), "");
   const order = (placed) => guard.explore({ phase: "guess", placed }, { order: ["a", "b", "c"], given: 1 });
   assert.equal(order(["a"]), "");

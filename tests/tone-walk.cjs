@@ -10,6 +10,8 @@ const ends = (p, lines) => p.spoken.join("|").endsWith(lines.join("|"));
 const row = (p) => { const word = p.q(".tn-pic").getAttribute("aria-label").split("的")[0]; return T.WORDS[word]; };
 const right = (p) => T.TONES.indexOf(row(p).tone);
 const card = (p, i) => p.tap(p.all(".tn-card")[i]);
+// The second of two quick taps: the clock stands still.
+const quick = (p, el) => el.dispatchEvent(new p.w.MouseEvent("click", { bubbles: true }));
 const say = (p, i) => T.toneLine(row(p).base, T.TONES[i]);
 const coins = (p) => p.get("rewards").coins || 0;
 const words = ["plane", "apple", "cat", "elephant"];
@@ -36,7 +38,7 @@ const parts = {
     const before = await walk(p);
     check(before.length === 4 && before.every((kind) => kind === "meet"), "new: the first question after the symbols are met");
     const one = row(p);
-    const ask = T.askLines(one, 1, true).lines;
+    const ask = T.askLines(one).lines;
     check(one.at === 0 && one.base.length <= 2 && p.all(".tn-card").length === 4 && p.q(".tn-pic img") && p.q(".tn-word b").textContent === one.ch, `簡單: ${one.word}, its first character, a picture, four cards`);
     const lit = new Set();
     // Watched, not looked at now and then: the lines pass quickly here, and a busy computer would miss one.
@@ -47,16 +49,12 @@ const parts = {
     check(await until(() => ends(p, ask)), ask.join(" "));
     eye.disconnect();
     check(lit.size === 4, `each card lights up as it is said (${[...lit].join("")})`);
-    check(p.q(".tn-ok").disabled, "no answer before a card was heard");
-    for (const i of [3, 0, right(p)]) {
-      card(p, i);
-      check(await until(() => ends(p, [say(p, i)])) && p.all(".tn-card.on").length === 1 && p.q(".tn-card.on").dataset.value === String(i) && stage(p) === "ask", `a tap only says ${say(p, i)}`);
-    }
+    check(!p.q(".tn-ok"), "no ✓");
     const had = coins(p);
-    p.click('[data-act="zy-next"]');
-    check(stage(p) === "ask" && !!p.q(".tn-ok.look-here"), "a card was heard: a tap on 下一題 only lights up the ✓");
-    p.click(".tn-ok");
-    check(stage(p) === "right" && p.q(".tn-card.ok").dataset.value === String(right(p)) && coins(p) === had + 1, "✓: right, a coin");
+    card(p, right(p));
+    check(stage(p) === "right" && p.q(".tn-card.ok").dataset.value === String(right(p)) && coins(p) === had + 1, "one tap answers: right, a coin");
+    quick(p, p.q(".zy-skip"));
+    check(stage(p) === "right", "the same tap once more on 下一題 does nothing");
     const lines = T.rightLines(row(p));
     check(await until(() => p.spoken.join("|").includes(lines.join("|"))), lines.join(" "));
     check(await until(() => view(p).dataset.step !== "tone", 4000) && p.get("meta").gamesKnown.includes("tone"), "and it goes on by itself");
@@ -69,24 +67,29 @@ const parts = {
     const p = await begin({ zhuyinLevelPick: 3, gamesKnown: KNOWN, zhuyinHouse: { last: "house" } });
     await walk(p);
     const one = row(p);
-    check((one.base.length === 3 || one.at > 0) && await until(() => ends(p, [T.askLine(one)])), `困難: ${T.askLine(one)}, the cards are not read out`);
-    await sleep(40);
-    check(ends(p, [T.askLine(one)]), "and nothing after it");
+    check((one.base.length === 3 || one.at > 0) && await until(() => ends(p, T.askLines(one).lines)), `困難: ${T.askLines(one).lines.join(" ")}`);
     const wrong = [0, 1, 2, 3].filter((i) => i !== right(p));
-    card(p, wrong[0]);
     const had = coins(p);
-    p.click(".tn-ok");
-    check(stage(p) === "ask" && await until(() => ends(p, ["答錯囉，沒關係。", T.askLine(one)])) && p.all(".tn-card.off").length === 1 && p.all(".tn-card")[wrong[0]].disabled && p.q(".tn-ok").disabled, "a miss: that card is gone, the whole question again");
+    // While they are still being said.
+    p.click('[data-act="zy-again"]');
+    await until(() => p.q(".tn-card.say"));
+    card(p, wrong[0]);
+    const left = T.askLines(one, [wrong[0]]).lines;
+    check(stage(p) === "ask" && p.all(".tn-card.off").length === 1 && p.all(".tn-card")[wrong[0]].disabled, "a miss, in the middle of the four: that card is gone");
+    quick(p, p.all(".tn-card")[wrong[1]]);
+    check(stage(p) === "ask" && p.all(".tn-card.off").length === 1, "a second quick tap is not a second answer");
+    check(await until(() => ends(p, [say(p, wrong[0]), "答錯囉，沒關係。"].concat(left))) && left.length === 4, "what was tapped is heard, then the whole question with the three that are left");
+    p.click('[data-act="zy-next"]');
+    check(stage(p) === "ask" && !!p.q(".tn-cards.look-here"), "after a miss a tap on 下一題 only lights up the cards");
     // Put away while it is thought about.
     const n = p.spoken.length;
     p.away(1);
-    check(await until(() => p.spoken.length > n && ends(p, [T.askLine(one)])) && p.all(".tn-card.off").length === 1, "put away and back: the question again, the card stays gone");
+    check(await until(() => p.spoken.length > n && ends(p, left)) && p.all(".tn-card.off").length === 1, "put away and back: the question again, the card stays gone");
     card(p, wrong[1]);
-    p.click(".tn-ok");
     check(stage(p) === "show" && p.q(".tn-card.ok").dataset.value === String(right(p)) && p.q(".zy-skip").classList.contains("waits"), "a second miss: the right card, 下一題 waits");
     p.click(".zy-skip");
     check(stage(p) === "show", "下一題 does nothing yet");
-    const lines = T.showLines(one);
+    const lines = [say(p, wrong[1])].concat(T.showLines(one));
     check(await until(() => p.spoken.join("|").includes(lines.join("|"))) && await until(() => !p.q(".zy-skip.waits")), `${lines.join(" ")}, then 下一題 opens`);
     check(coins(p) === had && p.spoken.filter((line) => line === "答錯囉，沒關係。").length === 1, "no coin");
     check(await until(() => view(p).dataset.step !== "tone" || row(p).word !== one.word, 4000), "and on");

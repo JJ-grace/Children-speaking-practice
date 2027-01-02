@@ -63,8 +63,6 @@
   const wordsOf = (level) => ASKED.filter((row) => fits(row, Number(level) || 1));
 
   const LINES = {
-    // Only the first time.
-    how: "點卡片聽聽看，選好按勾勾。",
     right: "你答對了！",
     show: "是這一個，聽聽看。",
   };
@@ -73,12 +71,11 @@
   // the first tone of ㄕ has a name of its own here.
   const toneLine = (base, tone) => (base.length === 1 && !tone ? `${base}ˉ` : base + tone);
   const fourLines = (step) => TONES.map((tone) => toneLine(step.base, tone));
-  const readOut = (level) => Number(level) !== 3;
-  // What is said, and which card lights up with each line (-1: none).
-  function askLines(step, level, first) {
-    const four = readOut(level) ? fourLines(step) : [];
-    const how = first ? [LINES.how] : [];
-    return { lines: [askLine(step)].concat(four, how), lit: [-1].concat(four.map((_, i) => i), how.map(() => -1)) };
+  // What is said, and which card lights up with each line (-1: none). One tap answers (TY, 2027-01-03: 「為什麼還是要選勾勾」), so
+  // the four are always said first. off: the cards that are gone are not said again.
+  function askLines(step, off = []) {
+    const left = TONES.map((_, i) => i).filter((i) => !off.includes(i));
+    return { lines: [askLine(step)].concat(left.map((i) => fourLines(step)[i])), lit: [-1].concat(left) };
   }
   const tell = (step, lead) => [lead, toneLine(step.base, step.tone), step.word];
   const rightLines = (step) => tell(step, LINES.right);
@@ -134,5 +131,5 @@
     return out;
   }
 
-  return { TONES, FOUR, ASKED, WORDS, LINES, TRIES, MANY, EASY, wordsOf, askLine, toneLine, fourLines, readOut, askLines, rightLines, showLines, make, into, beforeHouse, lines };
+  return { TONES, FOUR, ASKED, WORDS, LINES, TRIES, MANY, EASY, wordsOf, askLine, toneLine, fourLines, askLines, rightLines, showLines, make, into, beforeHouse, lines };
 });
