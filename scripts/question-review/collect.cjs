@@ -67,22 +67,22 @@ const uniq = (list) => [...new Set(list.filter(Boolean))];
 const rowsOf = (rows) => rows.filter(Boolean).join("\n");
 const numbered = (list) => list.map((one, i) => `${i + 1}「${one}」`).join(" ");
 
-// What the 題目表 knows about a question of 小小探險家 and the app does not, if there is such a file:
-//   { "<id of the question>": { "sources": ["農業部", { "name": "臺灣大百科" }], "others": "...", "doubt": "..." } }
-//   sources  who says so. An empty list: looked for, none found. Only the names are sent, as Claude opens no page
-//   others   why the other choices are wrong
-//   doubt    what whoever made the question was not sure of
-const NOTES = path.join(__dirname, "../../docs/explore-sources.json");
-const readNotes = (file = NOTES) => (fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : null);
+// What the 題目表 knows about a question of 小小探險家 and the app does not: scripts/question-table/sources.json
+// (what each field is stands at the top of build.cjs there). Of the sources only the names are sent, as Claude
+// opens no page.
+const NOTES = path.join(__dirname, "../question-table/sources.json");
+const readNotes = () => JSON.parse(fs.readFileSync(NOTES, "utf8")).questions;
+const NO_SOURCE = { common: "沒有，是常識題", clue: "沒有，看題目或圖就知道" };
 
 function notesOf(notes, id) {
   if (!notes) return [];
   const own = Object.hasOwn(notes, id) ? notes[id] : {};
   const names = uniq((own.sources || []).map((one) => (typeof one === "string" ? one : one.name)));
   return [
-    `備註・來源：${names.length ? names.join("、") : "沒有"}`,
+    `備註・來源：${names.length ? names.join("、") : NO_SOURCE[own.kind] || "沒有"}`,
     own.others && `備註・其他選項為什麼不對：${own.others}`,
     own.doubt && `備註・還不確定的地方：${own.doubt}`,
+    own.changed && `備註・查完來源以後，題目改過：${own.changed}`,
   ];
 }
 
@@ -291,4 +291,4 @@ function collect({ notes = readNotes() } = {}) {
   return UNITS.flatMap((unit) => MAKERS[unit.id](unit.id === "explore" ? notes : undefined).map((item) => ({ ...item, unit: unit.id })));
 }
 
-module.exports = { NOTES, UNITS, LEFT_OUT, isLeftOut, collect };
+module.exports = { UNITS, LEFT_OUT, isLeftOut, collect };
