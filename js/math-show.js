@@ -1,6 +1,6 @@
 (function (root, factory) {
   const inNode = typeof require === "function";
-  const api = factory(inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-rules.js") : root.BOBO.mathRules);
+  const api = factory(inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-lift.js") : root.BOBO.mathLift);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.mathShow = api;
@@ -500,6 +500,10 @@
     // ---------- js/math-rules.js ----------
     // What the cookies became stands there already.
     rules: (step, says) => [{ set: { ok: true }, ms: 200, say: says.answer }],
+
+    // ---------- js/math-lift.js ----------
+    // All of them are there already.
+    lift: (step, says) => [{ set: { ok: true }, ms: 200, say: says.answer }],
   };
   const has = (step) => Boolean(step && MOVIES[step.type]);
   const movie = (step, says, slow) => MOVIES[step.type](step, says, slow);

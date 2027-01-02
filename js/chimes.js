@@ -53,6 +53,10 @@
     ring: [].concat(bell(0, 0.34, 2093, 0.1), bell(0.13, 0.4, 2093, 0.08)),
     // The whistle of 規則變變變 (js/math-rules-play.js): twice, short, with the trill of its pea.
     whistle: Array.from({ length: 16 }, (_, i) => [i * 0.032 + (i > 5 ? 0.09 : 0), 0.045, i % 2 ? 2330 : 2150, 0.07]),
+    // 停在 7 (js/math-lift-play.js): a floor, a pearl, and a number that goes down.
+    floor: bell(0, 0.42, 1318.51, 0.13),
+    drip: [].concat(bell(0, 0.16, 587.33, 0.17), bell(0.06, 0.16, 783.99, 0.1)),
+    tick: bell(0, 0.2, 880, 0.15),
     bang: [].concat(reed(0.35, 0.09, 196, 0.07, HORN), [[0.35, 0.12, 392, 0.12]], ...[1046.5, 1318.51, 1567.98, 1318.51, 2093].map((hz, i) => bell(0.5 + i * 0.09, 0.22, hz, 0.06))),
   };
 
