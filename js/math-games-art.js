@@ -1,6 +1,6 @@
 (function (root, factory) {
   const inNode = typeof require === "function";
-  const api = factory(inNode ? require("./math-moves-art.js") : root.BOBO.mathMovesArt, inNode ? require("./math-games.js") : root.BOBO.mathGames, inNode ? require("./egg-art.js") : root.BOBO.eggArt);
+  const api = factory(inNode ? require("./math-clock-art.js") : root.BOBO.mathClockArt, inNode ? require("./math-games.js") : root.BOBO.mathGames, inNode ? require("./egg-art.js") : root.BOBO.eggArt);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.mathGamesArt = api;

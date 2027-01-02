@@ -92,8 +92,7 @@
   }
   // back: how much of the last hour is still to go, so that both hands come round to their place.
   function clockScene(step, show) {
-    const min = step.half ? 30 : 0;
-    const when = step.h * 60 + min - Math.round(60 * (1 - (show.turn === undefined ? 1 : show.turn)));
+    const when = step.h * 60 - Math.round(60 * (1 - (show.turn === undefined ? 1 : show.turn)));
     return svg(320, 205, at(160, 102, clockFace(97, Math.floor(when / 60), when % 60, show)));
   }
 
@@ -339,7 +338,7 @@
   const KINDS = ["fig", "clock", "cake"];
   function board(step) {
     switch (step.type) {
-      case "clock": return step.read ? svg(200, 200, at(100, 100, clockFace(96, step.h, 0))) : "";
+      case "clock": return svg(200, 200, at(100, 100, clockFace(96, step.h, 0)));
       // The first time a five lies above the five ones it is worth.
       case "money": return step.teach
         ? svg(320, 150, `${at(44, 38, coin(5), "scale(1.3)")}${text("=", 92, 38, 34, "#d9921a")}${[0, 1, 2, 3, 4].map((i) => at(130 + i * 40, 38, coin(1), "scale(1.02)")).join("")}<path d="M20 76 H300" stroke="#eadbc6" stroke-width="2"/>${at(136, 114, coin(5), "scale(1.3)")}${at(194, 114, coin(1), "scale(1.3)")}`)
@@ -377,5 +376,5 @@
   }
   // What js/math-more-art.js draws with too.
   const kit = { START, flag, LINE, INK, FILL, GOLD, pen, r1, svg, pic, text, badge, cross, at };
-  return { kit, KINDS, spec, board, scene, idea, pieces, COIN, CORNERS };
+  return { kit, KINDS, spec, board, scene, idea, pieces, COIN, CORNERS, clockFace };
 });
