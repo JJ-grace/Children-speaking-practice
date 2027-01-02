@@ -1,6 +1,6 @@
 (function (root, factory) {
   const inNode = typeof require === "function";
-  const api = factory(inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-lift.js") : root.BOBO.mathLift);
+  const api = factory(inNode ? require("./logic-hard.js") : root.BOBO.logicHard, inNode ? require("./math-till.js") : root.BOBO.mathTill);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.BOBO = root.BOBO || {};
   root.BOBO.mathShow = api;
@@ -547,6 +547,10 @@
     // ---------- js/math-lift.js ----------
     // All of them are there already.
     lift: (step, says) => [{ set: { ok: true }, ms: 200, say: says.answer }],
+
+    // ---------- js/math-till.js ----------
+    // The customers play together; then the shelf of what was sold for the first time.
+    till: (step, says) => [{ set: { ok: true, shelf: false }, ms: 2600, say: says.answer }].concat(step.fresh ? { set: { shelf: true }, ms: 1500, say: [life.SHOP.LINES.shelf] } : []),
   };
   const has = (step) => Boolean(step && MOVIES[step.type]);
   const movie = (step, says, slow) => MOVIES[step.type](step, says, slow);

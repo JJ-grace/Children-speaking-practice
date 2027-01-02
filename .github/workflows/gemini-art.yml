@@ -114,7 +114,7 @@ jobs:
             git reset -q --hard FETCH_HEAD
           fi
           mkdir -p "runs/${RUN}"
-          cp ../drawings/*.png ../drawings/run.json "runs/${RUN}/" 2>/dev/null || cp ../drawings/run.json "runs/${RUN}/"
+          find ../drawings -maxdepth 1 -type f \( -name '*.png' -o -name '*.jpg' -o -name '*.webp' -o -name '*.bin' -o -name run.json \) -exec cp {} "runs/${RUN}/" \;
           git add "runs/${RUN}"
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Drawings of run ${RUN}"
           git push origin HEAD:refs/heads/gemini-drawings

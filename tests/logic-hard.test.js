@@ -7,7 +7,7 @@ const path = require("node:path");
 const logic = require("../js/logic-hard.js");
 const base = require("../js/logic.js");
 const math = require("../js/math.js");
-const { TURN } = require("../js/math-lift.js"); // the games with a turn of their own
+const { TURN } = require("../js/math-till.js"); // the games with a turn of their own
 const art = require("../js/math-art.js");
 const show = require("../js/math-show.js");
 

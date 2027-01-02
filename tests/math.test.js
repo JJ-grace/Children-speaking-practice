@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const math = require("../js/math.js");
-const life = require("../js/math-lift.js");
+const life = require("../js/math-till.js");
 const art = require("../js/math-art.js");
 const played = require("../js/played.js");
 const { createStore } = require("../js/store.js");
@@ -212,7 +212,7 @@ test("every kind asks its whole question, also the first time, and no line only 
       seen.add(`${step.key}${step.teach ? " first" : ""}`);
       const said = math.stepPrompt(step);
       // The games have nothing to ask, only to do.
-      assert.match(said[said.length - 1], { uncover: /先點一，再點二。$/, wake: /記住誰先亮，再照順序點。$/, dial: /^現在是幾點幾分？把時間按出來。$/, follow: /^最?[再後]點.+。$/, shop: /^和.+。$/, lift: /^(到[二三四五六七八九]樓|要[兩三四五六七八九]顆珍珠，夠了|數到零)，?按一下！$/, bridge: /^這條河有[三四五六七八九十]格。$/, clocks: /^[早下][上午]的時鐘，從最早的時間開始，一個一個按。$/ }[step.key] || /？$/, `${step.key}: ${said}`);
+      assert.match(said[said.length - 1], { uncover: /先點一，再點二。$/, wake: /記住誰先亮，再照順序點。$/, dial: /^現在是幾點幾分？把時間按出來。$/, follow: /^最?[再後]點.+。$/, shop: /^和.+。$/, lift: /^(到[二三四五六七八九]樓|要[兩三四五六七八九]顆珍珠，夠了|數到零)，?按一下！$/, bridge: /^這條河有[三四五六七八九十]格。$/, clocks: /^[早下][上午]的時鐘，從最早的時間開始，一個一個按。$/, till: /^今天要賣什麼？$/ }[step.key] || /？$/, `${step.key}: ${said}`);
       assert.deepEqual(math.stepPrompt(Object.assign({}, step, { teach: !step.teach })), said, "the first time as any other time");
       assert.ok(said.concat(math.answerLines(step)).every((line) => !/你看|這樣|樣子|亮亮/.test(line)), said.concat(math.answerLines(step)).join(""));
       if (step.key === "chart") assert.match(math.answerLines(step)[0], /喜歡(蘋果|香蕉|葡萄|甜甜圈)/);
@@ -295,4 +295,50 @@ test("home: two rows of three, 說話練習, 學數學 and 小小探險家 first
   assert.match(home, /data-act="explore" aria-label="小小探險家\$\{told\("explore"\)\}">\s*\$\{face\("explore"\)\}/);
   assert.ok(require("../js/icons.js").names.includes("explore"));
   assert.match(css, /\.home-learn > button \{\s*grid-column: span 2;/);
+});
+
+test("描數字: one digit to trace in every round once a number was met, never first, last or between a new thing and its question", () => {
+  const seen = new Set();
+  for (let seed = 1; seed <= 400; seed += 1) {
+    math.LEVELS.forEach((level) => STATES.forEach((state) => {
+      const deck = math.DECKS[seed % math.DECKS.length];
+      const round = math.playRound(level.id, Object.assign({ deck }, state), seeded(seed));
+      const at = round.steps.findIndex(math.isTrace);
+      const met = state.met.filter((key) => math.isNumber(key) && key !== "10");
+      const numbers = round.steps.some((step) => math.isNumber(step.key));
+      assert.equal(round.steps.filter(math.isTrace).length, met.length || numbers ? 1 : 0);
+      if (at < 0) return;
+      const { digit, key } = round.steps[at];
+      seen.add(digit);
+      assert.equal(key, `trace-${digit}`);
+      assert.ok(at > 0 && at < round.steps.length - 1);
+      const [before, after] = [round.steps[at - 1], round.steps[at + 1]];
+      assert.ok(!(before.teach && before.key === after.key), `${before.key} is asked right after it was shown`);
+      // Who has not met 1 to 5 yet writes only what was met or is in this round.
+      if (met.length < 5) assert.ok(met.includes(digit) || round.steps.some((step) => step.key === digit), digit);
+      assert.ok(round.steps.length <= 11);
+      if (state.met.length === math.KEYS.length && level.id > 1) assert.equal(round.steps.length, 9);
+    }));
+  }
+  assert.deepEqual([...seen].sort(), math.DIGITS);
+});
+
+test("描數字: the digits traced lately wait, the whole question is said, and it counts neither as right nor as wrong", () => {
+  let times = {};
+  const got = [];
+  for (let i = 0; i < 10; i += 1) {
+    const digit = math.pickTrace([], { met: math.KEYS, times }, seeded(i + 1));
+    got.push(digit);
+    times = Object.assign({}, times, { [`trace-${digit}`]: 1000 + i });
+  }
+  assert.ok(new Set(got).size >= 8, got.join());
+  assert.ok(got.slice(1).every((digit, i) => digit !== got[i]), got.join());
+  const step = { type: "trace", key: "trace-0", digit: "0" };
+  assert.deepEqual(math.stepPrompt(step), ["這是零。", "用手指描描看。"]);
+  const app = read("js/app.js");
+  const done = app.slice(app.indexOf("function mtTraced("), app.indexOf("// A kind with an animation"));
+  assert.match(done, /LINES\.traced/);
+  assert.doesNotMatch(done, /countAnswer/);
+  assert.match(app, /teach: Boolean\(step\.teach\) \|\| mathApi\.isTrace\(step\)/);
+  assert.match(app, /if \(!mathApi\.isTrace\(step\)\) met\.add/, "to trace a 7 does not mean that seven was met");
 });

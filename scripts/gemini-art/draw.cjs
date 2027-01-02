@@ -8,10 +8,11 @@
 //             there, draws nothing and costs nothing; it cannot tell whether money has been paid in
 //             draw: draws
 //   LIST      a file beside this one, without .json: the style, the pictures to copy it from, and one row
-//             per picture (name = the file in img/zhuyin, looks = what the old picture is taken for)
+//             per picture (name = the file in img/zhuyin, looks = what the old picture is taken for).
+//             "icon": true = trials for the app's icon: filled to the edges instead of see-through
 //   ONLY      names from the list, with commas; empty = all of it
 //   FIX       what to change, for one picture of an earlier run (FROM_RUN), which is sent along; DRAWINGS
-//             is where that branch is, runs/<number of the run>/<name>.png
+//             is where that branch is, runs/<number of the run>/<name>.png (an icon comes back as .jpg)
 //
 // Every picture costs money: at most MOST in a run, one request each, and no second try once a picture
 // may have been made.
@@ -41,7 +42,8 @@ function choose(list, only, fix) {
   return rows;
 }
 
-const TYPES = { ".webp": "image/webp", ".png": "image/png" };
+const TYPES = { ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg" };
+const ENDINGS = { "image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp" };
 const picture = (file) => ({ inlineData: { mimeType: TYPES[path.extname(file)], data: fs.readFileSync(file).toString("base64") } });
 
 // refs: files to copy the style from. previous: the picture to correct.
@@ -57,7 +59,7 @@ function request(list, row, fix, previous) {
     contents: [{ role: "user", parts }],
     generationConfig: {
       responseModalities: ["TEXT", "IMAGE"],
-      imageConfig: { aspectRatio: "1:1", imageSize: "1K", background: "TRANSPARENT" },
+      imageConfig: Object.assign({ aspectRatio: "1:1", imageSize: "1K" }, list.icon ? {} : { background: "TRANSPARENT" }),
     },
   };
 }
@@ -115,8 +117,9 @@ async function run(env, ask = fetch, wait = (ms) => new Promise((done) => setTim
   const list = readList(env.LIST);
   const rows = choose(list, env.ONLY, fix);
   if (fix && !/^\d+$/.test(env.FROM_RUN || "")) throw new Error("FROM_RUN: the number of the run that drew the picture");
-  const before = fix ? path.join(env.DRAWINGS, "runs", env.FROM_RUN, `${rows[0].name}.png`) : "";
-  if (fix && !fs.existsSync(before)) throw new Error(`run ${env.FROM_RUN} has no ${rows[0].name}.png`);
+  const earlier = fix ? [".png", ".jpg"].map((end) => path.join(env.DRAWINGS, "runs", env.FROM_RUN, `${rows[0].name}${end}`)) : [];
+  const before = earlier.find((file) => fs.existsSync(file)) || "";
+  if (fix && !before) throw new Error(`run ${env.FROM_RUN} has no ${rows[0].name}.png`);
   fs.mkdirSync(env.OUT, { recursive: true });
 
   const report = [];
@@ -127,8 +130,9 @@ async function run(env, ask = fetch, wait = (ms) => new Promise((done) => setTim
       const got = drawingIn(answer);
       line.usage = answer.usageMetadata;
       if (got.why) throw new Error(got.why);
-      if (got.type !== "image/png") throw new Error(`expected a PNG, got ${got.type}`);
-      fs.writeFileSync(path.join(env.OUT, `${row.name}.png`), got.data);
+      // Kept whatever it is: it is paid for. Without a see-through background Gemini answers with a JPEG.
+      fs.writeFileSync(path.join(env.OUT, `${row.name}${ENDINGS[got.type] || ".bin"}`), got.data);
+      if (!list.icon && got.type !== "image/png") throw new Error(`expected a PNG, got ${got.type}`);
       line.ok = true;
       log(`${row.name} ${row.word}: drawn`);
     } catch (err) {

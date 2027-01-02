@@ -251,8 +251,8 @@ async function lights() {
   const p = await phone({
     meta: { mathLevelPick: 3 },
     before: (w) => {
-      const own = w.BOBO.math.makeRound;
-      w.BOBO.math.makeRound = (...args) => {
+      const own = w.BOBO.math.playRound;
+      w.BOBO.math.playRound = (...args) => {
         const met = [];
         for (let i = 0; i < 400; i += 1) {
           const round = own(args[0], { met, known: [] });
