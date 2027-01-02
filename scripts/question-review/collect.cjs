@@ -17,6 +17,7 @@ const find = from("find");
 const storyTalk = from("story-talk");
 const zhuyin = from("zhuyin");
 const road = from("zy-road");
+const tone = from("zy-tone");
 const house = from("zy-house");
 const english = from("english");
 const stack = from("stack");
@@ -235,6 +236,7 @@ function cueItems() {
     lines("zhuyin", "認識注音", Object.values(zhuyin.LINES)),
     lines("house", "拼注音蓋房子", Object.values(house.LINES)),
     lines("road", "走到哪算哪", road.lines().map((line) => line.text)),
+    lines("tone", "認識注音，選聲調（念完題目，從同一個音的四個聲調裡選一個）", Object.values(tone.LINES).concat(tone.ASKED.map((row) => `${tone.askLine(row)}（${row.base}${row.tone}）`))),
     lines("english", "學英文", Object.values(english.LINES)),
     lines("stack", "疊漢堡、疊冰淇淋、動物疊羅漢和做小怪獸", stack.lines()),
     lines("bubble", "變身泡泡機", bubble.lines()),
