@@ -37,7 +37,7 @@ node --test tests/*.test.js
 | 說話練習 | `js/daily.js`、`js/data.js`、`js/judge.js`，題目 `scripts/make_batch*.js`，找出來 `js/find.js` |
 | 故事 | `content/*-stories.json`、`js/story-talk.js` |
 | 小遊戲 | `js/word-games.js`、`js/moles.js`、胡說機 `js/silly.js`（流程 `js/silly-play.js`，圖 `js/silly-scene.js`、`js/silly-art.js`） |
-| 認識注音、描注音、蓋房子、挑食怪獸、走到哪算哪 | `js/zhuyin.js`、`js/trace.js`（注音和英文字母的筆順、手指的規則）、`js/zy-house.js`（五種大樓的圖：`js/house-art.js`、`js/house-kinds.js`）、`js/zy-monster.js`（挑食怪獸）、`js/zy-road.js`（走到哪算哪，流程 `js/zy-road-play.js`，圖 `js/zy-road-art.js`） |
+| 認識注音、描注音、蓋房子、挑食怪獸、走到哪算哪 | `js/zhuyin.js`、`js/zy-look.js`（簡單看形狀的題型）、`js/trace.js`（注音和英文字母的筆順、手指的規則）、`js/zy-house.js`（五種大樓的圖：`js/house-art.js`、`js/house-kinds.js`）、`js/zy-monster.js`（挑食怪獸）、`js/zy-road.js`（走到哪算哪，流程 `js/zy-road-play.js`，圖 `js/zy-road-art.js`） |
 | 學英文、描字母、疊東西、做小怪獸和變身泡泡機 | `js/english.js`、`js/trace.js`、`js/stack.js`、`js/stack-monster.js`（圖：`js/stack-art.js`、`js/stack-zoo.js`、`js/stack-monster-art.js`）、`js/bubble.js`（變身泡泡機，流程 `js/bubble-play.js`，圖 `js/bubble-art.js`） |
 | 學台語、夜市小老闆、動物疊羅漢 | `js/taigi.js`、`js/taigi-market.js`（夜市小老闆）、`js/taigi-tower.js`（動物疊羅漢，規則和圖和學英文共用）、`js/taigi-games.js`（遊戲哪一輪出現） |
 | 學數學 | `js/math*.js`、`js/logic*.js` |
@@ -54,7 +54,7 @@ node --test tests/*.test.js
 
 想題目、找漏洞可以問免費的 Gemini：在 Actions 手動執行 Ask Gemini in words，回答在 `gemini-answers` 分支。問題和回答都是公開的，不放小朋友的聲音、紀錄和名字。
 
-也可以叫 Claude 把現有的題目看一遍（要花 API 的錢）：在 Actions 手動執行 Review the questions with Claude，先選 dry 估價，再選 trial 試 20 題，最後才 full。unit 可以只選一個單元（例如 explore 是小小探險家），估起來會超過 cap 的就不送。它只列出值得看的題目，不會改題目，清單在 `question-review` 分支，也是公開的。執行中斷就按 Re-run failed jobs，問過的不會再付一次。還沒上線的新題也能先審：把題目寫成 `new-questions.json`（`[{ "id": "new:clock-easy", "text": "…" }]`）放在一個分支，unit 選 new，from 填那個分支。說明在 `scripts/question-review/review.cjs` 最上面，審題的標準在同一個資料夾的 `rules.md`。
+也可以叫 Claude 把現有的題目看一遍（要花 API 的錢）：在 Actions 手動執行 Review the questions with Claude，先選 dry 估價，再選 trial 試 20 題，最後才 full。unit 可以只選一個單元（例如 explore 是小小探險家），估起來會超過 cap 的就不送。它只列出值得看的題目，不會改題目，清單在 `question-review` 分支，也是公開的。執行中斷就按 Re-run failed jobs，問過的不會再付一次。圖也可以檢查：Show the pictures to Claude 不給答案，請 Claude 說 `img/zhuyin` 的每張圖像什麼，再和 app 的詞比（`scripts/picture-review/`）。還沒上線的新題也能先審：把題目寫成 `new-questions.json`（`[{ "id": "new:clock-easy", "text": "…" }]`）放在一個分支，unit 選 new，from 填那個分支。說明在 `scripts/question-review/review.cjs` 最上面，審題的標準在同一個資料夾的 `rules.md`。
 
 ## 加題目和錄音
 

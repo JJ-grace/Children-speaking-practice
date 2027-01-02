@@ -150,7 +150,7 @@ const dollars = (model, { input = 0, write = 0, read = 0, output = 0 }) => {
 const costOf = (model, usage) => dollars(model, { input: usage.input_tokens, write: usage.cache_creation_input_tokens || 0, read: usage.cache_read_input_tokens || 0, output: usage.output_tokens });
 // The whole question paid at the dearest input price, and an answer as long as it may be.
 const mostOf = (request, tokens) => dollars(request.params.model, { write: tokens * 1.05, output: request.params.max_tokens });
-const likelyOf = (request, tokens) => dollars(request.params.model, { input: tokens, output: request.items.length * unitOf(request.unit).think });
+const likelyOf = (request, tokens) => dollars(request.params.model, { input: tokens, output: request.items.length * (request.think || unitOf(request.unit).think) });
 
 function estimate(items, model, think = {}) {
   const requests = requestsOf(items, model);
@@ -209,6 +209,7 @@ function answerOf(request, message) {
 
 // patient: false leaves alone what is still running, which may be another program's. Nobody then waits an hour for
 // it; the worst that can happen is that a run that broke off is paid twice, so only for the few new questions.
+// Also used by scripts/picture-review, whose requests bring their own think and read.
 async function ask(requests, { client, cap, wait, now, log, patient = true }) {
   const { batches } = client.messages;
   const wanted = new Map(requests.map((request) => [request.custom_id, request]));
@@ -236,7 +237,7 @@ async function ask(requests, { client, cap, wait, now, log, patient = true }) {
         own.write += usage.cache_creation_input_tokens || 0;
         own.read += usage.cache_read_input_tokens || 0;
         own.output += usage.output_tokens;
-        const answer = answerOf(request, result.message);
+        const answer = (request.read || answerOf)(request, result.message);
         if (answer) answers.set(id, answer);
         else more(useless, id);
       } else if (result.type === "errored") {
@@ -395,7 +396,7 @@ async function run(env, { client, items = null, wait = (ms) => new Promise((done
   }
 }
 
-module.exports = { MODELS, KINDS, TRIAL, collect, requestsOf, trialOf, estimate, dollars, listOf, run };
+module.exports = { MODELS, KINDS, TRIAL, collect, requestsOf, trialOf, estimate, dollars, listOf, run, ask, guessTokens, money, newClient, safeWords };
 
 if (require.main === module) {
   run(process.env).catch((err) => { console.error(err.message); process.exitCode = 1; });

@@ -147,7 +147,7 @@ function pickSteps() {
       const goes = step.type === "lift";
       // The home button says its name first.
       // So does how a long game is played, after the question and only the first time.
-      const heard = () => said.filter((one) => !one.text.startsWith("學數學") && ![games.BRIDGE.LINES.how, games.SORTING.LINES.how, ...Object.values(games.WAITING.HOW)].includes(one.text)).slice(0, goes ? want.length : undefined);
+      const heard = () => said.filter((one) => !one.text.startsWith("學數學") && ![games.BRIDGE.LINES.how, games.SORTING.LINES.how, ...Object.values(games.WAITING.HOW), ...Object.values(games.ENTRY.HOW)].includes(one.text)).slice(0, goes ? want.length : undefined);
       const done = () => heard().length === want.length && (goes ? heard().every(whole) : !now);
       const good = () => heard().map((one) => one.text).join("|") === want.join("|") && heard().every(whole) && !q(".mt-stage .hinted");
       const first = await until(done, 6000) && good();
@@ -155,7 +155,7 @@ function pickSteps() {
       said = [];
       tap(q('[data-act="mt-again"]'));
       const second = await until(done, 6000) && good();
-      check(first && second && (/[？?]$/.test(want[want.length - 1]) || ["uncover", "wake", "follow", "shop", "bridge", "lift", "till"].includes(step.type)), `${name}: ${want.join("")}${first ? "" : ` / not on entry: ${early}`}${second ? "" : ` / not on 再聽一次: ${said.map((one) => one.text).join("")}`}`);
+      check(first && second && (/[？?]$/.test(want[want.length - 1]) || ["uncover", "wake", "follow", "shop", "bridge", "lift", "till", "clocks", "dial"].includes(step.type)), `${name}: ${want.join("")}${first ? "" : ` / not on entry: ${early}`}${second ? "" : ` / not on 再聽一次: ${said.map((one) => one.text).join("")}`}`);
       await sleep(700 / FASTER);
       said = [];
       tap(q('[data-act="mt-next"]'));
@@ -257,6 +257,15 @@ function pickSteps() {
         tap(win(step.order[1]));
       }
       if (right) await until(() => q(".mt-explain"), 4000);
+    } else if (games.ENTRY.types.includes(step.type)) {
+      // Wrong: the next hour, or the last two clocks the other way round.
+      const put = (one) => tap(q(`[data-act="mt-put"][data-value="${one}"]`));
+      const row = step.type === "clocks" ? step.right.split(",") : [];
+      const other = row.slice(0, -2).concat(row.slice(-2).reverse());
+      if (step.type === "dial") [right ? step.h : games.nextHour(step.h), step.min].forEach(put);
+      else (right ? row : other).forEach(put);
+      said = [];
+      tap(q('[data-act="mt-put-go"]'));
     } else tap(q(`[data-act="mt-pick"][data-value="${value}"]`));
     if (tried) {
       const second = tried.slice(tried.findIndex((one) => one.text === chimes.MISSED));

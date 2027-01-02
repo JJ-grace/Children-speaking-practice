@@ -241,9 +241,9 @@ test("all games come in the first rounds, one a round, however many rounds the c
 });
 
 test("中等 and 困難 bring three new kinds a round while there are any, still 8 questions, and all are met in good time", () => {
-  [[2, 29], [3, 34]].forEach(([level, most]) => {
+  [[2, 30], [3, 35]].forEach(([level, most]) => {
     const st = { met: [], known: [], times: {} };
-    const open = math.IDEAS.filter((idea) => !(idea.from > level) && !math.isSum(idea.key)).map((idea) => idea.key);
+    const open = math.IDEAS.filter((idea) => !(idea.from > level) && !(idea.to < level) && !math.isSum(idea.key)).map((idea) => idea.key);
     let rounds = 0;
     while (open.some((key) => !st.met.includes(key))) {
       rounds += 1;

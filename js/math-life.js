@@ -9,7 +9,7 @@
   // what the 108 curriculum has in 數學 for 小一 and 小二 and the app did not have yet:
   //   figure  認形狀: 圓形, 三角形, 正方形, 長方形, turned and of other sizes; at 困難 among ones that only
   //           look like it. The one kind that 簡單 has too.
-  //   clock   幾點鐘: on the hour; at 困難 half past
+  //   clock   這是幾點: on the hour, 簡單 and 中等; what comes after it is in js/math-clock.js
   //   money   數錢: coins of 1, 5 and 10
   //   tens    十幾和幾十: bundles of ten and single ones
   //   bignum  比數字: the largest or smallest number, first by its bundles, then by the rest
@@ -20,7 +20,7 @@
   const { choose, same } = logic;
   const IDEAS = [
     { key: "figure", name: "形狀", deck: "figure" },
-    { key: "clock", name: "時鐘", deck: "life", from: 2 },
+    { key: "clock", name: "幾點鐘", deck: "time", to: 2 },
     { key: "money", name: "數錢", deck: "life", from: 2 },
     { key: "tens", name: "幾十", deck: "life", from: 2 },
     { key: "bignum", name: "比數字", deck: "life", from: 2 },
@@ -42,9 +42,10 @@
     lookAgain: logic.LINES.lookAgain,
     countAgain: logic.LINES.countAgain,
     doneFigure: "你好棒，形狀和位置的題目做完了！",
-    clockRead: "現在是幾點？",
+    clockRead: "這是幾點？",
     long12: "長針指著十二。",
     long6: "長針指著六。",
+    both12: "長針和短針都指著十二，就是十二點。",
     moneyAsk: "一共幾塊錢？",
     tensAsk: "一捆有十枝，一共幾枝？",
     bigAsk: "哪一個數字最大？",
@@ -112,25 +113,17 @@
   // ---------- 幾點鐘 ----------
   const face = (h, min) => ({ k: "clock", h, min });
   const hourOf = (h, half) => `${zhOf(h)}點${half ? "半" : ""}`;
-  const clockLine = (h, half) => `${hourOf(h, half)}是哪一個時鐘？`;
-  const shortLine = (h, half) => (half ? `短針在${zh(h)}和${zh(h + 1)}的中間，就是${hourOf(h, true)}。` : `短針指著${zh(h)}，就是${hourOf(h)}。`);
-  const HOURS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+  const shortLine = (h, half) => (half ? `短針在${zh(h)}和${zh((h % 12) + 1)}的中間，就是${hourOf(h, true)}。` : `短針指著${zh(h)}，就是${hourOf(h)}。`);
+  // Long hand, then short hand: what is said of a full or a half hour.
+  const clockAnswer = (h, half) => (h === 12 && !half ? [LINES.both12] : [half ? LINES.long6 : LINES.long12, shortLine(h, half)]);
+  const HOURS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  // The clock is shown, the hour is a number card. The 12 the long hand points at is mostly among them (at 簡單, where
+  // it would be the only other one, half the time); twelve is asked too, so that it is not always the wrong one.
   function makeClock(m, level, teach) {
-    const nameOf = (h) => `clock:${h}`;
-    if (teach) return choose(m, { type: "clock", key: "clock", h: 3, note: "clock:3" }, face(3, 0), [face(8, 0)]);
-    // The clock is shown, the hour is a number card; the 12 the long hand points at is among them.
-    if (m.rand() < (level.id === 3 ? 0.3 : 0.5)) {
-      const { row: h, name } = pickOne(m, HOURS, nameOf);
-      return { type: "clock", key: "clock", h, read: true, note: name, right: String(h), cards: cardsOf(m, h, [12].concat(m.shuffle([h - 1, h + 1].filter((n) => n < 12))), level.cards) };
-    }
-    // Never an hour that is the number on one of the cards; half past five, six and seven have both
-    // hands nearly in one place, and eleven with its hands changed round looks nearly the same.
-    const half = level.id === 3;
-    const { row: h, name } = pickOne(m, HOURS.filter((n) => n > level.cards && !(half ? [5, 6, 7] : [11]).includes(n)), nameOf);
-    const [far] = m.shuffle(HOURS.filter((n) => Math.abs(n - h) >= 2 && !(half && [5, 6, 7].includes(n))));
-    // The two hands changed round, another hour, and at 困難 the full hour.
-    const others = half ? [face(6, h * 5), face(far, 30), face(h, 0)] : [face(12, h * 5), face(far, 0)];
-    return choose(m, { type: "clock", key: "clock", h, half, note: name }, face(h, half ? 30 : 0), others);
+    const { row: h, name } = teach ? { row: 3, name: "clock:3" } : pickOne(m, level.id === 1 ? HOURS.slice(0, 5) : HOURS, (n) => `clock:${n}`);
+    const near = m.shuffle([h - 1, h + 1].filter((n) => n >= 1 && n < 12));
+    const others = h === 12 ? [6, 11, 1] : level.id === 1 && !teach && m.rand() < 0.5 ? m.shuffle([1, 2, 3, 4, 5].filter((n) => Math.abs(n - h) > 1)) : [12].concat(near);
+    return { type: "clock", key: "clock", h, read: true, note: name, right: String(h), cards: cardsOf(m, h, others, teach ? 2 : level.cards) };
   }
 
   // ---------- 數錢 ----------
@@ -290,7 +283,7 @@
   function ask(step) {
     switch (step.type) {
       case "figure": return [figureLine(step.figure)];
-      case "clock": return [step.read ? LINES.clockRead : clockLine(step.h, step.half)];
+      case "clock": return [LINES.clockRead];
       case "money": return [LINES.moneyAsk];
       case "tens": return [LINES.tensAsk];
       case "bignum": return [step.small ? LINES.smallAsk : LINES.bigAsk];
@@ -305,7 +298,7 @@
   function answer(step) {
     switch (step.type) {
       case "figure": return [FIGURE_WHY[step.figure]];
-      case "clock": return [step.half ? LINES.long6 : LINES.long12, shortLine(step.h, step.half)];
+      case "clock": return clockAnswer(step.h, false);
       case "money": return [moneyLine(step.n)];
       case "tens": return [tensLine(step.tens, step.ones)];
       case "bignum": return [step.small ? smallestLine(step.n) : largestLine(step.n)];
@@ -332,8 +325,7 @@
   function lines() {
     const out = Object.values(LINES).concat(FIGURE_NAMES.map(figureLine), Object.values(FIGURE_WHY), ONES.slice(1));
     HOURS.forEach((h) => {
-      out.push(shortLine(h, false), clockLine(h, false));
-      if (h > 7) out.push(shortLine(h, true), clockLine(h, true));
+      out.push(...clockAnswer(h, false));
     });
     COINS[2].concat(COINS[3]).forEach((coins) => out.push(moneyLine(total(coins)), ...running({ coins }).map(zh)));
     TENS[2].concat(TENS[3]).forEach(([tens, ones]) => out.push(tensLine(tens, ones), ...show({ type: "tens", tens, ones })));
@@ -349,6 +341,6 @@
 
   return {
     IDEAS, KEYS, LINES, FIGURES, FIGURE_NAMES, FIGURE_WHY, SIDES, LOOKS, ALMOST, HOURS, COINS, TENS, SETS, SHARES, PARTIES, WAYS, WALKERS, GOALS, WHY_NOT,
-    zh, pickOne, cardsOf, make, ask, askText, prompt, answer, miss, show, lines, pics, running, outByBundles, whyNot, squares, turnsIn, total,
+    zh, zhOf, hourOf, clockAnswer, pickOne, cardsOf, make, ask, askText, prompt, answer, miss, show, lines, pics, running, outByBundles, whyNot, squares, turnsIn, total,
   };
 });
