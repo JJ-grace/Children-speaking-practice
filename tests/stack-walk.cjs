@@ -109,6 +109,17 @@ const parts = {
     check(await until(() => p.spoken.includes(stack.endLine(10, "ice"))), stack.endLine(10, "ice"));
   },
 
+  // 簡單, all met: ten different layers on the burger and on the ice cream.
+  async different() {
+    for (const [count, game] of [[0, "burger"], [2, "ice"], [6, "ice"]]) {
+      const p = await open({ englishLevelPick: 1, englishMet: stack.IDS.filter(stack.isCard), played: { english: { "stack-orange-color": 5 } }, englishStack: { last: "", count }, gamesKnown: ["stack"] });
+      check(await until(() => step(p) === "st-order") && view(p).dataset.game === game && p.all(".stk-card").length === 2, `${game}: 2 pictures`);
+      const wants = [];
+      while (step(p) === "st-order") { for (const id of now(p).want) { wants.push(id); p.tap(card(p, id)); } p.click('[data-act="en-next"]'); }
+      check(view(p).dataset.n === "10" && new Set(wants).size === 10, `ten different ones: ${wants.join(" ")}`);
+    }
+  },
+
   // 動物疊羅漢: the child's own pet asks; ten lie on each other, then they fall over and laugh.
   async zoo() {
     const met = stack.IDS.filter(stack.isCard);

@@ -124,7 +124,7 @@ test("every fruit and every food may be on a burger; a game has odd and usual on
         const before = (saved.had || {})[round.kind] || [];
         if (round.kind === "burger") {
           const strange = round.words.filter((id) => odd.includes(id)).length;
-          assert.equal(round.words.length, stack.RULES[level].words);
+          assert.equal(round.words.length, 10);
           assert.ok(Math.abs(strange - (round.words.length - strange)) <= 1, `${round.words}`);
           assert.ok(!round.words.some((id) => before.includes(id)), `${before} then ${round.words}`);
           round.words.forEach((id) => seen.add(id));
@@ -213,8 +213,45 @@ test("動物疊羅漢: ten different animals at every level once enough are know
   const five = ids.slice(0, 5);
   const steps = five.concat(five).map((id, i) => ({ type: "st-order", want: [id], cards: [id, five[(i + 1) % 5]] })).concat([{ type: "st-end" }, { type: "say", sym: five[0] }]);
   assert.equal(stack.canResume({ round: { day: "2027-01-02", level: 1, kind: "animal", words: five, who: ["bobo", "dog", "cat", "bear", "fox"], layers: five.concat(five.slice(0, 2)), steps, at: 7 } }, "2027-01-02", 1), true);
-  // The burger and the ice cream are as before.
-  [1, 2, 3].forEach((level) => STACKED.forEach((kind) => assert.equal(stack.pickWords(kind, level, stack.IDS, {}).words.length, stack.RULES[level].words)));
+});
+
+// TY, 2027-01-02: 「漢堡冰淇淋也改」.
+test("疊漢堡, 疊冰淇淋: ten different layers at every level once enough words are known; the cards do not give the right one away", () => {
+  const color = "orange-color"; // no card of 學英文: its time says that it was met
+  [1, 2, 3].forEach((level) => STACKED.forEach((kind) => [0, 3, 5, 10, 46].forEach((known) => {
+    const { ids } = stack.KINDS[kind];
+    for (let i = 0; i < 6; i += 1) {
+      const some = ids.slice().sort(() => Math.random() - 0.5).slice(0, known);
+      const met = new Set(some.filter((id) => id !== color));
+      const times = some.includes(color) ? { [stack.playKey(color)]: 1 } : {};
+      const knows = (id) => met.has(id) || times[stack.playKey(id, kind)] > 0;
+      let had = {};
+      for (let game = 0, at = 1; game < 8; game += 1) {
+        const before = ids.filter(knows).length;
+        const round = stack.round({ count: stack.TURNS.indexOf(kind), had }, level, [...met], times, null, "bobo");
+        const meets = round.steps.filter((step) => step.type === "st-meet").map((step) => step.id);
+        const asked = round.steps.filter((step) => step.type === "st-order");
+        const wants = asked.flatMap((step) => step.want);
+        assert.ok(wants.length === 10 && meets.length <= 5);
+        assert.equal(new Set(wants).size, Math.min(10, before + 5), `${kind}, ${before} known: ${wants}`);
+        asked.forEach((step, k) => {
+          assert.equal(step.cards.length, level + 1);
+          step.cards.forEach((id) => assert.ok(knows(id) || meets.includes(id), `${id} is among the cards and was never met`));
+          const there = asked.slice(0, k).flatMap((one) => one.want);
+          // Of the 15 flavours only five are left at the end, and close ones are never side by side: one of three wrong ones
+          // may lie there then, but never all of them.
+          const wrong = step.cards.filter((id) => !step.want.includes(id));
+          if (before >= 15) assert.ok(wrong.some((id) => !there.includes(id)), `only ${step.want} does not lie there yet`);
+          if (before >= 25) assert.ok(!wrong.some((id) => there.includes(id)), `${wrong}: one lies there already`);
+        });
+        // Of 15 flavours ten are in a game: the five left out come next time.
+        if (kind === "flavor" && before === ids.length && game) assert.equal(wants.filter((id) => had[kind].includes(id)).length, 5);
+        meets.filter((id) => id !== color).forEach((id) => met.add(id));
+        wants.forEach((id) => { at += 1; times[stack.playKey(id, kind)] = at; });
+        had = { [kind]: round.words };
+      }
+    }
+  })));
 });
 
 test("做小怪獸: ten wishes, about colours only or parts only; every word was met; one right card; the monster is always whole", () => {
