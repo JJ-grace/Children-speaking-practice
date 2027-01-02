@@ -29,7 +29,7 @@ on:
           - full
         default: dry
       unit:
-        description: 哪個單元（all 全部；explore 小小探險家；math 學數學；find 找出來；tell 說一說；story 故事；cues 共用的話）
+        description: 哪個單元（all 全部；explore 小小探險家；math 學數學；find 找出來；tell 說一說；story 故事；cues 共用的話；new 還沒上線的新題）
         type: choice
         options:
           - all
@@ -43,7 +43,12 @@ on:
           - english
           - taigi
           - cues
+          - new
         default: all
+      from:
+        description: 只有選 new（還沒上線的新題）才要填：放著 new-questions.json 的分支
+        type: string
+        default: ""
       model:
         description: 哪一個 Claude（fable 更強，貴一倍；sonnet 便宜一半）
         type: choice
@@ -70,10 +75,22 @@ jobs:
         with:
           persist-credentials: false
 
+      # Only the one file of text, and only read: the program that has the key is always the one of main.
+      - name: Get the new questions
+        if: inputs.unit == 'new'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.from }}
+          path: new
+          sparse-checkout: new-questions.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
       - name: What it would cost
         env:
           MODE: dry
           UNIT: ${{ inputs.unit }}
+          FILE: new/new-questions.json
         run: node scripts/question-review/review.cjs
 
   ask:
@@ -93,6 +110,17 @@ jobs:
         with:
           persist-credentials: false
 
+      # Only the one file of text, and only read: the program that has the key is always the one of main.
+      - name: Get the new questions
+        if: inputs.unit == 'new'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.from }}
+          path: new
+          sparse-checkout: new-questions.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
       # Before the key is there, exactly the versions of package-lock.json, and none of their scripts are run.
       - name: Get Anthropic's own package
         run: npm ci --ignore-scripts --no-audit --no-fund --prefix scripts/question-review
@@ -102,6 +130,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           MODE: ${{ inputs.mode }}
           UNIT: ${{ inputs.unit }}
+          FILE: new/new-questions.json
           MODEL: ${{ inputs.model }}
           CAP: ${{ inputs.cap }}
           OUT: ${{ runner.temp }}/question-review
