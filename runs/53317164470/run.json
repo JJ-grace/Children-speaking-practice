@@ -1,0 +1,119 @@
+{
+  "model": "gemini-nano-banana-3",
+  "list": "icon-1",
+  "fix": "",
+  "report": [
+    {
+      "name": "on-planet",
+      "word": "站在星球上",
+      "usage": {
+        "promptTokenCount": 2624,
+        "candidatesTokenCount": 1120,
+        "totalTokenCount": 5848,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 384
+          },
+          {
+            "modality": "IMAGE",
+            "tokenCount": 2240
+          }
+        ],
+        "candidatesTokensDetails": [
+          {
+            "modality": "IMAGE",
+            "tokenCount": 1120
+          }
+        ],
+        "thoughtsTokenCount": 2104,
+        "serviceTier": "standard"
+      },
+      "ok": true
+    },
+    {
+      "name": "hug-planet",
+      "word": "抱著星球",
+      "usage": {
+        "promptTokenCount": 2612,
+        "candidatesTokenCount": 1120,
+        "totalTokenCount": 4375,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 372
+          },
+          {
+            "modality": "IMAGE",
+            "tokenCount": 2240
+          }
+        ],
+        "candidatesTokensDetails": [
+          {
+            "modality": "IMAGE",
+            "tokenCount": 1120
+          }
+        ],
+        "thoughtsTokenCount": 643,
+        "serviceTier": "standard"
+      },
+      "ok": true
+    },
+    {
+      "name": "ride-planet",
+      "word": "騎著星球",
+      "usage": {
+        "promptTokenCount": 2609,
+        "candidatesTokenCount": 1120,
+        "totalTokenCount": 7215,
+        "promptTokensDetails": [
+          {
+            "modality": "IMAGE",
+            "tokenCount": 2240
+          },
+          {
+            "modality": "TEXT",
+            "tokenCount": 369
+          }
+        ],
+        "candidatesTokensDetails": [
+          {
+            "modality": "IMAGE",
+            "tokenCount": 1120
+          }
+        ],
+        "thoughtsTokenCount": 3486,
+        "serviceTier": "standard"
+      },
+      "ok": true
+    },
+    {
+      "name": "peek-planet",
+      "word": "從星球後面探頭",
+      "usage": {
+        "promptTokenCount": 2620,
+        "candidatesTokenCount": 1120,
+        "totalTokenCount": 6342,
+        "promptTokensDetails": [
+          {
+            "modality": "IMAGE",
+            "tokenCount": 2240
+          },
+          {
+            "modality": "TEXT",
+            "tokenCount": 380
+          }
+        ],
+        "candidatesTokensDetails": [
+          {
+            "modality": "IMAGE",
+            "tokenCount": 1120
+          }
+        ],
+        "thoughtsTokenCount": 2602,
+        "serviceTier": "standard"
+      },
+      "ok": true
+    }
+  ]
+}
