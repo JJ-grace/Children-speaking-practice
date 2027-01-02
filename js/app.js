@@ -5905,7 +5905,8 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
   }
 
   // 幫寵物搭橋 (js/math-bridge.js): three rivers, one after another. Planks go down and come back as often as the child
-  // likes while the pet waits; the go button, or a plank that is too long, sends it over.
+  // likes while the pet waits. The plank that reaches the other side, or goes past it, sends the pet over (TY, 2027-01-02:
+  // 「這個也是 很容易誤按下一題」); the go button is for a child who thinks a shorter bridge is done.
   const bridge = mathGames.BRIDGE;
   function mtBridge(mt) {
     const { step } = currentMt();
@@ -5930,11 +5931,9 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     speech.cancel();
     speech.unlock();
     if (on.includes(i)) { mtBridgeDraw(mt, { on: on.filter((one) => one !== i) }); chime("dot"); return; }
-    // Nothing more goes on a river that is full.
-    if (bridge.stateOf(river, on) === "fits") { chime("dot"); return; }
     mtBridgeDraw(mt, { on: on.concat(i) });
     chime(`wake${7 - river.planks[i]}`); // the longer, the lower
-    if (bridge.stateOf(river, mt.bridge.on) === "long") mtWalk();
+    if (bridge.stateOf(river, mt.bridge.on) !== "short") mtWalk();
   }
   async function mtWalk() {
     const cur = currentMt();
@@ -5967,10 +5966,10 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     speech.cancel();
     speech.unlock();
     const how = bridge.stateOf(river, mt.bridge.on);
-    if (how === "fits") { await over(); return; }
     mt.bridge.going = true; // no more taps, also while the plank still falls
-    if (how === "long") await wait(350);
+    if (how !== "short") await wait(how === "fits" ? 600 : 350); // the last plank is seen first
     if (!alive()) return;
+    if (how === "fits") { await over(); return; }
     await go(how === "long" ? "up" : "walk");
     if (!alive()) return;
     const landed = go(how === "long" ? "down" : "splash", { clear: true });

@@ -916,11 +916,14 @@ async function playRound(p, stopAt, sumsRight) {
           continue;
         }
         p.spoken.length = 0;
-        now.right.forEach((one) => p.tap(one.el()));
+        now.right.slice(0, -1).forEach((one) => p.tap(one.el()));
+        if (now.right.length > 1) { await sleep(60); check(board().classList.contains("play") && p.q(".br-go.ready"), "bridge: not full yet, the pet waits"); }
+        p.tap(now.right[now.right.length - 1].el());
         const spare = p.q(".br-tile:not(.used)");
-        if (spare) { p.tap(spare); check(p.all(".br-tile.used").length === now.right.length, "bridge: a full river takes no more planks"); }
-        go();
-        check(await until(() => board().classList.contains("over"), 500), "bridge: exactly right, and over it goes");
+        if (spare) p.tap(spare);
+        p.click(".br-take");
+        check(p.all(".br-tile.used").length === now.right.length, "bridge: a full river takes no more planks and gives none back");
+        check(await until(() => board().classList.contains("over"), 2000), "bridge: exactly right, and over it goes by itself");
         check(await until(() => p.spoken.some((line) => line.startsWith("剛好")), 3000), `bridge: ${p.spoken.join("")}`);
       }
       check(await until(() => p.q(".mt-explain .mt-bridge.party"), 15000) && p.all(".br-guest").length === 6, "bridge: at the end everybody jumps into the water");

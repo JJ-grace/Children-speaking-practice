@@ -218,7 +218,6 @@ function pickSteps() {
         await until(() => q(".mt-bridge.play") && q(".mt-bridge").dataset.river === String(at), 30000);
         games.BRIDGE.waysOf(step.rivers[at])[0].forEach((i) => tap(q(`.br-tile[data-value="${i}"]`)));
         if (at === step.rivers.length - 1) said = [];
-        tap(q('[data-act="mt-go"]'));
       }
       const sum = games.BRIDGE.sumLines(step.rivers[2], games.BRIDGE.waysOf(step.rivers[2])[0]);
       await until(() => q(".mt-explain"), 30000);
