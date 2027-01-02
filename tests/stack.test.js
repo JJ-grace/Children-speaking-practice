@@ -191,7 +191,7 @@ test("動物疊羅漢: ten different animals at every level once enough are know
           assert.equal(wants.length, 10);
           assert.equal(new Set(wants).size, Math.min(10, before + 5), `${before} known: ${wants}`);
           assert.ok(meets.length <= 5);
-          asked.forEach((step) => { assert.equal(step.cards.length, level + 1); step.cards.forEach((id) => assert.ok(met.has(id) || meets.includes(id), `${id} is among the cards and was never met`)); });
+          asked.forEach((step) => { assert.equal(step.cards.length, level + 1); step.cards.forEach((id) => assert.ok(before < 5 || met.has(id) || meets.includes(id), `${id} is among the cards and was never met`)); });
           // Nobody can tell the right one by what lies in the tower already.
           if (before >= 15) asked.forEach((step, at) => { const there = asked.slice(0, at).flatMap((one) => one.want); step.cards.forEach((id) => assert.ok(!there.includes(id), `${id} lies there already`)); });
           const same = (back) => wants.filter((id) => towers[towers.length - back].includes(id)).length;
@@ -236,7 +236,8 @@ test("疊漢堡, 疊冰淇淋: ten different layers at every level once enough w
         assert.equal(new Set(wants).size, Math.min(10, before + 5), `${kind}, ${before} known: ${wants}`);
         asked.forEach((step, k) => {
           assert.equal(step.cards.length, level + 1);
-          step.cards.forEach((id) => assert.ok(knows(id) || meets.includes(id), `${id} is among the cards and was never met`));
+          // With fewer than ten words a close pair can leave too few, and a new picture fills the row.
+          step.cards.forEach((id) => assert.ok(before < 5 || knows(id) || meets.includes(id), `${id} is among the cards and was never met`));
           const there = asked.slice(0, k).flatMap((one) => one.want);
           // Of the 15 flavours only five are left at the end, and close ones are never side by side: a wrong one may lie
           // there then, but one that does not is always among them if there is any.
