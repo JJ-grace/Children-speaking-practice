@@ -185,6 +185,7 @@ async function playRound(p, right, stopAt, waits = {}) {
   check(p.q('[data-screen="explore-play"]').dataset.phase === "done" && p.all(".ex-found .ex-mini").length === 5, "the end shows the five found pictures");
   shot(p, "done");
   check(p.meta().exploreRounds.length === 1 && p.meta().exploreRounds[0].right === 2, "2 of 5 guessed right is kept for 自動");
+  // (寵物救援隊 comes again as a game, missed or not: tests/explore-rescue.test.js.)
   // One question a round is guessed wrong (the third), and one that was missed before comes back.
   const missedAt = new Map(b.filter((_, i) => i % 2 === 0).map((id) => [id, -1]));
   const waited = [];
@@ -197,7 +198,7 @@ async function playRound(p, right, stopAt, waits = {}) {
     p.click('[data-act="ex-open"]');
     const fresh = seen.size < 300;
     const ids = await playRound(p, (n) => n !== 3);
-    if (fresh) waited.push(ids.filter((id) => missedAt.has(id)).map((id) => i - missedAt.get(id)));
+    if (fresh) waited.push(ids.filter((id) => missedAt.has(id) && !explore.isRescue(id)).map((id) => i - missedAt.get(id)));
     ids.forEach((id, n) => { if (n === 2) missedAt.set(id, i); else missedAt.delete(id); });
     if (seen.size === explore.KEYS.length) break;
   }

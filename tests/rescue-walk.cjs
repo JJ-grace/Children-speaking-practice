@@ -29,11 +29,15 @@ const parts = {
     check(phase(p) === "reveal" && p.q(".ex-why p").textContent === row.ends[other] && p.q(".ex-tool.on").dataset.value === other, `its ending first: ${row.ends[other]}`);
     check(await until(() => ends(p, ["答錯囉，沒關係。", row.ends[other]])), "said with 答錯囉，沒關係");
     check(p.q(next()).classList.contains("waits") && p.q(".ex-tools.waits"), "下一題 and the tools wait");
+    const heard = [];
+    const look = setInterval(() => { if (p.q(".zy-skip.waits")) heard.push(Number(p.q(next()).style.getPropertyValue("--heard"))); }, 20);
     p.click(next());
     tool(p, row.right);
     check(id(p) === row.id && p.q(".ex-why p").textContent === row.ends[other], "a tap on them does nothing yet");
     check(await until(() => p.q(".ex-why p").textContent === row.why, 6000) && await until(() => ends(p, [row.now, row.why])), `then the right one: ${row.now}`);
     check(await until(() => !p.q(next()).classList.contains("waits")) && !p.q(".ex-tools.waits") && coins(p) === 0, "all was heard: 下一題 is free");
+    clearInterval(look);
+    check(heard.length > 3 && heard.every((one, i) => !i || one >= heard[i - 1]), `it fills up over both pages (${[...new Set(heard)].join(", ")})`);
     const third = Object.keys(row.ends)[1];
     tool(p, third);
     check(p.q(".ex-why p").textContent === row.ends[third] && await until(() => ends(p, [row.ends[third]])), `a small button: ${row.ends[third]}`);

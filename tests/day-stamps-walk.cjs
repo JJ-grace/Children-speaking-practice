@@ -21,7 +21,8 @@ async function finish(p, unit) {
       if (p.q('[data-act="ex-guess"]')) p.click('[data-act="ex-guess"]');
     }
     p.click(`[data-act="${NEXT[unit]}"]`);
-    await sleep(2);
+    // 下一題 waits while something is still shown (寵物救援隊 with a wrong tool: its ending and then the right one).
+    await sleep(p.q(".zy-skip.waits") ? 150 : 2);
   }
   check(Boolean(done(p)), `${unit}: a round to its end`);
 }
