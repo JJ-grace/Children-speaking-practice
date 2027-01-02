@@ -5,8 +5,8 @@
   root.BOBO.judge = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   try {
-    if (typeof require === "function") require("./patterns.js");
-  } catch (err) { /* browser script already loaded patterns.js */ }
+    if (typeof require === "function") { require("./patterns.js"); require("./char-sounds.js"); }
+  } catch (err) { /* browser script already loaded them */ }
   const patternApi = (typeof globalThis !== "undefined" && globalThis.BOBO && globalThis.BOBO.patterns) || { patternCue() { return ""; } };
 
   const S2T = {
@@ -315,6 +315,21 @@
     const reading = { i: i === "-" ? "" : i, f: f === "-" ? "" : f, t: Number(t) };
     if (!PHONES[ch]) PHONES[ch] = [];
     PHONES[ch].push(reading);
+  });
+
+  // PHONES and the sounds of the other everyday characters (js/char-sounds.js): what the phone may have
+  // written for the right words. Only for judging; PHONES alone is also where new sentences get their zhuyin.
+  const SOUNDS = {};
+  function addSound(ch, reading) {
+    const have = SOUNDS[ch] || (SOUNDS[ch] = []);
+    if (!have.some((one) => one.i === reading.i && one.f === reading.f && one.t === reading.t)) have.push(reading);
+  }
+  Object.keys(PHONES).forEach((ch) => PHONES[ch].forEach((reading) => addSound(ch, reading)));
+  String((typeof globalThis !== "undefined" && globalThis.BOBO && globalThis.BOBO.charSounds) || "").split("\n").forEach((row) => {
+    const parts = row.match(/^(.)(.*?)([1-5])(.+)$/);
+    if (!parts) return;
+    const reading = { i: parts[1] === "-" ? "" : parts[1], f: parts[2] === "-" ? "" : parts[2], t: Number(parts[3]) };
+    Array.from(parts[4]).forEach((ch) => addSound(ch, reading));
   });
 
   const PRAISE = ["你說得好棒！", "哇，說得真好！", "你說得真清楚！"];
@@ -699,6 +714,7 @@
       (word.syllables || []).forEach((syl) => {
         if (!syl || !syl.ch) return;
         const reading = { i: syl.i || "", f: syl.f || "", t: Number(syl.t) || 1 };
+        addSound(syl.ch, reading);
         const have = PHONES[syl.ch] || [];
         const exists = have.some((item) => item.i === reading.i && item.f === reading.f && item.t === reading.t);
         if (!exists) {
@@ -718,5 +734,6 @@
     missPattern,
     absorbWords,
     PHONES,
+    SOUNDS,
   };
 });

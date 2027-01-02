@@ -158,3 +158,69 @@ test("a child moves on alone: success goes on, misses retry, the third miss goes
   // Even then, the third try never leaves the child stuck.
   assert.deepEqual(selfPacedStep("none", 3, { reason: "not-allowed" }), { then: "advance", effort: true });
 });
+
+const row = (text, isFinal) => ({ isFinal, 0: { transcript: text }, length: 1 });
+const send = (rec, text, isFinal) => rec.onresult({ resultIndex: 0, results: { 0: row(text, isFinal), length: 1 } });
+
+async function told(behave, options) {
+  installRecognizer((rec) => setTimeout(() => { behave(rec); rec.onend(); }, 5));
+  const result = await loadSpeech().listen(options || { long: true });
+  delete globalThis.window;
+  return result.transcript;
+}
+
+test("a slow child: words before a pause stay, also when the phone starts its text again", async () => {
+  assert.equal(await told((rec) => {
+    send(rec, "小狗");
+    send(rec, "小狗去公園");
+    send(rec, "風箏"); // after a pause: the text so far is gone
+    send(rec, "風箏飛走了");
+    send(rec, "風箏飛走了", true);
+  }), "小狗去公園風箏飛走了");
+});
+
+test("words that were not final yet when the microphone closed are not lost", async () => {
+  assert.equal(await told((rec) => {
+    send(rec, "小貓跌倒了", true);
+    rec.onresult({ resultIndex: 1, results: { 0: row("小貓跌倒了", true), 1: row("他在哭", false), length: 2 } });
+  }), "小貓跌倒了他在哭");
+});
+
+test("the phone correcting itself does not double the words", async () => {
+  assert.equal(await told((rec) => {
+    send(rec, "小毛");
+    send(rec, "小貓掉倒");
+    send(rec, "小貓跌倒了");
+    send(rec, "小貓跌倒了", true);
+  }), "小貓跌倒了");
+  // A final text that has everything after all.
+  assert.equal(await told((rec) => {
+    send(rec, "小狗去公園");
+    send(rec, "風箏飛走了");
+    send(rec, "小狗去公園風箏飛走了", true);
+  }), "小狗去公園風箏飛走了");
+  // One word at a time works as before.
+  assert.equal(await told((rec) => { send(rec, "肚子"); send(rec, "拖鞋", true); }, {}), "拖鞋");
+});
+
+test("a child who is still talking when the time is up is heard to the end, at most to max", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  let stops = 0;
+  class Talks { start() {} stop() { stops += 1; } abort() {} }
+  const made = [];
+  globalThis.window = { SpeechRecognition: class extends Talks { constructor() { super(); made.push(this); } } };
+  loadSpeech().listen({ ms: 15000, max: 30000, long: true });
+  const rec = made[made.length - 1];
+  for (let at = 0; at < 20; at += 1) { t.mock.timers.tick(1000); send(rec, `小狗跑${"啊".repeat(at)}`); }
+  assert.equal(stops, 0, "still talking at 20 s");
+  t.mock.timers.tick(3600);
+  assert.equal(stops, 1, "quiet for three seconds");
+  loadSpeech().listen({ ms: 15000, max: 30000, long: true });
+  const next = made[made.length - 1];
+  for (let at = 0; at < 31; at += 1) { t.mock.timers.tick(1000); send(next, `小狗跑${"啊".repeat(at)}`); }
+  assert.equal(stops, 2, "never longer than max");
+  loadSpeech().listen({ ms: 15000, max: 30000, long: true });
+  t.mock.timers.tick(15000);
+  assert.equal(stops, 3, "nothing heard: closes at ms as before");
+  delete globalThis.window;
+});
