@@ -9658,7 +9658,6 @@
     "客人要什麼，就拿到盤子上，再按綠色的鈴。": "audio/clips/d24457ebb011.mp3",
     "盤子還有空位，再聽一次。": "audio/clips/48edd0bba059.mp3",
     "燈籠都亮了，大家一起吃！": "audio/clips/f759296f318e.mp3",
-    "tw:多謝": "audio/taigi/2415.mp3",
     "很開心。": "audio/clips/57c7db8f78a2.mp3",
     "很難過。": "audio/clips/9439043f03d7.mp3",
     "生氣了。": "audio/clips/d9b11d4b0f03.mp3",
@@ -14854,7 +14853,6 @@
     "tw:王梨": "audio/taigi/1260.mp3",
     "tw:葡萄": "audio/taigi/9985.mp3",
     "tw:檨仔": "audio/taigi/12189.mp3",
-    "tw:菝仔": "audio/taigi/8936.mp3",
     "tw:柑仔": "audio/taigi/5084.mp3",
     "tw:狗": "audio/taigi/4329.mp3",
     "tw:貓": "audio/taigi/11905.mp3",
@@ -16044,7 +16042,6 @@
     "audio/taigi/1260.mp3": 0.519,
     "audio/taigi/9985.mp3": 0.513,
     "audio/taigi/12189.mp3": 0.427,
-    "audio/taigi/8936.mp3": 0.407,
     "audio/taigi/5084.mp3": 0.442,
     "audio/taigi/4329.mp3": 0.372,
     "audio/taigi/11905.mp3": 0.437,
@@ -16401,8 +16398,7 @@
     "audio/taigi/12803.mp3": 0.376,
     "audio/taigi/6295.mp3": 0.543,
     "audio/taigi/13613.mp3": 0.484,
-    "audio/taigi/2586.mp3": 0.38,
-    "audio/taigi/2415.mp3": 0.468
+    "audio/taigi/2586.mp3": 0.38
   },
   "voices": {
     "lively": {

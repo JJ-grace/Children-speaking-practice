@@ -151,7 +151,7 @@ const openCards = (unit) => {
   // The cards, from 家長.
   openCards("taigi");
   const minis = [...doc.querySelectorAll('[data-screen="taigi"] .tw-mini')];
-  check(minis.length === 364 && minis.every((b) => b.querySelector('img[loading="lazy"]')), `364 cards in 35 decks, each with its picture, loaded as it scrolls in (${minis.length})`);
+  check(minis.length === 363 && minis.every((b) => b.querySelector('img[loading="lazy"]')), `363 cards in 35 decks, each with its picture, loaded as it scrolls in (${minis.length})`);
   check(minis.filter((b) => b.dataset.deck === "numbers").length === 10, "數字 1 to 10");
   check(!q('[data-screen="taigi"] [data-act="tw-open"]'), "no 開始 on the cards page");
   check(/教育部《臺灣台語常用詞辭典》/.test(screen()), "the page credits the MOE dictionary");

@@ -72,7 +72,7 @@ async function toMarket(p) {
 async function order(p, i) {
   await p.until(() => p.stage() === "want" && p.lit() === i && p.q(".mk-bubble.on") && !p.q(".mk-bubble.talk"), 9000);
   const n = p.places();
-  const words = p.spoken.filter((line) => line.startsWith("tw:") && line !== "tw:多謝").map((line) => line.slice(3));
+  const words = p.spoken.filter((line) => line.startsWith("tw:")).map((line) => line.slice(3));
   return n === 1 ? words.slice(-1) : words.slice(-n);
 }
 
@@ -130,7 +130,7 @@ async function one() {
     p.spoken.length = 0;
     p.ring();
     check(await p.until(() => p.stage() === "yum", 1500) && p.lit() === i + 1, `lantern ${i + 1}`);
-    check(await p.until(() => p.spoken.join(" ").endsWith(`tw:${want} tw:多謝`), 1500), p.spoken.join(" "));
+    check(await p.until(() => p.spoken.join(" ").endsWith(`你答對了！ tw:${want}`), 1500), p.spoken.join(" "));
   }
   check(await p.until(() => p.stage() === "full", 5000) && p.all(".mk-pet.end .mk-held").length === 5, "all lanterns lit, all five eat");
   check(p.coins() === coins + 1, "one customer got something wrong first: a coin");
@@ -152,9 +152,10 @@ async function one() {
 }
 
 async function hard() {
-  const p = phone({ taigiLevelPick: 3, gamesKnown: ["market"], taigi: { next: "fruits", fruits: T.FRUITS.map((one) => one.key), food: T.FOOD.map((one) => one.key), snack: T.MORE.snack.map((one) => one.key), snack2: T.MORE.snack2.map((one) => one.key) } });
+  const p = phone({ taigiLevelPick: 3, gamesKnown: ["market"], taigi: { next: "fruits", fruits: T.FRUITS.map((one) => one.key).concat("菝仔"), food: T.FOOD.map((one) => one.key), snack: T.MORE.snack.map((one) => one.key), snack2: T.MORE.snack2.map((one) => one.key) } });
   await open(p);
   await toMarket(p);
+  check(!p.q(".view.mk").innerHTML.includes("guava"), "芭樂, met on this phone before it was taken out, does not stop anything");
   const coins = p.coins();
   for (let i = 0; i < 5; i += 1) {
     const want = await order(p, i);

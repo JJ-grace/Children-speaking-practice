@@ -16,7 +16,7 @@
   const GAGS = {
     tune: ["番麥", "煙腸", "甘蔗", "弓蕉", "枝仔冰", "油炸粿"],
     hat: ["西瓜", "王梨", "葡萄", "蓮霧", "櫻桃", "麭", "雞卵糕", "糖仔", "麵", "豆花", "粉圓", "肉粽", "肉圓", "水餃", "饅頭", "發粿", "碗粿", "魚丸", "臭豆腐", "麥芽膏"],
-    ball: ["蘋果", "檨仔", "菝仔", "柑仔", "木瓜", "檸檬", "梨仔", "桃仔", "柚仔", "楊桃", "椰子", "榴槤"],
+    ball: ["蘋果", "檨仔", "柑仔", "木瓜", "檸檬", "梨仔", "桃仔", "柚仔", "楊桃", "椰子", "榴槤"],
     fizz: ["汽水", "豆奶"],
   };
   const GAG_OF = {};
@@ -25,7 +25,7 @@
   const gagOf = (key) => GAG_OF[key];
 
   // Pictures that are hard to tell apart when they are small.
-  const ALIKE = [["豆花", "粉圓", "碗粿"], ["魚丸", "饅頭", "水餃"], ["菝仔", "梨仔", "柚仔"], ["檸檬", "檨仔"], ["蘋果", "桃仔"], ["麭", "油炸粿"]];
+  const ALIKE = [["豆花", "粉圓", "碗粿"], ["魚丸", "饅頭", "水餃"], ["梨仔", "柚仔"], ["檸檬", "檨仔"], ["蘋果", "桃仔"], ["麭", "油炸粿"]];
   const pic = (key) => taigi.word(key).pic;
   // Never beside each other. At 簡單 and 中等 also not two words that begin alike (肉粽, 肉圓).
   function clash(a, b, level) {
@@ -108,11 +108,14 @@
   const askLines = (order, first) => (order.keys.length > 1 ? words(order) : words(order).concat(words(order))).concat(first ? [LINES.how].concat(words(order)) : []);
   // The second time: where the things are, with the Chinese for those whose picture can be taken for something else.
   const hintLines = (keys) => [taigi.LINES.here].concat(keys.flatMap((key) => (taigi.word(key).say ? [taigi.word(key).say, taigi.tw(key)] : [taigi.tw(key)])));
-  const thankLines = (order) => words(order).concat(taigi.tw(taigi.THANKS.key));
+  // Right: told as in every other unit, then what was wanted once more. The customer said 多謝 before, which did not sound
+  // like a right answer (TY, 2027-01-02: 「夜市老闆中間 說 多謝 很奇怪 語調很不像答對」).
+  const RIGHT = "你答對了！";
+  const rightLines = (order) => [RIGHT].concat(words(order));
 
   const asks = (step) => step.orders.flatMap((order) => order.keys);
 
   const lines = () => Object.values(LINES);
 
-  return { GAGS, GOODS, ALIKE, RULES, FIVE, OWN, NEED, CUSTOMERS, LINES, gagOf, pic, clash, ruleOf, known, ready, make, judge, askLines, hintLines, thankLines, words, asks, lines };
+  return { GAGS, GOODS, ALIKE, RULES, FIVE, OWN, NEED, CUSTOMERS, LINES, RIGHT, gagOf, pic, clash, ruleOf, known, ready, make, judge, askLines, hintLines, rightLines, words, asks, lines };
 });
