@@ -10,7 +10,7 @@ const talk = require("../js/story-talk.js");
 const { bundle, stories: rawStories } = require("../scripts/bundle_listen_stories.js");
 
 judge.absorbWords(data.words);
-const opts = { phones: judge.PHONES, normalize: judge.normalizeHeard };
+const opts = { phones: judge.SOUNDS, normalize: judge.normalizeHeard };
 const root = path.join(__dirname, "..");
 const kite = data.listenStoriesById.kite;
 
@@ -63,10 +63,11 @@ test("one word is not a whole picture; a sentence with two ideas is", () => {
 
 test("a sound-alike word heard by the phone still counts", () => {
   // 風箏 is often heard as 蜂箏; 小貓 as 小毛.
-  assert.equal(talk.hasWord("我看到蜂箏", "風箏", judge.PHONES), true);
-  assert.equal(talk.hasWord("小毛走出學校", "小貓", judge.PHONES), true);
-  // A single character must be heard exactly.
-  assert.equal(talk.hasWord("蜂", "風", judge.PHONES), false);
+  assert.equal(talk.hasWord("我看到蜂箏", "風箏", judge.SOUNDS), true);
+  assert.equal(talk.hasWord("小毛走出學校", "小貓", judge.SOUNDS), true);
+  // A single character sounds like too many words to look for it anywhere in a sentence.
+  assert.equal(talk.hasWord("蜜蜂飛過來", "風", judge.SOUNDS), false);
+  assert.equal(talk.hasWord("吃得好保", "飽", judge.SOUNDS), true);
 });
 
 test("questions are judged by the accepted words", () => {

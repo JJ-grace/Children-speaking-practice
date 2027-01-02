@@ -9,7 +9,7 @@ const talk = require("../js/story-talk.js");
 const { bundle, stories: rawStories } = require("../scripts/bundle_picture_stories.js");
 
 judge.absorbWords(data.words);
-const opts = { phones: judge.PHONES, normalize: judge.normalizeHeard };
+const opts = { phones: judge.SOUNDS, normalize: judge.normalizeHeard };
 const root = path.join(__dirname, "..");
 
 test("34 picture stories: 12 簡單, 11 中等, 11 困難, four pictures each", () => {
