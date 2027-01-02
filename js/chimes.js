@@ -49,6 +49,8 @@
     stroke: [].concat(bell(0, 0.2, 659.25, 0.14), bell(0.1, 0.24, 880, 0.14)),
     // 亮燈順序 (js/math-games.js): each window has a soft note of its own, from the first to the last one going up.
     ...Object.fromEntries([523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98].map((hz, i) => [`wake${i}`, bell(0, 0.5, hz, 0.15)])),
+    // The bell on the counter of 夜市小老闆 (js/taigi-market-play.js).
+    ring: [].concat(bell(0, 0.34, 2093, 0.1), bell(0.13, 0.4, 2093, 0.08)),
     bang: [].concat(reed(0.35, 0.09, 196, 0.07, HORN), [[0.35, 0.12, 392, 0.12]], ...[1046.5, 1318.51, 1567.98, 1318.51, 2093].map((hz, i) => bell(0.5 + i * 0.09, 0.22, hz, 0.06))),
   };
 

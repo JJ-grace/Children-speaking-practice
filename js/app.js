@@ -124,6 +124,8 @@
   const stackApi = window.BOBO.stack;
   const stackArt = window.BOBO.stackArt;
   const taigiApi = window.BOBO.taigi;
+  const marketApi = window.BOBO.taigiMarket;
+  const twGames = window.BOBO.taigiGames;
   const mathApi = window.BOBO.math;
   const mathArt = window.BOBO.mathArt;
   const lifeArt = window.BOBO.mathBridgeArt;
@@ -4643,7 +4645,16 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const level = twLevel();
     const round = taigiApi.nextRound(progress, level, null, S.twLast, playedTimes("taigi"));
     S.twLast = round.keys;
-    S.tw = { round, roundLevel: level, steps: taigiApi.steps(round, progress, null, level), at: 0, attempts: 0, wrongs: 0, phase: "prompt", tapped: "", hint: false, level: "", log: [], ticket: 0 };
+    const plain = taigiApi.steps(round, progress, null, level);
+    const words = { level, progress, keys: round.keys };
+    const ready = TW_GAMES.filter((one) => one.ready(words));
+    const id = twGames.pick(S.meta.taigiGames, ready.map((one) => one.id), hsKnows);
+    const game = ready.find((one) => one.id === id);
+    const gameStep = game && game.make(words);
+    const steps = game ? twGames.into(plain, gameStep, game.asks(gameStep), !hsKnows(id)) : plain;
+    if (ready.length) S.meta.taigiGames = twGames.after(S.meta.taigiGames, id);
+    store.saveMeta(S.meta);
+    S.tw = { round, roundLevel: level, steps, at: 0, attempts: 0, wrongs: 0, phase: "prompt", tapped: "", hint: false, level: "", log: [], ticket: 0 };
     S.route = "taigi-play";
     runTwStep();
   }
@@ -4695,6 +4706,12 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       return;
     }
     if (pauseHere(runTwStep)) return;
+    const game = twGame(step);
+    if (game) {
+      game.asks(step).forEach((key) => noteStep(tw, "taigi", key));
+      game.play.start(tw, step);
+      return;
+    }
     noteStep(tw, "taigi", step.key);
     tw.phase = "prompt";
     if (step.type === "meet") {
@@ -4837,6 +4854,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     const cur = currentTw();
     if (!cur || !cur.step) return;
     const { tw, step } = cur;
+    if (twGame(step)) { twGame(step).play.again(); return; }
     if (tw.phase === "listening") return;
     clearTimeout(twTimer);
     tw.ticket += 1;
@@ -4953,6 +4971,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
         </div>
       `;
     }
+    if (twGame(step)) return twGame(step).play.render(tw, step);
     const entry = taigiApi.item(step.deck, step.key);
     const phase = shownPhase(tw.phase);
     const listening = phase === "listening";
@@ -5008,6 +5027,42 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
       </div>
     `;
   }
+
+  // The games in a round of 學台語 (js/taigi-games.js). Each is one step whose type is the id: ready tells whether the child
+  // has met enough words for it, make gives the step, asks the words in it, play runs it (start, render, again).
+  const TW_GAMES = [
+    { id: "market",
+      ready: ({ progress, keys }) => marketApi.ready(progress, keys),
+      make: ({ level, progress, keys }) => marketApi.make(level, marketApi.known(progress, keys), keys, playedTimes("taigi"), currentPet().id),
+      asks: (step) => marketApi.asks(step),
+      get play() { return marketPlay; } },
+  ];
+  const twGame = (step) => TW_GAMES.find((one) => step && one.id === step.type);
+
+  // 夜市小老闆 (js/taigi-market.js), one step of a round, runs itself (js/taigi-market-play.js) with these.
+  const marketPlay = window.BOBO.taigiMarketPlay.create({
+    S, rules: marketApi, art: window.BOBO.taigiMarketArt, speech, esc, ico, render: () => render(), patch: (el, html) => mtPatch(el, html), chime: (kind) => chime(kind),
+    missed: (first, lines) => missed(first, lines),
+    petSrc: (id, pose) => mascot.petSrc(id, pose),
+    knows: (id) => hsKnows(id),
+    wordOf: (key) => taigiApi.word(key),
+    nameOf: (key) => taigiApi.word(key).hua,
+    again: taigiApi.LINES.findAgain,
+    // each: for every customer, whether all was right at the first try, and the word that was asked (or missed).
+    done: (tw, step, { own, each }) => {
+      if (tw.countedAt !== tw.at) {
+        tw.countedAt = tw.at;
+        each.forEach(({ right, key }, i) => {
+          step.orders[i].keys.forEach((word) => analyticsApi.tally("taigi", `${word}/find`, right || word !== key));
+          noteScore(tw, tw.at, ["taigi", `${key}/find`], right);
+        });
+      }
+      tw.log.push({ type: "find", own, key: step.key });
+      if (own) giveCoins(1);
+      if (!hsKnows("market")) S.meta.gamesKnown = (S.meta.gamesKnown || []).concat("market");
+      store.saveMeta(S.meta);
+    },
+  });
 
   // ---------- 學數學 ----------
   // TY, 2026-12-24: 「開始寫」, after the mockups. Every answer is a tap and HsiaoChen asks in Chinese
@@ -7953,6 +8008,7 @@ ${scoreApi.SUBJECTS.map((id) => rows[id]).join("\n")}
     if (act === "zy-card") { zyPick(el.dataset.sym); return; }
     if (act === "zy-word") { zySayWord(); return; }
     if (act.startsWith("zm-")) { monsterPlay.tap(act, el); return; }
+    if (act.startsWith("mk-")) { marketPlay.tap(act, el); return; }
     if (act === "hs-pick") { hsPick(el.dataset.slot, el.dataset.sym); return; }
     if (act === "hs-tone") { hsTone(el.dataset.tone); return; }
     if (act === "hs-ok") { hsToneOk(); return; }

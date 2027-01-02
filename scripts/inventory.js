@@ -10,6 +10,7 @@ const zyMonster = require("../js/zy-monster.js");
 const english = require("../js/english.js");
 const stack = require("../js/stack.js");
 const taigi = require("../js/taigi.js");
+const market = require("../js/taigi-market.js");
 const math = require("../js/math.js");
 const explore = require("../js/explore.js");
 const patterns = globalThis.BOBO.patterns;
@@ -179,6 +180,7 @@ explorePart("listen");
 // 學台語: the pet's Chinese lines. The 台語 words (tw:…) are not recorded here: they are the
 // MOE dictionary's own recordings, kept as they are in audio/taigi/ (see js/taigi.js).
 taigi.lines().forEach((line) => add(line));
+market.lines().forEach((line) => add(line));
 explorePart("body");
 // 學數學: every question, count and answer.
 math.lines().forEach((line) => add(line));
