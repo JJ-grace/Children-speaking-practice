@@ -105,6 +105,22 @@ test("a miss says all of it again, part by part, and marks each thing as it is s
   }, 10);
 });
 
+test("after the first miss the lights or the words come once more, and the words tell nothing that was not said before", () => {
+  many("wake", (step) => assert.deepEqual(memory.againLines(step), ["再看一次燈亮的順序。"]), 10);
+  both((step) => assert.deepEqual(memory.againLines(step), ["再聽一次。", ...memory.parts(step)]), 10);
+  // For a moment the child sees what was tapped: the shop is still open, and the one tapped wrongly is marked.
+  both((step) => {
+    const other = step.things.findIndex((_, i) => !step.order.includes(i));
+    const drawn = art.recallBoard(step, { stage: "miss", on: [step.order[0]], missed: other });
+    assert.ok(drawn.includes(`-game miss`) && (drawn.match(/mm-tile missed/g) || []).length === 1 && (drawn.match(/mm-tile on/g) || []).length === 1);
+    assert.ok(!/ex-no|mm-tick|mm-tile ok/.test(drawn), "nothing tells which ones are right");
+  }, 10);
+  // The first miss never goes to the page that explains it, and it does not count as right at the first try.
+  const app = read("js/app.js");
+  assert.match(app, /if \(mt\.wrongs\) \{ mtReveal\(mt, step, "no", false\); return; \}\n\s+mt\.wrongs = 1;/);
+  assert.match(app, /!mt\.wrongs && recall\.peeks <= mathGames\.PEEKS, true\)/);
+});
+
 test("the three memory games take turns, at most one a round, about every third round at 簡單 and every second one later", () => {
   [1, 2, 3].forEach((level) => {
     const rng = seeded(level);
@@ -130,7 +146,7 @@ test("every line is recorded, and every picture is there", () => {
   const clips = JSON.parse(read("audio/manifest.json")).byText;
   const known = new Set(math.lines());
   both((step) => {
-    [memory.prompt(step), memory.answer(step), memory.miss(step), memory.show(step), memory.turnLine(step)].flat().forEach((line) => assert.ok(known.has(line) && clips[line] && fs.existsSync(path.join(root, clips[line])), line));
+    [memory.prompt(step), memory.answer(step), memory.miss(step), memory.show(step), memory.turnLine(step), memory.againLines(step)].flat().forEach((line) => assert.ok(known.has(line) && clips[line] && fs.existsSync(path.join(root, clips[line])), line));
   }, 60);
   Object.keys(Object.assign({}, memory.ANIMALS, memory.FOODS)).forEach((pic) => assert.ok(fs.existsSync(path.join(root, "img/zhuyin", `${pic}.webp`)), pic));
   ["follow", "shop"].forEach((key) => assert.ok(art.idea(key).startsWith("<svg") && art.board(math.look(key).step).includes("mt-game")));
