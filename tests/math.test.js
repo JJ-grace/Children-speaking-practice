@@ -126,7 +126,8 @@ test("簡單 is one kind a round, numbers up to 5 in counting order, 2 choices",
   assert.deepEqual(math.makeRound(1, { deck: "reason" }, seeded(2)).keys, ["pattern", "odd", "who"]);
   everyRound((round, level) => {
     if (level.id !== 1) return;
-    round.steps.forEach((step) => (step.cards || []).forEach((card) => assert.ok(Number(card) <= 5, `card ${card}`)));
+    // On a clock the long hand points at 12: that one can be a card too.
+    round.steps.forEach((step) => (step.cards || []).forEach((card) => assert.ok(Number(card) <= 5 || (step.type === "clock" && card === "12"), `card ${card}`)));
   });
 });
 
@@ -160,7 +161,7 @@ test("中等 and 困難 mix every kind; 困難 has two kinds to count, near numb
     });
   });
   const hard = { 2: math.HARD_KEYS.filter((key) => key !== "fold"), 3: math.HARD_KEYS };
-  [2, 3].forEach((id) => assert.deepEqual([...types[id]].sort(), ["blocks", "compare", "count", "gap", "match", "next", "nth", "odd", "pattern", "sum", "turn", "who"].concat(life.IDEAS.filter((idea) => !(idea.from > id)).map((idea) => idea.key), id === 3 ? "diff" : [], hard[id]).sort()));
+  [2, 3].forEach((id) => assert.deepEqual([...types[id]].sort(), ["blocks", "compare", "count", "gap", "match", "next", "nth", "odd", "pattern", "sum", "turn", "who"].concat(life.IDEAS.filter((idea) => !(idea.from > id) && !(idea.to < id)).map((idea) => idea.key), id === 3 ? "diff" : [], hard[id]).sort()));
   // Past ten and 減法 wait for a steady child (tests/math-sums.test.js).
   assert.deepEqual([...ideas].sort(), math.IDEA_KEYS.filter((key) => !["addten", "sub", "subten"].includes(key)).sort());
   const gaps = new Set();
@@ -211,7 +212,7 @@ test("every kind asks its whole question, also the first time, and no line only 
       seen.add(`${step.key}${step.teach ? " first" : ""}`);
       const said = math.stepPrompt(step);
       // The games have nothing to ask, only to do.
-      assert.match(said[said.length - 1], { uncover: /先點一，再點二。$/, wake: /記住誰先亮，再照順序點。$/, follow: /^最?[再後]點.+。$/, shop: /^和.+。$/, lift: /^(到[二三四五六七八九]樓|要[兩三四五六七八九]顆珍珠，夠了|數到零)，?按一下！$/, bridge: /^這條河有[三四五六七八九十]格。$/ }[step.key] || /？$/, `${step.key}: ${said}`);
+      assert.match(said[said.length - 1], { uncover: /先點一，再點二。$/, wake: /記住誰先亮，再照順序點。$/, follow: /^最?[再後]點.+。$/, shop: /^和.+。$/, lift: /^(到[二三四五六七八九]樓|要[兩三四五六七八九]顆珍珠，夠了|數到零)，?按一下！$/, bridge: /^這條河有[三四五六七八九十]格。$/, clocks: /^[早下][上午]的時鐘，從最早的時間開始，一個一個按。$/ }[step.key] || /？$/, `${step.key}: ${said}`);
       assert.deepEqual(math.stepPrompt(Object.assign({}, step, { teach: !step.teach })), said, "the first time as any other time");
       assert.ok(said.concat(math.answerLines(step)).every((line) => !/你看|這樣|樣子|亮亮/.test(line)), said.concat(math.answerLines(step)).join(""));
       if (step.key === "chart") assert.match(math.answerLines(step)[0], /喜歡(蘋果|香蕉|葡萄|甜甜圈)/);
